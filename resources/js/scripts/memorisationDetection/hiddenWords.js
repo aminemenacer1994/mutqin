@@ -18,6 +18,22 @@ export function normaliseDifficultyPercent(value) {
 }
 
 /**
+ * Teacher "percent visible" → supported hide step.
+ * 100% visible leaves the learner's own hide preference alone.
+ * 10% visible uses the hardest partial step (75% hidden). Full hiding
+ * stays on the assignment's final hidden recitation flag.
+ * @param {unknown} visibility
+ * @returns {25|50|75|null}
+ */
+export function hidePercentForStartingVisibility(visibility) {
+  const visible = Number(visibility)
+  if (visible === 75) return 25
+  if (visible === 50) return 50
+  if (visible === 25 || visible === 10) return 75
+  return null
+}
+
+/**
  * Mulberry32 — stable seeded PRNG for predictable masks across rerenders.
  * @param {string|number} seed
  * @returns {() => number}
@@ -65,9 +81,10 @@ export function buildHiddenWordSeed(parts = {}) {
  * @param {number} wordCount
  * @param {number} hidePercent
  * @param {string|number} seed
+ * @param {number[]} [priorityIndexes] weak or teacher-marked word indexes filled first
  * @returns {number[]} sorted unique indexes
  */
-export function selectHiddenWordIndexes(wordCount, hidePercent = DEFAULT_DIFFICULTY_PERCENT, seed = 'mutqin') {
+export function selectHiddenWordIndexes(wordCount, hidePercent = DEFAULT_DIFFICULTY_PERCENT, seed = 'mutqin', priorityIndexes = []) {
   const total = Math.max(0, Math.floor(Number(wordCount) || 0))
   if (!total) return []
 
@@ -76,9 +93,22 @@ export function selectHiddenWordIndexes(wordCount, hidePercent = DEFAULT_DIFFICU
     ? total
     : Math.max(1, Math.min(total, Math.round((total * pct) / 100)))
 
-  const indexes = Array.from({ length: total }, (_, i) => i)
-  const rng = createSeededRng(seed)
   const hidden = []
+  const reserved = new Set()
+  const priority = Array.isArray(priorityIndexes) ? priorityIndexes : []
+  for (const raw of priority) {
+    if (hidden.length >= hideCount) break
+    const index = Number(raw)
+    if (!Number.isInteger(index) || index < 0 || index >= total || reserved.has(index)) continue
+    reserved.add(index)
+    hidden.push(index)
+  }
+
+  const indexes = []
+  for (let i = 0; i < total; i += 1) {
+    if (!reserved.has(i)) indexes.push(i)
+  }
+  const rng = createSeededRng(seed)
 
   while (hidden.length < hideCount && indexes.length) {
     const pick = Math.floor(rng() * indexes.length)

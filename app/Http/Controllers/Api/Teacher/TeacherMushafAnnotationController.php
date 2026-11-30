@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\MushafAnnotation;
 use App\Models\User;
 use App\Services\Teacher\MushafAnnotationService;
-use App\Services\Teacher\TeacherWordCoachingAudioService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -38,6 +37,8 @@ class TeacherMushafAnnotationController extends Controller
             'surah' => ['required', 'integer', 'min:1', 'max:114'],
             'ayah' => ['required', 'integer', 'min:1', 'max:300'],
             'word_index' => ['nullable', 'integer', 'min:0', 'max:400'],
+            'letter_index' => ['nullable', 'integer', 'min:0', 'max:40'],
+            'letter_text' => ['nullable', 'string', 'max:16'],
             'granularity' => ['nullable', 'string', 'in:word,ayah'],
             'category' => ['required', 'string', 'max:24'],
             'severity' => ['nullable', 'string', 'max:16'],
@@ -63,22 +64,12 @@ class TeacherMushafAnnotationController extends Controller
         return response()->json(['deleted' => true]);
     }
 
-    public function audio(Request $request, MushafAnnotation $annotation, TeacherWordCoachingAudioService $audio): Response
+    public function audio(Request $request, MushafAnnotation $annotation, MushafAnnotationService $service): Response
     {
-        abort_unless($annotation->audio_path && $annotation->audio_disk, 404);
         $user = $request->user();
         abort_unless($user instanceof User, 401);
-        abort_unless(
-            (int) $user->id === (int) $annotation->teacher_id
-            || (int) $user->id === (int) $annotation->student_id,
-            403,
-        );
-
-        $response = \Illuminate\Support\Facades\Storage::disk((string) $annotation->audio_disk)
-            ->response((string) $annotation->audio_path);
-        if ($annotation->audio_mime) {
-            $response->headers->set('Content-Type', (string) $annotation->audio_mime);
-        }
+        $response = $service->stream($user, $annotation);
+        abort_unless($response !== null, 404);
 
         return $response;
     }

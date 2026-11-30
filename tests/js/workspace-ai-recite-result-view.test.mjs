@@ -184,8 +184,9 @@ assert.match(modal, /workspace-recite-try-again/, 'modal exposes try again actio
 assert.match(modal, /workspace-recite-saved/, 'modal shows saved status when the test is persisted')
 assert.match(modal, /workspace-recite-results-link/, 'modal can link to all results')
 assert.match(modal, /Test has been saved/, 'modal default saved copy tells the user the test was saved')
-assert.match(modal, /dir="rtl"[\s\S]*lang="en"/, 'English ayah labels in focus/weak areas are RTL')
+assert.match(modal, /scriptDirection\(row\.ayahLabel\)/, 'ayah labels follow their own script direction')
 assert.match(modal, /dir="rtl"[\s\S]*lang="ar"/, 'Arabic Madani analysis blocks are RTL')
+assert.doesNotMatch(modal, /wrr-ayah-badge"\s*\n\s*dir="rtl"\s*\n\s*lang="en"/, 'English ayah labels are not forced RTL')
 assert.match(modal, /workspace-recite-back-progress|showBackToProgress|back-to-progress/, 'modal supports back to progress when requested')
 
 assert.ok(view.detailsMetrics.some((m) => m.key === 'sequence'), 'sequence metric is included')

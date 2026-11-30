@@ -198,7 +198,7 @@ export function stopMediaRecorderAndCollectBlob(recorder, chunksRef, options = {
       resolve(blob)
     }, timeoutMs)
 
-    recorder.addEventListener?.('dataavailable', onData)
+    if (options.collect !== false) recorder.addEventListener?.('dataavailable', onData)
     recorder.addEventListener?.('stop', onStop)
 
     try {

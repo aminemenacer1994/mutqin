@@ -51,6 +51,7 @@ export function useTeacherDashboard(authRef) {
   const searchTimer = ref(null)
   const profile = ref(null)
   const profileSection = ref('ai')
+  const monitorPeriod = ref('week')
   const profileLearningSubview = ref('recite')
   const profileLoading = ref(false)
   const profileSectionPayloads = ref({})
@@ -262,9 +263,32 @@ export function useTeacherDashboard(authRef) {
       ...defaultStudentFilters(),
       attention: key === 'attention' ? '1' : '',
       activity: key === 'active' ? 'active_7' : '',
+      performance: key === 'strong' ? 'strong' : key === 'developing' ? 'developing' : '',
     }
     openView('students')
   }
+
+  function openStudentsByLearningStatus(status) {
+    filters.value = {
+      ...defaultStudentFilters(),
+      learning_status: status || '',
+      sort: status ? 'learning_status' : 'name',
+    }
+    openView('students')
+    loadStudents(1)
+  }
+
+  const classPerformanceSummary = computed(() => (
+    studentMeta.value?.class_performance
+    || overview.value?.class_performance
+    || null
+  ))
+
+  const stageDistribution = computed(() => (
+    studentMeta.value?.stage_distribution
+    || overview.value?.stage_distribution
+    || null
+  ))
 
   async function markReviewReviewed({ id, studentId }) {
     try {
@@ -447,7 +471,9 @@ export function useTeacherDashboard(authRef) {
     }
     formError.value = ''
     try {
-      const nextProfile = await learningApi.getTeacherStudent(id, profileFetchSection(resolved))
+      const period = options.period === 'month' || options.period === 'week' ? options.period : monitorPeriod.value
+      monitorPeriod.value = period
+      const nextProfile = await learningApi.getTeacherStudent(id, profileFetchSection(resolved), { period })
       if (requestId !== profileRequestId || epoch !== navigationEpoch) return
       const payloads = {
         ...(profileSectionPayloads.value[studentKey] || {}),
@@ -553,6 +579,14 @@ export function useTeacherDashboard(authRef) {
       if (Number(match?.student_id) > 0) return match.student_id
     }
     return null
+  }
+
+  function setMonitorPeriod(period) {
+    const next = period === 'month' ? 'month' : 'week'
+    const id = profile.value?.student?.id
+    if (!id || (next === monitorPeriod.value && profile.value?.monitoring?.period === next)) return
+    monitorPeriod.value = next
+    return loadProfile(id, profileSection.value, false, { force: true, period: next })
   }
 
   function refreshStudentProfile() {
@@ -844,12 +878,16 @@ export function useTeacherDashboard(authRef) {
     syncUrl,
     openView,
     openStudentsFromKpi,
+    openStudentsByLearningStatus,
+    classPerformanceSummary,
+    stageDistribution,
     markReviewReviewed,
     queueStudentSearch,
     loadStudents,
     loadMoreStudents,
     openStudent,
     loadProfile,
+    setMonitorPeriod,
     metric,
     beginCreateAssignment,
     beginAssignStudents,

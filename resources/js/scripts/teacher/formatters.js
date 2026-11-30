@@ -247,6 +247,34 @@ export function attentionReasonTags(student, t) {
   if (student?.active_7 === false || (!student?.active_7 && !student?.last_activity_at)) {
     tags.push({ key: 'inactive', tone: 'quiet', icon: 'bi bi-moon', label: t('teacher.reason_inactive') })
   }
+  const monitorReasons = student?.monitoring?.attention?.reasons || []
+  const revision = monitorReasons.find((reason) => reason.code === 'revision_inconsistent')
+  if (revision) {
+    tags.push({
+      key: 'revision-consistency',
+      tone: 'warn',
+      icon: 'bi bi-arrow-repeat',
+      label: t('teacher.monitor_reason_revision', { n: revision.count }),
+    })
+  }
+  const wording = monitorReasons.find((reason) => reason.code === 'low_wording')
+  if (wording && !tags.some((tag) => tag.key === 'score')) {
+    tags.push({
+      key: 'wording',
+      tone: 'danger',
+      icon: 'bi bi-mic',
+      label: t('teacher.monitor_reason_wording', { n: wording.count }),
+    })
+  }
+  const carried = monitorReasons.find((reason) => reason.code === 'overdue_homework')
+  if (carried && overdueTasks === 0) {
+    tags.push({
+      key: 'tasks',
+      tone: 'danger',
+      icon: 'bi bi-clock',
+      label: t('teacher.monitor_reason_overdue', { n: carried.count }),
+    })
+  }
   if (!tags.length && student?.needs_attention) {
     tags.push({ key: 'help', tone: 'warn', icon: 'bi bi-hand-index', label: t('teacher.need_look') })
   }

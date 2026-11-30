@@ -264,6 +264,41 @@
           root-class="teacher-attendance__pagination"
           @page="registerPage = $event"
         />
+        <section v-if="activeLesson" class="teacher-attendance__lesson-mark" :aria-label="t('teacher.mushaf_manual_mark_title')">
+          <h2 class="h6 mb-2">{{ t('teacher.mushaf_manual_mark_title') }}</h2>
+          <p class="teacher-playback__hint">{{ activeLesson.title || t('teacher.attendance_lesson_untitled') }}</p>
+          <div class="teacher-attendance__toolbar">
+            <label class="teacher-attendance__field">
+              <span class="teacher-attendance__field-label">{{ t('teacher.student') }}</span>
+              <select v-model="markStudentId" class="form-select form-select-sm">
+                <option v-for="student in students" :key="student.id" :value="student.id">{{ student.name }}</option>
+              </select>
+            </label>
+            <label class="teacher-attendance__field">
+              <span class="teacher-attendance__field-label">{{ t('teacher.surah') }}</span>
+              <input v-model.number="markSurah" class="form-control form-control-sm" type="number" min="1" max="114" inputmode="numeric">
+            </label>
+            <label class="teacher-attendance__field">
+              <span class="teacher-attendance__field-label">{{ t('teacher.from') }}</span>
+              <input v-model.number="markFrom" class="form-control form-control-sm" type="number" min="1" max="286" inputmode="numeric">
+            </label>
+            <label class="teacher-attendance__field">
+              <span class="teacher-attendance__field-label">{{ t('teacher.to') }}</span>
+              <input v-model.number="markTo" class="form-control form-control-sm" type="number" min="1" max="286" inputmode="numeric">
+            </label>
+          </div>
+          <p v-if="markStudentId && !markRangeValid" class="teacher-playback__alert" role="alert">{{ t('teacher.ayah_range_order_error') }}</p>
+          <TeacherMushafManualMarkPanel
+            v-if="markStudentId && markRangeValid"
+            :key="lessonMarkKey"
+            :student-id="markStudentId"
+            :surah="Number(markSurah)"
+            :ayah-from="Number(markFrom)"
+            :ayah-to="Number(markTo)"
+            context-type="teacher_lesson"
+            :context-id="activeLesson.id"
+          />
+        </section>
       </div>
 
       <div v-else-if="panelMode === 'history'" class="teacher-attendance__history">
@@ -414,6 +449,7 @@ import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
 import { learningApi } from '../../scripts/api/learning'
 import { formatTeacherWhen, studentInitial } from '../../scripts/teacher/formatters'
 import TeacherDialog from './TeacherDialog.vue'
+import TeacherMushafManualMarkPanel from './TeacherMushafManualMarkPanel.vue'
 import TeacherPagination from './TeacherPagination.vue'
 import { tablePageCount, tablePageSlice } from '../../scripts/teacher/tablePagination.js'
 
@@ -421,7 +457,7 @@ const ATTENDANCE_TABLE_PAGE_SIZE = 20
 
 export default {
   name: 'TeacherAttendanceSection',
-  components: { TeacherDialog, TeacherPagination },
+  components: { TeacherDialog, TeacherMushafManualMarkPanel, TeacherPagination },
   mixins: [i18nMixin, teacherViewportMixin],
   data() {
     return {
@@ -447,6 +483,10 @@ export default {
       scheduleError: '',
       monthOpen: false,
       studentQuery: '',
+      markStudentId: null,
+      markSurah: 1,
+      markFrom: 1,
+      markTo: 1,
       loading: true,
       error: '',
       panelError: '',
@@ -486,6 +526,21 @@ export default {
     lessonsOnFocusDay() {
       if (!this.focusDay) return []
       return this.lessons.filter((lesson) => lesson.date === this.focusDay)
+    },
+    activeLesson() {
+      const id = Number(this.selectedLessonId)
+      return this.lessonsOnFocusDay.find((lesson) => Number(lesson.id) === id) || null
+    },
+    markRangeValid() {
+      const surah = Number(this.markSurah)
+      const from = Number(this.markFrom)
+      const to = Number(this.markTo)
+      return Number.isInteger(surah) && surah >= 1 && surah <= 114
+        && Number.isInteger(from) && from >= 1 && from <= 286
+        && Number.isInteger(to) && to >= from && to <= 286
+    },
+    lessonMarkKey() {
+      return `${this.activeLesson?.id || 0}-${this.markStudentId}-${this.markSurah}-${this.markFrom}-${this.markTo}`
     },
     weekLabel() {
       const days = this.weekDays
@@ -633,6 +688,15 @@ export default {
       handler(rows) {
         if (!rows.find((row) => row.id === this.selectedLessonId)) {
           this.selectedLessonId = rows[0]?.id || null
+        }
+      },
+    },
+    students: {
+      immediate: true,
+      handler(rows) {
+        const list = Array.isArray(rows) ? rows : []
+        if (!list.some((row) => row.id === this.markStudentId)) {
+          this.markStudentId = list[0]?.id || null
         }
       },
     },

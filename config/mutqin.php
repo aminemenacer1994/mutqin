@@ -208,6 +208,7 @@ return [
             'teacher_pronunciation_finding' => 1,
             'teacher_memorisation_finding' => 1,
             'teacher_confirmed_difficulty' => 2,
+            'teacher_mushaf_annotation' => 2,
             'previous_revision' => 3,
             'previous_feedback' => 4,
             'plan_goal' => 5,
@@ -232,6 +233,33 @@ return [
         'max_in_app_per_day' => max(1, (int) env('MUTQIN_REVISION_REMINDER_MAX_IN_APP_PER_DAY', 3)),
         'default_snooze_hours' => max(1, min(72, (int) env('MUTQIN_REVISION_REMINDER_SNOOZE_HOURS', 4))),
         'max_emails_per_day' => max(1, (int) env('MUTQIN_REVISION_REMINDER_MAX_EMAILS_PER_DAY', 1)),
+    ],
+
+    /*
+     | Homework and lesson monitoring. Rates stay null when the underlying
+     | records are missing. Time in the app is never a learning score.
+     | Reminders only notify. They do not change a learning plan or create work.
+     */
+    'homework_monitoring' => [
+        'attention' => [
+            'overdue_homework' => true,
+            'awaiting_review' => true,
+            'revision_inconsistent' => true,
+            'revision_consistency_below' => max(0, min(100, (int) env('MUTQIN_HOMEWORK_REVISION_BELOW', 50))),
+            'repeated_absence' => true,
+            'repeated_absence_min' => max(2, (int) env('MUTQIN_HOMEWORK_ABSENCE_MIN', 2)),
+            'low_wording' => true,
+            'min_wording_attempts' => max(2, (int) env('MUTQIN_HOMEWORK_MIN_WORDING_ATTEMPTS', 2)),
+            'low_wording_percent' => max(0, min(100, (int) env('MUTQIN_HOMEWORK_LOW_WORDING_PERCENT', 65))),
+        ],
+        'reminders' => [
+            'enabled' => filter_var(env('MUTQIN_HOMEWORK_REMINDERS_ENABLED', true), FILTER_VALIDATE_BOOL),
+            'homework_lead_hours' => max(1, (int) env('MUTQIN_HOMEWORK_REMINDER_LEAD_HOURS', 24)),
+            'lesson_lead_hours' => max(1, (int) env('MUTQIN_LESSON_REMINDER_LEAD_HOURS', 24)),
+            'include_revision' => true,
+            'include_overdue' => true,
+            'max_per_student_per_day' => max(1, (int) env('MUTQIN_HOMEWORK_REMINDER_MAX_PER_DAY', 3)),
+        ],
     ],
 
     /*

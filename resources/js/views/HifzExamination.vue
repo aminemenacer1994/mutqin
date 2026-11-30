@@ -16,6 +16,16 @@
         </header>
         <div class="card-body">
           <p class="mb-2">{{ t('memorisation.examination.passage', { surah: question.surah, from: question.ayah, to: question.end_ayah }) }}</p>
+          <div v-if="showsPromptMushaf(question)" class="hifz-examination__mushaf mb-3">
+            <p class="text-body-secondary small">{{ t('memorisation.examination.mushaf_prompt') }}</p>
+            <TeacherMushafMarkingWorkspace
+              interaction-mode="reading"
+              page-layout-mode="one"
+              :surah="Number(question.surah)"
+              :ayah-from="Number(question.ayah)"
+              :ayah-to="Number(question.ayah)"
+            />
+          </div>
           <p v-if="question.answered_at" class="text-success small mb-0">{{ t('memorisation.examination.answered') }}</p>
           <button
             v-else
@@ -40,9 +50,11 @@
 
 <script>
 import { i18nMixin } from '../mixins/i18nMixin'
+import TeacherMushafMarkingWorkspace from '../components/teacher/TeacherMushafMarkingWorkspace.vue'
 
 export default {
   name: 'HifzExamination',
+  components: { TeacherMushafMarkingWorkspace },
   mixins: [i18nMixin],
   props: {
     auth: { type: Object, default: () => ({}) },
@@ -76,6 +88,12 @@ export default {
     this.loadExamination()
   },
   methods: {
+    showsPromptMushaf(question) {
+      if (!question || question.mode === 'mushaf_hide') return false
+      const surah = Number(question.surah)
+      const ayah = Number(question.ayah)
+      return Number.isInteger(surah) && surah >= 1 && Number.isInteger(ayah) && ayah >= 1
+    },
     async loadExamination() {
       this.loading = true
       this.error = ''

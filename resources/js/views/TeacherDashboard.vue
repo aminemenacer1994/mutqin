@@ -78,6 +78,7 @@
               @open-messages="openView('messages')"
               @create-assignment="startAssignment"
               @import-students="openStudentImport"
+              @filter-performance="filterClassPerformance"
             />
 
             <TeacherStudentsSection
@@ -93,10 +94,11 @@
               @search="loadStudents(1)"
               @queue-search="queueStudentSearch"
               @page="loadStudents"
-              @open-student="openStudent"
+              @open-student="(id, section) => openStudent(id, section || 'ai')"
               @assign-selected="beginAssignStudents"
               @assign-revision="openAssignRevision"
               @import-students="openStudentImport"
+              @open-messages="openView('messages')"
             />
 
             <TeacherPlansView v-else-if="view === 'plans'" @import-students="openStudentImport" />
@@ -132,6 +134,7 @@
               @assign-revision="openAssignRevision"
               @mark-reviewed="markReviewReviewed"
               @refresh="refreshStudentProfile"
+              @set-monitor-period="setMonitorPeriod"
               @edit-task="beginEditStudentTask"
             />
 
@@ -328,6 +331,9 @@ export default {
     }
     function startAssignment() {
       dashboard.beginCreateAssignment()
+    }
+    function filterClassPerformance(status) {
+      dashboard.openStudentsByLearningStatus(status)
     }
     const teacherMobilePrimary = teacherMobilePrimaryNav()
     const teacherMobileMore = teacherMobileMoreNav()

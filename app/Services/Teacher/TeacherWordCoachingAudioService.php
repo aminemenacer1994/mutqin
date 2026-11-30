@@ -2,76 +2,38 @@
 
 namespace App\Services\Teacher;
 
+use App\Enums\ParentGuardianPermission;
 use App\Models\TeacherWordCoachingCorrection;
 use App\Models\User;
 use App\Services\Organisations\StudentAccessAuthorizer;
+use App\Services\Parent\ParentAccessAuthorizer;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 class TeacherWordCoachingAudioService
 {
-    public const DISK = 'user_files';
+    public const DISK = PrivateVoiceAudioStore::DISK;
 
     public const PREFIX = 'teacher-word-coaching';
 
-    public const MAX_BYTES = 8_388_608;
+    public const MAX_BYTES = PrivateVoiceAudioStore::MAX_BYTES;
 
-    public const MAX_DURATION_MS = 120_000;
+    public const MAX_DURATION_MS = PrivateVoiceAudioStore::MAX_DURATION_MS;
 
-    /** @var list<string> */
-    private const ALLOWED_MIMES = [
-        'audio/webm',
-        'audio/mp4',
-        'audio/m4a',
-        'audio/x-m4a',
-        'audio/ogg',
-        'audio/wav',
-        'audio/x-wav',
-        'audio/wave',
-        'audio/mpeg',
-        'audio/mp3',
-        'video/webm',
-        'video/mp4',
-    ];
-
-    public function __construct(private readonly StudentAccessAuthorizer $access) {}
+    public function __construct(
+        private readonly StudentAccessAuthorizer $access,
+        private readonly ParentAccessAuthorizer $parents,
+        private readonly PrivateVoiceAudioStore $files,
+    ) {}
 
     public function store(TeacherWordCoachingCorrection $correction, UploadedFile $file, ?int $durationMs = null): bool
     {
-        $mime = $this->normaliseMime($file);
-        $contents = $file->get();
-        if (! is_string($contents)) {
-            return false;
-        }
-        $bytes = strlen($contents);
-        if ($mime === '' || $bytes === 0 || $bytes > self::MAX_BYTES) {
+        $stored = $this->files->store($file, self::PREFIX, (string) (int) $correction->teacher_word_coaching_id, $durationMs);
+        if ($stored === null) {
             return false;
         }
 
-        $durationMs = $durationMs && $durationMs > 0
-            ? min($durationMs, self::MAX_DURATION_MS)
-            : null;
-        $path = sprintf(
-            '%s/%d/%s.%s',
-            self::PREFIX,
-            (int) $correction->teacher_word_coaching_id,
-            Str::uuid(),
-            $this->extensionForMime($mime),
-        );
-
-        if (! Storage::disk(self::DISK)->put($path, $contents)) {
-            return false;
-        }
-
-        $correction->forceFill([
-            'audio_disk' => self::DISK,
-            'audio_path' => $path,
-            'audio_mime' => $mime,
-            'audio_bytes' => $bytes,
-            'audio_duration_ms' => $durationMs,
-        ])->save();
+        $correction->forceFill($stored)->save();
 
         return true;
     }
@@ -81,14 +43,7 @@ class TeacherWordCoachingAudioService
      */
     public function payload(TeacherWordCoachingCorrection $correction): array
     {
-        $available = false;
-        if ($correction->audio_path) {
-            try {
-                $available = Storage::disk($correction->audio_disk ?: self::DISK)->exists($correction->audio_path);
-            } catch (\Throwable) {
-                $available = false;
-            }
-        }
+        $available = $this->files->exists($correction->audio_disk, $correction->audio_path);
 
         return [
             'available' => $available,
@@ -105,28 +60,12 @@ class TeacherWordCoachingAudioService
             return null;
         }
 
-        $disk = Storage::disk($correction->audio_disk ?: self::DISK);
-        if (! $disk->exists($correction->audio_path)) {
-            return null;
-        }
-
-        return $disk->response($correction->audio_path, 'word-coaching', [
-            'Content-Type' => $correction->audio_mime ?: 'application/octet-stream',
-            'Content-Disposition' => 'inline',
-            'Cache-Control' => 'private, no-store',
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+        return $this->files->response($correction->audio_disk, $correction->audio_path, $correction->audio_mime, 'word-coaching');
     }
 
     public function deleteStored(TeacherWordCoachingCorrection $correction): void
     {
-        if ($correction->audio_path) {
-            try {
-                Storage::disk($correction->audio_disk ?: self::DISK)->delete($correction->audio_path);
-            } catch (\Throwable) {
-                // The row is cleared even when the file is already gone.
-            }
-        }
+        $this->files->delete($correction->audio_disk, $correction->audio_path);
 
         $correction->forceFill([
             'audio_disk' => null,
@@ -144,34 +83,25 @@ class TeacherWordCoachingAudioService
         if ($coaching === null) {
             return false;
         }
+        if ($coaching->student !== null
+            && (int) $coaching->teacher_id === (int) $user->id
+            && $this->access->allows($user, $coaching->student)) {
+            return true;
+        }
+
+        if (! $this->published($correction) || $coaching->student === null) {
+            return false;
+        }
+
         if ((int) $coaching->student_id === (int) $user->id) {
             return true;
         }
 
-        return (int) $coaching->teacher_id === (int) $user->id
-            && $coaching->student !== null
-            && $this->access->allows($user, $coaching->student);
+        return $this->parents->allows($user, $coaching->student, ParentGuardianPermission::ViewProgress->value);
     }
 
-    private function normaliseMime(UploadedFile $file): string
+    private function published(TeacherWordCoachingCorrection $correction): bool
     {
-        $mime = strtolower(trim((string) $file->getMimeType()));
-        $mime = trim(explode(';', $mime, 2)[0]);
-        if (in_array($mime, self::ALLOWED_MIMES, true)) {
-            return $mime;
-        }
-
-        return '';
-    }
-
-    private function extensionForMime(string $mime): string
-    {
-        return match (true) {
-            str_contains($mime, 'mp4'), str_contains($mime, 'm4a') => 'm4a',
-            str_contains($mime, 'ogg') => 'ogg',
-            str_contains($mime, 'wav'), str_contains($mime, 'wave') => 'wav',
-            str_contains($mime, 'mpeg'), str_contains($mime, 'mp3') => 'mp3',
-            default => 'webm',
-        };
+        return $correction->isVisibleToLearner();
     }
 }

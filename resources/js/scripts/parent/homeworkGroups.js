@@ -1,11 +1,12 @@
 import { isLearningRowOverdue, sortLearningRows } from './familyLearning.js'
 
-const GROUP_ORDER = ['overdue', 'active', 'waiting', 'done']
+const GROUP_ORDER = ['overdue', 'active', 'review', 'waiting', 'done']
 
 export function homeworkGroupKey(row) {
   if (!row) return 'waiting'
   if (isLearningRowOverdue(row) || row.display_status === 'overdue') return 'overdue'
   if (row.display_status === 'completed') return 'done'
+  if (row.display_status === 'awaiting_confirmation') return 'review'
   if (row.display_status === 'in_progress' || row.display_status === 'needs_correction') return 'active'
   return 'waiting'
 }

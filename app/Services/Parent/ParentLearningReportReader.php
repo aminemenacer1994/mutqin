@@ -5,11 +5,15 @@ namespace App\Services\Parent;
 use App\Enums\ParentGuardianPermission;
 use App\Models\ParentLearningReport;
 use App\Models\User;
+use App\Services\Learning\HomeworkLessonMonitor;
 use Illuminate\Support\Carbon;
 
 class ParentLearningReportReader
 {
-    public function __construct(private readonly ParentAccessAuthorizer $access) {}
+    public function __construct(
+        private readonly ParentAccessAuthorizer $access,
+        private readonly HomeworkLessonMonitor $homework,
+    ) {}
 
     /**
      * @return array<string, mixed>
@@ -173,6 +177,13 @@ class ParentLearningReportReader
             'wording' => $wording,
             'improve' => $improve,
             'attendance' => $attendance,
+            'homework_monitoring' => $this->homework->redactForGuardian(
+                is_array($payload['homework_monitoring'] ?? null) ? $payload['homework_monitoring'] : [],
+                $assignments !== null,
+                $attendanceShared,
+                $progress,
+                $messages,
+            ),
             'home_practice' => $homePractice,
             'sources' => $sources,
             'insufficient' => $this->insufficient($assignments, $activity, $goals, $feedback, $wording, $attendance, $improve),

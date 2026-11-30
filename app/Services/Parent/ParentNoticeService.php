@@ -38,6 +38,16 @@ final class ParentNoticeService
         ]);
     }
 
+    public function homeworkDueSoon(User $student, int $recipientId, string $dueDate): void
+    {
+        $this->deadlineCount($student, 'parent-soon:'.$recipientId.':'.$dueDate);
+    }
+
+    public function homeworkOverdueNotice(User $student, int $recipientId): void
+    {
+        $this->overdueCount($student, 'parent-overdue:'.$recipientId);
+    }
+
     public function deadline(User $student, string $sourceKey): void
     {
         $this->fanout($student, ParentGuardianPermission::ViewAssignments, 'deadlines', $sourceKey, [

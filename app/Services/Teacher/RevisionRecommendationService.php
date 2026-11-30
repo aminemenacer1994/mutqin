@@ -10,6 +10,7 @@ use App\Enums\TeacherNoteKind;
 use App\Models\LearningPlan;
 use App\Models\MemorisationProgress;
 use App\Models\MemorisationWeakSpot;
+use App\Models\MushafAnnotation;
 use App\Models\RevisionRecommendation;
 use App\Models\TeacherAssignment;
 use App\Models\TeacherAssignmentRecipient;
@@ -242,8 +243,8 @@ class RevisionRecommendationService
             'evidence' => $evidence,
             'last_reviewed_at' => $this->lastReviewedAt($row),
             'teacher_confirmed' => (bool) $row->weak_spot_id
-                || ($evidence['kind'] ?? null) === 'teacher_confirmed_difficulty'
-                || $row->reason_code === 'teacher_confirmed_difficulty',
+                || in_array($evidence['kind'] ?? null, ['teacher_confirmed_difficulty', 'teacher_mushaf_annotation'], true)
+                || in_array($row->reason_code, ['teacher_confirmed_difficulty', 'teacher_mushaf_annotation'], true),
             'is_tajweed_assessment' => false,
             'teacher_assignment_id' => $row->teacher_assignment_id ? (int) $row->teacher_assignment_id : null,
             'published' => $this->status($row) === RevisionRecommendationStatus::Assigned->value,
@@ -258,6 +259,7 @@ class RevisionRecommendationService
     {
         $rows = [];
         $rows = array_merge($rows, $this->fromTeacherFindings($teacher, $student));
+        $rows = array_merge($rows, $this->fromMushafAnnotations($teacher, $student));
         $rows = array_merge($rows, $this->fromConfirmedSpots($student));
         $rows = array_merge($rows, $this->fromOpenCoaching($teacher, $student));
         $rows = array_merge($rows, $this->fromFeedback($teacher, $student));
@@ -277,6 +279,21 @@ class RevisionRecommendationService
     {
         $sourceKey = (string) $candidate['source_key'];
         if ($bySource->has($sourceKey)) {
+            $existing = $bySource->get($sourceKey);
+            $pending = $existing instanceof RevisionRecommendation
+                && $this->status($existing) === RevisionRecommendationStatus::Pending->value;
+            $wider = $pending
+                && (int) $candidate['surah_number'] === (int) $existing->surah_number
+                && (int) $candidate['ayah_start'] === (int) $existing->ayah_start
+                && (int) $candidate['ayah_end'] > (int) $existing->ayah_end;
+            if ($wider) {
+                $existing->forceFill([
+                    'ayah_end' => (int) $candidate['ayah_end'],
+                    'reason' => $candidate['reason'],
+                    'evidence' => $candidate['evidence'],
+                ])->save();
+            }
+
             return;
         }
         $passage = $this->passageKey(
@@ -379,6 +396,84 @@ class RevisionRecommendationService
             ->filter()
             ->values()
             ->all();
+    }
+
+    /**
+     * Published teacher Mushaf marks become one recommendation per adjacent run.
+     * Drafts stay private. Tajweed and makharij stay teacher-marked, never an AI score.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function fromMushafAnnotations(User $teacher, User $student): array
+    {
+        $annotations = MushafAnnotation::query()
+            ->where('teacher_id', $teacher->id)
+            ->where('student_id', $student->id)
+            ->where('is_published', true)
+            ->orderBy('surah_number')
+            ->orderBy('ayah_number')
+            ->orderBy('id')
+            ->limit(80)
+            ->get();
+
+        /** @var list<array{surah_number: int, ayah_start: int, ayah_end: int, activity: string, categories: array<string, true>, ids: list<int>}> $groups */
+        $groups = [];
+        foreach ($annotations as $row) {
+            $surah = (int) $row->surah_number;
+            $ayah = (int) $row->ayah_number;
+            $activity = $this->activityForAnnotationCategory((string) $row->category);
+            $lastIndex = array_key_last($groups);
+            $last = $lastIndex === null ? null : $groups[$lastIndex];
+            $adjacent = is_array($last)
+                && $last['surah_number'] === $surah
+                && $last['activity'] === $activity
+                && $ayah <= $last['ayah_end'] + 1;
+            if ($adjacent && $lastIndex !== null) {
+                $groups[$lastIndex]['ayah_end'] = max($last['ayah_end'], $ayah);
+                $groups[$lastIndex]['categories'][(string) $row->category] = true;
+                $groups[$lastIndex]['ids'][] = (int) $row->id;
+
+                continue;
+            }
+            $groups[] = [
+                'surah_number' => $surah,
+                'ayah_start' => $ayah,
+                'ayah_end' => $ayah,
+                'activity' => $activity,
+                'categories' => [(string) $row->category => true],
+                'ids' => [(int) $row->id],
+            ];
+        }
+
+        $candidates = [];
+        foreach (array_slice($groups, 0, 12) as $group) {
+            $start = $group['ayah_start'];
+            $end = $group['ayah_end'];
+            $count = count($group['ids']);
+            $passage = QuranMetadata::name($group['surah_number']).' '.$start.($end !== $start ? '–'.$end : '');
+            $candidates[] = $this->candidate(
+                'mushaf-annotation:'.$group['surah_number'].':'.$start.':'.$group['activity'],
+                $group['activity'],
+                $group['surah_number'],
+                $start,
+                $end,
+                'teacher_mushaf_annotation',
+                'Teacher marked '.$count.' '.($count === 1 ? 'mistake' : 'mistakes').' on '.$passage.'. This is a teacher mark, not an automated Tajweed or pronunciation assessment.',
+                [
+                    'kind' => 'teacher_mushaf_annotation',
+                    'annotation_ids' => $group['ids'],
+                    'categories' => array_keys($group['categories']),
+                    'is_tajweed_assessment' => false,
+                ],
+            );
+        }
+
+        return $candidates;
+    }
+
+    private function activityForAnnotationCategory(string $category): string
+    {
+        return in_array($category, ['tajweed', 'makharij', 'pronunciation'], true) ? 'tajweed' : 'revision';
     }
 
     /**

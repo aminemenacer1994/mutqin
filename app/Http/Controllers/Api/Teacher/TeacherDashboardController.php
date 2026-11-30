@@ -146,7 +146,14 @@ class TeacherDashboardController extends Controller
     {
         $teacher = $this->teacher($request);
 
-        return $this->json($dashboard->profile($teacher, $student, (string) $request->query('section', 'overview')));
+        $period = (string) $request->query('period', 'week');
+
+        return $this->json($dashboard->profile(
+            $teacher,
+            $student,
+            (string) $request->query('section', 'overview'),
+            $period === 'month' ? 'month' : 'week',
+        ));
     }
 
     public function report(Request $request, User $student, TeacherReportService $reports): JsonResponse
@@ -338,7 +345,13 @@ class TeacherDashboardController extends Controller
 
     public function showGroup(Request $request, LearningGroup $group, TeacherDashboardService $dashboard): JsonResponse
     {
-        return $this->json($dashboard->group($this->teacher($request), $group));
+        $period = (string) $request->query('period', 'week');
+
+        return $this->json($dashboard->group(
+            $this->teacher($request),
+            $group,
+            $period === 'month' ? 'month' : 'week',
+        ));
     }
 
     public function joinGroup(Request $request, LearningGroup $group, GroupMembershipService $memberships, TeacherDashboardService $dashboard): JsonResponse

@@ -1,5 +1,5 @@
 <template>
-  <div class="teacher-table-shell" :class="{ 'is-compact': compact }">
+  <div class="teacher-table-shell teacher-table-shell--students" :class="{ 'is-compact': compact }">
     <div class="teacher-student-cards" role="list" :aria-label="t('teacher.nav_students')">
       <article v-for="student in students" :key="`mobile-${student.id}`" class="teacher-student-card" :class="rowClasses(student)" role="listitem">
         <label class="teacher-student-card__select">
@@ -13,13 +13,15 @@
           </span>
         </div>
         <dl class="teacher-student-card__metrics">
-          <div><dt>{{ t('teacher.ai_check_average') }}</dt><dd>{{ score(student) }}</dd></div>
+          <div v-if="showColumn('status')"><dt>{{ t('teacher.performance_col_status') }}</dt><dd><span class="teacher-learning-status" :class="statusClass(student)">{{ statusLabel(student) }}</span></dd></div>
+          <div><dt>{{ t('teacher.monitor_tasks') }}</dt><dd>{{ taskRatio(student) }}</dd></div>
+          <div v-if="showColumn('revision')"><dt>{{ t('teacher.performance_col_revision') }}</dt><dd>{{ revisionLabel(student) }}</dd></div>
+          <div v-if="showColumn('attendance')"><dt>{{ t('teacher.monitor_attendance') }}</dt><dd>{{ attendanceLabel(student) }}</dd></div>
+          <div v-if="showColumn('mistakes')"><dt>{{ t('teacher.performance_col_mistakes') }}</dt><dd>{{ weak(student) }}</dd></div>
+          <div v-if="showColumn('assessment')"><dt>{{ t('teacher.performance_col_assessment') }}</dt><dd>{{ assessmentLabel(student) }}</dd></div>
+          <div><dt>{{ t('teacher.monitor_outstanding') }}</dt><dd>{{ outstandingLabel(student) }}</dd></div>
         </dl>
-        <div class="teacher-student-card__follow-up">
-          <span>{{ t('teacher.follow_up_reason') }}</span>
-          <strong v-if="concern(student)" :class="`is-${concern(student).tone}`"><i :class="concern(student).icon" aria-hidden="true"></i>{{ concern(student).label }}</strong>
-          <strong v-else>{{ t('teacher.none') }}</strong>
-        </div>
+        <p v-if="statusReason(student)" class="teacher-student-card__status-reason">{{ statusReason(student) }}</p>
         <div class="teacher-student-card__actions">
           <span class="teacher-student-card__last">{{ t('teacher.last') }}: {{ lastSeen(student) }}</span>
           <button type="button" class="btn btn-primary btn-sm" :aria-label="t('teacher.open_profile_for', { name: student.name })" :title="t('teacher.open_profile')" @click="$emit('open', student.id)">
@@ -28,21 +30,19 @@
         </div>
       </article>
     </div>
-    <div v-if="hasOverflow" class="teacher-table-scrollbar" role="group" :aria-label="t('teacher.table_scroll_controls')">
-      <span>{{ t('teacher.table_scroll_hint') }}</span>
-      <div class="teacher-table-scrollbar__actions">
-        <button type="button" :aria-label="t('teacher.table_scroll_left')" :disabled="!canScrollLeft" @click="scrollTable(-1)"><i class="bi bi-arrow-left" aria-hidden="true"></i></button>
-        <button type="button" :aria-label="t('teacher.table_scroll_right')" :disabled="!canScrollRight" @click="scrollTable(1)"><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
-      </div>
-    </div>
-  <div ref="tableWrap" class="table-responsive teacher-table-wrap" role="region" :aria-label="t('teacher.student_table_region')" tabindex="0" @scroll.passive="updateOverflow">
+  <div class="teacher-table-wrap" role="region" :aria-label="t('teacher.student_table_region')">
     <table class="table align-middle mb-0 teacher-table teacher-table--students" :aria-label="t('teacher.nav_students')">
       <thead class="table-light">
         <tr>
           <th scope="col"><span class="visually-hidden">{{ t('teacher.select_student', { name: '' }) }}</span></th>
           <th scope="col">{{ t('teacher.col_name') }}</th>
-          <th scope="col" class="text-center">{{ t('teacher.ai_check_average') }}</th>
-          <th scope="col" class="text-center">{{ t('teacher.follow_up_reason') }}</th>
+          <th scope="col">{{ t('teacher.monitor_tasks') }}</th>
+          <th scope="col">{{ t('teacher.monitor_outstanding') }}</th>
+          <th v-if="showColumn('attendance')" scope="col">{{ t('teacher.monitor_attendance') }}</th>
+          <th v-if="showColumn('revision')" scope="col">{{ t('teacher.performance_col_revision') }}</th>
+          <th v-if="showColumn('mistakes')" scope="col">{{ t('teacher.performance_col_mistakes') }}</th>
+          <th v-if="showColumn('assessment')" scope="col">{{ t('teacher.performance_col_assessment') }}</th>
+          <th v-if="showColumn('status')" scope="col">{{ t('teacher.performance_col_status') }}</th>
           <th scope="col">{{ t('teacher.last') }}</th>
           <th scope="col" class="text-end">{{ t('teacher.student_actions') }}</th>
         </tr>
@@ -58,27 +58,33 @@
           <input type="checkbox" :checked="isSelected(student.id)" :aria-label="t('teacher.select_student', { name: student.name })" @change="$emit('toggle', student.id)">
         </td>
         <td class="teacher-table__cell teacher-table__cell--name">
-          <span class="teacher-table__avatar" aria-hidden="true">{{ initial(student.name) }}</span>
-          <span class="teacher-table__identity">
-            <span class="teacher-table__name">{{ student.name }}</span>
-            <small v-if="student.email" class="d-block text-body-secondary fw-normal">{{ student.email }}</small>
-            <span class="teacher-table__mobile-meta">
-              <span>{{ score(student) }}</span>
+          <span class="teacher-table__name-block">
+            <span class="teacher-table__avatar" aria-hidden="true">{{ initial(student.name) }}</span>
+            <span class="teacher-table__identity">
+              <span class="teacher-table__name">{{ student.name }}</span>
+              <small v-if="student.email" class="d-block text-body-secondary fw-normal">{{ student.email }}</small>
             </span>
           </span>
         </td>
-        <td class="teacher-table__cell teacher-table__cell--num text-center">
-          <span class="badge rounded-pill teacher-table__score" :class="scoreClass(student)">{{ score(student) }}</span>
+        <td class="teacher-table__cell teacher-monitor"><span class="teacher-table__value">{{ taskRatio(student) }}</span></td>
+        <td class="teacher-table__cell teacher-monitor">
+          <span class="teacher-table__concern" :class="outstandingTone(student)">{{ outstandingLabel(student) }}</span>
         </td>
-        <td class="teacher-table__cell teacher-table__cell--concern">
-          <span v-if="concern(student)" class="teacher-table__concern" :class="`is-${concern(student).tone}`">
-            {{ concern(student).label }}
-          </span>
+        <td v-if="showColumn('attendance')" class="teacher-table__cell teacher-monitor">
+          <span class="teacher-table__concern" :class="attendanceTone(student)">{{ attendanceLabel(student) }}</span>
+        </td>
+        <td v-if="showColumn('revision')" class="teacher-table__cell teacher-monitor"><span class="teacher-table__value">{{ revisionLabel(student) }}</span></td>
+        <td v-if="showColumn('mistakes')" class="teacher-table__cell teacher-monitor">
+          <button v-if="student.recurring_weak" type="button" class="teacher-table__action" @click.stop="$emit('view-mistakes', student.id)">{{ weak(student) }}</button>
           <span v-else class="teacher-table__quiet">{{ t('teacher.none') }}</span>
+        </td>
+        <td v-if="showColumn('assessment')" class="teacher-table__cell teacher-monitor"><span class="teacher-table__value">{{ assessmentLabel(student) }}</span></td>
+        <td v-if="showColumn('status')" class="teacher-table__cell teacher-table__cell--concern">
+          <span class="teacher-learning-status" :class="statusClass(student)" :title="statusReason(student)">{{ statusLabel(student) }}</span>
         </td>
         <td class="teacher-table__cell teacher-table__cell--meta">{{ lastSeen(student) }}</td>
         <td class="teacher-table__cell teacher-table__cell--actions text-end">
-          <span class="teacher-table__actions">
+          <span class="teacher-table__actions teacher-table__actions--solo">
             <button
               type="button"
               class="teacher-table__action teacher-table__action--primary"
@@ -101,6 +107,12 @@
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { attentionReasonTags, scoreBadgeTone, studentInitial } from '../../scripts/teacher/formatters'
+import { monitorAttendanceKey, monitorOutstanding, monitorRatio } from '../../scripts/teacher/homeworkMonitor'
+import {
+  lastAssessmentLabel,
+  learningStatusLabel,
+  learningStatusTone,
+} from '../../scripts/teacher/classPerformance'
 export default {
   name: 'TeacherStudentTable',
   mixins: [i18nMixin],
@@ -109,55 +121,49 @@ export default {
     formatWhen: { type: Function, required: true },
     compact: { type: Boolean, default: false },
     selected: { type: Array, default: () => [] },
+    visibleColumns: { type: Array, default: () => [] },
   },
-  emits: ['open', 'toggle'],
-  data() {
-    return { hasOverflow: false, canScrollLeft: false, canScrollRight: false }
-  },
-  mounted() {
-    this.updateOverflow()
-    if (typeof ResizeObserver !== 'undefined') {
-      this.resizeObserver = new ResizeObserver(this.updateOverflow)
-      if (this.$refs.tableWrap) this.resizeObserver.observe(this.$refs.tableWrap)
-    }
-    window.addEventListener('resize', this.updateOverflow, { passive: true })
-  },
-  beforeUnmount() {
-    this.resizeObserver?.disconnect()
-    window.removeEventListener('resize', this.updateOverflow)
-  },
-  updated() {
-    this.$nextTick(this.updateOverflow)
-  },
+  emits: ['open', 'toggle', 'view-homework', 'view-history', 'view-mistakes', 'contact-parent', 'review', 'remind', 'assign'],
   methods: {
     initial: studentInitial,
     lastSeen(student) {
       return student.last_activity_at ? this.formatWhen(student.last_activity_at) : this.t('teacher.no_activity')
-    },
-    score(student) {
-      const rate = student.ai_success_rate
-      if (typeof rate !== 'number') return this.t('teacher.no_scored_checks')
-      const count = Number(student.ai_attempts || 0)
-      return `${rate}% · ${count} ${count === 1 ? this.t('teacher.check_one') : this.t('teacher.check_many')}`
-    },
-    scoreClass(student) {
-      const rate = student.ai_success_rate
-      if (typeof rate !== 'number') return 'teacher-table__score--empty'
-      return `teacher-table__score--${scoreBadgeTone(rate)}`
-    },
-    scoreHelp(student) {
-      const count = Number(student.ai_attempts || 0)
-      return count ? this.t('teacher.ai_check_tooltip', { n: count }) : this.t('teacher.no_scored_checks')
     },
     rowClasses(student) {
       const concern = this.concern(student)
       const tone = typeof student.ai_success_rate === 'number'
         ? scoreBadgeTone(student.ai_success_rate)
         : 'muted'
+      const statusTone = learningStatusTone(student.learning_status?.key)
       return [
         concern ? `is-${concern.tone}` : 'is-quiet',
         `is-performance-${tone}`,
+        student.learning_status?.key ? `is-learning-${statusTone}` : '',
       ]
+    },
+    showColumn(key) {
+      return (this.visibleColumns || []).includes(key)
+    },
+    assessmentLabel(student) {
+      return lastAssessmentLabel(student, this.formatWhen, this.t)
+    },
+    statusLabel(student) {
+      return learningStatusLabel(student.learning_status?.key, this.t)
+    },
+    statusReason(student) {
+      return student.learning_status?.reason || ''
+    },
+    statusClass(student) {
+      return `teacher-learning-status--${learningStatusTone(student.learning_status?.key)}`
+    },
+    revisionLabel(student) {
+      const rate = student.revision_consistency
+      if (rate == null) return this.t('teacher.monitor_unknown')
+      const trend = student.wording_trend
+        ? this.t(`teacher.performance_trend_${student.wording_trend}`)
+        : ''
+      const base = this.t('teacher.performance_revision_rate', { n: rate })
+      return trend ? `${base} · ${trend}` : base
     },
     weak(student) {
       if (!student.weak_count) return '—'
@@ -169,24 +175,38 @@ export default {
     concern(student) {
       return attentionReasonTags(student, this.t)[0] || null
     },
+    taskRatio(student) {
+      const ratio = monitorRatio(student.monitoring)
+      if (!ratio || ratio.assigned === 0) return this.t('teacher.monitor_none_period')
+      return this.t('teacher.monitor_ratio', ratio)
+    },
+    outstandingLabel(student) {
+      const counts = monitorOutstanding(student.monitoring)
+      if (counts.outstanding == null) return this.t('teacher.monitor_unknown')
+      const open = this.t('teacher.monitor_open_count', { n: counts.outstanding })
+      const extra = counts.overdue + counts.carried
+      return extra > 0 ? `${open} · ${this.t('teacher.monitor_overdue_count', { n: extra })}` : open
+    },
+    outstandingTone(student) {
+      const counts = monitorOutstanding(student.monitoring)
+      if ((counts.overdue || 0) + (counts.carried || 0) > 0) return 'is-danger'
+      return ''
+    },
+    attendanceLabel(student) {
+      return this.t(`teacher.monitor_attendance_${monitorAttendanceKey(student.monitoring)}`)
+    },
+    attendanceTone(student) {
+      const key = monitorAttendanceKey(student.monitoring)
+      if (key === 'absent') return 'is-danger'
+      if (key === 'late') return 'is-warn'
+      return ''
+    },
     rowLabel(student) {
       const concern = this.concern(student)?.label
-      return [student.name, student.email, this.score(student), this.lastSeen(student), concern].filter(Boolean).join(', ')
-    },
-    scrollTable(direction) {
-      const wrap = this.$refs.tableWrap
-      if (!wrap) return
-      wrap.scrollBy({ left: direction * Math.max(240, wrap.clientWidth * 0.65), behavior: 'smooth' })
+      return [student.name, student.email, this.lastSeen(student), concern].filter(Boolean).join(', ')
     },
     isSelected(id) {
       return this.selected.map(String).includes(String(id))
-    },
-    updateOverflow() {
-      const wrap = this.$refs.tableWrap
-      const maxScroll = wrap ? Math.max(0, wrap.scrollWidth - wrap.clientWidth) : 0
-      this.hasOverflow = maxScroll > 2
-      this.canScrollLeft = Boolean(wrap && wrap.scrollLeft > 2)
-      this.canScrollRight = Boolean(wrap && wrap.scrollLeft < maxScroll - 2)
     },
   },
 }

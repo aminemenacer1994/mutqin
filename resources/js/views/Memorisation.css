@@ -56373,6 +56373,18 @@ html body .app[data-theme="dark"] .main.mushaf-mode-active .mushaf-page--madani 
   box-sizing: border-box;
 }
 
+@media (max-width: 767.98px) {
+  .top-card-icon-controls {
+    --top-card-toolbar-icon: 2.75rem;
+  }
+  .plan-voice-entry__mic {
+    width: 2.75rem;
+    height: 2.75rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+}
+
 /* Keep top-card icons (layout, controls, menu) on one row — Qur'anic font is ellipsis-only */
 
 .top-card-icon-controls .top-card-layout-icons,

@@ -10,8 +10,9 @@
     class="teacher-task-dialog"
     @close="$emit('close')"
   >
-    <form :id="formId" class="teacher-task-form" @submit.prevent="submit">
+    <form :id="formId" class="teacher-task-form teacher-homework-form" @submit.prevent="submit">
       <p v-if="error" class="alert alert-danger" role="alert">{{ error }}</p>
+      <p v-if="passagePreview" class="teacher-homework-form__preview">{{ passagePreview }}</p>
       <div class="teacher-form-grid teacher-form-grid--task">
         <div v-if="bulkStudents.length" class="teacher-form-field teacher-form-field--full">
           <p class="form-label mb-1">{{ t('teacher.task_bulk_selected', { n: bulkStudents.length }) }}</p>
@@ -277,6 +278,11 @@ export default {
     },
     selectedSurahAyahCount() {
       return Number(this.selectedSurah?.ayah_count || 0)
+    },
+    passagePreview() {
+      if (!this.selectedSurah || !this.form.ayah_start || !this.form.ayah_end) return ''
+      const name = this.selectedSurah.name || this.selectedSurah.english_name || ''
+      return name ? `${name} ${this.form.ayah_start}–${this.form.ayah_end}` : ''
     },
     taskTypes() {
       return TEACHER_TASK_TYPES.filter((type) => type.id !== 'new_memorisation' || type.id === this.form.task_type)

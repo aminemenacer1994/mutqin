@@ -13,7 +13,6 @@ use App\Models\User;
 use App\Services\Organisations\StudentAccessAuthorizer;
 use App\Services\Parent\ParentAccessAuthorizer;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,31 +22,16 @@ class TeacherAssignmentInstructionAudioService
     public function __construct(
         private readonly StudentAccessAuthorizer $access,
         private readonly ParentAccessAuthorizer $parentAccess,
+        private readonly PrivateVoiceAudioStore $files,
     ) {}
 
-    public const DISK = TeacherAssignmentMessageAudioService::DISK;
+    public const DISK = PrivateVoiceAudioStore::DISK;
 
     public const PREFIX = 'teacher-assignment-audio';
 
-    public const MAX_BYTES = TeacherAssignmentMessageAudioService::MAX_BYTES;
+    public const MAX_BYTES = PrivateVoiceAudioStore::MAX_BYTES;
 
-    public const MAX_DURATION_MS = TeacherAssignmentMessageAudioService::MAX_DURATION_MS;
-
-    /** @var list<string> */
-    private const ALLOWED_MIMES = [
-        'audio/webm',
-        'audio/mp4',
-        'audio/m4a',
-        'audio/x-m4a',
-        'audio/ogg',
-        'audio/wav',
-        'audio/x-wav',
-        'audio/wave',
-        'audio/mpeg',
-        'audio/mp3',
-        'video/webm',
-        'video/mp4',
-    ];
+    public const MAX_DURATION_MS = PrivateVoiceAudioStore::MAX_DURATION_MS;
 
     /**
      * @param  array<string, mixed>  $input
@@ -117,28 +101,8 @@ class TeacherAssignmentInstructionAudioService
             return null;
         }
 
-        $mime = $this->normaliseMime($file);
-        $contents = $file->get();
-        if (! is_string($contents)) {
-            return null;
-        }
-        $bytes = strlen($contents);
-        if ($mime === '' || $bytes === 0 || $bytes > self::MAX_BYTES) {
-            return null;
-        }
-
-        $durationMs = $durationMs && $durationMs > 0
-            ? min($durationMs, self::MAX_DURATION_MS)
-            : null;
-        $path = sprintf(
-            '%s/%s/%s.%s',
-            self::PREFIX,
-            Str::uuid(),
-            Str::uuid(),
-            $this->extensionForMime($mime),
-        );
-
-        if (! Storage::disk(self::DISK)->put($path, $contents)) {
+        $stored = $this->files->store($file, self::PREFIX, (string) Str::uuid(), $durationMs);
+        if ($stored === null) {
             return null;
         }
 
@@ -147,11 +111,7 @@ class TeacherAssignmentInstructionAudioService
             'teacher_id' => $teacher->id,
             'organisation_id' => $teacher->organisation_id,
             'role' => $role->value,
-            'audio_disk' => self::DISK,
-            'audio_path' => $path,
-            'audio_mime' => $mime,
-            'audio_bytes' => $bytes,
-            'audio_duration_ms' => $durationMs,
+            ...$stored,
         ])->save();
 
         return $asset;
@@ -200,12 +160,7 @@ class TeacherAssignmentInstructionAudioService
             ];
         }
 
-        $available = false;
-        try {
-            $available = Storage::disk($asset->audio_disk ?: self::DISK)->exists($asset->audio_path);
-        } catch (\Throwable) {
-            $available = false;
-        }
+        $available = $this->files->exists($asset->audio_disk, $asset->audio_path);
         $role = $asset->role instanceof TeacherAssignmentAudioRole
             ? $asset->role->value
             : (string) $asset->role;
@@ -335,17 +290,7 @@ class TeacherAssignmentInstructionAudioService
             return null;
         }
 
-        $disk = Storage::disk($asset->audio_disk ?: self::DISK);
-        if (! $disk->exists($asset->audio_path)) {
-            return null;
-        }
-
-        return $disk->response($asset->audio_path, 'assignment-voice', [
-            'Content-Type' => $asset->audio_mime ?: 'application/octet-stream',
-            'Content-Disposition' => 'inline',
-            'Cache-Control' => 'private, no-store',
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+        return $this->files->response($asset->audio_disk, $asset->audio_path, $asset->audio_mime, 'assignment-voice');
     }
 
     private function canStream(User $user, TeacherAssignmentAudioAsset $asset): bool
@@ -402,27 +347,5 @@ class TeacherAssignmentInstructionAudioService
             'published_at' => now(),
             'superseded_at' => now(),
         ]);
-    }
-
-    private function normaliseMime(UploadedFile $file): string
-    {
-        $mime = strtolower(trim((string) $file->getMimeType()));
-        $mime = trim(explode(';', $mime, 2)[0]);
-        if (in_array($mime, self::ALLOWED_MIMES, true)) {
-            return $mime;
-        }
-
-        return '';
-    }
-
-    private function extensionForMime(string $mime): string
-    {
-        return match (true) {
-            str_contains($mime, 'mp4'), str_contains($mime, 'm4a') => 'm4a',
-            str_contains($mime, 'ogg') => 'ogg',
-            str_contains($mime, 'wav'), str_contains($mime, 'wave') => 'wav',
-            str_contains($mime, 'mpeg'), str_contains($mime, 'mp3') => 'mp3',
-            default => 'webm',
-        };
     }
 }

@@ -19,6 +19,7 @@ use App\Models\TeacherAttendanceRecord;
 use App\Models\TeacherNote;
 use App\Models\User;
 use App\Models\UserSession;
+use App\Services\Learning\HomeworkLessonMonitor;
 use App\Services\Teacher\StudentHifzProgressService;
 use App\Services\Teacher\TeacherAttendanceService;
 use App\Support\QuranMetadata;
@@ -33,6 +34,7 @@ class RecordParentLearningReportCollector implements ParentLearningReportCollect
     public function __construct(
         private readonly ParentLearningReportPeriods $periods,
         private readonly StudentHifzProgressService $hifz,
+        private readonly HomeworkLessonMonitor $homework,
     ) {}
 
     public function collect(User $student, string $cadence, Carbon $from, Carbon $to): array
@@ -69,6 +71,15 @@ class RecordParentLearningReportCollector implements ParentLearningReportCollect
             'goals' => $goals,
             'feedback' => $feedback,
             'attendance' => $attendance,
+            'homework_monitoring' => $this->homework->forStudentsInWindow(
+                [(int) $student->id],
+                null,
+                $from,
+                $to,
+                (string) config('app.timezone', 'UTC'),
+                $cadence,
+                $to->toDateString(),
+            )[(int) $student->id] ?? null,
             'home_practice' => $this->homePractice($assignments, $feedback),
             'comparison' => $comparison,
             'attention' => $attention,

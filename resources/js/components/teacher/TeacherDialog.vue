@@ -20,7 +20,7 @@
         <div class="modal-dialog modal-dialog-centered" :class="dialogClass">
           <div class="modal-content">
             <div v-if="compact" class="modal-header teacher-dialog__header is-inline">
-              <h2 :id="titleId" class="modal-title h6 mb-0">{{ title }}</h2>
+                <h2 :id="titleId" class="modal-title h6 mb-0" :dir="titleDir || undefined">{{ title }}</h2>
               <div v-if="hasPills || backLabel" class="teacher-dialog__pills">
                 <button v-if="backLabel" type="button" class="teacher-playback__back" @click="requestClose">
                   <i class="bi bi-arrow-left" aria-hidden="true"></i>
@@ -33,7 +33,7 @@
             <div v-else class="modal-header align-items-start">
               <div class="min-w-0">
                 <p v-if="eyebrow" class="text-body-secondary small text-uppercase mb-1">{{ eyebrow }}</p>
-                <h2 :id="titleId" class="modal-title h5 mb-0">{{ title }}</h2>
+                <h2 :id="titleId" class="modal-title h5 mb-0" :dir="titleDir || undefined">{{ title }}</h2>
                 <div v-if="hasPills" class="d-flex flex-wrap gap-1 mt-2">
                   <slot name="pills" />
                 </div>
@@ -72,6 +72,7 @@ export default {
   props: {
     open: { type: Boolean, default: false },
     title: { type: String, default: '' },
+    titleDir: { type: String, default: '' },
     eyebrow: { type: String, default: '' },
     size: { type: String, default: 'lg' },
     closeLabel: { type: String, default: 'Close' },

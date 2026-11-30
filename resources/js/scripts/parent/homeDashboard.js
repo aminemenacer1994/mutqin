@@ -4,7 +4,7 @@ const DUE_SOON_MS = 48 * 60 * 60 * 1000
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
 
 export function isHomeworkOverdue(row) {
-  return Boolean(row?.overdue)
+  return Boolean(row?.overdue) || row?.display_status === 'overdue' || row?.status === 'overdue'
 }
 
 export function isDueSoon(row, now = new Date()) {
@@ -13,6 +13,19 @@ export function isDueSoon(row, now = new Date()) {
   if (Number.isNaN(due.getTime())) return false
   const delta = due.getTime() - now.getTime()
   return delta > 0 && delta <= DUE_SOON_MS
+}
+
+function startOfLocalDay(date) {
+  const day = new Date(date)
+  day.setHours(0, 0, 0, 0)
+  return day.getTime()
+}
+
+export function isDueToday(row, now = new Date()) {
+  if (!row?.due_at || isHomeworkOverdue(row)) return false
+  const due = new Date(row.due_at)
+  if (Number.isNaN(due.getTime())) return false
+  return startOfLocalDay(due) === startOfLocalDay(now)
 }
 
 export function isDueThisWeek(row, now = new Date()) {
@@ -226,6 +239,23 @@ export function weeklyProgressCards(t, children = [], selectedChildId = null) {
     .filter((row) => row.total > 0 || row.practiceAyahs > 0)
 }
 
+export function todayHomeworkRows(homework = [], now = new Date(), limit = 5) {
+  const rows = homework || []
+  const priority = rows
+    .filter((row) => isHomeworkOverdue(row) || isDueToday(row, now))
+    .slice()
+    .sort((a, b) => {
+      const overdueA = isHomeworkOverdue(a) ? 0 : 1
+      const overdueB = isHomeworkOverdue(b) ? 0 : 1
+      if (overdueA !== overdueB) return overdueA - overdueB
+      const dueA = a.due_at ? new Date(a.due_at).getTime() : Number.POSITIVE_INFINITY
+      const dueB = b.due_at ? new Date(b.due_at).getTime() : Number.POSITIVE_INFINITY
+      return dueA - dueB
+    })
+  if (priority.length) return priority.slice(0, limit)
+  return upcomingHomeworkRows(rows, Math.min(limit, 3), now)
+}
+
 export function upcomingHomeworkRows(homework = [], limit = 5, now = new Date()) {
   return (homework || [])
   .filter((row) => !isHomeworkOverdue(row))
@@ -273,7 +303,8 @@ export function childHomeworkPill(t, child, homework = [], now = new Date()) {
 }
 
 export function homeworkRowStatusClass(row, now = new Date()) {
-  if (isHomeworkOverdue(row)) return 'is-late'
-  if (isDueSoon(row, now)) return 'is-open'
-  return homeworkDisplayStatusClass(row?.status)
+  const status = row?.display_status || (isHomeworkOverdue(row) ? 'overdue' : row?.status)
+  if (status === 'overdue' || isHomeworkOverdue(row)) return 'is-late'
+  if (!row?.display_status && isDueSoon(row, now)) return 'is-open'
+  return homeworkDisplayStatusClass(status)
 }

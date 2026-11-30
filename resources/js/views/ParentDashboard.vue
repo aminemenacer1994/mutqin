@@ -53,6 +53,8 @@
                 :message-unread="familyUnread"
                 :attendance-alerts="visibleAttendanceAlerts"
                 :selected-child-id="selectedChildId"
+                :period="summaryPeriod"
+                @set-period="setSummaryPeriod"
                 @open-child="openChild"
                 @open-children="openView('children')"
                 @open-learning="(id, assignmentId) => openLearning(id, assignmentId)"
@@ -272,6 +274,7 @@ export default {
       profileLoading: false,
       profileError: false,
       messageUnread: null,
+      summaryPeriod: 'week',
       learningTruncated: false,
       focusAssignmentId: null,
       attendancePayload: null,
@@ -671,12 +674,18 @@ export default {
         this.acting = false
       }
     },
+    setSummaryPeriod(period) {
+      if (period === this.summaryPeriod) return
+      this.summaryPeriod = period === 'month' ? 'month' : 'week'
+      this.loadShell()
+    },
     async loadShell() {
       this.loading = this.shell === null
       this.error = false
       try {
         const { data } = await axios.get(`${this.auth.api_url}/shell`, {
           headers: { Accept: 'application/json' },
+          params: { period: this.summaryPeriod || 'week' },
         })
         this.shell = data
         this.messageUnread = null

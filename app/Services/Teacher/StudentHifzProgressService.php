@@ -14,6 +14,7 @@ use App\Models\TeacherRecitationReview;
 use App\Models\User;
 use App\Services\Learning\ProgressOverviewService;
 use App\Services\Learning\StudentAiFeedbackService;
+use App\Services\Performance\StudentLearnerPerformanceService;
 use App\Support\QuranMetadata;
 use App\Support\ScoredAttemptIdentity;
 use App\Support\SmartRevisionSettings;
@@ -111,13 +112,34 @@ class StudentHifzProgressService
         ];
     }
 
-    public function forLearner(User $student, string $window = 'month'): array
+    public function forLearner(User $student, string $window = 'month', ?Carbon $from = null, ?Carbon $to = null): array
     {
-        $bounds = $this->periodBounds($window);
-        $from = $bounds['from'];
-        $to = $bounds['to'];
+        if ($from !== null && $to !== null && $window === 'custom') {
+            $days = max(1, $from->diffInDays($to) + 1);
+            $bounds = [
+                'window' => 'custom',
+                'days' => $days,
+                'from' => $from,
+                'to' => $to,
+            ];
+        } else {
+            $bounds = $this->periodBounds($window);
+            $from = $bounds['from'];
+            $to = $bounds['to'];
+            $window = $bounds['window'];
+        }
         $coverage = $this->coverage($student);
-        $practice = (new ProgressOverviewService)->build($student, $bounds['days']);
+        $practiceWindow = in_array($bounds['days'], [7, 30], true) ? $bounds['days'] : ($bounds['days'] <= 7 ? 7 : 30);
+        $practice = (new ProgressOverviewService)->build($student, $practiceWindow);
+        $weakPassages = $this->confirmedWeak($student);
+
+        $performance = app(StudentLearnerPerformanceService::class)->build(
+            $student,
+            $from,
+            $to,
+            $window,
+            $weakPassages,
+        );
 
         return [
             'window' => $bounds['window'],
@@ -138,11 +160,13 @@ class StudentHifzProgressService
                 'teacher_assessments' => $this->learnerTeacherAssessments($student, $from, $to),
             ],
             'improve' => [
-                'weak_passages' => $this->confirmedWeak($student),
+                'weak_passages' => $weakPassages,
                 'recurring_mistakes' => app(TeacherWordCoachingService::class)->recurringForLearner($student, $from, $to),
+                'corrected_mistakes' => $performance['mistakes']['corrected'] ?? [],
                 'ai_revision' => app(StudentAiFeedbackService::class)->repeatedAyahs($student),
             ],
             'feedback' => $this->learnerFeedback($student, $from, $to),
+            'performance' => $performance,
         ];
     }
 

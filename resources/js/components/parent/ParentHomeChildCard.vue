@@ -9,6 +9,7 @@
         </span>
         <small>{{ teacherLine }}</small>
         <small v-if="learningLine" class="parent-child-card__area">{{ learningLine }}</small>
+        <small v-if="monitorLine" class="parent-child-card__area">{{ monitorLine }}</small>
         <span class="parent-status" :class="`is-${pill.tone}`">
           <i v-if="pill.icon" :class="pill.icon" aria-hidden="true"></i>
           {{ pill.text }}
@@ -30,6 +31,7 @@
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { initial, learningLabel } from '../../scripts/parent/dashboard'
+import { monitorAttendanceKey, monitorRatio, revisionConsistencyLabel } from '../../scripts/teacher/homeworkMonitor'
 import { childHomeworkPill } from '../../scripts/parent/homeDashboard'
 
 export default {
@@ -51,6 +53,21 @@ export default {
     },
     pill() {
       return childHomeworkPill(this.t, this.child, this.homework)
+    },
+    monitorLine() {
+      const monitoring = this.child.monitoring
+      if (!monitoring) return ''
+      const parts = []
+      if (monitoring.tasks) {
+        const ratio = monitorRatio(monitoring)
+        parts.push(!ratio || ratio.assigned === 0 ? this.t('parent.monitor_none') : this.t('parent.monitor_ratio', ratio))
+      }
+      if (monitoring.attendance) parts.push(this.t(`parent.monitor_attendance_${monitorAttendanceKey(monitoring)}`))
+      const revision = revisionConsistencyLabel(monitoring)
+      if (monitoring.revision_consistency !== undefined && monitoring.tasks) {
+        parts.push(revision == null ? this.t('parent.monitor_revision_none') : this.t('parent.monitor_revision_rate', { n: revision }))
+      }
+      return parts.join(' · ')
     },
   },
   methods: { initial },

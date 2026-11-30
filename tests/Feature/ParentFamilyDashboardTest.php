@@ -200,4 +200,39 @@ class ParentFamilyDashboardTest extends TestCase
             ->assertJsonCount(0, 'feedback')
             ->assertJsonMissing(['excerpt' => 'This feedback is not shared.']);
     }
+
+    public function test_homework_due_later_today_stays_open_until_the_day_ends(): void
+    {
+        $organisation = Organisation::factory()->create();
+        $teacher = User::factory()->create([
+            'account_role' => AccountRole::Teacher->value,
+            'organisation_id' => $organisation->id,
+        ]);
+        $parent = User::factory()->create(['account_role' => AccountRole::Parent->value]);
+        $child = User::factory()->create(['account_role' => AccountRole::Student->value]);
+        ParentStudentLink::factory()->approved()->create([
+            'parent_user_id' => $parent->id,
+            'student_user_id' => $child->id,
+        ]);
+
+        $assignment = TeacherAssignment::factory()->create([
+            'teacher_id' => $teacher->id,
+            'organisation_id' => $organisation->id,
+            'activity' => 'hifz',
+            'due_at' => now()->copy()->endOfDay()->subMinutes(5),
+        ]);
+        TeacherAssignmentRecipient::factory()->create([
+            'teacher_assignment_id' => $assignment->id,
+            'student_id' => $child->id,
+            'status' => AssignmentStatus::Pending->value,
+        ]);
+
+        $this->actingAs($parent)
+            ->getJson(route('api.parent.shell'))
+            ->assertOk()
+            ->assertJsonPath('homework.0.display_status', 'pending')
+            ->assertJsonPath('homework.0.status', 'pending')
+            ->assertJsonPath('homework.0.overdue', false)
+            ->assertJsonPath('children.0.assignments.needs_attention', 0);
+    }
 }

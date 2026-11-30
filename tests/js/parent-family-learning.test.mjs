@@ -11,6 +11,8 @@ import {
   passageTitleDirection,
   resetLearningFilters,
   sharedReviewedAssessment,
+  learningTermHelp,
+  mushafCategoryHelp,
   publishedHomeworkFeedback,
   sortLearningRows,
   visibleAssignmentFeedback,
@@ -70,6 +72,29 @@ test('sharedReviewedAssessment ignores automatic checks', () => {
   }
   assert.equal(sharedReviewedAssessment(row), null)
   assert.equal(homeworkDetailHasContent({ instructions: 'Read aloud.' }), true)
+})
+
+test('learning terms explain activity, hifz stage and submitted review in plain language', () => {
+  const t = (key) => ({
+    'parent.activity_hifz_help': 'Memorisation means learning the passage.',
+    'parent.activity_tajweed_help': 'Pronunciation practice is about how the letters should sound.',
+    'parent.hifz_sabaq_help': 'Sabaq is the new portion.',
+    'parent.hifz_manzil_help': 'Manzil is older revision.',
+    'parent.homework_awaiting_confirmation_help': 'Your child submitted this homework.',
+    'parent.mushaf_category_makharij_help': 'Makharij is where the letter is pronounced from.',
+  }[key] || key)
+  const help = learningTermHelp(t, {
+    display_status: 'awaiting_confirmation',
+    assignment: { activity: 'hifz', hifz_category: 'sabaq' },
+  })
+  assert.match(help, /Memorisation means/)
+  assert.match(help, /Sabaq is/)
+  assert.match(help, /submitted this homework/)
+  assert.match(mushafCategoryHelp(t, 'makharij'), /where the letter/)
+  assert.equal(learningTermHelp(t, { assignment: { activity: 'unknown' } }), '')
+  const pronunciation = learningTermHelp(t, { assignment: { activity: 'tajweed', hifz_category: 'manzil' } })
+  assert.match(pronunciation, /Pronunciation practice/)
+  assert.doesNotMatch(pronunciation, /Manzil/)
 })
 
 test('publishedHomeworkFeedback surfaces voice-only published notes', () => {

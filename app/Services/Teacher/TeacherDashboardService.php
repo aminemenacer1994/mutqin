@@ -25,14 +25,17 @@ use App\Models\MemorisationWeakSpot;
 use App\Models\RevisionRecommendation;
 use App\Models\TeacherAssignment;
 use App\Models\TeacherAssignmentRecipient;
+use App\Services\Teacher\MushafAnnotationService;
 use App\Models\TeacherAttendanceRecord;
 use App\Models\TeacherNote;
 use App\Models\TeacherRecitationAssessment;
 use App\Models\TeacherRecitationReview;
 use App\Models\User;
 use App\Models\UserSession;
+use App\Services\Achievements\PracticePreferences;
 use App\Services\DashboardService;
 use App\Services\Learning\AiReciteAttemptAudioService;
+use App\Services\Learning\HomeworkLessonMonitor;
 use App\Services\Learning\StudentCircleService;
 use App\Services\Organisations\GroupMembershipService;
 use App\Services\Organisations\StudentAccessAuthorizer;
@@ -60,6 +63,9 @@ class TeacherDashboardService
         private readonly RecitationDifficultyService $difficulties,
         private readonly TeacherWordCoachingService $wordCoachings,
         private readonly StudentCircleService $circle,
+        private readonly HomeworkLessonMonitor $homework,
+        private readonly PracticePreferences $practicePreferences,
+        private readonly ClassLearningPerformanceService $classPerformance,
     ) {}
 
     /**
@@ -70,7 +76,7 @@ class TeacherDashboardService
         TeacherFeatures::abortUnlessEnabled();
 
         $days = in_array($days, [7, 30, 90], true) ? $days : 30;
-        $cacheKey = sprintf('teacher.overview.v8.%d.%d', (int) $teacher->id, $days);
+        $cacheKey = sprintf('teacher.overview.v9.%d.%d', (int) $teacher->id, $days);
 
         return Cache::remember($cacheKey, 60, function () use ($teacher, $days) {
             $ids = $this->access->authorizedStudentIds($teacher)->all();
@@ -87,6 +93,23 @@ class TeacherDashboardService
             $active30 = collect($metrics)->filter(fn (array $row) => $row['active_30'])->count();
 
             $recent = $this->activityLists($metrics);
+            $homeworkPeriod = $days <= 7 ? 'week' : 'month';
+            $homeworkSnapshots = $this->homework->forStudents(
+                $ids,
+                (int) $teacher->id,
+                $homeworkPeriod,
+                $this->practicePreferences->timezone($teacher),
+            );
+            $recent['active'] = $this->withMonitoring($recent['active'], $homeworkSnapshots);
+            $recent['inactive'] = $this->withMonitoring($recent['inactive'], $homeworkSnapshots);
+            $attention = collect($metrics)
+                ->filter(fn (array $row) => $row['needs_attention'])
+                ->keys()
+                ->merge(collect($homeworkSnapshots)->filter(
+                    fn (array $row) => ($row['attention']['needs_attention'] ?? false) === true
+                )->keys())
+                ->unique()
+                ->count();
             $assignments = $this->assignmentCounts($teacher, $ids);
             $completed = (int) ($assignments['completed'] ?? 0);
             $outstanding = (int) ($assignments['outstanding'] ?? 0);
@@ -98,6 +121,7 @@ class TeacherDashboardService
             $reviewSnapshot = $this->recitationsAwaitingReview($teacher, $ids);
             $unreadSnapshot = $this->unreadMessageSnapshot($teacher, $ids);
             $hifz = app(StudentHifzProgressService::class);
+            $planByStudent = $this->activePlanProgressByStudent($teacher, $ids);
 
             return [
                 'teacher' => $this->teacherProfile($teacher),
@@ -122,6 +146,7 @@ class TeacherDashboardService
                     'completion_rate' => $completionRate,
                 ],
                 'stage_distribution' => $this->stageDistribution($metrics),
+                'class_performance' => $this->classPerformance->summarize($metrics, $planByStudent),
                 'filter_counts' => [
                     'attention' => $attention,
                     'active' => $active7,
@@ -136,6 +161,7 @@ class TeacherDashboardService
                 'inactive' => $recent['inactive'],
                 'recent_ai' => $this->recentAi($ids),
                 'assignments' => $assignments,
+                'homework' => $this->homework->rollup($homeworkSnapshots),
                 'outstanding_revision' => $this->outstandingRevision($teacher, $ids),
                 'revision_decisions' => $this->revisionDecisions($teacher),
                 'plan_progress' => $this->planProgress($teacher),
@@ -180,6 +206,7 @@ class TeacherDashboardService
         $ids = $this->access->authorizedStudentIds($teacher)->all();
         $this->assignments->refreshStatuses($teacher, $ids);
         $metrics = $this->metricsFor($teacher, $ids);
+        $planByStudent = $this->activePlanProgressByStudent($teacher, $ids);
         $users = User::query()->whereIn('id', $ids)->orderBy('name')->get()->keyBy('id');
         $groups = $this->sharedGroups($teacher, $ids);
 
@@ -256,9 +283,6 @@ class TeacherDashboardService
             $rows = $rows->filter(fn (array $row) => $row['ai_success_rate'] === null)->values();
         }
 
-        if ((string) ($filters['attention'] ?? '') === '1') {
-            $rows = $rows->filter(fn (array $row) => $row['needs_attention'])->values();
-        }
 
         $scoreMin = $filters['score_min'] ?? null;
         if ($scoreMin !== null && $scoreMin !== '') {
@@ -270,6 +294,61 @@ class TeacherDashboardService
         if ($scoreMax !== null && $scoreMax !== '') {
             $max = (float) $scoreMax;
             $rows = $rows->filter(fn (array $row) => $row['ai_success_rate'] !== null && $row['ai_success_rate'] <= $max)->values();
+        }
+
+        $period = (string) ($filters['period'] ?? 'week');
+        $period = $period === 'month' ? 'month' : 'week';
+        $snapshots = $this->homework->forStudents(
+            $rows->pluck('id')->map(fn ($id) => (int) $id)->all(),
+            (int) $teacher->id,
+            $period,
+            $this->practicePreferences->timezone($teacher),
+        );
+        $rows = $rows->map(function (array $row) use ($snapshots, $metrics, $planByStudent) {
+            $studentId = (int) $row['id'];
+            $row['monitoring'] = $snapshots[$studentId] ?? null;
+            if (($row['monitoring']['attention']['needs_attention'] ?? false) === true) {
+                $row['needs_attention'] = true;
+            }
+            $metric = $metrics[$studentId] ?? [];
+            $plan = $planByStudent[$studentId] ?? null;
+            $row['learning_status'] = $this->classPerformance->learningStatus(
+                $metric,
+                is_array($row['recommendation'] ?? null) ? $row['recommendation'] : [],
+                $plan,
+            );
+            $row['revision_consistency'] = $this->classPerformance->revisionConsistency($row['monitoring']);
+            $row['last_teacher_assessment'] = $metric['last_teacher_assessment'] ?? null;
+            $row['wording_trend'] = $metric['wording_trend'] ?? null;
+
+            return $row;
+        });
+        if ((string) ($filters['attention'] ?? '') === '1') {
+            $rows = $rows->filter(fn (array $row) => $row['needs_attention'])->values();
+        }
+        if ((string) ($filters['homework'] ?? '') === '1') {
+            $rows = $rows->filter(fn (array $row) => ($row['monitoring']['attention']['needs_attention'] ?? false) === true)->values();
+        }
+
+        $learningStatus = (string) ($filters['learning_status'] ?? '');
+        if ($learningStatus !== '') {
+            $rows = $rows->filter(
+                fn (array $row) => ($row['learning_status']['key'] ?? '') === $learningStatus,
+            )->values();
+        }
+
+        $track = (string) ($filters['track'] ?? '');
+        if ($track !== '') {
+            $rows = $rows->filter(function (array $row) use ($track) {
+                $tracks = $this->classPerformance->tracksFromMonitoring($row['monitoring'] ?? null);
+                $bucket = is_array($tracks[$track] ?? null) ? $tracks[$track] : null;
+                if ($bucket === null) {
+                    return false;
+                }
+
+                return ((int) ($bucket['assigned'] ?? 0)) > 0
+                    || ((int) ($bucket['outstanding'] ?? 0)) > 0;
+            })->values();
         }
 
         $sort = (string) (($filters['sort'] ?? null)
@@ -285,6 +364,10 @@ class TeacherDashboardService
                 -((int) $row['recurring_weak']),
                 $row['last_activity_at'] ?? '',
             ])->values(),
+            'learning_status' => $rows->sortBy(fn (array $row) => [
+                $this->learningStatusSortRank($row['learning_status']['key'] ?? ''),
+                mb_strtolower($row['name']),
+            ])->values(),
             default => $rows->sortBy(fn (array $row) => mb_strtolower($row['name']))->values(),
         };
 
@@ -299,6 +382,8 @@ class TeacherDashboardService
                 'last_page' => max(1, (int) ceil($total / $perPage)),
                 'per_page' => $perPage,
                 'total' => $total,
+                'class_performance' => $this->classPerformance->summarize($metrics, $planByStudent),
+                'stage_distribution' => $this->stageDistribution($metrics),
             ],
         ];
     }
@@ -306,7 +391,7 @@ class TeacherDashboardService
     /**
      * @return array<string, mixed>
      */
-    public function profile(User $teacher, User $student, string $section): array
+    public function profile(User $teacher, User $student, string $section, string $period = 'week'): array
     {
         TeacherFeatures::abortUnlessEnabled();
 
@@ -328,6 +413,12 @@ class TeacherDashboardService
                 ])->values()->all(),
             ],
             'section' => $section,
+            'monitoring' => $this->homework->forStudents(
+                [(int) $student->id],
+                (int) $teacher->id,
+                $period === 'month' ? 'month' : 'week',
+                $this->practicePreferences->timezone($teacher),
+            )[(int) $student->id] ?? null,
             'meta' => [
                 'ai_success_rate' => $metrics['ai_success_rate'] ?? null,
                 'ai_attempts' => (int) ($metrics['ai_attempts'] ?? 0),
@@ -433,7 +524,7 @@ class TeacherDashboardService
     /**
      * @return array<string, mixed>
      */
-    public function group(User $teacher, LearningGroup $group): array
+    public function group(User $teacher, LearningGroup $group, string $period = 'week'): array
     {
         TeacherFeatures::abortUnlessEnabled();
 
@@ -443,7 +534,7 @@ class TeacherDashboardService
 
         $teaches = $this->access->teacherGroupIds($teacher)->contains((int) $group->id);
 
-        return $this->presentGroup($teacher, $group, $teaches, $this->access->authorizedStudentIds($teacher), true);
+        return $this->presentGroup($teacher, $group, $teaches, $this->access->authorizedStudentIds($teacher), true, $period);
     }
 
     public function addNote(
@@ -591,8 +682,12 @@ class TeacherDashboardService
                 'source' => 'general',
             ])->all();
 
+        $mushafMarks = app(MushafAnnotationService::class)->publishedForAssignments(
+            $user,
+            $assignments->map(fn (TeacherAssignmentRecipient $recipient) => $recipient->assignment)->filter()->values(),
+        );
         $assignmentPayloads = $assignments
-            ->map(function (TeacherAssignmentRecipient $recipient) use ($completedSessions, $scoredAttempts, $unfinishedSessions, $user) {
+            ->map(function (TeacherAssignmentRecipient $recipient) use ($completedSessions, $scoredAttempts, $unfinishedSessions, $user, $mushafMarks) {
                 $payload = $this->assignments->presentRecipient(
                     $recipient,
                     false,
@@ -608,6 +703,7 @@ class TeacherDashboardService
                 $groupName = trim((string) ($recipient->assignment?->learningGroup?->name ?? ''));
                 $payload['group_name'] = $groupName !== '' ? $groupName : null;
                 $payload['teacher_access'] = $teacher instanceof User && $this->access->allows($teacher, $user);
+                $payload['mushaf_annotations'] = $mushafMarks[(int) ($recipient->assignment?->id ?? 0)] ?? [];
 
                 return $payload;
             })
@@ -1318,6 +1414,22 @@ class TeacherDashboardService
                 }
             }
         }
+        $recentWording = [];
+        $priorWording = [];
+        $cutoffRecent = now()->subDays(7);
+        $cutoffPrior = now()->subDays(14);
+        foreach ($ai as $attempt) {
+            $id = (int) $attempt->user_id;
+            if ($attempt->created_at === null || ! isset($metrics[$id])) {
+                continue;
+            }
+            $score = (int) $attempt->accuracy_percent;
+            if ($attempt->created_at->gte($cutoffRecent)) {
+                $recentWording[$id][] = $score;
+            } elseif ($attempt->created_at->gte($cutoffPrior)) {
+                $priorWording[$id][] = $score;
+            }
+        }
         foreach ($aiBuckets as $id => $scores) {
             $metrics[$id]['ai_attempts'] = count($scores);
             $metrics[$id]['ai_success_rate'] = round(array_sum($scores) / count($scores), 1);
@@ -1490,6 +1602,22 @@ class TeacherDashboardService
                 || $row['assignments']['awaiting_confirmation'] > 0
                 || $row['recurring_weak'] > 0
                 || ($row['ai_attempts'] >= 2 && $row['ai_success_rate'] !== null && $row['ai_success_rate'] < 65);
+            $assessment = $humanAssessments->get($id);
+            $metrics[$id]['last_teacher_assessment'] = $assessment === null ? null : [
+                'tajweed_score' => $assessment->tajweed_score === null ? null : (int) $assessment->tajweed_score,
+                'assessed_at' => $assessment->updated_at?->toIso8601String(),
+            ];
+            $recent = $recentWording[$id] ?? [];
+            $prior = $priorWording[$id] ?? [];
+            if (count($recent) >= 2 && count($prior) >= 2) {
+                $recentAvg = array_sum($recent) / count($recent);
+                $priorAvg = array_sum($prior) / count($prior);
+                $metrics[$id]['wording_trend'] = $recentAvg > $priorAvg + 3
+                    ? 'up'
+                    : ($recentAvg < $priorAvg - 3 ? 'down' : 'flat');
+            } else {
+                $metrics[$id]['wording_trend'] = null;
+            }
             $metrics[$id]['recommendation'] = $this->recommendationFor(
                 $metrics[$id],
                 $humanAssessments->get($id),
@@ -1905,6 +2033,51 @@ class TeacherDashboardService
         }
 
         return $dist;
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return array<int, array<string, mixed>>
+     */
+    private function activePlanProgressByStudent(User $teacher, array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        $plans = LearningPlan::query()
+            ->where('teacher_id', $teacher->id)
+            ->whereIn('student_id', $ids)
+            ->where('status', LearningPlanStatus::Active->value)
+            ->with(['items.assignment.recipients'])
+            ->get();
+
+        $out = [];
+        foreach ($plans as $plan) {
+            $presented = $this->learningPlans->presentPlan($plan);
+            $studentId = (int) $plan->student_id;
+            $out[$studentId] = [
+                'id' => (int) $plan->id,
+                'percent' => (int) ($presented['progress']['percent'] ?? 0),
+                'overdue' => (int) ($presented['progress']['overdue'] ?? 0),
+                'total' => (int) ($presented['progress']['total'] ?? 0),
+                'completed' => (int) ($presented['progress']['completed'] ?? 0),
+            ];
+        }
+
+        return $out;
+    }
+
+    private function learningStatusSortRank(string $key): int
+    {
+        return match ($key) {
+            ClassLearningPerformanceService::STATUS_REQUIRES_SUPPORT => 0,
+            ClassLearningPerformanceService::STATUS_BEHIND_PLAN => 1,
+            ClassLearningPerformanceService::STATUS_INSUFFICIENT_EVIDENCE => 2,
+            ClassLearningPerformanceService::STATUS_IMPROVING => 3,
+            ClassLearningPerformanceService::STATUS_ON_TRACK => 4,
+            default => 5,
+        };
     }
 
     private function assignmentCounts(User $teacher, array $ids): array
@@ -3407,9 +3580,23 @@ class TeacherDashboardService
     }
 
     /**
-     * @return array<string, mixed>
+     * @param  list<array<string, mixed>>  $rows
+     * @param  array<int, array<string, mixed>>  $snapshots
+     * @return list<array<string, mixed>>
      */
-    private function presentGroup(User $teacher, LearningGroup $group, bool $teaches, Collection $authorized, bool $withPerformance = false): array
+    private function withMonitoring(array $rows, array $snapshots): array
+    {
+        return array_map(function (array $row) use ($snapshots) {
+            $row['monitoring'] = $snapshots[(int) ($row['id'] ?? 0)] ?? null;
+            if (($row['monitoring']['attention']['needs_attention'] ?? false) === true) {
+                $row['needs_attention'] = true;
+            }
+
+            return $row;
+        }, $rows);
+    }
+
+    private function presentGroup(User $teacher, LearningGroup $group, bool $teaches, Collection $authorized, bool $withPerformance = false, string $period = 'week'): array
     {
         $memberships = $teaches
             ? GroupMembership::query()->where('learning_group_id', $group->id)->with('user:id,name,account_role')->get()
@@ -3453,10 +3640,28 @@ class TeacherDashboardService
             $this->assignments->refreshStatuses($teacher, $visibleIds);
             $metrics = $this->metricsFor($teacher, $visibleIds);
             $rates = collect($metrics)->pluck('ai_success_rate')->filter(fn ($rate) => $rate !== null);
+            $period = $period === 'month' ? 'month' : 'week';
+            $snapshots = $this->homework->forStudents(
+                $visibleIds,
+                (int) $teacher->id,
+                $period,
+                $this->practicePreferences->timezone($teacher),
+            );
+            $payload['students'] = collect($payload['students'])->map(function (array $student) use ($snapshots) {
+                $student['monitoring'] = $snapshots[(int) ($student['user_id'] ?? 0)] ?? null;
+
+                return $student;
+            })->all();
+            $payload['monitoring'] = $this->homework->rollup($snapshots);
             $payload['performance'] = [
                 'students' => count($visibleIds),
                 'ai_success_rate' => $rates->isEmpty() ? null : round((float) $rates->avg(), 1),
-                'needs_attention' => collect($metrics)->filter(fn (array $row) => $row['needs_attention'])->count(),
+                'needs_attention' => collect($metrics)->filter(fn (array $row) => $row['needs_attention'])->keys()
+                    ->merge(collect($snapshots)->filter(
+                        fn (array $row) => ($row['attention']['needs_attention'] ?? false) === true
+                    )->keys())
+                    ->unique()
+                    ->count(),
                 'sessions' => collect($metrics)->sum('sessions'),
                 'overdue_revisions' => collect($metrics)->sum('revision_overdue'),
             ];

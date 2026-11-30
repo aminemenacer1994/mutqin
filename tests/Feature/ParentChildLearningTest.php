@@ -249,4 +249,60 @@ class ParentChildLearningTest extends TestCase
             ->assertOk()
             ->assertJsonPath('assignments.0.supervision.acknowledged', true);
     }
+
+    public function test_status_filter_uses_shared_lifecycle_including_submitted_alias(): void
+    {
+        $organisation = Organisation::factory()->create();
+        $teacher = User::factory()->create([
+            'account_role' => AccountRole::Teacher->value,
+            'organisation_id' => $organisation->id,
+        ]);
+        $parent = User::factory()->create(['account_role' => AccountRole::Parent->value]);
+        $child = User::factory()->create(['account_role' => AccountRole::Student->value]);
+        ParentStudentLink::factory()->approved()->create([
+            'parent_user_id' => $parent->id,
+            'student_user_id' => $child->id,
+        ]);
+
+        $todo = TeacherAssignment::factory()->create([
+            'teacher_id' => $teacher->id,
+            'organisation_id' => $organisation->id,
+            'due_at' => now()->addDays(2),
+        ]);
+        TeacherAssignmentRecipient::factory()->create([
+            'teacher_assignment_id' => $todo->id,
+            'student_id' => $child->id,
+            'status' => AssignmentStatus::Pending->value,
+        ]);
+        $submitted = TeacherAssignment::factory()->create([
+            'teacher_id' => $teacher->id,
+            'organisation_id' => $organisation->id,
+            'due_at' => now()->addDay(),
+        ]);
+        $submittedRecipient = TeacherAssignmentRecipient::factory()->create([
+            'teacher_assignment_id' => $submitted->id,
+            'student_id' => $child->id,
+            'status' => AssignmentStatus::AwaitingConfirmation->value,
+            'student_completed_at' => now(),
+        ]);
+
+        $this->actingAs($parent)
+            ->getJson(route('api.parent.children.assignments', [
+                'student' => $child,
+                'status' => 'pending',
+            ]))
+            ->assertOk()
+            ->assertJsonCount(1, 'assignments')
+            ->assertJsonPath('assignments.0.display_status', 'pending');
+
+        $this->actingAs($parent)
+            ->getJson(route('api.parent.children.assignments', [
+                'student' => $child,
+                'status' => 'submitted',
+            ]))
+            ->assertOk()
+            ->assertJsonCount(1, 'assignments')
+            ->assertJsonPath('assignments.0.id', $submittedRecipient->id)
+            ->assertJsonPath('assignments.0.display_status', 'awaiting_confirmation');
+    }
 }

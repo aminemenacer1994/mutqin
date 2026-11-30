@@ -204,13 +204,12 @@
                       v-for="row in view.focusAyahRows"
                       :key="`workspace-focus-ayah-${row.ayah || row.ayahLabel}`"
                       class="post-session-simple__focus-ayah-item wrr-focus-ayah"
-                      dir="rtl"
                     >
                       <p
                         v-if="row.ayahLabel"
                         class="post-session-simple__focus-ayah-label wrr-ayah-badge"
-                        dir="rtl"
-                        lang="en"
+                        :dir="scriptDirection(row.ayahLabel)"
+                        :lang="scriptLang(row.ayahLabel)"
                       >
                         {{ row.ayahLabel }}
                       </p>
@@ -263,12 +262,11 @@
                       v-for="(row, rowIdx) in visibleWeakAreaItems"
                       :key="`workspace-weak-word-${row.ayah}-${rowIdx}`"
                       class="post-session-simple__weak-spots-item wrr-weak-row"
-                      dir="rtl"
                     >
                       <strong
                         class="post-session-simple__weak-spots-ayah wrr-ayah-badge"
-                        dir="rtl"
-                        lang="en"
+                        :dir="scriptDirection(row.ayahLabel)"
+                        :lang="scriptLang(row.ayahLabel)"
                       >{{ row.ayahLabel }}</strong>
                       <span
                         class="post-session-simple__weak-spots-words wrr-weak-words"
@@ -591,6 +589,12 @@ export default {
   methods: {
     analysisTokenText(part) {
       return String(part?.plainText || part?.text || part?.word || '').trim()
+    },
+    scriptDirection(text) {
+      return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(String(text || '')) ? 'rtl' : 'ltr'
+    },
+    scriptLang(text) {
+      return this.scriptDirection(text) === 'rtl' ? 'ar' : 'en'
     },
     weakRowEntries(row) {
       const entries = Array.isArray(row?.wordEntries) ? row.wordEntries : []

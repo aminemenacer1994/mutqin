@@ -12,6 +12,8 @@ for(const role of ['Dashboard','TeacherDashboard','ParentDashboard']) {
 }
 assert.match(dashboard, /data-platform-shell="student"/)
 assert.doesNotMatch(dashboard, /nav-class="dash-jump"|link-class="dash-jump__link"/)
+assert.match(dashboard, /:admin-items="studentMobileMoreNav"/)
+assert.match(dashboard, /:show-account="false"/)
 for(const pane of ['learning','practice','progress','activity','messages']) assert.ok(dashboard.includes(`:title="t('dashboard.jump_${pane}')"`))
 assert.match(read('resources/views/layouts/app.blade.php'), /globalNavUsesWorkspaceHomeLabel/)
 assert.match(read('resources/js/components/teacher/LearnerSettingsSection.vue'), /ParentPlatformSwitch/)

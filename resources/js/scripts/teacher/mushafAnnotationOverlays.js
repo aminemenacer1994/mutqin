@@ -9,10 +9,12 @@ function locationKey(surah, ayah, wordIndex) {
 }
 
 function aiCategory(word) {
-  const status = word?.status || ''
-  if (status === 'skipped' || status === 'omitted') return 'memorisation'
+  const status = String(word?.status || '')
+  if (status === 'extra') return 'extra_word'
+  if (status === 'repeated') return 'repeated_word'
+  if (['skipped', 'omitted', 'missing'].includes(status)) return 'missing_word'
   if (['uncertain', 'partial'].includes(status)) return 'fluency'
-  return 'pronunciation'
+  return 'substituted_word'
 }
 
 /**

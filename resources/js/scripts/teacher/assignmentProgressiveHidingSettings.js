@@ -1,4 +1,4 @@
-import { DIFFICULTY_PERCENTS } from '../memorisationDetection/hiddenWords.js'
+import { DIFFICULTY_PERCENTS, hidePercentForStartingVisibility } from '../memorisationDetection/hiddenWords.js'
 
 export const PROGRESSIVE_HIDING_VISIBILITY_OPTIONS = Object.freeze([...DIFFICULTY_PERCENTS])
 
@@ -104,6 +104,9 @@ export function buildTeacherHidingPreviewHref(memorisationBase, form, settings) 
     url.searchParams.set('from', String(form.ayah_start || 1))
     url.searchParams.set('to', String(form.ayah_end || form.ayah_start || 1))
     url.searchParams.set('blur_intensity', String(hiding.blur_intensity))
+    if (hidePercentForStartingVisibility(hiding.starting_visibility_percent) != null) {
+      url.searchParams.set('start_visibility', String(hiding.starting_visibility_percent))
+    }
     return `${url.pathname}${url.search}`
   } catch {
     return `${base}?setup=1&technique=blur`

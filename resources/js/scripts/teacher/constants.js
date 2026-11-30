@@ -85,5 +85,16 @@ export function defaultAssignmentForm(surahs = []) {
 }
 
 export function defaultStudentFilters() {
-  return { q: '', group_id: '', activity: '', performance: '', attention: '' }
+  return {
+    q: '',
+    group_id: '',
+    activity: '',
+    performance: '',
+    learning_status: '',
+    track: '',
+    attention: '',
+    period: 'week',
+    homework: '',
+    sort: 'name',
+  }
 }

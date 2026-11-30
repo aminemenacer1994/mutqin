@@ -13,5 +13,6 @@ assert.doesNotMatch(studentCss, /#dash-progress \.dash-learning__metric \{[^}]*m
 
 assert.match(view, /mapWordingPassageRows/, 'wording helper is shared')
 assert.match(view, /flattenProgressOverviewStats/, 'overview helper is shared')
+assert.match(dashboard, /student-performance-overview/, 'phase 3 personal performance panel')
 
 console.log('phase6-student-progress.test.mjs: ok')

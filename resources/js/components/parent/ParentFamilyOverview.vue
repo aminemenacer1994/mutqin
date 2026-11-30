@@ -45,7 +45,35 @@
         flat
       >
         <div class="parent-home-snapshot__body">
-          <dl v-if="nextLesson" class="parent-home-today__facts parent-home-snapshot__next">
+          <div class="dash-range-toggle parent-home-period" role="group" :aria-label="t('parent.monitor_period')">
+            <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" :class="{ 'is-active': period === 'week' }" :aria-pressed="period === 'week' ? 'true' : 'false'" @click="$emit('set-period', 'week')">{{ t('parent.monitor_week') }}</button>
+            <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" :class="{ 'is-active': period === 'month' }" :aria-pressed="period === 'month' ? 'true' : 'false'" @click="$emit('set-period', 'month')">{{ t('parent.monitor_month') }}</button>
+          </div>
+          <dl v-if="focusMonitoring" class="parent-home-today__facts">
+            <div>
+              <dt>{{ t('parent.monitor_homework') }}</dt>
+              <dd>{{ focusHomeworkLabel }}</dd>
+            </div>
+            <div>
+              <dt>{{ t('parent.monitor_attendance') }}</dt>
+              <dd><span class="parent-status" :class="focusAttendanceClass">{{ focusAttendanceLabel }}</span></dd>
+            </div>
+            <div>
+              <dt>{{ t('parent.monitor_revision') }}</dt>
+              <dd>{{ focusRevisionLabel }}</dd>
+            </div>
+          </dl>
+          <dl v-if="upcomingLesson" class="parent-home-today__facts parent-home-snapshot__next">
+            <div>
+              <dt>{{ t('parent.monitor_upcoming_lesson_label') }}</dt>
+              <dd>
+                <button type="button" class="parent-home-link" @click="openUpcomingLesson">
+                  {{ upcomingLessonLabel }}<i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </button>
+              </dd>
+            </div>
+          </dl>
+          <dl v-if="showNextLesson" class="parent-home-today__facts parent-home-snapshot__next">
             <div>
               <dt>{{ t('parent.home_next_lesson') }}</dt>
               <dd>
@@ -77,7 +105,7 @@
           </div>
         </div>
         <TeacherEmpty
-          v-if="!nextLesson && !weeklyCards.length && !upcoming.length"
+          v-if="!nextLesson && !upcomingLesson && !weeklyCards.length && !todayRows.length"
           inline
           icon="bi bi-check2-circle"
           :message="t('parent.homework_empty')"
@@ -110,14 +138,15 @@
       <div v-if="showDetailColumns" class="parent-home-columns parent-home-columns--split">
         <TeacherSectionPane
           v-if="showHomeworkPane"
-          :title="t('parent.overview_homework')"
+          :title="t('parent.home_today_homework')"
+          :hint="todayHint"
           icon="bi bi-journal-check"
           flat
         >
-          <TeacherEmpty v-if="!upcoming.length" inline icon="bi bi-check2-circle" :message="t('parent.homework_empty')" />
+          <TeacherEmpty v-if="!todayRows.length" inline icon="bi bi-check2-circle" :message="t('parent.homework_empty')" />
           <template v-else>
             <ul class="teacher-activity-list parent-home-task-list">
-              <li v-for="row in upcoming" :key="row.id">
+              <li v-for="row in todayRows" :key="row.id">
                 <button type="button" @click="$emit('open-learning', row.child_id, row.id)">
                   <span class="teacher-activity-list__avatar" aria-hidden="true"><i :class="activityIcon(row.activity)"></i></span>
                   <span class="teacher-activity-list__copy">
@@ -227,29 +256,28 @@ import {
   initial,
   passageLabel,
 } from '../../scripts/parent/dashboard'
+import { monitorAttendanceKey, monitorRatio, revisionConsistencyLabel } from '../../scripts/teacher/homeworkMonitor'
 import {
   buildAttentionItems,
   feedbackExcludingAttention,
   homeStatusSubtitle,
-  homeworkExcludingAttention,
   homeworkRowStatusClass,
   latestFeedbackRows,
   nextScheduledHomework,
   resolveFocusChild,
-  upcomingHomeworkRows,
+  isDueToday,
+  todayHomeworkRows,
   weeklyProgressCards,
 } from '../../scripts/parent/homeDashboard'
 import ConnectPrompt from '../ConnectPrompt.vue'
 import TeacherEmpty from '../teacher/TeacherEmpty.vue'
 import TeacherSectionPane from '../teacher/TeacherSectionPane.vue'
 import ParentHomeChildCard from './ParentHomeChildCard.vue'
-import ParentSimpleBarChart from './ParentSimpleBarChart.vue'
-import { homeHomeworkStatusBars } from '../../scripts/parent/homeworkBreakdown'
 import TeacherAudioFeedbackPlayer from '../teacher/TeacherAudioFeedbackPlayer.vue'
 
 export default {
   name: 'ParentFamilyOverview',
-  components: { ConnectPrompt, ParentHomeChildCard, ParentSimpleBarChart, TeacherAudioFeedbackPlayer, TeacherEmpty, TeacherSectionPane },
+  components: { ConnectPrompt, ParentHomeChildCard, TeacherAudioFeedbackPlayer, TeacherEmpty, TeacherSectionPane },
   mixins: [i18nMixin],
   props: {
     firstName: { type: String, required: true },
@@ -260,44 +288,110 @@ export default {
     messageUnread: { type: Number, default: 0 },
     attendanceAlerts: { type: Array, default: () => [] },
     selectedChildId: { type: Number, default: null },
+    period: { type: String, default: 'week' },
   },
-  emits: ['open-child', 'open-children', 'open-learning', 'open-messages', 'open-progress', 'open-settings'],
+  emits: ['open-child', 'open-children', 'open-learning', 'open-messages', 'open-progress', 'open-settings', 'set-period'],
   computed: {
     focusChild() {
       return resolveFocusChild(this.children, this.selectedChildId)
     },
+    focusMonitoring() {
+      return this.focusChild?.monitoring || (this.children.length === 1 ? this.children[0].monitoring : null)
+    },
+    focusHomeworkLabel() {
+      const ratio = monitorRatio(this.focusMonitoring)
+      if (!this.focusMonitoring?.tasks) return this.t('parent.monitor_hidden')
+      if (!ratio || ratio.assigned === 0) return this.t('parent.monitor_none')
+      return this.t('parent.monitor_ratio', ratio)
+    },
+    focusAttendanceLabel() {
+      if (!this.focusMonitoring?.attendance) return this.t('parent.monitor_hidden')
+      return this.t(`parent.monitor_attendance_${monitorAttendanceKey(this.focusMonitoring)}`)
+    },
+    focusAttendanceClass() {
+      const key = monitorAttendanceKey(this.focusMonitoring)
+      if (key === 'absent' || key === 'late') return 'is-late'
+      if (key === 'present' || key === 'excused') return 'is-ok'
+      return 'is-quiet'
+    },
+    focusRevisionLabel() {
+      if (!this.focusMonitoring || this.focusMonitoring.revision_consistency === undefined) return this.t('parent.monitor_hidden')
+      const rate = revisionConsistencyLabel(this.focusMonitoring)
+      return rate == null ? this.t('parent.monitor_revision_none') : this.t('parent.monitor_revision_rate', { n: rate })
+    },
     statusSubtitle() {
       return homeStatusSubtitle(this.t, {
-        homework: this.homework,
+        homework: this.scopedHomework,
         feedback: this.feedback,
         messageUnread: this.messageUnread,
         hasChildren: this.children.length > 0,
       })
     },
+    scopedHomework() {
+      const childId = this.focusChild?.id || this.selectedChildId
+      if (!childId) return this.homework
+      return this.homework.filter((row) => Number(row.child_id) === Number(childId))
+    },
+    todayRows() {
+      return todayHomeworkRows(this.scopedHomework)
+    },
+    todayShowsUpcoming() {
+      return this.todayRows.length > 0 && !this.todayRows.some((row) => row.overdue || isDueToday(row))
+    },
+    todayHint() {
+      return this.todayShowsUpcoming ? this.t('parent.home_today_next') : this.todayLead
+    },
     attention() {
       const alerts = this.selectedChildId
         ? this.attendanceAlerts.filter((row) => Number(row.child_id) === Number(this.selectedChildId))
         : this.attendanceAlerts
+      const shown = new Set(this.todayRows.map((row) => Number(row.id)))
       return buildAttentionItems({
         t: this.t,
-        homework: this.homework,
+        homework: this.scopedHomework,
         feedback: this.feedback,
         messageUnread: this.messageUnread,
         attendanceAlerts: alerts,
         formatWhen,
         activityName,
         passageLabel,
+      }).filter((item) => {
+        if (item.kind !== 'overdue' && item.kind !== 'due_soon') return true
+        const id = Number(String(item.id).replace(/^(overdue|due-soon)-/, ''))
+        return !shown.has(id)
       })
-    },
-    upcoming() {
-      const rows = homeworkExcludingAttention(this.homework, this.attention)
-      return upcomingHomeworkRows(rows, 5)
     },
     recentFeedback() {
       return latestFeedbackRows(feedbackExcludingAttention(this.feedback, this.attention), 3)
     },
+    upcomingLesson() {
+      const children = this.focusChild ? [this.focusChild] : this.children
+      const rows = []
+      children.forEach((child) => {
+        ;(child.monitoring?.upcoming_lessons || []).forEach((lesson) => {
+          rows.push({ ...lesson, child_id: child.id, child_name: child.name })
+        })
+      })
+      rows.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')))
+      return rows[0] || null
+    },
+    upcomingLessonLabel() {
+      const lesson = this.upcomingLesson
+      if (!lesson) return ''
+      const title = lesson.title || this.t('parent.monitor_lesson_untitled')
+      const who = this.children.length > 1 && !this.focusChild ? `${lesson.child_name} · ` : ''
+      return `${who}${this.t('parent.monitor_upcoming_lesson', {
+        title,
+        date: lesson.date,
+        prep: (lesson.preparation || []).length,
+      })}`
+    },
     nextLesson() {
       return nextScheduledHomework(this.homework, this.focusChild?.id || null)
+    },
+    showNextLesson() {
+      if (!this.nextLesson) return false
+      return !this.todayRows.some((row) => Number(row.id) === Number(this.nextLesson.id))
     },
     nextLessonLabel() {
       if (!this.nextLesson) return ''
@@ -332,15 +426,15 @@ export default {
     showFeedbackChildName() {
       return this.children.length > 1 && !this.selectedChildId
     },
-    homeworkStatusBars() {
-      const rows = this.focusChild
-        ? this.homework.filter((row) => Number(row.child_id) === Number(this.focusChild.id))
-        : this.homework
-      return homeHomeworkStatusBars(this.t, rows)
-    },
   },
   methods: {
     initial,
+    openUpcomingLesson() {
+      const lesson = this.upcomingLesson
+      if (!lesson) return
+      const prep = (lesson.preparation || []).find((item) => item.recipient_id)
+      this.$emit('open-learning', lesson.child_id, prep?.recipient_id || null)
+    },
     formatWhen,
     activityIcon,
     taskChildPrefix(row) {
@@ -360,9 +454,8 @@ export default {
       return homeworkRowStatusClass(row)
     },
     taskStatusLabel(row) {
-      if (row.overdue) return this.t('parent.homework_overdue')
-      if (row.due_soon) return this.t('parent.homework_due_soon')
-      const key = `parent.homework_${row.status}`
+      const status = row.display_status || (row.overdue ? 'overdue' : row.status) || 'pending'
+      const key = `parent.homework_${status}`
       const label = this.t(key)
       return label && label !== key ? label : this.t('parent.homework_pending')
     },

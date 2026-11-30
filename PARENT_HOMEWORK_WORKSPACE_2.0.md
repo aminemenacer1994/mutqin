@@ -14,10 +14,10 @@
 | Instructions, voice notes, recitation demos | Done | `voice_instructions` on assignment payload |
 | Published feedback | Done | `published_feedback` + `ParentAssessmentCard` |
 | Mushaf annotations (published, passage-scoped) | Done (28 Nov) | `mushaf_annotations` on assignment row when `ViewProgress` granted |
-| Interactive Mushaf page UI in parent modal | Partial | List + categories; full `MadaniSpread` overlay not embedded yet |
+| Interactive Mushaf page UI in parent modal | Partial | Expandable published marks with plain-language category, ayah/word, guidance and audio. Full Madani spread is not embedded |
 | Optional parent supervised-practice acknowledgement | Done (28 Nov) | `parent_homework_supervisions` + `POST …/assignments/{recipient}/supervision` |
 | Acknowledgement isolated from student/teacher workflow | Done | Does not mutate recipient status |
-| Weekly overview + upcoming on home | Done | `ParentFamilyOverview.vue` homework pane |
+| Weekly overview + upcoming on home | Done | Weekly cards plus compact **Today's homework** (overdue, due today, then next deadlines) |
 | Reminders | Done | `ParentNoticeService`, `LearningTaskNotifier` |
 | Cross-platform sync | Done | Shared recipient rows; `refreshSharedStatuses` on parent fetch |
 | Navigation “Homework” | Done | `parent.nav_learning` |
@@ -34,7 +34,7 @@ node --test tests/js/parent-family-learning.test.mjs tests/js/parent-homework-gr
 
 ## Remaining blockers / optional
 
-- **Full interactive Mushaf** in the homework detail modal (Madani spread + word overlays, parity with teacher playback) — annotations are listed today; reuse `TeacherMushafMarkingWorkspace` read-only when product priority allows.
+- **Full interactive Mushaf** in the homework detail modal (Madani spread + word overlays). Parents can open each published mark; the page itself is not embedded.
 - **`publishedForStudent` on student app** is not yet wired to learner assignment APIs (teacher-only mushaf routes); parent path uses the same published query server-side.
 - Locale sync for new strings (`audit:i18n`).
 - Playwright parent homework matrix (`tests/js/screenshots/phase4-parent-platform-audit/`).

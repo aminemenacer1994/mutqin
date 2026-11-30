@@ -119,6 +119,31 @@ export function assignmentRecitationDemo(item) {
   return assignmentVoiceAudio(item, 'recitation_demo')
 }
 
+export function learningTermHelp(t, item) {
+  const activity = item?.assignment?.activity
+  const stage = activity === 'hifz' ? item?.assignment?.hifz_category : null
+  const parts = []
+  const activityHelp = translated(t, activity ? `parent.activity_${activity}_help` : '')
+  const stageHelp = translated(t, stage ? `parent.hifz_${stage}_help` : '')
+  if (activityHelp) parts.push(activityHelp)
+  if (stageHelp) parts.push(stageHelp)
+  if (item?.display_status === 'awaiting_confirmation') {
+    const reviewHelp = translated(t, 'parent.homework_awaiting_confirmation_help')
+    if (reviewHelp) parts.push(reviewHelp)
+  }
+  return parts.join(' ')
+}
+
+export function mushafCategoryHelp(t, category) {
+  return translated(t, category ? `parent.mushaf_category_${category}_help` : '')
+}
+
+function translated(t, key) {
+  if (!key) return ''
+  const label = t(key)
+  return label && label !== key ? label : ''
+}
+
 export function homeworkDetailHasContent(item) {
   return Boolean(
     String(item?.instructions || '').trim()

@@ -89,12 +89,20 @@
           </a>
         </header>
 
-        <section v-if="parentHighlights.length" class="parent-panel parent-reports-parent-focus">
-          <h2 class="parent-report__subhead">{{ t('parent.reports_parent_summary') }}</h2>
-          <ul class="parent-report-parent-list">
-            <li v-for="(line, index) in parentHighlights" :key="index">{{ line }}</li>
+        <section v-if="summaryLines.length" class="parent-panel parent-reports-parent-focus">
+          <h2 class="parent-report__subhead parent-report__subhead--chart">{{ t('parent.reports_parent_summary') }}</h2>
+          <ul class="parent-report-parent-list parent-report-parent-list--overview">
+            <li v-for="(line, index) in summaryLines" :key="`summary-${index}`">{{ line }}</li>
           </ul>
         </section>
+
+        <div v-if="chartPanels.length" class="parent-reports-charts">
+          <section v-for="panel in chartPanels" :key="panel.key" class="parent-panel parent-reports-chart-panel">
+            <h2 class="parent-report__subhead parent-report__subhead--chart">{{ panel.title }}</h2>
+            <p v-if="panel.hint" class="parent-stat__hint parent-reports-chart-panel__hint">{{ panel.hint }}</p>
+            <ParentSimpleBarChart :bars="panel.bars" :aria-label="panel.title" />
+          </section>
+        </div>
 
         <div v-if="kpiCards.length" class="parent-stats parent-stats--reports" role="list">
           <article v-for="card in kpiCards" :key="card.key" class="parent-stat" role="listitem">
@@ -107,7 +115,6 @@
 
         <section v-if="showHomework" class="parent-panel">
           <h2><i class="bi bi-journal-check" aria-hidden="true"></i>{{ t('parent.reports_section_homework') }}</h2>
-          <p v-if="active.assignments?.plain" class="parent-report-prose">{{ active.assignments.plain }}</p>
           <ul v-if="assignmentItems.length" class="parent-report-items">
             <li v-for="(item, index) in assignmentItems" :key="`${item.label}-${index}`">
               <span class="parent-report-item__label" :title="item.label">{{ item.label }}</span>
@@ -144,10 +151,6 @@
           <div class="parent-report-support__body">
             <section v-if="showOverview" class="parent-panel" :class="{ 'parent-reports-overview--parent': parentFirstLayout }">
               <h2><i class="bi bi-card-text" aria-hidden="true"></i>{{ t('parent.reports_overview') }}</h2>
-              <ul v-if="narrativeLines.length" class="parent-report-parent-list parent-report-parent-list--overview">
-                <li v-for="(line, index) in narrativeLines" :key="`narrative-${index}`">{{ line }}</li>
-              </ul>
-              <p v-else-if="active.narrative?.text" class="parent-report-prose parent-report-prose--preview">{{ prosePreview(active.narrative.text) }}</p>
               <div v-if="periodStats.length || lifetimeStats.length" class="parent-report-split">
                 <div v-if="periodStats.length">
                   <h3 class="parent-report__subhead">{{ t('parent.reports_period_stats') }}</h3>
@@ -194,14 +197,6 @@
               </div>
             </section>
 
-            <div v-if="chartPanels.length" class="parent-reports-charts">
-              <section v-for="panel in chartPanels" :key="panel.key" class="parent-panel parent-reports-chart-panel">
-                <h2 class="parent-report__subhead">{{ panel.title }}</h2>
-                <p v-if="panel.hint" class="parent-stat__hint">{{ panel.hint }}</p>
-                <ParentSimpleBarChart :bars="panel.bars" :aria-label="panel.title" />
-              </section>
-            </div>
-
             <section v-if="showAttendance" class="parent-panel">
               <h2><i class="bi bi-calendar-week" aria-hidden="true"></i>{{ t('parent.reports_section_attendance') }}</h2>
               <p v-if="active.attendance?.plain" class="parent-report-prose">{{ active.attendance.plain }}</p>
@@ -212,6 +207,12 @@
                   <small>{{ card.label }}</small>
                 </article>
               </div>
+            </section>
+
+            <section v-if="showMonitoring" class="parent-panel">
+              <h2><i class="bi bi-journal-check" aria-hidden="true"></i>{{ t('parent.monitor_report') }}</h2>
+              <p v-if="active.homework_monitoring?.plain" class="parent-report-prose">{{ active.homework_monitoring.plain }}</p>
+              <p class="parent-stat__hint">{{ t('parent.monitor_report_note') }}</p>
             </section>
 
             <section v-if="showHomePractice" class="parent-panel">
@@ -228,7 +229,7 @@
 
             <section v-if="showPractice" class="parent-panel">
               <h2><i class="bi bi-activity" aria-hidden="true"></i>{{ t('parent.reports_section_practice') }}</h2>
-              <p v-if="active.activity?.plain" class="parent-report-prose">{{ active.activity.plain }}</p>
+              <p v-if="practiceSummaryLine" class="parent-stat__hint">{{ practiceSummaryLine }}</p>
             </section>
 
           </div>
@@ -346,9 +347,7 @@ export default {
     showOverview() {
       if (!this.active) return false
       return Boolean(
-        this.narrativeLines.length
-          || this.active.narrative?.text
-          || this.periodStats.length
+        this.periodStats.length
           || this.lifetimeStats.length
           || this.active.comparison?.plain
           || this.active.goals?.plain
@@ -394,6 +393,9 @@ export default {
     showAttendance() {
       return Boolean(this.active?.attendance && (this.active.attendance.plain || this.attendanceCards.length))
     },
+    showMonitoring() {
+      return Boolean(this.active?.homework_monitoring?.plain)
+    },
     attendanceCards() {
       const counts = this.active?.attendance?.counts
       if (!counts) return []
@@ -432,6 +434,21 @@ export default {
     narrativeLines() {
       const lines = this.active?.narrative?.lines
       return Array.isArray(lines) && lines.length ? lines : []
+    },
+    summaryLines() {
+      if (this.narrativeLines.length) return this.narrativeLines
+      return this.parentHighlights
+    },
+    practiceSummaryLine() {
+      const activity = this.active?.activity
+      if (!activity) return ''
+      const practice = Number(activity.practice_rows || 0)
+      const revision = Number(activity.revision_sessions || 0)
+      if (!practice && !revision) return this.t('parent.reports_practice_empty')
+      const bits = []
+      if (practice > 0) bits.push(this.t('parent.reports_highlight_practice', { count: practice }))
+      if (revision > 0) bits.push(this.t('parent.reports_chart_revision') + `: ${revision}`)
+      return bits.join(' · ')
     },
     parentFirstLayout() {
       return this.parentHighlights.length > 0 || this.chartPanels.length > 0

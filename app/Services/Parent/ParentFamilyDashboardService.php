@@ -17,7 +17,10 @@ use App\Models\TeacherAssignmentRecipient;
 use App\Models\TeacherAttendanceRecord;
 use App\Models\TeacherNote;
 use App\Models\User;
+use App\Services\Achievements\PracticePreferences;
+use App\Services\Learning\HomeworkLessonMonitor;
 use App\Services\Teacher\TeacherAssignmentMessageAudioService;
+use App\Services\Teacher\TeacherAssignmentService;
 use App\Support\PlatformContextResolver;
 use App\Support\QuranMetadata;
 use Illuminate\Support\Carbon;
@@ -34,12 +37,15 @@ class ParentFamilyDashboardService
 
     public function __construct(
         private readonly ParentAccessAuthorizer $access,
+        private readonly TeacherAssignmentService $assignments,
+        private readonly HomeworkLessonMonitor $homework,
+        private readonly PracticePreferences $practicePreferences,
     ) {}
 
     /**
      * @return array<string, mixed>
      */
-    public function present(User $parent): array
+    public function present(User $parent, string $period = 'week'): array
     {
         $studentIds = $this->access->authorizedStudentIds($parent)->all();
         $children = $studentIds === []
@@ -67,12 +73,21 @@ class ParentFamilyDashboardService
         $progress = $this->progressFor($progressIds);
         $feedback = $this->feedbackFor($messageIds);
 
-        $presentedChildren = $children->map(function (User $child) use ($links, $teachers, $groups, $recipients, $plans, $progress) {
+        $period = $period === 'month' ? 'month' : 'week';
+        $snapshots = $this->homework->forStudents(
+            $studentIdsList,
+            null,
+            $period,
+            $this->practicePreferences->timezone($parent),
+        );
+
+        $presentedChildren = $children->map(function (User $child) use ($links, $teachers, $groups, $recipients, $plans, $progress, $snapshots) {
             $id = (int) $child->id;
             $link = $links->get($id);
             $canAssignments = $link instanceof ParentStudentLink && $link->allowsPermission(ParentGuardianPermission::ViewAssignments->value);
             $canProgress = $link instanceof ParentStudentLink && $link->allowsPermission(ParentGuardianPermission::ViewProgress->value);
             $canAttendance = $link instanceof ParentStudentLink && $link->allowsPermission(ParentGuardianPermission::ViewAttendance->value);
+            $canMessages = $link instanceof ParentStudentLink && $link->allowsPermission(ParentGuardianPermission::ViewMessages->value);
             $childRecipients = $recipients->get($id, collect());
 
             return [
@@ -97,6 +112,13 @@ class ParentFamilyDashboardService
                     $canProgress ? (int) (($progress->get($id) ?? [])['practice_ayahs_week'] ?? 0) : 0,
                     $canAssignments,
                     $canProgress,
+                ),
+                'monitoring' => $this->homework->redactForGuardian(
+                    $snapshots[$id] ?? [],
+                    $canAssignments,
+                    $canAttendance,
+                    $canProgress,
+                    $canMessages,
                 ),
             ];
         })->values();
@@ -431,8 +453,9 @@ class ParentFamilyDashboardService
             ->filter(fn (TeacherAssignmentRecipient $recipient) => $recipient->status !== AssignmentStatus::Completed && $recipient->assignment !== null)
             ->map(function (TeacherAssignmentRecipient $recipient) use ($child) {
                 $assignment = $recipient->assignment;
-                $overdue = $this->isOverdue($recipient);
+                $display = $this->assignments->displayStatusForRecipient($recipient);
                 $dueAt = $assignment->due_at;
+                $overdue = $display === 'overdue';
 
                 return [
                     'id' => (int) $recipient->id,
@@ -443,9 +466,14 @@ class ParentFamilyDashboardService
                     'surah_name' => QuranMetadata::name((int) $assignment->surah_number),
                     'ayah_start' => (int) $assignment->ayah_start,
                     'ayah_end' => (int) $assignment->ayah_end,
-                    'status' => $overdue ? 'overdue' : $recipient->status?->value,
+                    'status' => $display,
+                    'display_status' => $display,
                     'overdue' => $overdue,
-                    'due_soon' => ! $overdue && $dueAt !== null && $dueAt->isFuture() && $dueAt->lte(now()->addHours(48)),
+                    'due_soon' => ! $overdue
+                        && $display !== 'completed'
+                        && $dueAt !== null
+                        && $dueAt->isFuture()
+                        && $dueAt->lte(now()->addHours(48)),
                     'due_at' => $dueAt?->toIso8601String(),
                     'feedback' => $assignment->feedback ? mb_substr(trim((string) $assignment->feedback), 0, 180) : null,
                 ];
@@ -500,12 +528,7 @@ class ParentFamilyDashboardService
 
     private function isOverdue(TeacherAssignmentRecipient $recipient): bool
     {
-        $due = $recipient->assignment?->due_at;
-        if ($due === null || ! $due->isPast()) {
-            return false;
-        }
-
-        return in_array($recipient->status, [AssignmentStatus::Pending, AssignmentStatus::InProgress], true);
+        return $this->assignments->displayStatusForRecipient($recipient) === 'overdue';
     }
 
     /**

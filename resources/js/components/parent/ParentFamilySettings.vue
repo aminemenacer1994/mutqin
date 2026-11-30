@@ -524,11 +524,14 @@ export default {
     },
     async onLocaleChange() {
       const next = String(this.workspaceDraft.locale || 'en').toLowerCase()
-      try {
-        if (this.$i18n) await setLocale(this.$i18n, next)
-      } catch {
+      const apply = typeof this.$setLocale === 'function'
+        ? this.$setLocale
+        : (this.$i18n ? (locale) => setLocale(this.$i18n, locale) : null)
+      if (!apply) {
         this.workspaceError = this.t('parent.settings_workspace_failed')
+        throw new Error('locale')
       }
+      await apply(next)
     },
     async saveWorkspacePrefs() {
       if (!this.workspaceDirty || this.savingWorkspace) return

@@ -5,6 +5,7 @@ namespace App\Services\Learning;
 use App\Models\TeacherAssignmentRecipient;
 use App\Models\User;
 use App\Services\Organisations\StudentAccessAuthorizer;
+use App\Services\Teacher\MushafAnnotationService;
 use App\Services\Teacher\TeacherAssignmentService;
 use App\Support\QuranMetadata;
 
@@ -14,6 +15,7 @@ class StudentAssignmentListService
     public function __construct(
         private TeacherAssignmentService $assignments,
         private StudentAccessAuthorizer $access,
+        private MushafAnnotationService $mushaf,
     ) {}
 
     public function page(User $student, array $filters): array
@@ -88,8 +90,19 @@ class StudentAssignmentListService
             ->with(['assignment.teacher', 'assignment.organisation', 'assignment.learningGroup', 'latestSelfAssessment'])
             ->get()->keyBy('id');
 
+        $marks = $this->mushaf->publishedForAssignments(
+            $student,
+            $rows->map(fn (TeacherAssignmentRecipient $recipient) => $recipient->assignment)->filter()->values(),
+        );
+
         return [
-            'assignments' => array_map(fn ($id) => $this->present($student, $rows[$id], $permissions), $ids),
+            'assignments' => array_map(function ($id) use ($student, $rows, $permissions, $marks) {
+                $payload = $this->present($student, $rows[$id], $permissions);
+                $assignmentId = (int) $rows[$id]->teacher_assignment_id;
+                $payload['mushaf_annotations'] = $marks[$assignmentId] ?? [];
+
+                return $payload;
+            }, $ids),
             'counts' => $counts,
             'teachers' => array_values($teachers),
             'total' => count($matches),
@@ -103,9 +116,13 @@ class StudentAssignmentListService
             ->whereHas('assignment')->with(['assignment.teacher', 'assignment.organisation', 'assignment.learningGroup', 'latestSelfAssessment'])
             ->findOrFail($id);
         $teacher = $recipient->assignment->teacher;
-        return $this->present($student, $recipient, [
+        $payload = $this->present($student, $recipient, [
             (int) $recipient->assignment->teacher_id => $teacher && $this->access->allows($teacher, $student),
         ]);
+        $marks = $this->mushaf->publishedForAssignments($student, collect([$recipient->assignment]));
+        $payload['mushaf_annotations'] = $marks[(int) $recipient->assignment->id] ?? [];
+
+        return $payload;
     }
 
     private function bucket(TeacherAssignmentRecipient $recipient): ?string

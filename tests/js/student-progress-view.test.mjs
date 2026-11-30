@@ -97,7 +97,15 @@ test('weak passages respect minimum evidence', () => {
 
 test('progress window persists in dashboard url', () => {
   assert.equal(progressWindowFromSearch('?tab=progress&window=week'), 'week')
+  assert.equal(progressWindowFromSearch('?tab=progress&window=custom'), 'custom')
   const url = studentDashboardUrlForPane({ href: 'http://localhost/progress' }, 'progress', { progressWindow: 'month' })
+  const customUrl = studentDashboardUrlForPane(
+    { href: 'http://localhost/progress' },
+    'progress',
+    { progressWindow: 'custom', progressFrom: '2026-11-01', progressTo: '2026-11-15' },
+  )
+  assert.match(customUrl, /window=custom/)
+  assert.match(customUrl, /from=2026-11-01/)
   assert.match(url, /tab=progress/)
   assert.match(url, /window=month/)
   assert.doesNotMatch(studentDashboardUrlForPane({ href: 'http://localhost/progress?window=week' }, 'home'), /window=/)

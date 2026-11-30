@@ -10,6 +10,8 @@ import {
   homeworkExcludingAttention,
   homeworkRowStatusClass,
   isDueSoon,
+  isDueToday,
+  todayHomeworkRows,
   upcomingHomeworkRows,
   weeklyProgressCards,
 } from '../../resources/js/scripts/parent/homeDashboard.js'
@@ -132,6 +134,29 @@ test('weekly cards use per-child snapshot data', () => {
   assert.equal(cards[0].label, '2 of 3 done')
 })
 
+test('today homework prioritises overdue and due today before later deadlines', () => {
+  const now = new Date('2026-01-10T15:00:00')
+  const later = new Date('2026-01-14T15:00:00').toISOString()
+  const today = new Date('2026-01-10T18:00:00').toISOString()
+  const rows = todayHomeworkRows([
+    { id: 1, overdue: false, due_at: later },
+    { id: 2, overdue: true, due_at: '2026-01-08T12:00:00' },
+    { id: 3, overdue: false, due_at: today },
+  ], now)
+  assert.deepEqual(rows.map((row) => row.id), [2, 3])
+  assert.equal(isDueToday({ due_at: today }, now), true)
+  assert.equal(isDueToday({ due_at: later }, now), false)
+})
+
+test('today homework falls back to the next deadlines when nothing is due today', () => {
+  const now = new Date('2026-01-10T15:00:00')
+  const rows = todayHomeworkRows([
+    { id: 4, overdue: false, due_at: '2026-01-12T12:00:00' },
+    { id: 5, overdue: false, due_at: '2026-01-20T12:00:00' },
+  ], now)
+  assert.deepEqual(rows.map((row) => row.id), [4, 5])
+})
+
 test('upcoming homework skips overdue', () => {
   const rows = upcomingHomeworkRows([
     { id: 1, overdue: true, due_at: '2026-01-01T00:00:00Z' },
@@ -170,6 +195,7 @@ test('homework badges distinguish work in progress, review, completion and overd
   assert.equal(homeworkRowStatusClass({ status: 'awaiting_confirmation' }), 'is-wait')
   assert.equal(homeworkRowStatusClass({ status: 'completed' }), 'is-ok')
   assert.equal(homeworkRowStatusClass({ status: 'in_progress', overdue: true }), 'is-late')
+  assert.equal(homeworkRowStatusClass({ display_status: 'awaiting_confirmation', status: 'pending' }), 'is-wait')
 })
 
 test('teacher-approved progress reports map for parent reports UI', () => {

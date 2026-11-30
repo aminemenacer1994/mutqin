@@ -109,11 +109,32 @@ final class AssignmentProgressiveHidingSettings
         if (array_key_exists('hints_allowed', $hiding) && $hiding['hints_allowed'] === false) {
             $params['hints_allowed'] = '0';
         }
+        if (isset($hiding['starting_visibility_percent'])) {
+            $visibility = (int) $hiding['starting_visibility_percent'];
+            if (self::hidePercentForStartingVisibility($visibility) !== null) {
+                $params['start_visibility'] = $visibility;
+            }
+        }
         if (! empty($hiding['final_ai_assessment'])) {
             $params['ai_check'] = '1';
         }
 
         return $params;
+    }
+
+    /**
+     * Percent of the passage still shown → supported hide step.
+     * 100% visible does not override the learner's own preference.
+     * 10% visible uses the hardest partial step (75% hidden).
+     */
+    public static function hidePercentForStartingVisibility(int $visibility): ?int
+    {
+        return match ($visibility) {
+            75 => 25,
+            50 => 50,
+            25, 10 => 75,
+            default => null,
+        };
     }
 
     /**

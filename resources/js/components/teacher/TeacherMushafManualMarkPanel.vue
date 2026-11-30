@@ -13,6 +13,7 @@
       <form class="teacher-mushaf-manual__form" @submit.prevent="save">
         <h3>{{ t('teacher.mushaf_mode_marking') }}</h3>
         <p class="teacher-playback__hint">{{ t('teacher.ayah_n', { n: draft.ayah }) }} · {{ t('teacher.word_n', { n: draft.word_index + 1 }) }}</p>
+        <MushafLetterPicker v-model="draft.letter_index" :text="wordText" />
         <label class="teacher-playback__field">
           <span>{{ t('teacher.mushaf_category_label') }}</span>
           <select v-model="draft.category" required>
@@ -36,19 +37,24 @@
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { learningApi } from '../../scripts/api/learning'
+import { arabicWordLetters } from '../../scripts/teacher/arabicWordLetters.js'
 import { MUSHAF_ANNOTATION_CATEGORIES } from '../../scripts/teacher/mushafAnnotationCategories'
 import { buildMushafAnnotationOverlayMap } from '../../scripts/teacher/mushafAnnotationOverlays'
+import { teacherCanonicalEvidenceWords } from '../../scripts/teacher/quranContent.js'
+import MushafLetterPicker from './MushafLetterPicker.vue'
 import TeacherMushafMarkingWorkspace from './TeacherMushafMarkingWorkspace.vue'
 
 export default {
   name: 'TeacherMushafManualMarkPanel',
-  components: { TeacherMushafMarkingWorkspace },
+  components: { MushafLetterPicker, TeacherMushafMarkingWorkspace },
   mixins: [i18nMixin],
   props: {
     studentId: { type: [Number, String], required: true },
     surah: { type: Number, required: true },
     ayahFrom: { type: Number, required: true },
     ayahTo: { type: Number, required: true },
+    contextType: { type: String, default: 'manual_live' },
+    contextId: { type: [Number, String], default: 0 },
   },
   data() {
     return {
@@ -58,10 +64,15 @@ export default {
       composerOpen: false,
       saving: false,
       error: '',
-      draft: { ayah: 0, word_index: 0, category: 'memorisation', guidance: '' },
+      draft: { ayah: 0, word_index: 0, letter_index: null, category: 'memorisation', guidance: '' },
+      wordText: '',
     }
   },
   computed: {
+    letterGlyph() {
+      if (this.draft.letter_index == null) return ''
+      return arabicWordLetters(this.wordText).find((letter) => letter.index === this.draft.letter_index)?.glyph || ''
+    },
     overlayMap() {
       return buildMushafAnnotationOverlayMap({
         surah: this.surah,
@@ -76,34 +87,47 @@ export default {
     async reload() {
       try {
         const { annotations } = await learningApi.listTeacherMushafAnnotations(this.studentId, {
-          context_type: 'manual_live',
-          context_id: 0,
+          context_type: this.contextType,
+          context_id: Number(this.contextId) || 0,
         })
         this.annotations = Array.isArray(annotations) ? annotations : []
       } catch {
         this.annotations = []
       }
     },
-    openComposer(selection) {
+    async openComposer(selection) {
       this.draft = {
         ayah: selection.ayah,
         word_index: selection.word_index,
+        letter_index: null,
         category: 'memorisation',
         guidance: '',
       }
+      this.wordText = ''
       this.composerOpen = true
       this.error = ''
+      try {
+        const words = await teacherCanonicalEvidenceWords({
+          range: { surah: this.surah, from: selection.ayah, to: selection.ayah },
+        })
+        const match = words.find((word) => Number(word.word_index) === Number(selection.word_index))
+        this.wordText = match?.text || ''
+      } catch {
+        this.wordText = ''
+      }
     },
     async save() {
       this.saving = true
       this.error = ''
       try {
         const row = await learningApi.saveTeacherMushafAnnotation(this.studentId, {
-          context_type: 'manual_live',
-          context_id: 0,
+          context_type: this.contextType,
+          context_id: Number(this.contextId) || 0,
           surah: this.surah,
           ayah: this.draft.ayah,
           word_index: this.draft.word_index,
+          letter_index: this.letterGlyph ? this.draft.letter_index : undefined,
+          letter_text: this.letterGlyph || undefined,
           category: this.draft.category,
           guidance: this.draft.guidance,
           publish: '1',

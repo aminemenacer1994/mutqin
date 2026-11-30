@@ -40,6 +40,29 @@ class AssignmentProgressiveHidingSettingsTest extends TestCase
         $this->assertSame(12, $params['blur_intensity']);
         $this->assertSame('0', $params['hints_allowed']);
         $this->assertSame(4, $params['repetitions']);
+        $this->assertArrayNotHasKey('start_visibility', $params);
+    }
+
+    public function test_starting_visibility_reaches_the_practice_link_without_replacing_full_text(): void
+    {
+        $partial = AssignmentProgressiveHidingSettings::mergeIntoMemorisationQuery([
+            'progressive_hiding' => [
+                'enabled' => true,
+                'starting_visibility_percent' => 50,
+            ],
+        ], []);
+        $this->assertSame(50, $partial['start_visibility']);
+
+        $full = AssignmentProgressiveHidingSettings::mergeIntoMemorisationQuery([
+            'progressive_hiding' => [
+                'enabled' => true,
+                'starting_visibility_percent' => 100,
+            ],
+        ], []);
+        $this->assertArrayNotHasKey('start_visibility', $full);
+        $this->assertSame(75, AssignmentProgressiveHidingSettings::hidePercentForStartingVisibility(10));
+        $this->assertSame(75, AssignmentProgressiveHidingSettings::hidePercentForStartingVisibility(25));
+        $this->assertNull(AssignmentProgressiveHidingSettings::hidePercentForStartingVisibility(100));
     }
 
     public function test_listening_settings_absorbs_progressive_hiding(): void

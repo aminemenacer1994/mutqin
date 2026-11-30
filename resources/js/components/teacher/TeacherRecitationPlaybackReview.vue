@@ -121,11 +121,6 @@
               </div>
 
               <div ref="mushaf" class="teacher-playback__mushaf">
-                <TeacherMushafReviewChrome
-                  v-if="playbackRange.surah"
-                  v-model:surface="mushafSurface"
-                  v-model:interaction-mode="mushafInteractionMode"
-                />
                 <div class="teacher-playback__mushaf-body" dir="rtl">
                   <p v-if="mushafLoading && mushafSurface === 'lines'" class="teacher-playback__hint" role="status">{{ t('teacher.loading_quran_text') }}</p>
                   <TeacherReciteMushafAyahs
@@ -211,6 +206,7 @@
                   <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="Boolean(saving)" @click="saveWord('confirm')">{{ t('teacher.coaching_confirm') }}</button>
                   <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="Boolean(saving)" @click="saveWord('dismiss')">{{ t('teacher.coaching_dismiss') }}</button>
                 </div>
+                <MushafLetterPicker v-model="annotationLetterIndex" :text="selectedArabicDisplay" />
                 <div class="teacher-playback__field-grid teacher-playback__field-grid--mark">
                   <label class="teacher-playback__field">
                     <span>{{ t('teacher.mushaf_category_label') }}</span>
@@ -501,6 +497,33 @@
               </TeacherPlaybackSideSection>
 
               <TeacherPlaybackSideSection
+                v-model:open="sidePanelOpen.revision"
+                :title="t('teacher.playback_revision_section')"
+                tone="revision"
+                :aria-label="t('teacher.playback_revision_section')"
+              >
+                <p class="teacher-playback__hint">{{ t('teacher.playback_revision_optional') }}</p>
+                <p class="teacher-playback__hint">{{ revisionHelp }}</p>
+                <div v-if="revisionAyahs.length" class="teacher-playback__chips" :aria-label="t('teacher.playback_weak_ayahs')">
+                  <span v-for="ayah in revisionAyahs" :key="ayah">{{ t('teacher.ayah_n', { n: ayah }) }}</span>
+                </div>
+                <label class="teacher-playback__field">
+                  <span>{{ t('teacher.playback_revision_due') }}</span>
+                  <input v-model="dueAt" type="date" :min="today" :disabled="saving || !payload.suggested_revision">
+                </label>
+                <label class="teacher-playback__field">
+                  <span>{{ t('teacher.playback_revision_note') }}</span>
+                  <textarea v-model="revisionNote" rows="2" maxlength="2000" :placeholder="t('teacher.playback_revision_note_placeholder')" :disabled="saving || !payload.suggested_revision"></textarea>
+                </label>
+                <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="Boolean(saving) || Boolean(payload.review?.revision) || !payload.suggested_revision || !dueAt || dueAt < today" @click="assignRevision">
+                  <i class="bi bi-journal-check" aria-hidden="true"></i>
+                  {{ saving === 'revision' ? t('teacher.saving') : t('teacher.playback_assign') }}
+                </button>
+                <p v-if="payload.review?.revision" class="teacher-playback__saved">{{ t('teacher.playback_revision_sent') }}<template v-if="assignedRevisionLabel"><br>{{ assignedRevisionLabel }}</template></p>
+                <p v-if="followUpLabel" class="teacher-playback__hint">{{ followUpLabel }}</p>
+              </TeacherPlaybackSideSection>
+
+              <TeacherPlaybackSideSection
                 v-model:open="sidePanelOpen.response"
                 :title="t('teacher.playback_feedback')"
                 tone="response"
@@ -548,33 +571,6 @@
                 >
                   {{ saving === 'note' ? t('teacher.saving') : t('teacher.private_notes_create') }}
                 </button>
-              </TeacherPlaybackSideSection>
-
-              <TeacherPlaybackSideSection
-                v-model:open="sidePanelOpen.revision"
-                :title="t('teacher.playback_revision_section')"
-                tone="revision"
-                :aria-label="t('teacher.playback_revision_section')"
-              >
-                <p class="teacher-playback__hint">{{ t('teacher.playback_revision_optional') }}</p>
-                <p class="teacher-playback__hint">{{ revisionHelp }}</p>
-                <div v-if="revisionAyahs.length" class="teacher-playback__chips" :aria-label="t('teacher.playback_weak_ayahs')">
-                  <span v-for="ayah in revisionAyahs" :key="ayah">{{ t('teacher.ayah_n', { n: ayah }) }}</span>
-                </div>
-                <label class="teacher-playback__field">
-                  <span>{{ t('teacher.playback_revision_due') }}</span>
-                  <input v-model="dueAt" type="date" :min="today" :disabled="saving || !payload.suggested_revision">
-                </label>
-                <label class="teacher-playback__field">
-                  <span>{{ t('teacher.playback_revision_note') }}</span>
-                  <textarea v-model="revisionNote" rows="2" maxlength="2000" :placeholder="t('teacher.playback_revision_note_placeholder')" :disabled="saving || !payload.suggested_revision"></textarea>
-                </label>
-                <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="Boolean(saving) || Boolean(payload.review?.revision) || !payload.suggested_revision || !dueAt || dueAt < today" @click="assignRevision">
-                  <i class="bi bi-journal-check" aria-hidden="true"></i>
-                  {{ saving === 'revision' ? t('teacher.saving') : t('teacher.playback_assign') }}
-                </button>
-                <p v-if="payload.review?.revision" class="teacher-playback__saved">{{ t('teacher.playback_revision_sent') }}<template v-if="assignedRevisionLabel"><br>{{ assignedRevisionLabel }}</template></p>
-                <p v-if="followUpLabel" class="teacher-playback__hint">{{ followUpLabel }}</p>
               </TeacherPlaybackSideSection>
             </aside>
           </div>
@@ -636,11 +632,12 @@ import {
 import TeacherAudioFeedbackPlayer from './TeacherAudioFeedbackPlayer.vue'
 import TeacherDialog from './TeacherDialog.vue'
 import TeacherMushafMarkingWorkspace from './TeacherMushafMarkingWorkspace.vue'
-import TeacherMushafReviewChrome from './TeacherMushafReviewChrome.vue'
 import TeacherReciteMushafAyahs from './TeacherReciteMushafAyahs.vue'
+import { arabicWordLetters } from '../../scripts/teacher/arabicWordLetters.js'
 import { buildMushafAnnotationOverlayMap } from '../../scripts/teacher/mushafAnnotationOverlays'
 import { MUSHAF_ANNOTATION_CATEGORIES, MUSHAF_ANNOTATION_SEVERITIES } from '../../scripts/teacher/mushafAnnotationCategories'
 import TeacherPlaybackSideSection from './TeacherPlaybackSideSection.vue'
+import MushafLetterPicker from './MushafLetterPicker.vue'
 import TeacherVoiceNoteControls from './TeacherVoiceNoteControls.vue'
 import TeacherWordingMatch from './TeacherWordingMatch.vue'
 
@@ -648,7 +645,7 @@ let playbackUid = 0
 
 export default {
   name: 'TeacherRecitationPlaybackReview',
-  components: { TeacherAudioFeedbackPlayer, TeacherDialog, TeacherMushafMarkingWorkspace, TeacherMushafReviewChrome, TeacherPlaybackSideSection, TeacherReciteMushafAyahs, TeacherVoiceNoteControls, TeacherWordingMatch },
+  components: { MushafLetterPicker, TeacherAudioFeedbackPlayer, TeacherDialog, TeacherMushafMarkingWorkspace, TeacherPlaybackSideSection, TeacherReciteMushafAyahs, TeacherVoiceNoteControls, TeacherWordingMatch },
   mixins: [i18nMixin],
   props: {
     open: { type: Boolean, default: false },
@@ -712,8 +709,9 @@ export default {
       wordStatus: '',
       annotationFinding: '',
       annotationCategory: '',
+      annotationLetterIndex: null,
       annotationSeverity: '',
-      mushafSurface: 'page',
+      mushafSurface: 'lines',
       mushafInteractionMode: 'reading',
       annotationFocus: '',
       findingOptions: TEACHER_FINDINGS,
@@ -743,11 +741,11 @@ export default {
         word: true,
         wording: true,
         attention: true,
-        assessment: false,
-        segments: false,
-        response: true,
+        assessment: true,
+        segments: true,
+        revision: true,
+        response: false,
         private: false,
-        revision: false,
       },
     }
   },
@@ -1009,6 +1007,10 @@ export default {
       if (fromGlyph) return fromGlyph
       const fromWord = String(this.selectedWord?.expected || this.selectedWord?.text || '').trim()
       return fromWord || ''
+    },
+    selectedLetterText() {
+      if (this.annotationLetterIndex == null) return ''
+      return arabicWordLetters(this.selectedArabicDisplay).find((letter) => letter.index === this.annotationLetterIndex)?.glyph || ''
     },
     selectedArabicFontFamily() {
       return this.selectedGlyph?.fontFamily || ''
@@ -1555,6 +1557,7 @@ export default {
         focus: this.annotationFocus,
         category: this.annotationCategory,
         severity: this.annotationSeverity,
+        letterIndex: this.annotationLetterIndex,
       }
     },
     applyWordDraft(key) {
@@ -1565,6 +1568,7 @@ export default {
       this.annotationFocus = meta.focus || ''
       this.annotationCategory = meta.category || ''
       this.annotationSeverity = meta.severity || ''
+      this.annotationLetterIndex = Number.isInteger(meta.letterIndex) ? meta.letterIndex : null
     },
     revealCoachingField() {
       const panel = this.$refs.coachingPanel
@@ -1679,6 +1683,8 @@ export default {
           finding: action === 'correct' ? this.annotationFinding : undefined,
           category: action === 'correct' ? this.annotationCategory || undefined : undefined,
           severity: action === 'correct' ? this.annotationSeverity || undefined : undefined,
+          letter_index: action === 'correct' && this.selectedLetterText ? this.annotationLetterIndex : undefined,
+          letter_text: action === 'correct' ? this.selectedLetterText || undefined : undefined,
           publish: action === 'correct' ? true : undefined,
           review_status: action === 'status' ? this.wordStatus : undefined,
           due_at: action === 'practice' ? this.wordDueAt : undefined,
@@ -1693,6 +1699,7 @@ export default {
           this.annotationFocus = ''
           this.annotationCategory = ''
           this.annotationSeverity = ''
+          this.annotationLetterIndex = null
           this.editingCorrectionId = null
           this.$refs.wordVoice?.discardRecording()
         }
@@ -1833,6 +1840,7 @@ export default {
       this.annotationFocus = item.focus || ''
       this.annotationCategory = item.category || ''
       this.annotationSeverity = item.severity || ''
+      this.annotationLetterIndex = Number.isInteger(item.letter_index) ? item.letter_index : null
     },
     async sendFeedback() {
       if (this.saving) return

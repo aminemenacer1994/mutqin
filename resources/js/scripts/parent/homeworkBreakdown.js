@@ -2,7 +2,7 @@ import { activityName, formatWhen, passageLabel } from './dashboard.js'
 import { groupHomeworkRows, homeworkGroupKey } from './homeworkGroups.js'
 
 export function homeworkGroupCounts(rows = []) {
-  const counts = { overdue: 0, active: 0, waiting: 0, done: 0 }
+  const counts = { overdue: 0, active: 0, review: 0, waiting: 0, done: 0 }
   for (const row of rows) {
     const key = homeworkGroupKey(row)
     if (counts[key] !== undefined) counts[key] += 1
@@ -15,6 +15,7 @@ export function homeworkStatusChartBars(t, rows = []) {
   const defs = [
     { key: 'overdue', label: t('parent.homework_group_overdue'), tone: 'warn' },
     { key: 'active', label: t('parent.homework_group_active'), tone: 'neutral' },
+    { key: 'review', label: t('parent.homework_group_review'), tone: 'neutral' },
     { key: 'waiting', label: t('parent.homework_group_waiting'), tone: 'neutral' },
     { key: 'done', label: t('parent.homework_group_done'), tone: 'ok' },
   ]
@@ -30,7 +31,7 @@ export function homeworkStatusChartBars(t, rows = []) {
 export function homeworkActivityChartBars(t, rows = []) {
   const tally = new Map()
   for (const row of rows) {
-    const activity = row?.assignment?.activity || 'other'
+    const activity = row?.assignment?.activity || row?.activity || 'other'
     tally.set(activity, (tally.get(activity) || 0) + 1)
   }
   return [...tally.entries()]
@@ -62,8 +63,15 @@ export function homeworkSummaryCards(t, rows = []) {
       tone: 'neutral',
     },
     {
-      key: 'waiting',
+      key: 'review',
       icon: 'bi bi-hourglass',
+      label: t('parent.homework_group_review'),
+      value: counts.review,
+      tone: 'neutral',
+    },
+    {
+      key: 'waiting',
+      icon: 'bi bi-circle',
       label: t('parent.homework_group_waiting'),
       value: counts.waiting,
       tone: 'neutral',
@@ -95,7 +103,7 @@ export function homeworkDetailFields(t, item) {
     },
     { key: 'teacher', label: t('parent.modal_teacher'), value: item.teacher_name || '—' },
   ]
-  if (assignment.hifz_category) {
+  if (assignment.activity === 'hifz' && assignment.hifz_category) {
     const catKey = `teacher.hifz_${assignment.hifz_category}`
     const cat = t(catKey)
     fields.push({

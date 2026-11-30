@@ -33,6 +33,11 @@ Schedule::command('mutqin:notify-parent-deadlines')
     ->timezone('UTC')
     ->withoutOverlapping(15);
 
+Schedule::command('mutqin:dispatch-homework-reminders')
+    ->dailyAt('08:05')
+    ->timezone('UTC')
+    ->withoutOverlapping(15);
+
 Schedule::command('mutqin:notify-parent-weekly-summaries')
     ->weeklyOn(1, '08:15')
     ->timezone('UTC')

@@ -433,7 +433,34 @@
                 :aria-pressed="progressWindow === 'month' ? 'true' : 'false'"
                 @click="setProgressWindow('month')"
               >{{ t('dashboard.progress_month') }}</button>
+              <button
+                type="button"
+                class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm"
+                :class="{ 'is-active': progressWindow === 'custom' }"
+                :aria-pressed="progressWindow === 'custom' ? 'true' : 'false'"
+                @click="setProgressWindow('custom')"
+              >{{ t('dashboard.progress_custom') }}</button>
             </div>
+            <form
+              v-if="progressWindow === 'custom'"
+              class="student-progress__custom-range"
+              :aria-label="t('dashboard.progress_custom_range_label')"
+              @submit.prevent="applyProgressCustomRange"
+            >
+              <label>
+                <span>{{ t('dashboard.progress_custom_from') }}</span>
+                <input v-model="progressCustomFrom" type="date" required :max="progressCustomTo && progressCustomTo < progressToday ? progressCustomTo : progressToday">
+              </label>
+              <label>
+                <span>{{ t('dashboard.progress_custom_to') }}</span>
+                <input v-model="progressCustomTo" type="date" required :min="progressCustomFrom || undefined" :max="progressToday">
+              </label>
+              <button
+                type="submit"
+                class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm"
+                :disabled="!progressCustomRangeValid || progressSnapshotLoading"
+              >{{ t('dashboard.progress_custom_apply') }}</button>
+            </form>
           </div>
         </header>
         <section
@@ -450,7 +477,7 @@
               </span>
               <span class="dash-section__title-copy">
                 <h2 id="dash-learning-heading">{{ t('dashboard.learning_title') }}</h2>
-                <p class="dash-section__hint">{{ t('dashboard.progress_overview_hint') }} {{ progressOverviewGroups.periodLabel }}.</p>
+                <p class="dash-section__hint">{{ t('dashboard.progress_overview_hint') }} {{ progressOverviewPeriodLabel }}.</p>
               </span>
             </div>
           </div>
@@ -514,7 +541,7 @@
               <p v-if="!progressSnapshot && !progressSnapshotError" class="dash-section__hint" role="status">{{ t('dashboard.progress_loading') }}</p>
               <p v-else-if="progressSnapshotError" class="dash-section__hint" role="alert">
                 {{ t('dashboard.progress_error') }}
-                <button type="button" class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" @click="loadProgressSnapshot(progressWindow, { force: true })">{{ t('dashboard.retry') }}</button>
+                <button type="button" class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" @click="reloadProgressSnapshot()">{{ t('dashboard.retry') }}</button>
               </p>
               <p v-else-if="!progressAssignmentDue" class="dash-section__hint">{{ t('dashboard.progress_assignments_empty') }}</p>
               <template v-else>
@@ -526,6 +553,102 @@
                 </div>
                 <p v-if="progressAssignmentRate" class="parent-stat__hint">{{ progressAssignmentRate }}</p>
               </template>
+            </section>
+
+            <section
+              v-if="progressPerformance"
+              class="parent-panel student-progress__panel student-progress__performance"
+              data-testid="student-performance-overview"
+              :aria-label="t('dashboard.progress_performance_title')"
+            >
+              <h3 class="parent-report__subhead">{{ t('dashboard.progress_performance_title') }}</h3>
+              <p class="parent-lead student-progress__lead">{{ progressPerformanceCompareLine }}</p>
+              <p v-if="progressPerformanceWordingDelta" class="parent-stat__hint">{{ progressPerformanceWordingDelta }}</p>
+              <p v-if="progressPerformanceRecallLine" class="parent-stat__hint">{{ progressPerformanceRecallLine }}</p>
+              <p v-if="progressPerformanceAssessmentLine" class="parent-stat__hint">{{ progressPerformanceAssessmentLine }}</p>
+              <p v-if="progressPerformanceSupplementaryLine" class="parent-stat__hint">{{ progressPerformanceSupplementaryLine }}</p>
+              <div class="parent-stats parent-stats--compact student-progress__stats" role="list">
+                <article
+                  v-for="card in progressPerformanceCards"
+                  :key="card.key"
+                  class="parent-stat parent-stat--compact"
+                  :class="{ 'parent-metric__empty': card.empty }"
+                  role="listitem"
+                >
+                  <span aria-hidden="true"><i :class="card.icon.startsWith('bi ') ? card.icon : `bi ${card.icon}`"></i></span>
+                  <strong>{{ card.value }}</strong>
+                  <small>{{ card.label }}</small>
+                  <p v-if="card.hint && !card.empty" class="parent-stat__hint">{{ card.hint }}</p>
+                </article>
+              </div>
+
+              <section
+                v-if="progressPerformanceTargets.length"
+                class="student-progress__performance-focus"
+                :aria-label="t('dashboard.progress_performance_targets')"
+              >
+                <h4 class="parent-report__subhead">{{ t('dashboard.progress_performance_targets') }}</h4>
+                <ul class="teacher-mini-list" role="list">
+                  <li v-for="row in progressPerformanceTargets" :key="row.key" role="listitem">
+                    <strong>{{ row.label }}</strong>
+                    <span class="teacher-kicker">{{ row.kind === 'plan' ? t('dashboard.progress_performance_target_plan') : t('dashboard.progress_performance_target_revision') }}</span>
+                  </li>
+                </ul>
+              </section>
+
+              <section
+                v-if="progressPerformanceNeedsPractice.length"
+                class="student-progress__performance-focus"
+                :aria-label="t('dashboard.progress_performance_needs_practice')"
+              >
+                <h4 class="parent-report__subhead">{{ t('dashboard.progress_performance_needs_practice') }}</h4>
+                <ul class="teacher-mini-list" role="list">
+                  <li v-for="row in progressPerformanceNeedsPractice" :key="row.key" role="listitem">
+                    <strong>{{ row.label }}</strong>
+                    <span class="teacher-kicker">{{ progressNeedsPracticeKindLabel(row.kind) }}</span>
+                  </li>
+                </ul>
+              </section>
+
+              <details class="student-progress__details">
+                <summary>{{ t('dashboard.progress_performance_tracks') }}</summary>
+                <ul class="teacher-mini-list student-progress__track-list" role="list">
+                  <li v-for="row in progressPerformanceTracks" :key="row.key" role="listitem">
+                    <strong>{{ row.label }}</strong>
+                    <span>{{ row.value }}</span>
+                    <span v-if="row.percent != null">{{ t('dashboard.progress_assignments_rate', { n: row.percent }) }}</span>
+                  </li>
+                </ul>
+              </details>
+
+              <details v-if="progressPerformanceTrendBars.length" class="student-progress__details">
+                <summary>{{ t('dashboard.progress_performance_trend') }}</summary>
+                <ParentSimpleBarChart
+                  :bars="progressPerformanceTrendBars"
+                  :aria-label="t('dashboard.progress_performance_trend')"
+                />
+              </details>
+
+              <details class="student-progress__details">
+                <summary>{{ t('dashboard.progress_performance_actions') }}</summary>
+                <ul class="teacher-mini-list" role="list">
+                  <li v-for="action in progressPerformanceActions" :key="action.key" role="listitem">
+                    <button type="button" class="dash-text-link" @click="openPerformanceAction(action)">
+                      {{ action.label }}
+                    </button>
+                  </li>
+                </ul>
+              </details>
+
+              <details class="student-progress__details">
+                <summary>{{ t('dashboard.progress_performance_definitions') }}</summary>
+                <ul class="teacher-mini-list student-progress__definitions" role="list">
+                  <li v-for="row in progressPerformanceDefinitions" :key="row.key" role="listitem">
+                    <strong>{{ row.label }}</strong>
+                    <span>{{ row.formula }}</span>
+                  </li>
+                </ul>
+              </details>
             </section>
           </div>
         </section>
@@ -644,6 +767,15 @@
                       <strong>{{ item.label }}</strong>
                       <span>{{ t('dashboard.progress_improve_times', { n: item.count }) }}</span>
                       <span v-if="item.note">{{ item.note }}</span>
+                    </li>
+                  </ul>
+                </div>
+                <div v-if="progressCorrectedMistakes.length" class="student-progress__block">
+                  <h4 class="teacher-subhead">{{ t('dashboard.progress_corrected_mistakes') }}</h4>
+                  <ul class="teacher-mini-list">
+                    <li v-for="item in progressCorrectedMistakes" :key="item.id">
+                      <strong>{{ item.label }}</strong>
+                      <span class="teacher-pill">{{ t('dashboard.progress_corrected_badge') }}</span>
                     </li>
                   </ul>
                 </div>
@@ -1091,7 +1223,7 @@
               @click="clearActivityFilters"
             >{{ t('parent.filter_reset') }}</button>
             <StudentActivityFilters
-              v-if="activityFiltersOpen"
+              v-if="activityFiltersOpen && !narrowLayout"
               :area="activityArea"
               :status="activityStatus"
               :from="activityFrom"
@@ -1300,9 +1432,13 @@
 
         <TeacherNav
           variant="mobile"
-          :items="studentNavItems"
+          :items="studentMobilePrimaryNav"
+          :admin-items="studentMobileMoreNav"
+          admin-label-key="teacher.nav_more"
+          admin-icon="bi bi-three-dots"
           :badges="navBadges"
           :active-view="studentPane"
+          :show-account="false"
           nav-label-key="dashboard.jump_label"
           settings-label-key="dashboard.jump_settings"
           @select="openStudentNav"
@@ -1646,6 +1782,28 @@
     </Teleport>
 
     <TeacherDialog
+      :open="activityFiltersOpen && narrowLayout"
+      :title="t('dashboard.activity_filters_title')"
+      :close-label="t('common.close')"
+      size="md"
+      class="user-dashboard student-activity-filters-dialog"
+      @close="activityFiltersOpen = false"
+    >
+      <StudentActivityFilters
+        :area="activityArea"
+        :status="activityStatus"
+        :from="activityFrom"
+        :to="activityTo"
+        :area-options="activityPageAreas"
+        :status-options="activityPageStatuses"
+        @area="setActivityArea"
+        @status="setActivityStatus"
+        @from="setActivityFrom"
+        @to="setActivityTo"
+      />
+    </TeacherDialog>
+
+    <TeacherDialog
       ref="selfAssessmentDialog"
       :open="Boolean(reflectionPrompt)"
       :title="t('dashboard.assignment_self_assessment_title')"
@@ -1892,6 +2050,8 @@ import { learnerConnectionPhase, learnerHasLearningNetwork } from '../scripts/da
 import { learnerCircleCompactSummary } from '../scripts/dashboard/learnerCirclePresentation'
 import {
   studentNavItems as buildStudentNavItems,
+  studentMobilePrimaryNav as buildStudentMobilePrimaryNav,
+  studentMobileMoreNav as buildStudentMobileMoreNav,
   normalizeStudentDashboardPane,
   studentDashboardHistoryState,
   studentDashboardPaneFromHistory,
@@ -1899,6 +2059,7 @@ import {
   studentDashboardReturnHref,
   studentDashboardUrlForPane,
   progressWindowFromSearch,
+  progressCustomRangeFromSearch,
 } from '../scripts/dashboard/studentDashboardNavigation.js'
 import {
   buildProgressOverviewGroups,
@@ -1910,6 +2071,23 @@ import {
   recitationChecksReconciliationNote,
   wordingTrendSummary,
 } from '../scripts/dashboard/studentProgressView.js'
+import {
+  buildAssessmentProvenanceLine,
+  buildLearningTargetRows,
+  buildNeedsPracticeRows,
+  buildPerformanceOverviewCards,
+  buildRecallLine,
+  buildSupplementaryMetricsLine,
+  buildTrackRows,
+  compactTrendBars,
+  defaultProgressCustomRange,
+  mapActionableLinks,
+  needsPracticeKindLabel,
+  performanceComparisonLine,
+  performanceDeltaLabel,
+} from '../scripts/dashboard/studentLearnerPerformanceView.js'
+import { formatShortDate, todayIso } from '../scripts/advancedAnalytics/dateRange.js'
+import ParentSimpleBarChart from '../components/parent/ParentSimpleBarChart.vue'
 import { dailyMutqinHref, memorisationGoalHref } from '../scripts/session/sessionGoal'
 import { feedbackPracticeHref as revisionHrefFromFeedback, practiceRevisionHref } from '../scripts/dashboardAiRecite/studentFeedback.js'
 import { learnerAssignmentCategoryLabel, filterLearningAssignments } from '../scripts/dashboard/learnerLearningView.js'
@@ -2038,6 +2216,7 @@ export default {
     DashboardAchievementsWidget,
     AchievementsPanel,
     AchievementUnlockToast,
+    ParentSimpleBarChart,
   },
   props: {
     auth: { type: Object, default: () => ({}) },
@@ -2057,6 +2236,10 @@ export default {
       progressSnapshotLoading: false,
       progressSnapshotError: false,
       progressSnapshotRequest: 0,
+      progressSnapshotCacheToken: '',
+      progressPeriodWindow: 'month',
+      progressCustomFrom: '',
+      progressCustomTo: '',
       chartReady: true,
       reduceMotion: false,
       lastSyncedAt: initial?.meta?.generated_at || null,
@@ -2169,6 +2352,8 @@ export default {
       learnerHeaderObserver: null,
       revisionSnoozingId: 0,
       revisionPrefsSaving: false,
+      narrowLayout: false,
+      activityLayoutMedia: null,
     }
   },
   computed: {
@@ -2217,7 +2402,18 @@ export default {
       return buildStudentNavItems({
         learning: this.learnerLearningNetworkConnected,
         messaging: this.messagingEnabled,
-        practiceHref: this.memorisationUrl,
+      })
+    },
+    studentMobilePrimaryNav() {
+      return buildStudentMobilePrimaryNav({
+        learning: this.auth?.learner_teacher_section_enabled === true,
+      })
+    },
+    studentMobileMoreNav() {
+      return buildStudentMobileMoreNav({
+        messaging: this.messagingEnabled,
+        teacherSection: this.auth?.learner_teacher_section_enabled === true,
+        savedSessionsHref: this.savedSessionsHref,
       })
     },
     navBadges() {
@@ -2623,7 +2819,34 @@ export default {
       return metrics && typeof metrics === 'object' ? { ...empty, ...metrics } : empty
     },
     progressWindow() {
-      return this.chartDays === 7 ? 'week' : 'month'
+      if (this.progressPeriodWindow === 'week') return 'week'
+      if (this.progressPeriodWindow === 'custom') return 'custom'
+      return 'month'
+    },
+    progressToday() {
+      return todayIso()
+    },
+    progressCustomRangeValid() {
+      return Boolean(
+        this.progressCustomFrom
+        && this.progressCustomTo
+        && this.progressCustomFrom <= this.progressCustomTo
+        && this.progressCustomTo <= this.progressToday,
+      )
+    },
+    progressSnapshotPeriodDays() {
+      const days = Number(this.progressSnapshot?.period_days)
+      if (days > 0) return days
+      return this.chartDays
+    },
+    progressOverviewPeriodLabel() {
+      if (this.progressSnapshot?.window === 'custom' && this.progressSnapshot?.from && this.progressSnapshot?.to) {
+        return this.t('dashboard.progress_performance_period_custom', {
+          from: formatShortDate(String(this.progressSnapshot.from).slice(0, 10)),
+          to: formatShortDate(String(this.progressSnapshot.to).slice(0, 10)),
+        })
+      }
+      return this.progressOverviewGroups.periodLabel
     },
     progressSections() {
       const sections = [
@@ -2643,13 +2866,13 @@ export default {
       return this.learningMetrics
     },
     progressOverviewGroups() {
-      return buildProgressOverviewGroups(this.t, this.progressPracticeMetrics, { periodDays: this.chartDays })
+      return buildProgressOverviewGroups(this.t, this.progressPracticeMetrics, { periodDays: this.progressSnapshotPeriodDays })
     },
     progressOverviewStatCards() {
       return flattenProgressOverviewStats(this.progressOverviewGroups)
     },
     progressOverviewLead() {
-      return progressOverviewLeadLine(this.t, this.progressPracticeMetrics, { periodDays: this.chartDays })
+      return progressOverviewLeadLine(this.t, this.progressPracticeMetrics, { periodDays: this.progressSnapshotPeriodDays })
     },
     progressSectionLinks() {
       return progressSectionDeepLinks(this.t, this.progressSections)
@@ -2706,6 +2929,62 @@ export default {
       const percent = this.progressAssignments?.completion_percent
       if (percent == null || this.progressAssignmentDue < 1) return ''
       return this.t('dashboard.progress_assignments_rate', { n: percent })
+    },
+    progressPerformance() {
+      return this.progressSnapshot?.performance || null
+    },
+    progressPerformanceCompareLine() {
+      return performanceComparisonLine(this.t, this.progressPerformance?.comparison)
+    },
+    progressPerformanceCards() {
+      return buildPerformanceOverviewCards(this.t, this.progressPerformance)
+    },
+    progressPerformanceTracks() {
+      return buildTrackRows(this.t, this.progressPerformance?.tracks)
+    },
+    progressPerformanceRecallLine() {
+      return buildRecallLine(this.t, this.progressPerformance?.recall)
+    },
+    progressPerformanceActions() {
+      return mapActionableLinks(this.t, this.progressPerformance?.actionable)
+    },
+    progressPerformanceTrendBars() {
+      return compactTrendBars(this.progressPerformance?.trends?.activity)
+    },
+    progressPerformanceWordingDelta() {
+      const overview = this.progressPerformance?.overview || {}
+      return performanceDeltaLabel(
+        this.t,
+        overview.ai_word_match_average,
+        overview.prior_ai_word_match_average,
+        { suffix: '%' },
+      )
+    },
+    progressPerformanceAssessmentLine() {
+      return buildAssessmentProvenanceLine(this.t, this.progressPerformance?.assessments)
+    },
+    progressPerformanceSupplementaryLine() {
+      return buildSupplementaryMetricsLine(
+        this.t,
+        this.progressPerformance?.coaching,
+        this.progressPerformance?.progressive_hiding,
+      )
+    },
+    progressPerformanceTargets() {
+      return buildLearningTargetRows(this.progressPerformance?.targets)
+    },
+    progressPerformanceNeedsPractice() {
+      return buildNeedsPracticeRows(this.progressPerformance?.needs_practice)
+    },
+    progressPerformanceDefinitions() {
+      const rows = Array.isArray(this.progressPerformance?.metric_definitions)
+        ? this.progressPerformance.metric_definitions
+        : []
+      return rows.slice(0, 6).map((row) => ({
+        key: row.key,
+        label: row.label,
+        formula: row.formula,
+      }))
     },
     progressCoverage() {
       return this.progressSnapshot?.memorisation?.coverage || {}
@@ -2766,6 +3045,11 @@ export default {
     progressRecurringMistakes() {
       return (Array.isArray(this.progressSnapshot?.improve?.recurring_mistakes) ? this.progressSnapshot.improve.recurring_mistakes : [])
         .filter((item) => Number(item?.count || 0) >= 2)
+    },
+    progressCorrectedMistakes() {
+      return Array.isArray(this.progressSnapshot?.improve?.corrected_mistakes)
+        ? this.progressSnapshot.improve.corrected_mistakes
+        : []
     },
     progressImproveEmpty() {
       return !this.progressWeakPassages.length && !this.progressRecurringMistakes.length && !this.progressAiRevision.length
@@ -3699,6 +3983,11 @@ export default {
   },
   async mounted() {
     this.initialiseDashboardNavigation()
+    this.syncNarrowLayout()
+    if (typeof window !== 'undefined' && window.matchMedia) {
+      this.activityLayoutMedia = window.matchMedia('(max-width: 767.98px)')
+      this.activityLayoutMedia.addEventListener('change', this.syncNarrowLayout)
+    }
     this.syncLearnerHeaderHeight()
     const learnerHeader = document.querySelector('.app-navbar')
     if (learnerHeader && typeof ResizeObserver !== 'undefined') {
@@ -3779,6 +4068,7 @@ export default {
     trackAckeeEvent(ACKEE_EVENTS.PROGRESS_DASHBOARD_VIEWED)
   },
   beforeUnmount() {
+    this.activityLayoutMedia?.removeEventListener?.('change', this.syncNarrowLayout)
     this.learnerHeaderObserver?.disconnect()
     this.supportRequestId += 1
     try { this._dashboardAbort?.abort?.() } catch (_) { /* ignore */ }
@@ -3827,13 +4117,31 @@ export default {
       if (typeof window === 'undefined' || !window.history) return
       let pane = studentDashboardPaneFromLocation(window.location, this.studentPane)
       const urlWindow = progressWindowFromSearch(window.location.search)
-      if (urlWindow) this.chartDays = urlWindow === 'week' ? 7 : 30
-      if ((pane === 'learning' || pane === 'messages') && !this.learnerLearningNetworkConnected) {
-        pane = 'home'
+      if (urlWindow === 'custom') {
+        const range = progressCustomRangeFromSearch(window.location.search)
+        const defaults = defaultProgressCustomRange()
+        this.progressPeriodWindow = 'custom'
+        this.progressCustomFrom = range.from || defaults.from
+        this.progressCustomTo = range.to || defaults.to
+      } else if (urlWindow) {
+        this.progressPeriodWindow = urlWindow
+        this.chartDays = urlWindow === 'week' ? 7 : 30
       }
+      if (pane === 'messages' && !this.messagingEnabled) pane = 'home'
+      if (pane === 'learning' && this.auth?.learner_teacher_section_enabled !== true) pane = 'home'
       this.studentPane = pane
       this.syncProgressSectionFromLocation()
-      if (pane === 'progress') this.loadProgressSnapshot(this.chartDays === 7 ? 'week' : 'month')
+      if (pane === 'progress') {
+        if (this.progressPeriodWindow === 'custom') {
+          this.loadProgressSnapshot('custom', {
+            force: true,
+            from: this.progressCustomFrom,
+            to: this.progressCustomTo,
+          })
+        } else {
+          this.loadProgressSnapshot(this.progressLoadWindow())
+        }
+      }
       const storedScroll = Number(window.history.state?.studentDashboardScrollY)
       const scrollY = Number.isFinite(storedScroll) ? storedScroll : Number(window.scrollY || 0)
       this.paneScrollPositions = { ...this.paneScrollPositions, [pane]: scrollY }
@@ -3843,7 +4151,9 @@ export default {
         studentDashboardHistoryState(window.history.state, pane, scrollY),
         '',
         studentDashboardUrlForPane(window.location, pane, {
-          progressWindow: pane === 'progress' ? (this.chartDays === 7 ? 'week' : 'month') : null,
+          progressWindow: pane === 'progress' ? this.progressWindow : null,
+          progressFrom: pane === 'progress' && this.progressWindow === 'custom' ? this.progressCustomFrom : null,
+          progressTo: pane === 'progress' && this.progressWindow === 'custom' ? this.progressCustomTo : null,
         }),
       )
       this.dashboardPopstateHandler = event => this.onDashboardHistoryNavigation(event)
@@ -3867,18 +4177,28 @@ export default {
         studentDashboardHistoryState(window.history.state, pane, scrollY),
         '',
         studentDashboardUrlForPane(window.location, pane, {
-          progressWindow: pane === 'progress' ? (this.chartDays === 7 ? 'week' : 'month') : null,
+          progressWindow: pane === 'progress' ? this.progressWindow : null,
+          progressFrom: pane === 'progress' && this.progressWindow === 'custom' ? this.progressCustomFrom : null,
+          progressTo: pane === 'progress' && this.progressWindow === 'custom' ? this.progressCustomTo : null,
         }),
       )
     },
     syncProgressWindowUrl(progressWin = this.progressWindow) {
       if (typeof window === 'undefined' || !window.history || this.studentPane !== 'progress') return
-      const safe = progressWin === 'week' ? 'week' : 'month'
-      if (progressWindowFromSearch(window.location.search) === safe) return
+      const safe = progressWin === 'week' ? 'week' : progressWin === 'custom' ? 'custom' : 'month'
+      const urlRange = progressCustomRangeFromSearch(window.location.search)
+      const sameWindow = progressWindowFromSearch(window.location.search) === safe
+      const sameCustom = safe !== 'custom'
+        || (urlRange.from === this.progressCustomFrom && urlRange.to === this.progressCustomTo)
+      if (sameWindow && sameCustom) return
       window.history.replaceState(
         window.history.state,
         '',
-        studentDashboardUrlForPane(window.location, 'progress', { progressWindow: safe }),
+        studentDashboardUrlForPane(window.location, 'progress', {
+          progressWindow: safe,
+          progressFrom: safe === 'custom' ? this.progressCustomFrom : null,
+          progressTo: safe === 'custom' ? this.progressCustomTo : null,
+        }),
       )
     },
     restoreDashboardPaneScroll(pane, requestedScroll = null) {
@@ -3909,9 +4229,8 @@ export default {
     },
     navigateDashboardPane(pane, options = {}) {
       let next = normalizeStudentDashboardPane(pane, 'home')
-      if ((next === 'learning' || next === 'messages') && !this.learnerLearningNetworkConnected) {
-        next = 'home'
-      }
+      if (next === 'messages' && !this.messagingEnabled) next = 'home'
+      if (next === 'learning' && this.auth?.learner_teacher_section_enabled !== true) next = 'home'
       const previous = this.studentPane
       if (next === previous) {
         if (options.focus) this.$nextTick(() => this.focusDashboardPaneHeading(next))
@@ -3923,7 +4242,17 @@ export default {
         : this.paneScrollPositions[next]
       this.$refs.learnerTeacherSection?.closeNavigationOverlays?.()
       this.studentPane = next
-      if (next === 'progress') this.loadProgressSnapshot(this.chartDays === 7 ? 'week' : 'month')
+      if (next === 'progress') {
+        if (this.progressPeriodWindow === 'custom' && this.progressCustomRangeValid) {
+          this.loadProgressSnapshot('custom', {
+            force: true,
+            from: this.progressCustomFrom,
+            to: this.progressCustomTo,
+          })
+        } else {
+          this.loadProgressSnapshot(this.progressLoadWindow())
+        }
+      }
       if (next === 'activity') {
         this.syncActivityFiltersInHistory()
         this.loadLearningHistory()
@@ -3937,7 +4266,9 @@ export default {
           '',
           studentDashboardUrlForPane(window.location, next, {
             clearContextHash: options.clearContextHash !== false,
-            progressWindow: next === 'progress' ? (this.chartDays === 7 ? 'week' : 'month') : null,
+            progressWindow: next === 'progress' ? this.progressWindow : null,
+            progressFrom: next === 'progress' && this.progressWindow === 'custom' ? this.progressCustomFrom : null,
+            progressTo: next === 'progress' && this.progressWindow === 'custom' ? this.progressCustomTo : null,
           }),
         )
       }
@@ -3952,14 +4283,32 @@ export default {
       if (typeof window === 'undefined') return
       this.rememberDashboardPaneScroll(this.studentPane)
       const urlWindow = progressWindowFromSearch(window.location.search)
-      if (urlWindow) this.chartDays = urlWindow === 'week' ? 7 : 30
-      let next = studentDashboardPaneFromHistory(event?.state, window.location, 'home')
-      if ((next === 'learning' || next === 'messages') && !this.learnerLearningNetworkConnected) {
-        next = 'home'
+      if (urlWindow === 'custom') {
+        const range = progressCustomRangeFromSearch(window.location.search)
+        const defaults = defaultProgressCustomRange()
+        this.progressPeriodWindow = 'custom'
+        this.progressCustomFrom = range.from || defaults.from
+        this.progressCustomTo = range.to || defaults.to
+      } else if (urlWindow) {
+        this.progressPeriodWindow = urlWindow
+        this.chartDays = urlWindow === 'week' ? 7 : 30
       }
+      let next = studentDashboardPaneFromHistory(event?.state, window.location, 'home')
+      if (next === 'messages' && !this.messagingEnabled) next = 'home'
+      if (next === 'learning' && this.auth?.learner_teacher_section_enabled !== true) next = 'home'
       this.$refs.learnerTeacherSection?.closeNavigationOverlays?.()
       this.studentPane = next
-      if (next === 'progress') this.loadProgressSnapshot(this.chartDays === 7 ? 'week' : 'month')
+      if (next === 'progress') {
+        if (this.progressPeriodWindow === 'custom') {
+          this.loadProgressSnapshot('custom', {
+            force: true,
+            from: this.progressCustomFrom,
+            to: this.progressCustomTo,
+          })
+        } else {
+          this.loadProgressSnapshot(this.progressLoadWindow())
+        }
+      }
       if (next === 'activity') {
         this.applyActivityFiltersFromLocation(window.location.search)
         this.loadLearningHistory()
@@ -3974,6 +4323,10 @@ export default {
       })
     },
     openStudentNav(id) {
+      if (id === 'teachers') {
+        this.openStudentConnectionsSettings()
+        return
+      }
       this.openDashPane({ pane: id })
     },
     openDashPane(item) {
@@ -4259,6 +4612,10 @@ export default {
     isNarrowViewport() {
       if (typeof window === 'undefined' || !window.matchMedia) return true
       return window.matchMedia('(max-width: 767.98px)').matches
+    },
+    syncNarrowLayout() {
+      this.narrowLayout = this.isNarrowViewport()
+      if (!this.narrowLayout) this.activityFiltersOpen = false
     },
     expandHistory() {
       if (!this.historyPageHasMore || this.historyLoadingMore) return
@@ -5970,22 +6327,95 @@ export default {
       this.chartDays = next
       this.chartReady = false
       this.fetchDashboard(next)
-      if (this.studentPane === 'progress') this.loadProgressSnapshot(next === 7 ? 'week' : 'month', { force: true })
+      if (this.studentPane === 'progress' && this.progressPeriodWindow !== 'custom') {
+        this.progressPeriodWindow = next === 7 ? 'week' : 'month'
+        this.loadProgressSnapshot(this.progressPeriodWindow, { force: true })
+      }
+    },
+    progressNeedsPracticeKindLabel(kind) {
+      return needsPracticeKindLabel(this.t, kind)
+    },
+    progressLoadWindow() {
+      if (this.progressPeriodWindow === 'week') return 'week'
+      if (this.progressPeriodWindow === 'custom') return 'custom'
+      return 'month'
+    },
+    reloadProgressSnapshot() {
+      if (this.progressWindow === 'custom' && this.progressCustomRangeValid) {
+        this.loadProgressSnapshot('custom', {
+          force: true,
+          from: this.progressCustomFrom,
+          to: this.progressCustomTo,
+        })
+        return
+      }
+      this.loadProgressSnapshot(this.progressLoadWindow(), { force: true })
     },
     setProgressWindow(window) {
+      if (window === 'custom') {
+        this.progressPeriodWindow = 'custom'
+        if (!this.progressCustomFrom || !this.progressCustomTo) {
+          const defaults = defaultProgressCustomRange()
+          this.progressCustomFrom = defaults.from
+          this.progressCustomTo = defaults.to
+        }
+        if (this.studentPane === 'progress' && this.progressCustomRangeValid) {
+          this.loadProgressSnapshot('custom', {
+            force: true,
+            from: this.progressCustomFrom,
+            to: this.progressCustomTo,
+          })
+        }
+        this.$nextTick(() => this.syncProgressWindowUrl('custom'))
+        return
+      }
+      this.progressPeriodWindow = window === 'week' ? 'week' : 'month'
       this.setChartDays(window === 'week' ? 7 : 30)
-      this.$nextTick(() => this.syncProgressWindowUrl(window === 'week' ? 'week' : 'month'))
+      if (this.studentPane === 'progress') {
+        this.loadProgressSnapshot(this.progressPeriodWindow, { force: true })
+      }
+      this.$nextTick(() => this.syncProgressWindowUrl(this.progressPeriodWindow))
+    },
+    applyProgressCustomRange() {
+      if (!this.progressCustomRangeValid || this.progressSnapshotLoading) return
+      this.progressPeriodWindow = 'custom'
+      this.loadProgressSnapshot('custom', {
+        force: true,
+        from: this.progressCustomFrom,
+        to: this.progressCustomTo,
+      })
+      this.syncProgressWindowUrl('custom')
+    },
+    openPerformanceAction(action) {
+      if (!action || typeof action !== 'object') return
+      if (action.href) {
+        window.location.href = action.href
+        return
+      }
+      if (action.section) {
+        this.selectProgressSection(action.section)
+        return
+      }
+      if (action.pane) {
+        this.openStudentNav(action.pane)
+      }
     },
     async loadProgressSnapshot(window = 'month', options = {}) {
-      const safeWindow = window === 'week' ? 'week' : 'month'
-      if (!options.force && this.progressSnapshot?.window === safeWindow && !this.progressSnapshotError) return
+      const safeWindow = window === 'week' ? 'week' : window === 'custom' ? 'custom' : 'month'
+      const from = options.from || this.progressCustomFrom
+      const to = options.to || this.progressCustomTo
+      const cacheToken = safeWindow === 'custom' ? `${safeWindow}:${from}:${to}` : safeWindow
+      if (!options.force && this.progressSnapshotCacheToken === cacheToken && !this.progressSnapshotError) return
       const requestId = ++this.progressSnapshotRequest
       this.progressSnapshotLoading = true
       this.progressSnapshotError = false
       try {
-        const payload = await learningApi.getProgressSnapshot(safeWindow)
+        const apiOptions = safeWindow === 'custom' ? { from, to } : {}
+        const payload = await learningApi.getProgressSnapshot(safeWindow, apiOptions)
         if (requestId !== this.progressSnapshotRequest) return
         this.progressSnapshot = payload
+        this.progressSnapshotCacheToken = cacheToken
+        if (safeWindow === 'custom') this.progressPeriodWindow = 'custom'
       } catch (_) {
         if (requestId !== this.progressSnapshotRequest) return
         this.progressSnapshotError = true
@@ -6059,8 +6489,8 @@ export default {
         } else {
           this.chartDays = safeDays
         }
-        if (this.studentPane === 'progress') {
-          this.loadProgressSnapshot(this.chartDays === 7 ? 'week' : 'month')
+        if (this.studentPane === 'progress' && this.progressPeriodWindow !== 'custom') {
+          this.loadProgressSnapshot(this.progressLoadWindow())
         }
         // Remount Chart.js only when the series actually changed.
         if (chartChanged || !quiet) {

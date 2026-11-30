@@ -5,7 +5,11 @@ import {
   learnerConnectionPhase,
   learnerHasLearningNetwork,
 } from '../../resources/js/scripts/dashboard/learnerConnection.js'
-import { studentNavItems } from '../../resources/js/scripts/dashboard/studentDashboardNavigation.js'
+import {
+  studentMobileMoreNav,
+  studentMobilePrimaryNav,
+  studentNavItems,
+} from '../../resources/js/scripts/dashboard/studentDashboardNavigation.js'
 
 assert.equal(learnerCircleHasNetwork(null), false)
 assert.equal(learnerCircleHasNetwork({ teachers: [], memberships: [] }), false)
@@ -42,6 +46,9 @@ assert.deepEqual(navStandalone.map((item) => item.id), ['home', 'practice', 'pro
 
 const navConnected = studentNavItems({ learning: true, messaging: true })
 assert.deepEqual(navConnected.map((item) => item.id), ['home', 'learning', 'practice', 'progress', 'activity', 'messages'])
+
+assert.deepEqual(studentMobilePrimaryNav({ learning: true }).map((item) => item.id), ['home', 'learning', 'practice', 'progress'])
+assert.ok(studentMobileMoreNav({ messaging: false, teacherSection: false }).some((item) => item.id === 'activity'))
 
 const dashboard = readFileSync(new URL('../../resources/js/views/Dashboard.vue', import.meta.url), 'utf8')
 assert.match(dashboard, /learnerHasLearningNetwork/)

@@ -264,31 +264,88 @@ final class LearningTaskNotifier
     }
 
     /**
-     * @param  array<string, mixed>  $payload
+     * One homework reminder. The source key stops a second notice for the same task and day.
      */
-    private function once(User $student, string $sourceKey, array $payload): void
+    public function remindHomework(User $student, TeacherAssignmentRecipient $recipient, string $kind): bool
     {
-        if (! $this->preferences->revisionReminders($student)['in_app']) {
-            return;
+        $recipient->loadMissing('assignment');
+        $assignment = $recipient->assignment;
+        if (! $assignment instanceof TeacherAssignment) {
+            return false;
         }
+        $due = $assignment->due_at?->toDateString() ?? now()->toDateString();
+        $key = match ($kind) {
+            'overdue' => 'homework-overdue:'.$recipient->id.':'.$due,
+            'revision' => 'revision-monitor:'.$recipient->id.':'.$due,
+            default => 'deadline:'.$recipient->id.':'.$due,
+        };
+        $title = match ($kind) {
+            'overdue' => 'Homework still open',
+            'revision' => 'Revision due',
+            default => 'Homework due soon',
+        };
 
-        $this->notifyUser($student, $sourceKey, $payload);
+        return $this->once($student, $key, [
+            'type' => 'deadline',
+            'title' => $title,
+            'body' => $this->noticeBody($assignment),
+            'href' => $this->dashboardHref([
+                'tab' => 'learning',
+                'assignment_recipient' => (int) $recipient->id,
+            ]),
+            'surah_number' => (int) $assignment->surah_number,
+            'ayah_start' => (int) $assignment->ayah_start,
+            'ayah_end' => (int) $assignment->ayah_end,
+            'due_on' => $assignment->due_at?->toDateString(),
+            'teacher_assignment_recipient_id' => (int) $recipient->id,
+        ]);
+    }
+
+    public function remindLesson(User $student, TeacherLesson $lesson): bool
+    {
+        $date = $lesson->lesson_date instanceof Carbon
+            ? $lesson->lesson_date->toDateString()
+            : Carbon::parse((string) $lesson->lesson_date)->toDateString();
+        $title = trim((string) ($lesson->title ?? ''));
+
+        return $this->once($student, 'lesson-soon:'.$lesson->id.':'.$date, [
+            'type' => 'lesson',
+            'title' => $title !== '' ? $title : 'Lesson coming up',
+            'body' => $date,
+            'href' => route('dashboard'),
+            'due_on' => $date,
+            'teacher_lesson_id' => (int) $lesson->id,
+        ]);
     }
 
     /**
      * @param  array<string, mixed>  $payload
      */
-    private function notifyUser(User $user, string $sourceKey, array $payload): void
+    private function once(User $student, string $sourceKey, array $payload): bool
+    {
+        if (! $this->preferences->revisionReminders($student)['in_app']) {
+            return false;
+        }
+
+        return $this->notifyUser($student, $sourceKey, $payload);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function notifyUser(User $user, string $sourceKey, array $payload): bool
     {
         $exists = $user->notifications()
             ->where('type', LearningTaskNotification::class)
             ->where('data->source_key', $sourceKey)
             ->exists();
         if ($exists) {
-            return;
+            return false;
         }
 
         $user->notify(new LearningTaskNotification($sourceKey, $payload));
+
+        return true;
     }
 
     private function noticeBody(TeacherAssignment $assignment): string

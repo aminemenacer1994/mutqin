@@ -730,6 +730,7 @@ import {
   MISTAKE_CUE_MIN_CONFIDENCE,
   MISTAKE_VISUAL_MS,
   normaliseDifficultyPercent,
+  hidePercentForStartingVisibility,
   selectHiddenWordIndexes,
   buildLiveRecitationCursor,
   clampCursorToPaceLimit,
@@ -1034,6 +1035,8 @@ export default {
       /** Teacher assignment locks Progressive Hiding controls for this sitting. */
       teacherAssignmentHidingLock: false,
       teacherAssignmentHintsAllowed: true,
+      /** Hide step from the assignment link. Kept off the learner's saved preference. */
+      assignmentHidePercent: null,
       wordCoachingId: null,
       learnerJourneyLoading: false,
       learnerJourneyHydrated: false,
@@ -14587,6 +14590,8 @@ export default {
           ? Math.round(blurIntensityParam)
           : null
         const hintsAllowed = params.get('hints_allowed') !== '0'
+        const startVisibilityParam = params.has('start_visibility') ? Number(params.get('start_visibility')) : null
+        const startVisibility = [10, 25, 50, 75, 100].includes(startVisibilityParam) ? startVisibilityParam : null
         const practiceToolParam = String(params.get('practice_tool') || '').trim().toLowerCase()
         const practiceTool = practiceToolParam === 'talqin' || practiceToolParam === 'focus'
           ? practiceToolParam
@@ -14641,6 +14646,7 @@ export default {
             assignmentHiding,
             blurIntensity,
             hintsAllowed,
+            startVisibility,
             goal: hasGoal ? goal : null,
             reciter: voiceReciter,
             speed: voiceSpeed,
@@ -14658,7 +14664,7 @@ export default {
       if (typeof window === 'undefined') return
       try {
         const url = new URL(window.location.href)
-        ;['resume', 'session', 'recommendation', 'surah', 'from', 'to', 'ayah', 'setup', 'action', 'panel', 'ai_check', 'review', 'return', 'return_tab', 'assignment_recipient', 'word_coaching', 'journey', 'view', 'layout', 'weak', 'goal', 'reciter', 'speed', 'repetitions', 'prior_assessment', 'attempt', 'technique', 'practice_tool', 'assignment_hiding', 'blur_intensity', 'hints_allowed']
+        ;['resume', 'session', 'recommendation', 'surah', 'from', 'to', 'ayah', 'setup', 'action', 'panel', 'ai_check', 'review', 'return', 'return_tab', 'assignment_recipient', 'word_coaching', 'journey', 'view', 'layout', 'weak', 'goal', 'reciter', 'speed', 'repetitions', 'prior_assessment', 'attempt', 'technique', 'practice_tool', 'assignment_hiding', 'blur_intensity', 'hints_allowed', 'start_visibility']
           .forEach((key) => url.searchParams.delete(key))
         const next = `${url.pathname}${url.search}${url.hash}`
         window.history.replaceState({}, '', next)
@@ -27865,7 +27871,9 @@ export default {
       if (!this.aiRecitationPersistMistakes) {
         this.persistentAiRecitationReviews = {}
       }
-      this.amdDifficultyPercent = normaliseDifficultyPercent(normalised.amd.hide_percent)
+      if (!(this.teacherAssignmentHidingLock && this.assignmentHidePercent != null)) {
+        this.amdDifficultyPercent = normaliseDifficultyPercent(normalised.amd.hide_percent)
+      }
       this.amdMistakeSoundEnabled = !!normalised.amd.mistake_sound_enabled
       try {
         this.ensureAmdMistakeFeedbackController()?.setEnabled?.(
@@ -28205,6 +28213,11 @@ export default {
       const locked = Boolean(entry.assignmentHiding && Number(entry.assignmentRecipientId || 0) > 0)
       this.teacherAssignmentHidingLock = locked
       this.teacherAssignmentHintsAllowed = entry.hintsAllowed !== false
+      const hidePercent = hidePercentForStartingVisibility(entry.startVisibility)
+      if (hidePercent != null) {
+        this.assignmentHidePercent = hidePercent
+        this.amdDifficultyPercent = hidePercent
+      }
       if (entry.blurIntensity != null) {
         this.blurIntensity = Math.max(4, Math.min(18, Number(entry.blurIntensity)))
       }
@@ -28473,20 +28486,47 @@ export default {
         || source === 'saved-session-review'
         || source === 'workspace-ai-recite'
     },
+    adaptiveHidePriorityKeys() {
+      const keys = new Set()
+      const lists = [this.practiceFocusWeakWords, this.postSessionRevisionWeakWords]
+      for (const list of lists) {
+        if (!Array.isArray(list)) continue
+        for (const word of list) {
+          const ayah = Number(word?.ayahNumber || word?.ayah || 0)
+          const index = Number(word?.wordIndex ?? word?.word_index)
+          if (ayah > 0 && Number.isInteger(index) && index >= 0) keys.add(`${ayah}:${index}`)
+        }
+      }
+      return keys
+    },
     rebuildAmdHiddenWordMask({ bumpAttempt = false } = {}) {
       this._amdAyahBoundsSig = null
       this._amdAyahBounds = null
       if (bumpAttempt) this.amdHiddenSeedAttempt = Number(this.amdHiddenSeedAttempt || 0) + 1
+      if (this.teacherAssignmentHidingLock && this.assignmentHidePercent != null) {
+        this.amdDifficultyPercent = normaliseDifficultyPercent(this.assignmentHidePercent)
+      }
       const targets = this.recitationCheckPendingTargets?.length
         ? this.recitationCheckPendingTargets
         : this.getRecitationCheckTargetVerses()
       let wordCount = 0
+      const priority = []
+      const weakKeys = this.adaptiveHidePriorityKeys()
       for (const target of targets) {
         const verse = this.getCanonicalVerseForCheck(target) || target
         const arabic = this.getPlainVerseArabicForCheck?.(verse)
           || this.cleanRecitationDisplayText?.(verse?.arabic || '')
           || String(verse?.arabic || '')
         const words = this.tokenizeRecitationDisplayWords?.(arabic) || arabic.split(/\s+/).filter(Boolean)
+        const ayah = Number(
+          verse?.number
+          || target?.number
+          || String(verse?.key || target?.key || '').split(':')[1]
+          || 0,
+        )
+        words.forEach((_, wordIndex) => {
+          if (weakKeys.has(`${ayah}:${wordIndex}`)) priority.push(wordCount + wordIndex)
+        })
         wordCount += words.length
       }
       const seed = buildHiddenWordSeed({
@@ -28503,18 +28543,23 @@ export default {
       this.amdHiddenWordIndexes = selectHiddenWordIndexes(
         wordCount,
         this.amdDifficultyPercent,
-        seed
+        seed,
+        priority,
       )
       this.amdExpectedCursor = 0
     },
     setAmdDifficulty(percent) {
       const next = normaliseDifficultyPercent(percent)
-      void this.persistAiSessionSettingsPatch({
-        amd: { hide_percent: next },
-      }, { applyRuntime: false })
-      this.aiSessionSettings = mergeAiSessionSettings(this.aiSessionSettings, {
-        amd: { hide_percent: next },
-      })
+      if (this.teacherAssignmentHidingLock) {
+        this.assignmentHidePercent = next
+      } else {
+        void this.persistAiSessionSettingsPatch({
+          amd: { hide_percent: next },
+        }, { applyRuntime: false })
+        this.aiSessionSettings = mergeAiSessionSettings(this.aiSessionSettings, {
+          amd: { hide_percent: next },
+        })
+      }
       // While a check is live, save the preference but defer mask rebuild.
       if (!shouldApplyAmdHidePercentImmediately(this.amdStage, this.amdOpen)) {
         this.amdPendingHidePercent = next
@@ -29877,9 +29922,9 @@ export default {
         this.amdDifficultyPercent = normaliseDifficultyPercent(this.amdPendingHidePercent)
         this.amdPendingHidePercent = null
       } else if (!options.preserveDifficulty) {
-        this.amdDifficultyPercent = normaliseDifficultyPercent(
-          this.aiSessionSettings?.amd?.hide_percent,
-        )
+        this.amdDifficultyPercent = this.teacherAssignmentHidingLock && this.assignmentHidePercent != null
+          ? normaliseDifficultyPercent(this.assignmentHidePercent)
+          : normaliseDifficultyPercent(this.aiSessionSettings?.amd?.hide_percent)
       }
       this.amdTajweedEnabled = false
       this.rebuildAmdHiddenWordMask({ bumpAttempt: !!options.bumpMask })

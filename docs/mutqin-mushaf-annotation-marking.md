@@ -23,11 +23,11 @@
 - Extended `POST …/playback/words` with `category`, `severity`, `publish`
 - `DELETE …/playback/corrections/{correction}` — remove annotation (undo)
 
-## Unsupported granularities
+## Granularity
 
-- **Letter-level selection:** no validated glyph→letter map in Madani v2 assets (spec §1).
-- **Live lesson dedicated route:** use manual panel with `context_type=manual_live` until lesson rooms ship.
-- **Examination-specific shell:** reuse playback + assignment review; no separate exam mushaf chrome yet.
+- **Letter-level selection:** the teacher picks a letter from the canonical Arabic spelling of the word. The Mushaf underline stays on the whole word, because Madani v2 pages are glyph codes and have no glyph→letter map.
+- **Live lesson:** the attendance register embeds the manual panel on the selected lesson with `context_type=teacher_lesson` and that lesson id.
+- **Examination:** the examination screen shows the prompt ayah on the Madani page. `mushaf_hide` stays text-only. Review after submission stays on playback and the assignment.
 
 ## Tests
 

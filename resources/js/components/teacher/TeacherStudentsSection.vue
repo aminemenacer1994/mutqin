@@ -10,8 +10,11 @@
         </button>
       </div>
     </header>
-    <div class="teacher-toolbar teacher-toolbar--filters teacher-toolbar--notion teacher-student-toolbar d-flex flex-wrap align-items-center gap-2">
-      <label class="input-group teacher-search teacher-search--compact flex-grow-1">
+    <div
+      class="teacher-toolbar teacher-toolbar--filters teacher-toolbar--notion teacher-student-toolbar teacher-student-toolbar--compact d-flex flex-wrap align-items-center gap-2"
+      :class="{ 'teacher-toolbar--one-row': desktopShell }"
+    >
+      <label class="input-group teacher-search teacher-search--compact" :class="desktopShell ? 'teacher-student-toolbar__search' : 'w-100'">
         <span class="visually-hidden">{{ t('teacher.search') }}</span>
         <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
         <input
@@ -23,21 +26,26 @@
           @input="onQueryInput"
         >
       </label>
+      <div class="teacher-student-toolbar__group">
       <div class="teacher-student-toolbar__fields d-flex flex-wrap gap-2">
-        <label class="teacher-field teacher-field--inline teacher-student-toolbar__field">
-          <span class="visually-hidden">{{ t('teacher.follow_up_reason') }}</span>
-          <select class="form-select form-select-sm" :value="filters.attention" @change="onFilterChange('attention', $event.target.value)">
-            <option value="">{{ t('teacher.follow_up_reason') }} · {{ t('teacher.any') }}</option>
-            <option value="1">{{ t('teacher.need_look') }}</option>
-          </select>
-        </label>
+        <div class="dash-range-toggle" role="group" :aria-label="t('teacher.monitor_period')">
+          <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" :class="{ 'is-active': (filters.period || 'week') === 'week' }" :aria-pressed="(filters.period || 'week') === 'week' ? 'true' : 'false'" @click="onFilterChange('period', 'week')">{{ t('teacher.monitor_week') }}</button>
+          <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" :class="{ 'is-active': filters.period === 'month' }" :aria-pressed="filters.period === 'month' ? 'true' : 'false'" @click="onFilterChange('period', 'month')">{{ t('teacher.monitor_month') }}</button>
+        </div>
         <label class="teacher-field teacher-field--inline teacher-student-toolbar__field">
           <span class="visually-hidden">{{ t('teacher.activity_filter') }}</span>
           <select class="form-select form-select-sm" :value="filters.activity" @change="onFilterChange('activity', $event.target.value)">
-            <option value="">{{ t('teacher.activity_filter') }} · {{ t('teacher.any') }}</option>
-            <option value="active_7">{{ t('teacher.activity_filter') }} · {{ t('teacher.active_7') }}</option>
-            <option value="active_30">{{ t('teacher.activity_filter') }} · {{ t('teacher.active_30') }}</option>
-            <option value="inactive_7">{{ t('teacher.activity_filter') }} · {{ t('teacher.inactive_7') }}</option>
+            <option value="">{{ t('teacher.any') }}</option>
+            <option value="active_7">{{ t('teacher.active_7') }}</option>
+            <option value="active_30">{{ t('teacher.active_30') }}</option>
+            <option value="inactive_7">{{ t('teacher.inactive_7') }}</option>
+          </select>
+        </label>
+        <label class="teacher-field teacher-field--inline teacher-student-toolbar__field">
+          <span class="visually-hidden">{{ t('teacher.performance_status_label') }}</span>
+          <select class="form-select form-select-sm" :value="filters.learning_status || ''" @change="onFilterChange('learning_status', $event.target.value)">
+            <option value="">{{ t('teacher.any') }}</option>
+            <option v-for="status in learningStatusOptions" :key="status" :value="status">{{ learningStatusOptionLabel(status) }}</option>
           </select>
         </label>
         <label class="teacher-field teacher-field--inline teacher-student-toolbar__field">
@@ -47,6 +55,7 @@
             <option value="last_seen">{{ t('teacher.sort_recent') }}</option>
             <option value="score">{{ t('teacher.sort_score') }}</option>
             <option value="attention">{{ t('teacher.sort_attention') }}</option>
+            <option value="learning_status">{{ t('teacher.sort_learning_status') }}</option>
           </select>
         </label>
       </div>
@@ -72,6 +81,7 @@
         <i class="bi bi-x-circle" aria-hidden="true"></i>
         <span>{{ t('teacher.clear_filters') }}</span>
       </button>
+      </div>
     </div>
 
     <p v-if="loading" class="teacher-loading-inline" role="status">
@@ -102,8 +112,26 @@
       :format-when="formatWhen"
       :compact="compactView"
       :selected="selectedIds"
+      :visible-columns="visibleColumns"
       @open="$emit('open-student', $event)"
+      @view-homework="$emit('open-student', $event, 'tasks')"
+      @view-history="$emit('open-student', $event, 'ai')"
+      @view-mistakes="$emit('open-student', $event, 'weak')"
+      @contact-parent="$emit('open-messages')"
+      @review="$emit('open-student', $event.id, 'tasks')"
+      @remind="openReminder"
+      @assign="$emit('assign-revision', $event)"
       @toggle="toggleStudent"
+    />
+    <TeacherTaskReminder
+      :open="Boolean(remindStudent)"
+      :student-name="remindStudent?.name || ''"
+      :task-title="remindStudent?.monitoring?.latest_submission?.label || t('teacher.monitor_tasks')"
+      :due-label="remindStudent?.monitoring?.latest_submission?.at ? formatWhen(remindStudent.monitoring.latest_submission.at) : ''"
+      :due-at="remindStudent?.monitoring?.latest_submission?.at || ''"
+      :recipient-id="remindRecipientId"
+      @close="remindStudent = null"
+      @sent="remindStudent = null"
     />
     </template>
     <TeacherPagination
@@ -124,10 +152,16 @@ import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
 import TeacherEmpty from './TeacherEmpty.vue'
 import TeacherPagination from './TeacherPagination.vue'
 import TeacherStudentTable from './TeacherStudentTable.vue'
+import TeacherTaskReminder from './TeacherTaskReminder.vue'
+import {
+  LEARNING_STATUS_KEYS,
+  learningStatusLabel,
+  loadPerformanceColumns,
+} from '../../scripts/teacher/classPerformance'
 
 export default {
   name: 'TeacherStudentsSection',
-  components: { TeacherEmpty, TeacherPagination, TeacherStudentTable },
+  components: { TeacherEmpty, TeacherPagination, TeacherStudentTable, TeacherTaskReminder },
   mixins: [i18nMixin, teacherViewportMixin],
   props: {
     filters: { type: Object, required: true },
@@ -138,9 +172,22 @@ export default {
     loadingMore: { type: Boolean, default: false },
     formatWhen: { type: Function, required: true },
   },
-  emits: ['update:filters', 'search', 'queue-search', 'page', 'open-student', 'assign-revision', 'assign-selected', 'import-students'],
+  emits: ['update:filters', 'search', 'queue-search', 'page', 'open-student', 'assign-revision', 'assign-selected', 'import-students', 'open-messages'],
   data() {
-    return { compactView: true, selectedIds: [] }
+    return { compactView: true, selectedIds: [], remindStudent: null, visibleColumns: loadPerformanceColumns() }
+  },
+  created() {
+    const cleared = {
+      group_id: '',
+      attention: '',
+      homework: '',
+      performance: '',
+      track: '',
+    }
+    const active = Object.keys(cleared).some((key) => this.filters[key])
+    if (!active) return
+    this.$emit('update:filters', { ...this.filters, ...cleared })
+    this.$emit('search')
   },
   watch: {
     mobileShell: {
@@ -160,8 +207,22 @@ export default {
     },
   },
   computed: {
+    remindRecipientId() {
+      return this.remindStudent?.monitoring?.tasks?.overdue_recipient_id
+        || this.remindStudent?.attention_overdue_recipient_id
+        || null
+    },
+    learningStatusOptions() {
+      return LEARNING_STATUS_KEYS
+    },
     hasFilters() {
-      return Boolean(this.filters.q || this.filters.activity || this.filters.attention || this.filters.performance || (this.filters.sort && this.filters.sort !== 'name'))
+      return Boolean(
+        this.filters.q
+        || this.filters.activity
+        || this.filters.learning_status
+        || (this.filters.period && this.filters.period !== 'week')
+        || (this.filters.sort && this.filters.sort !== 'name'),
+      )
     },
     currentPage() {
       return Number(this.meta.current_page || 1)
@@ -176,7 +237,19 @@ export default {
       try { window.localStorage.setItem('mutqin.teacher.students.compact', this.compactView ? '1' : '0') } catch { /* Storage is optional. */ }
     },
     resetFilters() {
-      this.$emit('update:filters', { ...this.filters, q: '', activity: '', performance: '', attention: '', sort: 'name' })
+      this.$emit('update:filters', {
+        ...this.filters,
+        q: '',
+        group_id: '',
+        activity: '',
+        performance: '',
+        learning_status: '',
+        track: '',
+        attention: '',
+        homework: '',
+        period: 'week',
+        sort: 'name',
+      })
       this.$emit('search')
     },
     toggleStudent(id) {
@@ -192,6 +265,12 @@ export default {
     onFilterChange(key, value) {
       this.$emit('update:filters', { ...this.filters, [key]: value })
       this.$emit('search')
+    },
+    openReminder(student) {
+      this.remindStudent = student
+    },
+    learningStatusOptionLabel(status) {
+      return learningStatusLabel(status, this.t)
     },
   },
 }

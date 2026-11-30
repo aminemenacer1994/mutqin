@@ -1,10 +1,15 @@
 /** Spec categories — manual teacher assessment only (no AI Tajweed scores). */
 export const MUSHAF_ANNOTATION_CATEGORIES = [
+  ['missing_word', 'teacher.mushaf_category_missing_word'],
+  ['substituted_word', 'teacher.mushaf_category_substituted_word'],
+  ['extra_word', 'teacher.mushaf_category_extra_word'],
+  ['repeated_word', 'teacher.mushaf_category_repeated_word'],
+  ['ayah_transition', 'teacher.mushaf_category_ayah_transition'],
   ['memorisation', 'teacher.mushaf_category_memorisation'],
+  ['hesitation', 'teacher.mushaf_category_hesitation'],
   ['tajweed', 'teacher.mushaf_category_tajweed'],
   ['makharij', 'teacher.mushaf_category_makharij'],
   ['pronunciation', 'teacher.mushaf_category_pronunciation'],
-  ['hesitation', 'teacher.mushaf_category_hesitation'],
   ['fluency', 'teacher.mushaf_category_fluency'],
   ['other', 'teacher.mushaf_category_other'],
 ]

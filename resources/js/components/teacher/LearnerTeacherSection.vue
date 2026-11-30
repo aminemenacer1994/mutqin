@@ -381,6 +381,15 @@
             <p>{{ requirementHelp(detailItem) }}</p>
             <p class="learner-teacher__ai-disclaimer">{{ t('teacher.playback_ai_wording_only') }}</p>
           </details>
+          <PublishedMushafPassage
+            :annotations="detailItem.mushaf_annotations || []"
+            :surah="Number(detailItem.assignment?.surah_number || 0)"
+            :ayah-from="Number(detailItem.assignment?.ayah_start || 0)"
+            :ayah-to="Number(detailItem.assignment?.ayah_end || detailItem.assignment?.ayah_start || 0)"
+            :title="t('teacher.learner_passage_notes_title')"
+            :hint="t('teacher.learner_passage_notes_hint')"
+            :play-label="t('teacher.learner_passage_notes_play')"
+          />
           <section v-if="correctionNote(detailItem)" class="learner-assignment-modal__section">
             <h3>{{ t('teacher.correction_feedback') }}</h3>
             <p>{{ correctionNote(detailItem) }}</p>
@@ -735,6 +744,7 @@ import LearnerHifzOverview from './LearnerHifzOverview.vue'
 import LearnerRevisionTargets from './LearnerRevisionTargets.vue'
 import LearnerAttemptPlaybackModal from '@/components/shared/LearnerAttemptPlaybackModal.vue'
 import LearnerCompletionMistakePanel from '@/components/shared/LearnerCompletionMistakePanel.vue'
+import PublishedMushafPassage from '../shared/PublishedMushafPassage.vue'
 import TeacherReciteEvidenceModal from './TeacherReciteEvidenceModal.vue'
 import LearnerTaskThreadPanel from './LearnerTaskThreadPanel.vue'
 import { resolveLearnerCompletionAttempt } from '../../scripts/teacher/learnerCompletionMistakes.js'
@@ -755,6 +765,7 @@ export default {
     LearnerRevisionTargets,
     LearnerCompletionMistakePanel,
     LearnerAttemptPlaybackModal,
+    PublishedMushafPassage,
     TeacherReciteEvidenceModal,
     LearnerTaskThreadPanel,
   },

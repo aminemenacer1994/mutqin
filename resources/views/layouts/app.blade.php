@@ -15011,7 +15011,7 @@ body.session-analysis-modal-open {
   }
 </style>
 @endif
-    <div class="upgrade-modal" id="mutqin-upgrade-modal" hidden>
+    <div class="upgrade-modal" id="mutqin-upgrade-modal" hidden aria-hidden="true">
         <div class="upgrade-modal__panel" role="dialog" aria-modal="true" aria-labelledby="mutqin-upgrade-title">
             <h2 id="mutqin-upgrade-title">{{ __('billing.upgrade_limit_title') }}</h2>
             <p>{{ __('billing.upgrade_limit_body') }}</p>
@@ -15031,11 +15031,14 @@ body.session-analysis-modal-open {
                 return new Date().toISOString().slice(0, 10);
             }
             function openModal() {
+                if (document.querySelector('[data-platform-shell="parent"]')) return;
                 if (window.sessionStorage && sessionStorage.getItem(storageKey) === today()) return;
                 modal.hidden = false;
+                modal.removeAttribute('aria-hidden');
             }
             later.addEventListener('click', function () {
                 modal.hidden = true;
+                modal.setAttribute('aria-hidden', 'true');
                 try { sessionStorage.setItem(storageKey, today()); } catch (e) {}
             });
             window.addEventListener('mutqin:upgrade-required', openModal);

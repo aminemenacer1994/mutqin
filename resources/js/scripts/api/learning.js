@@ -325,11 +325,17 @@ export const learningApi = {
     // Laravel JsonResource wraps the payload under `data`.
     return data?.data && typeof data.data === 'object' ? data.data : data
   },
-  async getProgressSnapshot(window = 'month') {
-    const safeWindow = window === 'week' ? 'week' : 'month'
+  async getProgressSnapshot(window = 'month', options = {}) {
+    const params = {
+      window: window === 'week' ? 'week' : window === 'custom' ? 'custom' : 'month',
+    }
+    if (params.window === 'custom' && options.from && options.to) {
+      params.from = options.from
+      params.to = options.to
+    }
     const { data } = await withRetry(() =>
       http.get('/dashboard/progress', {
-        params: { window: safeWindow },
+        params,
         headers: {
           'Cache-Control': 'no-cache',
           Pragma: 'no-cache',
@@ -961,8 +967,8 @@ export const learningApi = {
     })
     return data
   },
-  async getTeacherStudent(studentId, section = 'overview') {
-    const { data } = await http.get(`/teacher/students/${studentId}`, { params: { section } })
+  async getTeacherStudent(studentId, section = 'overview', params = {}) {
+    const { data } = await http.get(`/teacher/students/${studentId}`, { params: { section, ...params } })
     return data
   },
   async getTeacherGuardians(studentId) {
@@ -1322,8 +1328,8 @@ export const learningApi = {
     const { data } = await http.post('/teacher/groups', { name })
     return data
   },
-  async getTeacherGroup(groupId) {
-    const { data } = await http.get(`/teacher/groups/${groupId}`)
+  async getTeacherGroup(groupId, params = {}) {
+    const { data } = await http.get(`/teacher/groups/${groupId}`, { params })
     return data
   },
   async joinTeacherGroup(groupId) {

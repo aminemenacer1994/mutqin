@@ -9,6 +9,8 @@ import {
   studentDashboardReturnHref,
   studentDashboardUrlForPane,
   studentNavItems,
+  studentMobilePrimaryNav,
+  studentMobileMoreNav,
 } from '../../resources/js/scripts/dashboard/studentDashboardNavigation.js'
 import { buildCheckAgainHref, buildReviewHref } from '../../resources/js/scripts/dashboard/progressView.js'
 
@@ -21,6 +23,17 @@ assert.deepEqual(
 )
 assert.deepEqual(studentNavItems({ learning: true, messaging: false }).map((item) => item.id), ['home', 'learning', 'practice', 'progress', 'activity'])
 assert.ok(nav.every((item) => item.label.startsWith('dashboard.jump_') && item.icon.startsWith('bi ')))
+
+const mobilePrimary = studentMobilePrimaryNav({ learning: true })
+assert.deepEqual(mobilePrimary.map((item) => item.id), ['home', 'learning', 'practice', 'progress'])
+assert.deepEqual(studentMobilePrimaryNav({ learning: false }).map((item) => item.id), ['home', 'practice', 'progress'])
+
+const mobileMore = studentMobileMoreNav({ messaging: true, teacherSection: true, savedSessionsHref: '/memorisation?panel=saved' })
+assert.deepEqual(mobileMore.map((item) => item.id), ['activity', 'messages', 'teachers', 'saved', 'settings', 'help'])
+assert.equal(mobileMore.find((item) => item.id === 'saved')?.href, '/memorisation?panel=saved')
+assert.equal(mobileMore.find((item) => item.id === 'help')?.href, '/guides')
+assert.ok(studentNavItems({ learning: true, messaging: true }).find((item) => item.id === 'activity')?.mobile === false)
+
 assert.equal(normalizeStudentDashboardPane('my-learning'), 'learning')
 assert.equal(normalizeStudentDashboardPane('unknown'), 'home')
 assert.equal(normalizeStudentDashboardPane('practice'), 'practice')
@@ -67,9 +80,12 @@ const assignmentService = fs.readFileSync(new URL('../../app/Services/Teacher/Te
 assert.match(dashboard, /data-platform-shell="student"/)
 assert.match(dashboard, /variant="desktop"/)
 assert.match(dashboard, /variant="mobile"/)
+assert.match(dashboard, /:admin-items="studentMobileMoreNav"/)
+assert.match(dashboard, /admin-label-key="teacher\.nav_more"/)
 assert.match(dashboard, /settings-label-key="dashboard.jump_settings"/)
 assert.match(dashboard, /:items="studentNavItems"/)
-assert.doesNotMatch(dashboard, /:show-account="false"/)
+assert.match(dashboard, /:items="studentMobilePrimaryNav"/)
+assert.match(dashboard, /:show-account="false"/)
 assert.match(dashboard, /studentPane === 'messages'/)
 assert.match(dashboard, /studentPane === 'settings'/)
 assert.match(dashboard, /studentPane === 'practice'/)
@@ -85,6 +101,7 @@ assert.match(dashboard, /window\.history\.scrollRestoration = 'manual'/)
 assert.match(dashboard, /if \(next === previous\)/, 'reselecting a tab must not reset it')
 assert.match(dashboard, /paneScrollPositions/)
 assert.match(dashboard, /closeNavigationOverlays/)
+assert.match(dashboard, /openStudentNav\(id\)[\s\S]*id === 'teachers'/)
 assert.doesNotMatch(dashboard.match(/openDashPane\(item\)[\s\S]*?\n    \},/)?.[0] || '', /scrollIntoView/)
 assert.match(teacherSection, /item\?\.related_assignment\?\.recipient_id/)
 assert.match(teacherSection, /item\?\.related_assignment\?\.id/)

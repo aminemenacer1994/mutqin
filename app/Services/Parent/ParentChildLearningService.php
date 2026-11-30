@@ -305,6 +305,9 @@ class ParentChildLearningService
         if ($status === '' || $status === 'all') {
             return 'all';
         }
+        if ($status === 'submitted') {
+            $status = 'awaiting_confirmation';
+        }
 
         return in_array($status, [
             'active',

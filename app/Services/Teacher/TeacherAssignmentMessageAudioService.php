@@ -9,8 +9,6 @@ use App\Models\User;
 use App\Services\Organisations\StudentAccessAuthorizer;
 use App\Services\Parent\ParentAccessAuthorizer;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 class TeacherAssignmentMessageAudioService
@@ -18,69 +16,28 @@ class TeacherAssignmentMessageAudioService
     public function __construct(
         private readonly StudentAccessAuthorizer $access,
         private readonly ParentAccessAuthorizer $parentAccess,
+        private readonly PrivateVoiceAudioStore $files,
     ) {}
-    public const DISK = 'user_files';
+
+    public const DISK = PrivateVoiceAudioStore::DISK;
 
     public const PREFIX = 'teacher-task-audio';
 
-    public const MAX_BYTES = 8_388_608;
+    public const MAX_BYTES = PrivateVoiceAudioStore::MAX_BYTES;
 
-    public const MAX_DURATION_MS = 120_000;
-
-    /** @var list<string> */
-    private const ALLOWED_MIMES = [
-        'audio/webm',
-        'audio/mp4',
-        'audio/m4a',
-        'audio/x-m4a',
-        'audio/ogg',
-        'audio/wav',
-        'audio/x-wav',
-        'audio/wave',
-        'audio/mpeg',
-        'audio/mp3',
-        // Some browsers label an audio-only MediaRecorder file as video/webm.
-        'video/webm',
-        'video/mp4',
-    ];
+    public const MAX_DURATION_MS = PrivateVoiceAudioStore::MAX_DURATION_MS;
 
     public function store(TeacherNote $note, UploadedFile $file, ?int $durationMs = null): bool
     {
-        $mime = $this->normaliseMime($file);
-        $contents = $file->get();
-        if (! is_string($contents)) {
-            return false;
-        }
-        $bytes = strlen($contents);
-        if ($mime === '' || $bytes === 0 || $bytes > self::MAX_BYTES) {
-            return false;
-        }
-
-        $durationMs = $durationMs && $durationMs > 0
-            ? min($durationMs, self::MAX_DURATION_MS)
-            : null;
         $folder = $note->teacher_assignment_id
             ? (string) (int) $note->teacher_assignment_id
             : 'direct/'.(int) $note->student_id;
-        $path = sprintf(
-            '%s/%s/%s.%s',
-            self::PREFIX,
-            $folder,
-            Str::uuid(),
-            $this->extensionForMime($mime),
-        );
-
-        if (! Storage::disk(self::DISK)->put($path, $contents)) {
+        $stored = $this->files->store($file, self::PREFIX, $folder, $durationMs);
+        if ($stored === null) {
             return false;
         }
 
-        $note->forceFill([
-            'audio_disk' => self::DISK,
-            'audio_path' => $path,
-            'audio_mime' => $mime,
-            'audio_bytes' => $bytes,
-            'audio_duration_ms' => $durationMs,
-        ])->save();
+        $note->forceFill($stored)->save();
 
         return true;
     }
@@ -88,14 +45,7 @@ class TeacherAssignmentMessageAudioService
     /** @return array{available: bool, url: string|null, mime: string|null, duration_ms: int|null, reason:string} */
     public function payload(TeacherNote $note): array
     {
-        $available = false;
-        if ($note->audio_path) {
-            try {
-                $available = Storage::disk($note->audio_disk ?: self::DISK)->exists($note->audio_path);
-            } catch (\Throwable) {
-                $available = false;
-            }
-        }
+        $available = $this->files->exists($note->audio_disk, $note->audio_path);
 
         return [
             'available' => $available,
@@ -118,17 +68,7 @@ class TeacherAssignmentMessageAudioService
             return null;
         }
 
-        $disk = Storage::disk($note->audio_disk ?: self::DISK);
-        if (! $disk->exists($note->audio_path)) {
-            return null;
-        }
-
-        return $disk->response($note->audio_path, 'voice-note', [
-            'Content-Type' => $note->audio_mime ?: 'application/octet-stream',
-            'Content-Disposition' => 'inline',
-            'Cache-Control' => 'private, no-store',
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+        return $this->files->response($note->audio_disk, $note->audio_path, $note->audio_mime, 'voice-note');
     }
 
     public function deleteStored(TeacherNote $note): void
@@ -137,11 +77,7 @@ class TeacherAssignmentMessageAudioService
             return;
         }
 
-        try {
-            Storage::disk($note->audio_disk ?: self::DISK)->delete($note->audio_path);
-        } catch (\Throwable) {
-            // Best-effort cleanup; the note row is still removed by the caller.
-        }
+        $this->files->delete($note->audio_disk, $note->audio_path);
 
         $note->forceFill([
             'audio_disk' => null,
@@ -182,27 +118,5 @@ class TeacherAssignmentMessageAudioService
         }
 
         return $isGuardian;
-    }
-
-    private function normaliseMime(UploadedFile $file): string
-    {
-        $mime = strtolower(trim((string) $file->getMimeType()));
-        $mime = trim(explode(';', $mime, 2)[0]);
-        if (in_array($mime, self::ALLOWED_MIMES, true)) {
-            return $mime;
-        }
-
-        return '';
-    }
-
-    private function extensionForMime(string $mime): string
-    {
-        return match (true) {
-            str_contains($mime, 'mp4'), str_contains($mime, 'm4a') => 'm4a',
-            str_contains($mime, 'ogg') => 'ogg',
-            str_contains($mime, 'wav'), str_contains($mime, 'wave') => 'wav',
-            str_contains($mime, 'mpeg'), str_contains($mime, 'mp3') => 'mp3',
-            default => 'webm',
-        };
     }
 }

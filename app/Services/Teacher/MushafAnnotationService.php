@@ -3,18 +3,27 @@
 namespace App\Services\Teacher;
 
 use App\Enums\MushafAnnotationCategory;
+use App\Enums\ParentGuardianPermission;
 use App\Models\MushafAnnotation;
+use App\Models\TeacherAssignment;
+use App\Models\TeacherWordCoachingCorrection;
 use App\Models\User;
 use App\Services\Organisations\StudentAccessAuthorizer;
+use App\Services\Parent\ParentAccessAuthorizer;
+use App\Support\MushafLetterMark;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Response;
 
 class MushafAnnotationService
 {
     public function __construct(
         private readonly StudentAccessAuthorizer $access,
-        private readonly TeacherWordCoachingAudioService $audio,
+        private readonly ParentAccessAuthorizer $parents,
+        private readonly PrivateVoiceAudioStore $files,
+        private readonly TeacherWordCoachingAudioService $coachingAudio,
     ) {}
 
     /**
@@ -40,17 +49,52 @@ class MushafAnnotationService
      */
     public function publishedForStudent(User $student, int $surah, int $ayahFrom, int $ayahTo): array
     {
-        return MushafAnnotation::query()
-            ->where('student_id', $student->id)
-            ->where('surah_number', $surah)
-            ->whereBetween('ayah_number', [$ayahFrom, max($ayahFrom, $ayahTo)])
-            ->where('is_published', true)
-            ->where('is_draft', false)
-            ->orderBy('ayah_number')
-            ->orderBy('word_index')
-            ->get()
-            ->map(fn (MushafAnnotation $row) => $this->present($row, forStudent: true))
-            ->all();
+        $from = min($ayahFrom, $ayahTo);
+        $grouped = $this->assemblePublished($student, [
+            0 => [
+                'surah' => $surah,
+                'from' => $from,
+                'to' => max($from, $ayahTo),
+            ],
+        ]);
+
+        return $grouped[0] ?? [];
+    }
+
+    /**
+     * Published Mushaf marks and playback corrections for each assignment.
+     * Parents and students receive the same passage-scoped rows.
+     *
+     * @param  Collection<int, TeacherAssignment>  $assignments
+     * @return array<int, list<array<string, mixed>>>
+     */
+    public function publishedForAssignments(User $student, Collection $assignments): array
+    {
+        $ranges = [];
+        foreach ($assignments as $assignment) {
+            $from = (int) $assignment->ayah_start;
+            $ranges[(int) $assignment->id] = [
+                'surah' => (int) $assignment->surah_number,
+                'from' => $from,
+                'to' => max($from, (int) $assignment->ayah_end),
+            ];
+        }
+
+        return $this->assemblePublished($student, $ranges);
+    }
+
+    public function stream(User $user, MushafAnnotation $annotation): ?Response
+    {
+        if (! $this->canListen($user, $annotation)) {
+            return null;
+        }
+
+        return $this->files->response(
+            $annotation->audio_disk,
+            $annotation->audio_path,
+            $annotation->audio_mime,
+            'mushaf-note',
+        );
     }
 
     /**
@@ -84,6 +128,7 @@ class MushafAnnotationService
                 'surah_number' => (int) $input['surah'],
                 'ayah_number' => (int) $input['ayah'],
                 'word_index' => $granularity === 'word' ? (int) $input['word_index'] : null,
+                ...MushafLetterMark::fromInput($input, $granularity),
                 'granularity' => $granularity,
                 'category' => $category,
                 'severity' => isset($input['severity']) && $input['severity'] !== '' ? (string) $input['severity'] : null,
@@ -91,18 +136,24 @@ class MushafAnnotationService
                 'guidance' => trim((string) ($input['guidance'] ?? '')) ?: null,
                 'start_ms' => isset($input['start_ms']) ? (int) $input['start_ms'] : null,
                 'end_ms' => isset($input['end_ms']) ? (int) $input['end_ms'] : null,
-                'is_published' => (bool) ($input['publish'] ?? false),
-                'is_draft' => ! (bool) ($input['publish'] ?? false),
+                'is_published' => $publish = filter_var($input['publish'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                'is_draft' => ! $publish,
             ])->save();
 
             if ($audio instanceof UploadedFile) {
-                $stored = $this->storeAudio($annotation, $audio, isset($input['duration_ms']) ? (int) $input['duration_ms'] : null);
-                if (! $stored) {
+                $stored = $this->files->store(
+                    $audio,
+                    'mushaf-annotations',
+                    (string) (int) $annotation->id,
+                    isset($input['duration_ms']) ? (int) $input['duration_ms'] : null,
+                );
+                if ($stored === null) {
                     $annotation->delete();
                     throw ValidationException::withMessages([
                         'audio' => 'Use a supported voice recording smaller than 8 MB.',
                     ]);
                 }
+                $annotation->forceFill($stored)->save();
             }
 
             return $this->present($annotation->refresh(), forStudent: false);
@@ -117,9 +168,7 @@ class MushafAnnotationService
             404,
         );
         abort_unless($this->access->allows($teacher, $student), 403);
-        if ($annotation->audio_path) {
-            $this->purgeAudio($annotation);
-        }
+        $this->files->delete($annotation->audio_disk, $annotation->audio_path);
         $annotation->delete();
     }
 
@@ -135,6 +184,8 @@ class MushafAnnotationService
             'surah' => (int) $row->surah_number,
             'ayah' => (int) $row->ayah_number,
             'word_index' => $row->word_index !== null ? (int) $row->word_index : null,
+            'letter_index' => $row->letter_index !== null ? (int) $row->letter_index : null,
+            'letter_text' => $row->letter_text,
             'granularity' => $row->granularity,
             'category' => $row->category,
             'severity' => $row->severity,
@@ -150,50 +201,28 @@ class MushafAnnotationService
         ];
     }
 
-    private function storeAudio(MushafAnnotation $annotation, UploadedFile $file, ?int $durationMs): bool
+    public function canListen(User $user, MushafAnnotation $annotation): bool
     {
-        $mime = strtolower((string) ($file->getMimeType() ?: $file->getClientMimeType() ?: ''));
-        $contents = $file->get();
-        if (! is_string($contents)) {
-            return false;
-        }
-        $bytes = strlen($contents);
-        if ($mime === '' || $bytes === 0 || $bytes > TeacherWordCoachingAudioService::MAX_BYTES) {
+        $annotation->loadMissing('student');
+        $student = $annotation->student;
+        if (! $student instanceof User) {
             return false;
         }
 
-        $durationMs = $durationMs && $durationMs > 0
-            ? min($durationMs, TeacherWordCoachingAudioService::MAX_DURATION_MS)
-            : null;
-        $path = sprintf(
-            '%s/%d/%s.webm',
-            'mushaf-annotations',
-            (int) $annotation->id,
-            \Illuminate\Support\Str::uuid(),
-        );
+        if ((int) $annotation->teacher_id === (int) $user->id
+            && $this->access->allows($user, $student)) {
+            return true;
+        }
 
-        $disk = TeacherWordCoachingAudioService::DISK;
-        if (! \Illuminate\Support\Facades\Storage::disk($disk)->put($path, $contents)) {
+        if (! $annotation->is_published || $annotation->is_draft) {
             return false;
         }
 
-        $annotation->forceFill([
-            'audio_disk' => $disk,
-            'audio_path' => $path,
-            'audio_mime' => $mime,
-            'audio_bytes' => $bytes,
-            'audio_duration_ms' => $durationMs,
-        ])->save();
-
-        return true;
-    }
-
-    private function purgeAudio(MushafAnnotation $annotation): void
-    {
-        if (! $annotation->audio_path || ! $annotation->audio_disk) {
-            return;
+        if ((int) $annotation->student_id === (int) $user->id) {
+            return true;
         }
-        \Illuminate\Support\Facades\Storage::disk((string) $annotation->audio_disk)->delete((string) $annotation->audio_path);
+
+        return $this->parents->allows($user, $student, ParentGuardianPermission::ViewProgress->value);
     }
 
     /**
@@ -201,14 +230,126 @@ class MushafAnnotationService
      */
     private function audioPayload(MushafAnnotation $row): array
     {
-        if (! $row->audio_path || ! $row->audio_disk) {
-            return ['available' => false];
+        $available = $this->files->exists($row->audio_disk, $row->audio_path);
+
+        return [
+            'available' => $available,
+            'url' => $available ? route('api.teacher.mushaf-annotations.audio', ['annotation' => $row->id]) : null,
+            'mime' => $available ? $row->audio_mime : null,
+            'duration_ms' => $available && $row->audio_duration_ms ? (int) $row->audio_duration_ms : null,
+            'reason' => $available ? 'available' : ($row->audio_path ? 'missing' : 'not_recorded'),
+        ];
+    }
+
+    /**
+     * @param  array<int, array{surah: int, from: int, to: int}>  $ranges
+     * @return array<int, list<array<string, mixed>>>
+     */
+    private function assemblePublished(User $student, array $ranges): array
+    {
+        $grouped = [];
+        foreach ($ranges as $id => $range) {
+            $grouped[$id] = [];
+        }
+        if ($ranges === []) {
+            return $grouped;
+        }
+
+        $surahs = array_values(array_unique(array_filter(
+            array_map(fn (array $range) => (int) $range['surah'], $ranges),
+            fn (int $surah) => $surah > 0,
+        )));
+        if ($surahs === []) {
+            return $grouped;
+        }
+
+        $annotations = MushafAnnotation::query()
+            ->where('student_id', $student->id)
+            ->whereIn('surah_number', $surahs)
+            ->where('is_published', true)
+            ->where('is_draft', false)
+            ->orderBy('ayah_number')
+            ->orderBy('word_index')
+            ->get();
+        $corrections = TeacherWordCoachingCorrection::query()
+            ->where('is_published', true)
+            ->where('is_draft', false)
+            ->whereHas('coaching', function ($query) use ($student, $surahs) {
+                $query->where('student_id', $student->id)->whereIn('surah_number', $surahs);
+            })
+            ->with('coaching')
+            ->orderBy('id')
+            ->get();
+
+        foreach ($ranges as $id => $range) {
+            $rows = [];
+            foreach ($annotations as $row) {
+                $ayah = (int) $row->ayah_number;
+                if ((int) $row->surah_number !== (int) $range['surah'] || $ayah < (int) $range['from'] || $ayah > (int) $range['to']) {
+                    continue;
+                }
+                $rows[] = $this->present($row, forStudent: true);
+            }
+            foreach ($corrections as $correction) {
+                $coaching = $correction->coaching;
+                if ($coaching === null || ! $correction->isVisibleToLearner()) {
+                    continue;
+                }
+                $ayah = (int) $coaching->ayah_number;
+                if ((int) $coaching->surah_number !== (int) $range['surah'] || $ayah < (int) $range['from'] || $ayah > (int) $range['to']) {
+                    continue;
+                }
+                $presented = $this->presentCorrection($correction);
+                if ($presented !== null) {
+                    $rows[] = $presented;
+                }
+            }
+            usort($rows, function (array $left, array $right): int {
+                return [$left['ayah'] ?? 0, $left['word_index'] ?? -1, (string) ($left['id'] ?? '')]
+                    <=> [$right['ayah'] ?? 0, $right['word_index'] ?? -1, (string) ($right['id'] ?? '')];
+            });
+            $grouped[$id] = $rows;
+        }
+
+        return $grouped;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function presentCorrection(TeacherWordCoachingCorrection $correction): ?array
+    {
+        $coaching = $correction->coaching;
+        if ($coaching === null) {
+            return null;
+        }
+        $body = trim((string) $correction->body);
+        $audio = $this->coachingAudio->payload($correction);
+        if ($body === '' && ! ($audio['available'] ?? false)) {
+            return null;
         }
 
         return [
-            'available' => true,
-            'url' => route('api.teacher.mushaf-annotations.audio', ['annotation' => $row->id]),
-            'duration_ms' => $row->audio_duration_ms,
+            'id' => 'correction-'.$correction->id,
+            'context_type' => 'playback',
+            'context_id' => (int) $coaching->ai_recite_attempt_id,
+            'surah' => (int) $coaching->surah_number,
+            'ayah' => (int) $coaching->ayah_number,
+            'word_index' => (int) $coaching->word_index,
+            'letter_index' => $correction->letter_index !== null ? (int) $correction->letter_index : null,
+            'letter_text' => $correction->letter_text,
+            'granularity' => $correction->granularity ?: 'word',
+            'category' => $correction->category ?: 'other',
+            'severity' => $correction->severity,
+            'structured_rule' => null,
+            'guidance' => $body !== '' ? $body : null,
+            'start_ms' => $correction->start_ms,
+            'end_ms' => $correction->end_ms,
+            'source' => 'teacher',
+            'is_published' => true,
+            'is_draft' => false,
+            'audio' => $audio,
+            'created_at' => $correction->created_at?->toIso8601String(),
         ];
     }
 }

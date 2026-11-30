@@ -7,6 +7,13 @@
     <h2 id="teacher-overview-heading" class="visually-hidden">{{ t('teacher.nav_overview') }}</h2>
     <TeacherKpiGrid :cards="kpiCards" compact selectable @select="$emit('select-kpi', $event)" />
 
+    <TeacherClassPerformanceSummary
+      v-if="overview?.class_performance"
+      :summary="overview.class_performance"
+      :stage-distribution="overview.stage_distribution"
+      @filter-status="$emit('filter-performance', $event)"
+    />
+
     <TeacherGettingStarted
       :student-count="Number(overview?.kpis?.authorised_students || 0)"
       :outstanding-assignments="Number(overview?.kpis?.outstanding_assignments || 0)"
@@ -162,12 +169,14 @@ import TeacherGettingStarted from './TeacherGettingStarted.vue'
 import TeacherKpiGrid from './TeacherKpiGrid.vue'
 import TeacherSectionPane from './TeacherSectionPane.vue'
 import TeacherWordingMatch from './TeacherWordingMatch.vue'
+import TeacherClassPerformanceSummary from './TeacherClassPerformanceSummary.vue'
 
 export default {
   name: 'TeacherOverviewSection',
   components: {
     TeacherAttentionList,
     TeacherActivityChart,
+    TeacherClassPerformanceSummary,
     TeacherEmpty,
     TeacherGettingStarted,
     TeacherKpiGrid,
@@ -185,7 +194,7 @@ export default {
     trendLoading: { type: Boolean, default: false },
     trendError: { type: String, default: '' },
   },
-  emits: ['open-student', 'select-kpi', 'assign-revision', 'set-chart-days', 'open-assignments', 'open-plans', 'open-reviews', 'open-attendance', 'open-messages', 'create-assignment', 'import-students'],
+  emits: ['open-student', 'select-kpi', 'assign-revision', 'set-chart-days', 'open-assignments', 'open-plans', 'open-reviews', 'open-attendance', 'open-messages', 'create-assignment', 'import-students', 'filter-performance'],
   data() {
     return { trendsExpanded: false }
   },

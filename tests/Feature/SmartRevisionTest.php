@@ -10,6 +10,7 @@ use App\Enums\RevisionRecommendationStatus;
 use App\Models\GroupMembership;
 use App\Models\LearningGroup;
 use App\Models\MemorisationWeakSpot;
+use App\Models\MushafAnnotation;
 use App\Models\Organisation;
 use App\Models\RevisionRecommendation;
 use App\Models\User;
@@ -52,6 +53,45 @@ class SmartRevisionTest extends TestCase
         $this->assertNotNull($upgraded);
         $this->assertSame('teacher_confirmed_difficulty', $upgraded['reason_code']);
         $this->assertSame(1, collect($rows)->filter(fn (array $row) => (int) $row['ayah_start'] === 7)->count());
+    }
+
+    public function test_published_mushaf_marks_group_adjacent_ayahs_and_skip_drafts(): void
+    {
+        [$teacher, $student] = $this->pair();
+        $this->annotation($teacher, $student, 2, 4, 'missing_word', true);
+        $this->annotation($teacher, $student, 2, 5, 'substituted_word', true);
+        $this->annotation($teacher, $student, 2, 5, 'repeated_word', true);
+        $this->annotation($teacher, $student, 2, 7, 'missing_word', true);
+        $this->annotation($teacher, $student, 2, 8, 'tajweed', true);
+        $this->annotation($teacher, $student, 2, 9, 'missing_word', false);
+
+        $service = app(RevisionRecommendationService::class);
+        $rows = $service->syncAndList($teacher, $student);
+        $grouped = collect($rows)->first(fn (array $row) => (int) $row['surah_number'] === 2 && (int) $row['ayah_start'] === 4);
+        $this->assertNotNull($grouped);
+        $this->assertSame(5, $grouped['ayah_end']);
+        $this->assertSame('revision', $grouped['activity']);
+        $this->assertSame('teacher_mushaf_annotation', $grouped['reason_code']);
+        $this->assertTrue($grouped['teacher_confirmed']);
+        $this->assertFalse($grouped['is_tajweed_assessment']);
+        $this->assertSame(['missing_word', 'substituted_word', 'repeated_word'], $grouped['evidence']['categories']);
+
+        $gap = collect($rows)->first(fn (array $row) => (int) $row['ayah_start'] === 7);
+        $this->assertNotNull($gap);
+        $this->assertSame(7, $gap['ayah_end']);
+
+        $tajweed = collect($rows)->first(fn (array $row) => (int) $row['ayah_start'] === 8);
+        $this->assertSame('tajweed', $tajweed['activity']);
+        $this->assertFalse($tajweed['is_tajweed_assessment']);
+
+        $this->assertNull(collect($rows)->first(fn (array $row) => (int) $row['ayah_start'] === 9));
+
+        $service->sync($teacher, $student);
+        $again = $service->syncAndList($teacher, $student);
+        $this->assertSame(
+            1,
+            collect($again)->filter(fn (array $row) => (int) $row['ayah_start'] === 4 && $row['reason_code'] === 'teacher_mushaf_annotation')->count(),
+        );
     }
 
     public function test_parent_report_shows_assigned_revision_not_pending_recommendations(): void
@@ -159,6 +199,26 @@ class SmartRevisionTest extends TestCase
         ]);
 
         return [$teacher, $student];
+    }
+
+    private function annotation(User $teacher, User $student, int $surah, int $ayah, string $category, bool $published): MushafAnnotation
+    {
+        $row = new MushafAnnotation;
+        $row->forceFill([
+            'teacher_id' => $teacher->id,
+            'student_id' => $student->id,
+            'context_type' => 'manual_live',
+            'context_id' => 0,
+            'surah_number' => $surah,
+            'ayah_number' => $ayah,
+            'word_index' => 0,
+            'granularity' => 'word',
+            'category' => $category,
+            'is_published' => $published,
+            'is_draft' => ! $published,
+        ])->save();
+
+        return $row;
     }
 
     private function weakSpot(User $student, int $surah, int $ayah, int $count): MemorisationWeakSpot

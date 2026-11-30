@@ -82,6 +82,7 @@
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { chooseSupportedRecorderMimeType, createObjectUrlFromBlob, extensionForMimeType, revokeObjectUrl, stopMediaRecorderAndCollectBlob } from '@/scripts/audio/recordingPlayback.js'
+import { resolveMicrophoneHelp } from '@/scripts/audio/microphonePermissionHelp.js'
 import TeacherAudioFeedbackPlayer from './TeacherAudioFeedbackPlayer.vue'
 
 const MAX_RECORDING_MS = 120000
@@ -108,6 +109,8 @@ export default {
       recordingTimer: null,
       recordingState: 'idle',
       recordingError: '',
+      recordingInterrupted: false,
+      audioChunks: [],
       recordingRequestId: 0,
       disposed: false,
     }
@@ -139,11 +142,16 @@ export default {
       event.preventDefault()
       event.returnValue = ''
     }
+    this.onVisibility = () => {
+      if (document.visibilityState === 'hidden') this.noteInterruption()
+    }
     window.addEventListener('beforeunload', this.onPageLeave)
+    document.addEventListener('visibilitychange', this.onVisibility)
   },
   beforeUnmount() {
     this.disposed = true
     window.removeEventListener('beforeunload', this.onPageLeave)
+    document.removeEventListener('visibilitychange', this.onVisibility)
     this.discardRecording()
   },
   methods: {
@@ -175,14 +183,27 @@ export default {
         this.recordingStartedAt = Date.now()
         this.pausedAccumulatedMs = 0
         this.pauseStartedAt = 0
-        recorder.start()
+        this.audioChunks = []
+        recorder.addEventListener('dataavailable', (event) => {
+          if (event?.data?.size) this.audioChunks.push(event.data)
+        })
+        const track = stream.getAudioTracks?.()[0]
+        if (track) track.onended = () => this.noteInterruption()
+        recorder.onerror = () => this.noteInterruption()
+        recorder.start(1000)
         this.recordingState = 'recording'
         this.armRecordingTimer()
-      } catch (_) {
+      } catch (error) {
         this.releaseRecordingHardware()
         this.recordingState = 'idle'
-        this.recordingError = this.t('teacher.microphone_unavailable')
+        const help = resolveMicrophoneHelp((key, fallback) => this.t(key) || fallback, { error })
+        this.recordingError = help.explanation || this.t('teacher.microphone_unavailable')
       }
+    },
+    noteInterruption() {
+      if (this.recordingState !== 'recording' && this.recordingState !== 'paused') return
+      this.recordingInterrupted = true
+      this.stopRecording()
     },
     pauseRecording() {
       const recorder = this.audioRecorder
@@ -220,20 +241,28 @@ export default {
       window.clearInterval(this.recordingTimer)
       const durationMs = Math.min(MAX_RECORDING_MS, Math.max(1, Date.now() - this.recordingStartedAt - this.pausedAccumulatedMs))
       try {
-        const blob = await stopMediaRecorderAndCollectBlob(recorder, [], { mimeType: recorder.mimeType })
+        const blob = await stopMediaRecorderAndCollectBlob(recorder, this.audioChunks, {
+          mimeType: recorder.mimeType,
+          collect: false,
+        })
         if (this.disposed || requestId !== this.recordingRequestId) return
         if (!blob || blob.size < 1) {
           this.recordingState = 'idle'
-          this.recordingError = this.t('teacher.recording_empty')
+          this.recordingError = this.recordingInterrupted
+            ? this.t('teacher.recording_interrupted')
+            : this.t('teacher.recording_empty')
           return
         }
         this.audioBlob = blob
         this.audioDurationMs = durationMs
         this.audioPreviewUrl = createObjectUrlFromBlob(blob)
         this.recordingState = 'recorded'
+        if (this.recordingInterrupted) this.recordingError = this.t('teacher.recording_interrupted')
       } catch (_) {
         this.recordingState = 'idle'
-        this.recordingError = this.t('teacher.recording_failed')
+        this.recordingError = this.recordingInterrupted
+          ? this.t('teacher.recording_interrupted')
+          : this.t('teacher.recording_failed')
       } finally {
         this.releaseRecordingHardware()
       }
@@ -246,6 +275,7 @@ export default {
       this.audioRecorder = null
     },
     discardRecording() {
+      this.recordingInterrupted = false
       this.recordingRequestId += 1
       if (this.audioRecorder?.state !== 'inactive') {
         try { this.audioRecorder?.stop() } catch (_) { /* noop */ }
@@ -256,6 +286,7 @@ export default {
       this.audioPreviewUrl = ''
       this.audioDurationMs = 0
       this.recordingElapsedMs = 0
+      this.audioChunks = []
       this.pausedAccumulatedMs = 0
       this.pauseStartedAt = 0
       this.recordingState = 'idle'

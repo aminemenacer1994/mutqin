@@ -105,6 +105,21 @@
       <p v-if="classLoading" class="teacher-loading-inline" role="status">{{ t('teacher.loading') }}</p>
       <p v-else-if="classError" class="teacher-account__error" role="alert">{{ classError }}</p>
       <template v-else-if="activeClass">
+        <section v-if="activeClass.monitoring" class="teacher-account__class-detail" :aria-label="t('teacher.monitor_class')">
+          <div class="teacher-account__class-detail-head">
+            <h3>{{ t('teacher.monitor_class') }}</h3>
+            <span class="dash-range-toggle" role="group" :aria-label="t('teacher.monitor_period')">
+              <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" :class="{ 'is-active': classPeriod === 'week' }" @click="setClassPeriod('week')">{{ t('teacher.monitor_week') }}</button>
+              <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" :class="{ 'is-active': classPeriod === 'month' }" @click="setClassPeriod('month')">{{ t('teacher.monitor_month') }}</button>
+            </span>
+          </div>
+          <p class="teacher-meta">{{ classMonitorSummary }}</p>
+          <ul v-if="monitoredStudents.length" class="teacher-account__member-list">
+            <li v-for="student in monitoredStudents" :key="`monitor-${student.user_id}`">
+              <span><strong>{{ student.name }}</strong><small>{{ studentMonitorLine(student) }}</small></span>
+            </li>
+          </ul>
+        </section>
         <section class="teacher-account__class-detail" :aria-label="t('teacher.students_heading')">
           <div class="teacher-account__class-detail-head"><h3>{{ t('teacher.students_heading') }}</h3><span>{{ t('teacher.authorised_count', { n: activeClass.authorised_students || 0 }) }}</span></div>
           <ul v-if="activeClass.students?.length" class="teacher-account__member-list"><li v-for="student in activeClass.students" :key="student.id"><span><strong>{{ student.name }}</strong><small>{{ student.sharing ? t('teacher.sharing_yes') : t('teacher.sharing_no') }}</small></span><button type="button" class="btn btn-link btn-sm text-danger" :disabled="membershipActionId !== null" @click="reviewMembership(student, 'remove')">{{ t('teacher.remove') }}</button></li></ul>
@@ -127,6 +142,7 @@
 
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
+import { monitorOutstanding, monitorRatio } from '../../scripts/teacher/homeworkMonitor'
 import { learningApi } from '../../scripts/api/learning'
 import TeacherDialog from './TeacherDialog.vue'
 import TeacherInstitutionAdminPanel from './TeacherInstitutionAdminPanel.vue'
@@ -157,10 +173,28 @@ export default {
       orgBusy: false,
       inviteBusy: false,
       inviteCode: '',
+      classPeriod: 'week',
     }
   },
   computed: {
     classes() { return this.groups.filter((group) => group.teaches === true) },
+    monitoredStudents() {
+      return (this.activeClass?.students || []).filter((student) => student.monitoring)
+    },
+    classMonitorSummary() {
+      const rollup = this.activeClass?.monitoring
+      if (!rollup) return ''
+      if (!rollup.assigned) return this.t('teacher.monitor_none_period')
+      const rate = rollup.completion_rate == null ? this.t('teacher.monitor_unknown') : `${rollup.completion_rate}%`
+      const attendance = rollup.attendance_rate == null ? this.t('teacher.monitor_attendance_unmarked') : `${rollup.attendance_rate}%`
+      return this.t('teacher.monitor_class_summary', {
+        completed: rollup.completed,
+        assigned: rollup.assigned,
+        outstanding: rollup.outstanding,
+        rate,
+        attendance,
+      })
+    },
     classStudentCount() { return this.classes.reduce((total, group) => total + Number(group.authorised_students || 0), 0) },
   },
   mounted() {
@@ -190,9 +224,21 @@ export default {
     async openClass(group) {
       if (!group?.id || group.teaches !== true) return
       this.activeClass = { ...group }; this.classLoading = true; this.classError = ''; this.inviteCode = ''
-      try { this.activeClass = await learningApi.getTeacherGroup(group.id) } catch (error) { this.classError = this.errorMessage(error) } finally { this.classLoading = false }
+      try { this.activeClass = await learningApi.getTeacherGroup(group.id, { period: this.classPeriod }) } catch (error) { this.classError = this.errorMessage(error) } finally { this.classLoading = false }
     },
-    closeClass() { if (this.classLoading || this.membershipActionId !== null) return; this.activeClass = null; this.classError = ''; this.inviteCode = '' },
+    closeClass() { if (this.classLoading || this.membershipActionId !== null) return; this.activeClass = null; this.classError = ''; this.inviteCode = ''; this.classPeriod = 'week' },
+    studentMonitorLine(student) {
+      const ratio = monitorRatio(student.monitoring)
+      const open = monitorOutstanding(student.monitoring)
+      const tasks = !ratio || ratio.assigned === 0 ? this.t('teacher.monitor_none_period') : this.t('teacher.monitor_ratio', ratio)
+      return `${tasks} · ${this.t('teacher.monitor_open_count', { n: open.outstanding || 0 })}`
+    },
+    async setClassPeriod(period) {
+      if (!this.activeClass?.id || period === this.classPeriod) return
+      this.classPeriod = period
+      this.classLoading = true
+      try { this.activeClass = await learningApi.getTeacherGroup(this.activeClass.id, { period }) } catch (error) { this.classError = this.errorMessage(error) } finally { this.classLoading = false }
+    },
     async reviewMembership(membership, action) {
       if (!membership?.id || this.membershipActionId !== null || !this.activeClass?.id) return
       this.membershipActionId = membership.id; this.classError = ''

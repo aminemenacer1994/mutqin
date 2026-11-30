@@ -29,4 +29,10 @@ class TeacherWordCoachingCorrection extends Model
     {
         return $this->belongsTo(User::class, 'teacher_id');
     }
+
+    /** Learners and guardians only receive a correction after the teacher publishes it. */
+    public function isVisibleToLearner(): bool
+    {
+        return (bool) ($this->is_published ?? true) && ! (bool) ($this->is_draft ?? false);
+    }
 }

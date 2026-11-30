@@ -16,11 +16,10 @@
           class="teacher-side-panel__toggle"
           :aria-expanded="open"
           :aria-controls="bodyId"
-          :title="open ? collapseLabel : expandLabel"
+          :aria-label="open ? collapseLabel : expandLabel"
           @click="toggle"
         >
           <i class="bi" :class="open ? 'bi-chevron-up' : 'bi-chevron-down'" aria-hidden="true"></i>
-          <span class="visually-hidden">{{ open ? collapseLabel : expandLabel }}</span>
         </button>
       </div>
     </header>

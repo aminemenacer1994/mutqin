@@ -11,6 +11,7 @@ import {
   DEFAULT_DIFFICULTY_PERCENT,
   selectHiddenWordIndexes,
   buildHiddenWordSeed,
+  hidePercentForStartingVisibility,
   normaliseDifficultyPercent,
 } from '../../resources/js/scripts/memorisationDetection/hiddenWords.js'
 
@@ -166,6 +167,25 @@ function extractMethod(source, name) {
     /mounted\(\)\s*\{[\s\S]*?scheduleMushafHtml\(this\.ayahHtml,\s*true\)/,
     'v-if mount with open=true must seed mushaf HTML (open watcher does not run)',
   )
+}
+
+{
+  assert.equal(hidePercentForStartingVisibility(100), null)
+  assert.equal(hidePercentForStartingVisibility(75), 25)
+  assert.equal(hidePercentForStartingVisibility(50), 50)
+  assert.equal(hidePercentForStartingVisibility(25), 75)
+  assert.equal(hidePercentForStartingVisibility(10), 75)
+  const plain = selectHiddenWordIndexes(20, 50, 'priority-seed')
+  const prioritised = selectHiddenWordIndexes(20, 50, 'priority-seed', [1, 1, 4, 99])
+  assert.equal(prioritised.length, 10)
+  assert.ok(prioritised.includes(1))
+  assert.ok(prioritised.includes(4))
+  assert.ok(!prioritised.includes(99))
+  assert.deepEqual(selectHiddenWordIndexes(20, 50, 'priority-seed', [1, 4]), prioritised)
+  assert.notDeepEqual(plain, prioritised)
+  assert.match(memorisationJs, /adaptiveHidePriorityKeys/)
+  assert.match(memorisationJs, /assignmentHidePercent/)
+  assert.match(memorisationJs, /teacherAssignmentHidingLock\) \{\s*this\.assignmentHidePercent = next/)
 }
 
 console.log('amd-visibility-mask-persistence.test.mjs: ok')

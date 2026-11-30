@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Teacher;
 
+use App\Enums\MushafAnnotationCategory;
 use App\Http\Controllers\Controller;
 use App\Models\AiReciteAttempt;
 use App\Models\TeacherRecitationFeedbackSegment;
@@ -13,6 +14,7 @@ use App\Services\Teacher\TeacherWordCoachingAudioService;
 use App\Support\TeacherFeatures;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class TeacherRecitationPlaybackController extends Controller
 {
@@ -80,11 +82,13 @@ class TeacherRecitationPlaybackController extends Controller
         $data = $request->validate([
             'ayah' => ['required', 'integer', 'min:1', 'max:300'],
             'word_index' => ['required', 'integer', 'min:0', 'max:400'],
+            'letter_index' => ['nullable', 'integer', 'min:0', 'max:40'],
+            'letter_text' => ['nullable', 'string', 'max:16'],
             'action' => ['required', 'string', 'in:reviewed,confirm,dismiss,correct,retry,practice,status'],
             'body' => ['nullable', 'string', 'max:2000'],
             'focus' => ['nullable', 'string', 'in:makharij,sifaat,madd,ghunnah,noon_meem,qalqalah,waqf,pronunciation,memorisation,other'],
             'finding' => ['nullable', 'string', 'in:strength,difficulty,correction'],
-            'category' => ['nullable', 'string', 'in:memorisation,tajweed,makharij,pronunciation,hesitation,fluency,other'],
+            'category' => ['nullable', 'string', Rule::in(MushafAnnotationCategory::values())],
             'severity' => ['nullable', 'string', 'in:minor,moderate,major'],
             'granularity' => ['nullable', 'string', 'in:word,ayah'],
             'start_ms' => ['nullable', 'integer', 'min:0', 'max:3600000'],

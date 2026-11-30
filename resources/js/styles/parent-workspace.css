@@ -37,6 +37,9 @@ html[data-theme] [data-platform-shell="parent"] .parent-child-context__solo {
   font-size: 13px;
 }
 html[data-theme] [data-platform-shell="parent"] :is(.parent-filters, .parent-report__head) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
   padding: 12px 16px;
   gap: 12px;
   border-radius: var(--teacher-radius);
@@ -177,12 +180,23 @@ html[data-theme] [data-platform-shell="parent"] .parent-report-parent-list--over
 html[data-theme] [data-platform-shell="parent"] .parent-report-parent-list--overview li {
   padding-inline-start: 0;
 }
+html[data-theme] [data-platform-shell="parent"] .parent-stats--reports .parent-stat > strong {
+  font-size: 20px;
+  line-height: 1.2;
+}
+html[data-theme] [data-platform-shell="parent"] .parent-reports-chart-panel__hint {
+  margin: 0 0 10px;
+}
+html[data-theme] [data-platform-shell="parent"] .parent-homework-breakdown__charts--home {
+  margin-bottom: 16px;
+}
 /* The home summary has two useful destinations and no duplicate charts. */
 html[data-theme] [data-platform-shell="parent"] .parent-home-snapshot.teacher-pane { background: var(--teacher-surface); border-color: var(--teacher-line); box-shadow: none; }
-html[data-theme] [data-platform-shell="parent"] .parent-home-snapshot__body { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 24px; }
+html[data-theme] [data-platform-shell="parent"] .parent-home-snapshot__body { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: 16px; }
+html[data-theme] [data-platform-shell="parent"] .parent-home-snapshot .parent-home-period { width: fit-content; max-width: 100%; }
 html[data-theme] [data-platform-shell="parent"] .parent-home-snapshot__next { margin: 0; }
-html[data-theme] [data-platform-shell="parent"] .parent-home-snapshot__stat { display: block; padding: 0; border: 0; border-inline-start: 1px solid var(--teacher-line); border-radius: 0; }
-html[data-theme] [data-platform-shell="parent"] .parent-home-snapshot__stat button { padding: 8px 20px; }
+html[data-theme] [data-platform-shell="parent"] .parent-home-snapshot__stat { display: block; padding: 0; border: 1px solid var(--teacher-line); border-radius: var(--teacher-radius-sm); background: var(--teacher-surface-soft); }
+html[data-theme] [data-platform-shell="parent"] .parent-home-snapshot__stat button { padding: 14px 16px; }
 html[data-theme] [data-platform-shell="parent"] .parent-home-snapshot__stat strong { font-size: 16px; line-height: 1.4; }
 html[data-theme] [data-platform-shell="parent"] .parent-home-snapshot__stat button > span { display: none; }
 html[data-theme] [data-platform-shell="parent"] .parent-home-feedback { list-style: none; padding: 0; margin: 0; }
@@ -267,9 +281,7 @@ html[data-theme] [data-platform-shell="parent"] .parent-messages-context-feedbac
 }
 @media (max-width: 767.98px) {
   html[data-theme] [data-platform-shell="parent"] .parent-progress-sections,
-  html[data-theme] [data-platform-shell="parent"] .parent-home-snapshot__body { grid-template-columns: minmax(0, 1fr); }
-  html[data-theme] [data-platform-shell="parent"] .parent-home-snapshot__stat { border-inline-start: 0; border-top: 1px solid var(--teacher-line); }
-  html[data-theme] [data-platform-shell="parent"] .parent-home-snapshot__stat button { padding: 16px 0 0; }
+  html[data-theme] [data-platform-shell="parent"] .parent-home-today__facts { grid-template-columns: minmax(0, 1fr); }
   html[data-theme] [data-platform-shell="parent"] .parent-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html[data-theme] [data-platform-shell="parent"] .parent-stat { grid-template-columns: minmax(0, 1fr); padding: 14px; }
   html[data-theme] [data-platform-shell="parent"] .parent-stat > :is(strong, small, p) { grid-column: 1; }

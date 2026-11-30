@@ -38,6 +38,7 @@ export default {
     annotationOverlays: { type: Object, default: () => ({}) },
     activeAyah: { type: Number, default: null },
     activeWordIndex: { type: Number, default: null },
+    pageLayoutMode: { type: String, default: '' },
   },
   emits: ['update:interactionMode', 'select-word'],
   data() {
@@ -53,6 +54,7 @@ export default {
       return `${this.surah}:${this.activeAyah}`
     },
     pageLayout() {
+      if (this.pageLayoutMode === 'one' || this.pageLayoutMode === 'two') return this.pageLayoutMode
       if (typeof window !== 'undefined' && window.innerWidth < 900) return 'one'
       return 'two'
     },

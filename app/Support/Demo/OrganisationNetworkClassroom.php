@@ -11,6 +11,7 @@ use App\Models\MemorisationAssessment;
 use App\Models\MemorisationPracticePlan;
 use App\Models\MemorisationProgress;
 use App\Models\MemorisationWeakSpot;
+use App\Models\MushafAnnotation;
 use App\Models\TeacherAssignment;
 use App\Models\TeacherAssignmentRecipient;
 use App\Models\TeacherNote;
@@ -582,7 +583,42 @@ final class OrganisationNetworkClassroom
                 'created_at' => $createdAt,
                 'updated_at' => $completedAt ?? $createdAt,
             ])->save();
+
+            if ($index === 0) {
+                $this->publishedMark($teacher, $student, $assignment);
+            }
         }
+    }
+
+    private function publishedMark(User $teacher, User $student, TeacherAssignment $assignment): void
+    {
+        $exists = MushafAnnotation::query()
+            ->where('student_id', $student->id)
+            ->where('teacher_id', $teacher->id)
+            ->where('surah_number', $assignment->surah_number)
+            ->where('ayah_number', $assignment->ayah_start)
+            ->where('is_published', true)
+            ->exists();
+        if ($exists) {
+            return;
+        }
+
+        MushafAnnotation::query()->forceCreate([
+            'teacher_id' => $teacher->id,
+            'student_id' => $student->id,
+            'context_type' => 'manual_live',
+            'context_id' => 0,
+            'surah_number' => (int) $assignment->surah_number,
+            'ayah_number' => (int) $assignment->ayah_start,
+            'word_index' => 0,
+            'letter_index' => (int) $assignment->surah_number === 1 && (int) $assignment->ayah_start === 1 ? 0 : null,
+            'letter_text' => (int) $assignment->surah_number === 1 && (int) $assignment->ayah_start === 1 ? 'ب' : null,
+            'granularity' => 'word',
+            'category' => 'tajweed',
+            'guidance' => 'Hold the first letter a little longer, then continue.',
+            'is_published' => true,
+            'is_draft' => false,
+        ]);
     }
 
     /**

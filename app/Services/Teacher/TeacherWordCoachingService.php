@@ -11,6 +11,7 @@ use App\Models\TeacherWordCoachingCorrection;
 use App\Models\TeacherWordCoachingRetry;
 use App\Models\User;
 use App\Services\Learning\AiReciteAttemptAudioService;
+use App\Support\MushafLetterMark;
 use App\Support\QuranMetadata;
 use App\Support\SmartRevisionSettings;
 use App\Support\TeacherTajweedFocus;
@@ -441,6 +442,7 @@ class TeacherWordCoachingService
         $key = $coaching->ayah_number.':'.$coaching->word_index;
         $originalWord = $this->matchingWord($words, (int) $coaching->ayah_number, (int) $coaching->word_index);
         $corrections = $coaching->corrections
+            ->filter(fn (TeacherWordCoachingCorrection $correction) => ! $forStudent || $correction->isVisibleToLearner())
             ->map(function (TeacherWordCoachingCorrection $correction) {
                 $body = trim((string) $correction->body);
 
@@ -452,6 +454,8 @@ class TeacherWordCoachingService
                     'category' => $correction->category,
                     'severity' => $correction->severity,
                     'granularity' => $correction->granularity ?: 'word',
+                    'letter_index' => $correction->letter_index !== null ? (int) $correction->letter_index : null,
+                    'letter_text' => $correction->letter_text,
                     'start_ms' => $correction->start_ms,
                     'end_ms' => $correction->end_ms,
                     'is_published' => (bool) ($correction->is_published ?? true),
@@ -692,9 +696,10 @@ class TeacherWordCoachingService
             'finding' => $finding,
             'category' => $category,
             'severity' => isset($input['severity']) && $input['severity'] !== '' ? (string) $input['severity'] : null,
-            'granularity' => in_array((string) ($input['granularity'] ?? 'word'), ['word', 'ayah'], true)
+            'granularity' => $granularity = in_array((string) ($input['granularity'] ?? 'word'), ['word', 'ayah'], true)
                 ? (string) ($input['granularity'] ?? 'word')
                 : 'word',
+            ...MushafLetterMark::fromInput($input, $granularity),
             'start_ms' => isset($input['start_ms']) ? (int) $input['start_ms'] : null,
             'end_ms' => isset($input['end_ms']) ? (int) $input['end_ms'] : null,
             'is_published' => array_key_exists('publish', $input) ? (bool) $input['publish'] : ($correction->is_published ?? true),

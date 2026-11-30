@@ -10,6 +10,11 @@
             <div class="teacher-profile-hero__copy">
               <h2>{{ profile.student.name }}</h2>
               <div class="teacher-profile-summary">
+                <span v-if="profile.monitoring">{{ monitorSummary }}</span>
+                <span v-if="profile.monitoring" class="dash-range-toggle" role="group" :aria-label="t('teacher.monitor_period')">
+                  <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" :class="{ 'is-active': monitorPeriod === 'week' }" :aria-pressed="monitorPeriod === 'week' ? 'true' : 'false'" @click="$emit('set-monitor-period', 'week')">{{ t('teacher.monitor_week') }}</button>
+                  <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" :class="{ 'is-active': monitorPeriod === 'month' }" :aria-pressed="monitorPeriod === 'month' ? 'true' : 'false'" @click="$emit('set-monitor-period', 'month')">{{ t('teacher.monitor_month') }}</button>
+                </span>
                 <span v-if="profile.student.organisation">{{ profile.student.organisation }}</span>
                 <TeacherWordingMatch v-if="typeof profile.meta?.ai_success_rate === 'number'">{{ t('teacher.profile_recite_avg_with_count', { score: profile.meta.ai_success_rate, count: Number(profile.meta.ai_attempts || 0) }) }}</TeacherWordingMatch>
                 <span v-if="learningPlanLabel">{{ learningPlanLabel }}</span>
@@ -215,6 +220,7 @@
 
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
+import { monitorAttendanceKey, monitorOutstanding, monitorRatio } from '../../scripts/teacher/homeworkMonitor'
 import { resolveTaskLifecycle, TASK_LIFECYCLE, taskIsOverdue } from '../../scripts/teacher/taskState'
 import TeacherDialog from './TeacherDialog.vue'
 import TeacherEmpty from './TeacherEmpty.vue'
@@ -262,7 +268,7 @@ export default {
     memorisationUrl: { type: String, default: '/memorisation' },
     taskFocus: { type: Object, default: null },
   },
-  emits: ['back', 'change-section', 'assign-revision', 'mark-reviewed', 'refresh', 'edit-task', 'clear-focus'],
+  emits: ['back', 'change-section', 'assign-revision', 'mark-reviewed', 'refresh', 'edit-task', 'clear-focus', 'set-monitor-period'],
   data() {
     const uid = Math.random().toString(36).slice(2, 9)
     return {
@@ -282,6 +288,23 @@ export default {
   computed: {
     sectionRefreshing() {
       return this.profile?.section !== this.section && !this.profile?.sectionPayloads?.[this.section]
+    },
+    monitorPeriod() {
+      return this.profile?.monitoring?.period === 'month' ? 'month' : 'week'
+    },
+    monitorSummary() {
+      const monitoring = this.profile?.monitoring
+      if (!monitoring) return ''
+      const ratio = monitorRatio(monitoring)
+      const tasks = !ratio || ratio.assigned === 0
+        ? this.t('teacher.monitor_none_period')
+        : this.t('teacher.monitor_ratio', ratio)
+      const open = monitorOutstanding(monitoring)
+      const attendance = this.t(`teacher.monitor_attendance_${monitorAttendanceKey(monitoring)}`)
+      const next = monitoring.upcoming_lessons?.[0]
+      const lesson = next?.date ? ` ${this.t('teacher.monitor_next_lesson', { date: next.date, prep: (next.preparation || []).length })}` : ''
+      const period = this.monitorPeriod === 'month' ? this.t('teacher.monitor_month') : this.t('teacher.monitor_week')
+      return `${period}: ${tasks}. ${this.t('teacher.monitor_outstanding')}: ${open.outstanding ?? 0}. ${attendance}.${lesson}`
     },
     tabProfile() {
       if (!this.profile) return null

@@ -2,17 +2,14 @@
 
 namespace App\Services\Reports;
 
-use App\Enums\AssignmentStatus;
-use App\Models\AiReciteAttempt;
-use App\Models\TeacherAssignmentRecipient;
-use App\Models\TeacherRecitationAssessment;
 use App\Models\User;
 use App\Services\Parent\ParentLearningReportCollector;
-use App\Services\Parent\ParentLearningReportPeriods;
+use App\Services\Performance\StudentPerformanceEngine;
+use App\Services\Performance\StudentPerformanceMetricCatalog;
+use App\Services\Performance\StudentPerformancePeriod;
 use App\Services\Teacher\StudentHifzProgressService;
 use App\Services\Teacher\TeacherReportService;
-use App\Support\ScoredAttemptIdentity;
-use Illuminate\Database\Eloquent\Builder;
+use App\Support\PerformanceCategoryResolver;
 use Illuminate\Support\Carbon;
 
 /**
@@ -24,13 +21,13 @@ class StudentProgressReportCollector
     public const PAYLOAD_VERSION = 1;
 
     /** @var list<string> */
-    public const CATEGORY_KEYS = ['sabaq', 'sabqi', 'manzil', 'nazra', 'tajweed', 'memorisation'];
+    public const CATEGORY_KEYS = PerformanceCategoryResolver::REPORT_CATEGORY_KEYS;
 
     public function __construct(
         private readonly ParentLearningReportCollector $parentCollector,
-        private readonly ParentLearningReportPeriods $periods,
         private readonly TeacherReportService $teacherReports,
         private readonly StudentHifzProgressService $hifz,
+        private readonly StudentPerformanceEngine $performance,
     ) {}
 
     /**
@@ -47,8 +44,10 @@ class StudentProgressReportCollector
         $parentSnapshot = $this->parentCollector->collect($student, $comparisonCadence, $fromDay, $toDay);
         $teacherSummary = $this->teacherReports->summary($teacher, $student, $fromKey, $toKey);
         $hifzPeriod = $this->hifz->period($teacher, $student, $fromDay, $toDay);
-        $categories = $this->categories($teacher, $student, $fromDay, $toDay, $hifzPeriod);
-        [$previousFrom, $previousTo] = $this->previousWindow($periodType, $fromDay, $toDay);
+        $categories = $this->performance->assignmentCategoryBlocks($teacher, $student, $fromDay, $toDay, $hifzPeriod);
+        $performancePeriod = StudentPerformancePeriod::inclusive($fromDay, $toDay, $periodType);
+        $engineSnapshot = $this->performance->snapshot($teacher, $student, $performancePeriod);
+        [$previousFrom, $previousTo] = $performancePeriod->previousWindow();
 
         $previousSummary = $this->teacherReports->summary(
             $teacher,
@@ -94,179 +93,14 @@ class StudentProgressReportCollector
                 && $this->categoriesEmpty($categories)
                 && (int) ($teacherSummary['sessions_recorded'] ?? 0) === 0,
             'sources' => $this->sources($parentSnapshot['sources'] ?? [], $categories, $teacherSummary),
-            'provenance' => $this->provenanceLegend(),
-        ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $hifzPeriod
-     * @return array<string, mixed>
-     */
-    private function categories(User $teacher, User $student, Carbon $from, Carbon $to, array $hifzPeriod): array
-    {
-        $recipients = TeacherAssignmentRecipient::query()
-            ->where('student_id', $student->id)
-            ->whereHas('assignment', function (Builder $query) use ($teacher, $from, $to) {
-                $query->where('teacher_id', $teacher->id)
-                    ->where(function (Builder $window) use ($from, $to) {
-                        $window->whereBetween('created_at', [$from, $to])
-                            ->orWhereBetween('due_at', [$from, $to]);
-                    });
-            })
-            ->with('assignment:id,activity,hifz_category,surah_number,ayah_start,ayah_end,due_at')
-            ->get();
-
-        $blocks = [];
-        foreach (self::CATEGORY_KEYS as $key) {
-            $blocks[$key] = $this->emptyCategory($key);
-        }
-
-        foreach ($recipients as $recipient) {
-            $bucket = $this->resolveCategory($recipient);
-            if ($bucket === null || ! isset($blocks[$bucket])) {
-                continue;
-            }
-            $status = $recipient->status instanceof AssignmentStatus
-                ? $recipient->status->value
-                : (string) $recipient->status;
-            $blocks[$bucket]['assigned']++;
-            if ($status === AssignmentStatus::Completed->value) {
-                $blocks[$bucket]['completed']++;
-            }
-            $due = $recipient->assignment?->due_at;
-            if (in_array($status, [AssignmentStatus::Pending->value, AssignmentStatus::InProgress->value], true)
-                && $due !== null && $due->lte($to)) {
-                $blocks[$bucket]['open']++;
-            }
-        }
-
-        foreach ($blocks as $key => &$block) {
-            $assigned = (int) $block['assigned'];
-            $block['completion_percent'] = $assigned > 0
-                ? (int) round(100 * (int) $block['completed'] / $assigned)
-                : null;
-            $block['denominator'] = 'tasks_in_period';
-        }
-        unset($block);
-
-        $blocks['tajweed'] = array_merge($blocks['tajweed'], $this->tajweedAssessments($teacher, $student, $from, $to));
-        $blocks['memorisation'] = array_merge($blocks['memorisation'], $this->memorisationExtras($blocks['sabaq'], $hifzPeriod));
-
-        $wording = $this->categoryWording($student, $from, $to);
-        foreach (['sabaq', 'sabqi', 'manzil', 'nazra'] as $key) {
-            if (($blocks[$key]['assigned'] ?? 0) > 0) {
-                $blocks[$key]['ai_word_match_average'] = $wording['average'];
-                $blocks[$key]['ai_word_match_count'] = $wording['count'];
-            }
-        }
-
-        return $blocks;
-    }
-
-  /**
-     * @return array{average: ?float, count: int}
-     */
-    private function categoryWording(User $student, Carbon $from, Carbon $to): array
-    {
-        $attempts = AiReciteAttempt::query()->validScored()
-            ->where('user_id', $student->id)
-            ->whereBetween('created_at', [$from, $to])
-            ->get()
-            ->sortByDesc('id')
-            ->unique(fn (AiReciteAttempt $attempt) => ScoredAttemptIdentity::key($attempt));
-
-        if ($attempts->isEmpty()) {
-            return ['average' => null, 'count' => 0];
-        }
-
-        return [
-            'average' => round((float) $attempts->avg('accuracy_percent'), 1),
-            'count' => $attempts->count(),
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function tajweedAssessments(User $teacher, User $student, Carbon $from, Carbon $to): array
-    {
-        $attemptIds = AiReciteAttempt::query()
-            ->where('user_id', $student->id)
-            ->whereBetween('created_at', [$from, $to])
-            ->pluck('id');
-
-        $scores = TeacherRecitationAssessment::query()
-            ->where('teacher_id', $teacher->id)
-            ->where('student_id', $student->id)
-            ->whereIn('ai_recite_attempt_id', $attemptIds)
-            ->whereNotNull('tajweed_score')
-            ->pluck('tajweed_score');
-
-        return [
-            'teacher_assessed_count' => $scores->count(),
-            'teacher_tajweed_average' => $scores->isEmpty() ? null : round((float) $scores->avg(), 1),
-            'evidence' => $scores->isEmpty() ? 'unassessed' : 'teacher_verified',
-        ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $sabaq
-     * @param  array<string, mixed>  $hifzPeriod
-     * @return array<string, mixed>
-     */
-    private function memorisationExtras(array $sabaq, array $hifzPeriod): array
-    {
-        $newly = (int) ($hifzPeriod['newly_memorised_ayahs'] ?? 0);
-        $validated = (int) ($sabaq['completed'] ?? 0);
-
-        return [
-            'newly_memorised_ayahs' => $newly,
-            'validated_sabaq_completed' => $validated,
-            'evidence' => $newly > 0 || $validated > 0 ? 'teacher_verified' : 'unassessed',
-        ];
-    }
-
-    private function resolveCategory(TeacherAssignmentRecipient $recipient): ?string
-    {
-        $assignment = $recipient->assignment;
-        if ($assignment === null) {
-            return null;
-        }
-        $activity = (string) ($assignment->activity ?? '');
-        if ($activity === 'nazra') {
-            return 'nazra';
-        }
-        if ($activity === 'tajweed') {
-            return 'tajweed';
-        }
-        $category = (string) ($assignment->hifz_category ?? '');
-        if (in_array($category, ['sabaq', 'sabqi', 'manzil'], true)) {
-            return $category;
-        }
-        if ($activity === 'hifz' || $category === 'sabaq') {
-            return 'sabaq';
-        }
-
-        return null;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function emptyCategory(string $key): array
-    {
-        return [
-            'key' => $key,
-            'assigned' => 0,
-            'completed' => 0,
-            'open' => 0,
-            'completion_percent' => null,
-            'denominator' => 'tasks_in_period',
-            'evidence' => in_array($key, ['tajweed', 'memorisation'], true) ? 'unassessed' : 'teacher_verified',
-            'ai_word_match_average' => null,
-            'ai_word_match_count' => 0,
-            'teacher_assessed_count' => 0,
-            'teacher_tajweed_average' => null,
+            'provenance' => StudentPerformanceMetricCatalog::provenanceLegend(),
+            'performance_engine' => [
+                'version' => StudentPerformanceMetricCatalog::ENGINE_VERSION,
+                'homework' => $engineSnapshot['homework'] ?? [],
+                'coaching' => $engineSnapshot['coaching'] ?? [],
+                'hifz_examinations' => $engineSnapshot['hifz_examinations'] ?? [],
+                'progressive_hiding' => $engineSnapshot['progressive_hiding'] ?? [],
+            ],
         ];
     }
 
@@ -386,18 +220,6 @@ class StudentProgressReportCollector
     }
 
     /**
-     * @return list<array{key: string, label: string}>
-     */
-    private function provenanceLegend(): array
-    {
-        return [
-            ['key' => 'teacher_verified', 'label' => 'Marked or approved by the teacher'],
-            ['key' => 'automated', 'label' => 'Generated from platform records (wording match, counts)'],
-            ['key' => 'unassessed', 'label' => 'No verified data in this category for the period'],
-        ];
-    }
-
-    /**
      * @param  array<string, array<string, mixed>>  $categories
      */
     private function categoriesEmpty(array $categories): bool
@@ -409,24 +231,5 @@ class StudentProgressReportCollector
         }
 
         return true;
-    }
-
-    /**
-     * @return array{0: Carbon, 1: Carbon}
-     */
-    private function previousWindow(string $periodType, Carbon $from, Carbon $to): array
-    {
-        if ($periodType === 'month') {
-            return $this->periods->previous('month', $from);
-        }
-        if ($periodType === 'week') {
-            return $this->periods->previous('week', $from);
-        }
-
-        $days = max(1, $from->diffInDays($to) + 1);
-        $previousEnd = $from->copy()->subDay()->endOfDay();
-        $previousStart = $previousEnd->copy()->subDays($days - 1)->startOfDay();
-
-        return [$previousStart, $previousEnd];
     }
 }

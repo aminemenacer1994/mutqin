@@ -10,6 +10,7 @@
       <div>
         <p class="teacher-kicker">{{ t('teacher.workspace_label') }}</p>
         <h1 class="teacher-page-header__title">{{ t('teacher.nav_assignments') }}</h1>
+        <p class="teacher-page-header__hint">{{ t('teacher.tasks_order_help') }}</p>
       </div>
       <div class="teacher-page-header__aside d-flex flex-wrap align-items-center gap-2">
         <span class="teacher-page-count">{{ assignmentCount }} {{ t('teacher.nav_assignments') }}</span>
@@ -17,7 +18,7 @@
           <i class="bi bi-upload" aria-hidden="true"></i>
           {{ t('teacher.import_title') }}
         </button>
-        <button type="button" class="btn btn-primary btn-sm" @click="$emit('new')">
+        <button type="button" class="btn btn-primary btn-sm teacher-task-add" @click="$emit('new')">
           <i class="bi bi-plus-lg" aria-hidden="true"></i>
           {{ t('teacher.add_task') }}
         </button>
@@ -26,11 +27,43 @@
     <p v-if="success" class="alert alert-success mb-0" role="status">{{ success }}</p>
     <p v-if="error && !formOpen" class="alert alert-danger mb-0" role="alert">{{ error }}</p>
 
-    <div class="teacher-toolbar teacher-toolbar--filters teacher-toolbar--notion teacher-toolbar--tasks d-flex flex-wrap align-items-center gap-2">
+    <div v-if="homeworkStats.length" class="teacher-homework-stats" role="group" :aria-label="t('teacher.task_filter_label')">
+      <button
+        v-for="stat in homeworkStats"
+        :key="stat.id"
+        type="button"
+        class="teacher-homework-stat"
+        :class="[`is-${stat.tone}`, { 'is-active': statusFilter === stat.id }]"
+        :aria-pressed="statusFilter === stat.id ? 'true' : 'false'"
+        @click="setStatusFilter(statusFilter === stat.id ? 'all' : stat.id)"
+      >
+        <span class="teacher-homework-stat__value">{{ stat.count }}</span>
+        <span class="teacher-homework-stat__label">{{ stat.label }}</span>
+      </button>
+    </div>
+
+    <div
+      class="teacher-toolbar teacher-toolbar--filters teacher-toolbar--notion teacher-toolbar--tasks teacher-homework-toolbar d-flex flex-wrap align-items-center gap-2"
+      :class="{ 'teacher-toolbar--one-row': desktopShell }"
+    >
       <label class="input-group teacher-search teacher-search--compact teacher-search--tasks flex-grow-1">
         <span class="visually-hidden">{{ t('teacher.search') }}</span>
         <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
         <input v-model="query" class="form-control" type="search" :placeholder="t('teacher.task_search_placeholder')" autocomplete="off">
+      </label>
+      <label class="teacher-homework-field">
+        <span class="visually-hidden">{{ t('teacher.student') }}</span>
+        <select v-model="studentFilter" class="form-select form-select-sm">
+          <option value="">{{ t('teacher.all_students') }}</option>
+          <option v-for="student in studentOptions" :key="student.id" :value="student.id">{{ student.name }}</option>
+        </select>
+      </label>
+      <label v-if="typeOptions.length > 1" class="teacher-homework-field">
+        <span class="visually-hidden">{{ t('teacher.hifz_task_type') }}</span>
+        <select v-model="typeFilter" class="form-select form-select-sm">
+          <option value="">{{ t('teacher.task_filter_all') }}</option>
+          <option v-for="type in typeOptions" :key="type" :value="type">{{ type }}</option>
+        </select>
       </label>
       <div class="teacher-task-filter-shell">
         <div class="btn-group btn-group-sm teacher-task-filters flex-wrap" role="group" :aria-label="t('teacher.task_filter_label')">
@@ -76,42 +109,37 @@
       {{ t('teacher.loading') }}
     </p>
 
-    <TeacherSectionPane
-      v-else-if="filteredItems.length"
-      tone="neutral"
-    >
-      <div class="teacher-task-list-heading">
-        <strong>{{ t('teacher.tasks_count', { n: filteredItems.length }) }}</strong>
-        <span>{{ t('teacher.tasks_order_help') }}</span>
-      </div>
-      <ul class="list-group list-group-flush teacher-task-list teacher-task-list--compact">
-        <li v-for="item in visibleItems" :key="item.key" class="list-group-item p-0" :class="`teacher-task-list__item--${item.statusTone}`">
-          <div class="teacher-task-row teacher-task-row--compact">
-            <span class="teacher-task-row__icon" :class="`is-${item.statusTone}`" aria-hidden="true">
-              <i :class="item.kind === 'ai_recite' ? 'bi bi-mic' : 'bi bi-journal-text'"></i>
+    <div v-else-if="filteredItems.length" class="teacher-homework-board">
+      <div v-if="mobileShell" class="teacher-homework-cards" role="list" :aria-label="t('teacher.nav_assignments')">
+        <article
+          v-for="item in pagedItems"
+          :key="`card-${item.key}`"
+          class="teacher-homework-card teacher-task-row"
+          :class="`is-${item.statusTone}`"
+          role="listitem"
+        >
+          <span class="teacher-task-row__icon" :class="`is-${item.statusTone}`" aria-hidden="true">
+            <i :class="item.kind === 'ai_recite' ? 'bi bi-mic' : 'bi bi-journal-text'"></i>
+          </span>
+          <button type="button" class="teacher-task-row__copy teacher-task-row__open" @click="openDetail(item)">
+            <span class="teacher-task-row__student">{{ item.studentName }}</span>
+            <span class="teacher-task-row__range">{{ item.title }}</span>
+            <span class="teacher-task-row__meta">
+              <span class="badge rounded-pill text-bg-light border">{{ item.categoryLabel }}</span>
+              <span v-if="item.recordingRequired" class="badge rounded-pill text-bg-light border teacher-task-row__meta-extra">{{ t('teacher.recording_required') }}</span>
+              <span v-if="item.assignedOn" class="badge rounded-pill text-bg-light border teacher-task-row__meta-extra">{{ item.assignedOn }}</span>
+              <span v-if="item.samePassageCount > 1" class="badge rounded-pill text-bg-light border teacher-task-row__meta-extra">{{ t('teacher.task_same_passage', { n: item.samePassageCount - 1 }) }}</span>
+              <span v-if="item.due" class="badge rounded-pill text-bg-light border" :class="`is-${item.dueTone}`">{{ item.due }}</span>
+              <span v-if="item.progress" class="badge rounded-pill text-bg-light border teacher-task-row__meta-extra">{{ item.progress }}</span>
             </span>
-            <button type="button" class="teacher-task-row__copy teacher-task-row__open" :disabled="!item.studentId" @click="$emit('open-student', item.studentId)">
-              <span class="teacher-task-row__student">{{ item.studentName }}</span>
-              <span class="teacher-task-row__range">{{ item.title }}</span>
-              <span class="teacher-task-row__meta d-flex flex-wrap gap-1">
-                <span class="badge rounded-pill text-bg-light border">{{ item.categoryLabel }}</span>
-                <span v-if="item.recordingRequired" class="badge rounded-pill text-bg-light border">{{ t('teacher.recording_required') }}</span>
-                <span v-if="item.assignedOn" class="badge rounded-pill text-bg-light border">{{ item.assignedOn }}</span>
-                <span v-if="item.samePassageCount > 1" class="badge rounded-pill text-bg-light border">{{ t('teacher.task_same_passage', { n: item.samePassageCount - 1 }) }}</span>
-                <span v-if="item.status === 'completed' && item.completionEvidence" class="badge rounded-pill text-bg-success">{{ item.completionEvidence }}</span>
-                <template v-else>
-                  <span v-if="item.dueText" class="badge rounded-pill text-bg-light border">{{ item.dueText }}</span>
-                  <span v-if="item.status === 'in_progress' && item.progress" class="badge rounded-pill text-bg-light border">{{ item.progress }}</span>
-                </template>
-              </span>
-            </button>
-            <span class="teacher-task-row__aside">
-              <span class="teacher-task-row__status" :class="`is-${item.statusTone}`">
-                <i :class="item.statusIcon" aria-hidden="true"></i>
-                <span>{{ item.statusLabel }}</span>
-              </span>
-              <span class="teacher-task-row__controls">
-              <button type="button" class="btn btn-sm teacher-task-row__manage teacher-task-row__manage--icon teacher-task-row__message" :aria-label="`${t('teacher.task_conversation')} ${item.studentName}${item.messages.length ? `, ${t('teacher.task_messages_count', { n: item.messages.length })}` : ''}`" :title="`${t('teacher.task_conversation')}${item.messages.length ? ` · ${t('teacher.task_messages_count', { n: item.messages.length })}` : ''}`" @click="openMessages(item)">
+          </button>
+          <div class="teacher-task-row__aside">
+            <span class="teacher-task-row__status" :class="`is-${item.statusTone}`">
+              <i :class="item.statusIcon" aria-hidden="true"></i>
+              <span>{{ item.statusLabel }}</span>
+            </span>
+            <span class="teacher-task-row__controls">
+              <button type="button" class="btn btn-sm teacher-task-row__manage teacher-task-row__manage--icon teacher-task-row__message" :aria-label="messageLabel(item)" :title="messageLabel(item)" @click="openMessages(item)">
                 <i class="bi bi-chat-dots" aria-hidden="true"></i>
                 <span class="visually-hidden">{{ t('teacher.conversation') }}</span>
               </button>
@@ -119,23 +147,110 @@
                 <i class="bi bi-bell" aria-hidden="true"></i>
               </button>
               <button v-if="canReviewPlayback(item)" type="button" class="btn btn-sm btn-primary teacher-task-row__review" :aria-label="`${t('teacher.task_review_submission')}: ${item.studentName}`" @click="openPlayback(item)">{{ t('teacher.task_review_submission') }}</button>
-              <button v-else-if="item.studentId" type="button" class="btn btn-sm btn-outline-secondary" @click="$emit('open-student', item.studentId, 'tasks', { taskId: item.recipientId })">{{ item.taskStateDisplay === 'DONE' ? t('teacher.task_view_results') : t('teacher.task_view') }}</button>
-              <div v-if="item.canManage" class="teacher-plan-menu">
+              <div v-if="item.canManage || item.studentId" class="teacher-plan-menu">
                 <button type="button" class="btn btn-sm teacher-task-row__manage teacher-task-row__manage--icon teacher-plan-menu__toggle" :aria-expanded="taskMenuKey === item.key ? 'true' : 'false'" :aria-label="t('teacher.task_more')" @click.stop="taskMenuKey = taskMenuKey === item.key ? null : item.key">
                   <i class="bi bi-three-dots" aria-hidden="true"></i>
                 </button>
                 <div v-if="taskMenuKey === item.key" class="teacher-plan-menu__list" role="menu">
-                  <button type="button" role="menuitem" @click="taskMenuKey = null; $emit('edit', item.sourceRow)">{{ t('teacher.task_edit') }}</button>
-                  <button type="button" role="menuitem" @click="taskMenuKey = null; openRemove(item)">{{ t('teacher.task_remove') }}</button>
+                  <button v-if="item.studentId" type="button" role="menuitem" @click="openStudent(item)">{{ t('teacher.open_profile') }}</button>
+                  <button v-if="item.canManage" type="button" role="menuitem" @click="taskMenuKey = null; $emit('edit', item.sourceRow)">{{ t('teacher.task_edit') }}</button>
+                  <button v-if="item.canManage" type="button" role="menuitem" @click="taskMenuKey = null; openRemove(item)">{{ t('teacher.task_remove') }}</button>
                 </div>
               </div>
-              </span>
             </span>
           </div>
-        </li>
-      </ul>
-      <TeacherMore :remaining="filteredItems.length - shown" :shown="shown" :initial="STEP" @more="shown += STEP" @less="shown = STEP" />
-    </TeacherSectionPane>
+        </article>
+      </div>
+      <div v-else class="teacher-table-shell teacher-homework-table-shell" :class="{ 'is-compact': compactView }">
+        <div class="table-responsive teacher-table-wrap" role="region" :aria-label="t('teacher.nav_assignments')" tabindex="0">
+          <table class="table align-middle mb-0 teacher-table teacher-table--homework" :aria-label="t('teacher.nav_assignments')">
+            <colgroup>
+              <col class="teacher-homework-col teacher-homework-col--student">
+              <col class="teacher-homework-col teacher-homework-col--task">
+              <col class="teacher-homework-col teacher-homework-col--due">
+              <col class="teacher-homework-col teacher-homework-col--status">
+              <col class="teacher-homework-col teacher-homework-col--actions">
+            </colgroup>
+            <thead>
+              <tr>
+                <th scope="col">{{ t('teacher.student') }}</th>
+                <th scope="col" class="teacher-homework-desc-head">{{ t('teacher.nav_assignments') }}</th>
+                <th scope="col">{{ t('teacher.due') }}</th>
+                <th scope="col">{{ t('teacher.col_status') }}</th>
+                <th scope="col" class="text-end">{{ t('teacher.student_actions') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="item in pagedItems" :key="item.key" class="teacher-table__row teacher-task-row" :class="{ 'is-menu-open': taskMenuKey === item.key }">
+                <td class="teacher-table__cell teacher-table__cell--name">
+                  <span class="teacher-table__name-block">
+                    <span class="teacher-table__avatar" aria-hidden="true">{{ initial(item.studentName) }}</span>
+                    <span class="teacher-table__identity">
+                      <button type="button" class="teacher-table__name teacher-homework-link" @click="openDetail(item)">{{ item.studentName }}</button>
+                    </span>
+                  </span>
+                </td>
+                <td class="teacher-table__cell teacher-homework-desc-cell">
+                  <button type="button" class="teacher-homework-desc teacher-task-row__open" @click="openDetail(item)">
+                    <span class="teacher-homework-desc__line">
+                      <span class="teacher-homework-desc__title">{{ item.title }}</span>
+                      <span class="teacher-homework-desc__dot" aria-hidden="true">·</span>
+                      <span class="teacher-homework-desc__type">{{ item.categoryLabel }}</span>
+                    </span>
+                    <span class="visually-hidden">{{ item.studentName }}</span>
+                  </button>
+                </td>
+                <td class="teacher-table__cell teacher-table__cell--meta">
+                  <span class="teacher-homework-due" :class="item.due ? `is-${item.dueTone}` : ''">{{ item.due || item.dueText || '—' }}</span>
+                </td>
+                <td class="teacher-table__cell">
+                  <span class="teacher-task-row__status" :class="`is-${item.statusTone}`">
+                    <i :class="item.statusIcon" aria-hidden="true"></i>
+                    <span>{{ item.statusLabel }}</span>
+                  </span>
+                </td>
+                <td class="teacher-table__cell teacher-table__cell--actions text-end">
+                  <div class="teacher-task-row__aside">
+                    <span class="teacher-task-row__controls">
+                      <button type="button" class="btn btn-sm teacher-task-row__manage teacher-task-row__manage--icon teacher-task-row__message" :aria-label="messageLabel(item)" :title="messageLabel(item)" @click="openMessages(item)">
+                        <i class="bi bi-chat-dots" aria-hidden="true"></i>
+                        <span class="visually-hidden">{{ t('teacher.conversation') }}</span>
+                      </button>
+                      <button v-if="item.taskStateDisplay === 'OVERDUE' && item.studentId" type="button" class="btn btn-sm btn-outline-secondary teacher-task-row__manage teacher-task-row__manage--icon" :aria-label="`${t('teacher.task_remind')}: ${item.studentName}`" :title="t('teacher.task_remind')" @click="remindItem = item">
+                        <i class="bi bi-bell" aria-hidden="true"></i>
+                      </button>
+                      <button v-if="canReviewPlayback(item)" type="button" class="btn btn-sm btn-primary teacher-task-row__review teacher-homework-icon-btn" :aria-label="`${t('teacher.task_review_submission')}: ${item.studentName}`" :title="t('teacher.task_review_submission')" @click="openPlayback(item)">
+                        <i class="bi bi-play-circle" aria-hidden="true"></i>
+                        <span class="visually-hidden">{{ t('teacher.task_review_submission') }}</span>
+                      </button>
+                      <div v-if="item.canManage || item.studentId" class="teacher-plan-menu teacher-plan-menu--table">
+                        <button type="button" class="teacher-plan-menu__toggle" :aria-expanded="taskMenuKey === `table-${item.key}` ? 'true' : 'false'" :aria-label="t('teacher.task_more')" @click.stop="taskMenuKey = taskMenuKey === `table-${item.key}` ? null : `table-${item.key}`">
+                          <i class="bi bi-three-dots" aria-hidden="true"></i>
+                        </button>
+                        <div v-if="taskMenuKey === `table-${item.key}`" class="teacher-plan-menu__list" role="menu">
+                          <button v-if="item.studentId" type="button" role="menuitem" @click="openStudent(item)">{{ t('teacher.open_profile') }}</button>
+                          <button v-if="item.canManage" type="button" role="menuitem" @click="taskMenuKey = null; $emit('edit', item.sourceRow)">{{ t('teacher.task_edit') }}</button>
+                          <button v-if="item.canManage" type="button" role="menuitem" @click="taskMenuKey = null; openRemove(item)">{{ t('teacher.task_remove') }}</button>
+                        </div>
+                      </div>
+                    </span>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <TeacherPagination
+        :current-page="page"
+        :page-count="pageCount"
+        :total="filteredItems.length"
+        :loading="loading"
+        summary-mode="rows"
+        :aria-label="t('teacher.nav_assignments')"
+        @page="page = $event"
+      />
+    </div>
     <div v-else class="teacher-task-empty">
       <TeacherEmpty
         icon="bi bi-clipboard-check"
@@ -145,19 +260,75 @@
     </div>
 
     <TeacherDialog
+      class="teacher-homework-detail"
+      :open="Boolean(detailItem)"
+      :eyebrow="detailItem ? detailItem.studentName : ''"
+      :title="detailItem ? detailItem.title : t('teacher.task_view')"
+      size="md"
+      :close-label="t('teacher.close')"
+      @close="closeDetail"
+    >
+      <template v-if="detailItem" #pills>
+        <span class="teacher-badge" :class="`teacher-badge--${detailItem.statusTone || 'muted'}`">{{ detailItem.statusLabel }}</span>
+        <span v-if="detailItem.categoryLabel" class="teacher-dialog__context">{{ detailItem.categoryLabel }}</span>
+      </template>
+      <template v-if="detailItem">
+        <dl class="teacher-homework-detail__grid">
+          <div>
+            <dt>{{ t('teacher.due') }}</dt>
+            <dd :class="detailItem.due ? `is-${detailItem.dueTone}` : ''">{{ detailItem.due || detailItem.dueText || '—' }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('teacher.priority') }}</dt>
+            <dd>{{ priorityLabel(detailItem) }}</dd>
+          </div>
+          <div v-if="detailItem.progress">
+            <dt>{{ t('teacher.task_filter_progress') }}</dt>
+            <dd>{{ detailItem.progress }}</dd>
+          </div>
+          <div v-if="detailItem.completionEvidence">
+            <dt>{{ t('teacher.task_filter_completed') }}</dt>
+            <dd>{{ detailItem.completionEvidence }}</dd>
+          </div>
+        </dl>
+        <p v-if="detailItem.recordingRequired" class="teacher-homework-detail__note">{{ t('teacher.recording_required') }}</p>
+        <p v-if="detailItem.samePassageCount > 1" class="teacher-homework-detail__note">{{ t('teacher.task_same_passage', { n: detailItem.samePassageCount - 1 }) }}</p>
+        <section v-if="detailItem.instructions" class="teacher-homework-detail__instructions">
+          <h3>{{ t('teacher.feedback') }}</h3>
+          <p>{{ detailItem.instructions }}</p>
+        </section>
+      </template>
+      <template v-if="detailItem" #footer>
+        <div class="teacher-homework-detail__actions">
+          <button v-if="detailItem.canManage" type="button" class="btn btn-outline-danger" :disabled="saving" @click="openRemove(detailItem)">{{ t('teacher.task_remove') }}</button>
+          <button v-if="detailItem.canManage" type="button" class="btn btn-outline-secondary" @click="editFromDetail(detailItem)">{{ t('teacher.task_edit') }}</button>
+          <button v-if="detailItem.studentId" type="button" class="btn btn-outline-secondary" @click="openStudent(detailItem)">{{ t('teacher.open_profile') }}</button>
+          <button type="button" class="btn btn-outline-secondary" @click="openMessages(detailItem)">{{ t('teacher.task_conversation') }}</button>
+          <button v-if="detailItem.taskStateDisplay === 'OVERDUE' && detailItem.studentId" type="button" class="btn btn-outline-secondary" @click="remindFromDetail(detailItem)">{{ t('teacher.task_remind') }}</button>
+          <button v-if="canReviewPlayback(detailItem)" type="button" class="btn btn-primary" @click="reviewFromDetail(detailItem)">{{ t('teacher.task_review_submission') }}</button>
+        </div>
+      </template>
+    </TeacherDialog>
+    <TeacherDialog
+      class="teacher-homework-remove"
       :open="Boolean(removeItem)"
       size="sm"
       :title="t('teacher.task_remove')"
       :close-label="t('teacher.close')"
       @close="closeRemove"
     >
-      <p v-if="removeItem" class="mb-0">{{ t('teacher.task_remove_confirm', { student: removeItem.studentName, range: removeItem.title }) }}</p>
+      <div v-if="removeItem" class="teacher-homework-remove__body">
+        <p class="teacher-homework-remove__who">{{ removeItem.studentName }}</p>
+        <p class="teacher-homework-remove__what">{{ removeItem.title }}</p>
+        <p class="mb-0">{{ t('teacher.task_remove_confirm', { student: removeItem.studentName, range: removeItem.title }) }}</p>
+      </div>
       <template #footer>
         <button type="button" class="btn btn-outline-secondary" @click="closeRemove">{{ t('teacher.close') }}</button>
         <button type="button" class="btn btn-danger" :disabled="saving" @click="confirmRemove">{{ t('teacher.task_remove') }}</button>
       </template>
     </TeacherDialog>
     <TeacherDialog
+      class="teacher-homework-message"
       :open="Boolean(messageItem)"
       size="md"
       compact
@@ -171,7 +342,17 @@
         <span class="teacher-badge" :class="`teacher-badge--${messageItem.statusTone || 'muted'}`">{{ messageItem.statusLabel }}</span>
       </template>
       <template v-if="messageItem">
-        <div v-if="messageItem.status === 'awaiting_confirmation'" class="d-flex flex-wrap gap-2 mb-3">
+        <dl class="teacher-homework-detail__grid teacher-homework-detail__grid--compact">
+          <div>
+            <dt>{{ t('teacher.hifz_task_type') }}</dt>
+            <dd>{{ messageItem.categoryLabel || '—' }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('teacher.due') }}</dt>
+            <dd>{{ messageItem.due || messageItem.dueText || '—' }}</dd>
+          </div>
+        </dl>
+        <div v-if="messageItem.status === 'awaiting_confirmation'" class="teacher-homework-review d-flex flex-wrap gap-2 mb-3">
           <label class="visually-hidden" :for="`teacher-correction-note-${messageItem.recipientId}`">{{ t('teacher.correction_feedback_label') }}</label>
           <textarea
             :id="`teacher-correction-note-${messageItem.recipientId}`"
@@ -227,7 +408,7 @@
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { assignmentDisplayLabel } from '../../scripts/teacher/taskTypes'
-import { assignmentPassageKey, assignmentProgressLabel, formatTeacherWhen } from '../../scripts/teacher/formatters'
+import { assignmentPassageKey, assignmentProgressLabel, formatTeacherWhen, studentInitial } from '../../scripts/teacher/formatters'
 import {
   TASK_STATE,
   formatTaskDueUrgency,
@@ -239,19 +420,18 @@ import {
 } from '../../scripts/teacher/taskState'
 import TeacherDialog from './TeacherDialog.vue'
 import TeacherEmpty from './TeacherEmpty.vue'
-import TeacherMore from './TeacherMore.vue'
+import TeacherPagination from './TeacherPagination.vue'
 import TeacherRecitationPlaybackReview from './TeacherRecitationPlaybackReview.vue'
-import TeacherSectionPane from './TeacherSectionPane.vue'
 import TeacherTaskConversation from './TeacherTaskConversation.vue'
 import TeacherTaskReminder from './TeacherTaskReminder.vue'
 import { learningApi } from '../../scripts/api/learning'
 import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
 
-const STEP = 25
+const PAGE_SIZE = 25
 
 export default {
   name: 'TeacherAssignmentsSection',
-  components: { TeacherDialog, TeacherEmpty, TeacherMore, TeacherRecitationPlaybackReview, TeacherSectionPane, TeacherTaskConversation, TeacherTaskReminder },
+  components: { TeacherDialog, TeacherEmpty, TeacherPagination, TeacherRecitationPlaybackReview, TeacherTaskConversation, TeacherTaskReminder },
   mixins: [i18nMixin, teacherViewportMixin],
   props: {
     form: { type: Object, required: true },
@@ -270,10 +450,12 @@ export default {
   emits: ['update:form', 'update:formOpen', 'new', 'edit', 'save', 'remove', 'open-student', 'refresh', 'import-students'],
   data() {
     return {
-      shown: STEP,
-      STEP,
+      page: 1,
       query: '',
+      studentFilter: '',
+      typeFilter: '',
       statusFilter: ['waiting', 'submitted'].includes(this.initialStatusFilter) ? 'all' : this.initialStatusFilter,
+      detailItem: null,
       removeItem: null,
       messageItem: null,
       messageSending: false,
@@ -291,6 +473,15 @@ export default {
     }
   },
   watch: {
+    rows() {
+      this.syncDetailItem()
+    },
+    query() { this.page = 1 },
+    studentFilter() { this.page = 1 },
+    typeFilter() { this.page = 1 },
+    pageCount(count) {
+      if (this.page > count) this.page = count
+    },
     mobileShell: {
       immediate: true,
       handler(mobile) {
@@ -318,7 +509,26 @@ export default {
     assignmentCount() {
       return this.flatItems.length
     },
-    hasActiveTaskFilters() { return Boolean(this.query || this.statusFilter !== 'all') },
+    hasActiveTaskFilters() { return Boolean(this.query || this.studentFilter || this.typeFilter || this.statusFilter !== 'all') },
+    homeworkStats() {
+      const tones = { submitted: 'warn', progress: 'warn', overdue: 'danger', done: 'good' }
+      return this.taskFilters
+        .filter((filter) => filter.id !== 'all')
+        .map((filter) => ({ ...filter, tone: tones[filter.id] || 'neutral' }))
+    },
+    studentOptions() {
+      const map = new Map()
+      this.flatItems.forEach((item) => {
+        if (item.studentId) map.set(String(item.studentId), item.studentName)
+      })
+      return [...map.entries()]
+        .map(([id, name]) => ({ id, name }))
+        .sort((a, b) => a.name.localeCompare(b.name))
+    },
+    typeOptions() {
+      return [...new Set(this.flatItems.map((item) => item.categoryLabel).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b))
+    },
     taskFilters() {
       const counts = this.flatItems.reduce((result, item) => {
         result.all += 1
@@ -371,6 +581,8 @@ export default {
               : (recipient.completion_evidence?.teacher_reviewed_at && recipient.review_state === 'submitted'
                 ? this.t('teacher.task_reviewed_approve')
                 : this.t(taskStateLabelKey(displayState))),
+            priority: assignment.priority || 'normal',
+            instructions: assignment.feedback || '',
             dueText: assignment.due_at ? this.t('teacher.task_due_date', { date: formatTeacherWhen(assignment.due_at) }) : '',
             dueTone: dueUrgency.tone,
             due: dueUrgency.text,
@@ -394,10 +606,12 @@ export default {
     },
     filteredItems() {
       const needle = this.query.trim().toLowerCase()
-      const items = needle ? this.flatItems.filter((item) => (
-        item.title.toLowerCase().includes(needle)
-        || item.studentName.toLowerCase().includes(needle)
-      )) : [...this.flatItems]
+      const items = this.flatItems.filter((item) => {
+        if (this.studentFilter && String(item.studentId) !== String(this.studentFilter)) return false
+        if (this.typeFilter && item.categoryLabel !== this.typeFilter) return false
+        if (!needle) return true
+        return item.title.toLowerCase().includes(needle) || item.studentName.toLowerCase().includes(needle)
+      })
       const filtered = this.statusFilter === 'all'
         ? items
         : items.filter((item) => {
@@ -422,8 +636,12 @@ export default {
         return dateB - dateA || String(b.key).localeCompare(String(a.key), undefined, { numeric: true })
       }).map((item) => ({ ...item, samePassageCount: this.passageCounts.get(item.passageKey) || 1 }))
     },
-    visibleItems() {
-      return this.filteredItems.slice(0, this.shown)
+    pageCount() {
+      return Math.max(1, Math.ceil(this.filteredItems.length / PAGE_SIZE))
+    },
+    pagedItems() {
+      const start = (this.page - 1) * PAGE_SIZE
+      return this.filteredItems.slice(start, start + PAGE_SIZE)
     },
     playbackQueue() {
       return this.filteredItems
@@ -432,14 +650,57 @@ export default {
     },
   },
   methods: {
+    initial: studentInitial,
     normalizedStatus(status) {
       return status || 'pending'
+    },
+    messageLabel(item) {
+      const count = item.messages.length
+        ? `, ${this.t('teacher.task_messages_count', { n: item.messages.length })}`
+        : ''
+      return `${this.t('teacher.task_conversation')} ${item.studentName}${count}`
+    },
+    priorityLabel(item) {
+      const value = item?.priority || item?.assignment?.priority || 'normal'
+      const key = { low: 'teacher.priority_low', high: 'teacher.priority_high', normal: 'teacher.priority_normal' }[value]
+      return key ? this.t(key) : value
+    },
+    openDetail(item) {
+      this.taskMenuKey = null
+      this.detailItem = item
+    },
+    closeDetail() {
+      this.detailItem = null
+    },
+    syncDetailItem() {
+      if (!this.detailItem) return
+      const fresh = this.flatItems.find((item) => item.key === this.detailItem.key)
+      this.detailItem = fresh || null
+    },
+    openStudent(item) {
+      this.taskMenuKey = null
+      this.detailItem = null
+      if (item?.studentId) this.$emit('open-student', item.studentId, 'tasks', { taskId: item.recipientId })
+    },
+    editFromDetail(item) {
+      this.detailItem = null
+      this.$emit('edit', item.sourceRow)
+    },
+    remindFromDetail(item) {
+      this.detailItem = null
+      this.remindItem = item
+    },
+    reviewFromDetail(item) {
+      this.detailItem = null
+      this.openPlayback(item)
     },
     toggleCompactView() {
       this.compactView = !this.compactView
       try { window.localStorage.setItem('mutqin.teacher.tasks.compact', this.compactView ? '1' : '0') } catch { /* Storage is optional. */ }
     },
     openRemove(item) {
+      this.taskMenuKey = null
+      this.detailItem = null
       this.removeItem = item
     },
     closeRemove() {
@@ -465,6 +726,7 @@ export default {
     },
     openMessages(item) {
       if (this.messageSentTimer) clearTimeout(this.messageSentTimer)
+      this.detailItem = null
       this.messageItem = item
       this.messageDraft = ''
       this.correctionNote = ''
@@ -567,12 +829,14 @@ export default {
     },
     setStatusFilter(filter) {
       this.statusFilter = filter
-      this.shown = STEP
+      this.page = 1
     },
     resetFilters() {
       this.query = ''
+      this.studentFilter = ''
+      this.typeFilter = ''
       this.statusFilter = 'all'
-      this.shown = STEP
+      this.page = 1
     },
     progressLabel(recipient, assignment) {
       if (!recipient?.progress) return ''

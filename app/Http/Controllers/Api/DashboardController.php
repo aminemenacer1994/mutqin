@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\DashboardResource;
 use App\Services\DashboardService;
+use App\Services\Performance\StudentPerformancePeriod;
 use App\Services\Teacher\StudentHifzProgressService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 class DashboardController extends Controller
 {
@@ -46,12 +48,24 @@ class DashboardController extends Controller
         abort_unless($user !== null, 401);
 
         $window = (string) $request->query('window', 'month');
-        if (! in_array($window, ['week', 'month'], true)) {
+        if (! in_array($window, ['week', 'month', 'custom'], true)) {
             $window = 'month';
         }
 
+        $from = null;
+        $to = null;
+        if ($window === 'custom') {
+            $period = StudentPerformancePeriod::fromInput([
+                'period_type' => 'custom',
+                'from' => (string) $request->query('from', ''),
+                'to' => (string) $request->query('to', ''),
+            ]);
+            $from = $period->from;
+            $to = $period->to;
+        }
+
         return response()
-            ->json($progress->forLearner($user, $window))
+            ->json($progress->forLearner($user, $window, $from, $to))
             ->header('Cache-Control', 'private, no-store, no-cache, must-revalidate')
             ->header('Pragma', 'no-cache')
             ->header('Vary', 'Cookie');

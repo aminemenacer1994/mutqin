@@ -18,7 +18,9 @@ class ParentDashboardController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User && $user->isParent(), 403);
 
-        return response()->json($dashboard->present($user));
+        $period = (string) $request->query('period', 'week');
+
+        return response()->json($dashboard->present($user, $period === 'month' ? 'month' : 'week'));
     }
 
     public function showChild(Request $request, User $student, ParentAccessAuthorizer $access, ParentFamilyDashboardService $dashboard): JsonResponse

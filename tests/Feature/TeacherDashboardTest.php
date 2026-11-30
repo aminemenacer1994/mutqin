@@ -2459,6 +2459,46 @@ class TeacherDashboardTest extends TestCase
         $this->assertNull($without['listen_href'] ?? null);
     }
 
+    public function test_class_performance_payload_is_exposed_on_overview_and_students(): void
+    {
+        [$teacher, $student] = $this->classroom();
+        UserSession::query()->create([
+            'user_id' => $student->id,
+            'surah_number' => 1,
+            'ayah_number' => 1,
+            'status' => 'completed',
+            'last_activity_at' => now(),
+        ]);
+        cache()->flush();
+
+        $this->actingAs($teacher)
+            ->getJson(route('api.teacher.overview'))
+            ->assertOk()
+            ->assertJsonStructure([
+                'class_performance' => [
+                    'total',
+                    'on_track',
+                    'improving',
+                    'requires_support',
+                    'behind_plan',
+                    'insufficient_evidence',
+                ],
+            ]);
+
+        $this->actingAs($teacher)
+            ->getJson(route('api.teacher.students'))
+            ->assertOk()
+            ->assertJsonPath('meta.class_performance.total', 1)
+            ->assertJsonStructure([
+                'data' => [
+                    [
+                        'learning_status' => ['key', 'reason'],
+                        'revision_consistency',
+                    ],
+                ],
+            ]);
+    }
+
     /**
      * @return array{0: User, 1: User, 2: User, 3: LearningGroup}
      */

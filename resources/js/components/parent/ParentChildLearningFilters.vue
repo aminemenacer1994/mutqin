@@ -68,7 +68,7 @@ export default {
   data() {
     return {
       activities: ['nazra', 'hifz', 'tajweed', 'revision'],
-      statuses: ['all', 'active', 'overdue', 'completed'],
+      statuses: ['all', 'pending', 'in_progress', 'awaiting_confirmation', 'overdue', 'completed'],
     }
   },
   computed: {
