@@ -198,7 +198,7 @@
                   </button>
                 </td>
                 <td class="teacher-table__cell teacher-table__cell--meta">
-                  <span class="teacher-homework-due" :class="item.due ? `is-${item.dueTone}` : ''">{{ item.due || item.dueText || '—' }}</span>
+                  <span class="teacher-homework-due" :class="item.due ? `is-${item.dueTone}` : ''">{{ item.due || '—' }}</span>
                 </td>
                 <td class="teacher-table__cell">
                   <span class="teacher-task-row__status" :class="`is-${item.statusTone}`">
@@ -270,14 +270,14 @@
         <dl class="teacher-homework-detail__grid">
           <div>
             <dt>{{ t('teacher.due') }}</dt>
-            <dd :class="detailItem.due ? `is-${detailItem.dueTone}` : ''">{{ detailItem.due || detailItem.dueText || '—' }}</dd>
+            <dd :class="detailItem.dueOn ? `is-${detailItem.dueTone}` : ''">{{ detailItem.dueOn || '—' }}</dd>
           </div>
           <div>
             <dt>{{ t('teacher.priority') }}</dt>
             <dd>{{ priorityLabel(detailItem) }}</dd>
           </div>
           <div v-if="detailItem.progress">
-            <dt>{{ t('teacher.task_filter_progress') }}</dt>
+            <dt>{{ t('teacher.task_progress') }}</dt>
             <dd>{{ detailItem.progress }}</dd>
           </div>
           <div v-if="detailItem.completionEvidence">
@@ -285,8 +285,31 @@
             <dd>{{ detailItem.completionEvidence }}</dd>
           </div>
         </dl>
-        <p v-if="detailItem.recordingRequired" class="teacher-homework-detail__note">{{ t('teacher.recording_required') }}</p>
+        <p v-if="needsRecording(detailItem)" class="teacher-homework-detail__note">{{ t('teacher.recording_required') }}</p>
         <p v-if="detailItem.samePassageCount > 1" class="teacher-homework-detail__note">{{ t('teacher.task_same_passage', { n: detailItem.samePassageCount - 1 }) }}</p>
+        <audio
+          v-if="evidenceAudio(detailItem)"
+          class="teacher-task-conversation__evidence-audio"
+          controls
+          preload="metadata"
+          :src="evidenceAudio(detailItem).url"
+        ></audio>
+        <div v-if="canDecide(detailItem)" class="teacher-homework-review">
+          <label class="teacher-homework-review__label" :for="`teacher-correction-note-detail-${detailItem.recipientId}`">{{ t('teacher.correction_feedback_label') }}</label>
+          <textarea
+            :id="`teacher-correction-note-detail-${detailItem.recipientId}`"
+            v-model="correctionNote"
+            class="form-control form-control-sm"
+            rows="2"
+            maxlength="2000"
+            :placeholder="t('teacher.correction_feedback_placeholder')"
+          ></textarea>
+          <div class="teacher-homework-review__actions">
+            <button type="button" class="btn btn-success btn-sm" :disabled="reviewSaving" @click="approveSubmission(detailItem)">{{ t('teacher.task_approve') }}</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="reviewSaving" @click="requestCorrection(detailItem)">{{ t('teacher.task_request_correction') }}</button>
+          </div>
+          <p v-if="reviewError" class="alert alert-danger mb-0" role="alert">{{ reviewError }}</p>
+        </div>
         <section v-if="detailItem.instructions" class="teacher-homework-detail__instructions">
           <h3>{{ t('teacher.feedback') }}</h3>
           <p>{{ detailItem.instructions }}</p>
@@ -294,12 +317,12 @@
       </template>
       <template v-if="detailItem" #footer>
         <div class="teacher-homework-detail__actions">
-          <button v-if="detailItem.canManage" type="button" class="btn btn-outline-danger" :disabled="saving" @click="openRemove(detailItem)">{{ t('teacher.task_remove') }}</button>
-          <button v-if="detailItem.canManage" type="button" class="btn btn-outline-secondary" @click="editFromDetail(detailItem)">{{ t('teacher.task_edit') }}</button>
+          <button v-if="canReviewPlayback(detailItem)" type="button" class="btn btn-primary" @click="reviewFromDetail(detailItem)">{{ t('teacher.playback_open') }}</button>
           <button v-if="detailItem.studentId" type="button" class="btn btn-outline-secondary" @click="openStudent(detailItem)">{{ t('teacher.open_profile') }}</button>
           <button type="button" class="btn btn-outline-secondary" @click="openMessages(detailItem)">{{ t('teacher.task_conversation') }}</button>
           <button v-if="detailItem.taskStateDisplay === 'OVERDUE' && detailItem.studentId" type="button" class="btn btn-outline-secondary" @click="remindFromDetail(detailItem)">{{ t('teacher.task_remind') }}</button>
-          <button v-if="canReviewPlayback(detailItem)" type="button" class="btn btn-primary" @click="reviewFromDetail(detailItem)">{{ t('teacher.playback_open') }}</button>
+          <button v-if="detailItem.canManage" type="button" class="btn btn-outline-secondary" @click="editFromDetail(detailItem)">{{ t('teacher.task_edit') }}</button>
+          <button v-if="detailItem.canManage" type="button" class="btn btn-outline-danger" :disabled="saving" @click="openRemove(detailItem)">{{ t('teacher.task_remove') }}</button>
         </div>
       </template>
     </TeacherDialog>
@@ -343,21 +366,24 @@
           </div>
           <div>
             <dt>{{ t('teacher.due') }}</dt>
-            <dd>{{ messageItem.due || messageItem.dueText || '—' }}</dd>
+            <dd>{{ messageItem.dueOn || '—' }}</dd>
           </div>
         </dl>
-        <div v-if="messageItem.status === 'awaiting_confirmation'" class="teacher-homework-review d-flex flex-wrap gap-2 mb-3">
-          <label class="visually-hidden" :for="`teacher-correction-note-${messageItem.recipientId}`">{{ t('teacher.correction_feedback_label') }}</label>
+        <div v-if="canDecide(messageItem)" class="teacher-homework-review">
+          <label class="teacher-homework-review__label" :for="`teacher-correction-note-${messageItem.recipientId}`">{{ t('teacher.correction_feedback_label') }}</label>
           <textarea
             :id="`teacher-correction-note-${messageItem.recipientId}`"
             v-model="correctionNote"
-            class="form-control form-control-sm w-100"
+            class="form-control form-control-sm"
             rows="2"
             maxlength="2000"
             :placeholder="t('teacher.correction_feedback_placeholder')"
           ></textarea>
-          <button type="button" class="btn btn-success btn-sm" :disabled="reviewSaving" @click="approveSubmission">{{ t('teacher.task_approve') }}</button>
-          <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="reviewSaving" @click="requestCorrection">{{ t('teacher.task_request_correction') }}</button>
+          <div class="teacher-homework-review__actions">
+            <button type="button" class="btn btn-success btn-sm" :disabled="reviewSaving" @click="approveSubmission(messageItem)">{{ t('teacher.task_approve') }}</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="reviewSaving" @click="requestCorrection(messageItem)">{{ t('teacher.task_request_correction') }}</button>
+          </div>
+          <p v-if="reviewError" class="alert alert-danger mb-0" role="alert">{{ reviewError }}</p>
         </div>
         <p v-if="messageError" class="alert alert-danger" role="alert">{{ messageError }}</p>
         <TeacherTaskConversation
@@ -459,6 +485,7 @@ export default {
       messageSent: false,
       messageSentTimer: null,
       correctionNote: '',
+      reviewError: '',
       reviewSaving: false,
       playbackItem: null,
       remindItem: null,
@@ -558,6 +585,9 @@ export default {
             t: this.t.bind(this),
             formatDate: formatTeacherWhen,
           })
+          const dueOn = assignment.due_at ? formatTeacherWhen(assignment.due_at) : ''
+          const daysRemaining = dueUrgency.daysRemaining
+          const dueSoon = daysRemaining !== null && daysRemaining <= 3
           return {
             key: `${assignment.id}-${recipient.id}`,
             kind: assignment.kind,
@@ -581,9 +611,10 @@ export default {
                 : this.t(taskStateLabelKey(displayState))),
             priority: assignment.priority || 'normal',
             instructions: assignment.feedback || '',
-            dueText: assignment.due_at ? this.t('teacher.task_due_date', { date: formatTeacherWhen(assignment.due_at) }) : '',
-            dueTone: dueUrgency.tone,
-            due: dueUrgency.text,
+            dueText: dueOn,
+            dueOn,
+            dueTone: daysRemaining !== null && daysRemaining < 0 ? 'danger' : (daysRemaining === 0 ? 'warn' : 'neutral'),
+            due: dueSoon ? (dueUrgency.text || dueOn) : dueOn,
             progress: this.progressLabel(recipient, assignment),
             completionEvidence: this.completionEvidenceLabel(recipient),
             recipientId: recipient.id,
@@ -666,9 +697,13 @@ export default {
     openDetail(item) {
       this.taskMenuKey = null
       this.detailItem = item
+      this.correctionNote = ''
+      this.reviewError = ''
     },
     closeDetail() {
       this.detailItem = null
+      this.correctionNote = ''
+      this.reviewError = ''
     },
     syncDetailItem() {
       if (!this.detailItem) return
@@ -722,8 +757,21 @@ export default {
     canReviewPlayback(item) {
       return Boolean(item?.studentId && item?.evidence?.attempt_id)
     },
+    canDecide(item) {
+      return item?.status === 'awaiting_confirmation' && Boolean(item?.recipientId)
+    },
+    needsRecording(item) {
+      if (!item?.recordingRequired) return false
+      if (item.status === 'awaiting_confirmation' || item.status === 'completed') return false
+      if (item.taskStateBase === TASK_STATE.WAITING_REVIEW || item.taskStateDisplay === TASK_STATE.DONE) return false
+      return true
+    },
+    evidenceAudio(item) {
+      const audio = item?.evidence?.audio
+      return audio?.available && audio?.url ? audio : null
+    },
     rowPrimaryLabel(item) {
-      return this.canReviewPlayback(item) ? this.t('teacher.playback_open') : this.t('teacher.reviews_open')
+      return this.canReviewPlayback(item) || this.canDecide(item) ? this.t('teacher.playback_open') : this.t('teacher.reviews_open')
     },
     runRowPrimary(item) {
       if (this.canReviewPlayback(item)) this.openPlayback(item)
@@ -735,6 +783,7 @@ export default {
       this.messageItem = item
       this.messageDraft = ''
       this.correctionNote = ''
+      this.reviewError = ''
       this.messageError = ''
       this.messageSent = false
     },
@@ -742,6 +791,7 @@ export default {
       if (this.messageSending || this.reviewSaving) return
       if (this.messageSentTimer) clearTimeout(this.messageSentTimer)
       this.correctionNote = ''
+      this.reviewError = ''
       this.messageItem = null
     },
     clearMessageComposer() {
@@ -778,50 +828,60 @@ export default {
         throw error
       }
     },
-    async approveSubmission() {
-      if (!this.messageItem?.recipientId || this.reviewSaving) return
+    async approveSubmission(item) {
+      const target = item || this.detailItem || this.messageItem
+      if (!target?.recipientId || this.reviewSaving) return
       this.reviewSaving = true
+      this.reviewError = ''
       this.messageError = ''
       try {
-        const payload = await learningApi.approveTeacherAssignmentRecipient(this.messageItem.recipientId)
-        if (payload?.recipient) {
-          this.syncMessageItemState(payload.recipient)
-        }
+        const payload = await learningApi.approveTeacherAssignmentRecipient(target.recipientId)
+        if (payload?.recipient) this.syncReviewItem(target, payload.recipient)
+        this.correctionNote = ''
         this.$emit('refresh')
       } catch (error) {
-        this.messageError = error?.response?.data?.message || this.t('teacher.action_failed')
+        this.reviewError = error?.response?.data?.message || this.t('teacher.action_failed')
       } finally {
         this.reviewSaving = false
       }
     },
-    async requestCorrection() {
-      if (!this.messageItem?.recipientId || this.reviewSaving) return
+    async requestCorrection(item) {
+      const target = item || this.detailItem || this.messageItem
+      if (!target?.recipientId || this.reviewSaving) return
+      const note = this.correctionNote.trim()
+      if (!note) {
+        this.reviewError = this.t('teacher.correction_feedback_placeholder')
+        return
+      }
       this.reviewSaving = true
+      this.reviewError = ''
       this.messageError = ''
       try {
-        const payload = await learningApi.requestTeacherAssignmentCorrection(this.messageItem.recipientId, this.correctionNote)
-        if (payload?.recipient) {
-          this.syncMessageItemState(payload.recipient)
-        }
+        const payload = await learningApi.requestTeacherAssignmentCorrection(target.recipientId, note)
+        if (payload?.recipient) this.syncReviewItem(target, payload.recipient)
+        this.correctionNote = ''
         this.$emit('refresh')
       } catch (error) {
-        this.messageError = error?.response?.data?.message || this.t('teacher.action_failed')
+        this.reviewError = error?.response?.data?.message || this.t('teacher.action_failed')
       } finally {
         this.reviewSaving = false
       }
     },
-    syncMessageItemState(recipient) {
-      if (!this.messageItem) return
-      const assignment = this.messageItem.assignment || {}
+    syncReviewItem(item, recipient) {
+      if (!item) return
+      const assignment = item.assignment || {}
       const snapshot = taskStateFromTeacherItem(recipient, assignment)
       const displayState = snapshot.display
-      this.messageItem.status = recipient.status
-      this.messageItem.statusLabel = recipient.review_state === 'needs_correction'
+      item.status = recipient.status
+      item.taskStateBase = snapshot.base
+      item.taskStateDisplay = displayState
+      item.statusLabel = recipient.review_state === 'needs_correction'
         ? this.t('teacher.status_needs_correction')
-        : this.t(taskStateLabelKey(displayState))
-      this.messageItem.statusTone = teacherListStatusTone(recipient, displayState)
-      this.messageItem.statusIcon = `bi ${taskStateIcon(displayState)}`
-      this.messageItem.taskStateDisplay = displayState
+        : (recipient.completion_evidence?.teacher_reviewed_at && recipient.review_state === 'submitted'
+          ? this.t('teacher.task_reviewed_approve')
+          : this.t(taskStateLabelKey(displayState)))
+      item.statusTone = teacherListStatusTone(recipient, displayState)
+      item.statusIcon = `bi ${taskStateIcon(displayState)}`
     },
     messageWhen(message) {
       try {
