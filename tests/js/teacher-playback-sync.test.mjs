@@ -55,6 +55,7 @@ test('summary counts checker states without turning uncertain words into flags',
   assert.equal(summary.ayahs[1].start, null)
   assert.equal(summary.items.find((item) => item.status === 'incorrect').recognised, 'اعوذ')
   assert.equal(summary.items.find((item) => item.status === 'skipped').start, null)
+  assert.deepEqual(summary.wording, { matched: 2, evaluated: 5, percent: 40 })
 })
 
 test('segment milliseconds reject invalid windows and honour duration', () => {

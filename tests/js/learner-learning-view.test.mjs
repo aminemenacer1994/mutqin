@@ -103,4 +103,4 @@ console.log('learner-learning-view.test.mjs: ok')
 
 assert.equal(learnerAssignmentCategoryLabel({ activity: 'nazra', hifz_category: 'sabaq' }, key => key), 'dashboard.activity_area_nazra')
 assert.equal(learnerAssignmentCategoryLabel({ activity: 'tajweed', hifz_category: 'sabaq' }, key => key), 'dashboard.activity_area_tajweed')
-assert.equal(learnerAssignmentCategoryLabel({ activity: 'hifz', hifz_category: 'sabaq' }, key => key), 'dashboard.activity_area_hifz · dashboard.student_stage_new')
+assert.equal(learnerAssignmentCategoryLabel({ activity: 'hifz', hifz_category: 'sabaq' }, key => key), 'dashboard.activity_area_hifz · glossary.stage_new')

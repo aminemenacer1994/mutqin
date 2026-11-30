@@ -55,8 +55,13 @@
               <button v-if="row.overdue" type="button" class="btn btn-sm btn-outline-secondary" @click="remindRow = row">
                 {{ reminded[row.key] ? t('teacher.task_reminded') : t('teacher.task_remind') }}
               </button>
-              <button type="button" class="btn btn-sm" :class="row.primary === 'view' ? 'btn-outline-secondary' : 'btn-primary'" @click="runPrimary(row)">
-                {{ row.primaryLabel }}
+              <button
+                type="button"
+                class="btn btn-sm btn-primary teacher-task-row__review"
+                :aria-label="`${rowPrimaryLabel(row)}: ${row.title}`"
+                @click="runRowPrimary(row)"
+              >
+                {{ rowPrimaryLabel(row) }}
               </button>
             </div>
           </article>
@@ -270,7 +275,7 @@
 import { i18nMixin } from '../../../mixins/i18nMixin'
 import { learningApi } from '../../../scripts/api/learning'
 import { assignmentAttemptHelp, assignmentProgressLabel, assignmentRequirementLabel } from '../../../scripts/teacher/formatters'
-import { normaliseTeacherWordStatus } from '../../../scripts/teacher/wordReviewClass'
+import { wordingScoreFromWords } from '../../../scripts/teacher/wordingMatchScore'
 import { assignmentDisplayLabel } from '../../../scripts/teacher/taskTypes'
 import {
   resolveDisplayTaskState,
@@ -509,12 +514,6 @@ export default {
         showOverdueBadge: item.review_state === 'needs_correction' && taskIsOverdue(item),
         overdue: taskIsOverdue(item),
         primary,
-        primaryLabel: this.t({
-          review: 'teacher.task_review_submission',
-          feedback: 'teacher.task_give_feedback',
-          progress: 'teacher.task_view_progress',
-          results: 'teacher.task_view_results',
-        }[primary] || 'teacher.task_view'),
       }
     },
     submissionRows(item) {
@@ -543,8 +542,9 @@ export default {
     },
     wordMatch(words) {
       if (!Array.isArray(words) || !words.length) return null
-      const matched = words.filter((word) => normaliseTeacherWordStatus(word) === 'correct').length
-      return { matched, total: words.length }
+      const score = wordingScoreFromWords(words)
+      if (!score.evaluated) return null
+      return { matched: score.matched, total: score.evaluated }
     },
     selfAssessmentFeelingLabel(feeling) {
       const key = `dashboard.assignment_self_assessment_${feeling}`
@@ -588,6 +588,7 @@ export default {
         return
       }
       this.composing = false
+      this.selectedTaskKey = null
     },
     openTask(id, extras = {}) {
       this.selectedTaskKey = id
@@ -642,7 +643,12 @@ export default {
       if (key !== null && key !== undefined) this.reminded = { ...this.reminded, [key]: true }
       if (result?.fresh) this.$emit('refresh')
     },
-    runPrimary(row) {
+    rowPrimaryLabel(row) {
+      if (row.primary === 'review') return this.t('teacher.playback_open')
+      if (row.primary === 'feedback') return this.t('teacher.task_give_feedback')
+      return this.t('teacher.reviews_open')
+    },
+    runRowPrimary(row) {
       if (row.primary === 'review') this.openTask(row.key, { review: row.source?.evidence?.attempt_id })
       else if (row.primary === 'feedback') this.openTask(row.key, { feedback: true })
       else this.chooseTask(row.key)

@@ -1,6 +1,7 @@
 import { dueDaysFromNow } from '../teacher/learnerUpcoming.js'
 import { daysUntilDueStartOfDay, resolveBaseTaskState, TASK_STATE } from '../teacher/taskState.js'
 import { assignmentDisplayLabel, resolveTeacherTaskType } from '../teacher/taskTypes.js'
+import { hifzStageTerm } from '../mutqin/productGlossary.js'
 
 const CATEGORY_BY_TYPE = Object.freeze({
   nazra: 'nazra',
@@ -22,8 +23,8 @@ export function learnerAssignmentCategoryLabel(assignment, t) {
   const activity = assignment?.activity
   if (!['nazra', 'hifz', 'tajweed', 'revision'].includes(activity)) return assignmentDisplayLabel(assignment, t)
   const label = t(`dashboard.activity_area_${activity}`)
-  const stage = { sabaq: 'new', sabqi: 'recent', manzil: 'older' }[assignment?.hifz_category]
-  return stage && ['hifz', 'revision'].includes(activity) ? `${label} · ${t(`dashboard.student_stage_${stage}`)}` : label
+  const stage = hifzStageTerm(t, assignment?.hifz_category)
+  return stage && ['hifz', 'revision'].includes(activity) ? `${label} · ${stage}` : label
 }
 
 /** Workflow bucket. Overdue is a sort priority inside To do, not a separate status. */

@@ -19,12 +19,12 @@ assert.equal(scoreBadgeTone(null), 'muted')
 
 assert.equal(teacherStatusToneFromDisplay('DONE'), 'good')
 assert.equal(teacherStatusToneFromDisplay('OVERDUE'), 'danger')
-assert.equal(teacherStatusToneFromDisplay('IN_PROGRESS'), 'info')
-assert.equal(teacherStatusToneFromDisplay('WAITING_REVIEW'), 'info')
+assert.equal(teacherStatusToneFromDisplay('IN_PROGRESS'), 'muted')
+assert.equal(teacherStatusToneFromDisplay('WAITING_REVIEW'), 'focus')
 assert.equal(teacherStatusToneFromDisplay('NOT_STARTED'), 'muted')
 
-assert.equal(normalizeDueTone('danger'), 'danger')
-assert.equal(normalizeDueTone('warning'), 'focus')
+assert.equal(normalizeDueTone('danger'), 'muted')
+assert.equal(normalizeDueTone('warning'), 'muted')
 assert.equal(normalizeDueTone('neutral'), 'muted')
 
 assert.equal(hifzCategoryTone('sabqi'), 'focus')

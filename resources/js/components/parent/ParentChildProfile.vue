@@ -44,6 +44,7 @@
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { formatWhen, initial, learningLabel } from '../../scripts/parent/dashboard'
+import { metricScopeText, withMetricScope } from '../../scripts/teacher/homeworkMonitor'
 import TeacherEmpty from '../teacher/TeacherEmpty.vue'
 import NetworkFallback from '../NetworkFallback.vue'
 
@@ -70,12 +71,12 @@ export default {
       const memorised = this.profile?.curriculum?.memorised_ayahs
       const cards = []
       if (memorised !== undefined && memorised !== null) {
-        cards.push({ key: 'memorised', label: this.t('parent.kpi_memorised'), value: memorised, icon: 'bi bi-journal-bookmark' })
+        cards.push({ key: 'memorised', label: withMetricScope(this.t('parent.kpi_memorised'), metricScopeText(this.t.bind(this), 'all')), value: memorised, icon: 'bi bi-journal-bookmark' })
       }
       if (summary) {
         cards.push(
-          { key: 'active', label: this.t('parent.kpi_active'), value: summary.active || 0, icon: 'bi bi-journal-text' },
-          { key: 'attention', label: this.t('parent.kpi_attention'), value: summary.needs_attention || 0, icon: 'bi bi-exclamation-circle' },
+          { key: 'active', label: withMetricScope(this.t('parent.kpi_active'), metricScopeText(this.t.bind(this), 'all')), value: summary.active || 0, icon: 'bi bi-journal-text' },
+          { key: 'attention', label: withMetricScope(this.t('parent.kpi_attention'), metricScopeText(this.t.bind(this), 'all')), value: summary.needs_attention || 0, icon: 'bi bi-exclamation-circle' },
         )
       }
       return cards.slice(0, 3)

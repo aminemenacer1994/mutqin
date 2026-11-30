@@ -8613,7 +8613,11 @@ html[data-theme="dark"] :is(.dash-drawer-root > .dash-drawer__backdrop, .dash-mo
   color: var(--sem-info-ink);
   background: var(--sem-info-bg);
 }
-.learner-workspace .learner-home__status:is(.is-default, .is-active, .is-submitted, .is-warning) {
+.learner-workspace .learner-home__status:is(.is-default, .is-active, .is-muted, .is-neutral) {
+  color: var(--sem-neutral-ink, var(--teacher-text-soft));
+  background: var(--sem-neutral-bg, var(--teacher-surface-soft));
+}
+.learner-workspace .learner-home__status:is(.is-submitted, .is-focus, .is-warning) {
   color: var(--teacher-warning);
   background: var(--teacher-warning-soft);
 }
@@ -9766,6 +9770,7 @@ html[data-theme="dark"] .dash-progress-modal__close:focus-visible {
   font-size: 14px;
   font-weight: 500;
   line-height: 1.45;
+  white-space: nowrap;
 }
 
 .learner-workspace.teacher-dashboard #dash-my-learning .learner-teacher__intro-progress,

@@ -1,3 +1,5 @@
+import { withMetricScope } from '../teacher/homeworkMonitor.js'
+
 /** Encouraging copy: personal improvement, not class rank. */
 export function performanceMetricDisplay(value, { percent = false } = {}) {
   if (value == null || value === '') return '—'
@@ -19,13 +21,14 @@ export function performanceComparisonLine(t, comparison) {
   return t('dashboard.progress_performance_compare_steady')
 }
 
-export function buildPerformanceOverviewCards(t, performance) {
+export function buildPerformanceOverviewCards(t, performance, scopeLabel = '') {
   const overview = performance?.overview || {}
   const missing = overview.missing_data || {}
+  const scope = (label) => withMetricScope(label, scopeLabel)
   const cards = [
     {
       key: 'wording',
-      label: t('dashboard.progress_performance_wording'),
+      label: scope(t('dashboard.progress_performance_wording')),
       value: missing.wording ? '—' : performanceMetricDisplay(overview.ai_word_match_average, { percent: true }),
       hint: t('dashboard.progress_practice_note'),
       icon: 'bi bi-stars',
@@ -34,7 +37,7 @@ export function buildPerformanceOverviewCards(t, performance) {
     },
     {
       key: 'teacher',
-      label: t('dashboard.progress_performance_teacher'),
+      label: scope(t('dashboard.progress_performance_teacher')),
       value: missing.teacher_tajweed ? '—' : performanceMetricDisplay(overview.teacher_tajweed_average),
       hint: t('dashboard.progress_teacher_tajweed_note'),
       icon: 'bi bi-chat-square-quote',
@@ -43,7 +46,7 @@ export function buildPerformanceOverviewCards(t, performance) {
     },
     {
       key: 'homework',
-      label: t('dashboard.progress_performance_homework'),
+      label: scope(t('dashboard.progress_performance_homework')),
       value: performanceMetricDisplay(overview.homework_completion_percent, { percent: true }),
       hint: overview.homework_completion_percent == null
         ? t('dashboard.progress_performance_homework_empty')
@@ -54,7 +57,7 @@ export function buildPerformanceOverviewCards(t, performance) {
     },
     {
       key: 'revision',
-      label: t('dashboard.progress_performance_revision'),
+      label: scope(t('dashboard.progress_performance_revision')),
       value: performanceMetricDisplay(overview.revision_consistency, { percent: true }),
       hint: t('dashboard.progress_performance_revision_hint'),
       icon: 'bi bi-arrow-repeat',
@@ -63,7 +66,7 @@ export function buildPerformanceOverviewCards(t, performance) {
     },
     {
       key: 'attendance',
-      label: t('dashboard.progress_performance_attendance'),
+      label: scope(t('dashboard.progress_performance_attendance')),
       value: missing.attendance ? '—' : performanceMetricDisplay(overview.attendance_rate_percent, { percent: true }),
       hint: t('dashboard.progress_performance_attendance_hint'),
       icon: 'bi bi-calendar-check',
@@ -75,7 +78,7 @@ export function buildPerformanceOverviewCards(t, performance) {
   return cards
 }
 
-export function buildTrackRows(t, tracks) {
+export function buildTrackRows(t, tracks, scopeLabel = '') {
   const keys = ['sabaq', 'sabqi', 'manzil']
   const labels = {
     sabaq: t('teacher.hifz_sabaq'),
@@ -88,7 +91,7 @@ export function buildTrackRows(t, tracks) {
     const completed = Number(block.completed || 0)
     return {
       key,
-      label: labels[key],
+      label: withMetricScope(labels[key], scopeLabel),
       value: assigned > 0 ? `${completed}/${assigned}` : '—',
       percent: block.completion_percent,
       empty: assigned === 0,

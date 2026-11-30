@@ -232,7 +232,7 @@ const connectedSteps = [
   {
     key: 'ct-review',
     requiredPersona: 'platform_teacher',
-    selector: '[data-sandbox-tour="nav-reviews"]',
+    selector: '[data-sandbox-tour="nav-assignments"]',
     titleKey: 'previewDemo.walkthrough.connected.review.title',
     bodyKey: 'previewDemo.walkthrough.connected.review.body',
     advance: 'click',

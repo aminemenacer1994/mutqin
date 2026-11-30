@@ -42,8 +42,7 @@
               <div class="learner-teacher__intro-identity">
                 <div class="learner-teacher__intro-copy">
                   <h2 id="learner-teacher-heading" class="learner-teacher__section-name visually-hidden">{{ t('dashboard.learning_lessons_title') }}</h2>
-                  <p v-if="showWeeklyProgress" class="learner-teacher__progress-label">{{ weeklyProgressLabel }}</p>
-                  <p v-else-if="assignments.length" class="learner-teacher__progress-label">{{ ldt('teacher.learner_weekly_progress_none') }}</p>
+                  <p v-if="!loading" class="learner-teacher__progress-label">{{ weeklyProgressLabel }}</p>
                 </div>
               </div>
               <div
@@ -52,7 +51,7 @@
               >
                 <span v-if="overview.active_days_this_week" class="learner-teacher__progress-badge">
                   <i class="bi bi-calendar2-check" aria-hidden="true"></i>
-                  {{ ldtp('teacher.learner_weekly_active_days', overview.active_days_this_week) }}
+                  {{ t('teacher.monitor_week') }} · {{ ldtp('teacher.learner_weekly_active_days', overview.active_days_this_week) }}
                 </span>
                 <span v-if="overview.practice_streak_days" class="learner-teacher__progress-badge is-streak">
                   <i class="bi bi-fire" aria-hidden="true"></i>
@@ -64,7 +63,7 @@
                   :title="learnerAttendanceHint"
                 >
                   <i class="bi bi-person-check" aria-hidden="true"></i>
-                  {{ t('teacher.learner_attendance_rate', { rate: learnerAttendance.rate_percent }) }}
+                  {{ t('teacher.learner_attendance_rate', { rate: learnerAttendance.rate_percent }) }} · {{ t('teacher.metric_scope_all') }}
                 </span>
               </div>
             </div>
@@ -689,6 +688,7 @@ import { setModalScrollLock } from '../../utils/modalScrollLock.js'
 import DashModalRoot from '../dashboard/DashModalRoot.vue'
 import TeacherDialog from './TeacherDialog.vue'
 import { assignmentCountLabel, assignmentCountsScoredChecks, assignmentProgressLabel, learnerRecitationReviewRow } from '../../scripts/teacher/formatters'
+import { withMetricScope } from '../../scripts/teacher/homeworkMonitor'
 import {
   TASK_STATE,
   formatTaskDueUrgency,
@@ -898,10 +898,12 @@ export default {
       return this.weeklyProgressSnapshot.total
     },
     weeklyProgressLabel() {
-      if (!this.weeklyProgressDone) return this.ldt('teacher.learner_weekly_progress_none')
-      return this.ldt('teacher.learner_weekly_progress', {
-        done: this.weeklyProgressDone,
-        total: this.weeklyProgressTotal,
+      const done = Number(this.weeklyProgressDone || 0)
+      const total = Number(this.weeklyProgressTotal || 0)
+      return this.t('teacher.learner_header_line', {
+        done,
+        total,
+        open: Math.max(0, total - done),
       })
     },
     weeklyProgressPercent() {
@@ -1066,21 +1068,21 @@ export default {
         revision: this.t('dashboard.activity_area_revision'),
       }
       return [
-        { id: 'all', label: label.all, count: counts.all },
-        { id: 'nazra', label: label.nazra, count: counts.nazra },
-        { id: 'hifz', label: label.hifz, count: counts.hifz },
-        { id: 'tajweed', label: label.tajweed, count: counts.tajweed },
-        { id: 'revision', label: label.revision, count: counts.revision },
+        { id: 'all', label: this.scopedAllTime(label.all), count: counts.all },
+        { id: 'nazra', label: this.scopedAllTime(label.nazra), count: counts.nazra },
+        { id: 'hifz', label: this.scopedAllTime(label.hifz), count: counts.hifz },
+        { id: 'tajweed', label: this.scopedAllTime(label.tajweed), count: counts.tajweed },
+        { id: 'revision', label: this.scopedAllTime(label.revision), count: counts.revision },
       ]
     },
     primaryFilters() {
       const counts = this.bucketCounts
       return [
-        { id: 'todo', label: this.ldt('teacher.learner_assignments_filter_todo'), count: counts.todo },
-        { id: 'progress', label: this.ldt('teacher.learner_assignments_filter_progress'), count: counts.progress },
-        { id: 'review', label: this.ldt('teacher.learner_assignments_filter_review'), count: counts.review },
-        { id: 'revision', label: this.t('dashboard.student_assignment_revision'), count: counts.revision || 0 },
-        { id: 'completed', label: this.ldt('teacher.learner_assignments_filter_completed'), count: counts.completed },
+        { id: 'todo', label: this.scopedAllTime(this.ldt('teacher.learner_assignments_filter_todo')), count: counts.todo },
+        { id: 'progress', label: this.scopedAllTime(this.ldt('teacher.learner_assignments_filter_progress')), count: counts.progress },
+        { id: 'review', label: this.scopedAllTime(this.ldt('teacher.learner_assignments_filter_review')), count: counts.review },
+        { id: 'revision', label: this.scopedAllTime(this.t('dashboard.student_assignment_revision')), count: counts.revision || 0 },
+        { id: 'completed', label: this.scopedAllTime(this.ldt('teacher.learner_assignments_filter_completed')), count: counts.completed },
       ]
     },
     secondaryDueFilters() {
@@ -1089,10 +1091,10 @@ export default {
         category: this.activeCategory,
       })
       return [
-        { id: 'all', label: this.t('dashboard.student_assignment_deadlines'), count: counts.all },
+        { id: 'all', label: this.scopedAllTime(this.t('dashboard.student_assignment_deadlines')), count: counts.all },
         { id: 'today', label: this.t('teacher.due_today'), count: counts.today },
         { id: 'upcoming', label: this.ldt('teacher.learner_assignments_due_upcoming'), count: counts.upcoming },
-        { id: 'overdue', label: this.t('teacher.task_filter_overdue'), count: counts.overdue },
+        { id: 'overdue', label: this.scopedAllTime(this.t('teacher.task_filter_overdue')), count: counts.overdue },
       ]
     },
     filteredByStatus() {
@@ -1191,6 +1193,9 @@ export default {
     }
   },
   methods: {
+    scopedAllTime(label) {
+      return withMetricScope(label, this.t('teacher.metric_scope_all'))
+    },
     scheduleAssignmentSearch() {
       window.clearTimeout(this.assignmentSearchTimer)
       // Invalidate an in-flight response immediately, before the debounce ends.

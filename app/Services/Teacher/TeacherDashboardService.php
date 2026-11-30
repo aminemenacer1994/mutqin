@@ -914,7 +914,11 @@ class TeacherDashboardService
                 $assignment = $note->assignment;
                 if ($assignment) {
                     $surah = (int) $assignment->surah_number;
-                    $payload['task_title'] = QuranMetadata::name($surah).' · '.(int) $assignment->ayah_start.'–'.(int) $assignment->ayah_end;
+                    $payload['task_title'] = QuranMetadata::passageLabel(
+                        $surah,
+                        (int) $assignment->ayah_start,
+                        (int) $assignment->ayah_end,
+                    );
                 }
 
                 return $payload;
@@ -2152,7 +2156,11 @@ class TeacherDashboardService
                     'recipient_id' => (int) $recipient->id,
                     'student_id' => (int) $recipient->student_id,
                     'student_name' => $recipient->student?->name,
-                    'label' => QuranMetadata::name($surah).' · '.(int) ($assignment->ayah_start ?? 0).'–'.(int) ($assignment->ayah_end ?? 0),
+                    'label' => QuranMetadata::passageLabel(
+                        $surah,
+                        (int) ($assignment->ayah_start ?? 0),
+                        (int) ($assignment->ayah_end ?? 0),
+                    ),
                     'due_at' => $assignment?->due_at?->toIso8601String(),
                     'overdue' => $this->assignments->isDateOverdue($recipient, $assignment),
                     'status' => $this->assignments->lifecycleStatus($recipient),
@@ -2169,7 +2177,9 @@ class TeacherDashboardService
      */
     private function revisionDecisions(User $teacher): array
     {
-        return RevisionRecommendation::query()
+        $rows = [];
+        $seen = [];
+        foreach (RevisionRecommendation::query()
             ->where('teacher_id', $teacher->id)
             ->whereIn('status', [
                 RevisionRecommendationStatus::Pending->value,
@@ -2178,21 +2188,33 @@ class TeacherDashboardService
             ->with('student:id,name')
             ->orderByRaw("case status when 'accepted' then 0 else 1 end")
             ->latest('id')
-            ->limit(5)
-            ->get()
-            ->map(function (RevisionRecommendation $row) {
-                $status = $row->status instanceof RevisionRecommendationStatus ? $row->status->value : (string) $row->status;
-                $surah = (int) $row->surah_number;
+            ->limit(20)
+            ->get() as $row) {
+            $status = $row->status instanceof RevisionRecommendationStatus ? $row->status->value : (string) $row->status;
+            $surah = (int) $row->surah_number;
+            $start = (int) $row->ayah_start;
+            $end = (int) $row->ayah_end;
+            if ($end < $start) {
+                $end = $start;
+            }
+            $key = (int) $row->student_id.':'.(string) $row->activity.':'.$surah.':'.$start.':'.$end;
+            if (isset($seen[$key])) {
+                continue;
+            }
+            $seen[$key] = true;
+            $rows[] = [
+                'id' => (int) $row->id,
+                'student_id' => (int) $row->student_id,
+                'student_name' => $row->student?->name,
+                'status' => $status,
+                'label' => QuranMetadata::passageLabel($surah, $start, $end),
+            ];
+            if (count($rows) >= 5) {
+                break;
+            }
+        }
 
-                return [
-                    'id' => (int) $row->id,
-                    'student_id' => (int) $row->student_id,
-                    'student_name' => $row->student?->name,
-                    'status' => $status,
-                    'label' => QuranMetadata::name($surah).' · '.(int) $row->ayah_start.'–'.(int) $row->ayah_end,
-                ];
-            })
-            ->all();
+        return $rows;
     }
 
     /**
@@ -2261,7 +2283,11 @@ class TeacherDashboardService
                     'recipient_id' => (int) $recipient->id,
                     'student_id' => (int) $recipient->student_id,
                     'student_name' => $recipient->student?->name,
-                    'label' => QuranMetadata::name($surah).' · '.(int) ($assignment->ayah_start ?? 0).'–'.(int) ($assignment->ayah_end ?? 0),
+                    'label' => QuranMetadata::passageLabel(
+                        $surah,
+                        (int) ($assignment->ayah_start ?? 0),
+                        (int) ($assignment->ayah_end ?? 0),
+                    ),
                     'activity' => $assignment?->activity,
                     'completed_at' => $recipient->completed_at?->toIso8601String(),
                 ];

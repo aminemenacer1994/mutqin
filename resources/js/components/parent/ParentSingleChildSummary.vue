@@ -10,6 +10,7 @@
           </button>
         </h2>
         <p class="parent-child-summary__meta">{{ teacherLine }}</p>
+        <p v-if="homeworkHeader" class="parent-child-summary__meta">{{ homeworkHeader }}</p>
         <p v-if="learningLine" class="parent-child-summary__meta">{{ learningLine }}</p>
         <span class="parent-status" :class="`is-${homeworkPill.tone}`">
           <i v-if="homeworkPill.icon" :class="homeworkPill.icon" aria-hidden="true"></i>
@@ -78,6 +79,7 @@ import {
   homeworkRowStatusClass,
   upcomingHomeworkRows,
 } from '../../scripts/parent/homeDashboard'
+import { metricScopeText, studentHomeworkHeaderLine, withMetricScope } from '../../scripts/teacher/homeworkMonitor'
 
 export default {
   name: 'ParentSingleChildSummary',
@@ -96,6 +98,11 @@ export default {
     learningLine() {
       if (!this.child.permissions?.progress) return ''
       return learningLabel(this.t, this.child.learning) || ''
+    },
+    homeworkHeader() {
+      if (!this.child.monitoring?.tasks) return ''
+      const period = this.child.monitoring.period === 'month' ? 'month' : 'week'
+      return studentHomeworkHeaderLine(this.t.bind(this), this.child.monitoring, period)
     },
     homeworkPill() {
       return childHomeworkPill(this.t, this.child, this.homework)
@@ -119,8 +126,8 @@ export default {
       }
       if (this.child.permissions?.assignments && summary) {
         cards.push(
-          { key: 'active', label: this.t('parent.kpi_active'), value: summary.active || 0, icon: 'bi bi-journal-text' },
-          { key: 'attention', label: this.t('parent.kpi_attention'), value: summary.needs_attention || 0, icon: 'bi bi-exclamation-circle' },
+          { key: 'active', label: withMetricScope(this.t('parent.kpi_active'), metricScopeText(this.t.bind(this), 'all')), value: summary.active || 0, icon: 'bi bi-journal-text' },
+          { key: 'attention', label: withMetricScope(this.t('parent.kpi_attention'), metricScopeText(this.t.bind(this), 'all')), value: summary.needs_attention || 0, icon: 'bi bi-exclamation-circle' },
         )
       }
       return cards.slice(0, 3)

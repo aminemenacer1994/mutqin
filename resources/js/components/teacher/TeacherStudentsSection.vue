@@ -113,6 +113,7 @@
       :compact="compactView"
       :selected="selectedIds"
       :visible-columns="visibleColumns"
+      :period="filters.period || 'week'"
       @open="$emit('open-student', $event)"
       @view-homework="$emit('open-student', $event, 'tasks')"
       @view-history="$emit('open-student', $event, 'ai')"

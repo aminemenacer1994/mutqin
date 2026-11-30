@@ -39,7 +39,7 @@
         <summary>{{ t('teacher.plan_revision_history') }}</summary>
         <p v-for="row in historyRecommendations" :key="row.id">
           {{ row.label }}<br>{{ recommendationStatusLabel(row.status) }}
-          <button v-if="row.teacher_assignment_id" type="button" class="btn btn-link btn-sm" @click="$emit('open-task', { studentId: studentId || row.student_id, assignmentId: row.teacher_assignment_id })">{{ t('teacher.task_view') }}</button>
+          <button v-if="row.teacher_assignment_id" type="button" class="btn btn-outline-secondary btn-sm" @click="$emit('open-task', { studentId: studentId || row.student_id, assignmentId: row.teacher_assignment_id })">{{ t('teacher.reviews_open') }}</button>
         </p>
       </details>
     </section>
@@ -828,7 +828,16 @@ export default {
     },
     detailPlan() { return this.plans.find((plan) => Number(plan.id) === Number(this.detailId)) || null },
     openRecommendations() {
-      return this.recommendations.filter((row) => row.status === 'pending' || row.status === 'accepted')
+      const rows = this.recommendations.filter((row) => row.status === 'pending' || row.status === 'accepted')
+      const byPassage = new Map()
+      rows.forEach((row) => {
+        const start = Number(row.ayah_start)
+        const end = Number(row.ayah_end)
+        const key = `${row.activity || 'revision'}:${row.surah_number}:${start}:${end < start ? start : end}`
+        const current = byPassage.get(key)
+        if (!current || this.recommendationOutranks(row, current)) byPassage.set(key, row)
+      })
+      return [...byPassage.values()]
     },
     historyRecommendations() {
       return this.recommendations.filter((row) => row.status === 'dismissed' || row.status === 'assigned')
@@ -1306,8 +1315,14 @@ export default {
       if (!value) return this.t('teacher.plan_last_reviewed_unknown')
       return this.t('teacher.plan_last_reviewed', { when: this.formatWhen(value) })
     },
+    recommendationOutranks(row, current) {
+      const rowDue = row?.due_on ? 1 : 0
+      const currentDue = current?.due_on ? 1 : 0
+      if (rowDue !== currentDue) return rowDue > currentDue
+      return Number(row?.id || 0) < Number(current?.id || 0)
+    },
     dueLabel(row) {
-      if (!row?.due_on) return this.t('teacher.hifz_tasks_clear')
+      if (!row?.due_on) return this.t('teacher.plan_no_due')
       return this.t('teacher.task_due_date', { date: this.formatDate(row.due_on) })
     },
     recommendationEvidenceLabel(row) {

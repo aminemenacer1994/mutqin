@@ -1,4 +1,5 @@
 import { filterWeakPassagesForDisplay } from '../dashboard/studentProgressView.js'
+import { metricScopeText, withMetricScope } from '../teacher/homeworkMonitor.js'
 
 const TREND_MIN_BUCKETS = 2
 const EMPTY_METRIC = '—'
@@ -49,7 +50,7 @@ export function lifetimeMetricRows(t, payload) {
   const rows = [
     {
       key: 'memorised',
-      label: t('parent.kpi_memorised'),
+      label: withMetricScope(t('parent.kpi_memorised'), metricScopeText(t, 'all')),
       value: coverage.memorised_ayahs ?? 0,
       hint: coverage.coverage_percent
         ? t('parent.progress_coverage', { n: coverage.coverage_percent })
@@ -57,13 +58,13 @@ export function lifetimeMetricRows(t, payload) {
     },
     {
       key: 'learning',
-      label: t('parent.progress_current_learning'),
+      label: withMetricScope(t('parent.progress_current_learning'), metricScopeText(t, 'all')),
       value: coverage.learning_ayahs ?? 0,
       hint: bucketLine(coverage.new_memorisation) || t('parent.learning_empty'),
     },
     {
       key: 'revision',
-      label: t('parent.progress_revision'),
+      label: withMetricScope(t('parent.progress_revision'), metricScopeText(t, 'all')),
       value: coverage.reviewing_ayahs ?? 0,
       hint: bucketLine(coverage.recent_revision) || bucketLine(coverage.older_revision) || t('parent.progress_none_yet'),
     },
@@ -71,7 +72,7 @@ export function lifetimeMetricRows(t, payload) {
   if (validated.validated_ayahs) {
     rows.push({
       key: 'validated',
-      label: t('parent.kpi_validated'),
+      label: withMetricScope(t('parent.kpi_validated'), metricScopeText(t, 'all')),
       value: validated.validated_ayahs,
       hint: bucketLine(validated.ranges) || '',
     })
@@ -102,10 +103,11 @@ export function periodMetricRows(t, payload, window) {
   const practice = payload?.practice_volume || {}
   const assignments = payload?.assignment_completion || {}
   const when = t(window === 'week' ? 'parent.progress_when_week' : 'parent.progress_when_month')
+  const scope = metricScopeText(t, window === 'week' ? 'week' : 'month')
   const rows = [
     {
       key: 'practice',
-      label: t('parent.kpi_practice'),
+      label: withMetricScope(t('parent.kpi_practice'), scope),
       value: practice.ayah_rows ?? 0,
       hint: t('parent.progress_practice_hint', { when }),
       empty: false,
@@ -115,7 +117,7 @@ export function periodMetricRows(t, payload, window) {
     const homework = homeworkPeriodMetric(t, assignments)
     rows.push({
       key: 'assignments',
-      label: t('parent.progress_assignments'),
+      label: withMetricScope(t('parent.progress_assignments'), scope),
       ...homework,
     })
   }
@@ -127,11 +129,12 @@ export function progressSummaryCards(t, payload, window) {
   const practice = payload?.practice_volume || {}
   const assignments = payload?.assignment_completion || {}
   const when = t(window === 'week' ? 'parent.progress_when_week' : 'parent.progress_when_month')
+  const scope = metricScopeText(t, window === 'week' ? 'week' : 'month')
   const homework = homeworkPeriodMetric(t, assignments)
   return [
     {
       key: 'practice',
-      label: t('parent.kpi_practice'),
+      label: withMetricScope(t('parent.kpi_practice'), scope),
       value: practice.ayah_rows ?? 0,
       hint: t('parent.progress_practice_hint', { when }),
       icon: 'bi bi-activity',
@@ -139,7 +142,7 @@ export function progressSummaryCards(t, payload, window) {
     },
     {
       key: 'assignments',
-      label: t('parent.progress_assignments'),
+      label: withMetricScope(t('parent.progress_assignments'), scope),
       value: homework.value,
       hint: homework.hint || t('parent.progress_period_scope', { when }),
       icon: 'bi bi-journal-check',

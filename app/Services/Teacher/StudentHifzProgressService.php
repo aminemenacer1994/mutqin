@@ -7,6 +7,7 @@ use App\Enums\TeacherNoteKind;
 use App\Models\AiReciteAttempt;
 use App\Models\MemorisationProgress;
 use App\Models\MemorisationWeakSpot;
+use App\Models\TeacherAssignment;
 use App\Models\TeacherAssignmentRecipient;
 use App\Models\TeacherNote;
 use App\Models\TeacherRecitationAssessment;
@@ -485,16 +486,12 @@ class StudentHifzProgressService
             if ($completedAt !== null && ($latest === null || $completedAt > $latest)) {
                 $latest = $completedAt;
             }
-            for ($ayah = (int) $assignment->ayah_start; $ayah <= (int) $assignment->ayah_end; $ayah++) {
-                $key = (int) $assignment->surah_number.':'.$ayah;
+            foreach ($this->validatedAyahRows($assignment, $completedAt) as $key => $row) {
                 $previous = $ayahs[$key]['last_review_at'] ?? null;
-                $ayahs[$key] = [
-                    'surah_number' => (int) $assignment->surah_number,
-                    'ayah_number' => $ayah,
-                    'last_review_at' => $completedAt !== null && ($previous === null || $completedAt > $previous)
-                        ? $completedAt
-                        : $previous,
-                ];
+                $row['last_review_at'] = $completedAt !== null && ($previous === null || $completedAt > $previous)
+                    ? $completedAt
+                    : $previous;
+                $ayahs[$key] = $row;
             }
         }
         $rows = array_values($ayahs);
@@ -540,16 +537,12 @@ class StudentHifzProgressService
             if ($completedAt !== null && ($latest === null || $completedAt > $latest)) {
                 $latest = $completedAt;
             }
-            for ($ayah = (int) $assignment->ayah_start; $ayah <= (int) $assignment->ayah_end; $ayah++) {
-                $key = (int) $assignment->surah_number.':'.$ayah;
+            foreach ($this->validatedAyahRows($assignment, $completedAt) as $key => $row) {
                 $previous = $ayahs[$key]['last_review_at'] ?? null;
-                $ayahs[$key] = [
-                    'surah_number' => (int) $assignment->surah_number,
-                    'ayah_number' => $ayah,
-                    'last_review_at' => $completedAt !== null && ($previous === null || $completedAt > $previous)
-                        ? $completedAt
-                        : $previous,
-                ];
+                $row['last_review_at'] = $completedAt !== null && ($previous === null || $completedAt > $previous)
+                    ? $completedAt
+                    : $previous;
+                $ayahs[$key] = $row;
             }
         }
         $rows = array_values($ayahs);
@@ -562,6 +555,35 @@ class StudentHifzProgressService
             'last_validated_at' => $latest,
             'empty' => $rows === [],
         ];
+    }
+
+    /**
+     * A completed lesson with no stored end still validates its starting ayah.
+     *
+     * @return array<string, array{surah_number: int, ayah_number: int, last_review_at: ?string}>
+     */
+    private function validatedAyahRows(TeacherAssignment $assignment, ?string $completedAt): array
+    {
+        $start = (int) $assignment->ayah_start;
+        $end = (int) $assignment->ayah_end;
+        if ($start < 1) {
+            return [];
+        }
+        if ($end < $start) {
+            $end = $start;
+        }
+
+        $rows = [];
+        for ($ayah = $start; $ayah <= $end; $ayah++) {
+            $key = (int) $assignment->surah_number.':'.$ayah;
+            $rows[$key] = [
+                'surah_number' => (int) $assignment->surah_number,
+                'ayah_number' => $ayah,
+                'last_review_at' => $completedAt,
+            ];
+        }
+
+        return $rows;
     }
 
     /**
@@ -1186,8 +1208,7 @@ class StudentHifzProgressService
         if ($surah < 1 || $start < 1) {
             return '';
         }
-        $end = max($start, $end);
 
-        return trim(QuranMetadata::name($surah).' · '.$start.($end !== $start ? '–'.$end : ''));
+        return QuranMetadata::passageLabel($surah, $start, $end);
     }
 }

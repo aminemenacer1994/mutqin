@@ -22,7 +22,7 @@ for (const key of [
   'today_chip_clear_overdue',
   'today_chip_clear_plans',
   'today_chip_messages',
-  'open-reviews',
+  "open-assignments', 'submitted'",
 ]) {
   assert.match(source, new RegExp(key))
 }

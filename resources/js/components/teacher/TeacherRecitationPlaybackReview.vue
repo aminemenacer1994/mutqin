@@ -99,7 +99,7 @@
                     <strong>{{ audioGap.title }}</strong>
                     <span>{{ t('teacher.recording_unavailable_short') }}</span>
                   </p>
-                  <button v-if="canRequestRecording" type="button" class="btn btn-outline-secondary btn-sm" @click="requestAnotherRecording">{{ t('teacher.recording_request') }}</button>
+                  <button v-if="canRequestRecording" type="button" class="btn btn-primary btn-sm" @click="requestAnotherRecording">{{ t('teacher.recording_request') }}</button>
                 </div>
                 <div class="teacher-playback__legend" :aria-label="t('teacher.playback_follow')">
                   <span class="is-correct">{{ t('teacher.word_status_correct') }}</span>
@@ -179,6 +179,13 @@
               <p v-if="actionError" class="teacher-playback__alert" role="alert">{{ actionError }}</p>
               <p v-else-if="actionMessage" class="teacher-playback__saved" role="status">{{ actionMessage }}</p>
 
+              <ol v-if="payload" class="teacher-plan-steps teacher-playback__steps" :aria-label="t('teacher.playback_steps_label')">
+                <li v-for="item in workflowSteps" :key="item.id" :class="workflowStepClass(item.id)">
+                  <button type="button" :disabled="Boolean(saving)" @click="goToWorkflowStep(item.id)">{{ item.id }}. {{ item.label }}</button>
+                </li>
+              </ol>
+
+              <div v-show="workflowStep === 1" class="teacher-playback__step-pane">
               <p v-if="!selectedKey && mushafInteractionMode === 'marking' && mushafSurface === 'page'" class="teacher-playback__hint" role="status">{{ t('teacher.mushaf_pick_word') }}</p>
 
               <TeacherPlaybackSideSection
@@ -289,7 +296,8 @@
                 tone="wording"
                 :aria-label="t('teacher.playback_wording_summary')"
               >
-                <p v-if="checkerScore" class="teacher-playback__score">{{ checkerScore }}</p>
+                <p v-if="checkerScore" class="teacher-playback__score" :aria-describedby="wordingFormula ? 'teacher-playback-wording-formula' : null">{{ checkerScore }}</p>
+                <p v-if="wordingFormula" id="teacher-playback-wording-formula" class="teacher-playback__hint">{{ wordingFormula }}</p>
                 <p class="teacher-playback__hint">{{ t('teacher.playback_ai_wording_only') }}</p>
                 <details v-if="payload.tajweed_practice_suggestion" class="teacher-playback__panel teacher-playback__practice-aid">
                   <summary>{{ t('teacher.playback_tajweed_practice_title') }}</summary>
@@ -419,7 +427,9 @@
                   {{ t('teacher.playback_show_all') }}
                 </button>
               </TeacherPlaybackSideSection>
+              </div>
 
+              <div v-show="workflowStep === 2" class="teacher-playback__step-pane">
               <TeacherPlaybackSideSection
                 v-model:open="sidePanelOpen.assessment"
                 :title="t('teacher.playback_teacher_assessment')"
@@ -545,6 +555,19 @@
                 <p v-if="payload.review?.revision" class="teacher-playback__saved">{{ t('teacher.playback_revision_sent') }}<template v-if="assignedRevisionLabel"><br>{{ assignedRevisionLabel }}</template></p>
                 <p v-if="followUpLabel" class="teacher-playback__hint">{{ followUpLabel }}</p>
               </TeacherPlaybackSideSection>
+              </div>
+
+              <div v-show="workflowStep === 3" class="teacher-playback__step-pane">
+                <section class="teacher-playback__workflow" :aria-label="t('teacher.playback_step_finish')">
+                  <p><strong>{{ reviewStatusHeading }}</strong><template v-if="reviewedAtLabel"> · {{ reviewedAtLabel }}</template></p>
+                  <p class="teacher-playback__workflow-help">{{ t('teacher.playback_workflow_help') }}</p>
+                </section>
+              </div>
+
+              <div v-if="payload" class="teacher-playback__step-nav" role="group" :aria-label="t('teacher.playback_steps_nav')">
+                <button v-if="workflowStep > 1" type="button" class="btn btn-outline-secondary btn-sm" :disabled="Boolean(saving)" @click="goToWorkflowStep(workflowStep - 1)">{{ t('teacher.playback_step_back') }}</button>
+                <button v-if="workflowStep < 3" type="button" class="btn btn-primary btn-sm" :disabled="Boolean(saving)" @click="goToWorkflowStep(workflowStep + 1)">{{ t('teacher.playback_step_next') }}</button>
+              </div>
             </aside>
           </div>
     </div>
@@ -562,7 +585,23 @@
           <button type="button" class="btn btn-outline-secondary" :disabled="!hasNext || Boolean(saving) || moving || loading" @click="requestNext">
             {{ t('teacher.playback_next') }}
           </button>
-          <button v-if="!reviewed" type="button" class="btn btn-primary teacher-playback__mark" :disabled="Boolean(saving) || voiceState.active || wordVoiceState.active || segmentVoiceState.active" @click="completeReview">
+          <button
+            v-if="!reviewed && recordingRequestPrimary"
+            type="button"
+            class="btn btn-primary teacher-playback__mark"
+            :disabled="Boolean(saving) || voiceState.active || wordVoiceState.active || segmentVoiceState.active"
+            @click="requestAnotherRecording"
+          >
+            {{ t('teacher.recording_request') }}
+          </button>
+          <button
+            v-if="!reviewed"
+            type="button"
+            class="teacher-playback__mark"
+            :class="recordingRequestPrimary ? 'btn btn-outline-secondary' : 'btn btn-primary'"
+            :disabled="Boolean(saving) || voiceState.active || wordVoiceState.active || segmentVoiceState.active"
+            @click="completeReview"
+          >
             <i class="bi" :class="saving === 'review' ? 'bi-arrow-repeat' : 'bi-check2-circle'" aria-hidden="true"></i>
             {{ saving === 'review' ? t('teacher.saving') : t('teacher.playback_complete_review') }}
           </button>
@@ -602,6 +641,7 @@ import {
   wordKey,
   wordWindow,
 } from '../../scripts/teacher/playbackSync'
+import { mergeStoredWordingPercent } from '../../scripts/teacher/wordingMatchScore'
 import TeacherAudioFeedbackPlayer from './TeacherAudioFeedbackPlayer.vue'
 import TeacherDialog from './TeacherDialog.vue'
 import TeacherMushafMarkingWorkspace from './TeacherMushafMarkingWorkspace.vue'
@@ -710,6 +750,7 @@ export default {
       moving: false,
       queueScroll: false,
       queueSnapshot: [],
+      workflowStep: 1,
       sidePanelOpen: {
         word: true,
         wording: true,
@@ -932,16 +973,30 @@ export default {
       return Boolean(label && label !== this.passageLabel && label.length <= 36)
     },
     scoreTone() {
-      const score = Number(this.payload?.accuracy_percent)
+      const score = Number(this.wordingScore?.percent ?? this.payload?.accuracy_percent)
       if (!Number.isFinite(score)) return 'is-quiet'
       if (this.hasAttention) return score >= 50 ? 'is-partial' : 'is-flagged'
       if (score >= 80) return 'is-score'
       if (score >= 50) return 'is-partial'
       return 'is-flagged'
     },
+    wordingScore() {
+      const base = this.summary?.wording
+      if (!base || base.evaluated <= 0) return null
+      return mergeStoredWordingPercent(base, this.payload?.accuracy_percent)
+    },
     checkerScore() {
-      const value = this.payload?.accuracy_percent
-      return typeof value === 'number' && Number.isFinite(value) ? `${value}%` : ''
+      const percent = this.wordingScore?.percent
+      return typeof percent === 'number' && Number.isFinite(percent) ? `${percent}%` : ''
+    },
+    wordingFormula() {
+      const score = this.wordingScore
+      if (!score || score.evaluated <= 0 || score.percent == null) return ''
+      return this.t('teacher.playback_wording_formula', {
+        percent: score.percent,
+        matched: score.matched,
+        evaluated: score.evaluated,
+      })
     },
     timingNote() {
       const timing = this.payload?.timing
@@ -962,6 +1017,16 @@ export default {
     },
     canRequestRecording() {
       return Boolean(this.payload?.suggested_revision && !this.payload?.review?.revision)
+    },
+    recordingRequestPrimary() {
+      return !this.hasAudio && this.canRequestRecording
+    },
+    workflowSteps() {
+      return [
+        { id: 1, label: this.t('teacher.playback_step_check') },
+        { id: 2, label: this.t('teacher.playback_step_follow_up') },
+        { id: 3, label: this.t('teacher.playback_step_finish') },
+      ]
     },
     currentAyah() {
       return ayahAtTime(this.words, this.currentTime)
@@ -1234,6 +1299,7 @@ export default {
       this.initialWordDueAt = this.wordDueAt
       this.actionError = ''
       this.actionMessage = ''
+      this.workflowStep = 1
       try {
         const payload = await learningApi.getTeacherRecitationPlayback(this.studentId, this.attemptId)
         if (token !== this.loadToken) return
@@ -1499,9 +1565,25 @@ export default {
         accessibleText: glyph?.expected || '',
       })
     },
+    workflowStepClass(step) {
+      if (step === this.workflowStep) return 'is-current'
+      if (step < this.workflowStep) return 'is-done'
+      return ''
+    },
+    goToWorkflowStep(step) {
+      const next = Number(step)
+      if (!Number.isInteger(next) || next < 1 || next > 3 || this.saving) return
+      this.workflowStep = next
+      if (next === 2) {
+        this.sidePanelOpen.assessment = true
+        this.sidePanelOpen.revision = true
+      }
+      this.$nextTick(() => this.resetPlaybackScroll())
+    },
     onSelectWord(part) {
       const key = part?.key || ''
       if (!key || this.saving) return
+      this.workflowStep = 1
       if (key !== this.selectedKey && (this.wordVoiceState.hasRecording || this.wordVoiceState.active)) {
         this.actionError = this.t('teacher.coaching_finish_recording')
         return
@@ -1873,8 +1955,10 @@ export default {
     requestAnotherRecording() {
       if (!this.canRequestRecording) return
       if (!this.revisionNote.trim()) this.revisionNote = this.t('teacher.recording_request_note')
+      this.goToWorkflowStep(2)
+      this.sidePanelOpen.revision = true
       this.$nextTick(() => {
-        document.querySelector('.teacher-dialog.teacher-playback-studio .teacher-playback__revision textarea')?.focus()
+        this.$refs.coachingPanel?.querySelector('.teacher-side-panel--revision textarea')?.focus()
       })
     },
     async assignRevision() {

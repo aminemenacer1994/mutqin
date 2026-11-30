@@ -610,7 +610,7 @@ class LearningPlanService
             'recipient_id' => $recipient ? (int) $recipient->id : null,
             'task_status' => $taskStatusValue,
             'weak_spot_id' => $item->weak_spot_id ? (int) $item->weak_spot_id : null,
-            'label' => QuranMetadata::name((int) $item->surah_number).' · '.(int) $item->ayah_start.'–'.(int) $item->ayah_end,
+            'label' => QuranMetadata::passageLabel((int) $item->surah_number, (int) $item->ayah_start, (int) $item->ayah_end),
             'completion_criteria' => [
                 'required_activities' => $target,
                 'teacher_approval_required' => true,
@@ -647,7 +647,12 @@ class LearningPlanService
             if (($item['display_status'] ?? '') === 'completed') {
                 $stages[$stage]['completed']++;
                 if (($item['completion_criteria']['validates_memorisation'] ?? false) === true) {
-                    for ($ayah = (int) $item['ayah_start']; $ayah <= (int) $item['ayah_end']; $ayah++) {
+                    $start = (int) $item['ayah_start'];
+                    $end = (int) $item['ayah_end'];
+                    if ($end < $start) {
+                        $end = $start;
+                    }
+                    for ($ayah = $start; $ayah <= $end; $ayah++) {
                         $validatedAyahs[(int) $item['surah_number'].':'.$ayah] = true;
                     }
                 }

@@ -17,6 +17,34 @@ export function monitorOutstanding(monitoring) {
   }
 }
 
+export function metricScopeText(t, scope) {
+  if (scope === 'all') return t('teacher.metric_scope_all')
+  if (scope === 'month') return t('teacher.monitor_month')
+  return t('teacher.monitor_week')
+}
+
+export function withMetricScope(label, scopeText) {
+  const text = String(label || '')
+  const scope = String(scopeText || '').trim()
+  if (!scope || text.toLowerCase().includes(scope.toLowerCase())) return text
+  return `${text} · ${scope}`
+}
+
+/** One line for a student's homework: "This week: 1 of 4 done · 3 open". */
+export function studentHomeworkHeaderLine(t, monitoring, period = 'week') {
+  const ratio = monitorRatio(monitoring)
+  const counts = monitorOutstanding(monitoring)
+  const completed = Number(ratio?.completed || 0)
+  const assigned = Number(ratio?.assigned || 0)
+  const open = counts.outstanding == null ? Math.max(0, assigned - completed) : Number(counts.outstanding)
+  return t('teacher.monitor_header_line', {
+    scope: metricScopeText(t, period === 'month' ? 'month' : 'week'),
+    completed,
+    assigned,
+    open,
+  })
+}
+
 export function monitorAttendanceKey(monitoring) {
   const attendance = monitoring?.attendance
   if (!attendance || attendance.latest_status == null) return 'unmarked'

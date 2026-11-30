@@ -14,12 +14,12 @@
         </div>
         <dl class="teacher-student-card__metrics">
           <div v-if="showColumn('status')"><dt>{{ t('teacher.performance_col_status') }}</dt><dd><span class="teacher-learning-status" :class="statusClass(student)">{{ statusLabel(student) }}</span></dd></div>
-          <div><dt>{{ t('teacher.monitor_tasks') }}</dt><dd>{{ taskRatio(student) }}</dd></div>
-          <div v-if="showColumn('revision')"><dt>{{ t('teacher.performance_col_revision') }}</dt><dd>{{ revisionLabel(student) }}</dd></div>
-          <div v-if="showColumn('attendance')"><dt>{{ t('teacher.monitor_attendance') }}</dt><dd>{{ attendanceLabel(student) }}</dd></div>
-          <div v-if="showColumn('mistakes')"><dt>{{ t('teacher.performance_col_mistakes') }}</dt><dd>{{ weak(student) }}</dd></div>
-          <div v-if="showColumn('assessment')"><dt>{{ t('teacher.performance_col_assessment') }}</dt><dd>{{ assessmentLabel(student) }}</dd></div>
-          <div><dt>{{ t('teacher.monitor_outstanding') }}</dt><dd>{{ outstandingLabel(student) }}</dd></div>
+          <div><dt>{{ homeworkColumnLabel }}</dt><dd>{{ taskRatio(student) }}</dd></div>
+          <div v-if="showColumn('revision')"><dt>{{ revisionColumnLabel }}</dt><dd>{{ revisionLabel(student) }}</dd></div>
+          <div v-if="showColumn('attendance')"><dt>{{ attendanceColumnLabel }}</dt><dd>{{ attendanceLabel(student) }}</dd></div>
+          <div v-if="showColumn('mistakes')"><dt>{{ mistakesColumnLabel }}</dt><dd>{{ weak(student) }}</dd></div>
+          <div v-if="showColumn('assessment')"><dt>{{ assessmentColumnLabel }}</dt><dd>{{ assessmentLabel(student) }}</dd></div>
+          <div><dt>{{ openColumnLabel }}</dt><dd>{{ outstandingLabel(student) }}</dd></div>
         </dl>
         <p v-if="statusReason(student)" class="teacher-student-card__status-reason">{{ statusReason(student) }}</p>
         <div class="teacher-student-card__actions">
@@ -36,12 +36,12 @@
         <tr>
           <th scope="col"><span class="visually-hidden">{{ t('teacher.select_student', { name: '' }) }}</span></th>
           <th scope="col">{{ t('teacher.col_name') }}</th>
-          <th scope="col">{{ t('teacher.monitor_tasks') }}</th>
-          <th scope="col">{{ t('teacher.monitor_outstanding') }}</th>
-          <th v-if="showColumn('attendance')" scope="col">{{ t('teacher.monitor_attendance') }}</th>
-          <th v-if="showColumn('revision')" scope="col">{{ t('teacher.performance_col_revision') }}</th>
-          <th v-if="showColumn('mistakes')" scope="col">{{ t('teacher.performance_col_mistakes') }}</th>
-          <th v-if="showColumn('assessment')" scope="col">{{ t('teacher.performance_col_assessment') }}</th>
+          <th scope="col">{{ homeworkColumnLabel }}</th>
+          <th scope="col">{{ openColumnLabel }}</th>
+          <th v-if="showColumn('attendance')" scope="col">{{ attendanceColumnLabel }}</th>
+          <th v-if="showColumn('revision')" scope="col">{{ revisionColumnLabel }}</th>
+          <th v-if="showColumn('mistakes')" scope="col">{{ mistakesColumnLabel }}</th>
+          <th v-if="showColumn('assessment')" scope="col">{{ assessmentColumnLabel }}</th>
           <th v-if="showColumn('status')" scope="col">{{ t('teacher.performance_col_status') }}</th>
           <th scope="col">{{ t('teacher.last') }}</th>
           <th scope="col" class="text-end">{{ t('teacher.student_actions') }}</th>
@@ -107,7 +107,7 @@
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { attentionReasonTags, scoreBadgeTone, studentInitial } from '../../scripts/teacher/formatters'
-import { monitorAttendanceKey, monitorOutstanding, monitorRatio } from '../../scripts/teacher/homeworkMonitor'
+import { metricScopeText, monitorAttendanceKey, monitorOutstanding, monitorRatio, withMetricScope } from '../../scripts/teacher/homeworkMonitor'
 import {
   lastAssessmentLabel,
   learningStatusLabel,
@@ -122,6 +122,33 @@ export default {
     compact: { type: Boolean, default: false },
     selected: { type: Array, default: () => [] },
     visibleColumns: { type: Array, default: () => [] },
+    period: { type: String, default: 'week' },
+  },
+  computed: {
+    periodScope() {
+      return metricScopeText(this.t.bind(this), this.period === 'month' ? 'month' : 'week')
+    },
+    allTimeScope() {
+      return metricScopeText(this.t.bind(this), 'all')
+    },
+    homeworkColumnLabel() {
+      return withMetricScope(this.t('teacher.monitor_tasks'), this.periodScope)
+    },
+    openColumnLabel() {
+      return withMetricScope(this.t('teacher.monitor_outstanding'), this.periodScope)
+    },
+    attendanceColumnLabel() {
+      return withMetricScope(this.t('teacher.monitor_attendance'), this.periodScope)
+    },
+    revisionColumnLabel() {
+      return withMetricScope(this.t('teacher.performance_col_revision'), this.periodScope)
+    },
+    mistakesColumnLabel() {
+      return withMetricScope(this.t('teacher.performance_col_mistakes'), this.allTimeScope)
+    },
+    assessmentColumnLabel() {
+      return withMetricScope(this.t('teacher.performance_col_assessment'), this.allTimeScope)
+    },
   },
   emits: ['open', 'toggle', 'view-homework', 'view-history', 'view-mistakes', 'contact-parent', 'review', 'remind', 'assign'],
   methods: {
@@ -178,7 +205,7 @@ export default {
     taskRatio(student) {
       const ratio = monitorRatio(student.monitoring)
       if (!ratio || ratio.assigned === 0) return this.t('teacher.monitor_none_period')
-      return this.t('teacher.monitor_ratio', ratio)
+      return this.t('teacher.monitor_done_ratio', ratio)
     },
     outstandingLabel(student) {
       const counts = monitorOutstanding(student.monitoring)

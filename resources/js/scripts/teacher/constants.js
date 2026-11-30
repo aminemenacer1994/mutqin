@@ -1,7 +1,7 @@
 import { defaultAyahRange } from './taskTypes'
 import { defaultAssignmentSessionSettings } from './assignmentListeningSettings'
 
-export const TEACHER_VIEWS = ['overview', 'students', 'student', 'plans', 'assignments', 'attendance', 'messages', 'reviews', 'settings']
+export const TEACHER_VIEWS = ['overview', 'students', 'student', 'plans', 'assignments', 'attendance', 'messages', 'settings']
 
 export const TEACHER_CHART_DAY_OPTIONS = [7, 30, 90]
 
@@ -18,7 +18,6 @@ export const TEACHER_NAV = [
     icon: 'bi bi-journal-text',
   },
   { id: 'plans', label: 'teacher.nav_plans', shortLabel: 'teacher.nav_plans_short', icon: 'bi bi-calendar-week', mobile: false },
-  { id: 'reviews', label: 'teacher.nav_reviews', shortLabel: 'teacher.nav_reviews_short', icon: 'bi bi-ear', mobile: false },
   { id: 'messages', label: 'teacher.messages', icon: 'bi bi-chat-dots' },
 ]
 
@@ -33,9 +32,9 @@ export function teacherMobilePrimaryNav() {
   return TEACHER_NAV.filter((item) => TEACHER_MOBILE_PRIMARY_NAV_IDS.includes(item.id))
 }
 
-/** Plans, reviews, attendance, and account live under More on mobile; desktop sidebar unchanged. */
+/** Plans, attendance, and account live under More on mobile; desktop sidebar unchanged. */
 export function teacherMobileMoreNav() {
-  const secondary = TEACHER_NAV.filter((item) => ['plans', 'reviews'].includes(item.id))
+  const secondary = TEACHER_NAV.filter((item) => item.id === 'plans')
   return [...secondary, ...TEACHER_ADMIN_NAV]
 }
 
@@ -44,10 +43,18 @@ export const TEACHER_PROFILE_TABS = [
   { id: 'ai', label: 'teacher.tab_recitations', icon: 'bi bi-ear' },
   { id: 'tasks', label: 'teacher.nav_assignments', icon: 'bi bi-clipboard-check' },
   { id: 'attendance', label: 'teacher.nav_attendance', icon: 'bi bi-calendar-check' },
-  { id: 'plan', label: 'teacher.tab_learning_plan', icon: 'bi bi-calendar-week' },
   { id: 'messages', label: 'teacher.messages', icon: 'bi bi-chat-dots' },
   { id: 'guardians', label: 'teacher.tab_guardians', icon: 'bi bi-people' },
   { id: 'reports', label: 'teacher.tab_progress_reports', icon: 'bi bi-file-earmark-bar-graph' },
+]
+
+export const TEACHER_ACCOUNT_TABS = [
+  { id: 'profile', label: 'teacher.tab_profile', icon: 'bi bi-person' },
+  { id: 'classes', label: 'teacher.account_classes', icon: 'bi bi-people' },
+  { id: 'export', label: 'teacher.account_export', icon: 'bi bi-file-earmark-arrow-down' },
+  { id: 'practice', label: 'teacher.my_practice', icon: 'bi bi-book' },
+  { id: 'connections', label: 'ui.connections_my_title', icon: 'bi bi-diagram-3' },
+  { id: 'institution', label: 'teacher.institution_admin_title', icon: 'bi bi-building-gear' },
 ]
 
 /** Views inside the Learning tab. Recite covers the old Recitation tab. */

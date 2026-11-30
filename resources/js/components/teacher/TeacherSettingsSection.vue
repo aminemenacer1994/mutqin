@@ -1,5 +1,5 @@
 <template>
-  <section class="teacher-stack teacher-account-page">
+  <section class="teacher-stack teacher-account-page teacher-profile">
     <header class="teacher-page-header">
       <div>
         <p class="teacher-kicker">{{ t('teacher.workspace_label') }}</p>
@@ -8,8 +8,46 @@
       </div>
     </header>
 
-    <div class="teacher-account__grid">
-      <section class="card teacher-account teacher-account__profile" :aria-labelledby="profileHeadingId">
+    <div
+      :id="tabsId"
+      ref="tabStrip"
+      class="nav nav-tabs teacher-tabs teacher-tabs--scroll"
+      role="tablist"
+      :aria-label="t('teacher.nav_settings')"
+      aria-orientation="horizontal"
+    >
+      <button
+        v-for="tab in accountTabs"
+        :key="tab.id"
+        type="button"
+        role="tab"
+        :id="tabId(tab.id)"
+        class="nav-link teacher-tabs__tab"
+        :class="{ 'is-active': selectedSection === tab.id, active: selectedSection === tab.id }"
+        :aria-selected="selectedSection === tab.id ? 'true' : 'false'"
+        :aria-controls="panelId"
+        :tabindex="selectedSection === tab.id ? 0 : -1"
+        @keydown="onTabKeydown($event, tab.id)"
+        @click="selectSection(tab.id)"
+      >
+        <i :class="tab.icon" aria-hidden="true"></i>
+        <span>{{ t(tab.label) }}</span>
+      </button>
+    </div>
+
+    <div
+      :id="panelId"
+      class="card teacher-tab-panel"
+      :class="`is-${selectedSection}`"
+      role="tabpanel"
+      :aria-labelledby="tabId(selectedSection)"
+      tabindex="0"
+    >
+      <section
+        v-if="selectedSection === 'profile'"
+        class="card teacher-account teacher-account__profile"
+        :aria-labelledby="profileHeadingId"
+      >
         <div class="teacher-account__section-head">
           <span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-person"></i></span>
           <div><h2 :id="profileHeadingId">{{ t('teacher.account_profile_title') }}</h2><p>{{ t('teacher.account_profile_hint') }}</p></div>
@@ -26,7 +64,11 @@
         <a class="btn btn-outline-secondary btn-sm teacher-account__action" :href="profileUrl">{{ t('teacher.manage') }}<i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
       </section>
 
-      <section class="card teacher-account teacher-account__classes-panel" :aria-labelledby="classesHeadingId">
+      <section
+        v-else-if="selectedSection === 'classes'"
+        class="card teacher-account teacher-account__classes-panel"
+        :aria-labelledby="classesHeadingId"
+      >
         <div class="teacher-account__section-head">
           <span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-people"></i></span>
           <div><h2 :id="classesHeadingId">{{ t('teacher.account_classes') }}</h2><p>{{ t('teacher.authorised_count', { n: classStudentCount }) }}</p></div>
@@ -47,17 +89,29 @@
         <p v-else class="teacher-account__empty">{{ t('teacher.groups_empty') }}</p>
       </section>
 
-      <section class="card teacher-account teacher-account__reports" :aria-labelledby="reportsHeadingId">
+      <section
+        v-else-if="selectedSection === 'export'"
+        class="card teacher-account teacher-account__reports"
+        :aria-labelledby="reportsHeadingId"
+      >
         <div class="teacher-account__section-head"><span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-file-earmark-arrow-down"></i></span><div><h2 :id="reportsHeadingId">{{ t('teacher.account_export') }}</h2><p>{{ t('teacher.account_export_help') }}</p></div></div>
         <button type="button" class="btn btn-outline-secondary btn-sm teacher-account__action" @click="$emit('export')">{{ t('teacher.account_export_action') }}<i class="bi bi-download" aria-hidden="true"></i></button>
       </section>
 
-      <section class="card teacher-account teacher-account__practice" :aria-labelledby="practiceHeadingId">
+      <section
+        v-else-if="selectedSection === 'practice'"
+        class="card teacher-account teacher-account__practice"
+        :aria-labelledby="practiceHeadingId"
+      >
         <div class="teacher-account__section-head"><span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-book"></i></span><div><h2 :id="practiceHeadingId">{{ t('teacher.my_practice') }}</h2><p>{{ t('teacher.account_practice_hint') }}</p></div></div>
         <a class="btn btn-outline-secondary btn-sm teacher-account__action" :href="practiceUrl">{{ t('teacher.my_practice') }}<i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
       </section>
 
-      <section class="card teacher-account teacher-account__connections" :aria-labelledby="connectionsHeadingId">
+      <section
+        v-else-if="selectedSection === 'connections'"
+        class="card teacher-account teacher-account__connections"
+        :aria-labelledby="connectionsHeadingId"
+      >
         <div class="teacher-account__section-head">
           <span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-diagram-3"></i></span>
           <div>
@@ -98,7 +152,10 @@
         <a class="btn btn-outline-secondary btn-sm teacher-account__action" href="/onboarding/connections">{{ t('ui.connections_connect_action') }}</a>
       </section>
 
-      <TeacherInstitutionAdminPanel v-if="teacher?.organisation?.id" :current-user-id="teacher?.id" />
+      <TeacherInstitutionAdminPanel
+        v-else-if="selectedSection === 'institution' && teacher?.organisation?.id"
+        :current-user-id="teacher?.id"
+      />
     </div>
 
     <TeacherDialog :open="Boolean(activeClass)" size="md" :title="activeClass?.name || t('teacher.account_classes')" :close-label="t('teacher.close')" :busy="classLoading || membershipActionId !== null" @close="closeClass">
@@ -142,7 +199,8 @@
 
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
-import { monitorOutstanding, monitorRatio } from '../../scripts/teacher/homeworkMonitor'
+import { metricScopeText, studentHomeworkHeaderLine } from '../../scripts/teacher/homeworkMonitor'
+import { TEACHER_ACCOUNT_TABS } from '../../scripts/teacher/constants'
 import { learningApi } from '../../scripts/api/learning'
 import TeacherDialog from './TeacherDialog.vue'
 import TeacherInstitutionAdminPanel from './TeacherInstitutionAdminPanel.vue'
@@ -156,6 +214,10 @@ export default {
   data() {
     const uid = Math.random().toString(36).slice(2, 9)
     return {
+      selectedSection: 'profile',
+      tabsId: `teacher-account-tabs-${uid}`,
+      panelId: `teacher-account-panel-${uid}`,
+      tabPrefix: `teacher-account-tab-${uid}`,
       profileHeadingId: `teacher-account-profile-${uid}`,
       classesHeadingId: `teacher-account-classes-${uid}`,
       reportsHeadingId: `teacher-account-reports-${uid}`,
@@ -177,6 +239,9 @@ export default {
     }
   },
   computed: {
+    accountTabs() {
+      return TEACHER_ACCOUNT_TABS.filter((tab) => tab.id !== 'institution' || this.teacher?.organisation?.id)
+    },
     classes() { return this.groups.filter((group) => group.teaches === true) },
     monitoredStudents() {
       return (this.activeClass?.students || []).filter((student) => student.monitoring)
@@ -187,20 +252,64 @@ export default {
       if (!rollup.assigned) return this.t('teacher.monitor_none_period')
       const rate = rollup.completion_rate == null ? this.t('teacher.monitor_unknown') : `${rollup.completion_rate}%`
       const attendance = rollup.attendance_rate == null ? this.t('teacher.monitor_attendance_unmarked') : `${rollup.attendance_rate}%`
-      return this.t('teacher.monitor_class_summary', {
+      const scope = metricScopeText(this.t.bind(this), this.classPeriod === 'month' ? 'month' : 'week')
+      return `${scope}: ${this.t('teacher.monitor_class_summary', {
         completed: rollup.completed,
         assigned: rollup.assigned,
         outstanding: rollup.outstanding,
         rate,
         attendance,
-      })
+      })}`
     },
     classStudentCount() { return this.classes.reduce((total, group) => total + Number(group.authorised_students || 0), 0) },
+  },
+  watch: {
+    accountTabs(tabs) {
+      if (!tabs.some((tab) => tab.id === this.selectedSection)) {
+        this.selectedSection = 'profile'
+      }
+    },
   },
   mounted() {
     this.loadOrganisationConnections()
   },
   methods: {
+    tabId(id) { return `${this.tabPrefix}-${id}` },
+    onTabKeydown(event, id) {
+      const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End']
+      if (!keys.includes(event.key)) return
+      event.preventDefault()
+      const current = this.accountTabs.findIndex((tab) => tab.id === id)
+      if (current < 0) return
+      let next = current
+      if (event.key === 'ArrowLeft') next = (current - 1 + this.accountTabs.length) % this.accountTabs.length
+      if (event.key === 'ArrowRight') next = (current + 1) % this.accountTabs.length
+      if (event.key === 'Home') next = 0
+      if (event.key === 'End') next = this.accountTabs.length - 1
+      const nextTab = this.accountTabs[next]
+      if (!nextTab) return
+      this.selectSection(nextTab.id, true)
+    },
+    selectSection(id, focus = false) {
+      if (!this.accountTabs.some((tab) => tab.id === id)) return
+      this.selectedSection = id
+      this.$nextTick(() => {
+        this.revealActiveTab(id)
+        if (focus) document.getElementById(this.tabId(id))?.focus({ preventScroll: true })
+      })
+    },
+    revealActiveTab(id = this.selectedSection) {
+      const strip = this.$refs.tabStrip
+      const tab = document.getElementById(this.tabId(id))
+      if (!strip || !tab) return
+      const stripRect = strip.getBoundingClientRect()
+      const tabRect = tab.getBoundingClientRect()
+      if (tabRect.left < stripRect.left) {
+        strip.scrollLeft -= stripRect.left - tabRect.left + 8
+      } else if (tabRect.right > stripRect.right) {
+        strip.scrollLeft += tabRect.right - stripRect.right + 8
+      }
+    },
     errorMessage(error) { const errors = error?.response?.data?.errors; const first = errors ? Object.values(errors).flat().find(Boolean) : ''; return first || error?.response?.data?.message || this.t('teacher.action_failed') },
     async loadOrganisationConnections() {
       try {
@@ -228,10 +337,7 @@ export default {
     },
     closeClass() { if (this.classLoading || this.membershipActionId !== null) return; this.activeClass = null; this.classError = ''; this.inviteCode = ''; this.classPeriod = 'week' },
     studentMonitorLine(student) {
-      const ratio = monitorRatio(student.monitoring)
-      const open = monitorOutstanding(student.monitoring)
-      const tasks = !ratio || ratio.assigned === 0 ? this.t('teacher.monitor_none_period') : this.t('teacher.monitor_ratio', ratio)
-      return `${tasks} · ${this.t('teacher.monitor_open_count', { n: open.outstanding || 0 })}`
+      return studentHomeworkHeaderLine(this.t.bind(this), student.monitoring, this.classPeriod)
     },
     async setClassPeriod(period) {
       if (!this.activeClass?.id || period === this.classPeriod) return

@@ -9,14 +9,14 @@
             <span class="teacher-profile-hero__avatar" aria-hidden="true">{{ studentInitial(profile.student.name) }}</span>
             <div class="teacher-profile-hero__copy">
               <h2>{{ profile.student.name }}</h2>
+              <p v-if="profile.monitoring" class="teacher-profile-summary teacher-profile-summary--line">{{ monitorSummary }}</p>
               <div class="teacher-profile-summary">
-                <span v-if="profile.monitoring">{{ monitorSummary }}</span>
                 <span v-if="profile.monitoring" class="dash-range-toggle" role="group" :aria-label="t('teacher.monitor_period')">
                   <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" :class="{ 'is-active': monitorPeriod === 'week' }" :aria-pressed="monitorPeriod === 'week' ? 'true' : 'false'" @click="$emit('set-monitor-period', 'week')">{{ t('teacher.monitor_week') }}</button>
                   <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" :class="{ 'is-active': monitorPeriod === 'month' }" :aria-pressed="monitorPeriod === 'month' ? 'true' : 'false'" @click="$emit('set-monitor-period', 'month')">{{ t('teacher.monitor_month') }}</button>
                 </span>
                 <span v-if="profile.student.organisation">{{ profile.student.organisation }}</span>
-                <TeacherWordingMatch v-if="typeof profile.meta?.ai_success_rate === 'number'">{{ t('teacher.profile_recite_avg_with_count', { score: profile.meta.ai_success_rate, count: Number(profile.meta.ai_attempts || 0) }) }}</TeacherWordingMatch>
+                <TeacherWordingMatch v-if="typeof profile.meta?.ai_success_rate === 'number'">{{ wordingMatchLabel }}</TeacherWordingMatch>
                 <span v-if="learningPlanLabel">{{ learningPlanLabel }}</span>
               </div>
             </div>
@@ -79,17 +79,6 @@
           @clear-focus="$emit('clear-focus')"
           @reviewed="$emit('refresh')"
         />
-        <TeacherStudentProfilePlan
-          v-else-if="section === 'plan' && profile.student"
-          :student-id="profile.student.id"
-          :student-name="profile.student.name"
-          :hifz="profile.meta?.hifz || null"
-          :profile="tabProfile"
-          :format-when="formatWhen"
-          @open-task="openTask"
-          @assign-next="$emit('assign-revision', $event)"
-          @updated="$emit('refresh')"
-        />
         <TeacherStudentProfilePractice
           v-else-if="section === 'revision'"
           :profile="tabProfile"
@@ -132,7 +121,7 @@
             @refresh="$emit('refresh')"
             @edit-task="$emit('edit-task', $event)"
             @open-messages="openMessages"
-            @open-plan="selectTab('plan')"
+            @open-plan="$emit('open-plans', profile.student && profile.student.id)"
             @return-to-messages="returnToMessages"
             @unsent-change="unsent.tasks = $event"
           />
@@ -220,12 +209,11 @@
 
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
-import { monitorAttendanceKey, monitorOutstanding, monitorRatio } from '../../scripts/teacher/homeworkMonitor'
+import { metricScopeText, studentHomeworkHeaderLine, withMetricScope } from '../../scripts/teacher/homeworkMonitor'
 import { resolveTaskLifecycle, TASK_LIFECYCLE, taskIsOverdue } from '../../scripts/teacher/taskState'
 import TeacherDialog from './TeacherDialog.vue'
 import TeacherEmpty from './TeacherEmpty.vue'
 import TeacherStudentProfileAi from './profile/TeacherStudentProfileAi.vue'
-import TeacherStudentProfilePlan from './profile/TeacherStudentProfilePlan.vue'
 import TeacherStudentProfilePractice from './profile/TeacherStudentProfilePractice.vue'
 import TeacherStudentProfileTasks from './profile/TeacherStudentProfileTasks.vue'
 import TeacherStudentProfileMessages from './profile/TeacherStudentProfileMessages.vue'
@@ -241,7 +229,6 @@ export default {
     TeacherDialog,
     TeacherEmpty,
     TeacherStudentProfileAi,
-    TeacherStudentProfilePlan,
     TeacherStudentProfilePractice,
     TeacherStudentProfileTasks,
     TeacherStudentProfileMessages,
@@ -268,7 +255,7 @@ export default {
     memorisationUrl: { type: String, default: '/memorisation' },
     taskFocus: { type: Object, default: null },
   },
-  emits: ['back', 'change-section', 'assign-revision', 'mark-reviewed', 'refresh', 'edit-task', 'clear-focus', 'set-monitor-period'],
+  emits: ['back', 'change-section', 'assign-revision', 'mark-reviewed', 'refresh', 'edit-task', 'clear-focus', 'set-monitor-period', 'open-plans'],
   data() {
     const uid = Math.random().toString(36).slice(2, 9)
     return {
@@ -293,18 +280,18 @@ export default {
       return this.profile?.monitoring?.period === 'month' ? 'month' : 'week'
     },
     monitorSummary() {
-      const monitoring = this.profile?.monitoring
-      if (!monitoring) return ''
-      const ratio = monitorRatio(monitoring)
-      const tasks = !ratio || ratio.assigned === 0
-        ? this.t('teacher.monitor_none_period')
-        : this.t('teacher.monitor_ratio', ratio)
-      const open = monitorOutstanding(monitoring)
-      const attendance = this.t(`teacher.monitor_attendance_${monitorAttendanceKey(monitoring)}`)
-      const next = monitoring.upcoming_lessons?.[0]
-      const lesson = next?.date ? ` ${this.t('teacher.monitor_next_lesson', { date: next.date, prep: (next.preparation || []).length })}` : ''
-      const period = this.monitorPeriod === 'month' ? this.t('teacher.monitor_month') : this.t('teacher.monitor_week')
-      return `${period}: ${tasks}. ${this.t('teacher.monitor_outstanding')}: ${open.outstanding ?? 0}. ${attendance}.${lesson}`
+      if (!this.profile?.monitoring) return ''
+      return studentHomeworkHeaderLine(this.t.bind(this), this.profile.monitoring, this.monitorPeriod)
+    },
+    wordingMatchLabel() {
+      const meta = this.profile?.meta || {}
+      return withMetricScope(
+        this.t('teacher.profile_recite_avg_with_count', {
+          score: meta.ai_success_rate,
+          count: Number(meta.ai_attempts || 0),
+        }),
+        metricScopeText(this.t.bind(this), 'all'),
+      )
     },
     tabProfile() {
       if (!this.profile) return null

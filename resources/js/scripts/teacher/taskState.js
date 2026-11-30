@@ -1,4 +1,5 @@
 import { formatTeacherWhen } from './formatters.js'
+import { teacherStatusToneFromDisplay as displayStatusTone } from './statusSemantic.js'
 
 export const TASK_STATE = {
   NOT_STARTED: 'NOT_STARTED',
@@ -120,9 +121,9 @@ export function taskStateTone(displayState) {
   if (displayState === TASK_STATE.CANCELLED) return 'muted'
   if (displayState === TASK_STATE.DONE) return 'approved'
   if (displayState === TASK_STATE.OVERDUE) return 'overdue'
-  if (displayState === TASK_STATE.WAITING_REVIEW) return 'submitted'
+  if (displayState === TASK_STATE.WAITING_REVIEW) return 'focus'
   if (displayState === TASK_STATE.NEEDS_CORRECTION) return 'correction'
-  if (displayState === TASK_STATE.IN_PROGRESS) return 'active'
+  if (displayState === TASK_STATE.IN_PROGRESS) return 'default'
   return 'default'
 }
 
@@ -153,21 +154,21 @@ export function formatTaskDueUrgency(dueAt, options = {}) {
   }
 
   if (daysRemaining < 0) {
-    return { text: t('teacher.task_due_overdue'), tone: 'danger', daysRemaining }
+    return { text: t('teacher.task_due_overdue'), tone: 'neutral', daysRemaining }
   }
 
   if (daysRemaining === 0) {
-    return { text: t('teacher.task_due_today'), tone: 'warn', daysRemaining }
+    return { text: t('teacher.task_due_today'), tone: 'neutral', daysRemaining }
   }
 
   if (daysRemaining === 1) {
-    return { text: t('teacher.task_due_tomorrow'), tone: 'warn', daysRemaining }
+    return { text: t('teacher.task_due_tomorrow'), tone: 'neutral', daysRemaining }
   }
 
   if (daysRemaining <= 3) {
     return {
       text: t('teacher.task_due_in_days', { n: daysRemaining }),
-      tone: 'warning',
+      tone: 'neutral',
       daysRemaining,
     }
   }
@@ -194,21 +195,17 @@ export function taskStateCardClass(displayState) {
   const map = {
     [TASK_STATE.DONE]: 'is-approved',
     [TASK_STATE.OVERDUE]: 'is-overdue',
-    [TASK_STATE.WAITING_REVIEW]: 'is-submitted',
+    [TASK_STATE.WAITING_REVIEW]: 'is-focus',
     [TASK_STATE.NEEDS_CORRECTION]: 'is-correction',
-    [TASK_STATE.IN_PROGRESS]: 'is-active',
+    [TASK_STATE.IN_PROGRESS]: 'is-default',
     [TASK_STATE.NOT_STARTED]: 'is-default',
   }
   return map[displayState] || 'is-default'
 }
 
 export function teacherStatusToneFromDisplay(displayState) {
-  if (displayState === TASK_STATE.DONE) return 'good'
-  if (displayState === TASK_STATE.OVERDUE) return 'danger'
-  if (displayState === TASK_STATE.WAITING_REVIEW) return 'mid'
   if (displayState === TASK_STATE.NEEDS_CORRECTION) return 'danger'
-  if (displayState === TASK_STATE.IN_PROGRESS) return 'mid'
-  return 'muted'
+  return displayStatusTone(displayState)
 }
 
 /** Teacher assignment list row tone — matches learner correction emphasis. */
@@ -284,8 +281,8 @@ export function taskLifecycleLabelKey(lifecycle) {
 export function taskLifecycleTone(lifecycle) {
   if (lifecycle === TASK_LIFECYCLE.COMPLETED) return 'good'
   if (lifecycle === TASK_LIFECYCLE.REVISION_REQUESTED) return 'warn'
-  if (lifecycle === TASK_LIFECYCLE.NEEDS_REVIEW || lifecycle === TASK_LIFECYCLE.SUBMITTED) return 'mid'
-  if (lifecycle === TASK_LIFECYCLE.IN_PROGRESS) return 'mid'
+  if (lifecycle === TASK_LIFECYCLE.NEEDS_REVIEW || lifecycle === TASK_LIFECYCLE.SUBMITTED) return 'focus'
+  if (lifecycle === TASK_LIFECYCLE.IN_PROGRESS) return 'muted'
   return 'muted'
 }
 

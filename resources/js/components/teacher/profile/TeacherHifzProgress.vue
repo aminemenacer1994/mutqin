@@ -7,8 +7,8 @@
     <div class="teacher-hifz__summary">
       <section class="teacher-hifz__summary-section">
         <header>
-          <span class="teacher-hifz__label">{{ t('teacher.hifz_summary_validated') }}</span>
-          <span class="teacher-hifz__count">{{ validated.validated_ayahs }}</span>
+          <span class="teacher-hifz__label">{{ t('teacher.hifz_summary_validated') }} · {{ t('teacher.metric_scope_all') }}</span>
+          <span v-if="validated.validated_ayahs" class="teacher-hifz__count">{{ validated.validated_ayahs }}</span>
         </header>
         <p v-if="validatedLead" class="teacher-hifz__lead">{{ validatedLead }}</p>
         <p v-else class="teacher-hifz__quiet">{{ t('teacher.hifz_validated_empty') }}</p>
@@ -17,7 +17,7 @@
 
       <section class="teacher-hifz__summary-section">
         <header>
-          <span class="teacher-hifz__label">{{ t('teacher.hifz_summary_learning') }}</span>
+          <span class="teacher-hifz__label">{{ t('teacher.hifz_summary_learning') }} · {{ t('teacher.metric_scope_all') }}</span>
           <span v-if="learningCount" class="teacher-hifz__count">{{ learningCount }}</span>
         </header>
         <p v-if="sabaqLine" class="teacher-hifz__lead">{{ sabaqLine }}</p>
@@ -103,20 +103,17 @@ export default {
       return this.bucketLine(this.validated.ranges)
     },
     validatedLead() {
-      if (this.validatedLine) return this.validatedLine
-      const recorded = Number(this.coverage.memorised_ayahs || 0)
-      if (recorded > 0) return this.t('teacher.hifz_recorded_progress', { n: recorded })
-      return ''
+      return this.validatedLine
     },
     learningCount() {
-      return Number(this.coverage.learning_ayahs || 0) || Number(this.lessons.pending || 0)
+      return Number(this.coverage.learning_ayahs || 0)
     },
     wordingSummary() {
-      if (!this.wording.comparable_passages) return this.t('teacher.hifz_wording_empty')
-      return this.t('teacher.hifz_wording_summary', {
-        n: this.wording.comparable_passages,
+      const n = Number(this.wording.comparable_passages || 0)
+      if (!n) return this.t('teacher.hifz_wording_empty')
+      return `${this.tp('teacher.hifz_wording_summary', n, {
         direction: this.t(`teacher.hifz_wording_${this.wording.direction}`),
-      })
+      })} · ${this.t('teacher.metric_scope_all')}`
     },
     sabaqLine() {
       return this.bucketLine(this.coverage.new_memorisation)
@@ -127,19 +124,25 @@ export default {
     nextLessonMeta() {
       const parts = []
       if (this.nextLesson?.due_at) parts.push(this.t('teacher.task_due_date', { date: this.formatWhen(this.nextLesson.due_at) }))
-      if (this.lessons.pending) parts.push(this.t('teacher.hifz_active_lessons', { n: this.lessons.pending }))
+      const active = Number(this.lessons.upcoming_lessons || 0)
+      if (active > 0) parts.push(`${this.tp('teacher.hifz_active_lessons', active)} · ${this.t('teacher.metric_scope_all')}`)
       return parts.join(' · ')
     },
+    dueRecommendations() {
+      const today = this.todayIso()
+      return (this.recommendations || []).filter((row) => {
+        const due = String(row?.due_on || '').slice(0, 10)
+        return /^\d{4}-\d{2}-\d{2}$/.test(due) && due <= today
+      })
+    },
     nextRevision() {
-      return this.recommendations[0] || (this.next?.activity === 'revision' ? this.next : null)
+      return this.dueRecommendations[0] || null
     },
     revisionCount() {
-      if (this.recommendations.length) return this.recommendations.length
-      return Number(this.coverage.reviewing_ayahs || 0)
+      return this.dueRecommendations.length
     },
     revisionLine() {
-      if (this.nextRevision?.label) return this.nextRevision.label
-      return this.bucketLine(this.coverage.older_revision) || this.bucketLine(this.coverage.recent_revision)
+      return this.nextRevision?.label || ''
     },
     nextRevisionMeta() {
       if (!this.nextRevision) return ''
@@ -163,9 +166,17 @@ export default {
       if (bucket.omitted) shown.push(this.t('teacher.hifz_ranges_more', { n: bucket.omitted }))
       return shown.join(', ')
     },
+    todayIso() {
+      const date = new Date()
+      const month = String(date.getMonth() + 1).padStart(2, '0')
+      const day = String(date.getDate()).padStart(2, '0')
+      return `${date.getFullYear()}-${month}-${day}`
+    },
     rangeLabel(range) {
-      const end = range.ayah_end !== range.ayah_start ? `–${range.ayah_end}` : ''
-      return `${range.surah_name} · ${range.ayah_start}${end}`
+      const start = Number(range.ayah_start)
+      const end = Number(range.ayah_end)
+      const span = Number.isFinite(start) && Number.isFinite(end) && end > start ? `–${end}` : ''
+      return `${range.surah_name} · ${Number.isFinite(start) ? start : ''}${span}`
     },
   },
 }

@@ -41,22 +41,24 @@
 
       <ul v-if="visible.length" class="teacher-review-list">
         <li v-for="row in visible" :key="`${row.review_status || filterId}-${row.id}`">
-          <button type="button" class="teacher-review-list__row" :aria-label="rowAria(row)" @click="openRow(row)">
+          <article class="teacher-review-list__row">
             <span class="teacher-activity-list__avatar" aria-hidden="true">{{ initial(row.student_name) }}</span>
-            <span class="teacher-activity-list__copy">
-              <strong>{{ row.student_name }}</strong>
-              <small>{{ rangeLabel(row) }} · {{ formatWhen(row.created_at) }}</small>
-              <span class="teacher-review-list__meta">
-                <span class="teacher-badge" :class="statusClass(row)">{{ statusLabel(row) }}</span>
-                <span class="teacher-review-list__recording">{{ recordingLabel(row) }}</span>
+            <button type="button" class="teacher-review-list__main" :aria-label="rowAria(row)" @click="openRow(row)">
+              <span class="teacher-activity-list__copy">
+                <strong>{{ row.student_name }}</strong>
+                <small>{{ rangeLabel(row) }} · {{ formatWhen(row.created_at) }}</small>
+                <span class="teacher-review-list__meta">
+                  <span class="teacher-badge" :class="statusClass(row)">{{ statusLabel(row) }}</span>
+                  <span class="teacher-review-list__recording">{{ recordingLabel(row) }}</span>
+                </span>
               </span>
-            </span>
+            </button>
             <TeacherWordingMatch v-if="typeof row.accuracy_percent === 'number'" class="teacher-activity-list__score teacher-review-list__score" :class="scoreClass(row.accuracy_percent)">
               {{ row.accuracy_percent }}%
               <small>{{ t('teacher.reviews_words_matched') }}</small>
             </TeacherWordingMatch>
-            <span class="teacher-review-list__action">{{ actionLabel(row) }}</span>
-          </button>
+            <button type="button" class="btn btn-primary btn-sm teacher-review-list__action" @click="openRow(row)">{{ t('teacher.playback_open') }}</button>
+          </article>
         </li>
       </ul>
       <div v-else class="teacher-review-empty">
@@ -190,11 +192,8 @@ export default {
     recordingLabel(row) {
       return this.t(row?.has_recording ? 'teacher.reviews_recording_ready' : 'teacher.reviews_recording_none')
     },
-    actionLabel(row) {
-      return this.t(row?.has_recording ? 'teacher.reviews_hear' : 'teacher.reviews_open')
-    },
     rowAria(row) {
-      return [row.student_name, this.rangeLabel(row), this.statusLabel(row), this.recordingLabel(row), this.actionLabel(row)].filter(Boolean).join('. ')
+      return [row.student_name, this.rangeLabel(row), this.statusLabel(row), this.recordingLabel(row), this.t('teacher.playback_open')].filter(Boolean).join('. ')
     },
   },
 }

@@ -70,6 +70,7 @@
             class="btn btn-outline-secondary btn-sm"
             :class="{ 'is-active': statusFilter === filter.id }"
             :aria-pressed="statusFilter === filter.id ? 'true' : 'false'"
+            :data-sandbox-tour="filter.id === 'submitted' ? 'nav-reviews' : null"
             @click="setStatusFilter(filter.id)"
           >
             {{ filter.label }}<span class="teacher-task-filter__count">{{ filter.count }}</span>
@@ -135,14 +136,14 @@
               <span>{{ item.statusLabel }}</span>
             </span>
             <span class="teacher-task-row__controls">
-              <button type="button" class="btn btn-sm teacher-task-row__manage teacher-task-row__manage--icon teacher-task-row__message" :aria-label="messageLabel(item)" :title="messageLabel(item)" @click="openMessages(item)">
+              <button type="button" class="btn btn-sm btn-outline-secondary teacher-task-row__manage teacher-task-row__manage--icon teacher-task-row__message" :aria-label="messageLabel(item)" :title="messageLabel(item)" @click="openMessages(item)">
                 <i class="bi bi-chat-dots" aria-hidden="true"></i>
                 <span class="visually-hidden">{{ t('teacher.conversation') }}</span>
               </button>
               <button v-if="item.taskStateDisplay === 'OVERDUE' && item.studentId" type="button" class="btn btn-sm btn-outline-secondary teacher-task-row__manage teacher-task-row__manage--icon" :aria-label="`${t('teacher.task_remind')}: ${item.studentName}`" :title="t('teacher.task_remind')" @click="remindItem = item">
                 <i class="bi bi-bell" aria-hidden="true"></i>
               </button>
-              <button v-if="canReviewPlayback(item)" type="button" class="btn btn-sm btn-primary teacher-task-row__review" :aria-label="`${t('teacher.task_review_submission')}: ${item.studentName}`" @click="openPlayback(item)">{{ t('teacher.task_review_submission') }}</button>
+              <button type="button" class="btn btn-sm btn-primary teacher-task-row__review" :aria-label="`${rowPrimaryLabel(item)}: ${item.studentName}`" @click="runRowPrimary(item)">{{ rowPrimaryLabel(item) }}</button>
               <div v-if="item.canManage || item.studentId" class="teacher-plan-menu">
                 <button type="button" class="btn btn-sm teacher-task-row__manage teacher-task-row__manage--icon teacher-plan-menu__toggle" :aria-expanded="taskMenuKey === item.key ? 'true' : 'false'" :aria-label="t('teacher.task_more')" @click.stop="taskMenuKey = taskMenuKey === item.key ? null : item.key">
                   <i class="bi bi-three-dots" aria-hidden="true"></i>
@@ -208,17 +209,14 @@
                 <td class="teacher-table__cell teacher-table__cell--actions text-end">
                   <div class="teacher-task-row__aside">
                     <span class="teacher-task-row__controls">
-                      <button type="button" class="btn btn-sm teacher-task-row__manage teacher-task-row__manage--icon teacher-task-row__message" :aria-label="messageLabel(item)" :title="messageLabel(item)" @click="openMessages(item)">
+                      <button type="button" class="btn btn-sm btn-outline-secondary teacher-task-row__manage teacher-task-row__manage--icon teacher-task-row__message" :aria-label="messageLabel(item)" :title="messageLabel(item)" @click="openMessages(item)">
                         <i class="bi bi-chat-dots" aria-hidden="true"></i>
                         <span class="visually-hidden">{{ t('teacher.conversation') }}</span>
                       </button>
                       <button v-if="item.taskStateDisplay === 'OVERDUE' && item.studentId" type="button" class="btn btn-sm btn-outline-secondary teacher-task-row__manage teacher-task-row__manage--icon" :aria-label="`${t('teacher.task_remind')}: ${item.studentName}`" :title="t('teacher.task_remind')" @click="remindItem = item">
                         <i class="bi bi-bell" aria-hidden="true"></i>
                       </button>
-                      <button v-if="canReviewPlayback(item)" type="button" class="btn btn-sm btn-primary teacher-task-row__review teacher-homework-icon-btn" :aria-label="`${t('teacher.task_review_submission')}: ${item.studentName}`" :title="t('teacher.task_review_submission')" @click="openPlayback(item)">
-                        <i class="bi bi-play-circle" aria-hidden="true"></i>
-                        <span class="visually-hidden">{{ t('teacher.task_review_submission') }}</span>
-                      </button>
+                      <button type="button" class="btn btn-sm btn-primary teacher-task-row__review" :aria-label="`${rowPrimaryLabel(item)}: ${item.studentName}`" @click="runRowPrimary(item)">{{ rowPrimaryLabel(item) }}</button>
                       <div v-if="item.canManage || item.studentId" class="teacher-plan-menu teacher-plan-menu--table">
                         <button type="button" class="teacher-plan-menu__toggle" :aria-expanded="taskMenuKey === `table-${item.key}` ? 'true' : 'false'" :aria-label="t('teacher.task_more')" @click.stop="taskMenuKey = taskMenuKey === `table-${item.key}` ? null : `table-${item.key}`">
                           <i class="bi bi-three-dots" aria-hidden="true"></i>
@@ -301,7 +299,7 @@
           <button v-if="detailItem.studentId" type="button" class="btn btn-outline-secondary" @click="openStudent(detailItem)">{{ t('teacher.open_profile') }}</button>
           <button type="button" class="btn btn-outline-secondary" @click="openMessages(detailItem)">{{ t('teacher.task_conversation') }}</button>
           <button v-if="detailItem.taskStateDisplay === 'OVERDUE' && detailItem.studentId" type="button" class="btn btn-outline-secondary" @click="remindFromDetail(detailItem)">{{ t('teacher.task_remind') }}</button>
-          <button v-if="canReviewPlayback(detailItem)" type="button" class="btn btn-primary" @click="reviewFromDetail(detailItem)">{{ t('teacher.task_review_submission') }}</button>
+          <button v-if="canReviewPlayback(detailItem)" type="button" class="btn btn-primary" @click="reviewFromDetail(detailItem)">{{ t('teacher.playback_open') }}</button>
         </div>
       </template>
     </TeacherDialog>
@@ -450,7 +448,7 @@ export default {
       query: '',
       studentFilter: '',
       typeFilter: '',
-      statusFilter: ['waiting', 'submitted'].includes(this.initialStatusFilter) ? 'all' : this.initialStatusFilter,
+      statusFilter: ['all', 'submitted', 'progress', 'overdue', 'done'].includes(this.initialStatusFilter) ? this.initialStatusFilter : 'all',
       detailItem: null,
       removeItem: null,
       messageItem: null,
@@ -475,6 +473,9 @@ export default {
     query() { this.page = 1 },
     studentFilter() { this.page = 1 },
     typeFilter() { this.page = 1 },
+    initialStatusFilter(value) {
+      if (['all', 'submitted', 'progress', 'overdue', 'done'].includes(value)) this.setStatusFilter(value)
+    },
     pageCount(count) {
       if (this.page > count) this.page = count
     },
@@ -528,7 +529,7 @@ export default {
     taskFilters() {
       const counts = this.flatItems.reduce((result, item) => {
         result.all += 1
-        if (item.status === 'awaiting_confirmation') result.submitted += 1
+        if (item.taskStateBase === TASK_STATE.WAITING_REVIEW) result.submitted += 1
         if (item.taskStateDisplay === TASK_STATE.DONE) result.done += 1
         else if (item.taskStateDisplay === TASK_STATE.OVERDUE) result.overdue += 1
         else if (item.taskStateDisplay === TASK_STATE.IN_PROGRESS || item.taskStateDisplay === TASK_STATE.NEEDS_CORRECTION) result.progress += 1
@@ -537,7 +538,7 @@ export default {
       }, { all: 0, waiting: 0, progress: 0, submitted: 0, overdue: 0, done: 0 })
       return [
         { id: 'all', label: this.t('teacher.task_filter_all'), count: counts.all },
-        ...(counts.submitted ? [{ id: 'submitted', label: this.t('teacher.task_state_waiting_review'), count: counts.submitted }] : []),
+        { id: 'submitted', label: this.t('teacher.task_filter_needs_review'), count: counts.submitted },
         { id: 'progress', label: this.t('teacher.task_filter_progress'), count: counts.progress },
         { id: 'overdue', label: this.t('teacher.task_filter_overdue'), count: counts.overdue },
         { id: 'done', label: this.t('teacher.task_filter_completed'), count: counts.done },
@@ -569,6 +570,7 @@ export default {
             sourceRow: row,
             canManage: Boolean(row.can_manage) && !assignment.learning_group_id && recipients.length === 1 && recipientIndex === 0,
             status,
+            taskStateBase: snapshot.base,
             taskStateDisplay: displayState,
             statusTone: teacherListStatusTone(recipient, displayState),
             statusIcon: `bi ${taskStateIcon(displayState)}`,
@@ -614,7 +616,7 @@ export default {
           if (this.statusFilter === 'done') return item.taskStateDisplay === TASK_STATE.DONE
           if (this.statusFilter === 'overdue') return item.taskStateDisplay === TASK_STATE.OVERDUE
           if (this.statusFilter === 'progress') return item.taskStateDisplay === TASK_STATE.IN_PROGRESS || item.taskStateDisplay === TASK_STATE.NEEDS_CORRECTION
-          if (this.statusFilter === 'submitted') return item.status === 'awaiting_confirmation'
+          if (this.statusFilter === 'submitted') return item.taskStateBase === TASK_STATE.WAITING_REVIEW
           return item.taskStateDisplay === TASK_STATE.NOT_STARTED
         })
       return filtered.sort((a, b) => {
@@ -719,6 +721,13 @@ export default {
     },
     canReviewPlayback(item) {
       return Boolean(item?.studentId && item?.evidence?.attempt_id)
+    },
+    rowPrimaryLabel(item) {
+      return this.canReviewPlayback(item) ? this.t('teacher.playback_open') : this.t('teacher.reviews_open')
+    },
+    runRowPrimary(item) {
+      if (this.canReviewPlayback(item)) this.openPlayback(item)
+      else this.openDetail(item)
     },
     openMessages(item) {
       if (this.messageSentTimer) clearTimeout(this.messageSentTimer)

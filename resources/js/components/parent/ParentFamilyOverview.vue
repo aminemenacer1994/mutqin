@@ -55,11 +55,11 @@
               <dd>{{ focusHomeworkLabel }}</dd>
             </div>
             <div>
-              <dt>{{ t('parent.monitor_attendance') }}</dt>
+              <dt>{{ attendanceFactLabel }}</dt>
               <dd><span class="parent-status" :class="focusAttendanceClass">{{ focusAttendanceLabel }}</span></dd>
             </div>
             <div>
-              <dt>{{ t('parent.monitor_revision') }}</dt>
+              <dt>{{ revisionFactLabel }}</dt>
               <dd>{{ focusRevisionLabel }}</dd>
             </div>
           </dl>
@@ -256,7 +256,7 @@ import {
   initial,
   passageLabel,
 } from '../../scripts/parent/dashboard'
-import { monitorAttendanceKey, monitorRatio, revisionConsistencyLabel } from '../../scripts/teacher/homeworkMonitor'
+import { metricScopeText, monitorAttendanceKey, revisionConsistencyLabel, studentHomeworkHeaderLine } from '../../scripts/teacher/homeworkMonitor'
 import {
   buildAttentionItems,
   feedbackExcludingAttention,
@@ -298,11 +298,18 @@ export default {
     focusMonitoring() {
       return this.focusChild?.monitoring || (this.children.length === 1 ? this.children[0].monitoring : null)
     },
+    periodScopeLabel() {
+      return metricScopeText(this.t.bind(this), this.period === 'month' ? 'month' : 'week')
+    },
+    attendanceFactLabel() {
+      return `${this.t('parent.monitor_attendance')} · ${this.periodScopeLabel}`
+    },
+    revisionFactLabel() {
+      return `${this.t('parent.monitor_revision')} · ${this.periodScopeLabel}`
+    },
     focusHomeworkLabel() {
-      const ratio = monitorRatio(this.focusMonitoring)
       if (!this.focusMonitoring?.tasks) return this.t('parent.monitor_hidden')
-      if (!ratio || ratio.assigned === 0) return this.t('parent.monitor_none')
-      return this.t('parent.monitor_ratio', ratio)
+      return studentHomeworkHeaderLine(this.t.bind(this), this.focusMonitoring, this.period === 'month' ? 'month' : 'week')
     },
     focusAttendanceLabel() {
       if (!this.focusMonitoring?.attendance) return this.t('parent.monitor_hidden')

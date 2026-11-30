@@ -405,15 +405,14 @@ export default {
     dialogFields(item) {
       return this.detailFields(item).filter((field) => field.key !== 'passage' && field.key !== 'activity')
     },
-    dueToneClass(item) {
-      if (item?.overdue || item?.display_status === 'overdue') return 'is-danger'
-      if (item?.due_soon) return 'is-warn'
+    dueToneClass() {
       return ''
     },
     statusTone(status) {
       if (status === 'overdue' || status === 'needs_correction') return 'danger'
       if (status === 'completed') return 'good'
-      if (status === 'awaiting_confirmation' || status === 'in_progress') return 'mid'
+      if (status === 'awaiting_confirmation') return 'focus'
+      if (status === 'in_progress') return 'muted'
       return 'muted'
     },
     detailTitle(item) {

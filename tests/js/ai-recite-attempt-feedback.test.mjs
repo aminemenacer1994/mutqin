@@ -120,9 +120,14 @@ const summary = compactAttemptSummary({
   if (key === 'dashboard.ai_recite.words_matched_percent') return `${params.n}% words matched`
   if (key === 'dashboard.ai_recite.words_to_review') return `${params.n} words to review`
   if (key === 'dashboard.ai_recite.insight_few') return 'A few words to review.'
+  if (key === 'dashboard.ai_recite.wording_formula') {
+    return `${params.percent}% = ${params.matched} matched ÷ ${params.evaluated} evaluated words`
+  }
   return key
 })
 assert.equal(summary.percent, 91)
+assert.equal(summary.evaluated, 31)
+assert.match(summary.formulaLabel, /91% = 28 matched ÷ 31 evaluated/)
 assert.equal(summary.wordsMatchedLabel, '91% words matched')
 assert.equal(summary.reviewHint, '3 words to review')
 assert.equal(summary.insight, 'A few words to review.')

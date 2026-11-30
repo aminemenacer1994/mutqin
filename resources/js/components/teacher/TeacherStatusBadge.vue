@@ -22,7 +22,7 @@ export default {
         approved: 'teacher-badge--good',
         positive: 'teacher-badge--good',
         mid: 'teacher-badge--mid',
-        focus: 'teacher-badge--mid',
+        focus: 'teacher-badge--focus',
         warn: 'teacher-badge--warn',
         warning: 'teacher-badge--warn',
         danger: 'teacher-badge--danger',

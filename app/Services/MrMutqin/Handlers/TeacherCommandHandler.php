@@ -214,7 +214,8 @@ final class TeacherCommandHandler
             ],
             'navigation' => [
                 'shell' => 'teacher',
-                'view' => 'reviews',
+                'view' => 'assignments',
+                'filter' => 'submitted',
             ],
         ];
     }

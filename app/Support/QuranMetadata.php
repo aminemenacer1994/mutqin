@@ -84,6 +84,22 @@ final class QuranMetadata
         return self::NAMES[$surah - 1] ?? null;
     }
 
+    /**
+     * A single ayah is "Al-Fatihah · 1", never "Al-Fatihah · 1–1".
+     */
+    public static function passageLabel(int $surah, int $start, int $end): string
+    {
+        $name = self::name($surah) ?? '';
+        if ($start < 1) {
+            return $name;
+        }
+        if ($end < $start) {
+            $end = $start;
+        }
+
+        return trim($name.' · '.($end === $start ? (string) $start : $start.'–'.$end));
+    }
+
     public static function translatedName(int $surah): ?string
     {
         if ($surah < 1 || $surah > 114) {

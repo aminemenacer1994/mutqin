@@ -31,7 +31,7 @@
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { initial, learningLabel } from '../../scripts/parent/dashboard'
-import { monitorAttendanceKey, monitorRatio, revisionConsistencyLabel } from '../../scripts/teacher/homeworkMonitor'
+import { studentHomeworkHeaderLine } from '../../scripts/teacher/homeworkMonitor'
 import { childHomeworkPill } from '../../scripts/parent/homeDashboard'
 
 export default {
@@ -56,18 +56,9 @@ export default {
     },
     monitorLine() {
       const monitoring = this.child.monitoring
-      if (!monitoring) return ''
-      const parts = []
-      if (monitoring.tasks) {
-        const ratio = monitorRatio(monitoring)
-        parts.push(!ratio || ratio.assigned === 0 ? this.t('parent.monitor_none') : this.t('parent.monitor_ratio', ratio))
-      }
-      if (monitoring.attendance) parts.push(this.t(`parent.monitor_attendance_${monitorAttendanceKey(monitoring)}`))
-      const revision = revisionConsistencyLabel(monitoring)
-      if (monitoring.revision_consistency !== undefined && monitoring.tasks) {
-        parts.push(revision == null ? this.t('parent.monitor_revision_none') : this.t('parent.monitor_revision_rate', { n: revision }))
-      }
-      return parts.join(' · ')
+      if (!monitoring?.tasks) return ''
+      const period = monitoring.period === 'month' ? 'month' : 'week'
+      return studentHomeworkHeaderLine(this.t.bind(this), monitoring, period)
     },
   },
   methods: { initial },

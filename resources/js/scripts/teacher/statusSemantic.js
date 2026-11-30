@@ -32,16 +32,13 @@ export function scoreBadgeTone(score) {
 export function teacherStatusToneFromDisplay(displayState) {
   if (displayState === 'DONE') return TONE.POSITIVE
   if (displayState === 'OVERDUE') return TONE.URGENT
-  if (displayState === 'WAITING_REVIEW') return TONE.INFO
-  if (displayState === 'IN_PROGRESS') return TONE.INFO
+  if (displayState === 'WAITING_REVIEW') return TONE.FOCUS
+  if (displayState === 'IN_PROGRESS') return TONE.NEUTRAL
   return TONE.NEUTRAL
 }
 
-/** Due-date urgency tone from formatTaskDueUrgency. */
-export function normalizeDueTone(tone) {
-  if (tone === 'danger') return TONE.URGENT
-  if (tone === 'warn' || tone === 'warning') return TONE.FOCUS
-  if (tone === 'submitted') return TONE.INFO
+/** Due dates stay visually neutral; overdue is shown on the status pill only. */
+export function normalizeDueTone() {
   return TONE.NEUTRAL
 }
 

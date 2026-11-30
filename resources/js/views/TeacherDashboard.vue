@@ -72,8 +72,7 @@
               @assign-revision="openAssignRevision"
               @set-chart-days="setDays"
               @open-assignments="openAssignments"
-              @open-plans="openView('plans')"
-              @open-reviews="openView('reviews')"
+              @open-plans="openPlans"
               @open-attendance="openView('attendance')"
               @open-messages="openView('messages')"
               @create-assignment="startAssignment"
@@ -101,7 +100,7 @@
               @open-messages="openView('messages')"
             />
 
-            <TeacherPlansView v-else-if="view === 'plans'" />
+            <TeacherPlansView v-else-if="view === 'plans'" :initial-student-id="plansStudentId" />
 
             <TeacherAttendanceSection v-else-if="view === 'attendance'" />
 
@@ -136,6 +135,7 @@
               @refresh="refreshStudentProfile"
               @set-monitor-period="setMonitorPeriod"
               @edit-task="beginEditStudentTask"
+              @open-plans="openPlans"
             />
 
             <TeacherAssignmentsSection
@@ -161,13 +161,6 @@
               @refresh="refreshAssignments"
               @open-student="openStudent"
               @import-students="openStudentImport"
-            />
-
-            <TeacherReviewsSection
-              v-else-if="view === 'reviews'"
-              :overview="overview"
-              :format-when="formatWhen"
-              @open-student="openStudent"
             />
 
             <TeacherSettingsSection
@@ -238,7 +231,6 @@ import TeacherPlansView from '../components/teacher/TeacherPlansView.vue'
 import TeacherHero from '../components/teacher/TeacherHero.vue'
 import TeacherNav from '../components/teacher/TeacherNav.vue'
 import TeacherOverviewSection from '../components/teacher/TeacherOverviewSection.vue'
-import TeacherReviewsSection from '../components/teacher/TeacherReviewsSection.vue'
 import TeacherSettingsSection from '../components/teacher/TeacherSettingsSection.vue'
 import TeacherStudentProfileSection from '../components/teacher/TeacherStudentProfileSection.vue'
 import TeacherStudentImportWizard from '../components/teacher/TeacherStudentImportWizard.vue'
@@ -260,7 +252,6 @@ export default {
     TeacherHero,
     TeacherNav,
     TeacherOverviewSection,
-    TeacherReviewsSection,
     TeacherSettingsSection,
     TeacherStudentProfileSection,
     TeacherStudentImportWizard,

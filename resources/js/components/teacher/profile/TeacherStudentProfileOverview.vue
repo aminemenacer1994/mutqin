@@ -223,6 +223,7 @@ import TeacherPagination from '../TeacherPagination.vue'
 import TeacherSectionPane from '../TeacherSectionPane.vue'
 import TeacherStudentProfileNotes from './TeacherStudentProfileNotes.vue'
 import { tablePageCount, tablePageSlice } from '../../../scripts/teacher/tablePagination.js'
+import { metricScopeText, withMetricScope } from '../../../scripts/teacher/homeworkMonitor'
 
 const PROFILE_TABLE_PAGE_SIZE = 10
 
@@ -307,14 +308,14 @@ export default {
         {
           key: 'memorised',
           icon: 'bi bi-check2-circle',
-          label: this.t('teacher.profile_progress_memorised'),
+          label: withMetricScope(this.t('teacher.profile_progress_memorised'), metricScopeText(this.t.bind(this), 'all')),
           value: String(Number(metrics.memorised_ayahs || 0)),
           hint: this.t('teacher.profile_progress_memorised_help'),
         },
         {
           key: 'learning',
           icon: 'bi bi-book',
-          label: this.t('teacher.profile_progress_learning'),
+          label: withMetricScope(this.t('teacher.profile_progress_learning'), metricScopeText(this.t.bind(this), 'all')),
           value: String(Number(metrics.learning_ayahs || 0)),
           hint: this.t('teacher.profile_progress_learning_help'),
         },

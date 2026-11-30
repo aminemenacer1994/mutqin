@@ -46,6 +46,8 @@ function applyNavigation(navigation, bridge) {
     } else if (navigation.view) {
       if (navigation.filter && bridge.openTeacherAssignments) {
         bridge.openTeacherAssignments(navigation.filter)
+      } else if (navigation.view === 'assignments' && navigation.filter === 'submitted') {
+        bridge.openTeacherView('reviews')
       } else {
         bridge.openTeacherView(navigation.view)
       }

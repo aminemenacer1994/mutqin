@@ -105,9 +105,7 @@ export default {
       if (days <= 0) return this.t('teacher.learner_upcoming_due_today')
       return this.ldtp('teacher.learner_upcoming_due_days', days, { n: days })
     },
-    dueTone(row) {
-      const days = dueDaysFromNow(row?.assignment?.due_at)
-      if (days !== null && days <= 2) return 'is-urgent'
+    dueTone() {
       return ''
     },
     dateLabel(row) {

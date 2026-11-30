@@ -98,16 +98,15 @@
             <button
               v-if="row.actionLabel"
               type="button"
-              class="btn btn-outline-secondary btn-sm"
+              class="btn btn-sm"
+              :class="playbackReview(row) ? 'btn-outline-secondary' : 'btn-primary'"
               :aria-label="`${row.actionLabel}: ${row.title}`"
-              :title="row.actionLabel"
               @click="$emit('action', row.actionPayload)"
             >
-              <i :class="row.actionIcon || 'bi bi-journal-plus'" aria-hidden="true"></i>
-              <span class="visually-hidden">{{ row.actionLabel }}</span>
+              {{ row.actionLabel }}
             </button>
-            <button v-if="row.reviewActionLabel" type="button" class="btn btn-outline-secondary btn-sm" :aria-label="`${row.reviewActionLabel}: ${row.title}`" :title="row.reviewActionLabel" @click="$emit('review', row.reviewActionPayload)">
-              <i class="bi bi-check2-circle" aria-hidden="true"></i><span class="visually-hidden">{{ row.reviewActionLabel }}</span>
+            <button v-if="row.reviewActionLabel" type="button" class="btn btn-outline-secondary btn-sm" :aria-label="`${row.reviewActionLabel}: ${row.title}`" @click="$emit('review', row.reviewActionPayload)">
+              {{ row.reviewActionLabel }}
             </button>
           </td>
         </tr>

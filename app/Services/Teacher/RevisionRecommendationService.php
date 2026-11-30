@@ -89,14 +89,7 @@ class RevisionRecommendationService
             ->where('student_id', $student->id)
             ->get();
         $bySource = $existing->keyBy('source_key');
-        $openByPassage = [];
-        foreach ($existing as $row) {
-            $status = $row->status instanceof RevisionRecommendationStatus ? $row->status->value : (string) $row->status;
-            if ($status === RevisionRecommendationStatus::Dismissed->value) {
-                continue;
-            }
-            $openByPassage[$this->passageKey($row->activity, (int) $row->surah_number, (int) $row->ayah_start, (int) $row->ayah_end)] = $row;
-        }
+        $openByPassage = $this->collapseDuplicateOpenRows($existing);
 
         foreach ($this->candidates($teacher, $student) as $candidate) {
             $this->consider($teacher, $student, $candidate, $bySource, $openByPassage);
@@ -235,7 +228,7 @@ class RevisionRecommendationService
             'surah_name' => QuranMetadata::name($surah),
             'ayah_start' => (int) $row->ayah_start,
             'ayah_end' => (int) $row->ayah_end,
-            'label' => QuranMetadata::name($surah).' · '.(int) $row->ayah_start.'–'.(int) $row->ayah_end,
+            'label' => QuranMetadata::passageLabel($surah, (int) $row->ayah_start, (int) $row->ayah_end),
             'due_on' => $row->due_on?->toDateString(),
             'instructions' => $row->instructions,
             'reason_code' => $row->reason_code,
@@ -743,7 +736,7 @@ class RevisionRecommendationService
                     (int) $assignment->ayah_start,
                     (int) $assignment->ayah_end,
                     'outstanding_assignment',
-                    'Revision for '.QuranMetadata::name((int) $assignment->surah_number).' '.(int) $assignment->ayah_start.'–'.(int) $assignment->ayah_end.' is past its due date.',
+                    'Revision for '.QuranMetadata::passageLabel((int) $assignment->surah_number, (int) $assignment->ayah_start, (int) $assignment->ayah_end).' is past its due date.',
                     [
                         'kind' => 'outstanding_assignment',
                         'teacher_assignment_id' => (int) $assignment->id,
@@ -891,8 +884,81 @@ class RevisionRecommendationService
         };
     }
 
+    /**
+     * One open recommendation per passage. Extra pending or accepted copies are dismissed.
+     *
+     * @param  Collection<int, RevisionRecommendation>  $existing
+     * @return array<string, RevisionRecommendation>
+     */
+    private function collapseDuplicateOpenRows(Collection $existing): array
+    {
+        /** @var array<string, list<RevisionRecommendation>> $groups */
+        $groups = [];
+        foreach ($existing as $row) {
+            $status = $this->status($row);
+            if (! in_array($status, [
+                RevisionRecommendationStatus::Pending->value,
+                RevisionRecommendationStatus::Accepted->value,
+                RevisionRecommendationStatus::Assigned->value,
+            ], true)) {
+                continue;
+            }
+            $key = $this->passageKey(
+                (string) $row->activity,
+                (int) $row->surah_number,
+                (int) $row->ayah_start,
+                (int) $row->ayah_end,
+            );
+            $groups[$key][] = $row;
+        }
+
+        $openByPassage = [];
+        foreach ($groups as $key => $rows) {
+            usort(
+                $rows,
+                fn (RevisionRecommendation $left, RevisionRecommendation $right): int => $this->openRowPriority($left) <=> $this->openRowPriority($right),
+            );
+            $openByPassage[$key] = $rows[0];
+            foreach (array_slice($rows, 1) as $extra) {
+                if ($this->status($extra) === RevisionRecommendationStatus::Assigned->value) {
+                    continue;
+                }
+                $extra->forceFill([
+                    'status' => RevisionRecommendationStatus::Dismissed->value,
+                    'dismissed_at' => now(),
+                ])->save();
+            }
+        }
+
+        return $openByPassage;
+    }
+
+    /**
+     * @return array{0: int, 1: int, 2: int, 3: int}
+     */
+    private function openRowPriority(RevisionRecommendation $row): array
+    {
+        $statusRank = match ($this->status($row)) {
+            RevisionRecommendationStatus::Assigned->value => 0,
+            RevisionRecommendationStatus::Accepted->value => 1,
+            RevisionRecommendationStatus::Pending->value => 2,
+            default => 3,
+        };
+
+        return [
+            $statusRank,
+            $this->rank((string) $row->reason_code),
+            $row->due_on === null ? 1 : 0,
+            (int) $row->id,
+        ];
+    }
+
     private function passageKey(string $activity, int $surah, int $start, int $end): string
     {
+        if ($end < $start) {
+            $end = $start;
+        }
+
         return $activity.':'.$surah.':'.$start.':'.$end;
     }
 

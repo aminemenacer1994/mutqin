@@ -106,21 +106,21 @@ final class TeacherTaskState
         $daysRemaining = (int) $now->diffInDays($dueDay, false);
 
         if ($daysRemaining < 0) {
-            return ['text' => 'Overdue', 'tone' => 'danger', 'days_remaining' => $daysRemaining];
+            return ['text' => 'Overdue', 'tone' => 'neutral', 'days_remaining' => $daysRemaining];
         }
 
         if ($daysRemaining === 0) {
-            return ['text' => 'Due today', 'tone' => 'warn', 'days_remaining' => 0];
+            return ['text' => 'Due today', 'tone' => 'neutral', 'days_remaining' => 0];
         }
 
         if ($daysRemaining === 1) {
-            return ['text' => 'Deadline tomorrow', 'tone' => 'warn', 'days_remaining' => 1];
+            return ['text' => 'Deadline tomorrow', 'tone' => 'neutral', 'days_remaining' => 1];
         }
 
         if ($daysRemaining <= 3) {
             return [
                 'text' => "Deadline in {$daysRemaining} days",
-                'tone' => 'warning',
+                'tone' => 'neutral',
                 'days_remaining' => $daysRemaining,
             ];
         }

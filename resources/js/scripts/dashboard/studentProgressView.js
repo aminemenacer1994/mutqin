@@ -1,3 +1,5 @@
+import { metricScopeText, withMetricScope } from '../teacher/homeworkMonitor.js'
+
 /** Minimum teacher-confirmed weak-spot attempts before we show the ayah. */
 export const STUDENT_PROGRESS_WEAK_MIN_EVIDENCE = 2
 
@@ -42,7 +44,7 @@ export function mergePracticeMetrics(fallback, practice) {
 /**
  * Overview cards for the progress pane: lifetime memorisation vs period activity.
  */
-export function buildProgressOverviewGroups(t, metrics, { periodDays = 30 } = {}) {
+export function buildProgressOverviewGroups(t, metrics, { periodDays = 30, scopeLabel = '' } = {}) {
   const revised = metrics?.revised || {}
   const recited = metrics?.recited || {}
   const aiChecks = metrics?.ai_checks || {}
@@ -54,9 +56,10 @@ export function buildProgressOverviewGroups(t, metrics, { periodDays = 30 } = {}
     : t('dashboard.learning_recited_hint')
   if (recited.capped) recitedHint = `${recitedHint} ${t('dashboard.learning_capped')}`
 
+  const allTime = metricScopeText(t, 'all')
   const lifetime = [{
     key: 'memorised',
-    label: t('dashboard.progress_memorised_lifetime'),
+    label: withMetricScope(t('dashboard.progress_memorised_lifetime'), allTime),
     value: progressMetricDisplay(progressLifetimeMetricValue(metrics?.memorised)),
     hint: t('dashboard.progress_memorised_lifetime_hint'),
     icon: 'bi-bookmark-check',
@@ -66,7 +69,7 @@ export function buildProgressOverviewGroups(t, metrics, { periodDays = 30 } = {}
   const period = [
     {
       key: 'revised',
-      label: t('dashboard.learning_revised'),
+      label: withMetricScope(t('dashboard.learning_revised'), scopeLabel),
       value: progressMetricDisplay(progressPeriodMetricValue(revised)),
       hint: revisedHint,
       icon: 'bi-arrow-repeat',
@@ -74,7 +77,7 @@ export function buildProgressOverviewGroups(t, metrics, { periodDays = 30 } = {}
     },
     {
       key: 'recited',
-      label: t('dashboard.learning_recited'),
+      label: withMetricScope(t('dashboard.learning_recited'), scopeLabel),
       value: progressMetricDisplay(progressPeriodMetricValue(recited)),
       hint: recitedHint,
       icon: 'bi-mic',
@@ -82,7 +85,7 @@ export function buildProgressOverviewGroups(t, metrics, { periodDays = 30 } = {}
     },
     {
       key: 'ai_checks',
-      label: t('dashboard.progress_ai_checks_period'),
+      label: withMetricScope(t('dashboard.progress_ai_checks_period'), scopeLabel),
       value: progressMetricDisplay(
         aiChecks.period_value != null ? Number(aiChecks.period_value) : progressPeriodMetricValue(aiChecks),
       ),

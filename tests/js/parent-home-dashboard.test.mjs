@@ -54,6 +54,7 @@ const t = (key, vars = {}) => {
     'parent.child_caught_up': 'All caught up',
     'parent.home_weekly_progress': '{done} of {total} done',
     'parent.home_weekly_progress_none': 'None due',
+    'teacher.learner_header_line': 'This week: {done} of {total} done · {open} open',
     'parent.home_weekly_practice': '{count} ayahs',
     'parent.home_weekly_practice_one': '1 ayah',
     'parent.home_weekly_practice_none': 'No practice',
@@ -131,7 +132,7 @@ test('weekly cards use per-child snapshot data', () => {
     { id: 2, name: 'Sara', permissions: { progress: true, assignments: true }, weekly: { completed: 0, due: 0, practice_ayahs: 0 } },
   ])
   assert.equal(cards.length, 1)
-  assert.equal(cards[0].label, '2 of 3 done')
+  assert.equal(cards[0].label, 'This week: 2 of 3 done · 1 open')
 })
 
 test('today homework prioritises overdue and due today before later deadlines', () => {

@@ -12,6 +12,7 @@ import {
   defaultTeacherDueDate,
   defaultStudentFilters,
 } from '../teacher/constants'
+import { productTerm } from '../mutqin/productGlossary'
 import {
   sanitizeTeacherAssignmentSessionSettings,
   sessionSettingsFromAssignment,
@@ -58,6 +59,7 @@ export function useTeacherDashboard(authRef) {
   const profileFocus = ref(null)
   const assignmentRows = ref([])
   const assignmentEntryFilter = ref('all')
+  const plansStudentId = ref('')
   const assignmentsLoading = ref(false)
   const assignmentSaving = ref(false)
   const assignment = ref(defaultAssignmentForm())
@@ -147,10 +149,16 @@ export function useTeacherDashboard(authRef) {
   function syncUrl(pushHistory = false) {
     const params = new URLSearchParams()
     if (view.value !== 'overview') params.set('view', view.value)
+    if (view.value === 'assignments' && assignmentEntryFilter.value && assignmentEntryFilter.value !== 'all') {
+      params.set('assignment_status', assignmentEntryFilter.value)
+    }
     if (chartDays.value !== 30) params.set('days', String(chartDays.value))
     Object.entries(filters.value || {}).forEach(([key, value]) => {
       if (value) params.set(key, String(value))
     })
+    if (view.value === 'plans' && plansStudentId.value) {
+      params.set('student', String(plansStudentId.value))
+    }
     if (view.value === 'student' && profile.value?.student?.id) {
       params.set('student', String(profile.value.student.id))
       params.set('section', profileSection.value)
@@ -220,9 +228,17 @@ export function useTeacherDashboard(authRef) {
     loadOverview()
   }
 
-  function openView(nextView) {
+  function openView(nextView, options = {}) {
     noteNavigation()
+    const fromReviews = nextView === 'reviews'
+    if (fromReviews) nextView = 'assignments'
     if (nextView !== 'assignments') assignmentEntryFilter.value = 'all'
+    else if (fromReviews) assignmentEntryFilter.value = 'submitted'
+    if (nextView === 'plans') {
+      if (!options.keepPlanStudent) plansStudentId.value = ''
+    } else {
+      plansStudentId.value = ''
+    }
     if (nextView !== 'student') profileRequestId += 1
     const changed = view.value !== nextView
     view.value = nextView
@@ -239,7 +255,6 @@ export function useTeacherDashboard(authRef) {
       loadTeacherGroups()
       loadAssignments()
     }
-    if (nextView === 'reviews' && !overview.value) loadOverview()
     if (nextView === 'overview') loadOverview()
     if (nextView === 'attendance') loadTeacherGroups()
     if (nextView === 'messages') {
@@ -438,7 +453,16 @@ export function useTeacherDashboard(authRef) {
     return section
   }
 
+  function openPlans(studentId = '') {
+    plansStudentId.value = studentId ? String(studentId) : ''
+    openView('plans', { keepPlanStudent: true })
+  }
+
   async function openStudent(id, section = 'ai', focus = null) {
+    if (section === 'plan') {
+      openPlans(id)
+      return
+    }
     noteNavigation()
     profileFocus.value = focus && typeof focus === 'object' ? focus : null
     view.value = 'student'
@@ -654,6 +678,7 @@ export function useTeacherDashboard(authRef) {
       } else {
         const failures = []
         let created = 0
+        let skippedDuplicates = 0
         for (const studentId of studentIds) {
           const name = assignmentRoster.value.find((student) => Number(student.id) === studentId)?.name
             || students.value.find((student) => Number(student.id) === studentId)?.name
@@ -667,7 +692,7 @@ export function useTeacherDashboard(authRef) {
               && (row.recipients || []).some((recipient) => Number(recipient.student_id) === studentId && recipient.status !== 'completed')
           })
           if (duplicate) {
-            failures.push(t('teacher.task_bulk_skipped', { name }))
+            skippedDuplicates += 1
             continue
           }
           try {
@@ -677,8 +702,12 @@ export function useTeacherDashboard(authRef) {
             failures.push(teacherErrorMessage(err, t) || t('teacher.task_bulk_failed', { name }))
           }
         }
-        if (!created && failures.length) {
-          formError.value = failures.join(' ')
+        if (!created) {
+          if (failures.length) {
+            formError.value = failures.join(' ')
+          } else if (skippedDuplicates > 0) {
+            formError.value = t('teacher.task_bulk_none_created')
+          }
           return
         }
         formSuccess.value = studentIds.length > 1 ? t('teacher.task_bulk_done', { n: created }) : t('teacher.assign_success')
@@ -719,10 +748,10 @@ export function useTeacherDashboard(authRef) {
       'Name',
       'Memorised ayahs',
       'Ayahs still in progress',
-      'AI wording match',
+      productTerm(t, 'wording_match'),
       'Wording checks',
       'Overdue tasks',
-      'Submissions awaiting review',
+      `${productTerm(t, 'review')} queue`,
       'Last activity',
     ].join(',')]
     rows.forEach((student) => {
@@ -774,8 +803,22 @@ export function useTeacherDashboard(authRef) {
   function bootstrapFromUrl() {
     const params = new URLSearchParams(window.location.search)
     const urlView = params.get('view') || 'overview'
-    view.value = TEACHER_VIEWS.includes(urlView) ? urlView : 'overview'
-    profileSection.value = resolveProfileSection(params.get('section') || 'ai')
+    const urlSection = params.get('section') || ''
+    if (urlView === 'reviews') {
+      view.value = 'assignments'
+      assignmentEntryFilter.value = 'submitted'
+    } else if (urlSection === 'plan' && (urlView === 'student' || urlView === 'plans')) {
+      view.value = 'plans'
+      plansStudentId.value = params.get('student') || ''
+    } else {
+      view.value = TEACHER_VIEWS.includes(urlView) ? urlView : 'overview'
+      if (view.value === 'plans') plansStudentId.value = params.get('student') || ''
+      if (view.value === 'assignments') {
+        const status = params.get('assignment_status') || ''
+        if (['submitted', 'progress', 'overdue', 'done'].includes(status)) assignmentEntryFilter.value = status
+      }
+    }
+    profileSection.value = resolveProfileSection(urlSection === 'plan' ? 'ai' : (urlSection || 'ai'))
     const taskId = Number(params.get('task') || 0)
     const attemptId = Number(params.get('attempt') || 0)
     const taskFilter = params.get('task_filter') || ''
@@ -856,6 +899,8 @@ export function useTeacherDashboard(authRef) {
     profileFocus,
     assignmentRows,
     assignmentEntryFilter,
+    plansStudentId,
+    openPlans,
     assignmentsLoading,
     assignmentSaving,
     assignment,

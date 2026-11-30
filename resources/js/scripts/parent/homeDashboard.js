@@ -226,9 +226,11 @@ export function weeklyProgressCards(t, children = [], selectedChildId = null) {
         due: Number(weekly.due || 0),
         practiceAyahs: Number(weekly.practice_ayahs || 0),
         total,
-        label: total
-          ? t('parent.home_weekly_progress', { done: weekly.completed, total })
-          : t('parent.home_weekly_progress_none'),
+        label: t('teacher.learner_header_line', {
+          done: Number(weekly.completed || 0),
+          total,
+          open: Number(weekly.due || 0),
+        }),
         practiceLabel: weekly.practice_ayahs
           ? (weekly.practice_ayahs === 1
             ? t('parent.home_weekly_practice_one')

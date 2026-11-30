@@ -21,6 +21,14 @@ const UNIVERSAL_TERMS = new Set([
   'Premium',
   'Qalqalah',
   'Idgham shafawi',
+  'Assignment',
+  'Recitation',
+  'Review',
+  'Plan',
+  'Wording match',
+  'New',
+  'Recent',
+  'Old',
 ])
 
 function isProductTermOnly(value) {

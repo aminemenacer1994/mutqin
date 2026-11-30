@@ -125,6 +125,37 @@ class StudentHifzProgressTest extends TestCase
         $this->assertNotNull($validated['last_validated_at']);
     }
 
+    public function test_completed_lesson_without_an_end_ayah_still_counts_as_validated(): void
+    {
+        [$teacher, $student] = $this->classroom();
+        $assignment = new TeacherAssignment;
+        $assignment->forceFill([
+            'teacher_id' => $teacher->id,
+            'organisation_id' => $teacher->organisation_id,
+            'kind' => 'ai_recite',
+            'activity' => 'hifz',
+            'hifz_category' => 'sabaq',
+            'surah_number' => 1,
+            'ayah_start' => 1,
+            'ayah_end' => 0,
+        ])->save();
+        TeacherAssignmentRecipient::query()->forceCreate([
+            'teacher_assignment_id' => $assignment->id,
+            'student_id' => $student->id,
+            'status' => AssignmentStatus::Completed->value,
+            'completed_at' => now(),
+        ]);
+
+        $validated = $this->actingAs($teacher)
+            ->getJson(route('api.teacher.students.show', $student))
+            ->assertOk()
+            ->json('meta.hifz.validated_memorisation');
+
+        $this->assertSame(1, $validated['validated_ayahs']);
+        $this->assertSame(1, $validated['ranges']['items'][0]['ayah_start']);
+        $this->assertSame(1, $validated['ranges']['items'][0]['ayah_end']);
+    }
+
     public function test_snoozing_a_recommendation_does_not_assign_it(): void
     {
         [$teacher, $student] = $this->classroom();

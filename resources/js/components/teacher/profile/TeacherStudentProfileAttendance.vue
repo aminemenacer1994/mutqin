@@ -3,7 +3,7 @@
     <section class="teacher-profile-sheet" :aria-label="t('teacher.nav_attendance')">
       <header class="teacher-profile-sheet__head">
         <div class="teacher-profile-sheet__copy">
-          <strong>{{ t('teacher.attendance_summary') }}</strong>
+          <strong>{{ attendanceTitle }}</strong>
           <p>{{ t('teacher.profile_overview_attendance_help') }}</p>
         </div>
         <span v-if="summary.rate_percent !== null && summary.rate_percent !== undefined" class="teacher-fact teacher-fact--good">
@@ -70,6 +70,7 @@
 import { i18nMixin } from '../../../mixins/i18nMixin'
 import TeacherPagination from '../TeacherPagination.vue'
 import { tablePageCount, tablePageSlice } from '../../../scripts/teacher/tablePagination.js'
+import { metricScopeText, withMetricScope } from '../../../scripts/teacher/homeworkMonitor'
 
 const PROFILE_TABLE_PAGE_SIZE = 10
 
@@ -88,6 +89,9 @@ export default {
     }
   },
   computed: {
+    attendanceTitle() {
+      return withMetricScope(this.t('teacher.attendance_summary'), metricScopeText(this.t.bind(this), 'all'))
+    },
     summary() {
       return this.profile.payload?.attendance_summary || { counts: {}, total: 0, rate_percent: null }
     },

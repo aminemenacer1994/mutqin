@@ -1,0 +1,55 @@
+import { normaliseTeacherWordStatus } from './wordReviewClass.js'
+import { studioWordStatusKey } from './teacherStudioState.js'
+
+/** Words the checker scored (excludes pending / grey unassessed reference words). */
+export function isEvaluatedTeacherWord(word) {
+  if (String(word?.type || '').toUpperCase() === 'DELETION') return true
+  return studioWordStatusKey(word?.status) !== 'teacher.playback_word_unassessed'
+}
+
+/**
+ * Wording match % = matched ÷ evaluated reference words (× 100, rounded).
+ * Denominator is matched + uncertain + incorrect + omitted/skipped — not extras or unassessed.
+ */
+export function wordingScoreFromWords(words = []) {
+  let matched = 0
+  let evaluated = 0
+  for (const word of words || []) {
+    if (!isEvaluatedTeacherWord(word)) continue
+    evaluated += 1
+    if (normaliseTeacherWordStatus(word) === 'correct') matched += 1
+  }
+  return buildWordingScore({ matched, evaluated })
+}
+
+/** Map playback summary buckets to the same evaluated-word denominator. */
+export function wordingScoreFromSummaryCounts(counts = {}) {
+  const matched = Number(counts.correct) || 0
+  const evaluated = matched
+    + (Number(counts.uncertain) || 0)
+    + (Number(counts.flagged) || 0)
+    + (Number(counts.skipped) || 0)
+  return buildWordingScore({ matched, evaluated })
+}
+
+function buildWordingScore({ matched, evaluated }) {
+  const percent = evaluated > 0
+    ? Math.max(0, Math.min(100, Math.round((matched / evaluated) * 100)))
+    : null
+  return { matched, evaluated, percent }
+}
+
+/**
+ * Prefer the stored attempt % when present; keep matched/evaluated from word evidence.
+ *
+ * @param {{ matched: number, evaluated: number, percent: number|null }} fromCounts
+ * @param {number|null|undefined} storedPercent
+ */
+export function mergeStoredWordingPercent(fromCounts, storedPercent) {
+  const stored = Number(storedPercent)
+  const score = { ...fromCounts }
+  if (Number.isFinite(stored) && stored >= 0) {
+    score.percent = Math.max(0, Math.min(100, Math.round(stored)))
+  }
+  return score
+}

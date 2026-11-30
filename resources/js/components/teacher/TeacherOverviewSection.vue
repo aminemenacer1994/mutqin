@@ -194,7 +194,7 @@ export default {
     trendLoading: { type: Boolean, default: false },
     trendError: { type: String, default: '' },
   },
-  emits: ['open-student', 'select-kpi', 'assign-revision', 'set-chart-days', 'open-assignments', 'open-plans', 'open-reviews', 'open-attendance', 'open-messages', 'create-assignment', 'import-students', 'filter-performance'],
+  emits: ['open-student', 'select-kpi', 'assign-revision', 'set-chart-days', 'open-assignments', 'open-plans', 'open-attendance', 'open-messages', 'create-assignment', 'import-students', 'filter-performance'],
   data() {
     return { trendsExpanded: false }
   },
@@ -441,7 +441,7 @@ export default {
         return
       }
       if (item.kind === 'decision') {
-        this.openStudent(item.studentId, 'plan')
+        this.$emit('open-plans', item.studentId)
         return
       }
       const student = this.attentionSource.find((row) => Number(row.id) === item.studentId)
@@ -454,7 +454,7 @@ export default {
     openPriority(item) {
       if (!item.count) return
       if (item.id === 'recitations') {
-        this.$emit('open-reviews')
+        this.$emit('open-assignments', 'submitted')
         return
       }
       if (item.id === 'plans') {

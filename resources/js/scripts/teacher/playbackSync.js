@@ -1,4 +1,5 @@
 import { normaliseTeacherWordStatus } from './wordReviewClass.js'
+import { wordingScoreFromSummaryCounts } from './wordingMatchScore.js'
 
 function readSeconds(value) {
   if (typeof value === 'boolean' || value == null || value === '') return null
@@ -180,6 +181,7 @@ export function playbackSummary(words) {
   }
   return {
     counts,
+    wording: wordingScoreFromSummaryCounts(counts),
     ayahs: [...ayahs.values()].sort((left, right) => left.ayah - right.ayah),
     items,
   }

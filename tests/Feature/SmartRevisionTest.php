@@ -55,6 +55,37 @@ class SmartRevisionTest extends TestCase
         $this->assertSame(1, collect($rows)->filter(fn (array $row) => (int) $row['ayah_start'] === 7)->count());
     }
 
+    public function test_duplicate_open_revision_rows_collapse_and_a_single_ayah_is_not_a_range(): void
+    {
+        [$teacher, $student] = $this->pair();
+        foreach (['duplicate-a', 'duplicate-b'] as $key) {
+            RevisionRecommendation::query()->forceCreate([
+                'teacher_id' => $teacher->id,
+                'student_id' => $student->id,
+                'status' => RevisionRecommendationStatus::Pending->value,
+                'activity' => 'revision',
+                'surah_number' => 1,
+                'ayah_start' => 1,
+                'ayah_end' => 1,
+                'reason_code' => 'ai_word_match',
+                'reason' => 'Repeated misses on this ayah.',
+                'source_key' => $key,
+                'evidence' => ['kind' => 'ai_word_match'],
+            ]);
+        }
+
+        $rows = app(RevisionRecommendationService::class)->syncAndList($teacher, $student);
+        $open = collect($rows)->filter(fn (array $row) => (int) $row['surah_number'] === 1 && (int) $row['ayah_start'] === 1);
+
+        $this->assertCount(1, $open);
+        $this->assertSame('Al-Fatihah · 1', $open->first()['label']);
+        $this->assertSame(1, RevisionRecommendation::query()
+            ->where('student_id', $student->id)
+            ->where('status', RevisionRecommendationStatus::Pending->value)
+            ->where('surah_number', 1)
+            ->count());
+    }
+
     public function test_published_mushaf_marks_group_adjacent_ayahs_and_skip_drafts(): void
     {
         [$teacher, $student] = $this->pair();

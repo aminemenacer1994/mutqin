@@ -670,7 +670,7 @@
               <div class="teacher-hifz__summary student-progress__hifz-summary">
                 <section class="teacher-hifz__summary-section">
                   <header>
-                    <span class="teacher-hifz__label">{{ t('dashboard.progress_memorised') }}</span>
+                    <span class="teacher-hifz__label">{{ t('dashboard.progress_memorised') }} · {{ t('teacher.metric_scope_all') }}</span>
                     <span class="teacher-hifz__count">{{ progressCoverage.memorised_ayahs || 0 }}</span>
                   </header>
                   <p class="teacher-kicker student-progress__stage-kicker">{{ t('dashboard.progress_self_tracked') }}</p>
@@ -678,7 +678,7 @@
                 </section>
                 <section class="teacher-hifz__summary-section">
                   <header>
-                    <span class="teacher-hifz__label">{{ t('dashboard.progress_learning') }}</span>
+                    <span class="teacher-hifz__label">{{ t('dashboard.progress_learning') }} · {{ t('teacher.metric_scope_all') }}</span>
                     <span class="teacher-hifz__count">{{ progressCoverage.learning_ayahs || 0 }}</span>
                   </header>
                   <p class="teacher-kicker student-progress__stage-kicker">{{ t('teacher.hifz_sabaq') }} · {{ t('teacher.hifz_sabaq_help') }}</p>
@@ -686,7 +686,7 @@
                 </section>
                 <section class="teacher-hifz__summary-section">
                   <header>
-                    <span class="teacher-hifz__label">{{ t('dashboard.progress_reviewing') }}</span>
+                    <span class="teacher-hifz__label">{{ t('dashboard.progress_reviewing') }} · {{ t('teacher.metric_scope_all') }}</span>
                     <span class="teacher-hifz__count">{{ progressCoverage.reviewing_ayahs || 0 }}</span>
                   </header>
                   <p class="teacher-kicker student-progress__stage-kicker">
@@ -697,9 +697,9 @@
                   <p class="teacher-hifz__lead">{{ progressRangeLine(progressCoverage.recent_revision) || progressRangeLine(progressCoverage.older_revision) || t('dashboard.progress_none_yet') }}</p>
                 </section>
               </div>
-              <p class="teacher-hifz__quiet student-progress__inset">{{ t('dashboard.progress_newly_hint') }} {{ progressNewlyMemorised > 0 ? progressNewlyMemorised : '—' }}</p>
+              <p class="teacher-hifz__quiet student-progress__inset">{{ t('dashboard.progress_newly_hint') }} {{ progressNewlyMemorised > 0 ? progressNewlyMemorised : '—' }} · {{ progressNumberScope }}</p>
               <p v-if="progressValidated.validated_ayahs" class="teacher-hifz__quiet student-progress__inset student-progress__validated">
-                {{ t('dashboard.progress_validated') }}: {{ progressValidated.validated_ayahs }}
+                {{ t('dashboard.progress_validated') }}: {{ progressValidated.validated_ayahs }} · {{ t('teacher.metric_scope_all') }}
                 <span class="teacher-kicker">{{ t('dashboard.progress_teacher_confirmed') }}</span>
               </p>
               <p v-else class="teacher-hifz__quiet student-progress__inset">{{ t('dashboard.progress_validated_empty') }}</p>
@@ -2005,6 +2005,7 @@ import {
 import { buildStudentPracticeTools, STUDENT_HOME_PRACTICE_TOOL_IDS } from '../scripts/dashboard/studentPractice.js'
 import { isLearnerSubmitted, isLearnerTaskApproved, learnerPrimaryActionKey, mergeFeedbackReadState, persistFeedbackRead, readFeedbackReadMap } from '../scripts/teacher/learnerDashboard.js'
 import { formatTaskDueUrgency, resolveDisplayTaskState, TASK_STATE, taskStateLabelKey } from '../scripts/teacher/taskState.js'
+import { teacherStatusToneFromDisplay } from '../scripts/teacher/statusSemantic.js'
 import LearnerMyLearningPlan from '../components/teacher/LearnerMyLearningPlan.vue'
 import { assignmentProgressLabel } from '../scripts/teacher/formatters.js'
 import { assignmentDisplayLabel } from '../scripts/teacher/taskTypes.js'
@@ -2061,6 +2062,7 @@ import {
   progressWindowFromSearch,
   progressCustomRangeFromSearch,
 } from '../scripts/dashboard/studentDashboardNavigation.js'
+import { withMetricScope } from '../scripts/teacher/homeworkMonitor.js'
 import {
   buildProgressOverviewGroups,
   filterWeakPassagesForDisplay,
@@ -2823,6 +2825,16 @@ export default {
       if (this.progressPeriodWindow === 'custom') return 'custom'
       return 'month'
     },
+    progressNumberScope() {
+      if (this.progressWindow === 'week') return this.t('teacher.monitor_week')
+      if (this.progressWindow === 'custom' && this.progressSnapshot?.from && this.progressSnapshot?.to) {
+        return this.t('dashboard.progress_performance_period_custom', {
+          from: formatShortDate(String(this.progressSnapshot.from).slice(0, 10)),
+          to: formatShortDate(String(this.progressSnapshot.to).slice(0, 10)),
+        })
+      }
+      return this.t('teacher.monitor_month')
+    },
     progressToday() {
       return todayIso()
     },
@@ -2866,7 +2878,10 @@ export default {
       return this.learningMetrics
     },
     progressOverviewGroups() {
-      return buildProgressOverviewGroups(this.t, this.progressPracticeMetrics, { periodDays: this.progressSnapshotPeriodDays })
+      return buildProgressOverviewGroups(this.t, this.progressPracticeMetrics, {
+        periodDays: this.progressSnapshotPeriodDays,
+        scopeLabel: this.progressNumberScope,
+      })
     },
     progressOverviewStatCards() {
       return flattenProgressOverviewStats(this.progressOverviewGroups)
@@ -2919,10 +2934,10 @@ export default {
     progressAssignmentCards() {
       const row = this.progressAssignments || {}
       return [
-        { key: 'due', label: this.t('dashboard.progress_assignments_due'), value: Number(row.due || 0) },
-        { key: 'completed', label: this.t('dashboard.progress_assignments_completed'), value: Number(row.completed || 0) },
-        { key: 'submitted', label: this.t('dashboard.progress_assignments_submitted'), value: Number(row.submitted || 0) },
-        { key: 'missed', label: this.t('dashboard.progress_assignments_missed'), value: Number(row.missed || 0) },
+        { key: 'due', label: withMetricScope(this.t('dashboard.progress_assignments_due'), this.progressNumberScope), value: Number(row.due || 0) },
+        { key: 'completed', label: withMetricScope(this.t('dashboard.progress_assignments_completed'), this.progressNumberScope), value: Number(row.completed || 0) },
+        { key: 'submitted', label: withMetricScope(this.t('dashboard.progress_assignments_submitted'), this.progressNumberScope), value: Number(row.submitted || 0) },
+        { key: 'missed', label: withMetricScope(this.t('dashboard.progress_assignments_missed'), this.progressNumberScope), value: Number(row.missed || 0) },
       ]
     },
     progressAssignmentRate() {
@@ -2937,10 +2952,10 @@ export default {
       return performanceComparisonLine(this.t, this.progressPerformance?.comparison)
     },
     progressPerformanceCards() {
-      return buildPerformanceOverviewCards(this.t, this.progressPerformance)
+      return buildPerformanceOverviewCards(this.t, this.progressPerformance, this.progressNumberScope)
     },
     progressPerformanceTracks() {
-      return buildTrackRows(this.t, this.progressPerformance?.tracks)
+      return buildTrackRows(this.t, this.progressPerformance?.tracks, this.progressNumberScope)
     },
     progressPerformanceRecallLine() {
       return buildRecallLine(this.t, this.progressPerformance?.recall)
@@ -3068,11 +3083,15 @@ export default {
       const recitedNote = metrics.recited?.capped
         ? `${recitedHint} ${this.t('dashboard.learning_capped')}`
         : recitedHint
+      const allTime = this.t('teacher.metric_scope_all')
+      const activityScope = Number(this.chartDays) <= 7
+        ? this.t('teacher.monitor_week')
+        : this.t('dashboard.metric_scope_days', { days: this.chartDays })
       return [
-        { key: 'memorised', value: metrics.memorised?.value ?? '—', label: this.t('dashboard.learning_memorised'), hint: this.t('dashboard.learning_memorised_hint'), action: 'hifz', icon: 'bi-bookmark-check' },
-        { key: 'revised', value: metrics.revised?.value ?? '—', label: this.t('dashboard.learning_revised'), hint: revisedHint, action: 'revision', icon: 'bi-arrow-repeat' },
-        { key: 'recited', value: metrics.recited?.value ?? '—', label: this.t('dashboard.learning_recited'), hint: recitedNote, action: 'recitation', icon: 'bi-mic' },
-        { key: 'ai_checks', value: metrics.ai_checks?.value ?? '—', label: this.t('dashboard.learning_ai_checks'), hint: this.t('dashboard.learning_ai_checks_hint'), action: 'ai', icon: 'bi-stars' },
+        { key: 'memorised', value: metrics.memorised?.value ?? '—', label: withMetricScope(this.t('dashboard.learning_memorised'), allTime), hint: this.t('dashboard.learning_memorised_hint'), action: 'hifz', icon: 'bi-bookmark-check' },
+        { key: 'revised', value: metrics.revised?.value ?? '—', label: withMetricScope(this.t('dashboard.learning_revised'), activityScope), hint: revisedHint, action: 'revision', icon: 'bi-arrow-repeat' },
+        { key: 'recited', value: metrics.recited?.value ?? '—', label: withMetricScope(this.t('dashboard.learning_recited'), activityScope), hint: recitedNote, action: 'recitation', icon: 'bi-mic' },
+        { key: 'ai_checks', value: metrics.ai_checks?.value ?? '—', label: withMetricScope(this.t('dashboard.learning_ai_checks'), allTime), hint: this.t('dashboard.learning_ai_checks_hint'), action: 'ai', icon: 'bi-stars' },
       ]
     },
     basicAnalyticsCards() {
@@ -4373,16 +4392,23 @@ export default {
       return this.t(taskStateLabelKey(resolveDisplayTaskState(task)))
     },
     assignmentTone(task) {
+      if (task?.review_state === 'needs_correction') return 'danger'
       const state = resolveDisplayTaskState(task)
-      if (state === TASK_STATE.DONE) return 'completed'
-      if (state === TASK_STATE.OVERDUE) return 'danger'
       if (state === TASK_STATE.CANCELLED) return 'neutral'
-      return 'warning'
+      const tone = teacherStatusToneFromDisplay(state)
+      const classMap = {
+        good: 'completed',
+        danger: 'overdue',
+        focus: 'focus',
+        muted: 'default',
+        info: 'default',
+      }
+      return classMap[tone] || 'default'
     },
     assignmentDue(task) {
       const dueAt = task?.assignment?.due_at
       const due = formatTaskDueUrgency(dueAt, { t: this.t.bind(this) })
-      if (due.tone === 'danger') {
+      if (due.daysRemaining !== null && due.daysRemaining < 0 && resolveDisplayTaskState(task) === TASK_STATE.OVERDUE) {
         return { ...due, text: this.t('teacher.task_due_on', { date: formatLearnerDisplayDate(dueAt, this.t.bind(this), this.localeCode) }) }
       }
       return due

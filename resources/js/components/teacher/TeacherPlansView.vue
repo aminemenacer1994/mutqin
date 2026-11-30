@@ -87,6 +87,9 @@ export default {
   name: 'TeacherPlansView',
   components: { TeacherStudentProfilePlan },
   mixins: [i18nMixin],
+  props: {
+    initialStudentId: { type: [String, Number], default: '' },
+  },
   inject: {
     openTeacherStudent: { default: null },
   },
@@ -94,7 +97,7 @@ export default {
     return {
       loading: true,
       students: [],
-      studentId: '',
+      studentId: this.initialStudentId ? String(this.initialStudentId) : '',
       status: 'all',
       query: '',
       sort: 'recent',
@@ -111,6 +114,12 @@ export default {
         { id: 'paused', label: this.t('teacher.plan_status_paused') },
         { id: 'completed', label: this.t('teacher.plan_status_completed') },
       ]
+    },
+  },
+  watch: {
+    initialStudentId(value) {
+      this.studentId = value ? String(value) : ''
+      this.focusPlanId = null
     },
   },
   mounted() { this.load() },
