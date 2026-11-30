@@ -55,7 +55,11 @@ export function assignmentCountLabel(assignment, count, t) {
 export function studentInitial(name) {
   const trimmed = String(name || '').trim()
   if (!trimmed) return '?'
-  return trimmed.charAt(0).toUpperCase()
+  const parts = trimmed.split(/\s+/).filter(Boolean)
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+  }
+  return parts[0].charAt(0).toUpperCase()
 }
 
 export function ayahRangeLabel(name, from, to, t) {
@@ -171,6 +175,19 @@ export function learnerRecitationReviewRow(row) {
     assigned_range: assigned,
     state: evidence.state,
   })
+}
+
+/** True when the teacher can play back learner audio for this attempt row. */
+export function teacherAttemptHasPlayableRecording(attempt = {}) {
+  const evidence = attempt?.evidence && typeof attempt.evidence === 'object' ? attempt.evidence : {}
+  const audio = evidence.audio ?? attempt.audio
+  if (audio && typeof audio === 'object') {
+    if (audio.available === true && audio.url) return true
+    if (audio.available === false) return false
+  }
+  const state = String(evidence.state ?? attempt.evidenceState ?? '').toLowerCase()
+  if (state === 'processing') return false
+  return Boolean(attempt.recording_available ?? attempt.recording_url ?? attempt.recordingUrl)
 }
 
 export function teacherRecitationEvidenceRow(base = {}, evidence = null, rangeFallback = null) {

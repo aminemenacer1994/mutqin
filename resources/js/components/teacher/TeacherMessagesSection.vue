@@ -247,7 +247,7 @@ export default {
   },
   methods: {
     initials(name) {
-      return studentInitial({ name })
+      return studentInitial(name)
     },
     studentUnread(student) {
       return Math.max(0, Number(student?.unread_messages || student?.unread || 0))

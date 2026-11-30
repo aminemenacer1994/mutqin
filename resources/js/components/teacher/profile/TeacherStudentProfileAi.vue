@@ -57,7 +57,7 @@
 
 <script>
 import { i18nMixin } from '../../../mixins/i18nMixin'
-import { ayahRangeLabel, scoreBadgeTone, teacherRecitationEvidenceRow } from '../../../scripts/teacher/formatters'
+import { ayahRangeLabel, scoreBadgeTone, teacherAttemptHasPlayableRecording, teacherRecitationEvidenceRow } from '../../../scripts/teacher/formatters'
 import TeacherEmpty from '../TeacherEmpty.vue'
 import TeacherRecitationPlaybackReview from '../TeacherRecitationPlaybackReview.vue'
 import TeacherRecordList from '../TeacherRecordList.vue'
@@ -132,11 +132,21 @@ export default {
     },
     listenTitle() {
       if (this.singlePassage) return this.needsReview[0].title
-      return this.t('teacher.recite_listen')
+      if (this.needsReview.length && this.needsReview.every((row) => row.recordingAvailable)) {
+        return this.t('teacher.recite_listen')
+      }
+      return this.t('teacher.recite_awaiting')
     },
     listenNote() {
       const count = this.needsReview.length
-      return this.t(count === 1 ? 'teacher.recite_listen_one' : 'teacher.recite_listen_count', { n: count })
+      const withAudio = this.needsReview.filter((row) => row.recordingAvailable).length
+      if (count > 0 && withAudio === count) {
+        return this.t(count === 1 ? 'teacher.recite_listen_one' : 'teacher.recite_listen_count', { n: count })
+      }
+      if (withAudio === 0) {
+        return this.t(count === 1 ? 'teacher.recite_review_one' : 'teacher.recite_review_count', { n: count })
+      }
+      return this.t('teacher.recite_review_mixed', { n: count, listen: withAudio })
     },
     listenRows() {
       if (!this.singlePassage) return this.needsReview
@@ -220,6 +230,7 @@ export default {
         passageKey: passage,
         dateLabel: when,
         reviewState: state,
+        recordingAvailable: teacherAttemptHasPlayableRecording(attempt),
         icon: 'bi bi-mic',
         iconTone: scoreBadgeTone(attempt.accuracy_percent),
         attention: state === 'pending' || Boolean(issueHint),

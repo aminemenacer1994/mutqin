@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { assignmentAttemptHelp, assignmentCountLabel, assignmentPassageKey, assignmentProgressLabel, assignmentRequirementLabel, attentionReasonTags, ayahRangeLabel, formatTeacherWhen, issueLabel, practiceMinutes, studentStatus, teacherActionQueue, teacherAttentionAction, teacherAttentionRank, teacherDeskCounts, teacherRecitationEvidenceRow, teacherReviewLists, teacherReviewView } from '../../resources/js/scripts/teacher/formatters.js'
+import { assignmentAttemptHelp, assignmentCountLabel, assignmentPassageKey, assignmentProgressLabel, assignmentRequirementLabel, attentionReasonTags, ayahRangeLabel, formatTeacherWhen, issueLabel, practiceMinutes, studentInitial, studentStatus, teacherActionQueue, teacherAttentionAction, teacherAttentionRank, teacherAttemptHasPlayableRecording, teacherDeskCounts, teacherRecitationEvidenceRow, teacherReviewLists, teacherReviewView } from '../../resources/js/scripts/teacher/formatters.js'
 import { assignmentDisplayLabel } from '../../resources/js/scripts/teacher/taskTypes.js'
 
 const t = (key, params = {}) => {
@@ -85,8 +85,12 @@ assert.equal(drawerRow.range.surah, 1)
 assert.equal(drawerRow.words.length, 1)
 assert.equal(drawerRow.evidenceState, 'ready')
 
+assert.equal(teacherAttemptHasPlayableRecording({ evidence: { audio: { available: true, url: '/audio' } } }), true)
+assert.equal(teacherAttemptHasPlayableRecording({ evidence: { audio: { available: false, reason: 'none' } } }), false)
+assert.equal(teacherAttemptHasPlayableRecording({ evidence: { state: 'processing' } }), false)
+
 assert.deepEqual(teacherDeskCounts({}), {
-  reviews: 0, recitations: 0, reviewedRecitations: 0, recitationHistory: 0, reviewsDueToday: 0, legacyRecitations: 0, overdue: 0, plans: 0, unread: 0,
+  reviews: 0, recitations: 0, reviewedRecitations: 0, recitationHistory: 0, reviewsDueToday: 0, legacyRecitations: 0, overdue: 0, plans: 0, unread: 0, attendanceUnmarked: 0,
 })
 assert.deepEqual(teacherDeskCounts({
   assignments: { awaiting_confirmation: 2, overdue: 4 },
@@ -101,7 +105,7 @@ assert.deepEqual(teacherDeskCounts({
     unread_messages: 2,
   },
 }), {
-  reviews: 2, recitations: 5, reviewedRecitations: 3, recitationHistory: 7, reviewsDueToday: 1, legacyRecitations: 7, overdue: 4, plans: 1, unread: 2,
+  reviews: 2, recitations: 5, reviewedRecitations: 3, recitationHistory: 7, reviewsDueToday: 1, legacyRecitations: 7, overdue: 4, plans: 1, unread: 2, attendanceUnmarked: 0,
 })
 assert.equal(teacherDeskCounts({
   review_queue: { actionable: [{ id: 1 }, { id: 2 }] },
@@ -158,5 +162,10 @@ assert.equal(queue[4].studentId, 5)
 assert.equal(teacherActionQueue({
   review_queue: { actionable: [1, 2, 3, 4, 5, 6].map((id) => ({ id, student_id: id, student_name: `S${id}` })) },
 }).length, 5)
+
+assert.equal(studentInitial(''), '?')
+assert.equal(studentInitial('Yusuf'), 'Y')
+assert.equal(studentInitial('Amina Khan'), 'AK')
+assert.equal(studentInitial('  Omar   Ali  '), 'OA')
 
 console.log('teacher-formatters.test.mjs: ok')

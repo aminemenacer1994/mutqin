@@ -317,6 +317,35 @@ class MetricConsistencyTest extends TestCase
         $this->assertSame([], $overview['revision_decisions']);
     }
 
+    public function test_overview_assignment_counters_match_the_desk_task_states(): void
+    {
+        [$teacher, $student] = $this->classroom();
+        $awaiting = $this->actingAs($teacher)->postJson(route('api.teacher.assignments.store'), [
+            'kind' => 'practice',
+            'hifz_category' => 'sabaq',
+            'recording_required' => false,
+            'student_id' => $student->id,
+            'surah_number' => 1,
+            'ayah_start' => 1,
+            'ayah_end' => 3,
+            'due_at' => today()->subDay()->toDateString(),
+        ])->assertCreated()->json('recipients.0.id');
+        TeacherAssignmentRecipient::query()->whereKey($awaiting)->update([
+            'status' => AssignmentStatus::AwaitingConfirmation->value,
+            'student_completed_at' => now(),
+        ]);
+
+        $rows = collect($this->actingAs($teacher)->getJson(route('api.teacher.assignments'))->assertOk()->json('data'))
+            ->flatMap(fn (array $assignment) => $assignment['recipients'] ?? []);
+        $this->assertSame(1, $rows->where('task_state_display', 'OVERDUE')->count());
+        $this->assertSame(1, $rows->where('status', AssignmentStatus::AwaitingConfirmation->value)->count());
+
+        $overview = $this->actingAs($teacher)->getJson(route('api.teacher.overview'))->assertOk()->json();
+        $this->assertSame(1, $overview['assignments']['awaiting_confirmation']);
+        $this->assertSame(1, $overview['assignments']['overdue']);
+        $this->assertSame(0, $overview['assignments']['in_progress']);
+    }
+
     public function test_revision_decisions_keep_this_teachers_open_rows(): void
     {
         [$teacher, $student] = $this->classroom();

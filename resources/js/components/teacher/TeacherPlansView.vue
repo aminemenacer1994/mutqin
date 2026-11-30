@@ -6,10 +6,6 @@
         <h1 class="teacher-page-header__title">{{ t('teacher.nav_plans') }}</h1>
       </div>
       <div class="teacher-page-header__aside d-flex flex-wrap align-items-center gap-2">
-        <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="loading" @click="$emit('import-students')">
-          <i class="bi bi-upload" aria-hidden="true"></i>
-          {{ t('teacher.import_title') }}
-        </button>
         <button type="button" class="btn btn-primary btn-sm" :disabled="loading || !students.length" @click="startPlan">
           <i class="bi bi-plus-lg" aria-hidden="true"></i>
           {{ t('teacher.plan_create') }}
@@ -94,7 +90,6 @@ export default {
   inject: {
     openTeacherStudent: { default: null },
   },
-  emits: ['import-students'],
   data() {
     return {
       loading: true,

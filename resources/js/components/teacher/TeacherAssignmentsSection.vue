@@ -14,10 +14,6 @@
       </div>
       <div class="teacher-page-header__aside d-flex flex-wrap align-items-center gap-2">
         <span class="teacher-page-count">{{ assignmentCount }} {{ t('teacher.nav_assignments') }}</span>
-        <button type="button" class="btn btn-outline-secondary btn-sm" @click="$emit('import-students')">
-          <i class="bi bi-upload" aria-hidden="true"></i>
-          {{ t('teacher.import_title') }}
-        </button>
         <button type="button" class="btn btn-primary btn-sm teacher-task-add" @click="$emit('new')">
           <i class="bi bi-plus-lg" aria-hidden="true"></i>
           {{ t('teacher.add_task') }}
@@ -447,7 +443,7 @@ export default {
     surahs: { type: Array, default: () => [] },
     onSendMessage: { type: Function, required: true },
   },
-  emits: ['update:form', 'update:formOpen', 'new', 'edit', 'save', 'remove', 'open-student', 'refresh', 'import-students'],
+  emits: ['update:form', 'update:formOpen', 'new', 'edit', 'save', 'remove', 'open-student', 'refresh'],
   data() {
     return {
       page: 1,

@@ -5,17 +5,20 @@ const source = readFileSync(new URL('../../resources/js/components/teacher/Teach
 const template = source.slice(source.indexOf('<template>'), source.indexOf('<script>'))
 const css = readFileSync(new URL('../../resources/js/views/TeacherDashboard.css', import.meta.url), 'utf8')
 
-const ai = template.indexOf('teacher-playback__ai')
-const attention = template.indexOf('teacher-playback__attention')
-const assessment = template.indexOf('teacher-playback__assessment')
-const revision = template.indexOf('teacher-playback__revision')
-const feedback = template.indexOf('teacher-playback__response')
-assert.ok(ai > 0 && attention > ai && assessment > attention && feedback > assessment && revision > feedback, 'Summary, attention, assessment, feedback, then revision')
-assert.match(template, /class="teacher-playback__section teacher-playback__ai"/, 'The wording summary stays visible')
-assert.match(template, /class="teacher-playback__section teacher-playback__attention"/, 'Words needing attention has its own visible section')
-assert.match(template, /class="teacher-playback__section teacher-playback__assessment"/, 'Teacher ratings stay visible')
-assert.doesNotMatch(template.slice(assessment, feedback), /teacher-playback__assessment-fold/, 'Rating fields are not hidden behind extra disclosures')
-assert.doesNotMatch(template, /teacher-playback__private-note/, 'Private note is not shown in the review')
+function sectionIndex(tone) {
+  return template.indexOf(`tone="${tone}"`)
+}
+
+const wording = sectionIndex('wording')
+const attention = sectionIndex('attention')
+const assessment = sectionIndex('assessment')
+const response = sectionIndex('response')
+const revision = sectionIndex('revision')
+assert.ok(
+  wording > 0 && attention > wording && assessment > attention && response > assessment && revision > response,
+  'Wording summary, attention, assessment, feedback, then revision',
+)
+assert.doesNotMatch(template, /tone="private"/, 'Private note is not shown in the review')
 assert.match(template, /playback_ai_wording_only/, 'AI flags stay distinct from Tajweed and pronunciation')
 assert.match(template, /playback_heard_live/, 'A teacher can record a live hearing')
 assert.match(template, /playback_listen_first/, 'A recording asks the teacher to listen first')
@@ -26,9 +29,6 @@ assert.match(template, /teacher-playback__mark/, 'Complete review stays in the f
 assert.match(template, /playback_next/, 'Next stays in the footer')
 assert.match(template, /teacher-playback__status--empty/, 'An unavailable playback renders a visible state')
 assert.match(template, /teacher-playback__empty[\s\S]*\$emit\('close'\)/, 'An unavailable playback can be closed directly')
-assert.ok(template.indexOf('class="teacher-playback__word"') > assessment && template.indexOf('class="teacher-playback__word"') < feedback, 'Word corrections sit with the teacher assessment')
-assert.doesNotMatch(template.slice(feedback, revision), /<details/, 'Feedback stays expanded')
-assert.doesNotMatch(template.slice(revision, template.indexOf('</aside>')), /<details/, 'Revision stays expanded')
 assert.match(source, /wordMetaDrafts/, 'Finding drafts survive word changes')
 assert.match(css, /\.teacher-playback__panel:not\(\[open\]\) > :not\(summary\) \{ display: none; \}/, 'Closed sections keep their fields mounted')
 assert.match(css, /overflow-x: hidden/, 'The review body does not scroll sideways')

@@ -133,6 +133,73 @@ final class TeacherTaskState
     }
 
     /**
+     * Apply the same desk buckets the assignments filter UI uses.
+     *
+     * @param  array{pending: int, in_progress: int, completed: int, overdue: int, awaiting_confirmation: int, outstanding: int}  $counts
+     */
+    public static function applyAssignmentAggregate(
+        array &$counts,
+        ?string $lifecycleStatus,
+        ?string $reviewState,
+        ?CarbonInterface $startedAt,
+        ?CarbonInterface $studentSubmittedAt,
+        ?CarbonInterface $dueAt,
+    ): void {
+        $lifecycleStatus ??= AssignmentStatus::Pending->value;
+
+        if ($lifecycleStatus === AssignmentStatus::Cancelled->value) {
+            return;
+        }
+
+        $snapshot = self::snapshot(
+            $lifecycleStatus,
+            $reviewState,
+            $startedAt,
+            $studentSubmittedAt,
+            $dueAt,
+        );
+        $display = $snapshot['display'];
+        $base = $snapshot['base'];
+
+        if ($base === self::DONE) {
+            if (array_key_exists('completed', $counts)) {
+                $counts['completed']++;
+            }
+
+            return;
+        }
+
+        if (array_key_exists('outstanding', $counts)) {
+            $counts['outstanding']++;
+        }
+
+        if ($lifecycleStatus === AssignmentStatus::AwaitingConfirmation->value
+            && array_key_exists('awaiting_confirmation', $counts)) {
+            $counts['awaiting_confirmation']++;
+        }
+
+        if ($display === self::OVERDUE) {
+            if (array_key_exists('overdue', $counts)) {
+                $counts['overdue']++;
+            }
+
+            return;
+        }
+
+        if ($base === self::IN_PROGRESS || $base === self::NEEDS_CORRECTION) {
+            if (array_key_exists('in_progress', $counts)) {
+                $counts['in_progress']++;
+            }
+
+            return;
+        }
+
+        if ($base === self::NOT_STARTED && array_key_exists('pending', $counts)) {
+            $counts['pending']++;
+        }
+    }
+
+    /**
      * @return array{base: string, display: string, overdue_overlay: bool}
      */
     public static function snapshot(

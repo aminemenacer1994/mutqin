@@ -35,7 +35,7 @@
         <label class="teacher-field teacher-field--inline teacher-student-toolbar__field">
           <span class="visually-hidden">{{ t('teacher.activity_filter') }}</span>
           <select class="form-select form-select-sm" :value="filters.activity" @change="onFilterChange('activity', $event.target.value)">
-            <option value="">{{ t('teacher.any') }}</option>
+            <option value="">{{ t('teacher.filter_any_activity') }}</option>
             <option value="active_7">{{ t('teacher.active_7') }}</option>
             <option value="active_30">{{ t('teacher.active_30') }}</option>
             <option value="inactive_7">{{ t('teacher.inactive_7') }}</option>
@@ -44,7 +44,7 @@
         <label class="teacher-field teacher-field--inline teacher-student-toolbar__field">
           <span class="visually-hidden">{{ t('teacher.performance_status_label') }}</span>
           <select class="form-select form-select-sm" :value="filters.learning_status || ''" @change="onFilterChange('learning_status', $event.target.value)">
-            <option value="">{{ t('teacher.any') }}</option>
+            <option value="">{{ t('teacher.filter_any_status') }}</option>
             <option v-for="status in learningStatusOptions" :key="status" :value="status">{{ learningStatusOptionLabel(status) }}</option>
           </select>
         </label>

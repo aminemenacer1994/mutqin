@@ -101,7 +101,7 @@
               @open-messages="openView('messages')"
             />
 
-            <TeacherPlansView v-else-if="view === 'plans'" @import-students="openStudentImport" />
+            <TeacherPlansView v-else-if="view === 'plans'" />
 
             <TeacherAttendanceSection v-else-if="view === 'attendance'" />
 

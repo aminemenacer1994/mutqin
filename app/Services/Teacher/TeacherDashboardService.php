@@ -42,6 +42,7 @@ use App\Services\Organisations\StudentAccessAuthorizer;
 use App\Support\QuranMetadata;
 use App\Support\Registration\OrganisationName;
 use App\Support\TeacherFeatures;
+use App\Support\TeacherTaskState;
 use App\Support\TeacherRecitationWordEvidence;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -1517,27 +1518,27 @@ class TeacherDashboardService
             if (! isset($metrics[$id])) {
                 continue;
             }
+            $assignment = $recipient->assignment;
             $status = $this->assignments->lifecycleStatus($recipient);
-            $dateOverdue = $this->assignments->isDateOverdue($recipient);
-            if ($dateOverdue) {
-                $metrics[$id]['assignments']['overdue']++;
-                if ((int) $recipient->id > (int) ($metrics[$id]['attention_overdue_recipient_id'] ?? 0)) {
-                    $metrics[$id]['attention_overdue_recipient_id'] = (int) $recipient->id;
-                }
-            }
-            if ($status === AssignmentStatus::AwaitingConfirmation->value) {
-                $metrics[$id]['assignments']['awaiting_confirmation']++;
-                if ((int) $recipient->id > (int) ($metrics[$id]['attention_awaiting_recipient_id'] ?? 0)) {
-                    $metrics[$id]['attention_awaiting_recipient_id'] = (int) $recipient->id;
-                }
+            $before = $metrics[$id]['assignments'];
 
-                continue;
+            TeacherTaskState::applyAssignmentAggregate(
+                $metrics[$id]['assignments'],
+                $status,
+                $this->assignments->reviewState($recipient),
+                $recipient->started_at,
+                $recipient->student_completed_at,
+                $assignment?->due_at,
+            );
+
+            $after = $metrics[$id]['assignments'];
+            if ($after['awaiting_confirmation'] > $before['awaiting_confirmation']
+                && (int) $recipient->id > (int) ($metrics[$id]['attention_awaiting_recipient_id'] ?? 0)) {
+                $metrics[$id]['attention_awaiting_recipient_id'] = (int) $recipient->id;
             }
-            if ($dateOverdue) {
-                continue;
-            }
-            if (isset($metrics[$id]['assignments'][$status])) {
-                $metrics[$id]['assignments'][$status]++;
+            if ($after['overdue'] > $before['overdue']
+                && (int) $recipient->id > (int) ($metrics[$id]['attention_overdue_recipient_id'] ?? 0)) {
+                $metrics[$id]['attention_overdue_recipient_id'] = (int) $recipient->id;
             }
         }
 
@@ -2094,38 +2095,24 @@ class TeacherDashboardService
             ->get();
 
         foreach ($recipients as $recipient) {
+            $assignment = $recipient->assignment;
             $status = $this->assignments->lifecycleStatus($recipient);
-            $activity = (string) ($recipient->assignment?->activity ?? '');
-            $category = (string) ($recipient->assignment?->hifz_category ?? '');
+            $activity = (string) ($assignment?->activity ?? '');
+            $category = (string) ($assignment?->hifz_category ?? '');
             $isRevision = $activity === 'revision'
                 || ($activity === '' && in_array($category, ['sabqi', 'manzil'], true));
-            $dateOverdue = $this->assignments->isDateOverdue($recipient);
             if ($isRevision && $status !== AssignmentStatus::Completed->value) {
                 $counts['revision_outstanding']++;
             }
-            if ($status === AssignmentStatus::AwaitingConfirmation->value) {
-                $counts['awaiting_confirmation']++;
-                $counts['outstanding']++;
-                if ($dateOverdue) {
-                    $counts['overdue']++;
-                }
 
-                continue;
-            }
-            if ($status === AssignmentStatus::Completed->value) {
-                $counts['completed']++;
-
-                continue;
-            }
-            $counts['outstanding']++;
-            if ($dateOverdue) {
-                $counts['overdue']++;
-
-                continue;
-            }
-            if (isset($counts[$status])) {
-                $counts[$status]++;
-            }
+            TeacherTaskState::applyAssignmentAggregate(
+                $counts,
+                $status,
+                $this->assignments->reviewState($recipient),
+                $recipient->started_at,
+                $recipient->student_completed_at,
+                $assignment?->due_at,
+            );
         }
 
         return $counts;
@@ -3166,15 +3153,19 @@ class TeacherDashboardService
                 ->all(),
             true
         );
+        $ownRecipientRows = TeacherAssignmentRecipient::query()
+            ->whereIn('student_id', $studentIds)
+            ->whereHas('assignment', fn ($query) => $query->where('teacher_id', $teacher->id))
+            ->get(['id', 'completion_evidence']);
         $ownRecipients = array_fill_keys(
-            TeacherAssignmentRecipient::query()
-                ->whereIn('student_id', $studentIds)
-                ->whereHas('assignment', fn ($query) => $query->where('teacher_id', $teacher->id))
-                ->pluck('id')
-                ->map(fn ($id) => (int) $id)
-                ->all(),
+            $ownRecipientRows->pluck('id')->map(fn ($id) => (int) $id)->all(),
             true
         );
+        $heardByRecipient = $ownRecipientRows->mapWithKeys(function (TeacherAssignmentRecipient $recipient) {
+            $evidence = is_array($recipient->completion_evidence) ? $recipient->completion_evidence : [];
+
+            return [(int) $recipient->id => (int) ($evidence['teacher_reviewed_attempt_id'] ?? 0)];
+        });
         $names = User::query()->whereIn('id', $studentIds)->pluck('name', 'id');
         $latestIn = fn ($group) => $group->sortByDesc(fn (AiReciteAttempt $row) => $row->created_at?->getTimestamp() ?? 0)->first();
 
@@ -3196,6 +3187,16 @@ class TeacherDashboardService
                 continue;
             }
             if ($linked || $opened) {
+                $heardAttemptId = $recipientId > 0 ? (int) ($heardByRecipient[$recipientId] ?? 0) : 0;
+                $newerUnreviewed = $heardAttemptId > 0 && $group->contains(
+                    fn (AiReciteAttempt $row) => (int) $row->id > $heardAttemptId && ! isset($reviewedLookup[(int) $row->id])
+                );
+                if ($heardAttemptId > 0 && ! $newerUnreviewed) {
+                    $heardAttempt = $group->first(fn (AiReciteAttempt $row) => (int) $row->id === $heardAttemptId) ?? $latest;
+                    $reviewedRows[] = $this->presentRecitationQueueRow($heardAttempt, $names, 'reviewed');
+
+                    continue;
+                }
                 $actionable[] = $this->presentRecitationQueueRow($latest, $names, 'awaiting');
 
                 continue;
@@ -3269,6 +3270,21 @@ class TeacherDashboardService
     private function scoredAttemptEventKey(AiReciteAttempt $attempt): string
     {
         $range = is_array($attempt->ayah_range) ? $attempt->ayah_range : [];
+        $surah = (string) ($range['surah'] ?? $range['surah_number'] ?? '');
+        $from = (string) ($range['from'] ?? $range['start'] ?? '');
+        $to = (string) ($range['to'] ?? $range['end'] ?? '');
+        $recipientId = (int) ($attempt->teacher_assignment_recipient_id ?? 0);
+        if ($recipientId > 0) {
+            return implode('|', [
+                'assignment:'.$recipientId,
+                $surah,
+                $from,
+                $to,
+                (string) $attempt->accuracy_percent,
+                (string) $attempt->band,
+            ]);
+        }
+
         $event = $attempt->user_session_id
             ? 'session:'.$attempt->user_session_id
             : ($attempt->memorisation_assessment_id
@@ -3281,9 +3297,9 @@ class TeacherDashboardService
 
         return implode('|', [
             $event,
-            (string) ($range['surah'] ?? $range['surah_number'] ?? ''),
-            (string) ($range['from'] ?? $range['start'] ?? ''),
-            (string) ($range['to'] ?? $range['end'] ?? ''),
+            $surah,
+            $from,
+            $to,
             (string) ($attempt->attempt_number ?? ''),
             (string) $attempt->accuracy_percent,
             (string) $attempt->band,
