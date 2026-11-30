@@ -7,7 +7,7 @@
             <h2>{{ t('teacher.report_title') }}</h2>
             <p>{{ profile.student.name }}</p>
           </div>
-          <button ref="closeButton" type="button" class="btn btn-outline-secondary teacher-report__close" :aria-label="t('common.close')" @click="$emit('close')">
+          <button ref="closeButton" type="button" class="btn btn-outline-secondary teacher-report__close" :aria-label="t('common.close')" :title="t('common.close')" @click="$emit('close')">
             <i class="bi bi-x-lg" aria-hidden="true"></i>
           </button>
         </header>
@@ -102,9 +102,9 @@ export default {
         { key: 'due', icon: 'bi bi-check2-square', label: this.t('teacher.hifz_tasks_due'), value: this.hifzTasks },
         { key: 'wording', icon: 'bi bi-chat-left-text', label: this.t('teacher.hifz_wording'), value: this.hifzWording },
         { key: 'rate', tone: 'good', icon: 'bi bi-percent', label: this.t('teacher.attendance_rate_label'), value: this.attendanceRate == null ? '—' : `${this.attendanceRate}%` },
-        { key: 'present', tone: 'good', icon: 'bi bi-check-lg', label: this.t('teacher.attendance_present'), value: Number(this.summary.attendance?.present || 0) },
-        { key: 'absent', tone: 'danger', icon: 'bi bi-x-lg', label: this.t('teacher.attendance_absent'), value: Number(this.summary.attendance?.absent || 0) },
-        { key: 'late', tone: 'warning', icon: 'bi bi-clock', label: this.t('teacher.attendance_late'), value: Number(this.summary.attendance?.late || 0) },
+        { key: 'present', tone: Number(this.summary.attendance?.present || 0) > 0 ? 'good' : 'neutral', icon: 'bi bi-check-lg', label: this.t('teacher.attendance_present'), value: Number(this.summary.attendance?.present || 0) },
+        { key: 'absent', tone: Number(this.summary.attendance?.absent || 0) > 0 ? 'danger' : 'neutral', icon: 'bi bi-x-lg', label: this.t('teacher.attendance_absent'), value: Number(this.summary.attendance?.absent || 0) },
+        { key: 'late', tone: Number(this.summary.attendance?.late || 0) > 0 ? 'warning' : 'neutral', icon: 'bi bi-clock', label: this.t('teacher.attendance_late'), value: Number(this.summary.attendance?.late || 0) },
         { key: 'excused', icon: 'bi bi-shield-check', label: this.t('teacher.attendance_excused'), value: Number(this.summary.attendance?.excused || 0) },
       ]
     },

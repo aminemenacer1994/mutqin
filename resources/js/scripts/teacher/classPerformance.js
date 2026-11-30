@@ -1,3 +1,5 @@
+import { countDisplayTone } from './statusSemantic'
+
 export const LEARNING_STATUS_KEYS = [
   'on_track',
   'improving',
@@ -90,11 +92,11 @@ export function savePerformanceColumns(columns) {
 export function performanceSummaryCards(summary, t) {
   if (!summary) return []
   return [
-    { key: 'total', label: t('teacher.kpi_students'), value: summary.total ?? '—', filter: '', tone: 'teal' },
-    { key: 'on_track', label: t('teacher.performance_status_on_track'), value: summary.on_track ?? 0, filter: 'on_track', tone: 'good' },
-    { key: 'improving', label: t('teacher.performance_status_improving'), value: summary.improving ?? 0, filter: 'improving', tone: 'teal' },
-    { key: 'requires_support', label: t('teacher.performance_status_support'), value: summary.requires_support ?? 0, filter: 'requires_support', tone: 'danger' },
-    { key: 'behind_plan', label: t('teacher.performance_status_behind_plan'), value: summary.behind_plan ?? 0, filter: 'behind_plan', tone: 'warn' },
-    { key: 'insufficient_evidence', label: t('teacher.performance_status_insufficient'), value: summary.insufficient_evidence ?? 0, filter: 'insufficient_evidence', tone: 'muted' },
+    { key: 'total', label: t('teacher.kpi_students'), value: summary.total ?? '—', filter: '', tone: countDisplayTone('teal', summary.total ?? 0) },
+    { key: 'on_track', label: t('teacher.performance_status_on_track'), value: summary.on_track ?? 0, filter: 'on_track', tone: countDisplayTone('good', summary.on_track ?? 0) },
+    { key: 'improving', label: t('teacher.performance_status_improving'), value: summary.improving ?? 0, filter: 'improving', tone: countDisplayTone('teal', summary.improving ?? 0) },
+    { key: 'requires_support', label: t('teacher.performance_status_support'), value: summary.requires_support ?? 0, filter: 'requires_support', tone: countDisplayTone('danger', summary.requires_support ?? 0) },
+    { key: 'behind_plan', label: t('teacher.performance_status_behind_plan'), value: summary.behind_plan ?? 0, filter: 'behind_plan', tone: countDisplayTone('warn', summary.behind_plan ?? 0) },
+    { key: 'insufficient_evidence', label: t('teacher.performance_status_insufficient'), value: summary.insufficient_evidence ?? 0, filter: 'insufficient_evidence', tone: countDisplayTone('muted', summary.insufficient_evidence ?? 0) },
   ]
 }

@@ -6,6 +6,8 @@
       role="dialog"
       aria-modal="false"
       :aria-label="t('previewDemo.walkthrough.dialogLabel')"
+      tabindex="-1"
+      @keydown="onWalkthroughKeydown"
     >
       <motion-wrapper class="sandbox-walkthrough__scrim" aria-hidden="true" @click="onScrimClick" />
       <motion-wrapper
@@ -14,7 +16,7 @@
         aria-hidden="true"
         :style="spotlightStyle"
       />
-      <motion-wrapper class="sandbox-walkthrough__card" :style="cardStyle">
+      <motion-wrapper ref="cardRef" class="sandbox-walkthrough__card" :style="cardStyle">
         <header class="sandbox-walkthrough__head">
           <p class="sandbox-walkthrough__progress" aria-live="polite">
             {{ t('previewDemo.walkthrough.progress', { current: stepIndex + 1, total: totalSteps }) }}
@@ -59,9 +61,10 @@
 </template>
 
 <script>
-import { computed, defineComponent, h } from 'vue';
+import { computed, defineComponent, h, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useSandboxWalkthrough } from '../../composables/useSandboxWalkthrough.js';
+import { handleModalKeydown } from '../../utils/modalFocus.js';
 
 const MotionWrapper = defineComponent({
   name: 'MotionWrapper',
@@ -153,13 +156,26 @@ export default {
       };
     });
 
+    const cardRef = ref(null);
+
     const onScrimClick = () => {
       /* non-blocking — only dismiss via Skip */
+    };
+
+    const onWalkthroughKeydown = (event) => {
+      if (!tour.active?.value) return;
+      const card = cardRef.value?.$el ?? cardRef.value;
+      handleModalKeydown(event, {
+        container: card,
+        open: true,
+        onEscape: () => tour.skip(),
+      });
     };
 
     return {
       t,
       ...tour,
+      cardRef,
       stepTitle,
       stepBody,
       showContinue,
@@ -168,6 +184,7 @@ export default {
       spotlightStyle,
       cardStyle,
       onScrimClick,
+      onWalkthroughKeydown,
     };
   },
 };

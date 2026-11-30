@@ -5563,12 +5563,17 @@
     v-if="postSessionAdaptiveCheckActive && !postSessionAiReciteActive && !amdOpen"
     class="memory-check-overlay"
     :data-theme="theme"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="memoryCheckTitle"
+    role="presentation"
+    tabindex="-1"
+    @keydown="onModalOverlayKeydown($event, { containerRef: 'memoryCheckDialog', onClose: skipAdaptiveQuestion })"
   >
     <div
+      ref="memoryCheckDialog"
       class="memory-check-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="memoryCheckTitle"
+      tabindex="-1"
       :class="{ 'memory-check-card--result': !!postSessionAdaptiveResultView }"
       :data-feedback="postSessionAdaptiveFeedback || undefined"
       :data-band="postSessionAdaptiveResultView?.objectiveBand || undefined"
@@ -5925,8 +5930,21 @@
     </div>
   </div>
 
-  <div v-if="quizActive" class="quiz-overlay" @click.self.prevent>
-    <div class="quiz-card modal-lg" role="dialog" aria-modal="true" :aria-labelledby="'quizModalTitle'">
+  <div
+    v-if="quizActive"
+    class="quiz-overlay"
+    @click.self.prevent
+    tabindex="-1"
+    @keydown="onModalOverlayKeydown($event, { containerRef: 'quizModalDialog', onClose: stopQuiz })"
+  >
+    <div
+      ref="quizModalDialog"
+      class="quiz-card modal-lg"
+      role="dialog"
+      aria-modal="true"
+      :aria-labelledby="'quizModalTitle'"
+      tabindex="-1"
+    >
       <div class="quiz-top">
         <div class="quiz-title-wrap">
           <div id="quizModalTitle" class="quiz-title">{{ t('memorisation.quiz.title') }}</div>

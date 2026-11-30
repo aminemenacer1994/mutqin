@@ -200,7 +200,7 @@ export default {
       return String(student.weak_count)
     },
     concern(student) {
-      return attentionReasonTags(student, this.t)[0] || null
+      return attentionReasonTags(student, this.t, this.formatterLocale)[0] || null
     },
     taskRatio(student) {
       const ratio = monitorRatio(student.monitoring)

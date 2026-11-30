@@ -17,6 +17,7 @@
           :aria-expanded="open"
           :aria-controls="bodyId"
           :aria-label="open ? collapseLabel : expandLabel"
+          :title="open ? collapseLabel : expandLabel"
           @click="toggle"
         >
           <i class="bi" :class="open ? 'bi-chevron-up' : 'bi-chevron-down'" aria-hidden="true"></i>

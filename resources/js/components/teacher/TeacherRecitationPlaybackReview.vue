@@ -15,7 +15,7 @@
   >
     <template #pills>
       <span v-if="passageLabel" class="teacher-playback__crumb">{{ passageLabel }}</span>
-      <TeacherWordingMatch v-if="payload && checkerScore" class="teacher-playback__crumb" :class="scoreTone">{{ t('teacher.playback_wording_score', { n: checkerScore }) }}</TeacherWordingMatch>
+      <TeacherWordingMatch v-if="payload && checkerScore" class="teacher-playback__crumb" :class="scoreTone" :detail="wordingFormula">{{ t('teacher.playback_wording_score', { n: checkerScore }) }}</TeacherWordingMatch>
       <span v-if="payload" class="teacher-playback__crumb" :class="reviewTone">{{ reviewLabel }}</span>
     </template>
     <div class="teacher-playback">
@@ -296,8 +296,7 @@
                 tone="wording"
                 :aria-label="t('teacher.playback_wording_summary')"
               >
-                <p v-if="checkerScore" class="teacher-playback__score" :aria-describedby="wordingFormula ? 'teacher-playback-wording-formula' : null">{{ checkerScore }}</p>
-                <p v-if="wordingFormula" id="teacher-playback-wording-formula" class="teacher-playback__hint">{{ wordingFormula }}</p>
+                <p v-if="checkerScore" class="teacher-playback__score">{{ checkerScore }}</p>
                 <p class="teacher-playback__hint">{{ t('teacher.playback_ai_wording_only') }}</p>
                 <details v-if="payload.tajweed_practice_suggestion" class="teacher-playback__panel teacher-playback__practice-aid">
                   <summary>{{ t('teacher.playback_tajweed_practice_title') }}</summary>
@@ -642,6 +641,7 @@ import {
   wordWindow,
 } from '../../scripts/teacher/playbackSync'
 import { mergeStoredWordingPercent } from '../../scripts/teacher/wordingMatchScore'
+import { productTerm } from '../../scripts/mutqin/productGlossary'
 import TeacherAudioFeedbackPlayer from './TeacherAudioFeedbackPlayer.vue'
 import TeacherDialog from './TeacherDialog.vue'
 import TeacherMushafMarkingWorkspace from './TeacherMushafMarkingWorkspace.vue'
@@ -782,7 +782,11 @@ export default {
     },
     queuePosition() {
       if (!this.activeQueue.length || this.queueIndex < 0) return ''
-      return this.t('teacher.playback_queue_position', { n: this.queueIndex + 1, total: this.activeQueue.length })
+      return this.t('teacher.playback_queue_position', {
+        n: this.queueIndex + 1,
+        total: this.activeQueue.length,
+        label: productTerm(this.t, 'recitation'),
+      })
     },
     hasNext() {
       return this.queueIndex >= 0 && this.queueIndex < this.activeQueue.length - 1
@@ -991,7 +995,7 @@ export default {
     },
     wordingFormula() {
       const score = this.wordingScore
-      if (!score || score.evaluated <= 0 || score.percent == null) return ''
+      if (!score || !score.evaluated) return ''
       return this.t('teacher.playback_wording_formula', {
         percent: score.percent,
         matched: score.matched,

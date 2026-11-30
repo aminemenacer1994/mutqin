@@ -47,8 +47,8 @@ const teacherSteps = [
     radius: 14,
   },
   {
-    key: 'nav-reviews',
-    selector: '[data-sandbox-tour="nav-reviews"]',
+    key: 'nav-assignments-review',
+    selector: '[data-sandbox-tour="nav-assignments-review"]',
     titleKey: 'previewDemo.walkthrough.teacher.reviews.title',
     bodyKey: 'previewDemo.walkthrough.teacher.reviews.body',
     advance: 'click',

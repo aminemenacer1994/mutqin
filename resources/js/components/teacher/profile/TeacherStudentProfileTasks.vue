@@ -504,7 +504,7 @@ export default {
         due,
         meta: [assigned, due].filter(Boolean).join(' · '),
         instructions: String(assignment.feedback || '').trim(),
-        progress: item.progress ? assignmentProgressLabel(item, this.t.bind(this)) : '',
+        progress: item.progress ? assignmentProgressLabel(item, this.t.bind(this), this.formatterLocale) : '',
         requirementLabel: assignmentRequirementLabel(assignment, this.t.bind(this)),
         requirementHelp: assignmentAttemptHelp(item, this.t.bind(this)),
         tone: taskLifecycleTone(lifecycle),

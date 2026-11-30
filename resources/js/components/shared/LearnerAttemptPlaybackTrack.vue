@@ -21,6 +21,7 @@
         :disabled="unavailable || loading"
         :aria-busy="loading"
         :aria-label="toggleLabel"
+        :title="toggleLabel"
         @click="toggle"
       >
         <i class="bi" :class="playing ? 'bi-pause-fill' : 'bi-play-fill'" aria-hidden="true"></i>
@@ -68,6 +69,7 @@
             :class="`is-${marker.mistake.type}`"
             :style="{ insetInlineStart: `${marker.percent}%` }"
             :aria-label="marker.ariaLabel"
+            :title="marker.ariaLabel"
             @click="onMarkerActivate(marker)"
             @focus="activeMarker = marker.index"
             @blur="activeMarker = null"

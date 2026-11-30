@@ -14,7 +14,7 @@
               @pause="playing = false"
               @ended="playing = false"
             ></audio>
-            <button type="button" class="teacher-audio-player__play" :aria-label="playing ? t('teacher.pause_recording') : t('teacher.play_recording')" @click="togglePlayback">
+            <button type="button" class="teacher-audio-player__play" :aria-label="playing ? t('teacher.pause_recording') : t('teacher.play_recording')" :title="playing ? t('teacher.pause_recording') : t('teacher.play_recording')" @click="togglePlayback">
               <i class="bi" :class="playing ? 'bi-pause-fill' : 'bi-play-fill'" aria-hidden="true"></i>
             </button>
             <div class="teacher-audio-player__timeline">

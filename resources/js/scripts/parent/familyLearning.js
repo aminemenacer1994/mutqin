@@ -55,10 +55,11 @@ export function homeworkDisplayStatusKey(status) {
 export function homeworkDisplayStatusClass(status) {
   if (status === 'overdue') return 'is-late'
   if (status === 'completed') return 'is-ok'
-  if (status === 'awaiting_confirmation') return 'is-wait'
+  if (status === 'awaiting_confirmation') return 'is-open'
   if (status === 'needs_correction') return 'is-late'
-  if (status === 'in_progress') return 'is-open'
-  return 'is-open'
+  if (status === 'in_progress') return 'is-quiet'
+  if (status === 'pending') return 'is-quiet'
+  return 'is-quiet'
 }
 
 export function homeworkDisplayStatusIcon(status) {

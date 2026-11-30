@@ -30,19 +30,30 @@ export function withMetricScope(label, scopeText) {
   return `${text} · ${scope}`
 }
 
-/** One line for a student's homework: "This week: 1 of 4 done · 3 open". */
-export function studentHomeworkHeaderLine(t, monitoring, period = 'week') {
+function homeworkProgressCounts(monitoring) {
   const ratio = monitorRatio(monitoring)
   const counts = monitorOutstanding(monitoring)
   const completed = Number(ratio?.completed || 0)
   const assigned = Number(ratio?.assigned || 0)
   const open = counts.outstanding == null ? Math.max(0, assigned - completed) : Number(counts.outstanding)
+  return { completed, assigned, open }
+}
+
+/** Scoped line for lists: "This week: 1 of 4 done · 3 open". */
+export function studentHomeworkHeaderLine(t, monitoring, period = 'week') {
+  const { completed, assigned, open } = homeworkProgressCounts(monitoring)
   return t('teacher.monitor_header_line', {
     scope: metricScopeText(t, period === 'month' ? 'month' : 'week'),
     completed,
     assigned,
     open,
   })
+}
+
+/** Progress counts without the period label (pair with a period toggle). */
+export function studentHomeworkProgressLine(t, monitoring) {
+  const { completed, assigned, open } = homeworkProgressCounts(monitoring)
+  return t('teacher.monitor_progress_line', { completed, assigned, open })
 }
 
 export function monitorAttendanceKey(monitoring) {

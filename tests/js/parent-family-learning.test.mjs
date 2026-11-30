@@ -48,7 +48,8 @@ test('isLearningRowOverdue follows display_status', () => {
 test('homework status mapping helpers stay stable', () => {
   assert.equal(homeworkDisplayStatusKey('pending'), 'pending')
   assert.equal(homeworkDisplayStatusKey('awaiting_confirmation'), 'awaiting_confirmation')
-  assert.equal(homeworkDisplayStatusClass('awaiting_confirmation'), 'is-wait')
+  assert.equal(homeworkDisplayStatusClass('awaiting_confirmation'), 'is-open')
+  assert.equal(homeworkDisplayStatusClass('in_progress'), 'is-quiet')
   assert.equal(homeworkDisplayStatusClass('completed'), 'is-ok')
 })
 

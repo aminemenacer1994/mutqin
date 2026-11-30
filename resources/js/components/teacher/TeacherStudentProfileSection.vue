@@ -9,16 +9,6 @@
             <span class="teacher-profile-hero__avatar" aria-hidden="true">{{ studentInitial(profile.student.name) }}</span>
             <div class="teacher-profile-hero__copy">
               <h2>{{ profile.student.name }}</h2>
-              <p v-if="profile.monitoring" class="teacher-profile-summary teacher-profile-summary--line">{{ monitorSummary }}</p>
-              <div class="teacher-profile-summary">
-                <span v-if="profile.monitoring" class="dash-range-toggle" role="group" :aria-label="t('teacher.monitor_period')">
-                  <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" :class="{ 'is-active': monitorPeriod === 'week' }" :aria-pressed="monitorPeriod === 'week' ? 'true' : 'false'" @click="$emit('set-monitor-period', 'week')">{{ t('teacher.monitor_week') }}</button>
-                  <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" :class="{ 'is-active': monitorPeriod === 'month' }" :aria-pressed="monitorPeriod === 'month' ? 'true' : 'false'" @click="$emit('set-monitor-period', 'month')">{{ t('teacher.monitor_month') }}</button>
-                </span>
-                <span v-if="profile.student.organisation">{{ profile.student.organisation }}</span>
-                <TeacherWordingMatch v-if="typeof profile.meta?.ai_success_rate === 'number'">{{ wordingMatchLabel }}</TeacherWordingMatch>
-                <span v-if="learningPlanLabel">{{ learningPlanLabel }}</span>
-              </div>
             </div>
           </div>
           <div class="teacher-profile-hero__actions">
@@ -32,6 +22,20 @@
               <i class="bi bi-journal-plus" aria-hidden="true"></i>
               {{ t('teacher.assign_task') }}
             </button>
+          </div>
+          <div v-if="profile.monitoring || profile.student.organisation || showProfileMeta" class="teacher-profile-hero__monitor">
+            <div v-if="profile.monitoring" class="teacher-profile-hero__monitor-bar">
+              <span class="dash-range-toggle teacher-profile-hero__period" role="group" :aria-label="t('teacher.monitor_period')">
+                <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" :class="{ 'is-active': monitorPeriod === 'week' }" :aria-pressed="monitorPeriod === 'week' ? 'true' : 'false'" @click="$emit('set-monitor-period', 'week')">{{ t('teacher.monitor_week') }}</button>
+                <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" :class="{ 'is-active': monitorPeriod === 'month' }" :aria-pressed="monitorPeriod === 'month' ? 'true' : 'false'" @click="$emit('set-monitor-period', 'month')">{{ t('teacher.monitor_month') }}</button>
+              </span>
+              <p class="teacher-profile-hero__monitor-line">{{ monitorProgressLine }}</p>
+            </div>
+            <div v-if="profile.student.organisation || showProfileMeta" class="teacher-profile-hero__meta">
+              <span v-if="profile.student.organisation" class="teacher-profile-hero__meta-item">{{ profile.student.organisation }}</span>
+              <TeacherWordingMatch v-if="typeof profile.meta?.ai_success_rate === 'number'" class="teacher-profile-hero__meta-item">{{ wordingMatchLabel }}</TeacherWordingMatch>
+              <span v-if="learningPlanLabel" class="teacher-profile-hero__meta-item">{{ learningPlanLabel }}</span>
+            </div>
           </div>
         </div>
       </header>
@@ -209,7 +213,7 @@
 
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
-import { metricScopeText, studentHomeworkHeaderLine, withMetricScope } from '../../scripts/teacher/homeworkMonitor'
+import { metricScopeText, studentHomeworkProgressLine, withMetricScope } from '../../scripts/teacher/homeworkMonitor'
 import { resolveTaskLifecycle, TASK_LIFECYCLE, taskIsOverdue } from '../../scripts/teacher/taskState'
 import TeacherDialog from './TeacherDialog.vue'
 import TeacherEmpty from './TeacherEmpty.vue'
@@ -279,9 +283,12 @@ export default {
     monitorPeriod() {
       return this.profile?.monitoring?.period === 'month' ? 'month' : 'week'
     },
-    monitorSummary() {
+    monitorProgressLine() {
       if (!this.profile?.monitoring) return ''
-      return studentHomeworkHeaderLine(this.t.bind(this), this.profile.monitoring, this.monitorPeriod)
+      return studentHomeworkProgressLine(this.t.bind(this), this.profile.monitoring)
+    },
+    showProfileMeta() {
+      return typeof this.profile?.meta?.ai_success_rate === 'number' || Boolean(this.learningPlanLabel)
     },
     wordingMatchLabel() {
       const meta = this.profile?.meta || {}

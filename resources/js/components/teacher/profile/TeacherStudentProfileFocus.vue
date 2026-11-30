@@ -61,7 +61,7 @@ export default {
       return !this.weakRows.length && !this.planRows.length
     },
     weakRows() {
-      return groupAyahFindings(this.profile.payload.items, this.t).map((group) => teacherRecitationEvidenceRow({
+      return groupAyahFindings(this.profile.payload.items, this.t, this.formatterLocale).map((group) => teacherRecitationEvidenceRow({
         key: `fix-${group.key}`,
         studentId: this.profile.student.id,
         icon: 'bi bi-exclamation-triangle',
@@ -70,7 +70,7 @@ export default {
         arabicName: this.arabicNames[group.first?.surah_number] || '',
         arabicText: this.arabicAyahs[`${group.first?.surah_number}:${group.first?.ayah_number}`] || '',
         hint: group.findings[0] || '',
-        badge: this.t('teacher.check_count_many', { n: Math.max(2, group.maxChecks) }),
+        badge: this.tp('teacher.check_count', Math.max(1, group.maxChecks), { n: Math.max(1, group.maxChecks) }),
         badgeTone: 'mid',
         reviewable: Boolean(group.first?.evidence),
         href: group.first?.evidence ? '' : (group.first?.evidence_url || ''),
@@ -120,7 +120,7 @@ export default {
     async loadArabic() {
       const names = await teacherArabicSurahNames()
       this.arabicNames = names
-      const findings = groupAyahFindings(this.profile.payload.items, this.t).map((group) => group.first)
+      const findings = groupAyahFindings(this.profile.payload.items, this.t, this.formatterLocale).map((group) => group.first)
       const verses = findings
       const unique = [...new Set(verses.filter((item) => item?.surah_number && item?.ayah_number).map((item) => `${item.surah_number}:${item.ayah_number}`))]
       const loaded = await Promise.all(unique.map(async (key) => {

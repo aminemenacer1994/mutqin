@@ -65,6 +65,7 @@
               class="teacher-student-import__file-remove"
               :disabled="busy"
               :aria-label="t('teacher.import_remove_file', { name: file.name })"
+              :title="t('teacher.import_remove_file', { name: file.name })"
               @click.stop="removePendingFile(index)"
             >
               <i class="bi bi-x-lg" aria-hidden="true"></i>
@@ -84,6 +85,7 @@
                 class="teacher-student-import__file-remove"
                 :disabled="busy"
                 :aria-label="t('teacher.import_remove_file', { name: file.original_filename })"
+                :title="t('teacher.import_remove_file', { name: file.original_filename })"
                 @click="restart"
               >
                 <i class="bi bi-x-lg" aria-hidden="true"></i>

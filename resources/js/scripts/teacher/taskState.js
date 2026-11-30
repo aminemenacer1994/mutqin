@@ -1,5 +1,7 @@
 import { formatTeacherWhen } from './formatters.js'
-import { teacherStatusToneFromDisplay as displayStatusTone } from './statusSemantic.js'
+import { normalizeDueTone, teacherStatusToneFromDisplay as displayStatusTone } from './statusSemantic.js'
+
+export const DUE_SOON_MS = 48 * 60 * 60 * 1000
 
 export const TASK_STATE = {
   NOT_STARTED: 'NOT_STARTED',
@@ -121,7 +123,7 @@ export function taskStateTone(displayState) {
   if (displayState === TASK_STATE.CANCELLED) return 'muted'
   if (displayState === TASK_STATE.DONE) return 'approved'
   if (displayState === TASK_STATE.OVERDUE) return 'overdue'
-  if (displayState === TASK_STATE.WAITING_REVIEW) return 'focus'
+  if (displayState === TASK_STATE.WAITING_REVIEW) return 'warn'
   if (displayState === TASK_STATE.NEEDS_CORRECTION) return 'correction'
   if (displayState === TASK_STATE.IN_PROGRESS) return 'default'
   return 'default'
@@ -141,6 +143,19 @@ export function taskStateIcon(displayState) {
  * @param {string|null|undefined} dueAt
  * @param {{ done?: boolean, t?: (key: string, params?: object) => string, formatDate?: (value: string) => string, now?: Date }} options
  */
+function isDueWithinSoonWindow(dueAt, now = new Date()) {
+  const due = new Date(dueAt)
+  if (Number.isNaN(due.getTime())) return false
+  const delta = due.getTime() - now.getTime()
+  return delta > 0 && delta <= DUE_SOON_MS
+}
+
+function taskDueLabelTone(dueAt, daysRemaining, now) {
+  if (daysRemaining === null || daysRemaining < 0) return 'neutral'
+  if (daysRemaining === 0) return 'warn'
+  return isDueWithinSoonWindow(dueAt, now) ? 'warn' : 'neutral'
+}
+
 export function formatTaskDueUrgency(dueAt, options = {}) {
   const { done = false, t = (key) => key, formatDate = formatTeacherWhen, now = new Date() } = options
 
@@ -153,31 +168,38 @@ export function formatTaskDueUrgency(dueAt, options = {}) {
     return { text: '', tone: 'neutral', daysRemaining: null }
   }
 
+  const tone = taskDueLabelTone(dueAt, daysRemaining, now)
+
   if (daysRemaining < 0) {
-    return { text: t('teacher.task_due_overdue'), tone: 'neutral', daysRemaining }
+    return { text: t('teacher.task_due_overdue'), tone, daysRemaining }
   }
 
   if (daysRemaining === 0) {
-    return { text: t('teacher.task_due_today'), tone: 'neutral', daysRemaining }
+    return { text: t('teacher.task_due_today'), tone, daysRemaining }
   }
 
   if (daysRemaining === 1) {
-    return { text: t('teacher.task_due_tomorrow'), tone: 'neutral', daysRemaining }
+    return { text: t('teacher.task_due_tomorrow'), tone, daysRemaining }
   }
 
   if (daysRemaining <= 3) {
     return {
       text: t('teacher.task_due_in_days', { n: daysRemaining }),
-      tone: 'neutral',
+      tone,
       daysRemaining,
     }
   }
 
   return {
     text: t('teacher.task_due_on', { date: formatDate(dueAt) }),
-    tone: 'neutral',
+    tone,
     daysRemaining,
   }
+}
+
+export function dueToneForDisplay(dueAt, options = {}) {
+  const urgency = formatTaskDueUrgency(dueAt, options)
+  return normalizeDueTone(urgency.tone)
 }
 
 /** Teacher list row shape (flat recipient + assignment). */
@@ -195,7 +217,7 @@ export function taskStateCardClass(displayState) {
   const map = {
     [TASK_STATE.DONE]: 'is-approved',
     [TASK_STATE.OVERDUE]: 'is-overdue',
-    [TASK_STATE.WAITING_REVIEW]: 'is-focus',
+    [TASK_STATE.WAITING_REVIEW]: 'is-warning',
     [TASK_STATE.NEEDS_CORRECTION]: 'is-correction',
     [TASK_STATE.IN_PROGRESS]: 'is-default',
     [TASK_STATE.NOT_STARTED]: 'is-default',
@@ -281,7 +303,7 @@ export function taskLifecycleLabelKey(lifecycle) {
 export function taskLifecycleTone(lifecycle) {
   if (lifecycle === TASK_LIFECYCLE.COMPLETED) return 'good'
   if (lifecycle === TASK_LIFECYCLE.REVISION_REQUESTED) return 'warn'
-  if (lifecycle === TASK_LIFECYCLE.NEEDS_REVIEW || lifecycle === TASK_LIFECYCLE.SUBMITTED) return 'focus'
+  if (lifecycle === TASK_LIFECYCLE.NEEDS_REVIEW || lifecycle === TASK_LIFECYCLE.SUBMITTED) return 'warn'
   if (lifecycle === TASK_LIFECYCLE.IN_PROGRESS) return 'muted'
   return 'muted'
 }

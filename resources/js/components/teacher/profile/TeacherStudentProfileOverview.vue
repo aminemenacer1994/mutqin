@@ -32,7 +32,7 @@
         <div class="teacher-support-actions">
           <button type="button" class="btn btn-outline-secondary btn-sm" @click="$emit('change-section', 'tasks')">{{ t('teacher.profile_open_assignments') }}</button>
           <button type="button" class="btn btn-outline-secondary btn-sm" @click="$emit('change-section', 'ai')">{{ t('teacher.profile_open_recitations') }}</button>
-          <button type="button" class="btn btn-outline-secondary btn-sm" @click="$emit('change-section', 'plan')">{{ t('teacher.profile_open_plan') }}</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" @click="$emit('open-plans', profile.student && profile.student.id)">{{ t('teacher.profile_open_plan') }}</button>
         </div>
       </section>
 
@@ -238,7 +238,7 @@ export default {
     sessionLabel: { type: Function, required: true },
     formatWhen: { type: Function, required: true },
   },
-  emits: ['assign-revision', 'change-section'],
+  emits: ['assign-revision', 'change-section', 'open-plans'],
   data() {
     return { attendancePage: 1 }
   },

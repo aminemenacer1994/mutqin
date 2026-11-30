@@ -40,7 +40,7 @@
             <p v-if="row.hint" class="dash-drawer__subtitle">{{ row.hint }}</p>
           </div>
         </div>
-        <button type="button" class="dash-icon-btn dash-drawer__close teacher-recite-modal__close" :aria-label="t('common.close')" @click="$emit('close')">
+        <button type="button" class="dash-icon-btn dash-drawer__close teacher-recite-modal__close" :aria-label="t('common.close')" :title="t('common.close')" @click="$emit('close')">
           <i class="bi bi-x-lg" aria-hidden="true"></i>
         </button>
       </header>

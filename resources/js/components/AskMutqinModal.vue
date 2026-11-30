@@ -7,7 +7,6 @@
       :class="{ 'is-busy': isBusy }"
       @mousedown.self.prevent
       @click.self.prevent
-      @keydown.esc.prevent="onEscape"
     >
       <div class="modal-dialog modal-dialog-centered mutqin-modal-dialog ask-mutqin-dialog">
         <div
@@ -18,6 +17,7 @@
           aria-labelledby="askMutqinTitle"
           tabindex="-1"
           :style="modalSurfaceStyle"
+          @keydown="onDialogKeydown"
         >
           <header class="ask-mutqin-header">
             <div class="ask-mutqin-header__copy">
@@ -391,6 +391,12 @@ import { getEditionReference } from '../scripts/quran/editions.js'
 import { classifyMicrophoneAccessError, resolveMicrophoneHelp } from '../scripts/audio/recordingResilience.js'
 import { SessionAudioPlayer, SESSION_AUDIO_STATES } from '../scripts/audio/sessionAudioPlayer.js'
 import { orderAyahAudioCandidateUrls, resolveGlobalAyahNumber } from '../scripts/audio/sessionReciter.js'
+import {
+  captureReturnFocus,
+  focusInitialElement,
+  handleModalKeydown,
+  restoreReturnFocus,
+} from '../utils/modalFocus.js'
 
 const EMPTY_COMMAND = () => ({
   intent: 'open',
@@ -467,6 +473,7 @@ export default {
       ayahAudioUrlIndex: 0,
       playbackWordIndex: -1,
       playbackWordFrame: 0,
+      _returnFocusEl: null,
     }
   },
   computed: {
@@ -662,13 +669,16 @@ export default {
       handler(open) {
         this.syncBodyLock(open)
         if (open) {
+          this._returnFocusEl = captureReturnFocus(this.$refs.dialog)
           this.resetSession()
           this.$nextTick(() => {
-            this.$refs.dialog?.focus?.()
+            focusInitialElement(this.$refs.dialog, '#askMutqinTitle')
             this.startSession()
           })
         } else {
           this.teardown()
+          restoreReturnFocus(this._returnFocusEl)
+          this._returnFocusEl = null
         }
       },
     },
@@ -688,6 +698,8 @@ export default {
   },
   beforeUnmount() {
     this.teardown()
+    restoreReturnFocus(this._returnFocusEl)
+    this._returnFocusEl = null
   },
   methods: {
     t(key, params) {
@@ -1357,8 +1369,12 @@ export default {
       this.state = ASK_MUTQIN_STATES.ERROR
       this.teardown({ keepLock: true })
     },
-    onEscape() {
-      this.requestClose()
+    onDialogKeydown(event) {
+      handleModalKeydown(event, {
+        container: this.$refs.dialog,
+        open: this.open,
+        onEscape: () => this.requestClose(),
+      })
     },
     requestClose() {
       this.teardown()

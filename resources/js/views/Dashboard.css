@@ -6541,8 +6541,13 @@ a.dash-ai-results__attempt {
   font-variant-numeric: tabular-nums;
 }
 
-.user-dashboard--progress .dash-fb-card__counts .is-matched .dash-fb-card__count-n {
+.user-dashboard--progress .dash-fb-card__counts .is-matched:not(.is-zero) .dash-fb-card__count-n {
   color: #1f7a45;
+}
+
+.user-dashboard--progress .dash-fb-card__counts li.is-zero .dash-fb-card__count-n {
+  color: var(--dash-muted);
+  font-weight: 600;
 }
 
 .user-dashboard--progress .dash-fb-card__counts .is-uncertain .dash-fb-card__count-n {
@@ -6577,7 +6582,7 @@ a.dash-ai-results__attempt {
   border-top: 1px solid color-mix(in srgb, var(--dash-ink) 12%, transparent);
 }
 
-[data-theme="dark"] .user-dashboard--progress .dash-fb-card__counts .is-matched .dash-fb-card__count-n {
+[data-theme="dark"] .user-dashboard--progress .dash-fb-card__counts .is-matched:not(.is-zero) .dash-fb-card__count-n {
   color: #8dcead;
 }
 

@@ -31,6 +31,12 @@ const tTeacher = (key, params = {}) => {
   if (key === 'teacher.needs_help_overdue_task_other') return `${params.n} overdue tasks`
   if (key === 'teacher.needs_help_review_due_other') return `${params.n} reviews due`
   if (key === 'teacher.needs_help_low_recitation') return `Low recitation score (${params.n}%)`
+  if (key === 'teacher.assignment_progress_attempt_one') return `${params.count} of ${params.target} AI wording check`
+  if (key === 'teacher.assignment_progress_attempt_other') return `${params.count} of ${params.target} AI wording checks`
+  if (key === 'teacher.assignment_progress_repetitions') return 'repetitions'
+  if (key === 'teacher.assignment_count_checks_one') return '1 AI wording check'
+  if (key === 'teacher.assignment_count_checks_other') return `${params.n} AI wording checks`
+  if (key === 'teacher.assignment_count_attempts_other') return `${params.n} practice attempts`
   return key
 }
 const tags = attentionReasonTags({
@@ -57,17 +63,18 @@ assert.deepEqual(teacherAttentionAction(waiting, tTeacher), {
   focus: { attemptId: 44 },
 })
 assert.equal(teacherAttentionAction(late, tTeacher).focus.taskId, 12)
+assert.equal(teacherAttentionAction({ revision_overdue: 2 }, tTeacher).section, 'plans')
 assert.equal(teacherAttentionAction({ repeated_absence: true }, tTeacher).section, 'messages')
-assert.equal(assignmentProgressLabel({ assignment: { kind: 'ai_recite' }, progress: { target: 3, activity_count: 5, completed: 3 } }, tTeacher), 'teacher.assignment_progress_attempt_other')
-assert.equal(assignmentProgressLabel({ assignment: { kind: 'ai_recite' }, progress: { target: 2, activity_count: 1, completed: 1 } }, tTeacher), 'teacher.assignment_progress_attempt_one')
-assert.equal(assignmentProgressLabel({ assignment: { kind: 'practice' }, progress: { target: 2, activity_count: 1, completed: 1 } }, tTeacher), 'teacher.assignment_progress_repetitions')
+assert.equal(assignmentProgressLabel({ assignment: { kind: 'ai_recite' }, progress: { target: 3, activity_count: 5, completed: 3 } }, tTeacher), '3 of 3 AI wording checks')
+assert.equal(assignmentProgressLabel({ assignment: { kind: 'ai_recite' }, progress: { target: 2, activity_count: 1, completed: 1 } }, tTeacher), '1 of 2 AI wording check')
+assert.equal(assignmentProgressLabel({ assignment: { kind: 'practice' }, progress: { target: 2, activity_count: 1, completed: 1 } }, tTeacher), 'repetitions')
 assert.equal(assignmentAttemptHelp({ assignment: { kind: 'practice' } }, tTeacher), 'teacher.attempt_help_practice')
 assert.equal(assignmentAttemptHelp({ assignment: { kind: 'ai_recite' } }, tTeacher), 'teacher.attempt_help_wording')
 assert.equal(assignmentAttemptHelp({ assignment: {} }, tTeacher), 'teacher.attempt_help')
 assert.equal(assignmentRequirementLabel({ kind: 'ai_recite' }, tTeacher), 'teacher.required_ai_wording_checks')
 assert.equal(assignmentRequirementLabel({ kind: 'practice' }, tTeacher), 'teacher.repetitions')
-assert.equal(assignmentCountLabel({ kind: 'ai_recite' }, 1, tTeacher), 'teacher.assignment_count_checks_one')
-assert.equal(assignmentCountLabel({ kind: 'practice' }, 2, tTeacher), 'teacher.assignment_count_attempts_other')
+assert.equal(assignmentCountLabel({ kind: 'ai_recite' }, 1, tTeacher), '1 AI wording check')
+assert.equal(assignmentCountLabel({ kind: 'practice' }, 2, tTeacher), '2 practice attempts')
 assert.equal(assignmentDisplayLabel({ kind: 'ai_recite', activity: 'hifz', hifz_category: 'sabaq' }, tTeacher), 'teacher.activity_hifz · teacher.hifz_sabaq')
 assert.equal(assignmentDisplayLabel({ kind: 'practice', activity: 'revision', hifz_category: 'sabqi' }, tTeacher), 'teacher.activity_revision')
 assert.equal(assignmentDisplayLabel({ kind: 'ai_recite', activity: 'tajweed', hifz_category: 'sabqi' }, tTeacher), 'teacher.activity_tajweed')

@@ -3,7 +3,6 @@
     <div
       class="modal-overlay mutqin-modal-overlay session-voice-overlay"
       :data-theme="theme"
-      @keydown.esc.prevent="cancel"
     >
       <div class="modal-dialog modal-dialog-centered mutqin-modal-dialog session-voice-dialog">
       <div
@@ -13,6 +12,7 @@
         aria-modal="true"
         aria-labelledby="session-voice-title"
         tabindex="-1"
+        @keydown="onDialogKeydown"
       >
         <header class="session-voice__header">
           <div class="session-voice__heading">
@@ -163,6 +163,12 @@ import { buildSessionVoiceHref } from '../scripts/sessionVoice/href.js'
 import { idleWaveformBarLevels } from '../scripts/audio/voiceNoteLiveAnalyser.js'
 import { MICROPHONE_ACCESS_KIND } from '../scripts/audio/microphonePermissionHelp.js'
 import { i18nMixin } from '../mixins/i18nMixin.js'
+import {
+  captureReturnFocus,
+  focusInitialElement,
+  handleModalKeydown,
+  restoreReturnFocus,
+} from '../utils/modalFocus.js'
 
 export default {
   name: 'SessionVoiceAssistant',
@@ -195,6 +201,7 @@ export default {
       previewTimer: 0,
       previewToken: 0,
       previewText: '',
+      returnFocusEl: null,
     }
   },
   computed: {
@@ -294,7 +301,8 @@ export default {
     },
   },
   mounted() {
-    this.$nextTick(() => this.$refs.dialog?.focus?.())
+    this.returnFocusEl = captureReturnFocus(this.$refs.dialog)
+    this.$nextTick(() => focusInitialElement(this.$refs.dialog, '#session-voice-title'))
   },
   beforeUnmount() {
     this.generation += 1
@@ -302,8 +310,17 @@ export default {
     this.clearPreview()
     this.listener?.cancel?.()
     this.listener = null
+    restoreReturnFocus(this.returnFocusEl)
+    this.returnFocusEl = null
   },
   methods: {
+    onDialogKeydown(event) {
+      handleModalKeydown(event, {
+        container: this.$refs.dialog,
+        open: true,
+        onEscape: () => this.cancel(),
+      })
+    },
     clearStartTimer() {
       if (this.startTimer) window.clearTimeout(this.startTimer)
       this.startTimer = 0

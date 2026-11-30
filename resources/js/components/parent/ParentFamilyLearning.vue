@@ -411,7 +411,7 @@ export default {
     statusTone(status) {
       if (status === 'overdue' || status === 'needs_correction') return 'danger'
       if (status === 'completed') return 'good'
-      if (status === 'awaiting_confirmation') return 'focus'
+      if (status === 'awaiting_confirmation') return 'warn'
       if (status === 'in_progress') return 'muted'
       return 'muted'
     },

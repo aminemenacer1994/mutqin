@@ -53,7 +53,7 @@ export function homeworkSummaryCards(t, rows = []) {
       icon: 'bi bi-exclamation-circle',
       label: t('parent.homework_group_overdue'),
       value: counts.overdue,
-      tone: 'warn',
+      tone: counts.overdue > 0 ? 'warn' : 'neutral',
     },
     {
       key: 'active',
@@ -81,7 +81,7 @@ export function homeworkSummaryCards(t, rows = []) {
       icon: 'bi bi-check-circle',
       label: t('parent.homework_group_done'),
       value: counts.done,
-      tone: 'ok',
+      tone: counts.done > 0 ? 'ok' : 'neutral',
     },
   ]
 }

@@ -56,6 +56,11 @@ import {
 } from '../../scripts/analytics/tutorialAnalytics.js'
 import { mountTutorialPlayback } from '../../scripts/tutorials/youtubePlayer.js'
 import { youtubeNoCookieEmbedSrc } from '../../scripts/seo/youtubeEmbed.js'
+import {
+  captureReturnFocus,
+  handleModalKeydown,
+  restoreReturnFocus,
+} from '../../utils/modalFocus.js'
 
 export default {
   name: 'WalkthroughVideoModal',
@@ -76,6 +81,7 @@ export default {
     const titleId = `walkthrough-video-title-${Math.random().toString(36).slice(2, 9)}`
     let playback = null
     let playbackToken = 0
+    let returnFocusEl = null
 
     const playable = computed(() => Boolean(props.open && youtubeNoCookieEmbedSrc(props.videoId)))
     const analyticsVideo = () => ({
@@ -96,10 +102,11 @@ export default {
     const close = () => emit('close')
 
     const onKeydown = (event) => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        close()
-      }
+      handleModalKeydown(event, {
+        container: dialogRef.value,
+        open: props.open,
+        onEscape: close,
+      })
     }
 
     const startPlayback = async () => {
@@ -135,9 +142,12 @@ export default {
         if (!isOpen) {
           playbackToken += 1
           stopPlayback()
+          restoreReturnFocus(returnFocusEl)
+          returnFocusEl = null
           return
         }
         playbackToken += 1
+        returnFocusEl = captureReturnFocus(dialogRef.value)
         await nextTick()
         dialogRef.value?.focus()
         startPlayback()
@@ -146,6 +156,8 @@ export default {
 
     onBeforeUnmount(() => {
       stopPlayback()
+      restoreReturnFocus(returnFocusEl)
+      returnFocusEl = null
       if (typeof document !== 'undefined') {
         document.body.style.overflow = ''
       }

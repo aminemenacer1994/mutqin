@@ -22,14 +22,12 @@
             <span class="teacher-pill is-partial">{{ t('dashboard.ai_recite.ai_suggestion_label') }}</span>
             <span class="dash-fb-card__note">{{ t('dashboard.ai_recite.not_tajweed_note') }}</span>
           </p>
-          <p v-if="summary.formulaLabel" class="dash-fb-card__meta">{{ summary.formulaLabel }}</p>
-
           <ul
             v-if="summary.hasDetailedCounts"
             class="dash-fb-card__counts"
             :aria-label="t('dashboard.ai_recite.word_counts_label')"
           >
-            <li v-if="summary.matched != null" class="is-matched">
+            <li v-if="summary.matched != null" class="is-matched" :class="{ 'is-zero': summary.matched === 0 }">
               <span class="dash-fb-card__count-n">{{ summary.matched }}</span>
               {{ t('dashboard.ai_recite.count_matched') }}
             </li>
@@ -128,7 +126,7 @@
             <span v-if="checkedLabel">{{ checkedLabel }}</span>
           </p>
         </div>
-        <button type="button" class="dash-progress-modal__close" :aria-label="t('common.close')" @click="$emit('toggle')">
+        <button type="button" class="dash-progress-modal__close" :aria-label="t('common.close')" :title="t('common.close')" @click="$emit('toggle')">
           <i class="bi bi-x-lg" aria-hidden="true"></i>
         </button>
       </header>

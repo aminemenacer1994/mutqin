@@ -70,15 +70,17 @@
             class="btn btn-outline-secondary btn-sm"
             :class="{ 'is-active': statusFilter === filter.id }"
             :aria-pressed="statusFilter === filter.id ? 'true' : 'false'"
-            :data-sandbox-tour="filter.id === 'submitted' ? 'nav-reviews' : null"
+            :data-sandbox-tour="filter.id === 'submitted' ? 'nav-assignments-review' : filter.id === 'all' ? 'nav-assignments' : null"
             @click="setStatusFilter(filter.id)"
           >
-            {{ filter.label }}<span class="teacher-task-filter__count">{{ filter.count }}</span>
+            {{ filter.label }}
           </button>
           <button
             v-if="hasActiveTaskFilters"
             type="button"
             class="btn btn-outline-secondary btn-sm teacher-task-filters__clear"
+            :aria-label="t('teacher.clear_filters')"
+            :title="t('teacher.clear_filters')"
             @click="resetFilters"
           >
             <i class="bi bi-x-lg" aria-hidden="true"></i>
@@ -145,14 +147,9 @@
               </button>
               <button type="button" class="btn btn-sm btn-primary teacher-task-row__review" :aria-label="`${rowPrimaryLabel(item)}: ${item.studentName}`" @click="runRowPrimary(item)">{{ rowPrimaryLabel(item) }}</button>
               <div v-if="item.canManage || item.studentId" class="teacher-plan-menu">
-                <button type="button" class="btn btn-sm teacher-task-row__manage teacher-task-row__manage--icon teacher-plan-menu__toggle" :aria-expanded="taskMenuKey === item.key ? 'true' : 'false'" :aria-label="t('teacher.task_more')" @click.stop="taskMenuKey = taskMenuKey === item.key ? null : item.key">
+                <button type="button" class="btn btn-sm teacher-task-row__manage teacher-task-row__manage--icon teacher-plan-menu__toggle" :aria-expanded="isTaskMenuOpen(item, 'card') ? 'true' : 'false'" :aria-label="t('teacher.task_more')" :title="t('teacher.task_more')" @click.stop="toggleTaskMenu(item, 'card', $event)">
                   <i class="bi bi-three-dots" aria-hidden="true"></i>
                 </button>
-                <div v-if="taskMenuKey === item.key" class="teacher-plan-menu__list" role="menu">
-                  <button v-if="item.studentId" type="button" role="menuitem" @click="openStudent(item)">{{ t('teacher.open_profile') }}</button>
-                  <button v-if="item.canManage" type="button" role="menuitem" @click="taskMenuKey = null; $emit('edit', item.sourceRow)">{{ t('teacher.task_edit') }}</button>
-                  <button v-if="item.canManage" type="button" role="menuitem" @click="taskMenuKey = null; openRemove(item)">{{ t('teacher.task_remove') }}</button>
-                </div>
               </div>
             </span>
           </div>
@@ -178,7 +175,7 @@
               </tr>
             </thead>
             <tbody>
-              <tr v-for="item in pagedItems" :key="item.key" class="teacher-table__row teacher-task-row" :class="{ 'is-menu-open': taskMenuKey === item.key }">
+              <tr v-for="item in pagedItems" :key="item.key" class="teacher-table__row teacher-task-row" :class="{ 'is-menu-open': isTaskMenuOpen(item, 'table') }">
                 <td class="teacher-table__cell teacher-table__cell--name">
                   <span class="teacher-table__name-block">
                     <span class="teacher-table__avatar" aria-hidden="true">{{ initial(item.studentName) }}</span>
@@ -200,7 +197,7 @@
                 <td class="teacher-table__cell teacher-table__cell--meta">
                   <span class="teacher-homework-due" :class="item.due ? `is-${item.dueTone}` : ''">{{ item.due || '—' }}</span>
                 </td>
-                <td class="teacher-table__cell">
+                <td class="teacher-table__cell teacher-table__cell--status">
                   <span class="teacher-task-row__status" :class="`is-${item.statusTone}`">
                     <i :class="item.statusIcon" aria-hidden="true"></i>
                     <span>{{ item.statusLabel }}</span>
@@ -218,14 +215,9 @@
                       </button>
                       <button type="button" class="btn btn-sm btn-primary teacher-task-row__review" :aria-label="`${rowPrimaryLabel(item)}: ${item.studentName}`" @click="runRowPrimary(item)">{{ rowPrimaryLabel(item) }}</button>
                       <div v-if="item.canManage || item.studentId" class="teacher-plan-menu teacher-plan-menu--table">
-                        <button type="button" class="teacher-plan-menu__toggle" :aria-expanded="taskMenuKey === `table-${item.key}` ? 'true' : 'false'" :aria-label="t('teacher.task_more')" @click.stop="taskMenuKey = taskMenuKey === `table-${item.key}` ? null : `table-${item.key}`">
+                        <button type="button" class="teacher-plan-menu__toggle" :aria-expanded="isTaskMenuOpen(item, 'table') ? 'true' : 'false'" :aria-label="t('teacher.task_more')" :title="t('teacher.task_more')" @click.stop="toggleTaskMenu(item, 'table', $event)">
                           <i class="bi bi-three-dots" aria-hidden="true"></i>
                         </button>
-                        <div v-if="taskMenuKey === `table-${item.key}`" class="teacher-plan-menu__list" role="menu">
-                          <button v-if="item.studentId" type="button" role="menuitem" @click="openStudent(item)">{{ t('teacher.open_profile') }}</button>
-                          <button v-if="item.canManage" type="button" role="menuitem" @click="taskMenuKey = null; $emit('edit', item.sourceRow)">{{ t('teacher.task_edit') }}</button>
-                          <button v-if="item.canManage" type="button" role="menuitem" @click="taskMenuKey = null; openRemove(item)">{{ t('teacher.task_remove') }}</button>
-                        </div>
                       </div>
                     </span>
                   </div>
@@ -337,7 +329,9 @@
       <div v-if="removeItem" class="teacher-homework-remove__body">
         <p class="teacher-homework-remove__who">{{ removeItem.studentName }}</p>
         <p class="teacher-homework-remove__what">{{ removeItem.title }}</p>
-        <p class="mb-0">{{ t('teacher.task_remove_confirm', { student: removeItem.studentName, range: removeItem.title }) }}</p>
+        <p v-if="removeItemShowsNotStarted" class="teacher-homework-remove__note mb-0">{{ t('teacher.task_remove_not_started') }}</p>
+        <p v-else-if="removeItemHasActivity" class="teacher-homework-remove__note mb-0">{{ t('teacher.task_remove_activity') }}</p>
+        <p class="mb-0">{{ t('teacher.task_remove_confirm') }}</p>
       </div>
       <template #footer>
         <button type="button" class="btn btn-outline-secondary" @click="closeRemove">{{ t('teacher.close') }}</button>
@@ -347,7 +341,7 @@
     <TeacherDialog
       class="teacher-homework-message"
       :open="Boolean(messageItem)"
-      size="md"
+      size="lg"
       compact
       :busy="messageSending || reviewSaving"
       :title="messageItem ? messageItem.studentName : t('teacher.messages')"
@@ -412,6 +406,19 @@
       @close="remindItem = null"
       @sent="onReminded"
     />
+    <Teleport to="body">
+      <div
+        v-if="taskMenuItem"
+        ref="taskMenuList"
+        class="teacher-plan-menu__list teacher-plan-menu__list--portal teacher-plan-menu__list--task"
+        role="menu"
+        :style="taskMenuStyle"
+      >
+        <button v-if="taskMenuItem.studentId" type="button" role="menuitem" @click="openStudent(taskMenuItem)">{{ t('teacher.open_profile') }}</button>
+        <button v-if="taskMenuItem.canManage" type="button" role="menuitem" @click="editFromMenu(taskMenuItem)">{{ t('teacher.task_edit') }}</button>
+        <button v-if="taskMenuItem.canManage" type="button" role="menuitem" class="is-danger" @click="openRemove(taskMenuItem)">{{ t('teacher.task_remove') }}</button>
+      </div>
+    </Teleport>
     <TeacherRecitationPlaybackReview
       :open="Boolean(playbackItem)"
       :student-id="playbackItem?.studentId"
@@ -438,6 +445,7 @@ import {
   taskStateLabelKey,
   teacherListStatusTone,
 } from '../../scripts/teacher/taskState'
+import { countDisplayTone } from '../../scripts/teacher/statusSemantic'
 import TeacherDialog from './TeacherDialog.vue'
 import TeacherEmpty from './TeacherEmpty.vue'
 import TeacherPagination from './TeacherPagination.vue'
@@ -491,6 +499,10 @@ export default {
       remindItem: null,
       compactView: false,
       taskMenuKey: null,
+      taskMenuItem: null,
+      taskMenuVariant: null,
+      taskMenuStyle: null,
+      taskMenuToggleEl: null,
     }
   },
   watch: {
@@ -522,12 +534,22 @@ export default {
     },
   },
   mounted() {
-    this.closeTaskMenu = () => { this.taskMenuKey = null }
-    document.addEventListener('click', this.closeTaskMenu)
+    this._taskMenuDocClick = (event) => {
+      if (!this.taskMenuKey) return
+      if (event.target?.closest?.('.teacher-plan-menu__list--task') || event.target?.closest?.('.teacher-plan-menu__toggle')) return
+      this.closeTaskMenu()
+    }
+    this._taskMenuDismiss = () => { if (this.taskMenuKey) this.closeTaskMenu() }
+    this._taskMenuReposition = () => { if (this.taskMenuItem) this.positionTaskMenu() }
+    document.addEventListener('click', this._taskMenuDocClick, true)
+    window.addEventListener('scroll', this._taskMenuDismiss, true)
+    window.addEventListener('resize', this._taskMenuReposition)
   },
   beforeUnmount() {
     if (this.messageSentTimer) clearTimeout(this.messageSentTimer)
-    document.removeEventListener('click', this.closeTaskMenu)
+    if (this._taskMenuDocClick) document.removeEventListener('click', this._taskMenuDocClick, true)
+    if (this._taskMenuDismiss) window.removeEventListener('scroll', this._taskMenuDismiss, true)
+    if (this._taskMenuReposition) window.removeEventListener('resize', this._taskMenuReposition)
   },
   computed: {
     assignmentCount() {
@@ -535,10 +557,13 @@ export default {
     },
     hasActiveTaskFilters() { return Boolean(this.query || this.studentFilter || this.typeFilter || this.statusFilter !== 'all') },
     homeworkStats() {
-      const tones = { submitted: 'warn', progress: 'warn', overdue: 'danger', done: 'good' }
+      const tones = { submitted: 'warn', progress: 'neutral', overdue: 'danger', done: 'good' }
       return this.taskFilters
         .filter((filter) => filter.id !== 'all')
-        .map((filter) => ({ ...filter, tone: tones[filter.id] || 'neutral' }))
+        .map((filter) => ({
+          ...filter,
+          tone: countDisplayTone(tones[filter.id] || 'neutral', filter.count, 'neutral'),
+        }))
     },
     studentOptions() {
       const map = new Map()
@@ -677,6 +702,19 @@ export default {
         .filter((item) => item.studentId && item.evidence?.attempt_id)
         .map((item) => ({ studentId: item.studentId, attemptId: item.evidence.attempt_id }))
     },
+    removeItemShowsNotStarted() {
+      const item = this.removeItem
+      if (!item) return false
+      return item.taskStateDisplay === TASK_STATE.NOT_STARTED
+        && !this.removeItemHasActivity
+    },
+    removeItemHasActivity() {
+      const item = this.removeItem
+      if (!item) return false
+      if (item.taskStateDisplay !== TASK_STATE.NOT_STARTED) return true
+      if (Array.isArray(item.messages) && item.messages.length) return true
+      return Boolean(item.evidence?.attempt_id)
+    },
   },
   methods: {
     initial: studentInitial,
@@ -694,8 +732,53 @@ export default {
       const key = { low: 'teacher.priority_low', high: 'teacher.priority_high', normal: 'teacher.priority_normal' }[value]
       return key ? this.t(key) : value
     },
-    openDetail(item) {
+    taskMenuStorageKey(item, variant) {
+      return variant === 'table' ? `table-${item.key}` : item.key
+    },
+    isTaskMenuOpen(item, variant) {
+      return this.taskMenuKey === this.taskMenuStorageKey(item, variant)
+    },
+    toggleTaskMenu(item, variant, event) {
+      const key = this.taskMenuStorageKey(item, variant)
+      if (this.taskMenuKey === key) {
+        this.closeTaskMenu()
+        return
+      }
+      this.taskMenuKey = key
+      this.taskMenuItem = item
+      this.taskMenuVariant = variant
+      this.taskMenuToggleEl = event?.currentTarget || null
+      this.$nextTick(() => this.positionTaskMenu())
+    },
+    positionTaskMenu() {
+      const toggle = this.taskMenuToggleEl
+      const menu = this.$refs.taskMenuList
+      if (!toggle || !menu) return
+      const rect = toggle.getBoundingClientRect()
+      const view = window.visualViewport
+      const width = view?.width || window.innerWidth
+      const height = view?.height || window.innerHeight
+      const originX = view?.offsetLeft || 0
+      const originY = view?.offsetTop || 0
+      const menuW = Math.max(menu.scrollWidth, menu.offsetWidth, 232)
+      const menuH = menu.offsetHeight || 132
+      const gutter = 8
+      let left = rect.right - menuW
+      const maxLeft = originX + width - menuW - gutter
+      left = Math.min(Math.max(originX + gutter, left), Math.max(originX + gutter, maxLeft))
+      let top = rect.bottom + 4
+      if (top + menuH > originY + height - gutter) top = Math.max(originY + gutter, rect.top - menuH - 4)
+      this.taskMenuStyle = { top: `${Math.round(top)}px`, left: `${Math.round(left)}px`, width: `${Math.ceil(menuW)}px` }
+    },
+    closeTaskMenu() {
       this.taskMenuKey = null
+      this.taskMenuItem = null
+      this.taskMenuVariant = null
+      this.taskMenuStyle = null
+      this.taskMenuToggleEl = null
+    },
+    openDetail(item) {
+      this.closeTaskMenu()
       this.detailItem = item
       this.correctionNote = ''
       this.reviewError = ''
@@ -711,12 +794,17 @@ export default {
       this.detailItem = fresh || null
     },
     openStudent(item) {
-      this.taskMenuKey = null
+      this.closeTaskMenu()
       this.detailItem = null
       if (item?.studentId) this.$emit('open-student', item.studentId, 'tasks', { taskId: item.recipientId })
     },
     editFromDetail(item) {
       this.detailItem = null
+      this.$emit('edit', item.sourceRow)
+    },
+    editFromMenu(item) {
+      if (!item) return
+      this.closeTaskMenu()
       this.$emit('edit', item.sourceRow)
     },
     remindFromDetail(item) {
@@ -732,7 +820,7 @@ export default {
       try { window.localStorage.setItem('mutqin.teacher.tasks.compact', this.compactView ? '1' : '0') } catch { /* Storage is optional. */ }
     },
     openRemove(item) {
-      this.taskMenuKey = null
+      this.closeTaskMenu()
       this.detailItem = null
       this.removeItem = item
     },
@@ -905,7 +993,7 @@ export default {
     },
     progressLabel(recipient, assignment) {
       if (!recipient?.progress) return ''
-      return assignmentProgressLabel({ ...recipient, assignment }, this.t.bind(this))
+      return assignmentProgressLabel({ ...recipient, assignment }, this.t.bind(this), this.formatterLocale)
     },
     completionEvidenceLabel(recipient) {
       if (recipient?.status !== 'completed' || !recipient?.completed_at) return ''

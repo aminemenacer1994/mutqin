@@ -69,9 +69,17 @@
       </p>
     </template>
 
-    <div v-if="confirmOpen" class="admin-modal-root" role="dialog" aria-modal="true" :aria-label="t('admin.waiting_list.launch_confirm_title')">
+    <div
+      v-if="confirmOpen"
+      class="admin-modal-root"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="t('admin.waiting_list.launch_confirm_title')"
+      tabindex="-1"
+      @keydown="onConfirmKeydown"
+    >
       <div class="admin-modal__backdrop" aria-hidden="true" @click="closeConfirm"></div>
-      <div class="admin-modal">
+      <div ref="confirmModalPanel" class="admin-modal">
         <header class="admin-modal__head">
           <h2>{{ t('admin.waiting_list.launch_confirm_title') }}</h2>
         </header>
@@ -94,6 +102,7 @@
 <script>
 import { useI18n } from 'vue-i18n'
 import { adminApi } from '../scripts/api/admin'
+import { handleModalKeydown } from '../utils/modalFocus.js'
 
 export default {
   setup() {
@@ -176,6 +185,13 @@ export default {
     openProductionConfirm() {
       this.confirmInput = ''
       this.confirmOpen = true
+    },
+    onConfirmKeydown(event) {
+      handleModalKeydown(event, {
+        container: this.$refs.confirmModalPanel,
+        open: this.confirmOpen,
+        onEscape: () => this.closeConfirm(),
+      })
     },
     closeConfirm() {
       if (this.sending) return

@@ -302,7 +302,7 @@
           <h2 id="learner-type-title">{{ t('teacher.learner_assignments_filter_category') }}</h2>
           <p>{{ t('dashboard.activity_filters_hint') }}</p>
         </div>
-        <button type="button" class="parent-modal__close" :aria-label="t('common.close')" @click="categoryOpen = false">
+        <button type="button" class="parent-modal__close" :aria-label="t('common.close')" :title="t('common.close')" @click="categoryOpen = false">
           <i class="bi bi-x-lg" aria-hidden="true"></i>
         </button>
       </header>
@@ -646,6 +646,7 @@
             type="button"
             class="dash-icon-btn dash-drawer__close"
             :aria-label="t('dashboard.drawer_close')"
+            :title="t('dashboard.drawer_close')"
             @click="closeMistakeDrawer"
           >
             <i class="bi bi-x-lg" aria-hidden="true"></i>
@@ -1038,9 +1039,7 @@ export default {
       return this.bucketCounts.completed
     },
     bucketCounts() {
-      const counts = { ...(this.assignmentCounts || countLearningBuckets(this.assignments)) }
-      counts.plan = this.support?.learning_plan ? 1 : 0
-      return counts
+      return this.assignmentCounts || countLearningBuckets(this.assignments)
     },
     categoryCounts() {
       return learningCategoryCounts(this.assignments, this.activeFilter)
@@ -1542,10 +1541,10 @@ export default {
     taskAttemptCountLabel(row) {
       const n = this.taskAttemptCount(row)
       if (!n) return ''
-      return assignmentCountLabel(row?.assignment, n, this.t.bind(this))
+      return assignmentCountLabel(row?.assignment, n, this.t.bind(this), this.formatterLocale)
     },
     submissionAttemptsLabel(item) {
-      const attempts = assignmentCountLabel({ kind: item?.kind }, Number(item?.attempt_count || 0), this.t.bind(this))
+      const attempts = assignmentCountLabel({ kind: item?.kind }, Number(item?.attempt_count || 0), this.t.bind(this), this.formatterLocale)
       const submissions = Number(item?.submission_count || 1) === 1
         ? this.t('teacher.learner_submission_count_one', { n: 1 })
         : this.t('teacher.learner_submission_count_other', { n: Number(item?.submission_count || 0) })
@@ -1885,26 +1884,6 @@ export default {
     closeDetails() {
       this.closeTaskThread()
     },
-    handleModalKeydown(event) {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        this.closeDetails()
-        return
-      }
-      if (event.key !== 'Tab') return
-      const root = this.$refs.detailsModal
-      const focusable = root ? [...root.querySelectorAll('button, a[href], textarea, input, select, audio[controls], [tabindex]:not([tabindex="-1"])')].filter((el) => !el.disabled) : []
-      if (!focusable.length) return
-      const first = focusable[0]
-      const last = focusable[focusable.length - 1]
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault()
-        last.focus()
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault()
-        first.focus()
-      }
-    },
     isCompleted(row) {
       return this.isTeacherApproved(row) || row?.status === 'awaiting_confirmation' || row?.review_state === 'submitted'
     },
@@ -1939,7 +1918,7 @@ export default {
       return row?.assignment?.kind === 'ai_recite' ? 'bi bi-mic' : 'bi bi-book'
     },
     progressLabel(row) {
-      return row?.progress ? assignmentProgressLabel(row, this.t.bind(this)) : ''
+      return row?.progress ? assignmentProgressLabel(row, this.t.bind(this), this.formatterLocale) : ''
     },
     requirementHelp(row) {
       return this.t(assignmentCountsScoredChecks(row?.assignment)

@@ -25,7 +25,7 @@ assert.match(template, /recordingRequestPrimary[\s\S]*btn btn-primary[\s\S]*reco
 assert.match(template, /!hasAudio[\s\S]*btn btn-primary btn-sm[\s\S]*recording_request/, 'The missing-recording strip promotes request another recording')
 assert.doesNotMatch(template, /tone="private"/, 'Private note is not shown in the review')
 assert.match(template, /playback_ai_wording_only/, 'AI flags stay distinct from Tajweed and pronunciation')
-assert.match(template, /wordingFormula/, 'Wording score shows matched ÷ evaluated')
+assert.doesNotMatch(template, /wordingFormula/, 'Wording shows percent only, not a formula')
 assert.match(template, /playback_heard_live/, 'A teacher can record a live hearing')
 assert.match(template, /playback_listen_first/, 'A recording asks the teacher to listen first')
 assert.match(template, /playback_teacher_assessment_help/, 'Teacher notes stay distinct from checker flags')

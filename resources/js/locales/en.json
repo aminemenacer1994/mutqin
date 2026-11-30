@@ -5259,8 +5259,8 @@
           "body": "Start a draft assignment. Saving counts as completing this step."
         },
         "reviews": {
-          "title": "Recitation reviews",
-          "body": "Hear submissions and confirm AI wording flags."
+          "title": "Waiting for review",
+          "body": "Open Assignments and use the Waiting for review filter to hear submissions and confirm wording."
         },
         "switch": {
           "title": "Connected roles",
@@ -8787,6 +8787,7 @@
     "monitor_month": "This month",
     "metric_scope_all": "All time",
     "monitor_header_line": "{scope}: {completed} of {assigned} done · {open} open",
+    "monitor_progress_line": "{completed} of {assigned} done · {open} open",
     "monitor_done_ratio": "{completed} of {assigned} done",
     "monitor_tasks": "Homework",
     "monitor_outstanding": "Still open",
@@ -9808,7 +9809,9 @@
     "task_remove": "Remove assignment",
     "task_remove_prompt": "Remove assignment…",
     "task_removed": "Assignment removed.",
-    "task_remove_confirm": "Remove {range} for {student}? The student has not started this assignment. This cannot be undone. Recordings and feedback are not removed, because an assignment with student activity cannot be deleted.",
+    "task_remove_confirm": "This cannot be undone.",
+    "task_remove_not_started": "The student has not started this assignment.",
+    "task_remove_activity": "Messages and recitations already tied to this assignment stay on the student profile.",
     "task_same_passage": "Same passage as {n} other assignments",
     "task_more": "More assignment actions",
     "task_bulk_selected": "Selected: {n}",
@@ -9883,8 +9886,11 @@
     "assign_task": "New assignment",
     "check_one": "check",
     "check_many": "checks",
+    "check_count_other": "{n} checks",
     "session_one": "session",
     "session_many": "sessions",
+    "session_count_one": "{n} session",
+    "session_count_other": "{n} sessions",
     "overview_need_look_hint": "Open a student, or set a short review.",
     "task_filter_label": "Filter assignments",
     "task_search_placeholder": "Search assignments or students",
@@ -10777,7 +10783,7 @@
     "wording_match_tip": "How closely the recognised words match this passage. This is not Tajweed or pronunciation.",
     "playback_next": "Next",
     "playback_previous": "Back",
-    "playback_queue_position": "{n} of {total}",
+    "playback_queue_position": "{label} {n} of {total}",
     "playback_unsaved_prompt": "Save the feedback on this recitation before leaving it?",
     "playback_unsaved_save": "Save",
     "playback_unsaved_discard": "Discard",

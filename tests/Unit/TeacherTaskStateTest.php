@@ -53,14 +53,14 @@ class TeacherTaskStateTest extends TestCase
 
         $today = TeacherTaskState::dueUrgency(Carbon::parse('2026-03-10'), false);
         $this->assertSame('Due today', $today['text']);
-        $this->assertSame('neutral', $today['tone']);
+        $this->assertSame('warn', $today['tone']);
 
         $tomorrow = TeacherTaskState::dueUrgency(Carbon::parse('2026-03-11'), false);
         $this->assertSame('Deadline tomorrow', $tomorrow['text']);
-        $this->assertSame('neutral', $tomorrow['tone']);
+        $this->assertSame('warn', $tomorrow['tone']);
 
         $soon = TeacherTaskState::dueUrgency(Carbon::parse('2026-03-12'), false);
-        $this->assertSame('neutral', $soon['tone']);
+        $this->assertSame('warn', $soon['tone']);
         $this->assertSame('Deadline in 2 days', $soon['text']);
 
         $later = TeacherTaskState::dueUrgency(Carbon::parse('2026-03-20'), false);

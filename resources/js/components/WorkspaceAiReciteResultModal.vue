@@ -35,6 +35,7 @@
                 type="button"
                 class="modal-close-btn post-session-simple__close"
                 :aria-label="closeLabel"
+                :title="closeLabel"
                 @click="requestClose"
               >
                 <i class="bi bi-x-lg" aria-hidden="true"></i>

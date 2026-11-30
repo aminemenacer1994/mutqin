@@ -21,6 +21,7 @@
           type="button"
           class="dash-icon-btn dash-drawer__close learner-playback-shell__close"
           :aria-label="t('dashboard.drawer_close')"
+          :title="t('dashboard.drawer_close')"
           @click="close"
         >
           <i class="bi bi-x-lg" aria-hidden="true"></i>

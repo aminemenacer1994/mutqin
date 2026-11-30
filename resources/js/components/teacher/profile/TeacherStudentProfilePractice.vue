@@ -85,17 +85,6 @@
         </section>
       </template>
 
-      <TeacherStudentProfilePlan
-        v-else-if="activeSubview === 'plan'"
-        :student-id="profile.student.id"
-        :student-name="profile.student.name"
-        :hifz="profile.meta?.hifz || null"
-        :profile="profile"
-        :format-when="formatWhen"
-        @open-task="$emit('open-task', $event)"
-        @assign-next="$emit('assign-revision', $event)"
-        @updated="$emit('refresh')"
-      />
     </div>
   </TeacherSectionPane>
 </template>
@@ -111,11 +100,9 @@ import TeacherRecordList from '../TeacherRecordList.vue'
 import TeacherSectionPane from '../TeacherSectionPane.vue'
 import TeacherTabGuide from '../TeacherTabGuide.vue'
 import TeacherStudentProfileAi from './TeacherStudentProfileAi.vue'
-import TeacherStudentProfilePlan from './TeacherStudentProfilePlan.vue'
-
 export default {
   name: 'TeacherStudentProfilePractice',
-  components: { TeacherEmpty, TeacherRecordList, TeacherSectionPane, TeacherStudentProfileAi, TeacherStudentProfilePlan, TeacherTabGuide },
+  components: { TeacherEmpty, TeacherRecordList, TeacherSectionPane, TeacherStudentProfileAi, TeacherTabGuide },
   mixins: [i18nMixin],
   props: {
     profile: { type: Object, required: true },
@@ -212,17 +199,15 @@ export default {
         memorisation: sessions || null,
         recite: checks || null,
         revision: revision || null,
-        plan: null,
       }
     },
     isReview() {
       return this.activeSubview === 'recite' || this.activeSubview === 'revision'
     },
     sectionLead() {
-      if (this.isReview || this.activeSubview === 'plan') return ''
+      if (this.isReview) return ''
       const key = {
         memorisation: 'teacher.learning_memorising_lead',
-        plan: 'teacher.learning_plan_lead',
       }[this.activeSubview]
       return key ? this.t(key) : ''
     },
@@ -290,7 +275,7 @@ export default {
     },
     weakRows() {
       const items = this.focusSource?.items || []
-      return groupAyahFindings(items, this.t).map((group) => ({
+      return groupAyahFindings(items, this.t, this.formatterLocale).map((group) => ({
         key: `fix-${group.key}`,
         title: group.title,
         pills: [
@@ -387,12 +372,11 @@ export default {
         memorisation: 'bi bi-journal-text',
         recite: 'bi bi-mic',
         revision: 'bi bi-arrow-repeat',
-        plan: 'bi bi-calendar-week',
       }[id] || 'bi bi-circle'
     },
     passageMeta(group) {
       const count = group.rows.length
-      const sessions = `${count} ${count === 1 ? this.t('teacher.session_one') : this.t('teacher.session_many')}`
+      const sessions = this.tp('teacher.session_count', count, { n: count })
       const minutes = practiceMinutes(group.seconds)
       return minutes ? `${sessions} · ${minutes} min` : sessions
     },
@@ -411,7 +395,7 @@ export default {
       if (!this.focusSource?.items?.length) return
       const names = await teacherArabicSurahNames()
       this.arabicNames = { ...this.arabicNames, ...names }
-      const findings = groupAyahFindings(this.focusSource.items, this.t).map((group) => group.first)
+      const findings = groupAyahFindings(this.focusSource.items, this.t, this.formatterLocale).map((group) => group.first)
       const unique = [...new Set(findings.filter((item) => item?.surah_number && item?.ayah_number).map((item) => `${item.surah_number}:${item.ayah_number}`))]
       const loaded = await Promise.all(unique.map(async (key) => {
         const [surah, ayah] = key.split(':')

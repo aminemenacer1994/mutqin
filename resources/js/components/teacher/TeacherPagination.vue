@@ -12,6 +12,7 @@
         class="btn btn-outline-secondary teacher-pagination__button teacher-pagination__button--icon"
         :disabled="disablePrev"
         :aria-label="t('teacher.previous')"
+        :title="t('teacher.previous')"
         @click="$emit('page', currentPage - 1)"
       ><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
       <button
@@ -29,6 +30,7 @@
         class="btn btn-outline-secondary teacher-pagination__button teacher-pagination__button--icon"
         :disabled="disableNext"
         :aria-label="t('teacher.next')"
+        :title="t('teacher.next')"
         @click="$emit('page', currentPage + 1)"
       ><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
     </div>

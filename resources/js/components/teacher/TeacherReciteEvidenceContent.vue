@@ -11,7 +11,7 @@
         @pause="$emit('play-state', false)"
         @ended="$emit('play-state', false)"
       ></audio>
-      <button type="button" class="teacher-recite-modal__play" :aria-label="playing ? playPauseLabels.pause : playPauseLabels.play" @click="$emit('toggle-playback')">
+      <button type="button" class="teacher-recite-modal__play" :aria-label="playing ? playPauseLabels.pause : playPauseLabels.play" :title="playing ? playPauseLabels.pause : playPauseLabels.play" @click="$emit('toggle-playback')">
         <i class="bi" :class="playing ? 'bi-pause-fill' : 'bi-mic-fill'" aria-hidden="true"></i>
       </button>
       <div class="teacher-recite-modal__timeline">

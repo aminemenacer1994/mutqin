@@ -1,3 +1,9 @@
+import { pluralT } from '../../utils/i18nPlural.js'
+
+function pt(t, key, count, params, locale = 'en') {
+  return pluralT(t, key, count, params, locale)
+}
+
 export function formatTeacherWhen(value) {
   if (!value) return ''
   const date = new Date(value)
@@ -21,17 +27,14 @@ export function assignmentRequirementLabel(assignment, t) {
     : 'teacher.repetitions')
 }
 
-export function assignmentProgressLabel(item, t) {
+export function assignmentProgressLabel(item, t, locale = 'en') {
   const progress = item?.progress
   const target = Math.max(1, Number(progress?.target || 1))
   const raw = Math.max(0, Number(progress?.activity_count ?? progress?.completed ?? 0))
   const completed = Math.min(target, raw)
 
   if (assignmentCountsScoredChecks(item?.assignment)) {
-    return t(
-      completed === 1 ? 'teacher.assignment_progress_attempt_one' : 'teacher.assignment_progress_attempt_other',
-      { count: completed, target },
-    )
+    return pt(t, 'teacher.assignment_progress_attempt', completed, { count: completed, target }, locale)
   }
 
   return t('teacher.assignment_progress_repetitions', { completed, target })
@@ -44,12 +47,12 @@ export function assignmentAttemptHelp(item, t) {
   return t('teacher.attempt_help_practice')
 }
 
-export function assignmentCountLabel(assignment, count, t) {
+export function assignmentCountLabel(assignment, count, t, locale = 'en') {
   const n = Math.max(0, Number(count) || 0)
   if (assignmentCountsScoredChecks(assignment)) {
-    return t(n === 1 ? 'teacher.assignment_count_checks_one' : 'teacher.assignment_count_checks_other', { n })
+    return pt(t, 'teacher.assignment_count_checks', n, { n }, locale)
   }
-  return t(n === 1 ? 'teacher.assignment_count_attempts_one' : 'teacher.assignment_count_attempts_other', { n })
+  return pt(t, 'teacher.assignment_count_attempts', n, { n }, locale)
 }
 
 export function studentInitial(name) {
@@ -69,7 +72,7 @@ export function ayahRangeLabel(name, from, to, t) {
   return `${surah} · ${t('teacher.ayahs_range', { from, to })}`
 }
 
-export function groupAyahFindings(items, t) {
+export function groupAyahFindings(items, t, locale = 'en') {
   const groups = new Map()
   for (const item of items || []) {
     const key = `${item.surah_number}:${item.ayah_number}`
@@ -82,7 +85,7 @@ export function groupAyahFindings(items, t) {
     const place = item.word_index === null || item.word_index === undefined
       ? t('teacher.ayah_n', { n: item.ayah_number })
       : t('teacher.word_n', { n: Number(item.word_index) + 1 })
-    const checks = t(item.affected_attempt_count === 1 ? 'teacher.weak_spot_hint_one' : 'teacher.weak_spot_hint', { n: item.affected_attempt_count })
+    const checks = pt(t, 'teacher.weak_spot_hint', Number(item.affected_attempt_count || 0), { n: Number(item.affected_attempt_count || 0) }, locale)
     group.findings.push(`${place}: ${checks}`)
   }
   return [...groups.values()]
@@ -127,7 +130,7 @@ export function sessionLabel(session, t) {
   return name
 }
 
-export function issueLabel(issues, t) {
+export function issueLabel(issues, t, locale = 'en') {
   if (!issues || issues.wrong === null) return t('teacher.unavailable')
   return [
     ['wrong', 'teacher.issue_missed'],
@@ -137,7 +140,7 @@ export function issueLabel(issues, t) {
   ].filter(([key]) => Number(issues[key]) > 0)
     .map(([key, label]) => {
       const count = Number(issues[key])
-      if (key === 'wrong') return t(count === 1 ? 'teacher.issue_word_missed_one' : 'teacher.issue_word_missed', { n: count })
+      if (key === 'wrong') return pt(t, 'teacher.issue_word_missed', count, { n: count }, locale)
       return `${count} ${t(label)}`
     })
     .join(' · ')
@@ -213,7 +216,7 @@ export function teacherRecitationEvidenceRow(base = {}, evidence = null, rangeFa
   }
 }
 
-export function attentionReasonTags(student, t) {
+export function attentionReasonTags(student, t, locale = 'en') {
   const tags = []
   if (student?.repeated_absence) {
     tags.push({ key: 'attendance', tone: 'danger', icon: 'bi bi-calendar-x', label: t('teacher.reason_repeated_absence') })
@@ -224,7 +227,7 @@ export function attentionReasonTags(student, t) {
       key: 'tasks',
       tone: 'danger',
       icon: 'bi bi-clock',
-      label: t(overdueTasks === 1 ? 'teacher.needs_help_overdue_task_one' : 'teacher.needs_help_overdue_task_other', { n: overdueTasks }),
+      label: pt(t, 'teacher.needs_help_overdue_task', overdueTasks, { n: overdueTasks }, locale),
       help: t('teacher.needs_help_overdue_task_help'),
     })
   }
@@ -238,7 +241,7 @@ export function attentionReasonTags(student, t) {
       key: 'revision',
       tone: 'warn',
       icon: 'bi bi-arrow-repeat',
-      label: t(overdueReviews === 1 ? 'teacher.needs_help_review_due_one' : 'teacher.needs_help_review_due_other', { n: overdueReviews }),
+      label: pt(t, 'teacher.needs_help_review_due', overdueReviews, { n: overdueReviews }, locale),
       help: t('teacher.needs_help_review_due_help'),
     })
   }
@@ -257,7 +260,7 @@ export function attentionReasonTags(student, t) {
       key: 'weak',
       tone: 'warn',
       icon: 'bi bi-exclamation-triangle',
-      label: t(weakAyahs === 1 ? 'teacher.needs_help_hard_ayah_one' : 'teacher.needs_help_hard_ayah_other', { n: weakAyahs }),
+      label: pt(t, 'teacher.needs_help_hard_ayah', weakAyahs, { n: weakAyahs }, locale),
       help: t('teacher.needs_help_hard_ayah_help'),
     })
   }
@@ -421,8 +424,8 @@ export function assignmentPassageKey(item) {
   ].join(':')
 }
 
-export function attentionReasons(student, t) {
-  return attentionReasonTags(student, t).map((tag) => tag.label)
+export function attentionReasons(student, t, locale = 'en') {
+  return attentionReasonTags(student, t, locale).map((tag) => tag.label)
 }
 
 /** Lower rank is more urgent. Overdue stays a date signal and does not outrank a waiting review. */
@@ -480,7 +483,7 @@ export function teacherAttentionAction(student, t) {
     return {
       id: 'revision',
       label: t('teacher.overview_action_revision'),
-      section: 'plan',
+      section: 'plans',
       focus: null,
     }
   }

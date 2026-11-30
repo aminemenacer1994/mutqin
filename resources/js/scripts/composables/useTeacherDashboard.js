@@ -1,5 +1,6 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { unwrapLocale } from '../../utils/i18nFormat.js'
 import { learningApi } from '../api/learning'
 import { classifyRequestFailure } from '../../utils/networkStatus'
 import {
@@ -32,7 +33,8 @@ import { applyTeacherTaskType, defaultAyahRange, resolveTeacherTaskType } from '
 import { teacherErrorMessage } from '../teacher/errors'
 
 export function useTeacherDashboard(authRef) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
+  const formatterLocale = computed(() => unwrapLocale(locale.value ?? locale))
 
   const view = ref('overview')
   const loading = ref(true)
@@ -437,7 +439,6 @@ export function useTeacherDashboard(authRef) {
   function learningSubviewFor(section) {
     if (section === 'ai') return 'recite'
     if (section === 'revision') return 'revision'
-    if (section === 'plan') return 'plan'
     return 'memorisation'
   }
 
@@ -459,7 +460,7 @@ export function useTeacherDashboard(authRef) {
   }
 
   async function openStudent(id, section = 'ai', focus = null) {
-    if (section === 'plan') {
+    if (section === 'plan' || section === 'plans') {
       openPlans(id)
       return
     }
@@ -807,7 +808,7 @@ export function useTeacherDashboard(authRef) {
     if (urlView === 'reviews') {
       view.value = 'assignments'
       assignmentEntryFilter.value = 'submitted'
-    } else if (urlSection === 'plan' && (urlView === 'student' || urlView === 'plans')) {
+    } else if ((urlSection === 'plan' || urlSection === 'plans') && (urlView === 'student' || urlView === 'plans')) {
       view.value = 'plans'
       plansStudentId.value = params.get('student') || ''
     } else {
@@ -818,7 +819,7 @@ export function useTeacherDashboard(authRef) {
         if (['submitted', 'progress', 'overdue', 'done'].includes(status)) assignmentEntryFilter.value = status
       }
     }
-    profileSection.value = resolveProfileSection(urlSection === 'plan' ? 'ai' : (urlSection || 'ai'))
+    profileSection.value = resolveProfileSection(urlSection === 'plan' || urlSection === 'plans' ? 'ai' : (urlSection || 'ai'))
     const taskId = Number(params.get('task') || 0)
     const attemptId = Number(params.get('attempt') || 0)
     const taskFilter = params.get('task_filter') || ''
@@ -954,7 +955,7 @@ export function useTeacherDashboard(authRef) {
     revisionLabel: (student) => revisionLabel(student, t),
     assignmentLabel: (counts) => assignmentLabel(counts, t),
     sessionLabel: (session) => sessionLabel(session, t),
-    issueLabel: (issues) => issueLabel(issues, t),
+    issueLabel: (issues) => issueLabel(issues, t, formatterLocale.value),
     loadTeacherGroups,
     loadAssignmentRoster,
   }

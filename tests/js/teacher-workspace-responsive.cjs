@@ -41,7 +41,7 @@ async function main() {
       ['plans', '/teacher?view=plans', '.teacher-plan-toolbar'],
       ['account', '/teacher?view=settings', '.teacher-account__email'],
       ['attendance', '/teacher?view=attendance', '.teacher-attendance--workspace'],
-      ...['ai', 'tasks', 'messages', 'plan'].map(tab => [`profile-${tab}`, `/teacher?view=student&student=${student.id}&section=${tab}`, '[role=tabpanel]']),
+      ...['ai', 'tasks', 'messages'].map(tab => [`profile-${tab}`, `/teacher?view=student&student=${student.id}&section=${tab}`, '[role=tabpanel]']),
     ]
     const results = []
     async function checkFormLayout(name) {

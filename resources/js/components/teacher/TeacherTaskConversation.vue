@@ -189,6 +189,7 @@
             type="submit"
             class="teacher-task-conversation__icon-btn teacher-task-conversation__icon-btn--send"
             :aria-label="saving ? t('teacher.saving') : t('teacher.send_message')"
+            :title="saving ? t('teacher.saving') : t('teacher.send_message')"
             :disabled="saving || sendBlocked || recordingState === 'recording' || !hasComposerContent"
           >
             <i class="bi" :class="saving ? 'bi-arrow-repeat' : 'bi-send'" aria-hidden="true"></i><span>{{ saving ? t('teacher.saving') : t('teacher.send_message') }}</span>

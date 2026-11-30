@@ -10,7 +10,7 @@
   --sem-urgent-bg: #f9eae8;
   --sem-positive-ink: #26715b;
   --sem-positive-bg: #e8f3ee;
-  --sem-neutral-ink: #686d65;
+  --sem-neutral-ink: #5c6159;
   --sem-neutral-bg: #f4f1ec;
   --sem-info-ink: #4f6f8e;
   --sem-info-bg: #eaf0f5;
@@ -93,10 +93,8 @@ html {
 
 /* Urgent / danger / low score */
 .is-danger,
-.is-warn,
 .teacher-table__score--warn,
 .teacher-activity-list__score--warn,
-.teacher-badge--warn,
 .teacher-badge--danger,
 .user-dashboard .learner-teacher__pill.is-overdue,
 .user-dashboard .learner-teacher__card-urgency.is-danger,
@@ -153,7 +151,7 @@ html {
   border-color: color-mix(in srgb, var(--sem-neutral-ink) 18%, transparent);
 }
 
-/* Informational / in progress / review / feedback */
+/* Informational / in progress / feedback */
 .is-info,
 .is-submitted,
 .is-active,
@@ -161,9 +159,7 @@ html {
 .user-dashboard .learner-teacher__pill.is-active,
 .user-dashboard .learner-teacher__card-due.is-submitted,
 .teacher-dashboard .teacher-task-row__status.is-info,
-.teacher-dashboard .teacher-task-row__icon.is-info,
-.teacher-dashboard .teacher-task-row__icon.is-mid,
-.teacher-dashboard .teacher-task-row__status.is-mid {
+.teacher-dashboard .teacher-task-row__icon.is-info {
   color: var(--sem-info-ink) !important;
   background: var(--sem-info-bg) !important;
   border-color: color-mix(in srgb, var(--sem-info-ink) 22%, transparent);
@@ -179,13 +175,16 @@ html {
 .teacher-activity-list__score--mid,
 .teacher-activity-list__score--focus,
 .teacher-badge--mid,
+.teacher-badge--warn,
 .teacher-badge--focus,
 .user-dashboard .learner-teacher__pill.is-correction,
 .user-dashboard .learner-teacher__card-urgency.is-warn,
 .user-dashboard .learner-teacher__card-urgency.is-warning,
 .user-dashboard .learner-teacher__card-due.is-warning,
 .teacher-dashboard .teacher-task-row__due.is-warn,
-.teacher-dashboard .teacher-task-row__due.is-warning {
+.teacher-dashboard .teacher-task-row__due.is-warning,
+.teacher-dashboard .teacher-task-row__status.is-warn,
+.teacher-dashboard .teacher-task-row__status.is-mid {
   color: var(--sem-focus-ink) !important;
   background: var(--sem-focus-bg) !important;
   border-color: color-mix(in srgb, var(--sem-focus-ink) 25%, transparent);

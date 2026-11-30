@@ -244,6 +244,7 @@
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { learningApi } from '../../scripts/api/learning'
 import { formatWhen } from '../../scripts/parent/dashboard'
+import { homeworkDisplayStatusClass } from '../../scripts/parent/familyLearning.js'
 import { mapTeacherProgressReportForParent, periodMetricRowsFromReport, proseNeedsFold, prosePreview } from '../../scripts/parent/reportsView'
 import { reportAttendanceChart, reportHomeworkChart, reportParentHighlights, reportPracticeChart } from '../../scripts/parent/reportCharts'
 import TeacherEmpty from '../teacher/TeacherEmpty.vue'
@@ -561,11 +562,7 @@ export default {
       return label && label !== key ? label : status
     },
     statusClass(status) {
-      if (status === 'overdue') return 'is-late'
-      if (status === 'completed') return 'is-ok'
-      if (status === 'awaiting_confirmation') return 'is-wait'
-      if (status === 'needs_correction') return 'is-late'
-      return 'is-open'
+      return homeworkDisplayStatusClass(status)
     },
     needsFold(text) {
       return proseNeedsFold(text)

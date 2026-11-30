@@ -51,7 +51,7 @@ export default {
   },
   computed: {
     revisitRows() {
-      return groupAyahFindings(this.profile.payload.revisit, this.t).map((group) => ({
+      return groupAyahFindings(this.profile.payload.revisit, this.t, this.formatterLocale).map((group) => ({
         key: `revisit-${group.key}`,
         icon: 'bi bi-arrow-repeat',
         iconTone: 'accent',

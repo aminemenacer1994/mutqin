@@ -46,9 +46,13 @@
       <template v-if="hasAdminFooter">
         <div
           v-if="variant === 'mobile' && adminMobileOpen"
+          ref="adminMobileSheet"
           class="teacher-nav__admin-sheet"
           role="dialog"
+          aria-modal="true"
           :aria-label="t(adminLabelKey)"
+          tabindex="-1"
+          @keydown="onAdminSheetKeydown"
         >
           <button
             v-for="item in adminItems"
@@ -139,6 +143,7 @@
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { clearSharedMutqinBrowserResidue } from '../../utils/mutqinStorageKeys'
 import { resetPostHogOnLogout } from '../../scripts/analytics/posthog'
+import { handleModalKeydown } from '../../utils/modalFocus.js'
 
 const ADMIN_EXPANDED_KEY = 'mutqin.teacher.adminNavExpanded'
 
@@ -238,23 +243,34 @@ export default {
         }
       },
     },
+    adminMobileOpen(open) {
+      if (!open) return
+      this.$nextTick(() => this.$refs.adminMobileSheet?.focus?.({ preventScroll: true }))
+    },
   },
   methods: {
+    onAdminSheetKeydown(event) {
+      handleModalKeydown(event, {
+        container: this.$refs.adminMobileSheet,
+        open: this.adminMobileOpen,
+        onEscape: () => { this.adminMobileOpen = false },
+      })
+    },
     navText(item) {
       if (this.variant === 'mobile' && item.mobileLabel) return this.t(item.mobileLabel)
       return this.t(item.shortLabel || item.label)
     },
     countFor(id) {
       if (Object.prototype.hasOwnProperty.call(this.badges, id)) return Number(this.badges[id] || 0)
-      if (id === 'reviews') return Number(this.counts.recitations || 0)
-      if (id === 'assignments') return Number(this.counts.overdue || 0)
+      if (id === 'assignments') {
+        return Number(this.counts.overdue || 0) + Number(this.counts.reviews || 0) + Number(this.counts.recitations || 0)
+      }
       if (id === 'messages') return Number(this.counts.unread || 0)
       return 0
     },
     countTitle(id) {
       const n = this.countFor(id)
-      if (id === 'reviews') return this.t('teacher.nav_reviews_count', { n })
-      if (id === 'assignments') return this.t('teacher.nav_overdue_count', { n })
+      if (id === 'assignments' && n) return this.t('teacher.nav_count', { n })
       if (id === 'messages' && n) return this.t('teacher.today_chip_messages_label', { count: n })
       return this.t('teacher.nav_count', { n })
     },

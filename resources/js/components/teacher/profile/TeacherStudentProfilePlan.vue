@@ -96,7 +96,7 @@
             </div>
             <footer class="teacher-plan-card__mobile-actions">
               <div class="teacher-plan-menu">
-                <button type="button" class="teacher-plan-menu__toggle" :aria-expanded="menuId === plan.id ? 'true' : 'false'" :aria-label="t('teacher.plan_menu')" @click.stop="togglePlanMenu(plan, $event)">
+                <button type="button" class="teacher-plan-menu__toggle" :aria-expanded="menuId === plan.id ? 'true' : 'false'" :aria-label="t('teacher.plan_menu')" :title="t('teacher.plan_menu')" @click.stop="togglePlanMenu(plan, $event)">
                   <i class="bi bi-three-dots" aria-hidden="true"></i>
                 </button>
               </div>
@@ -157,7 +157,7 @@
                 <td class="teacher-table__cell teacher-table__cell--num text-center" :class="{ 'is-overdue': Number(plan.progress?.revision_due || 0) > 0 }">{{ plan.progress?.revision_due || 0 }}</td>
                 <td class="teacher-table__cell teacher-table__cell--actions text-center">
                   <div class="teacher-plan-menu teacher-plan-menu--table">
-                    <button type="button" class="teacher-plan-menu__toggle" :aria-expanded="menuId === plan.id ? 'true' : 'false'" :aria-label="t('teacher.plan_menu')" @click.stop="togglePlanMenu(plan, $event)">
+                    <button type="button" class="teacher-plan-menu__toggle" :aria-expanded="menuId === plan.id ? 'true' : 'false'" :aria-label="t('teacher.plan_menu')" :title="t('teacher.plan_menu')" @click.stop="togglePlanMenu(plan, $event)">
                       <i class="bi bi-three-dots" aria-hidden="true"></i>
                     </button>
                   </div>
@@ -410,7 +410,7 @@
             </div>
             <div class="teacher-plan-activity__tools">
               <button type="button" class="btn btn-sm btn-outline-secondary" :aria-expanded="item.open ? 'true' : 'false'" @click="item.open = !item.open">{{ t(item.open ? 'teacher.close' : 'teacher.plan_edit_activity') }}</button>
-              <button v-if="!item.locked" type="button" class="teacher-plan-modal__remove" :aria-label="t('teacher.plan_remove_activity')" @click="removeDraftItem(index)">
+              <button v-if="!item.locked" type="button" class="teacher-plan-modal__remove" :aria-label="t('teacher.plan_remove_activity')" :title="t('teacher.plan_remove_activity')" @click="removeDraftItem(index)">
                 <i class="bi bi-trash" aria-hidden="true"></i>
               </button>
             </div>

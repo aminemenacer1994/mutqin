@@ -107,15 +107,15 @@
           </button>
         </div>
         <div class="teacher-attendance__weekbar">
-          <button type="button" class="btn btn-outline-secondary btn-sm" :aria-label="t('teacher.attendance_previous_week')" @click="shiftWeek(-1)">
+          <button type="button" class="btn btn-outline-secondary btn-sm" :aria-label="t('teacher.attendance_previous_week')" :title="t('teacher.attendance_previous_week')" @click="shiftWeek(-1)">
             <i class="bi bi-chevron-left" aria-hidden="true"></i>
           </button>
           <strong>{{ weekLabel }}</strong>
-          <button type="button" class="btn btn-outline-secondary btn-sm" :aria-label="t('teacher.attendance_next_week')" @click="shiftWeek(1)">
+          <button type="button" class="btn btn-outline-secondary btn-sm" :aria-label="t('teacher.attendance_next_week')" :title="t('teacher.attendance_next_week')" @click="shiftWeek(1)">
             <i class="bi bi-chevron-right" aria-hidden="true"></i>
           </button>
           <button type="button" class="btn btn-link btn-sm teacher-attendance__today" @click="goToday">{{ t('teacher.attendance_today') }}</button>
-          <button type="button" class="btn btn-outline-secondary btn-sm" :aria-label="t('teacher.attendance_calendar')" @click="monthOpen = true">
+          <button type="button" class="btn btn-outline-secondary btn-sm" :aria-label="t('teacher.attendance_calendar')" :title="t('teacher.attendance_calendar')" @click="monthOpen = true">
             <i class="bi bi-calendar3" aria-hidden="true"></i>
           </button>
         </div>

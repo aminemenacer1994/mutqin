@@ -67,6 +67,7 @@
                 class="teacher-direct-thread__tool teacher-direct-thread__menu"
                 :aria-expanded="menuOpenId === message.id ? 'true' : 'false'"
                 :aria-label="t('parent.messages_more_actions')"
+                :title="t('parent.messages_more_actions')"
                 @click.stop="toggleMenu(message.id)"
               >
                 <i class="bi bi-three-dots" aria-hidden="true"></i>

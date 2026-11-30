@@ -6,6 +6,7 @@ import {
   teacherStatusToneFromDisplay,
   hifzCategoryTone,
   normalizeDueTone,
+  countDisplayTone,
 } from '../../resources/js/scripts/teacher/statusSemantic.js'
 
 assert.equal(SCORE_HIGH, 85)
@@ -20,15 +21,22 @@ assert.equal(scoreBadgeTone(null), 'muted')
 assert.equal(teacherStatusToneFromDisplay('DONE'), 'good')
 assert.equal(teacherStatusToneFromDisplay('OVERDUE'), 'danger')
 assert.equal(teacherStatusToneFromDisplay('IN_PROGRESS'), 'muted')
-assert.equal(teacherStatusToneFromDisplay('WAITING_REVIEW'), 'focus')
+assert.equal(teacherStatusToneFromDisplay('WAITING_REVIEW'), 'warn')
 assert.equal(teacherStatusToneFromDisplay('NOT_STARTED'), 'muted')
 
 assert.equal(normalizeDueTone('danger'), 'muted')
-assert.equal(normalizeDueTone('warning'), 'muted')
+assert.equal(normalizeDueTone('warning'), 'warn')
+assert.equal(normalizeDueTone('warn'), 'warn')
 assert.equal(normalizeDueTone('neutral'), 'muted')
 
 assert.equal(hifzCategoryTone('sabqi'), 'focus')
 assert.equal(hifzCategoryTone('sabaq'), 'focus-purple')
 assert.equal(hifzCategoryTone('manzil'), 'focus-purple')
+
+assert.equal(countDisplayTone('danger', 0), 'muted')
+assert.equal(countDisplayTone('danger', 0, 'neutral'), 'neutral')
+assert.equal(countDisplayTone('warn', 3), 'warn')
+assert.equal(countDisplayTone('good', null), 'muted')
+assert.equal(countDisplayTone('danger', '—'), 'muted')
 
 console.log('status-semantic.test.mjs: ok')

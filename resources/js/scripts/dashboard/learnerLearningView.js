@@ -65,7 +65,7 @@ export function learningCategoryCounts(rows, status = 'todo') {
   for (const row of rows || []) {
     if (!row?.id || hidesClosedTeacherAccess(row)) continue
     if (status === 'history' && !isLearningHistory(row)) continue
-    if (status !== 'overview' && status !== 'plan' && status !== 'history' && learningStatusBucket(row) !== status) continue
+    if (status !== 'overview' && status !== 'history' && learningStatusBucket(row) !== status) continue
     counts.all += 1
     counts[learningCategory(row.assignment)] += 1
   }
@@ -117,7 +117,6 @@ export function filterLearningAssignments(rows, { status = 'todo', category = 'a
   const typed = category === 'all'
     ? owned
     : owned.filter((row) => learningCategory(row.assignment) === category)
-  if (status === 'plan') return []
   if (status === 'overview') {
     const actionable = typed.filter((row) => {
       const bucket = learningStatusBucket(row)

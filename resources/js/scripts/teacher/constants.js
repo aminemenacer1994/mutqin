@@ -62,7 +62,6 @@ export const TEACHER_LEARNING_SUBVIEWS = [
   { id: 'memorisation', label: 'teacher.learning_memorisation' },
   { id: 'recite', label: 'teacher.learning_recite' },
   { id: 'revision', label: 'teacher.learning_revision' },
-  { id: 'plan', label: 'teacher.learning_plan' },
 ]
 
 export function defaultTeacherDueDate() {

@@ -33,17 +33,17 @@ Work proceeds in the eight groups from the master brief. This file holds the Pha
 | --- | --- | --- |
 | `overview` | `TeacherHero`, `TeacherOverviewSection` | KPI grid, attention list, trend charts, quick actions |
 | `students` | `TeacherStudentsSection`, `TeacherStudentTable` | Filters, pagination, bulk assign |
-| `student` | `TeacherStudentProfileSection` | Tabs: ai, tasks, attendance, plan, messages, guardians; learning subviews |
+| `student` | `TeacherStudentProfileSection` | Tabs: ai, tasks, attendance, messages, guardians; learning plans live under workspace **Plans** (`?view=plans`) |
 | `plans` | `TeacherPlansView` | Embedded `TeacherStudentProfilePlan`, plan composer `TeacherDialog` |
 | `assignments` | `TeacherAssignmentsSection` | `TeacherTaskSheet`, task rows, `TeacherTaskConversation` |
 | `attendance` | `TeacherAttendanceSection` | Calendar, lesson picker, register grid |
 | `messages` | `TeacherMessagesSection` | Inbox + thread desk (`teacher-messages-desk__*`) |
-| `reviews` | `TeacherReviewsSection` | Queue tied to overview API |
+| ~~`reviews`~~ | merged into `assignments` | Use the **Waiting for review** filter (`assignment_status=submitted`); legacy `?view=reviews` redirects here |
 | `settings` | `TeacherSettingsSection` | Account, classes, export; optional `TeacherInstitutionAdminPanel` |
 
 ### Navigation (`TeacherNav.vue`, `constants.js`)
 
-- Primary: overview, students, assignments, plans, reviews, messages.
+- Primary: overview, students, assignments, plans, messages.
 - Admin footer (collapsible): attendance, settings (account). Log out POST below Admin.
 - **Spec note:** Brief lists Messages under Admin; product code keeps Messages in primary nav (`tests/js/teacher-sidebar-admin-verify.mjs` enforces this).
 

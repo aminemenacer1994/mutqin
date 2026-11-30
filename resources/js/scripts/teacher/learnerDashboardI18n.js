@@ -1,8 +1,7 @@
 import enMessages from '../../locales/en.json' with { type: 'json' }
-import { formatIcuPluralMessage, formatNamedParams, pluralFormForCount } from '../../utils/icuPluralFormat.js'
+import { formatIcuPluralMessage, formatNamedParams } from '../../utils/icuPluralFormat.js'
+import { pluralSuffixOrder } from '../../utils/i18nPlural.js'
 import { unwrapLocale } from '../../utils/i18nFormat.js'
-
-const PLURAL_SUFFIXES = ['zero', 'one', 'two', 'few', 'many', 'other']
 
 function teacherMessages(locale, i18n) {
   const loc = unwrapLocale(locale || 'en')
@@ -43,12 +42,8 @@ export function learnerDashboardT(locale, i18n, key, params = {}) {
 export function learnerDashboardTp(locale, i18n, key, count, params = {}) {
   const n = Number(count) || 0
   const loc = unwrapLocale(locale || 'en')
-  const form = pluralFormForCount(loc, n)
   const base = key.startsWith('teacher.') ? key.slice('teacher.'.length) : key
-  const suffixIndex = PLURAL_SUFFIXES.indexOf(form)
-  const trySuffixes = suffixIndex >= 0
-    ? [...PLURAL_SUFFIXES.slice(0, suffixIndex + 1).reverse(), 'other']
-    : ['other', 'one']
+  const trySuffixes = pluralSuffixOrder(loc, n)
 
   const seen = new Set()
   for (const suffix of trySuffixes) {

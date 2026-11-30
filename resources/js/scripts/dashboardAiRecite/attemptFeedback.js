@@ -366,14 +366,6 @@ export function compactAttemptSummary(item, t = (key) => key) {
   const evaluated = hasDetailedCounts
     ? asNumber(matched) + asNumber(uncertain) + asNumber(mismatch) + asNumber(skipped)
     : null
-  const formulaLabel = percent != null && evaluated > 0 && matched != null
-    ? t('dashboard.ai_recite.wording_formula', {
-      percent,
-      matched,
-      evaluated,
-    })
-  : null
-
   return {
     percent,
     counts,
@@ -384,7 +376,6 @@ export function compactAttemptSummary(item, t = (key) => key) {
     attention,
     evaluated,
     hasDetailedCounts,
-    formulaLabel,
     insightKey: `dashboard.ai_recite.${insightKey}`,
     insight: t(`dashboard.ai_recite.${insightKey}`),
     wordsMatchedLabel: percent == null

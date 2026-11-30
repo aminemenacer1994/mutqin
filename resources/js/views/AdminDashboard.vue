@@ -993,9 +993,11 @@
         role="dialog"
         aria-modal="true"
         :aria-label="t('admin.drawer_user_title')"
+        tabindex="-1"
+        @keydown="onAdminModalKeydown($event, { containerRef: 'adminDrawerPanel', open: drawerOpen, onClose: closeDrawer })"
       >
         <div class="admin-drawer__backdrop" aria-hidden="true"></div>
-        <aside class="admin-drawer">
+        <aside ref="adminDrawerPanel" class="admin-drawer" tabindex="-1">
           <header class="admin-drawer__head">
             <div class="admin-drawer__identity">
               <span class="admin-avatar" aria-hidden="true">{{ userInitials(detail?.user?.name || selectedListRow?.name) }}</span>
@@ -1291,9 +1293,17 @@
     </Teleport>
 
     <!-- Create modal -->
-    <div v-if="createOpen" class="admin-modal-root" role="dialog" aria-modal="true" :aria-label="t('admin.drawer_create_title')">
+    <div
+      v-if="createOpen"
+      class="admin-modal-root"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="t('admin.drawer_create_title')"
+      tabindex="-1"
+      @keydown="onAdminModalKeydown($event, { containerRef: 'createModalPanel', open: createOpen, onClose: closeCreateModal })"
+    >
       <div class="admin-modal__backdrop" aria-hidden="true"></div>
-      <div class="admin-modal">
+      <div ref="createModalPanel" class="admin-modal">
         <header class="admin-modal__head">
           <h2>{{ t('admin.drawer_create_title') }}</h2>
           <button type="button" class="admin-icon-btn" :aria-label="t('admin.drawer_close')" @click="createOpen = false">
@@ -1332,9 +1342,17 @@
       </div>
     </div>
 
-    <div v-if="bulkEmailOpen" class="admin-modal-root" role="dialog" aria-modal="true" :aria-label="t('admin.bulk_email_title')">
+    <div
+      v-if="bulkEmailOpen"
+      class="admin-modal-root"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="t('admin.bulk_email_title')"
+      tabindex="-1"
+      @keydown="onAdminModalKeydown($event, { containerRef: 'bulkEmailModalPanel', open: bulkEmailOpen, onClose: closeBulkEmailModal })"
+    >
       <div class="admin-modal__backdrop" aria-hidden="true" @click="closeBulkEmailModal"></div>
-      <div class="admin-modal">
+      <div ref="bulkEmailModalPanel" class="admin-modal">
         <header class="admin-modal__head">
           <h2>{{ t('admin.bulk_email_title') }}</h2>
         </header>
@@ -1354,9 +1372,17 @@
     </div>
 
     <!-- Delete confirm modal -->
-    <div v-if="deleteOpen" class="admin-modal-root" role="dialog" aria-modal="true" :aria-label="deleteModalTitle">
+    <div
+      v-if="deleteOpen"
+      class="admin-modal-root"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="deleteModalTitle"
+      tabindex="-1"
+      @keydown="onAdminModalKeydown($event, { containerRef: 'deleteModalPanel', open: deleteOpen, onClose: closeDeleteModal })"
+    >
       <div class="admin-modal__backdrop" aria-hidden="true"></div>
-      <div class="admin-modal admin-modal--delete">
+      <div ref="deleteModalPanel" class="admin-modal admin-modal--delete">
         <header class="admin-modal__head">
           <h2>{{ deleteModalTitle }}</h2>
           <button type="button" class="admin-icon-btn" :aria-label="t('admin.drawer_close')" @click="closeDeleteModal">
@@ -1570,9 +1596,11 @@
       role="dialog"
       aria-modal="true"
       :aria-label="t('admin.feedback.detailTitle')"
+      tabindex="-1"
+      @keydown="onAdminModalKeydown($event, { containerRef: 'feedbackDetailModalPanel', open: !!feedbackDetail, onClose: closeFeedbackDetail })"
     >
       <div class="admin-modal__backdrop" aria-hidden="true"></div>
-      <div class="admin-modal admin-modal--feedback">
+      <div ref="feedbackDetailModalPanel" class="admin-modal admin-modal--feedback">
         <header class="admin-modal__head">
           <div class="admin-modal__head-copy">
             <h2>{{ t('admin.feedback.detailTitle') }} #{{ feedbackDetail.id }}</h2>
@@ -1651,9 +1679,11 @@
       role="dialog"
       aria-modal="true"
       :aria-label="t('admin.waiting_list.detailTitle')"
+      tabindex="-1"
+      @keydown="onAdminModalKeydown($event, { containerRef: 'waitingDetailModalPanel', open: !!waitingDetail, onClose: closeWaitingDetail })"
     >
       <div class="admin-modal__backdrop" aria-hidden="true"></div>
-      <div class="admin-modal admin-modal--waiting-list">
+      <div ref="waitingDetailModalPanel" class="admin-modal admin-modal--waiting-list">
         <header class="admin-modal__head">
           <div class="admin-modal__head-copy">
             <h2>{{ t('admin.waiting_list.detailTitle') }} #{{ waitingDetail.id }}</h2>
@@ -1772,9 +1802,17 @@
     </div>
 
     <!-- Action confirm modal (reset / deactivate / delete feedback) -->
-    <div v-if="confirmOpen" class="admin-modal-root" role="dialog" aria-modal="true" :aria-label="confirmTitle">
+    <div
+      v-if="confirmOpen"
+      class="admin-modal-root"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="confirmTitle"
+      tabindex="-1"
+      @keydown="onAdminModalKeydown($event, { containerRef: 'confirmModalPanel', open: confirmOpen, onClose: closeConfirmModal })"
+    >
       <div class="admin-modal__backdrop" aria-hidden="true"></div>
-      <div class="admin-modal">
+      <div ref="confirmModalPanel" class="admin-modal">
         <header class="admin-modal__head">
           <h2>{{ confirmTitle }}</h2>
           <button type="button" class="admin-icon-btn" :aria-label="t('admin.drawer_close')" @click="closeConfirmModal">
@@ -1878,6 +1916,7 @@ import WaitingListAnalytics from '../components/WaitingListAnalytics.vue'
 import RegisteredUserBroadcastEmail from '../components/RegisteredUserBroadcastEmail.vue'
 import { classifyRequestFailure, subscribeNetworkStatus } from '../utils/networkStatus'
 import { formatAppDate, unwrapLocale } from '../utils/i18nFormat'
+import { handleModalKeydown } from '../utils/modalFocus.js'
 import './AdminDashboard.css'
 
 const emptyEdit = () => ({
@@ -3184,6 +3223,17 @@ export default {
       this.rowMenuId = null
       this.feedbackMenuId = null
     },
+    onAdminModalKeydown(event, { containerRef, open = true, onClose } = {}) {
+      handleModalKeydown(event, {
+        container: this.$refs?.[containerRef] || null,
+        open,
+        onEscape: onClose,
+      })
+    },
+    closeCreateModal() {
+      this.createOpen = false
+    },
+
     onDocumentKeydown(event) {
       if (event.key !== 'Escape') return
       if (this.confirmOpen) {
@@ -3208,6 +3258,10 @@ export default {
       }
       if (this.createOpen) {
         this.createOpen = false
+        return
+      }
+      if (this.bulkEmailOpen) {
+        this.closeBulkEmailModal()
         return
       }
       if (this.drawerOpen) {

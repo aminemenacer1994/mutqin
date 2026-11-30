@@ -25,6 +25,18 @@ for (const token of [
 }
 
 assert.doesNotMatch(css, /0 14px 32px color-mix\(in srgb, #3a2a1c/, 'Heavy legacy card shadows removed')
+assert.match(css, /--teacher-text-faint: color-mix\(in srgb, var\(--text\) 80%/, 'Tertiary meta ink meets AA contrast headroom')
+assert.doesNotMatch(css, /#6d645b/, 'Hardcoded muted meta fallbacks removed')
+assert.match(
+  css,
+  /teacher-plan-card__meta[^}]+color: var\(--teacher-muted\)/,
+  'Plan meta uses theme-muted token',
+)
+assert.doesNotMatch(
+  css,
+  /::before[^}]+color: var\(--teacher-text-faint\)/,
+  'Meta separators use readable soft ink',
+)
 assert.match(css, /\.teacher-dialog \.modal-footer \{[^}]*position: sticky/, 'Modal footer stays visible while content scrolls')
 assert.match(css, /\.teacher-dialog\.teacher-task-dialog\.modal/, 'Complex task workflow uses full-screen mobile shell')
 assert.match(css, /vertical-align: middle/, 'Table cells align consistently')
@@ -33,6 +45,8 @@ assert.match(tokens, /--dash-ds-surface: var\(--teacher-surface\)/, 'Student she
 
 assert.match(messages, /return studentInitial\(name\)/, 'Messages avatars pass a name string to studentInitial')
 assert.doesNotMatch(assignments, /import-students/, 'Student import action removed from assignments view')
+assert.match(assignments, /teacher-plan-menu__list--portal.*teacher-plan-menu__list--task/, 'Assignment row menus render in a body portal')
+assert.match(assignments, /is-menu-open.*isTaskMenuOpen\(item, 'table'\)/, 'Open assignment menus raise the table row stacking context')
 assert.doesNotMatch(plans, /import-students/, 'Student import action removed from plans view')
 assert.match(students, /filter_any_activity/, 'Activity filter uses contextual empty label')
 assert.match(students, /filter_any_status/, 'Status filter uses contextual empty label')

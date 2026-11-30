@@ -44,12 +44,13 @@ function applyNavigation(navigation, bridge) {
     if (navigation.view === 'student' && navigation.student_id) {
       bridge.openTeacherStudent?.(navigation.student_id, navigation.section || 'ai')
     } else if (navigation.view) {
-      if (navigation.filter && bridge.openTeacherAssignments) {
-        bridge.openTeacherAssignments(navigation.filter)
-      } else if (navigation.view === 'assignments' && navigation.filter === 'submitted') {
-        bridge.openTeacherView('reviews')
-      } else {
-        bridge.openTeacherView(navigation.view)
+      const legacyReviews = navigation.view === 'reviews'
+      const view = legacyReviews ? 'assignments' : navigation.view
+      const filter = navigation.filter || (legacyReviews ? 'submitted' : null)
+      if (filter && bridge.openTeacherAssignments) {
+        bridge.openTeacherAssignments(filter)
+      } else if (bridge.openTeacherView) {
+        bridge.openTeacherView(view)
       }
     }
     if (bridge.onDismiss) bridge.onDismiss()

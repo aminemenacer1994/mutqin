@@ -721,7 +721,7 @@
                     <h2 id="student-ranges-title">{{ t('dashboard.progress_ranges_recent') }}</h2>
                     <p>{{ t('dashboard.progress_memorisation_hint') }}</p>
                   </div>
-                  <button type="button" class="parent-modal__close" :aria-label="t('common.close')" @click="progressRangesOpen = false">
+                  <button type="button" class="parent-modal__close" :aria-label="t('common.close')" :title="t('common.close')" @click="progressRangesOpen = false">
                     <i class="bi bi-x-lg" aria-hidden="true"></i>
                   </button>
                 </header>
@@ -1483,6 +1483,7 @@
               type="button"
               class="btn btn-outline-secondary dash-drawer__close"
               :aria-label="t('dashboard.drawer_close')"
+              :title="t('dashboard.drawer_close')"
               @click="closeDrawer"
             >
               <i class="bi bi-x-lg" aria-hidden="true"></i>
@@ -1952,7 +1953,7 @@
         <div v-if="toastMessage" class="dash-toast" role="status" aria-live="polite">
           <i class="bi bi-check2-circle" aria-hidden="true"></i>
           <span>{{ toastMessage }}</span>
-          <button type="button" :aria-label="t('common.close')" @click="clearToast">
+          <button type="button" :aria-label="t('common.close')" :title="t('common.close')" @click="clearToast">
             <i class="bi bi-x-lg" aria-hidden="true"></i>
           </button>
         </div>
@@ -2008,6 +2009,7 @@ import { formatTaskDueUrgency, resolveDisplayTaskState, TASK_STATE, taskStateLab
 import { teacherStatusToneFromDisplay } from '../scripts/teacher/statusSemantic.js'
 import LearnerMyLearningPlan from '../components/teacher/LearnerMyLearningPlan.vue'
 import { assignmentProgressLabel } from '../scripts/teacher/formatters.js'
+import { unwrapLocale } from '../utils/i18nFormat.js'
 import { assignmentDisplayLabel } from '../scripts/teacher/taskTypes.js'
 import { formatLearnerDisplayDate } from '../utils/learnerDisplayDate.js'
 import DashAnimatedNumber from '../components/DashAnimatedNumber.vue'
@@ -4383,7 +4385,9 @@ export default {
       return learnerAssignmentCategoryLabel(task?.assignment, this.t.bind(this))
     },
     assignmentProgressText(task) {
-      return task?.progress ? assignmentProgressLabel(task, this.t.bind(this)) : ''
+      return task?.progress
+        ? assignmentProgressLabel(task, this.t.bind(this), unwrapLocale(this.$i18n?.locale?.value ?? this.$i18n?.locale))
+        : ''
     },
     assignmentStatusLabel(task) {
       if (task?.review_state === 'needs_correction') return this.t('teacher.status_needs_correction')
@@ -4399,7 +4403,8 @@ export default {
       const classMap = {
         good: 'completed',
         danger: 'overdue',
-        focus: 'focus',
+        warn: 'warning',
+        focus: 'warning',
         muted: 'default',
         info: 'default',
       }

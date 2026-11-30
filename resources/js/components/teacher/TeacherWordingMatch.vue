@@ -8,6 +8,7 @@
       :aria-expanded="open ? 'true' : 'false'"
       :aria-describedby="open ? tipId : null"
       :aria-label="t('teacher.wording_match_info')"
+      :title="t('teacher.wording_match_info')"
       @click="onClick"
       @mouseenter="onHover(true)"
       @mouseleave="onHover(false)"
@@ -28,7 +29,7 @@
         @mouseenter="onHover(true)"
         @mouseleave="onHover(false)"
         @click.stop
-      >{{ t('teacher.wording_match_tip') }}</span>
+      >{{ t('teacher.wording_match_tip') }}<span v-if="detail" class="teacher-wording-match__formula">{{ detail }}</span></span>
     </Teleport>
   </span>
 </template>
@@ -41,6 +42,9 @@ let tipUid = 0
 export default {
   name: 'TeacherWordingMatch',
   mixins: [i18nMixin],
+  props: {
+    detail: { type: String, default: '' },
+  },
   data() {
     tipUid += 1
     return {
@@ -96,15 +100,23 @@ export default {
       const tip = this.$refs.tip
       if (!trigger || !tip) return
       const rect = trigger.getBoundingClientRect()
-      const tipRect = tip.getBoundingClientRect()
+      const view = window.visualViewport
+      const width = view?.width || window.innerWidth
+      const height = view?.height || window.innerHeight
+      const originX = view?.offsetLeft || 0
+      const originY = view?.offsetTop || 0
       const margin = 8
+      const maxWidth = Math.max(160, width - margin * 2)
+      tip.style.maxWidth = `${Math.floor(maxWidth)}px`
+      const tipRect = tip.getBoundingClientRect()
       let top = rect.bottom + margin
-      if (top + tipRect.height > window.innerHeight - margin) {
-        top = Math.max(margin, rect.top - tipRect.height - margin)
+      if (top + tipRect.height > originY + height - margin) {
+        top = Math.max(originY + margin, rect.top - tipRect.height - margin)
       }
       let left = rect.left + (rect.width / 2) - (tipRect.width / 2)
-      left = Math.min(Math.max(margin, left), window.innerWidth - tipRect.width - margin)
-      this.tipStyle = { top: `${Math.round(top)}px`, left: `${Math.round(left)}px` }
+      const maxLeft = originX + width - tipRect.width - margin
+      left = Math.min(Math.max(originX + margin, left), Math.max(originX + margin, maxLeft))
+      this.tipStyle = { top: `${Math.round(top)}px`, left: `${Math.round(left)}px`, maxWidth: `${Math.floor(maxWidth)}px` }
     },
     unbind() {
       window.removeEventListener('resize', this.place)

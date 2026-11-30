@@ -92,6 +92,27 @@ final class TeacherTaskState
         return $base;
     }
 
+    private const DUE_SOON_SECONDS = 48 * 3600;
+
+    public static function dueSoonTone(CarbonInterface $dueAt, int $daysRemaining, CarbonInterface $now): string
+    {
+        if ($daysRemaining < 0) {
+            return 'neutral';
+        }
+
+        if ($daysRemaining === 0) {
+            return 'warn';
+        }
+
+        $secondsUntilDue = $dueAt->getTimestamp() - $now->getTimestamp();
+
+        if ($secondsUntilDue > 0 && $secondsUntilDue <= self::DUE_SOON_SECONDS) {
+            return 'warn';
+        }
+
+        return 'neutral';
+    }
+
     /**
      * @return array{text: string, tone: string, days_remaining: int|null}
      */
@@ -101,33 +122,35 @@ final class TeacherTaskState
             return ['text' => '', 'tone' => 'neutral', 'days_remaining' => null];
         }
 
-        $now = ($now ?? now())->copy()->startOfDay();
+        $instant = ($now ?? now())->copy();
+        $nowDay = $instant->copy()->startOfDay();
         $dueDay = $dueAt->copy()->startOfDay();
-        $daysRemaining = (int) $now->diffInDays($dueDay, false);
+        $daysRemaining = (int) $nowDay->diffInDays($dueDay, false);
+        $tone = self::dueSoonTone($dueAt, $daysRemaining, $instant);
 
         if ($daysRemaining < 0) {
-            return ['text' => 'Overdue', 'tone' => 'neutral', 'days_remaining' => $daysRemaining];
+            return ['text' => 'Overdue', 'tone' => $tone, 'days_remaining' => $daysRemaining];
         }
 
         if ($daysRemaining === 0) {
-            return ['text' => 'Due today', 'tone' => 'neutral', 'days_remaining' => 0];
+            return ['text' => 'Due today', 'tone' => $tone, 'days_remaining' => 0];
         }
 
         if ($daysRemaining === 1) {
-            return ['text' => 'Deadline tomorrow', 'tone' => 'neutral', 'days_remaining' => 1];
+            return ['text' => 'Deadline tomorrow', 'tone' => $tone, 'days_remaining' => 1];
         }
 
         if ($daysRemaining <= 3) {
             return [
                 'text' => "Deadline in {$daysRemaining} days",
-                'tone' => 'neutral',
+                'tone' => $tone,
                 'days_remaining' => $daysRemaining,
             ];
         }
 
         return [
             'text' => 'Due '.$dueAt->copy()->locale('en')->isoFormat('D MMM YYYY'),
-            'tone' => 'neutral',
+            'tone' => $tone,
             'days_remaining' => $daysRemaining,
         ];
     }

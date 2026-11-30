@@ -79,12 +79,12 @@ async function main() {
   })
   await page.locator('.teacher-nav-shell--desktop').getByRole('button', { name: 'Assignments', exact: true }).click()
   await page.locator('.teacher-loading-inline').waitFor({ state: 'hidden' })
-  for (const filter of await page.locator('.teacher-task-filters button:has(.teacher-task-filter__count)').all()) {
-    const expected = Number(await filter.locator('.teacher-task-filter__count').innerText())
+  for (const filter of await page.locator('.teacher-homework-stat').all()) {
+    const expected = Number(await filter.locator('.teacher-homework-stat__value').innerText())
     await filter.click()
     await page.waitForTimeout(30)
     while (await page.locator('.teacher-more').count()) await page.locator('.teacher-more').click()
-    const actual = await page.locator('.teacher-task-list li').count()
+    const actual = await page.locator('.teacher-table--homework tbody tr, .teacher-homework-cards .teacher-task-row').count()
     if (expected !== actual) defects.push(`Tasks filter ${await filter.innerText()}: count ${expected}, rows ${actual}`)
   }
   await page.locator('.teacher-search--tasks input').fill('qa-no-matching-task-zzzz')

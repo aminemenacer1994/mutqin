@@ -11,7 +11,8 @@
   --teacher-surface-hover: color-mix(in srgb, var(--accent) 6%, var(--surface-strong));
   --teacher-text: var(--text);
   --teacher-text-soft: color-mix(in srgb, var(--text) 84%, var(--text-muted));
-  --teacher-text-faint: color-mix(in srgb, var(--text) 68%, var(--text-muted));
+  /* Tertiary copy — still AA vs surface (4.5:1); separators use --teacher-text-soft */
+  --teacher-text-faint: color-mix(in srgb, var(--text) 80%, var(--text-muted));
   --teacher-muted: var(--teacher-text-soft);
   --teacher-line: color-mix(in srgb, var(--text) 16%, transparent);
   --teacher-line-strong: color-mix(in srgb, var(--accent) 40%, var(--teacher-line));
@@ -590,30 +591,37 @@ html[data-theme="dark"] .teacher-dashboard .teacher-nav .nav-link.is-active { co
   min-width: 0;
 }
 .teacher-table--homework .teacher-homework-desc-cell {
-  text-align: center;
+  text-align: start;
   vertical-align: middle;
+  max-width: 22rem;
 }
 .teacher-table--homework .teacher-homework-desc {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   width: 100%;
   min-width: 0;
-  margin: 0 auto;
+  margin: 0;
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--teacher-text);
-  text-align: center;
+  text-align: start;
   cursor: pointer;
 }
 .teacher-table--homework .teacher-homework-desc__line {
-  display: inline-flex;
+  display: flex;
   align-items: baseline;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 6px;
+  min-width: 0;
   max-width: 100%;
   white-space: nowrap;
+  overflow: hidden;
+}
+.teacher-table--homework .teacher-homework-desc__title,
+.teacher-table--homework .teacher-homework-desc__type {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -796,7 +804,21 @@ html[data-theme="dark"] .teacher-dashboard .teacher-nav .nav-link.is-active { co
 .teacher-profile-details p { margin: 5px 0 0; overflow-wrap: anywhere; }
 .teacher-profile-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 4px; color: var(--teacher-text-soft); font-size: 13px; line-height: 1.4; }
 .teacher-profile-summary > span { padding: 0; border: 0; }
-.teacher-profile-summary > span + span::before { content: "·"; margin-inline-end: 10px; color: var(--teacher-text-faint, var(--teacher-text-soft)); }
+.teacher-profile-summary > span + span::before { content: "·"; margin-inline-end: 10px; color: var(--teacher-text-soft); }
+.teacher-profile-hero--compact .teacher-profile-hero__body { align-items: center; gap: 12px 20px; padding: 14px 18px; grid-template-areas: "identity actions" "monitor monitor"; }
+.teacher-profile-hero--compact .teacher-profile-hero__identity { grid-area: identity; align-items: center; }
+.teacher-profile-hero--compact .teacher-profile-hero__actions { grid-area: actions; align-self: center; flex-shrink: 0; }
+.teacher-profile-hero--compact .teacher-profile-hero__monitor { grid-area: monitor; }
+.teacher-profile-hero__monitor { display: grid; gap: 6px; min-width: 0; }
+.teacher-profile-hero__monitor-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
+.teacher-profile-hero__period { display: inline-flex; flex: 0 0 auto; width: auto; max-width: 100%; }
+.teacher-profile-hero__period .dash-btn { flex: 0 0 auto; width: auto; }
+.teacher-profile-hero__monitor-line { margin: 0; color: var(--teacher-text-soft); font-size: 13px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.teacher-profile-hero__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--teacher-text-soft); font-size: 12px; line-height: 1.35; }
+.teacher-profile-hero__meta-item { min-width: 0; }
+.teacher-profile-hero__meta-item:not(:last-child)::after { content: "·"; margin-inline: 8px; color: var(--teacher-text-soft); }
+.teacher-profile-hero__meta .teacher-wording-match__info { width: 22px; height: 22px; margin: -2px 0; }
+.teacher-profile-hero__meta .teacher-wording-match__info .bi { font-size: 13px; }
 .teacher-profile.teacher-stack { gap: 12px; }
 .teacher-profile > .teacher-profile-hero__crumb { margin-bottom: -6px; }
 .teacher-dashboard .teacher-tabs { display: flex; gap: 0; width: 100%; max-width: 100%; min-width: 0; padding: 0; margin-top: -8px; border: 0; border-bottom: 1px solid var(--teacher-line); border-radius: 0; background: transparent; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
@@ -873,7 +895,7 @@ html[data-theme="dark"] .teacher-dashboard .teacher-nav .nav-link.is-active { co
 .teacher-hifz__quiet { margin: 4px 0 0; color: var(--teacher-text-soft); font-size: 13px; line-height: 1.4; }
 .teacher-hifz__evidence { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; margin: 0 16px 14px; padding: 10px 12px; border: 1px solid var(--teacher-line); border-radius: 10px; background: var(--teacher-surface-soft); color: var(--teacher-text-soft); font-size: 13px; }
 .teacher-hifz__evidence strong { color: var(--teacher-text); }
-.teacher-hifz__evidence small { grid-column: 2; color: var(--teacher-text-faint); }
+.teacher-hifz__evidence small { grid-column: 2; color: var(--teacher-text-soft); }
 .teacher-hifz__passages { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
 .teacher-hifz__passages li { padding: 3px 8px; border: 1px solid var(--teacher-line); border-radius: 999px; background: var(--teacher-surface-soft); font-size: 12px; font-weight: 650; }
 .teacher-hifz__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
@@ -1028,13 +1050,14 @@ html[data-theme="dark"] .teacher-dashboard .teacher-nav .nav-link.is-active { co
 .teacher-task-row__range { font-size: 16px; font-weight: 600; }
 .teacher-task-row__meta { color: var(--teacher-text); font-size: 13px; }
 .teacher-task-row__meta .badge { padding: 0; border: 0 !important; color: var(--teacher-text) !important; background: transparent !important; font-size: 13px; font-weight: 500; }
-.teacher-task-row__meta .badge + .badge::before { content: '·'; margin-inline: 3px 6px; }
+.teacher-task-row__meta .badge + .badge::before { content: '·'; margin-inline: 3px 6px; color: var(--teacher-text-soft); font-weight: 400; }
 .teacher-task-row__aside, .teacher-task-row__controls { display: flex; align-items: center; flex: 0 1 auto; gap: 8px; }
 .teacher-task-row__status { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--teacher-text); background: var(--teacher-surface-soft); }
 .teacher-task-row__status .bi { font-size: 12px; }
 .teacher-task-row__status.is-danger { color: var(--teacher-danger); background: var(--teacher-danger-soft); }
 .teacher-task-row__status.is-good { color: var(--teacher-positive); background: var(--teacher-positive-soft); }
 .teacher-task-row__status.is-warn, .teacher-task-row__status.is-mid { color: var(--teacher-warning); background: var(--teacher-warning-soft); }
+.teacher-task-row__status.is-muted { color: var(--teacher-text-soft); background: var(--teacher-surface-soft); }
 .teacher-task-row__controls { border-inline-start: 1px solid var(--teacher-line); padding-inline-start: 8px; gap: 2px; }
 .teacher-dashboard .teacher-task-row__manage--icon { min-width: 36px; width: 36px; min-height: 36px; padding: 8px; color: var(--teacher-text-soft); }
 .teacher-dashboard .teacher-task-row__manage--icon:not(.btn-outline-secondary) { border: 0; background: transparent; }
@@ -1049,26 +1072,39 @@ html[data-theme="dark"] .teacher-dashboard .teacher-nav .nav-link.is-active { co
 .teacher-homework-stat.is-danger .teacher-homework-stat__value { color: var(--teacher-danger); }
 .teacher-homework-stat.is-warn .teacher-homework-stat__value { color: var(--teacher-warning); }
 .teacher-homework-stat.is-good .teacher-homework-stat__value { color: var(--teacher-positive); }
+.teacher-homework-stat.is-neutral .teacher-homework-stat__value { color: var(--teacher-text); }
 .teacher-homework-field { flex: 0 1 180px; min-width: 0; }
 .teacher-homework-field .form-select { width: 100%; min-height: 36px; }
 .teacher-homework-board { display: grid; gap: 0; min-width: 0; }
 .teacher-homework-cards { display: grid; gap: 10px; }
-.teacher-homework-table-shell.teacher-table-shell { overflow: visible; }
-.teacher-homework-table-shell .teacher-table-wrap { display: block; min-width: 0; overflow: visible; }
-.teacher-table--homework { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.teacher-homework-table-shell.teacher-table-shell { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 100%; overflow: hidden; }
+.teacher-homework-table-shell .teacher-table-wrap { display: block; width: 100%; min-width: 0; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+.teacher-table--homework { width: 100%; max-width: 100%; table-layout: fixed; border-collapse: collapse; }
+.teacher-dashboard .teacher-table--homework :is(thead th, tbody td) { padding-inline: 10px; overflow: hidden; }
 .teacher-table--homework tr.teacher-task-row { display: table-row; }
 .teacher-table--homework th.teacher-homework-col--task,
-.teacher-table--homework .teacher-homework-desc-cell { text-align: center; }
+.teacher-table--homework .teacher-homework-desc-cell { text-align: start; }
 .teacher-table--homework .teacher-task-row__aside,
-.teacher-table--homework .teacher-task-row__controls { display: flex; flex-wrap: nowrap; justify-content: flex-end; width: auto; max-width: 100%; gap: 4px; padding: 0; border: 0; }
+.teacher-table--homework .teacher-task-row__controls { display: flex; flex-wrap: nowrap; justify-content: flex-end; width: 100%; max-width: 100%; gap: 4px; padding: 0; border: 0; }
 .teacher-table--homework .teacher-task-row__review { white-space: nowrap; }
-.teacher-table--homework .teacher-table__cell--actions { overflow: visible; }
-.teacher-table--homework .teacher-table__row.is-menu-open { position: relative; z-index: 2; }
-.teacher-homework-col--student { width: 18%; }
-.teacher-homework-col--task { width: 30%; }
-.teacher-homework-col--due { width: 16%; }
-.teacher-homework-col--status { width: 16%; }
-.teacher-homework-col--actions { width: 20%; }
+.teacher-table--homework .teacher-table__cell--actions { overflow: hidden; }
+.teacher-table--homework .teacher-table__name { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.teacher-homework-col--student { width: 16%; }
+.teacher-homework-col--task { width: auto; }
+.teacher-homework-col--due { width: 7.5rem; }
+.teacher-homework-col--status { width: 9.5rem; }
+.teacher-homework-col--actions { width: 12rem; }
+.teacher-table--homework :is(th, td):nth-child(3),
+.teacher-table--homework :is(th, td):nth-child(4) { white-space: nowrap; }
+.teacher-table--homework .teacher-table__cell--status { vertical-align: middle; }
+.teacher-table--homework .teacher-task-row__status { max-width: 100%; }
+.teacher-table--homework .teacher-task-row__status > span { overflow: hidden; text-overflow: ellipsis; }
+.teacher-plan-menu__list--portal.teacher-plan-menu__list--task { width: max-content; min-width: 14.5rem; max-width: calc(100vw - 16px); padding: 6px; }
+.teacher-plan-menu__list--task button { white-space: nowrap; overflow: visible; text-overflow: clip; }
+.teacher-plan-menu__list button.is-danger { color: var(--teacher-danger, var(--danger)); }
+.teacher-plan-menu__list--portal button.is-danger { color: var(--danger); }
+.teacher-plan-menu__list button.is-danger:hover,
+.teacher-plan-menu__list button.is-danger:focus-visible { background: color-mix(in srgb, var(--teacher-danger) 10%, var(--teacher-surface)); }
 .teacher-homework-link { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 600; text-align: start; }
 .teacher-homework-link:hover { color: var(--teacher-accent-ink); }
 .teacher-homework-due { display: inline-block; max-width: 100%; white-space: nowrap; }
@@ -1091,8 +1127,18 @@ html[data-theme="dark"] .teacher-dashboard .teacher-nav .nav-link.is-active { co
 .teacher-dialog.teacher-homework-detail .modal-dialog { max-width: min(720px, calc(100vw - 48px)); }
 .teacher-homework-detail .modal-footer { justify-content: stretch; }
 .teacher-dialog .modal-footer > .teacher-homework-detail__actions { flex: 1 1 auto; width: 100%; min-width: 0; }
-.teacher-homework-detail__actions { display: flex; flex-flow: row nowrap; align-items: center; gap: 8px; width: 100%; min-width: 0; overflow-x: auto; }
+.teacher-homework-detail__actions { display: flex; flex-flow: row wrap; align-items: center; gap: 8px; width: 100%; min-width: 0; overflow-x: hidden; }
 .teacher-homework-detail__actions .btn { flex: 0 0 auto; width: auto; white-space: nowrap; }
+.teacher-dialog.teacher-homework-message .modal-dialog.modal-lg { width: min(720px, calc(100vw - 32px)); max-width: min(720px, calc(100vw - 32px)); }
+.teacher-dialog.teacher-homework-message .modal-body { flex: 0 1 auto; padding: 16px 28px 24px; }
+.teacher-dialog.teacher-homework-message .teacher-dialog__header.is-inline { gap: 12px 16px; padding: 16px 24px !important; }
+.teacher-dialog.teacher-homework-message .teacher-dialog__pills { gap: 8px 10px; }
+.teacher-dialog.teacher-homework-message .teacher-homework-detail__grid--compact { gap: 16px 28px; margin-bottom: 20px; }
+.teacher-dialog.teacher-homework-message .teacher-task-conversation__shell { gap: 18px; }
+.teacher-dialog.teacher-homework-message .teacher-task-conversation__thread { max-height: min(32dvh, 240px); min-height: 96px; padding: 14px 16px; }
+.teacher-dialog.teacher-homework-message .teacher-task-conversation__empty { display: grid; place-items: center; min-height: 72px; padding: 16px; }
+.teacher-dialog.teacher-homework-message .teacher-task-conversation__composer { padding-top: 18px; }
+.teacher-dialog.teacher-homework-message .teacher-task-conversation__composer textarea { min-height: 88px; padding: 14px 16px; }
 .teacher-dialog.parent-homework-detail .modal-dialog.modal-lg { max-width: min(800px, calc(100vw - 48px)); }
 .teacher-dialog.parent-homework-detail.is-studio .modal-body { padding: 12px 16px 20px; }
 .teacher-dialog.parent-homework-detail .teacher-dialog__pills > * + *::before { content: "·"; margin-inline: 0.4rem; color: var(--teacher-text-soft); font-weight: 400; }
@@ -1134,6 +1180,18 @@ html[data-theme="dark"] .teacher-dashboard .teacher-nav .nav-link.is-active { co
 .teacher-dialog.parent-homework-detail .parent-assessment__panel p { margin: 0; }
 .teacher-homework-remove__who { margin: 0; font-size: 16px; font-weight: 650; }
 .teacher-homework-remove__what { margin: 2px 0 10px; color: var(--teacher-text-soft); }
+.teacher-dialog.teacher-homework-remove .modal-dialog.modal-sm { width: min(440px, calc(100vw - 32px)); max-width: min(440px, calc(100vw - 32px)); }
+.teacher-dialog.teacher-homework-remove .modal-content { height: auto; }
+.teacher-dialog.teacher-homework-remove .modal-body { flex: 0 0 auto; padding: 20px 28px 8px; line-height: 1.5; }
+.teacher-dialog.teacher-homework-remove .modal-footer { flex-wrap: wrap; justify-content: stretch; overflow-x: hidden; }
+.teacher-dialog.teacher-homework-remove .modal-footer .btn { flex: 1 1 8.5rem; min-width: min(100%, 8.5rem); white-space: normal; text-align: center; }
+.teacher-dialog.teacher-homework-remove .teacher-homework-remove__body { display: grid; gap: 4px; }
+.teacher-dialog.teacher-homework-remove .teacher-homework-remove__what { margin-bottom: 12px; }
+.teacher-homework-remove__note { margin: 8px 0 10px; color: var(--teacher-text-soft); font-size: 14px; line-height: 1.45; }
+.teacher-dialog.teacher-homework-message .teacher-task-conversation__composer-foot,
+.teacher-dialog.teacher-homework-message .teacher-task-conversation__composer-actions { align-items: center; justify-content: flex-end; }
+.teacher-assignments .teacher-page-header { flex-wrap: wrap; min-width: 0; }
+.teacher-assignments .teacher-page-header__aside { min-width: 0; }
 .teacher-homework-review { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--teacher-line); border-radius: 12px; background: var(--teacher-surface-soft); }
 .teacher-homework-review__label { margin: 0; color: var(--teacher-text-soft); font-size: 12px; font-weight: 650; }
 .teacher-homework-review__actions { display: flex; flex-flow: row nowrap; align-items: center; gap: 8px; min-width: 0; }
@@ -1240,13 +1298,14 @@ html[data-theme="dark"] .teacher-dashboard .teacher-nav .nav-link.is-active { co
 .teacher-fact--warn { background: transparent; color: var(--teacher-warning); }
 .teacher-fact--danger { background: transparent; color: var(--teacher-danger); }
 :is(.teacher-student-tasks__pills, .teacher-record-card__pills, .teacher-plan-card__meta, .teacher-plan-detail__meta) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0; }
-:is(.teacher-student-tasks__pills, .teacher-record-card__pills, .teacher-plan-card__meta, .teacher-plan-detail__meta) > * + *::before { content: "·"; margin-inline: 0.45rem; color: var(--teacher-text-faint); font-weight: 400; }
+:is(.teacher-student-tasks__pills, .teacher-record-card__pills, .teacher-plan-card__meta, .teacher-plan-detail__meta) > * + *::before { content: "·"; margin-inline: 0.45rem; color: var(--teacher-text-soft); font-weight: 400; }
 :is(.teacher-dashboard, .teacher-dialog) :is(.teacher-badge, .teacher-pill, .teacher-learning-plan__badge) { display: inline; max-width: 100%; padding: 0; border: 0 !important; border-radius: 0; color: var(--teacher-text); background: transparent; font-size: 13px; font-weight: 600; line-height: 1.45; white-space: normal; }
 :is(.teacher-dashboard, .teacher-dialog) :is(.teacher-badge--good, .teacher-pill.is-score, .teacher-learning-plan__badge.is-active, .teacher-learning-plan__badge.is-completed) { color: var(--teacher-positive); background: transparent; }
 :is(.teacher-dashboard, .teacher-dialog) :is(.teacher-badge--mid, .teacher-badge--warn, .teacher-pill.is-partial, .teacher-learning-plan__badge.is-paused) { color: var(--teacher-warning); background: transparent; }
 :is(.teacher-dashboard, .teacher-dialog) :is(.teacher-badge--danger, .teacher-pill.is-flagged, .teacher-learning-plan__badge.is-overdue) { color: var(--teacher-danger); background: transparent; }
 .teacher-badge .bi { font-size: 12px; }
-.teacher-more__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+.teacher-more__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; padding: 4px 8px 20px; }
+.teacher-pane__body > .teacher-more__actions { margin-bottom: 4px; }
 .teacher-more, .teacher-less { display: inline-flex; align-items: center; justify-content: center; margin: 0; min-height: 36px; padding: 7px 14px; border: 1px solid var(--teacher-line); border-radius: 8px; color: var(--teacher-accent-ink); background: var(--teacher-surface); font-size: 13px; font-weight: 600; text-decoration: none; }
 .teacher-empty { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 24px 16px; margin: 0; color: var(--teacher-text-soft); font-size: 13px; line-height: 1.6; text-align: center; }
 .teacher-empty.teacher-empty-panel { margin: 0; padding: 12px 16px; }
@@ -1276,7 +1335,7 @@ html[data-theme="dark"] .teacher-dashboard .teacher-nav .nav-link.is-active { co
 .teacher-dialog .btn-close { flex: 0 0 auto; min-width: 32px; min-height: 32px; width: 32px; height: 32px; margin: -4px -8px -4px auto; padding: 8px; border-radius: 8px; background-size: 12px; }
 .teacher-dialog .modal-body { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 20px 28px 28px; }
 .teacher-dialog .teacher-task-conversation__thread { width: 100%; margin: 0; max-height: 168px; min-height: 0; justify-content: flex-start; overflow: auto; gap: 8px; padding: 10px 12px; border: 1px solid var(--teacher-line); border-radius: 10px; background: var(--teacher-surface-soft); }
-.teacher-dialog .modal-footer { position: sticky; bottom: 0; z-index: 2; display: flex; flex: 0 0 auto; justify-content: end; gap: 10px; padding: 14px 28px calc(18px + env(safe-area-inset-bottom)); border-top: 1px solid var(--teacher-line); background: var(--teacher-surface); box-shadow: 0 -8px 24px color-mix(in srgb, var(--text) 4%, transparent); }
+.teacher-dialog .modal-footer { position: sticky; bottom: 0; z-index: 2; display: flex; flex: 0 0 auto; flex-wrap: wrap; justify-content: end; gap: 10px; width: 100%; min-width: 0; max-width: 100%; overflow-x: hidden; padding: 14px 28px calc(18px + env(safe-area-inset-bottom)); border-top: 1px solid var(--teacher-line); background: var(--teacher-surface); box-shadow: 0 -8px 24px color-mix(in srgb, var(--text) 4%, transparent); }
 .teacher-dialog .modal-footer > * { flex: 0 0 auto; width: auto; margin: 0; }
 .teacher-dialog .modal-footer .btn { min-width: 88px; }
 .teacher-dialog__context { font-size: 13px; color: var(--teacher-text-soft); }
@@ -1842,9 +1901,9 @@ html[data-theme="dark"] .teacher-dashboard .teacher-nav .nav-link.is-active { co
 .teacher-playback__summary-counts .is-uncertain { color: var(--teacher-warning); background: color-mix(in srgb, var(--teacher-warning-soft) 72%, var(--teacher-surface)); border-color: color-mix(in srgb, var(--teacher-warning) 28%, var(--teacher-line)); }
 .teacher-playback__summary-counts .is-flagged { color: var(--teacher-danger); background: color-mix(in srgb, var(--teacher-danger-soft) 72%, var(--teacher-surface)); border-color: color-mix(in srgb, var(--teacher-danger) 28%, var(--teacher-line)); }
 .teacher-playback__summary-counts .is-skipped { color: var(--teacher-text-soft); background: var(--teacher-surface-soft); border-color: var(--teacher-line); }
-.teacher-playback__summary-counts .is-empty.is-correct { color: color-mix(in srgb, var(--teacher-positive) 58%, var(--teacher-text-soft)); background: var(--teacher-surface); border-color: color-mix(in srgb, var(--teacher-positive) 22%, var(--teacher-line)); }
-.teacher-playback__summary-counts .is-empty.is-uncertain { color: color-mix(in srgb, var(--teacher-warning) 58%, var(--teacher-text-soft)); background: var(--teacher-surface); border-color: color-mix(in srgb, var(--teacher-warning) 22%, var(--teacher-line)); }
-.teacher-playback__summary-counts .is-empty.is-flagged { color: color-mix(in srgb, var(--teacher-danger) 55%, var(--teacher-text-soft)); background: var(--teacher-surface); border-color: color-mix(in srgb, var(--teacher-danger) 22%, var(--teacher-line)); }
+.teacher-playback__summary-counts .is-empty.is-correct,
+.teacher-playback__summary-counts .is-empty.is-uncertain,
+.teacher-playback__summary-counts .is-empty.is-flagged,
 .teacher-playback__summary-counts .is-empty.is-skipped { color: var(--teacher-text-soft); background: var(--teacher-surface-soft); border-color: var(--teacher-line); }
 .teacher-playback__selection-meta { margin: 0; font-size: 13px; line-height: 1.45; }
 .teacher-playback__saved-feedback { padding: 12px; border-radius: var(--teacher-radius-sm); background: var(--teacher-positive-soft); }
@@ -2057,13 +2116,15 @@ html[data-theme="dark"] .teacher-dashboard .teacher-nav .nav-link.is-active { co
   .teacher-student-card__actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--teacher-line); }
   .teacher-student-card__last { color: var(--teacher-text-soft); font-size: 11px; }
   .teacher-pagination { justify-content: center !important; }
-  .teacher-profile-hero__body { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .teacher-profile-hero__body { grid-template-columns: minmax(0, 1fr); grid-template-areas: "identity" "actions" "monitor"; padding: 16px; }
   .teacher-profile-hero__copy h2 { font-size: 22px; }
   .teacher-profile-hero__actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
   .teacher-profile-hero__actions .btn { width: 100%; min-width: 0; font-size: 12px; }
   .teacher-profile-hero__actions .teacher-profile-hero__assign { grid-column: 1 / -1; }
   .teacher-profile-summary { display: flex; flex-wrap: wrap; gap: 4px 8px; }
   .teacher-profile-summary > span { min-width: 0; overflow-wrap: anywhere; }
+  .teacher-profile-hero__monitor-bar { align-items: flex-start; }
+  .teacher-profile-hero__meta { gap: 4px 8px; }
   .teacher-activity-list li.has-wording { grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
   .teacher-activity-list li.has-wording > .bi-chevron-right { display: none; }
   .teacher-support-split { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; }
@@ -2239,7 +2300,7 @@ html[data-theme="dark"] .teacher-dashboard .teacher-nav .nav-link.is-active { co
 .teacher-plan-hub__status button:focus-visible, .teacher-plan-menu__toggle:focus-visible, .teacher-plan-steps button:focus-visible { outline: 2px solid var(--teacher-accent); outline-offset: 2px; }
 .teacher-plan-crumbs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; color: var(--teacher-text-soft); font-size: 13px; }
 .teacher-plan-crumbs button { border: 0; background: transparent; color: var(--teacher-accent-ink); padding: 0; }
-.teacher-plan-crumbs > * + *::before { content: "/"; margin-inline-end: 8px; color: var(--teacher-text-faint); }
+.teacher-plan-crumbs > * + *::before { content: "/"; margin-inline-end: 8px; color: var(--teacher-text-soft); }
 .teacher-plan-workspace { display: flex; flex-direction: column; gap: 20px; font-family: var(--dash-font); }
 .teacher-plan-workspace__toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 0; }
 .teacher-plan-workspace__heading { margin: 4px 0 0; font-size: 15px; font-weight: 650; }
@@ -2337,7 +2398,7 @@ html[data-theme="dark"] .teacher-dashboard .teacher-nav .nav-link.is-active { co
 .teacher-plan-card__copy { min-width: 0; }
 .teacher-plan-card h3, .teacher-plan-detail h2 { margin: 0; font-size: 17px; font-weight: 650; line-height: 1.35; }
 .teacher-plan-card__student { margin: 0 0 3px; color: var(--teacher-accent-ink); font-size: 11px; font-weight: 650; letter-spacing: .045em; text-transform: uppercase; }
-.teacher-plan-card__meta { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 5px 0 0; color: var(--teacher-muted, #6d645b); font-size: 12px; line-height: 1.4; }
+.teacher-plan-card__meta { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 5px 0 0; color: var(--teacher-muted); font-size: 12px; line-height: 1.4; }
 .teacher-plan-card__stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; }
 .teacher-plan-card__stats > div { display: grid; align-content: start; gap: 6px; min-width: 0; padding: 11px 12px; border: 1px solid var(--teacher-line); border-radius: 10px; background: var(--teacher-surface-soft); }
 .teacher-plan-card__stats dt { margin: 0; color: var(--teacher-text-soft); font-size: 11px; font-weight: 600; line-height: 1.35; }
@@ -2379,7 +2440,7 @@ html[data-theme="dark"] .teacher-dashboard .teacher-nav .nav-link.is-active { co
 .teacher-plan-menu__list button { display: block; width: 100%; text-align: start; border: 0; background: transparent; border-radius: 8px; min-height: 36px; padding: 6px 8px; color: inherit; }
 .teacher-plan-menu__list button:hover, .teacher-plan-menu__list button:focus-visible { background: var(--teacher-accent-soft); }
 .teacher-plan-detail__head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
-.teacher-plan-detail__notes { margin: 8px 0 0; color: var(--teacher-muted, #6d645b); font-size: 14px; }
+.teacher-plan-detail__notes { margin: 8px 0 0; color: var(--teacher-muted); font-size: 14px; }
 .teacher-plan-detail__list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
 .teacher-plan-detail__list > li { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--teacher-line); border-radius: 12px; background: var(--teacher-surface); }
 .teacher-plan-detail__reason { margin: 4px 0 0; color: var(--teacher-text-soft); font-size: 13px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -2796,7 +2857,7 @@ button.teacher-overview-facts__card:hover, button.teacher-overview-facts__card:f
 .teacher-dialog .teacher-student-tasks__detail { display: grid; gap: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
 .teacher-dialog .teacher-student-tasks__detail-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 0 14px; border-bottom: 1px solid var(--teacher-line); }
 .teacher-dialog .teacher-student-tasks__status { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0; }
-.teacher-dialog .teacher-student-tasks__status > * + *::before { content: "·"; margin-inline: 0.45rem; color: var(--teacher-text-faint); font-weight: 400; }
+.teacher-dialog .teacher-student-tasks__status > * + *::before { content: "·"; margin-inline: 0.45rem; color: var(--teacher-text-soft); font-weight: 400; }
 .teacher-dialog .teacher-student-tasks__facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0; }
 .teacher-dialog .teacher-student-tasks__facts > div { display: grid; grid-template-columns: minmax(9.5rem, 12rem) minmax(0, 1fr); align-items: center; gap: 12px; margin: 0; padding: 12px 0; border: 0; border-bottom: 1px solid var(--teacher-line); border-radius: 0; background: transparent; }
 .teacher-dialog .teacher-student-tasks__facts dt { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--teacher-text-soft); font-size: 13px; font-weight: 600; }
@@ -2878,7 +2939,8 @@ button.teacher-overview-facts__card:hover, button.teacher-overview-facts__card:f
 .teacher-wording-match__label { min-width: 0; }
 .teacher-wording-match__info { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 32px; height: 32px; margin: -6px 0; padding: 0; border: 0; border-radius: 999px; background: transparent; color: inherit; line-height: 1; }
 .teacher-wording-match__info .bi { font-size: 14px; }
-.teacher-wording-match__tip { position: fixed; z-index: 1200; width: min(18rem, calc(100vw - 16px)); padding: 10px 12px; border: 1px solid var(--teacher-line, var(--border)); border-radius: 10px; background: var(--teacher-surface, var(--surface-strong)); color: var(--teacher-text, var(--text)); font-size: 13px; font-weight: 400; line-height: 1.45; text-align: start; box-shadow: var(--teacher-shadow, var(--shadow-md)); }
+.teacher-wording-match__tip { position: fixed; z-index: 1200; width: max-content; max-width: min(22rem, calc(100vw - 16px)); padding: 10px 12px; border: 1px solid var(--teacher-line, var(--border)); border-radius: 10px; background: var(--teacher-surface, var(--surface-strong)); color: var(--teacher-text, var(--text)); font-size: 13px; font-weight: 400; line-height: 1.45; text-align: start; white-space: normal; overflow: visible; overflow-wrap: anywhere; box-shadow: var(--teacher-shadow, var(--shadow-md)); }
+.teacher-wording-match__formula { display: block; margin-top: 6px; font-variant-numeric: tabular-nums; }
 .teacher-playback__crumb.teacher-wording-match { overflow: visible; }
 .teacher-playback__review-actions, .teacher-playback__nav-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .teacher-playback__review-actions { margin-inline-start: auto; }
@@ -6258,8 +6320,8 @@ html[data-theme="dark"] .teacher-setting-toggle.is-on {
   }
   html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-dialog.teacher-homework-detail .modal-footer .teacher-homework-detail__actions {
     display: flex;
-    flex-flow: row nowrap;
-    overflow-x: auto;
+    flex-flow: row wrap;
+    overflow-x: hidden;
   }
   html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-dialog.teacher-homework-detail .modal-footer .teacher-homework-detail__actions .btn,
   html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-dialog.teacher-homework-detail .modal-footer .teacher-homework-detail__actions .btn-primary {
@@ -6538,8 +6600,8 @@ html[data-theme="dark"] .teacher-setting-toggle.is-on {
   }
   .teacher-dialog.teacher-homework-detail .modal-footer .teacher-homework-detail__actions {
     display: flex !important;
-    flex-flow: row nowrap !important;
-    overflow-x: auto;
+    flex-flow: row wrap !important;
+    overflow-x: hidden;
   }
   .teacher-dialog.teacher-homework-detail .modal-footer .teacher-homework-detail__actions .btn,
   .teacher-dialog.teacher-homework-detail .modal-footer .teacher-homework-detail__actions .btn-primary {
@@ -6568,6 +6630,13 @@ html[data-theme="dark"] .teacher-setting-toggle.is-on {
 .teacher-assignments .teacher-homework-toolbar {
   align-content: flex-start;
   height: auto;
+  flex-wrap: wrap !important;
+  overflow: visible;
+}
+.teacher-assignments .teacher-homework-toolbar.teacher-toolbar--one-row .teacher-task-filter-shell {
+  flex: 1 1 100%;
+  order: 3;
+  min-width: min(100%, 18rem);
 }
 .teacher-assignments .teacher-task-filter-shell {
   flex: 1 1 100%;

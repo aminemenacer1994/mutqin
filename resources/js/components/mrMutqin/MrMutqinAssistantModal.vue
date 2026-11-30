@@ -3,7 +3,6 @@
     <div
       class="modal-overlay mutqin-modal-overlay mr-mutqin-modal-overlay"
       :data-theme="theme"
-      @keydown.esc.prevent="close"
     >
       <div class="modal-dialog modal-dialog-centered mutqin-modal-dialog mr-mutqin-modal">
         <div
@@ -13,6 +12,7 @@
           aria-modal="true"
           aria-labelledby="mr-mutqin-title"
           tabindex="-1"
+          @keydown="onDialogKeydown"
         >
           <header class="mr-mutqin-modal__header">
             <div class="mr-mutqin-modal__title-row">
@@ -112,6 +112,12 @@ import { executeMrMutqinResponse } from '../../scripts/mrMutqin/executor.js'
 import { speakMrMutqin, stopMrMutqinSpeech } from '../../scripts/mrMutqin/tts.js'
 import { acquireAudioSlot, releaseAudioSlot, AUDIO_SLOTS } from '../../scripts/mrMutqin/audioCoordinator.js'
 import { capturePostHogProductEvent } from '../../scripts/analytics/posthog.js'
+import {
+  captureReturnFocus,
+  focusInitialElement,
+  handleModalKeydown,
+  restoreReturnFocus,
+} from '../../utils/modalFocus.js'
 
 export default {
   name: 'MrMutqinAssistantModal',
@@ -141,6 +147,7 @@ export default {
       listenError: '',
       language: lang.startsWith('ar') ? 'ar' : 'en',
       autoListenAttempted: false,
+      returnFocusEl: null,
     }
   },
   computed: {
@@ -180,8 +187,9 @@ export default {
   },
   mounted() {
     capturePostHogProductEvent('mr_mutqin_opened', { role: this.role, shell: this.shell })
+    this.returnFocusEl = captureReturnFocus(this.$refs.dialog)
     this.$nextTick(() => {
-      this.$refs.dialog?.focus?.()
+      focusInitialElement(this.$refs.dialog, '#mr-mutqin-title')
       this.tryAutoListen()
     })
   },
@@ -189,8 +197,17 @@ export default {
     this.teardownListen()
     cancelMrMutqinInterpret()
     stopMrMutqinSpeech()
+    restoreReturnFocus(this.returnFocusEl)
+    this.returnFocusEl = null
   },
   methods: {
+    onDialogKeydown(event) {
+      handleModalKeydown(event, {
+        container: this.$refs.dialog,
+        open: true,
+        onEscape: () => this.close(),
+      })
+    },
     close() {
       this.teardownListen()
       cancelMrMutqinInterpret()

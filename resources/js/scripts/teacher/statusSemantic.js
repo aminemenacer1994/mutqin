@@ -32,13 +32,21 @@ export function scoreBadgeTone(score) {
 export function teacherStatusToneFromDisplay(displayState) {
   if (displayState === 'DONE') return TONE.POSITIVE
   if (displayState === 'OVERDUE') return TONE.URGENT
-  if (displayState === 'WAITING_REVIEW') return TONE.FOCUS
+  if (displayState === 'WAITING_REVIEW') return 'warn'
   if (displayState === 'IN_PROGRESS') return TONE.NEUTRAL
   return TONE.NEUTRAL
 }
 
-/** Due dates stay visually neutral; overdue is shown on the status pill only. */
-export function normalizeDueTone() {
+/** Count chips and stat tiles: neutral at zero; warn/danger/good only when count is positive. */
+export function countDisplayTone(semanticTone, count, zeroTone = TONE.NEUTRAL) {
+  const n = Number(count)
+  if (!Number.isFinite(n) || n <= 0) return zeroTone
+  return semanticTone || zeroTone
+}
+
+/** Due dates stay neutral unless highlighted as due soon; overdue uses the status pill only. */
+export function normalizeDueTone(tone) {
+  if (tone === 'warn' || tone === 'warning') return 'warn'
   return TONE.NEUTRAL
 }
 
