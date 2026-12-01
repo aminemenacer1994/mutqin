@@ -1,0 +1,40 @@
+{
+  "note": "Navigation workflow deltas — re-measure after perf changes.",
+  "workflows": {
+    "teacher_overview_to_students_tab": {
+      "before": {
+        "http_requests_on_overview_load": 2,
+        "description": "GET /teacher/overview then GET /teacher/students?attention=1 when needs_attention > 0"
+      },
+      "after": {
+        "http_requests_on_overview_load": 1,
+        "description": "GET /teacher/overview includes attention_preview; redundant students fetch skipped"
+      }
+    },
+    "teacher_tab_switch_students_messages_plans": {
+      "before": {
+        "http_requests_per_switch": 3,
+        "description": "Each view transition re-fetched students page 1 + full assignment roster (paginated)"
+      },
+      "after": {
+        "http_requests_per_switch": 0,
+        "description": "60s in-memory nav cache reuses students/roster/groups/assignments when filters unchanged"
+      }
+    },
+    "parent_learning_all_children": {
+      "before": {
+        "http_pattern": "sequential",
+        "latency_shape": "sum(child_latencies)"
+      },
+      "after": {
+        "http_pattern": "parallel",
+        "latency_shape": "max(child_latencies)",
+        "client_cache_ttl_seconds": 30
+      }
+    }
+  },
+  "ci_guardrails": [
+    "php artisan test --filter=NavigationPerformanceTest",
+    "node tests/js/navigation-resource-cache.test.mjs"
+  ]
+}

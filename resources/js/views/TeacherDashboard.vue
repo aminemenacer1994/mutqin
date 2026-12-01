@@ -92,6 +92,8 @@
               :loading="studentsLoading"
               :loading-more="studentsLoadingMore"
               :format-when="formatWhen"
+              :recent-students="recentStudents"
+              :directory-students="directoryStudents"
               @update:filters="updateFilters"
               @search="loadStudents(1)"
               @queue-search="queueStudentSearch"
@@ -101,6 +103,7 @@
               @assign-revision="openAssignRevision"
               @import-students="openStudentImport"
               @open-messages="openView('messages')"
+              @restore-student="onRestoreStudent"
             />
 
             <TeacherPlansView v-else-if="view === 'plans'" :initial-student-id="plansStudentId" />
@@ -139,10 +142,13 @@
               @set-monitor-period="setMonitorPeriod"
               @edit-task="beginEditStudentTask"
               @open-plans="openPlans"
+              @archive-student="onArchiveStudent"
+              @restore-student="onRestoreStudent"
             />
 
             <TeacherAssignmentsSection
               v-else-if="view === 'assignments'"
+              :viewer-timezone="overview?.teacher?.viewer_timezone || ''"
               :form="assignment"
               :form-open="assignmentFormOpen"
               :editing="Boolean(editingAssignmentId)"
@@ -171,7 +177,6 @@
               :teacher="overview?.teacher"
               :teacher-name="overview?.teacher?.name || firstName"
               :student-initial="studentInitial"
-              :practice-url="practiceUrl"
               :profile-url="profileUrl"
               :groups="teacherGroups"
               @export="exportStudentProgress"
@@ -345,6 +350,20 @@ export default {
     function filterClassPerformance(status) {
       dashboard.openStudentsByLearningStatus(status)
     }
+    async function onArchiveStudent(studentId) {
+      try {
+        await dashboard.archiveStudent(studentId)
+      } catch {
+        /* formError is set in the composable. */
+      }
+    }
+    async function onRestoreStudent(studentId) {
+      try {
+        await dashboard.restoreStudent(studentId)
+      } catch {
+        /* formError is set in the composable. */
+      }
+    }
     const teacherMobilePrimary = teacherMobilePrimaryNav()
     const teacherMobileMore = teacherMobileMoreNav()
     return {
@@ -368,6 +387,8 @@ export default {
       openStudentImport,
       closeStudentImport,
       onStudentImportFinished,
+      onArchiveStudent,
+      onRestoreStudent,
     }
   },
 }

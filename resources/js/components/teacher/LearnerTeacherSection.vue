@@ -699,6 +699,7 @@ import {
   taskStateIcon,
   taskStateLabelKey,
 } from '../../scripts/teacher/taskState'
+import { homeworkStatusLabelKey, resolveHomeworkIndicator } from '../../scripts/learning/homeworkStatus'
 import { learningApi } from '../../scripts/api/learning'
 import { formatLearnerDisplayDate } from '../../utils/learnerDisplayDate.js'
 import { learnerDashboardT, learnerDashboardTp } from '../../scripts/teacher/learnerDashboardI18n.js'
@@ -1808,7 +1809,7 @@ export default {
       return this.displayDate(attempt?.completed_at)
     },
     cardStatusText(row) {
-      return this.ldt(taskStateLabelKey(resolveDisplayTaskState(row)))
+      return this.t(homeworkStatusLabelKey(resolveHomeworkIndicator(row)))
     },
     cardMetaTail(row) {
       if (this.isTeacherApproved(row)) {
@@ -1897,9 +1898,7 @@ export default {
       return learnerNeedsCorrection(row)
     },
     statusLabel(row) {
-      if (this.needsCorrection(row)) return this.t('teacher.status_needs_correction')
-      if (this.isTeacherApproved(row)) return this.t('teacher.status_teacher_approved')
-      return this.t(taskStateLabelKey(resolveDisplayTaskState(row)))
+      return this.t(homeworkStatusLabelKey(resolveHomeworkIndicator(row)))
     },
     statusIcon(row) {
       if (this.needsCorrection(row)) return 'bi-arrow-counterclockwise'

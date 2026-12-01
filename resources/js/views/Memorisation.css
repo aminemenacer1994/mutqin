@@ -13166,17 +13166,7 @@ html[data-theme="sepia"] .player-dock-card .player-bar {
   border-color: color-mix(in srgb, var(--accent) 35%, var(--border)) !important;
 }
 
-.mutqin-btn-animate {
-  transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
-}
-
-.mutqin-btn-animate:hover:not(:disabled) {
-  transform: translateY(-1px);
-}
-
-.mutqin-btn-animate:active:not(:disabled) {
-  transform: translateY(0);
-}
+/* .mutqin-btn-animate — see mutqin-interface-motion.css (global app.scss) */
 
 .mutqin-guide-card {
   box-shadow: 0 1px 0 color-mix(in srgb, var(--text) 4%, transparent);

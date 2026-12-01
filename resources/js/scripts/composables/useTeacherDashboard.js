@@ -32,6 +32,13 @@ import {
 import { applyStudentLessonContext, lessonPayloadForStudent } from '../teacher/lessonContext.js'
 import { applyTeacherTaskType, defaultAyahRange, resolveTeacherTaskType } from '../teacher/taskTypes'
 import { teacherErrorMessage } from '../teacher/errors'
+import {
+  loadRecentStudents,
+  materializeRecentStudents,
+  pruneRecentStudents,
+  pushRecentStudent,
+} from '../teacher/recentStudents'
+import { createResourceCache } from '../navigation/resourceCache.js'
 
 export function useTeacherDashboard(authRef) {
   const { t, locale } = useI18n()
@@ -81,6 +88,49 @@ export function useTeacherDashboard(authRef) {
   let studentRequestId = 0
   let navigationEpoch = 0
   let overviewRequestId = 0
+  const navCache = createResourceCache()
+
+  const teacherUserId = computed(() => Number(authRef?.id) || 0)
+  const recentStudentEntries = ref([])
+
+  function refreshRecentStudentsFromStorage() {
+    const id = teacherUserId.value
+    recentStudentEntries.value = id ? loadRecentStudents(id) : []
+  }
+
+  function recordRecentStudentView(student) {
+    const teacherId = teacherUserId.value
+    if (!teacherId) return
+    recentStudentEntries.value = pushRecentStudent(teacherId, student)
+  }
+
+  function reconcileRecentStudents() {
+    const teacherId = teacherUserId.value
+    if (!teacherId || !assignmentRoster.value.length) return
+    const accessible = assignmentRoster.value
+      .map((row) => Number(row?.id))
+      .filter((id) => id > 0)
+    if (!accessible.length) return
+    recentStudentEntries.value = pruneRecentStudents(teacherId, accessible)
+  }
+
+  const recentStudents = computed(() => {
+    const rosterLoaded = assignmentRoster.value.length > 0
+    const byId = new Map()
+    const add = (row) => {
+      const id = Number(row?.id)
+      if (id > 0) byId.set(id, row)
+    }
+    if (rosterLoaded) assignmentRoster.value.forEach(add)
+    else students.value.forEach(add)
+    return materializeRecentStudents(recentStudentEntries.value, byId, {
+      authoritative: rosterLoaded,
+    })
+  })
+
+  const directoryStudents = computed(() => (
+    assignmentRoster.value.length ? assignmentRoster.value : students.value
+  ))
 
   function noteNavigation() {
     navigationEpoch += 1
@@ -183,6 +233,11 @@ export function useTeacherDashboard(authRef) {
       attentionPreview.value = []
       return
     }
+    const embedded = overview.value?.attention_preview
+    if (Array.isArray(embedded)) {
+      attentionPreview.value = embedded
+      return
+    }
     try {
       const payload = await learningApi.getTeacherStudents({ attention: '1', page: 1, per_page: 100 })
       attentionPreview.value = payload.data || []
@@ -195,9 +250,15 @@ export function useTeacherDashboard(authRef) {
     try {
       const payload = await learningApi.getTeacherGroups()
       teacherGroups.value = Array.isArray(payload) ? payload : (payload.data || [])
+      navCache.touch('groups')
     } catch {
       teacherGroups.value = []
     }
+  }
+
+  function maybeLoadTeacherGroups(force = false) {
+    if (!force && teacherGroups.value.length && navCache.fresh('groups')) return
+    loadTeacherGroups()
   }
 
   async function loadOverview() {
@@ -234,6 +295,7 @@ export function useTeacherDashboard(authRef) {
 
   function openView(nextView, options = {}) {
     noteNavigation()
+    const forceRefresh = options.force === true
     const fromReviews = nextView === 'reviews'
     if (fromReviews) nextView = 'assignments'
     if (nextView !== 'assignments') assignmentEntryFilter.value = 'all'
@@ -250,26 +312,27 @@ export function useTeacherDashboard(authRef) {
     formSuccess.value = ''
     syncUrl(changed)
     if (nextView === 'students') {
-      loadStudents(1)
-      loadTeacherGroups()
+      maybeLoadStudents(1, forceRefresh)
+      maybeLoadTeacherGroups(forceRefresh)
+      maybeLoadAssignmentRoster(forceRefresh)
     }
     if (nextView === 'assignments') {
-      loadStudents(1)
-      loadAssignmentRoster()
-      loadTeacherGroups()
-      loadAssignments()
+      maybeLoadStudents(1, forceRefresh)
+      maybeLoadAssignmentRoster(forceRefresh)
+      maybeLoadTeacherGroups(forceRefresh)
+      maybeLoadAssignments(forceRefresh)
     }
     if (nextView === 'overview') loadOverview()
-    if (nextView === 'attendance') loadTeacherGroups()
+    if (nextView === 'attendance') maybeLoadTeacherGroups(forceRefresh)
     if (nextView === 'messages') {
-      loadStudents(1)
-      loadAssignmentRoster()
+      maybeLoadStudents(1, forceRefresh)
+      maybeLoadAssignmentRoster(forceRefresh)
     }
     if (nextView === 'plans') {
-      loadStudents(1)
-      loadAssignmentRoster()
+      maybeLoadStudents(1, forceRefresh)
+      maybeLoadAssignmentRoster(forceRefresh)
     }
-    if (nextView === 'settings') loadTeacherGroups()
+    if (nextView === 'settings') maybeLoadTeacherGroups(forceRefresh)
   }
 
   function openStudentsFromKpi(key) {
@@ -294,7 +357,6 @@ export function useTeacherDashboard(authRef) {
       sort: status ? 'learning_status' : 'name',
     }
     openView('students')
-    loadStudents(1)
   }
 
   const classPerformanceSummary = computed(() => (
@@ -374,16 +436,60 @@ export function useTeacherDashboard(authRef) {
     searchTimer.value = setTimeout(() => loadStudents(1), 250)
   }
 
+  async function archiveStudent(studentId) {
+    try {
+      await learningApi.archiveTeacherStudent(studentId)
+    } catch (err) {
+      formError.value = teacherErrorMessage(err, t)
+      throw err
+    }
+    if (teacherUserId.value) {
+      const keepIds = students.value
+        .map((row) => Number(row.id))
+        .filter((id) => id > 0 && id !== Number(studentId))
+      recentStudentEntries.value = pruneRecentStudents(teacherUserId.value, keepIds)
+    }
+    await Promise.all([loadStudents(studentMeta.value?.current_page || 1), loadAssignmentRoster()])
+    if (Number(profile.value?.student?.id) === Number(studentId)) await loadProfile(studentId, profileSection.value)
+    try {
+      const overviewPayload = await learningApi.getTeacherOverview(chartDays.value)
+      overview.value = overviewPayload
+    } catch {
+      /* Overview refresh is optional after roster changes. */
+    }
+  }
+
+  async function restoreStudent(studentId) {
+    try {
+      await learningApi.restoreTeacherStudent(studentId)
+    } catch (err) {
+      formError.value = teacherErrorMessage(err, t)
+      throw err
+    }
+    await Promise.all([loadStudents(studentMeta.value?.current_page || 1), loadAssignmentRoster()])
+    if (Number(profile.value?.student?.id) === Number(studentId)) await loadProfile(studentId, profileSection.value)
+    try {
+      const overviewPayload = await learningApi.getTeacherOverview(chartDays.value)
+      overview.value = overviewPayload
+    } catch {
+      /* Overview refresh is optional after roster changes. */
+    }
+  }
+
   async function loadStudents(page = 1, append = false) {
     const requestId = ++studentRequestId
     if (append) studentsLoadingMore.value = true
     else studentsLoading.value = true
     try {
-      const payload = await learningApi.getTeacherStudents({ ...filters.value, page, per_page: 24 })
+      const { roster, ...query } = filters.value || {}
+      const params = { ...query, page, per_page: 24 }
+      if (roster === 'archived') params.archived = '1'
+      const payload = await learningApi.getTeacherStudents(params)
       if (requestId !== studentRequestId) return
       const next = payload.data || []
       students.value = append ? [...students.value, ...next] : next
       studentMeta.value = payload.meta || { current_page: 1, last_page: 1, total: 0 }
+      if (!append) navCache.touch(navCache.studentsKey(filters.value))
     } catch (err) {
       if (requestId !== studentRequestId) return
       formError.value = teacherErrorMessage(err, t)
@@ -411,10 +517,30 @@ export function useTeacherDashboard(authRef) {
         page += 1
       } while (page <= lastPage)
       assignmentRoster.value = roster
+      reconcileRecentStudents()
+      navCache.touch('roster')
     } catch {
       // The currently loaded student list remains available if the roster refresh fails.
       assignmentRoster.value = students.value
+      reconcileRecentStudents()
     }
+  }
+
+  function maybeLoadAssignmentRoster(force = false) {
+    if (!force && assignmentRoster.value.length && navCache.fresh('roster')) return
+    loadAssignmentRoster()
+  }
+
+  function maybeLoadStudents(page = 1, force = false) {
+    const key = navCache.studentsKey(filters.value)
+    const samePage = Number(studentMeta.value?.current_page || 1) === Number(page)
+    if (!force && students.value.length && samePage && navCache.fresh(key)) return
+    loadStudents(page)
+  }
+
+  function maybeLoadAssignments(force = false) {
+    if (!force && assignmentsSnapshotReady.value && navCache.fresh('assignments')) return
+    loadAssignments()
   }
 
   function loadMoreStudents() {
@@ -428,6 +554,7 @@ export function useTeacherDashboard(authRef) {
       const payload = await learningApi.getTeacherAssignments()
       assignmentRows.value = payload.data || []
       assignmentsSnapshotReady.value = true
+      navCache.touch('assignments')
     } catch (err) {
       formError.value = teacherErrorMessage(err, t)
     } finally {
@@ -496,6 +623,7 @@ export function useTeacherDashboard(authRef) {
         sectionPayloads: profileSectionPayloads.value[studentKey],
       }
       view.value = 'student'
+      recordRecentStudentView(profile.value?.student)
       syncUrl(pushHistory)
       return
     }
@@ -524,6 +652,7 @@ export function useTeacherDashboard(authRef) {
         sectionPayloads: payloads,
       }
       view.value = 'student'
+      recordRecentStudentView(profile.value?.student)
       syncUrl(pushHistory)
     } catch (err) {
       if (requestId !== profileRequestId || epoch !== navigationEpoch) return
@@ -614,6 +743,8 @@ export function useTeacherDashboard(authRef) {
   async function publishTeacherWork(studentIds = []) {
     const ids = [...new Set((studentIds || []).map((id) => Number(id)).filter((id) => id > 0))]
     forgetStudentCache(ids)
+    navCache.invalidate()
+    assignmentsSnapshotReady.value = false
     const openId = Number(profile.value?.student?.id || 0)
     const affectsOpen = openId > 0 && (!ids.length || ids.includes(openId))
     const jobs = [loadOverview()]
@@ -894,10 +1025,12 @@ export function useTeacherDashboard(authRef) {
   }
 
   onMounted(() => {
+    refreshRecentStudentsFromStorage()
     if (!featuresEnabled.value) {
       loading.value = false
       return
     }
+    if (recentStudentEntries.value.length) loadAssignmentRoster()
     bootstrapFromUrl()
     bootstrapData()
     window.addEventListener('popstate', onHistoryNavigation)
@@ -987,6 +1120,8 @@ export function useTeacherDashboard(authRef) {
     beginEditAssignment,
     beginEditStudentTask,
     refreshStudentProfile,
+    archiveStudent,
+    restoreStudent,
     publishTeacherWork,
     saveAssignment,
     removeAssignment,
@@ -1004,5 +1139,7 @@ export function useTeacherDashboard(authRef) {
     issueLabel: (issues) => issueLabel(issues, t, formatterLocale.value),
     loadTeacherGroups,
     loadAssignmentRoster,
+    recentStudents,
+    directoryStudents,
   }
 }

@@ -27,14 +27,36 @@ html[data-theme] [data-platform-shell="parent"] .parent-child-context--solo {
   margin: 0 0 12px;
   padding: 0;
 }
+html[data-theme] [data-platform-shell="parent"] .parent-child-select__trigger {
+  background: var(--teacher-surface);
+  border-color: var(--teacher-line);
+  color: var(--teacher-text);
+}
+html[data-theme] [data-platform-shell="parent"] .parent-child-select__trigger:hover,
+html[data-theme] [data-platform-shell="parent"] .parent-child-select.is-open .parent-child-select__trigger {
+  background: var(--teacher-surface-hover);
+}
+html[data-theme] [data-platform-shell="parent"] .parent-child-select__menu {
+  background: var(--teacher-surface);
+  border-color: var(--teacher-line);
+  box-shadow: var(--teacher-shadow-popover, 0 14px 36px rgba(0, 0, 0, 0.18));
+}
+html[data-theme] [data-platform-shell="parent"] .parent-child-select__menu li button:hover,
+html[data-theme] [data-platform-shell="parent"] .parent-child-select__menu li.is-highlighted button {
+  background: var(--teacher-surface-hover);
+}
+html[data-theme] [data-platform-shell="parent"] .parent-child-select__menu li.is-active button {
+  background: var(--parent-pill);
+}
 html[data-theme] [data-platform-shell="parent"] .parent-child-context__solo {
   min-height: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--teacher-text-soft);
-  font-size: 13px;
+  padding: 8px 14px 8px 10px;
+  border: 1px solid var(--teacher-line);
+  border-radius: 999px;
+  background: var(--teacher-surface);
+  color: var(--teacher-text);
+  font-size: 14px;
+  font-weight: 600;
 }
 html[data-theme] [data-platform-shell="parent"] :is(.parent-filters, .parent-report__head) {
   display: flex;

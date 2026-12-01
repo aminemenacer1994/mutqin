@@ -1,27 +1,104 @@
 <template>
-  <div v-if="illustrated" class="teacher-empty teacher-empty--illustrated">
-    <svg viewBox="0 0 160 96" role="img" :aria-label="message">
-      <path d="M34 29.5h78a8 8 0 0 1 8 8v38a8 8 0 0 1-8 8H34a8 8 0 0 1-8-8v-38a8 8 0 0 1 8-8Z" />
-      <path d="M48 19.5v19m50-19v19M26 46h94M45 61h18m9 0h28M45 71h12m9 0h22" />
-      <path d="m118 68 7 7 15-18" class="teacher-empty__accent" />
-      <circle cx="129" cy="65" r="22" />
-    </svg>
-    <p><slot>{{ message }}</slot></p>
-  </div>
-  <p v-else class="teacher-empty" :class="{ 'teacher-empty--inline': inline }">
-    <i v-if="icon" :class="icon" aria-hidden="true"></i>
-    <slot>{{ message }}</slot>
-  </p>
+  <AppStatus
+    class="teacher-empty"
+    :class="rootClasses"
+    :variant="variant"
+    :title="resolvedTitle"
+    :description="resolvedDescription"
+    :icon="resolvedIcon"
+    :action-label="actionLabel"
+    :action-href="actionHref"
+    :secondary-action-label="secondaryActionLabel"
+    :compact="inline"
+    size="sm"
+    @action="$emit('action')"
+    @secondary-action="$emit('secondary-action')"
+  >
+    <template v-if="$slots.default" #description>
+      <slot />
+    </template>
+  </AppStatus>
 </template>
 
 <script>
+import AppStatus from '../AppStatus.vue'
+
+function stripBootstrapIcon(icon) {
+  if (!icon) return ''
+  return String(icon).replace(/^bi\s+bi-/, 'bi-')
+}
+
 export default {
   name: 'TeacherEmpty',
+  components: { AppStatus },
   props: {
     message: { type: String, default: '' },
+    title: { type: String, default: '' },
+    description: { type: String, default: '' },
     icon: { type: String, default: '' },
-    inline: { type: Boolean, default: false },
+    /** @deprecated Illustrations removed — use compact AppStatus instead. */
     illustrated: { type: Boolean, default: false },
+    inline: { type: Boolean, default: false },
+    variant: {
+      type: String,
+      default: 'empty',
+      validator: (value) => ['empty', 'no-results', 'unavailable', 'error'].includes(value),
+    },
+    actionLabel: { type: String, default: '' },
+    actionHref: { type: String, default: '' },
+    secondaryActionLabel: { type: String, default: '' },
+  },
+  emits: ['action', 'secondary-action'],
+  computed: {
+    rootClasses() {
+      return {
+        'teacher-empty--inline': this.inline,
+        'teacher-empty--panel': !this.inline,
+      }
+    },
+    resolvedIcon() {
+      return stripBootstrapIcon(this.icon)
+    },
+    resolvedTitle() {
+      if (this.title) return this.title
+      if (this.inline) return this.message
+      if (this.description) return ''
+      return this.message
+    },
+    resolvedDescription() {
+      if (this.description) return this.description
+      if (this.title) return this.message
+      if (!this.inline && this.message) return this.message
+      return ''
+    },
   },
 }
 </script>
+
+<style scoped>
+.teacher-empty.app-status {
+  --app-status-min-h: 0;
+  min-height: 0;
+  width: 100%;
+}
+
+.teacher-empty--panel.app-status {
+  padding: 1rem 0.85rem;
+}
+
+.teacher-empty--inline.app-status {
+  border: none;
+  background: transparent;
+  padding: 0.65rem 0;
+  justify-items: start;
+  text-align: start;
+}
+
+.teacher-empty--inline :deep(.app-status__icon) {
+  justify-self: start;
+}
+
+.teacher-empty--inline :deep(.app-status__copy) {
+  text-align: start;
+}
+</style>

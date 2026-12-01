@@ -412,7 +412,7 @@ class RecitationDifficultyService
     public function studentSummary(User $teacher, User $student): array
     {
         TeacherFeatures::abortUnlessEnabled();
-        abort_unless($this->access->allows($teacher, $student), 404);
+        abort_unless($this->access->allowsHistorical($teacher, $student), 404);
 
         $base = MemorisationWeakSpot::query()->where('user_id', $student->id);
         $active = (clone $base)->where('status', MemorisationWeakSpot::STATUS_ACTIVE);

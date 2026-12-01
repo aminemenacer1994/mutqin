@@ -1159,6 +1159,14 @@ export const learningApi = {
     const { data } = await http.delete(`/teacher/students/${studentId}`, { data: { confirmation } })
     return data
   },
+  async archiveTeacherStudent(studentId) {
+    const { data } = await http.post(`/teacher/students/${studentId}/archive`)
+    return data
+  },
+  async restoreTeacherStudent(studentId) {
+    const { data } = await http.post(`/teacher/students/${studentId}/restore`)
+    return data
+  },
   async completeTeacherReview(studentId, planId) {
     const { data } = await http.post(`/teacher/students/${studentId}/reviews/${planId}/complete`)
     return data
@@ -1395,6 +1403,10 @@ export const learningApi = {
   },
   async getParentChildAttendance(studentId, params = {}) {
     const { data } = await http.get(`/parent/children/${studentId}/attendance`, { params })
+    return data
+  },
+  async acknowledgeParentFeedbackSeen(studentId, noteId) {
+    const { data } = await http.post(`/parent/children/${studentId}/feedback/${noteId}/seen`)
     return data
   },
   async acknowledgeParentHomeworkSupervision(studentId, recipientId) {

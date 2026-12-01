@@ -26,6 +26,8 @@ class GroupMembership extends Model
             'status' => MembershipStatus::class,
             'analytics_consent_status' => AnalyticsConsentStatus::class,
             'decided_at' => 'datetime',
+            'archived_at' => 'datetime',
+            'archive_consent_snapshot' => 'array',
             'analytics_consent_at' => 'datetime',
         ];
     }

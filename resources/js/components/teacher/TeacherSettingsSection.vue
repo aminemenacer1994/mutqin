@@ -106,15 +106,6 @@
       </section>
 
       <section
-        v-else-if="selectedSection === 'practice'"
-        class="card teacher-account teacher-account__practice"
-        :aria-labelledby="practiceHeadingId"
-      >
-        <div class="teacher-account__section-head"><span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-book"></i></span><div><h2 :id="practiceHeadingId">{{ t('teacher.my_practice') }}</h2><p>{{ t('teacher.account_practice_hint') }}</p></div></div>
-        <a class="btn btn-outline-secondary btn-sm teacher-account__action" :href="practiceUrl">{{ t('teacher.my_practice') }}<i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
-      </section>
-
-      <section
         v-else-if="selectedSection === 'connections'"
         class="card teacher-account teacher-account__connections"
         :aria-labelledby="connectionsHeadingId"
@@ -160,23 +151,12 @@
       </section>
 
       <section
-        v-else-if="selectedSection === 'widgets'"
-        class="card teacher-account teacher-account__widgets"
-      >
-        <WidgetsShortcutsSettings role="teacher" />
-      </section>
-
-      <section
         v-else-if="selectedSection === 'photo'"
         class="card teacher-account teacher-account__photo"
       >
         <ProfileAvatarSettings :display-name="teacher?.name || teacherName" />
       </section>
 
-      <TeacherInstitutionAdminPanel
-        v-else-if="selectedSection === 'institution' && teacher?.organisation?.id"
-        :current-user-id="teacher?.id"
-      />
     </div>
 
     <TeacherDialog :open="Boolean(activeClass)" size="md" :title="activeClass?.name || t('teacher.account_classes')" :close-label="t('teacher.close')" :busy="classLoading || membershipActionId !== null" @close="closeClass">
@@ -226,14 +206,12 @@ import { metricScopeText, studentHomeworkHeaderLine } from '../../scripts/teache
 import { TEACHER_ACCOUNT_TABS } from '../../scripts/teacher/constants'
 import { learningApi } from '../../scripts/api/learning'
 import TeacherDialog from './TeacherDialog.vue'
-import TeacherInstitutionAdminPanel from './TeacherInstitutionAdminPanel.vue'
-import WidgetsShortcutsSettings from '../widgets/WidgetsShortcutsSettings.vue'
 
 export default {
   name: 'TeacherSettingsSection',
-  components: { ProfileAvatar, ProfileAvatarSettings, TeacherDialog, TeacherInstitutionAdminPanel, WidgetsShortcutsSettings },
+  components: { ProfileAvatar, ProfileAvatarSettings, TeacherDialog },
   mixins: [i18nMixin],
-  props: { teacher: { type: Object, default: null }, teacherName: { type: String, required: true }, studentInitial: { type: Function, required: true }, practiceUrl: { type: String, required: true }, profileUrl: { type: String, required: true }, groups: { type: Array, default: () => [] } },
+  props: { teacher: { type: Object, default: null }, teacherName: { type: String, required: true }, studentInitial: { type: Function, required: true }, profileUrl: { type: String, required: true }, groups: { type: Array, default: () => [] } },
   emits: ['export', 'refresh-classes'],
   data() {
     const uid = Math.random().toString(36).slice(2, 9)
@@ -245,7 +223,6 @@ export default {
       profileHeadingId: `teacher-account-profile-${uid}`,
       classesHeadingId: `teacher-account-classes-${uid}`,
       reportsHeadingId: `teacher-account-reports-${uid}`,
-      practiceHeadingId: `teacher-account-practice-${uid}`,
       connectionsHeadingId: `teacher-account-connections-${uid}`,
       classNameId: `teacher-account-class-name-${uid}`,
       newClassName: '',
@@ -264,7 +241,7 @@ export default {
   },
   computed: {
     accountTabs() {
-      return TEACHER_ACCOUNT_TABS.filter((tab) => tab.id !== 'institution' || this.teacher?.organisation?.id)
+      return TEACHER_ACCOUNT_TABS
     },
     classes() { return this.groups.filter((group) => group.teaches === true) },
     monitoredStudents() {

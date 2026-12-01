@@ -8,19 +8,26 @@
       @select="$emit('select', $event)"
     />
     <p v-else class="parent-child-context__solo" role="status">
-      <i class="bi bi-person" aria-hidden="true"></i>
+      <ProfileAvatar
+        class="parent-avatar"
+        :name="children[0].name"
+        :avatar-url="children[0].avatar_url"
+        :initials="children[0].avatar_initials"
+        size="sm"
+      />
       <span>{{ t('parent.showing_child_named', { name: children[0].name }) }}</span>
     </p>
   </div>
 </template>
 
 <script>
+import ProfileAvatar from '../shared/ProfileAvatar.vue'
 import ParentChildFilter from './ParentChildFilter.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
 
 export default {
   name: 'ParentChildContextBar',
-  components: { ParentChildFilter },
+  components: { ParentChildFilter, ProfileAvatar },
   mixins: [i18nMixin],
   props: {
     children: { type: Array, default: () => [] },

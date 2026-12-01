@@ -14,24 +14,27 @@
       class="teacher-toolbar teacher-toolbar--filters teacher-toolbar--notion teacher-student-toolbar teacher-student-toolbar--compact d-flex flex-wrap align-items-center gap-2"
       :class="{ 'teacher-toolbar--one-row': desktopShell }"
     >
-      <label class="input-group teacher-search teacher-search--compact" :class="desktopShell ? 'teacher-student-toolbar__search' : 'w-100'">
-        <span class="visually-hidden">{{ t('teacher.search') }}</span>
-        <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
-        <input
-          class="form-control"
-          :value="filters.q"
-          type="search"
-          :placeholder="t('teacher.search_placeholder')"
-          autocomplete="off"
-          @input="onQueryInput"
-        >
-      </label>
+      <TeacherStudentSearch
+        :model-value="filters.q"
+        :directory="directoryStudents"
+        :wrapper-class="desktopShell ? 'teacher-student-toolbar__search' : 'w-100'"
+        @update:model-value="onQueryChange"
+        @queue-search="$emit('search')"
+        @open-student="$emit('open-student', $event)"
+      />
       <div class="teacher-student-toolbar__group">
       <div class="teacher-student-toolbar__fields d-flex flex-wrap gap-2">
         <div class="dash-range-toggle" role="group" :aria-label="t('teacher.monitor_period')">
           <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" :class="{ 'is-active': (filters.period || 'week') === 'week' }" :aria-pressed="(filters.period || 'week') === 'week' ? 'true' : 'false'" @click="onFilterChange('period', 'week')">{{ t('teacher.monitor_week') }}</button>
           <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" :class="{ 'is-active': filters.period === 'month' }" :aria-pressed="filters.period === 'month' ? 'true' : 'false'" @click="onFilterChange('period', 'month')">{{ t('teacher.monitor_month') }}</button>
         </div>
+        <label class="teacher-field teacher-field--inline teacher-student-toolbar__field">
+          <span class="visually-hidden">{{ t('teacher.student_roster_filter') }}</span>
+          <select class="form-select form-select-sm" :value="filters.roster || 'active'" @change="onFilterChange('roster', $event.target.value)">
+            <option value="active">{{ t('teacher.student_roster_active') }}</option>
+            <option value="archived">{{ t('teacher.student_roster_archived') }}</option>
+          </select>
+        </label>
         <label class="teacher-field teacher-field--inline teacher-student-toolbar__field">
           <span class="visually-hidden">{{ t('teacher.activity_filter') }}</span>
           <select class="form-select form-select-sm" :value="filters.activity" @change="onFilterChange('activity', $event.target.value)">
@@ -84,23 +87,49 @@
       </div>
     </div>
 
+    <div
+      v-if="showRecentStudents"
+      class="teacher-student-recent"
+      :aria-label="t('teacher.students_recently_viewed')"
+    >
+      <p class="teacher-student-recent__label">{{ t('teacher.students_recently_viewed') }}</p>
+      <ul class="teacher-student-recent__list">
+        <li v-for="student in recentStudents" :key="student.id">
+          <button
+            type="button"
+            class="teacher-student-recent__chip"
+            :title="student.name"
+            @click="$emit('open-student', student.id)"
+          >
+            <ProfileAvatar
+              :name="student.name"
+              :avatar-url="student.avatar_url"
+              :initials="student.avatar_initials"
+              size="sm"
+            />
+            <span class="teacher-student-recent__name">{{ student.name }}</span>
+          </button>
+        </li>
+      </ul>
+    </div>
+
     <p v-if="loading" class="teacher-loading-inline" role="status">
       <span class="dash-spinner" aria-hidden="true"></span>
       {{ t('teacher.loading') }}
     </p>
     <div v-else-if="!students.length" class="teacher-students-empty">
-      <TeacherEmpty icon="bi bi-people" :message="t(hasFilters ? 'teacher.students_filter_empty' : 'teacher.students_empty')" />
-      <button
-        v-if="!hasFilters"
-        type="button"
-        class="btn btn-primary btn-sm"
-        @click="$emit('import-students')"
-      >
-        {{ t('teacher.import_empty_action') }}
-      </button>
+      <TeacherEmpty
+        icon="bi bi-people"
+        :variant="hasFilters ? 'no-results' : 'empty'"
+        :title="t(emptyTitleKey)"
+        :description="t(emptyDescriptionKey)"
+        :action-label="hasFilters ? t('teacher.clear_filters') : t('teacher.import_empty_action')"
+        @action="hasFilters ? resetFilters() : $emit('import-students')"
+      />
     </div>
     <template v-else>
-    <div v-if="selectedIds.length" class="teacher-priorities">
+    <p v-if="viewingArchived" class="teacher-student-archive-hint" role="status">{{ t('teacher.students_archived_hint') }}</p>
+    <div v-if="selectedIds.length && !viewingArchived" class="teacher-priorities">
       <p>{{ t('teacher.task_bulk_selected', { n: selectedIds.length }) }}</p>
       <div class="teacher-priorities__actions">
         <button type="button" class="btn btn-primary btn-sm" @click="$emit('assign-selected', selectedIds)">{{ t('teacher.task_bulk_assign') }}</button>
@@ -114,7 +143,9 @@
       :selected="selectedIds"
       :visible-columns="visibleColumns"
       :period="filters.period || 'week'"
+      :archived-view="viewingArchived"
       @open="$emit('open-student', $event)"
+      @restore="$emit('restore-student', $event)"
       @view-homework="$emit('open-student', $event, 'tasks')"
       @view-history="$emit('open-student', $event, 'ai')"
       @view-mistakes="$emit('open-student', $event, 'weak')"
@@ -150,6 +181,8 @@
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
+import ProfileAvatar from '../shared/ProfileAvatar.vue'
+import TeacherStudentSearch from './TeacherStudentSearch.vue'
 import TeacherEmpty from './TeacherEmpty.vue'
 import TeacherPagination from './TeacherPagination.vue'
 import TeacherStudentTable from './TeacherStudentTable.vue'
@@ -162,7 +195,7 @@ import {
 
 export default {
   name: 'TeacherStudentsSection',
-  components: { TeacherEmpty, TeacherPagination, TeacherStudentTable, TeacherTaskReminder },
+  components: { ProfileAvatar, TeacherStudentSearch, TeacherEmpty, TeacherPagination, TeacherStudentTable, TeacherTaskReminder },
   mixins: [i18nMixin, teacherViewportMixin],
   props: {
     filters: { type: Object, required: true },
@@ -172,8 +205,10 @@ export default {
     loading: { type: Boolean, default: false },
     loadingMore: { type: Boolean, default: false },
     formatWhen: { type: Function, required: true },
+    recentStudents: { type: Array, default: () => [] },
+    directoryStudents: { type: Array, default: () => [] },
   },
-  emits: ['update:filters', 'search', 'queue-search', 'page', 'open-student', 'assign-revision', 'assign-selected', 'import-students', 'open-messages'],
+  emits: ['update:filters', 'search', 'queue-search', 'page', 'open-student', 'assign-revision', 'assign-selected', 'import-students', 'open-messages', 'restore-student'],
   data() {
     return { compactView: true, selectedIds: [], remindStudent: null, visibleColumns: loadPerformanceColumns() }
   },
@@ -216,11 +251,26 @@ export default {
     learningStatusOptions() {
       return LEARNING_STATUS_KEYS
     },
+    viewingArchived() {
+      return (this.filters.roster || 'active') === 'archived'
+    },
+    emptyTitleKey() {
+      if (this.viewingArchived) {
+        return this.hasFilters ? 'teacher.students_archived_filter_empty' : 'teacher.students_archived_empty'
+      }
+      return this.hasFilters ? 'teacher.students_filter_empty' : 'teacher.students_empty_title'
+    },
+    emptyDescriptionKey() {
+      if (this.hasFilters) return 'teacher.students_filter_empty_desc'
+      if (this.viewingArchived) return ''
+      return 'teacher.students_empty_desc'
+    },
     hasFilters() {
       return Boolean(
         this.filters.q
         || this.filters.activity
         || this.filters.learning_status
+        || (this.filters.roster && this.filters.roster !== 'active')
         || (this.filters.period && this.filters.period !== 'week')
         || (this.filters.sort && this.filters.sort !== 'name'),
       )
@@ -230,6 +280,9 @@ export default {
     },
     pageCount() {
       return Math.max(1, Number(this.meta.last_page || 1))
+    },
+    showRecentStudents() {
+      return !this.filters.q && this.recentStudents.length > 0
     },
   },
   methods: {
@@ -248,6 +301,7 @@ export default {
         track: '',
         attention: '',
         homework: '',
+        roster: 'active',
         period: 'week',
         sort: 'name',
       })
@@ -259,9 +313,8 @@ export default {
         ? this.selectedIds.filter((item) => item !== key)
         : [...this.selectedIds, key]
     },
-    onQueryInput(event) {
-      this.$emit('update:filters', { ...this.filters, q: event.target.value })
-      this.$emit('queue-search')
+    onQueryChange(value) {
+      this.$emit('update:filters', { ...this.filters, q: value })
     },
     onFilterChange(key, value) {
       this.$emit('update:filters', { ...this.filters, [key]: value })

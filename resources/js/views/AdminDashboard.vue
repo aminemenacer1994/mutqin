@@ -26,8 +26,8 @@
         class="admin-console__state"
         page
         kind="failure"
-        :title="t('common.status.emptyTitle')"
-        :description="t('common.status.emptyDesc')"
+        :title="t('common.status.shellLoadFailedTitle')"
+        :description="t('common.status.shellLoadFailedDesc')"
         home-href="/"
         @retry="boot(true)"
       />
@@ -63,15 +63,14 @@
                 {{ t('admin.days_30') }}
               </button>
             </div>
-            <button
-              type="button"
-              class="admin-icon-btn"
+            <DashIconButton
+              :label="t('admin.refresh')"
               :disabled="refreshing"
-              :aria-label="t('admin.refresh')"
+              button-class="admin-icon-btn"
               @click="refreshAll"
             >
               <i class="bi bi-arrow-clockwise" :class="{ 'is-spinning': refreshing }" aria-hidden="true"></i>
-            </button>
+            </DashIconButton>
           </div>
           <div class="admin-kpis" :aria-label="t('admin.snapshot_title')">
             <button

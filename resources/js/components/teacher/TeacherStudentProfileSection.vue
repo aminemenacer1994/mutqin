@@ -25,11 +25,37 @@
             <button type="button" class="btn btn-outline-secondary btn-sm" @click="selectTab('messages')">
               <i class="bi bi-chat-dots" aria-hidden="true"></i> {{ t('teacher.message_student') }}
             </button>
-            <button type="button" class="btn btn-primary btn-sm teacher-profile-hero__assign" @click="$emit('assign-revision', profile.student)">
+            <button
+              v-if="!studentArchived"
+              type="button"
+              class="btn btn-primary btn-sm teacher-profile-hero__assign"
+              @click="$emit('assign-revision', profile.student)"
+            >
               <i class="bi bi-journal-plus" aria-hidden="true"></i>
               {{ t('teacher.assign_task') }}
             </button>
+            <button
+              v-if="studentArchived"
+              type="button"
+              class="btn btn-primary btn-sm"
+              :disabled="rosterBusy"
+              @click="openRestoreConfirm"
+            >
+              <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+              {{ t('teacher.student_restore') }}
+            </button>
+            <button
+              v-else
+              type="button"
+              class="btn btn-outline-secondary btn-sm"
+              :disabled="rosterBusy"
+              @click="openArchiveConfirm"
+            >
+              <i class="bi bi-archive" aria-hidden="true"></i>
+              {{ t('teacher.student_archive') }}
+            </button>
           </div>
+          <p v-if="studentArchived" class="teacher-profile-hero__archive-note mb-0" role="status">{{ t('teacher.student_archived_badge') }}</p>
           <div v-if="profile.monitoring || profile.student.organisation || showProfileMeta" class="teacher-profile-hero__monitor">
             <div v-if="profile.monitoring" class="teacher-profile-hero__monitor-bar">
               <span class="dash-range-toggle teacher-profile-hero__period" role="group" :aria-label="t('teacher.monitor_period')">
@@ -203,6 +229,40 @@
     </TeacherDialog>
 
     <TeacherDialog
+      :open="archiveConfirm"
+      size="md"
+      :title="t('teacher.student_archive_title')"
+      :close-label="t('teacher.close')"
+      :busy="rosterBusy"
+      @close="archiveConfirm = false"
+    >
+      <p class="mb-2">{{ t('teacher.student_archive_lead') }}</p>
+      <ul class="teacher-student-archive-effects mb-2">
+        <li v-for="(line, index) in archiveEffectLines" :key="`archive-effect-${index}`">{{ line }}</li>
+      </ul>
+      <p class="mb-0 text-body-secondary">{{ t('teacher.student_archive_safe') }}</p>
+      <template #footer>
+        <button type="button" class="btn btn-outline-secondary" :disabled="rosterBusy" @click="archiveConfirm = false">{{ t('teacher.cancel') }}</button>
+        <button type="button" class="btn btn-primary" :disabled="rosterBusy" @click="confirmArchive">{{ t('teacher.student_archive') }}</button>
+      </template>
+    </TeacherDialog>
+
+    <TeacherDialog
+      :open="restoreConfirm"
+      size="sm"
+      :title="t('teacher.student_restore_title')"
+      :close-label="t('teacher.close')"
+      :busy="rosterBusy"
+      @close="restoreConfirm = false"
+    >
+      <p class="mb-0">{{ t('teacher.student_restore_confirm') }}</p>
+      <template #footer>
+        <button type="button" class="btn btn-outline-secondary" :disabled="rosterBusy" @click="restoreConfirm = false">{{ t('teacher.cancel') }}</button>
+        <button type="button" class="btn btn-primary" :disabled="rosterBusy" @click="confirmRestore">{{ t('teacher.student_restore') }}</button>
+      </template>
+    </TeacherDialog>
+
+    <TeacherDialog
       :open="Boolean(reviewConfirm)"
       size="sm"
       :title="t('teacher.mark_reviewed')"
@@ -268,7 +328,7 @@ export default {
     memorisationUrl: { type: String, default: '/memorisation' },
     taskFocus: { type: Object, default: null },
   },
-  emits: ['back', 'change-section', 'assign-revision', 'mark-reviewed', 'refresh', 'edit-task', 'clear-focus', 'set-monitor-period', 'open-plans'],
+  emits: ['back', 'change-section', 'assign-revision', 'mark-reviewed', 'refresh', 'edit-task', 'clear-focus', 'set-monitor-period', 'open-plans', 'archive-student', 'restore-student'],
   data() {
     const uid = Math.random().toString(36).slice(2, 9)
     return {
@@ -283,9 +343,20 @@ export default {
       unsent: { tasks: false, messages: false },
       messageUnread: null,
       messageSubTab: 'student',
+      archiveConfirm: false,
+      restoreConfirm: false,
+      rosterBusy: false,
+      rosterError: '',
     }
   },
   computed: {
+    studentArchived() {
+      return this.profile?.student?.is_archived === true
+    },
+    archiveEffectLines() {
+      const raw = this.t('teacher.student_archive_effects')
+      return String(raw).split('\n').map((line) => line.trim()).filter(Boolean)
+    },
     sectionRefreshing() {
       return this.profile?.section !== this.section && !this.profile?.sectionPayloads?.[this.section]
     },
@@ -479,6 +550,34 @@ export default {
       const inset = 8
       if (target.left < container.left + inset) strip.scrollLeft += target.left - container.left - inset
       else if (target.right > container.right - inset) strip.scrollLeft += target.right - container.right + inset
+    },
+    openArchiveConfirm() {
+      this.archiveConfirm = true
+    },
+    openRestoreConfirm() {
+      this.restoreConfirm = true
+    },
+    async confirmArchive() {
+      const studentId = Number(this.profile?.student?.id)
+      if (!studentId || this.rosterBusy) return
+      this.rosterBusy = true
+      try {
+        this.$emit('archive-student', studentId)
+        this.archiveConfirm = false
+      } finally {
+        this.rosterBusy = false
+      }
+    },
+    async confirmRestore() {
+      const studentId = Number(this.profile?.student?.id)
+      if (!studentId || this.rosterBusy) return
+      this.rosterBusy = true
+      try {
+        this.$emit('restore-student', studentId)
+        this.restoreConfirm = false
+      } finally {
+        this.rosterBusy = false
+      }
     },
   },
 }

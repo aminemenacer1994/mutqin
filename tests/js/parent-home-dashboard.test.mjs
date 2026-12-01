@@ -192,11 +192,11 @@ test('due soon window', () => {
 
 test('homework badges distinguish work in progress, review, completion and overdue work', () => {
   assert.equal(homeworkRowStatusClass({ status: 'pending' }), 'is-quiet')
-  assert.equal(homeworkRowStatusClass({ status: 'in_progress' }), 'is-quiet')
-  assert.equal(homeworkRowStatusClass({ status: 'awaiting_confirmation' }), 'is-open')
+  assert.equal(homeworkRowStatusClass({ status: 'in_progress' }), 'is-wait')
+  assert.equal(homeworkRowStatusClass({ status: 'awaiting_confirmation' }), 'is-submitted')
   assert.equal(homeworkRowStatusClass({ status: 'completed' }), 'is-ok')
   assert.equal(homeworkRowStatusClass({ status: 'in_progress', overdue: true }), 'is-late')
-  assert.equal(homeworkRowStatusClass({ display_status: 'awaiting_confirmation', status: 'pending' }), 'is-open')
+  assert.equal(homeworkRowStatusClass({ display_status: 'awaiting_confirmation', status: 'pending' }), 'is-submitted')
 })
 
 test('teacher-approved progress reports map for parent reports UI', () => {

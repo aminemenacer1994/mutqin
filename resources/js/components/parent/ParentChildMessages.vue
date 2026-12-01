@@ -14,8 +14,19 @@
       </div>
     </header>
 
-    <TeacherEmpty v-if="!child" illustrated icon="bi bi-people" :message="t('parent.children_empty')" />
-    <TeacherEmpty v-else-if="!shared" illustrated icon="bi bi-lock" :message="t('parent.permission_messages')" />
+    <TeacherEmpty
+      v-if="!child"
+      icon="bi bi-people"
+      :title="t('parent.children_empty_title')"
+      :description="t('parent.children_empty')"
+    />
+    <TeacherEmpty
+      v-else-if="!shared"
+      variant="unavailable"
+      icon="bi bi-lock"
+      :title="t('parent.permission_messages_title')"
+      :description="t('parent.permission_messages')"
+    />
     <NetworkFallback v-else-if="loadError" @retry="loadInbox" />
     <div v-else-if="loading && !conversations.length" class="teacher-skeletons" role="status">
       <div v-for="n in 2" :key="n" class="teacher-skeleton"></div>
@@ -40,9 +51,9 @@
       </div>
       <TeacherEmpty
         v-else-if="!childConversations.length"
-        illustrated
         icon="bi bi-chat"
-        :message="t('parent.messages_empty')"
+        :title="t('parent.messages_empty_title')"
+        :description="t('parent.messages_empty')"
       />
       <GuardianConversation
         v-else-if="active"

@@ -1,5 +1,5 @@
 <template>
-  <article class="parent-assessment">
+  <article :id="assessmentElementId" class="parent-assessment">
     <div class="parent-assessment__head">
       <span class="teacher-pill" :class="assessment.source === 'teacher_reviewed' ? 'is-score' : 'is-partial'">{{ sourceLabel }}</span>
       <strong v-if="score !== null" class="teacher-playback__score">{{ score }}%</strong>
@@ -76,6 +76,10 @@ export default {
     },
   },
   computed: {
+    assessmentElementId() {
+      const id = Number(this.assessment?.attempt_id || 0)
+      return id > 0 ? `parent-assessment-${id}` : undefined
+    },
     feedbackSegments() {
       return Array.isArray(this.assessment.feedback_segments) ? this.assessment.feedback_segments : []
     },

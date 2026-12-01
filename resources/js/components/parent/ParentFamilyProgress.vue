@@ -28,9 +28,25 @@
       </div>
     </header>
 
-    <TeacherEmpty v-if="!children.length" illustrated icon="bi bi-people" :message="t('parent.children_empty')" />
-    <TeacherEmpty v-else-if="!childId" illustrated icon="bi bi-person" :message="t('parent.progress_pick_child_shell')" />
-    <TeacherEmpty v-else-if="!shared" illustrated icon="bi bi-lock" :message="t('parent.permission_progress')" />
+    <TeacherEmpty
+      v-if="!children.length"
+      icon="bi bi-people"
+      :title="t('parent.children_empty_title')"
+      :description="t('parent.children_empty')"
+    />
+    <TeacherEmpty
+      v-else-if="!childId"
+      inline
+      icon="bi bi-person"
+      :message="t('parent.progress_pick_child_shell')"
+    />
+    <TeacherEmpty
+      v-else-if="!shared"
+      variant="unavailable"
+      icon="bi bi-lock"
+      :title="t('parent.permission_progress_title')"
+      :description="t('parent.permission_progress')"
+    />
     <div v-else-if="loading" class="teacher-skeletons" role="status">
       <div v-for="n in 3" :key="n" class="teacher-skeleton"></div>
       <span class="visually-hidden">{{ t('parent.loading') }}</span>
@@ -122,7 +138,11 @@
           v-else
           inline
           icon="bi bi-journal-check"
-          :message="t('parent.homework_empty_filter')"
+          :variant="activityFilter ? 'no-results' : 'empty'"
+          :title="activityFilter ? t('parent.homework_empty_filter') : t('parent.homework_empty_title')"
+          :description="activityFilter ? t('parent.homework_empty_filter_desc') : t('parent.homework_empty_desc')"
+          :action-label="activityFilter ? t('parent.filter_reset') : ''"
+          @action="activityFilter = null"
         />
         <button
           v-if="assignmentsShared"
@@ -280,6 +300,7 @@ import {
   teacherReviewedAssessments,
   wordingDirectionKey,
 } from '../../scripts/parent/progressView'
+import { homeworkIndicatorFromDisplayStatus, homeworkParentStatusClass } from '../../scripts/learning/homeworkStatus'
 import ParentAssessmentCard from './ParentAssessmentCard.vue'
 import ParentSimpleBarChart from './ParentSimpleBarChart.vue'
 import TeacherEmpty from '../teacher/TeacherEmpty.vue'
@@ -304,6 +325,7 @@ export default {
     attendanceLoading: { type: Boolean, default: false },
     attendanceError: { type: Boolean, default: false },
     attendanceShared: { type: Boolean, default: false },
+    focusAttemptId: { type: Number, default: null },
   },
   emits: ['window', 'reload', 'open-learning', 'open-messages', 'open-reports'],
   data() {
@@ -317,6 +339,18 @@ export default {
     },
     childId() {
       this.activityFilter = null
+    },
+    focusAttemptId: {
+      immediate: true,
+      handler(id) {
+        if (!id) return
+        this.$nextTick(() => this.scrollToAttempt(id))
+      },
+    },
+    loading(isLoading) {
+      if (!isLoading && this.focusAttemptId) {
+        this.$nextTick(() => this.scrollToAttempt(this.focusAttemptId))
+      }
     },
   },
   computed: {
@@ -452,9 +486,7 @@ export default {
       return progressHomeworkStatusKey(state)
     },
     homeworkStatusClass(state) {
-      if (state === 'overdue' || state === 'late') return 'is-late'
-      if (state === 'completed' || state === 'done') return 'is-ok'
-      return 'is-open'
+      return homeworkParentStatusClass(homeworkIndicatorFromDisplayStatus(state))
     },
     homeworkRowTitle(row) {
       const activity = activityName(this.t, row.activity)
@@ -463,6 +495,14 @@ export default {
         : ''
       const bits = [activity, stage, row.label].filter(Boolean)
       return bits.join(' · ')
+    },
+    scrollToAttempt(attemptId) {
+      const id = Number(attemptId || 0)
+      if (!id || typeof document === 'undefined') return
+      const node = document.getElementById(`parent-assessment-${id}`)
+      if (node && typeof node.scrollIntoView === 'function') {
+        node.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+      }
     },
   },
 }

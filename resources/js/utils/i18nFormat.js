@@ -1,3 +1,5 @@
+import { coerceDisplayInstant, formatUnambiguousDate, resolveViewerTimeZone } from './appDateTime.js'
+
 /**
  * Locale-aware date/number formatting for Mutqin UI.
  * Uses the active vue-i18n locale rather than the browser default.
@@ -34,10 +36,24 @@ export function formatAppNumber(value, locale) {
 
 export function formatAppDate(value, locale, options = {}) {
   if (!value && value !== 0) return ''
-  const date = value instanceof Date ? value : new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  const hasStyle = options.dateStyle || options.timeStyle
-  const resolved = hasStyle ? { ...options } : { day: 'numeric', month: 'short', year: 'numeric', ...options }
+  const date = coerceDisplayInstant(value)
+  if (!date) return ''
+
+  const { timeZone, ...rest } = options
+  if (!rest.dateStyle && !rest.timeStyle && Object.keys(rest).length === 0) {
+    return formatUnambiguousDate(value, locale, timeZone, { withYear: true })
+  }
+
+  const hasStyle = rest.dateStyle || rest.timeStyle
+  const resolved = hasStyle
+    ? { timeZone: resolveViewerTimeZone(timeZone), ...rest }
+    : {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: resolveViewerTimeZone(timeZone),
+      ...rest,
+    }
   try {
     return new Intl.DateTimeFormat(resolveIntlLocale(locale), resolved).format(date)
   } catch (_) {

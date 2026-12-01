@@ -17,7 +17,11 @@
     />
 
     <section v-if="!children.length && !loading" class="parent-panel parent-home-empty">
-      <TeacherEmpty illustrated icon="bi bi-people" :message="t('parent.children_empty')" />
+      <TeacherEmpty
+        icon="bi bi-people"
+        :title="t('parent.children_empty_title')"
+        :description="t('parent.children_empty')"
+      />
       <p class="parent-lead">{{ t('parent.home_empty_support') }}</p>
       <div class="parent-hub-actions">
         <button type="button" @click="$emit('open-messages', null)">

@@ -112,7 +112,7 @@ class StudentSelfAssessmentService
      */
     public function forTeacher(User $teacher, User $student): array
     {
-        abort_unless($teacher->isTeacher() && $this->access->allows($teacher, $student), 404);
+        abort_unless($teacher->isTeacher() && $this->access->allowsHistorical($teacher, $student), 404);
 
         return StudentSelfAssessment::query()
             ->where('student_id', $student->id)

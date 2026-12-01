@@ -62,19 +62,18 @@
           </div>
           <div class="teacher-task-conversation__meta">
             <time v-if="message.created_at" :datetime="message.created_at">
-              {{ messageWhen(message) }}<template v-if="showDelivery(message)"><br>{{ deliveryLabel(message) }}</template>
+              {{ messageWhen(message) }}
+              <template v-if="showDelivery(message)"><br>{{ deliveryLabel(message) }}</template>
+              <template v-if="guardianSeenLine(message)"><br>{{ guardianSeenLine(message) }}</template>
             </time>
-            <button
+            <DashIconButton
               v-if="message.can_delete && onDelete"
-              type="button"
-              class="btn btn-link btn-sm teacher-task-conversation__delete"
-              :aria-label="t('teacher.delete_audio_feedback')"
-              :title="t('teacher.delete_audio_feedback')"
+              :label="t('teacher.delete_audio_feedback')"
+              icon="bi-trash3"
               :disabled="deletingId === message.id"
+              button-class="btn btn-link btn-sm teacher-task-conversation__delete"
               @click="deleteMessage(message)"
-            >
-              <i class="bi bi-trash3" aria-hidden="true"></i>
-            </button>
+            />
           </div>
         </article>
         </template>
@@ -107,9 +106,12 @@
           </span>
           <template v-else-if="audioPreviewUrl">
             <audio class="teacher-task-conversation__recording-audio" controls preload="metadata" :src="audioPreviewUrl">{{ t('teacher.voice_note') }}</audio>
-            <button type="button" class="teacher-task-conversation__icon-btn" :aria-label="t('teacher.remove_voice_note')" :title="t('teacher.remove_voice_note')" @click="discardRecording">
-              <i class="bi bi-x-lg" aria-hidden="true"></i>
-            </button>
+            <DashIconButton
+              :label="t('teacher.remove_voice_note')"
+              icon="bi-x-lg"
+              button-class="teacher-task-conversation__icon-btn"
+              @click="discardRecording"
+            />
           </template>
         </div>
       </div>
@@ -128,33 +130,26 @@
           role="toolbar"
           :aria-label="t('teacher.learner_thread_toolbar_label')"
         >
-          <button
-            type="button"
-            class="teacher-task-conversation__icon-btn is-utility"
-            :aria-label="t('teacher.learner_thread_clear_draft')"
-            :title="t('teacher.learner_thread_clear_draft')"
+          <DashIconButton
+            :label="t('teacher.learner_thread_clear_draft')"
+            icon="bi-eraser"
             :disabled="saving || (!draft.trim() && !audioBlob)"
+            button-class="teacher-task-conversation__icon-btn is-utility"
             @click="clearDraft"
-          >
-            <i class="bi bi-eraser" aria-hidden="true"></i>
-          </button>
+          />
 
 
 
         </div>
         <div class="teacher-task-conversation__composer-primary">
-          <button
+          <DashIconButton
             v-if="recordingSupported && recordingState !== 'recorded'"
-            type="button"
-            class="teacher-task-conversation__icon-btn"
-            :class="{ 'is-active': recordingState === 'recording' }"
-            :aria-label="recordingState === 'recording' ? t('teacher.stop_voice_note') : t('teacher.record_voice_note')"
-            :title="recordingState === 'recording' ? t('teacher.stop_voice_note') : t('teacher.record_voice_note')"
+            :label="recordingState === 'recording' ? t('teacher.stop_voice_note') : t('teacher.record_voice_note')"
+            :icon="recordingState === 'recording' ? 'bi-stop-fill' : 'bi-mic'"
             :disabled="saving || sendBlocked || recordingState === 'requesting' || recordingState === 'stopping'"
+            :button-class="['teacher-task-conversation__icon-btn', { 'is-active': recordingState === 'recording' }]"
             @click="recordingState === 'recording' ? stopRecording() : startRecording()"
-          >
-            <i class="bi" :class="recordingState === 'recording' ? 'bi-stop-fill' : 'bi-mic'" aria-hidden="true"></i>
-          </button>
+          />
           <button
             type="submit"
             class="teacher-task-conversation__icon-btn teacher-task-conversation__icon-btn--send"
@@ -173,18 +168,14 @@
           <span v-else-if="sent" class="alert alert-success py-1 px-2 mb-0" role="status"><i class="bi bi-check2-circle" aria-hidden="true"></i>{{ t('teacher.message_sent') }}</span>
         </div>
         <div class="teacher-task-conversation__composer-actions">
-          <button
+          <DashIconButton
             v-if="recordingSupported && recordingState !== 'recorded'"
-            type="button"
-            class="teacher-task-conversation__icon-btn"
-            :class="{ 'is-active': recordingState === 'recording' }"
-            :aria-label="recordingState === 'recording' ? t('teacher.stop_voice_note') : t('teacher.record_voice_note')"
-            :title="recordingState === 'recording' ? t('teacher.stop_voice_note') : t('teacher.record_voice_note')"
+            :label="recordingState === 'recording' ? t('teacher.stop_voice_note') : t('teacher.record_voice_note')"
+            :icon="recordingState === 'recording' ? 'bi-stop-fill' : 'bi-mic'"
             :disabled="saving || sendBlocked || recordingState === 'requesting' || recordingState === 'stopping'"
+            :button-class="['teacher-task-conversation__icon-btn', { 'is-active': recordingState === 'recording' }]"
             @click="recordingState === 'recording' ? stopRecording() : startRecording()"
-          >
-            <i class="bi" :class="recordingState === 'recording' ? 'bi-stop-fill' : 'bi-mic'" aria-hidden="true"></i>
-          </button>
+          />
           <button
             type="submit"
             class="teacher-task-conversation__icon-btn teacher-task-conversation__icon-btn--send"
@@ -203,6 +194,7 @@
 
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
+import DashIconButton from '../shared/DashIconButton.vue'
 import MessageBubble from '../dashboard/MessageBubble.vue'
 import AudioClip from '../AudioClip.vue'
 import TeacherAudioFeedbackPlayer from './TeacherAudioFeedbackPlayer.vue'
@@ -236,7 +228,7 @@ export default {
   name: 'TeacherTaskConversation',
   directives: { autoGrow },
   emits: ['sending-change', 'open-assignment'],
-  components: { MessageBubble, AudioClip, TeacherAudioFeedbackPlayer },
+  components: { DashIconButton, MessageBubble, AudioClip, TeacherAudioFeedbackPlayer },
   mixins: [i18nMixin],
   props: {
     allowRecording: { type: Boolean, default: true },
@@ -410,6 +402,20 @@ export default {
     },
     deliveryLabel(message) {
       return this.t('teacher.message_read')
+    },
+    guardianSeenLine(message) {
+      if (this.viewerRole !== 'teacher' || message.sender !== 'teacher') return ''
+      const rows = Array.isArray(message.guardian_acknowledgements) ? message.guardian_acknowledgements : []
+      if (!rows.length) return ''
+      const latest = rows[rows.length - 1]
+      const name = String(latest.parent_name || '').trim()
+      if (!name || !latest.acknowledged_at) return ''
+      try {
+        const when = new Date(latest.acknowledged_at).toLocaleString(undefined, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+        return this.t('teacher.guardian_feedback_seen_when', { name, when })
+      } catch (_) {
+        return this.t('teacher.guardian_feedback_seen_when', { name, when: '' })
+      }
     },
     messageWhen(message) {
       try {

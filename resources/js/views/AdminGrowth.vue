@@ -217,7 +217,7 @@
             <li v-for="feature in report.engagement.features" :key="feature.key">
               <div>
                 <h4>{{ feature.label }}</h4>
-                <p v-if="!feature.collected">No data yet</p>
+                <p v-if="!feature.collected">We haven’t collected usage for this period yet.</p>
                 <p v-else-if="feature.uses === 0">None</p>
                 <p v-else>{{ feature.users }} accounts · {{ feature.uses }} uses</p>
               </div>
@@ -238,21 +238,21 @@
             <li>
               <div>
                 <h4>Users earning</h4>
-                <p v-if="!achievementStats.collected">No data yet</p>
+                <p v-if="!achievementStats.collected">We haven’t collected achievement data for this period yet.</p>
                 <p v-else>{{ achievementStats.users_earning }} accounts · {{ achievementStats.unlocks }} unlocks</p>
               </div>
             </li>
             <li>
               <div>
                 <h4>Engagement</h4>
-                <p v-if="!achievementStats.collected">No data yet</p>
+                <p v-if="!achievementStats.collected">We haven’t collected achievement data for this period yet.</p>
                 <p v-else>{{ achievementStats.engagement_users }} accounts · {{ achievementStats.engagement_views }} views</p>
               </div>
             </li>
             <li>
               <div>
                 <h4>Practice after unlock</h4>
-                <p v-if="!achievementStats.collected">No data yet</p>
+                <p v-if="!achievementStats.collected">We haven’t collected achievement data for this period yet.</p>
                 <p v-else>{{ achievementStats.practised_after_unlock }} accounts practised later</p>
               </div>
             </li>

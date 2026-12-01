@@ -41,5 +41,6 @@ export function normalizeParentView(value, fallback = 'overview') {
 
 /** @param {string} view */
 export function parentChildSelectorAllowsAll(view) {
-  return ['overview', 'messages', 'learning', 'children', 'reports', 'progress'].includes(view)
+  const id = String(view || '').trim()
+  return ['overview', 'messages', 'learning', 'children', 'reports'].includes(id)
 }

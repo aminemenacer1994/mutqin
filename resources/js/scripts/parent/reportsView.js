@@ -83,6 +83,7 @@ export function mapTeacherProgressReportForParent(report) {
     wording: payload.wording ?? null,
     attendance,
     home_practice: payload.home_practice ?? null,
+    improve: payload.improve ?? null,
     sources: Array.isArray(payload.sources) ? payload.sources : [],
     insufficient: Boolean(payload.insufficient),
   }

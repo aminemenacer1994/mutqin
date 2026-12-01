@@ -10,7 +10,12 @@
 
     <ParentChildFilter :children="children" :selected-id="selectedId" @select="$emit('select-child', $event)" />
     <p v-if="children.length" class="teacher-meta">{{ selectedId ? t('parent.showing_child') : t('parent.showing_family') }}</p>
-    <TeacherEmpty v-if="!children.length" illustrated icon="bi bi-people" :message="t('parent.children_empty')" />
+    <TeacherEmpty
+      v-if="!children.length"
+      icon="bi bi-people"
+      :title="t('parent.children_empty_title')"
+      :description="t('parent.children_empty')"
+    />
 
     <template v-else>
       <div class="parent-child-actions parent-assistant-prompts" role="group" :aria-label="t('parent.assistant_prompts')">

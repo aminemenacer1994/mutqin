@@ -82,6 +82,7 @@ class StudentProgressReportCollector
             'feedback' => $parentSnapshot['feedback'] ?? [],
             'home_practice' => $parentSnapshot['home_practice'] ?? null,
             'wording' => $parentSnapshot['wording'] ?? [],
+            'improve' => $parentSnapshot['improve'] ?? [],
             'hifz' => $hifzPeriod,
             'categories' => $categories,
             'comparison' => $this->comparison($teacherSummary, $previousSummary, $parentSnapshot['comparison'] ?? []),

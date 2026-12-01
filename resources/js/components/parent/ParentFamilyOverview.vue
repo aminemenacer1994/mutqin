@@ -25,16 +25,15 @@
     />
 
     <section v-if="!children.length" class="parent-panel parent-home-empty">
-      <TeacherEmpty illustrated icon="bi bi-people" :message="t('parent.children_empty')" />
-      <p class="parent-lead">{{ t('parent.home_empty_support') }}</p>
-      <div class="parent-hub-actions">
-        <button type="button" @click="$emit('open-messages', null)">
-          <i class="bi bi-chat-heart" aria-hidden="true"></i>{{ t('parent.home_empty_action_messages') }}
-        </button>
-        <button type="button" @click="$emit('open-settings')">
-          <i class="bi bi-gear" aria-hidden="true"></i>{{ t('parent.home_empty_action_settings') }}
-        </button>
-      </div>
+      <TeacherEmpty
+        icon="bi bi-people"
+        :title="t('parent.children_empty_title')"
+        :description="t('parent.children_empty')"
+        :action-label="t('parent.home_empty_action_messages')"
+        :secondary-action-label="t('parent.home_empty_action_settings')"
+        @action="$emit('open-messages', null)"
+        @secondary-action="$emit('open-settings')"
+      />
     </section>
 
     <template v-else>
@@ -183,11 +182,10 @@
             <li v-for="row in recentFeedback" :key="row.id">
               <header class="parent-home-feedback__head">
                 <strong v-if="showFeedbackChildName">{{ row.child_name }}</strong>
-                <p>{{ row.teacher_name }}</p>
+                <p>{{ feedbackMeta(row) }}</p>
               </header>
               <blockquote v-if="row.excerpt">
                 <p>{{ row.excerpt }}</p>
-                <footer>{{ formatWhen(row.at) }}</footer>
               </blockquote>
               <p v-else class="parent-home-feedback__voice-label">{{ t('teacher.voice_feedback') }}</p>
               <TeacherAudioFeedbackPlayer
@@ -196,8 +194,22 @@
                 :duration-ms="row.audio.duration_ms"
                 compact
               />
-              <button type="button" class="parent-home-link" @click="$emit('open-progress', row.child_id)">
-                {{ t('parent.open_progress') }}<i class="bi bi-arrow-right" aria-hidden="true"></i>
+              <p v-if="feedbackSeen(row)" class="parent-homework-supervision-done" role="status">
+                <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                {{ feedbackSeenLabel(row) }}
+              </p>
+              <button
+                v-else-if="canMarkFeedbackSeen(row)"
+                type="button"
+                class="btn btn-primary btn-sm"
+                :disabled="feedbackAckingId === row.id"
+                @click="acknowledgeFeedbackSeen(row)"
+              >
+                {{ feedbackAckingId === row.id ? t('parent.feedback_seen_saving') : t('parent.feedback_mark_seen') }}
+              </button>
+              <p v-if="canMarkFeedbackSeen(row) && !feedbackSeen(row)" class="teacher-playback__hint">{{ t('parent.feedback_seen_hint') }}</p>
+              <button type="button" class="parent-home-link" @click="openFeedbackRecord(row)">
+                {{ feedbackLinkLabel(row) }}<i class="bi bi-arrow-right" aria-hidden="true"></i>
               </button>
             </li>
           </ul>
@@ -269,16 +281,21 @@ import {
   todayHomeworkRows,
   weeklyProgressCards,
 } from '../../scripts/parent/homeDashboard'
+import { homeworkRowStatusLabelKey } from '../../scripts/parent/familyLearning'
 import ConnectPrompt from '../ConnectPrompt.vue'
 import TeacherEmpty from '../teacher/TeacherEmpty.vue'
 import TeacherSectionPane from '../teacher/TeacherSectionPane.vue'
 import ParentHomeChildCard from './ParentHomeChildCard.vue'
 import TeacherAudioFeedbackPlayer from '../teacher/TeacherAudioFeedbackPlayer.vue'
+import { learningApi } from '../../scripts/api/learning'
 
 export default {
   name: 'ParentFamilyOverview',
   components: { ConnectPrompt, ParentHomeChildCard, TeacherAudioFeedbackPlayer, TeacherEmpty, TeacherSectionPane },
   mixins: [i18nMixin],
+  data() {
+    return { feedbackAckingId: null }
+  },
   props: {
     firstName: { type: String, required: true },
     children: { type: Array, default: () => [] },
@@ -290,7 +307,7 @@ export default {
     selectedChildId: { type: Number, default: null },
     period: { type: String, default: 'week' },
   },
-  emits: ['open-child', 'open-children', 'open-learning', 'open-messages', 'open-progress', 'open-settings', 'set-period'],
+  emits: ['open-child', 'open-children', 'open-learning', 'open-messages', 'open-progress', 'open-settings', 'set-period', 'feedback-seen-updated'],
   computed: {
     focusChild() {
       return resolveFocusChild(this.children, this.selectedChildId)
@@ -461,10 +478,8 @@ export default {
       return homeworkRowStatusClass(row)
     },
     taskStatusLabel(row) {
-      const status = row.display_status || (row.overdue ? 'overdue' : row.status) || 'pending'
-      const key = `parent.homework_${status}`
-      const label = this.t(key)
-      return label && label !== key ? label : this.t('parent.homework_pending')
+      const displayStatus = row.display_status || (row.overdue ? 'overdue' : row.status) || 'pending'
+      return this.t(homeworkRowStatusLabelKey({ ...row, display_status: displayStatus }))
     },
     activityLine(row) {
       if (row.kind === 'practice') {
@@ -474,12 +489,72 @@ export default {
       const task = [activityName(this.t, row.activity), passageLabel(row)].filter(Boolean).join(' · ')
       return this.t('parent.activity_completed', { task: task || this.t('parent.nav_learning') })
     },
+    feedbackMeta(row) {
+      const task = [activityName(this.t, row.activity), passageLabel(row)].filter(Boolean).join(' · ')
+      return [
+        row.teacher_name,
+        task,
+        row.at ? formatWhen(row.at) : '',
+      ].filter(Boolean).join(' · ')
+    },
+    feedbackLinkLabel(row) {
+      if (row.recipient_id) return this.t('parent.open_learning')
+      if (row.attempt_id) return this.t('parent.feedback_open_record')
+      return this.t('parent.open_progress')
+    },
+    openFeedbackRecord(row) {
+      if (row.recipient_id) {
+        this.$emit('open-learning', row.child_id, row.recipient_id)
+        return
+      }
+      if (row.attempt_id) {
+        this.$emit('open-progress', row.child_id, row.attempt_id)
+        return
+      }
+      this.$emit('open-progress', row.child_id)
+    },
+    feedbackSeen(row) {
+      return Boolean(row?.seen)
+    },
+    feedbackSeenLabel(row) {
+      const at = row?.seen_at
+      return at
+        ? this.t('parent.feedback_seen_done_when', { when: formatWhen(at) })
+        : this.t('parent.feedback_seen_done')
+    },
+    canMarkFeedbackSeen(row) {
+      return Boolean(row?.can_mark_seen ?? row?.id)
+    },
+    async acknowledgeFeedbackSeen(row) {
+      if (!row?.id || !row?.child_id || this.feedbackAckingId) return
+      this.feedbackAckingId = row.id
+      try {
+        const data = await learningApi.acknowledgeParentFeedbackSeen(row.child_id, row.id)
+        this.$emit('feedback-seen-updated', {
+          id: row.id,
+          child_id: row.child_id,
+          seen: true,
+          seen_at: data?.seen_at || new Date().toISOString(),
+        })
+      } finally {
+        this.feedbackAckingId = null
+      }
+    },
     openAttention(item) {
       if (item.kind === 'messages') {
         this.$emit('open-messages', null)
         return
       }
-      if (item.kind === 'feedback' || item.kind === 'attendance') {
+      if (item.kind === 'feedback') {
+        const row = (this.feedback || []).find((entry) => Number(entry.id) === Number(String(item.id).replace(/^feedback-/, '')))
+        if (row) {
+          this.openFeedbackRecord(row)
+          return
+        }
+        this.$emit('open-progress', item.childId)
+        return
+      }
+      if (item.kind === 'attendance') {
         this.$emit('open-progress', item.childId)
         return
       }

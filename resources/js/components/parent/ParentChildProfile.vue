@@ -5,7 +5,14 @@
       <span class="visually-hidden">{{ t('parent.loading') }}</span>
     </div>
     <NetworkFallback v-else-if="error" @retry="$emit('reload')" />
-    <TeacherEmpty v-else-if="!profile" illustrated :message="t('parent.profile_empty')" />
+    <TeacherEmpty
+      v-else-if="!profile"
+      variant="error"
+      :title="t('parent.profile_empty_title')"
+      :description="t('parent.profile_empty')"
+      :action-label="t('common.status.retry')"
+      @action="$emit('reload')"
+    />
     <template v-else>
       <header class="teacher-page-header">
         <div class="parent-progress__head-copy">

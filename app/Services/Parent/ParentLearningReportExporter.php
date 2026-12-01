@@ -2,29 +2,25 @@
 
 namespace App\Services\Parent;
 
-use Dompdf\Dompdf;
-use Dompdf\Options;
+use App\Services\Reports\ReportPdfRenderer;
+use App\Services\Reports\WeeklyStudentReportPdfPresenter;
 use Illuminate\Support\Str;
 
 class ParentLearningReportExporter
 {
+    public function __construct(
+        private readonly WeeklyStudentReportPdfPresenter $presenter,
+        private readonly ReportPdfRenderer $renderer,
+    ) {}
+
     /**
      * @param  array<string, mixed>  $report
      */
     public function pdf(array $report): string
     {
-        $html = view('parent.learning-report', ['report' => $report])->render();
-
-        $options = new Options;
-        $options->set('isRemoteEnabled', false);
-        $options->set('isHtml5ParserEnabled', true);
-
-        $dompdf = new Dompdf($options);
-        $dompdf->loadHtml($html);
-        $dompdf->setPaper('A4', 'portrait');
-        $dompdf->render();
-
-        return $dompdf->output();
+        return $this->renderer->renderWeeklyStudentProgress(
+            $this->presenter->fromParentLearningReport($report),
+        );
     }
 
     /**

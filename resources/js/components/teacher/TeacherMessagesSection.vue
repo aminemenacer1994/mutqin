@@ -20,6 +20,7 @@
           type="search"
           :placeholder="t('teacher.student_search_placeholder')"
           autocomplete="off"
+          @input="onStudentQueryInput"
         >
       </label>
       <div class="teacher-task-filter-shell" :class="{ 'teacher-messages-toolbar__tabs--solo': activeTab === 'parents' }">
@@ -70,12 +71,19 @@
       <aside class="teacher-messages-desk__inbox" :aria-label="inboxLabel">
         <TeacherEmpty
           v-if="activeTab === 'students' && !students.length"
-          illustrated
           icon="bi bi-chat-dots"
-          :message="t('teacher.direct_messages_empty')"
+          :title="t('teacher.direct_messages_empty_title')"
+          :description="t('teacher.direct_messages_empty_desc')"
         />
         <template v-else-if="activeTab === 'students'">
-          <ul class="teacher-activity-list teacher-messages-desk__list">
+          <TeacherEmpty
+            v-if="!visibleStudents.length"
+            inline
+            variant="no-results"
+            icon="bi bi-search"
+            :message="t('teacher.student_no_results')"
+          />
+          <ul v-else class="teacher-activity-list teacher-messages-desk__list">
             <li v-for="student in visibleStudents" :key="student.id">
               <button
                 type="button"
@@ -105,9 +113,9 @@
           <p v-else-if="parentLoadError" class="alert alert-danger" role="alert">{{ parentLoadError }}</p>
           <TeacherEmpty
             v-else-if="!parentThreads.length"
-            illustrated
             icon="bi bi-people"
-            :message="t('teacher.guardian_messages_empty')"
+            :title="t('teacher.guardian_messages_empty_title')"
+            :description="t('teacher.guardian_messages_empty_desc')"
           />
           <ul v-else class="teacher-activity-list teacher-messages-desk__list">
             <li v-for="row in parentThreads" :key="row.key">
@@ -177,6 +185,7 @@ import GuardianConversation from '../shared/GuardianConversation.vue'
 import TeacherEmpty from './TeacherEmpty.vue'
 import TeacherSectionPane from './TeacherSectionPane.vue'
 import TeacherStudentProfileMessages from './profile/TeacherStudentProfileMessages.vue'
+import { createStudentSearchDebouncer, studentMatchesQuery } from '../../scripts/teacher/studentDirectory'
 
 export default {
   name: 'TeacherMessagesSection',
@@ -192,6 +201,8 @@ export default {
     return {
       activeTab: 'students',
       studentQuery: '',
+      studentQueryDebounced: '',
+      studentSearchDebouncer: createStudentSearchDebouncer(280),
       activeStudentId: null,
       parentThreads: [],
       parentLoading: false,
@@ -222,10 +233,10 @@ export default {
         : this.t('teacher.direct_messages_hint_parents')
     },
     visibleStudents() {
-      const q = String(this.studentQuery || '').trim().toLowerCase()
       const rows = [...(this.students || [])]
+      const q = this.studentQueryDebounced
       if (!q) return rows
-      return rows.filter((row) => String(row?.name || '').toLowerCase().includes(q))
+      return rows.filter((row) => studentMatchesQuery(row, q))
     },
     activeStudent() {
       return (this.students || []).find((row) => Number(row.id) === Number(this.activeStudentId)) || null
@@ -252,7 +263,18 @@ export default {
       if (this.activeStudentId && !this.activeStudent) this.activeStudentId = null
     },
   },
+  created() {
+    this.studentQueryDebounced = this.studentQuery
+  },
+  beforeUnmount() {
+    this.studentSearchDebouncer.cancel()
+  },
   methods: {
+    onStudentQueryInput() {
+      this.studentSearchDebouncer.push(() => {
+        this.studentQueryDebounced = this.studentQuery
+      })
+    },
     initials(name) {
       return studentInitial(name)
     },

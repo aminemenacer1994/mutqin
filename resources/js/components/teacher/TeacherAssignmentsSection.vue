@@ -75,32 +75,27 @@
           >
             {{ filter.label }}
           </button>
-          <button
+          <DashIconButton
             v-if="hasActiveTaskFilters"
-            type="button"
-            class="btn btn-outline-secondary btn-sm teacher-task-filters__clear"
-            :aria-label="t('teacher.clear_filters')"
-            :title="t('teacher.clear_filters')"
+            :label="t('teacher.clear_filters')"
+            icon="bi-x-lg"
+            button-class="btn btn-outline-secondary btn-sm teacher-task-filters__clear"
+            show-visually-hidden
             @click="resetFilters"
-          >
-            <i class="bi bi-x-lg" aria-hidden="true"></i>
-            <span class="visually-hidden">{{ t('teacher.clear_filters') }}</span>
-          </button>
+          />
         </div>
       </div>
-      <button
+      <DashIconButton
         v-if="desktopShell"
-        type="button"
-        class="btn btn-outline-secondary btn-sm teacher-density-toggle"
-        :class="{ 'is-active': compactView }"
+        :label="compactView ? t('teacher.switch_comfortable_view') : t('teacher.switch_compact_view')"
+        :hint="compactView ? t('teacher.comfortable_view_help') : t('teacher.compact_view_help')"
+        :icon="compactView ? 'bi-arrows-angle-expand' : 'bi-list'"
         :aria-pressed="compactView ? 'true' : 'false'"
-        :aria-label="compactView ? t('teacher.switch_comfortable_view') : t('teacher.switch_compact_view')"
-        :title="compactView ? t('teacher.comfortable_view_help') : t('teacher.compact_view_help')"
+        touch-toggle
+        show-visually-hidden
+        :button-class="['btn btn-outline-secondary btn-sm teacher-density-toggle', { 'is-active': compactView }]"
         @click="toggleCompactView"
-      >
-        <i :class="compactView ? 'bi bi-arrows-angle-expand' : 'bi bi-list'" aria-hidden="true"></i>
-        <span class="visually-hidden">{{ compactView ? t('teacher.switch_comfortable_view') : t('teacher.switch_compact_view') }}</span>
-      </button>
+      />
     </div>
 
     <p v-if="loading" class="teacher-loading-inline" role="status" aria-live="polite">
@@ -138,18 +133,29 @@
               <span>{{ item.statusLabel }}</span>
             </span>
             <span class="teacher-task-row__controls">
-              <button type="button" class="btn btn-sm btn-outline-secondary teacher-task-row__manage teacher-task-row__manage--icon teacher-task-row__message" :aria-label="messageLabel(item)" :title="messageLabel(item)" @click="openMessages(item)">
-                <i class="bi bi-chat-dots" aria-hidden="true"></i>
-                <span class="visually-hidden">{{ t('teacher.conversation') }}</span>
-              </button>
-              <button v-if="item.taskStateDisplay === 'OVERDUE' && item.studentId" type="button" class="btn btn-sm btn-outline-secondary teacher-task-row__manage teacher-task-row__manage--icon" :aria-label="`${t('teacher.task_remind')}: ${item.studentName}`" :title="t('teacher.task_remind')" @click="remindItem = item">
-                <i class="bi bi-bell" aria-hidden="true"></i>
-              </button>
+              <DashIconButton
+                :label="messageLabel(item)"
+                icon="bi-chat-dots"
+                button-class="btn btn-sm btn-outline-secondary teacher-task-row__manage teacher-task-row__manage--icon teacher-task-row__message"
+                show-visually-hidden
+                @click="openMessages(item)"
+              />
+              <DashIconButton
+                v-if="item.taskStateDisplay === 'OVERDUE' && item.studentId"
+                :label="`${t('teacher.task_remind')}: ${item.studentName}`"
+                icon="bi-bell"
+                button-class="btn btn-sm btn-outline-secondary teacher-task-row__manage teacher-task-row__manage--icon"
+                @click="remindItem = item"
+              />
               <button type="button" class="btn btn-sm btn-primary teacher-task-row__review" :aria-label="`${rowPrimaryLabel(item)}: ${item.studentName}`" @click="runRowPrimary(item)">{{ rowPrimaryLabel(item) }}</button>
-              <div v-if="item.canManage || item.studentId" class="teacher-plan-menu">
-                <button type="button" class="btn btn-sm teacher-task-row__manage teacher-task-row__manage--icon teacher-plan-menu__toggle" :aria-expanded="isTaskMenuOpen(item, 'card') ? 'true' : 'false'" :aria-label="t('teacher.task_more')" :title="t('teacher.task_more')" @click.stop="toggleTaskMenu(item, 'card', $event)">
-                  <i class="bi bi-three-dots" aria-hidden="true"></i>
-                </button>
+              <div v-if="item.canManage" class="teacher-plan-menu">
+                <DashIconButton
+                  :label="t('teacher.task_more')"
+                  icon="bi-three-dots"
+                  button-class="btn btn-sm teacher-task-row__manage teacher-task-row__manage--icon teacher-plan-menu__toggle"
+                  :aria-expanded="isTaskMenuOpen(item, 'card') ? 'true' : 'false'"
+                  @click.stop="toggleTaskMenu(item, 'card', $event)"
+                />
               </div>
             </span>
           </div>
@@ -206,18 +212,29 @@
                 <td class="teacher-table__cell teacher-table__cell--actions text-end">
                   <div class="teacher-task-row__aside">
                     <span class="teacher-task-row__controls">
-                      <button type="button" class="btn btn-sm btn-outline-secondary teacher-task-row__manage teacher-task-row__manage--icon teacher-task-row__message" :aria-label="messageLabel(item)" :title="messageLabel(item)" @click="openMessages(item)">
-                        <i class="bi bi-chat-dots" aria-hidden="true"></i>
-                        <span class="visually-hidden">{{ t('teacher.conversation') }}</span>
-                      </button>
-                      <button v-if="item.taskStateDisplay === 'OVERDUE' && item.studentId" type="button" class="btn btn-sm btn-outline-secondary teacher-task-row__manage teacher-task-row__manage--icon" :aria-label="`${t('teacher.task_remind')}: ${item.studentName}`" :title="t('teacher.task_remind')" @click="remindItem = item">
-                        <i class="bi bi-bell" aria-hidden="true"></i>
-                      </button>
+                      <DashIconButton
+                        :label="messageLabel(item)"
+                        icon="bi-chat-dots"
+                        button-class="btn btn-sm btn-outline-secondary teacher-task-row__manage teacher-task-row__manage--icon teacher-task-row__message"
+                        show-visually-hidden
+                        @click="openMessages(item)"
+                      />
+                      <DashIconButton
+                        v-if="item.taskStateDisplay === 'OVERDUE' && item.studentId"
+                        :label="`${t('teacher.task_remind')}: ${item.studentName}`"
+                        icon="bi-bell"
+                        button-class="btn btn-sm btn-outline-secondary teacher-task-row__manage teacher-task-row__manage--icon"
+                        @click="remindItem = item"
+                      />
                       <button type="button" class="btn btn-sm btn-primary teacher-task-row__review" :aria-label="`${rowPrimaryLabel(item)}: ${item.studentName}`" @click="runRowPrimary(item)">{{ rowPrimaryLabel(item) }}</button>
-                      <div v-if="item.canManage || item.studentId" class="teacher-plan-menu teacher-plan-menu--table">
-                        <button type="button" class="teacher-plan-menu__toggle" :aria-expanded="isTaskMenuOpen(item, 'table') ? 'true' : 'false'" :aria-label="t('teacher.task_more')" :title="t('teacher.task_more')" @click.stop="toggleTaskMenu(item, 'table', $event)">
-                          <i class="bi bi-three-dots" aria-hidden="true"></i>
-                        </button>
+                      <div v-if="item.canManage" class="teacher-plan-menu teacher-plan-menu--table">
+                        <DashIconButton
+                          :label="t('teacher.task_more')"
+                          icon="bi-three-dots"
+                          button-class="teacher-plan-menu__toggle"
+                          :aria-expanded="isTaskMenuOpen(item, 'table') ? 'true' : 'false'"
+                          @click.stop="toggleTaskMenu(item, 'table', $event)"
+                        />
                       </div>
                     </span>
                   </div>
@@ -240,9 +257,12 @@
     <div v-else class="teacher-task-empty">
       <TeacherEmpty
         icon="bi bi-clipboard-check"
-        :message="rows.length ? t('teacher.task_filter_empty') : t('teacher.assignments_empty')"
+        :variant="rows.length ? 'no-results' : 'empty'"
+        :title="t(rows.length ? 'teacher.task_filter_empty' : 'teacher.assignments_empty_title')"
+        :description="t(rows.length ? 'teacher.task_filter_empty_desc' : 'teacher.assignments_empty_desc')"
+        :action-label="rows.length ? t('teacher.clear_filters') : t('teacher.add_task')"
+        @action="rows.length ? resetFilters() : $emit('new')"
       />
-      <button v-if="!rows.length" type="button" class="btn btn-primary btn-sm" @click="$emit('new')">{{ t('teacher.add_task') }}</button>
     </div>
 
     <TeacherDialog
@@ -310,7 +330,6 @@
       <template v-if="detailItem" #footer>
         <div class="teacher-homework-detail__actions">
           <button v-if="canReviewPlayback(detailItem)" type="button" class="btn btn-primary" @click="reviewFromDetail(detailItem)">{{ t('teacher.playback_open') }}</button>
-          <button v-if="detailItem.studentId" type="button" class="btn btn-outline-secondary" @click="openStudent(detailItem)">{{ t('teacher.open_profile') }}</button>
           <button type="button" class="btn btn-outline-secondary" @click="openMessages(detailItem)">{{ t('teacher.task_conversation') }}</button>
           <button v-if="detailItem.taskStateDisplay === 'OVERDUE' && detailItem.studentId" type="button" class="btn btn-outline-secondary" @click="remindFromDetail(detailItem)">{{ t('teacher.task_remind') }}</button>
           <button v-if="detailItem.canManage" type="button" class="btn btn-outline-secondary" @click="editFromDetail(detailItem)">{{ t('teacher.task_edit') }}</button>
@@ -414,7 +433,6 @@
         role="menu"
         :style="taskMenuStyle"
       >
-        <button v-if="taskMenuItem.studentId" type="button" role="menuitem" @click="openStudent(taskMenuItem)">{{ t('teacher.open_profile') }}</button>
         <button v-if="taskMenuItem.canManage" type="button" role="menuitem" @click="editFromMenu(taskMenuItem)">{{ t('teacher.task_edit') }}</button>
         <button v-if="taskMenuItem.canManage" type="button" role="menuitem" class="is-danger" @click="openRemove(taskMenuItem)">{{ t('teacher.task_remove') }}</button>
       </div>
@@ -446,6 +464,7 @@ import {
   teacherListStatusTone,
 } from '../../scripts/teacher/taskState'
 import { countDisplayTone } from '../../scripts/teacher/statusSemantic'
+import DashIconButton from '../shared/DashIconButton.vue'
 import TeacherDialog from './TeacherDialog.vue'
 import TeacherEmpty from './TeacherEmpty.vue'
 import TeacherPagination from './TeacherPagination.vue'
@@ -454,12 +473,13 @@ import TeacherTaskConversation from './TeacherTaskConversation.vue'
 import TeacherTaskReminder from './TeacherTaskReminder.vue'
 import { learningApi } from '../../scripts/api/learning'
 import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
+import { unwrapLocale } from '../../utils/i18nFormat.js'
 
 const PAGE_SIZE = 25
 
 export default {
   name: 'TeacherAssignmentsSection',
-  components: { TeacherDialog, TeacherEmpty, TeacherPagination, TeacherRecitationPlaybackReview, TeacherTaskConversation, TeacherTaskReminder },
+  components: { DashIconButton, TeacherDialog, TeacherEmpty, TeacherPagination, TeacherRecitationPlaybackReview, TeacherTaskConversation, TeacherTaskReminder },
   mixins: [i18nMixin, teacherViewportMixin],
   props: {
     form: { type: Object, required: true },
@@ -474,6 +494,7 @@ export default {
     students: { type: Array, default: () => [] },
     surahs: { type: Array, default: () => [] },
     onSendMessage: { type: Function, required: true },
+    viewerTimezone: { type: String, default: '' },
   },
   emits: ['update:form', 'update:formOpen', 'new', 'edit', 'save', 'remove', 'open-student', 'refresh'],
   data() {
@@ -504,6 +525,11 @@ export default {
       taskMenuStyle: null,
       taskMenuToggleEl: null,
     }
+  },
+  computed: {
+    localeCode() {
+      return unwrapLocale(this.$i18n?.locale)
+    },
   },
   watch: {
     rows() {
@@ -608,9 +634,12 @@ export default {
           const dueUrgency = formatTaskDueUrgency(assignment.due_at, {
             done: snapshot.base === TASK_STATE.DONE,
             t: this.t.bind(this),
-            formatDate: formatTeacherWhen,
+            formatDate: (value) => formatTeacherWhen(value, this.localeCode, this.viewerTimezone),
+            timeZone: this.viewerTimezone,
           })
-          const dueOn = assignment.due_at ? formatTeacherWhen(assignment.due_at) : ''
+          const dueOn = assignment.due_at
+            ? formatTeacherWhen(assignment.due_at, this.localeCode, this.viewerTimezone)
+            : ''
           const daysRemaining = dueUrgency.daysRemaining
           const dueSoon = daysRemaining !== null && daysRemaining <= 3
           return {
@@ -792,11 +821,6 @@ export default {
       if (!this.detailItem) return
       const fresh = this.flatItems.find((item) => item.key === this.detailItem.key)
       this.detailItem = fresh || null
-    },
-    openStudent(item) {
-      this.closeTaskMenu()
-      this.detailItem = null
-      if (item?.studentId) this.$emit('open-student', item.studentId, 'tasks', { taskId: item.recipientId })
     },
     editFromDetail(item) {
       this.detailItem = null

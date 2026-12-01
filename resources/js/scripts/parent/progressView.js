@@ -1,5 +1,6 @@
 import { filterWeakPassagesForDisplay } from '../dashboard/studentProgressView.js'
 import { metricScopeText, withMetricScope } from '../teacher/homeworkMonitor.js'
+import { homeworkIndicatorFromDisplayStatus, homeworkStatusLabelKey } from '../learning/homeworkStatus.js'
 
 const TREND_MIN_BUCKETS = 2
 const EMPTY_METRIC = '—'
@@ -182,9 +183,5 @@ export function progressHomeworkDueState(item, now = Date.now()) {
 }
 
 export function progressHomeworkStatusKey(state) {
-  if (state === 'completed') return 'parent.homework_completed'
-  if (state === 'overdue') return 'parent.homework_overdue'
-  if (state === 'awaiting_confirmation') return 'parent.homework_awaiting_confirmation'
-  if (state === 'in_progress') return 'parent.homework_in_progress'
-  return 'parent.homework_pending'
+  return homeworkStatusLabelKey(homeworkIndicatorFromDisplayStatus(state))
 }

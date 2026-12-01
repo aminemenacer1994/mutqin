@@ -1,39 +1,55 @@
+import {
+  calendarPartsForValue,
+  calendarPartsInTimeZone,
+  compareYmd,
+  daysBetweenYmd,
+  isPastDueCalendarDay,
+  resolveViewerTimeZone,
+} from '../../utils/appDateTime.js'
 import { homeworkDisplayStatusClass } from './familyLearning.js'
 
 const DUE_SOON_MS = 48 * 60 * 60 * 1000
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
 
+function dueInstant(row) {
+  return row?.due_on || row?.due_at
+}
+
 export function isHomeworkOverdue(row) {
   return Boolean(row?.overdue) || row?.display_status === 'overdue' || row?.status === 'overdue'
 }
 
-export function isDueSoon(row, now = new Date()) {
-  if (!row?.due_at || isHomeworkOverdue(row)) return false
-  const due = new Date(row.due_at)
+export function isDueSoon(row, now = new Date(), timeZone) {
+  const dueValue = dueInstant(row)
+  if (!dueValue || isHomeworkOverdue(row)) return false
+  const due = new Date(dueValue)
   if (Number.isNaN(due.getTime())) return false
   const delta = due.getTime() - now.getTime()
   return delta > 0 && delta <= DUE_SOON_MS
 }
 
-function startOfLocalDay(date) {
-  const day = new Date(date)
-  day.setHours(0, 0, 0, 0)
-  return day.getTime()
+export function isDueToday(row, now = new Date(), timeZone) {
+  const dueValue = dueInstant(row)
+  if (!dueValue || isHomeworkOverdue(row)) return false
+  const due = calendarPartsForValue(dueValue, timeZone)
+  if (!due) return false
+  const today = calendarPartsInTimeZone(now, resolveViewerTimeZone(timeZone))
+  return compareYmd(due, today) === 0
 }
 
-export function isDueToday(row, now = new Date()) {
-  if (!row?.due_at || isHomeworkOverdue(row)) return false
-  const due = new Date(row.due_at)
-  if (Number.isNaN(due.getTime())) return false
-  return startOfLocalDay(due) === startOfLocalDay(now)
+export function isDueThisWeek(row, now = new Date(), timeZone) {
+  const dueValue = dueInstant(row)
+  if (!dueValue || isHomeworkOverdue(row)) return false
+  const due = calendarPartsForValue(dueValue, timeZone)
+  if (!due) return false
+  const today = calendarPartsInTimeZone(now, resolveViewerTimeZone(timeZone))
+  const days = daysBetweenYmd(today, due)
+  return days > 0 && days <= 7
 }
 
-export function isDueThisWeek(row, now = new Date()) {
-  if (!row?.due_at || isHomeworkOverdue(row)) return false
-  const due = new Date(row.due_at)
-  if (Number.isNaN(due.getTime())) return false
-  const delta = due.getTime() - now.getTime()
-  return delta > 0 && delta <= WEEK_MS
+export function isHomeworkDateOverdue(row, now = new Date(), timeZone) {
+  if (isHomeworkOverdue(row)) return true
+  return isPastDueCalendarDay(dueInstant(row), timeZone, now)
 }
 
 export function homeworkForChild(homework, childId) {

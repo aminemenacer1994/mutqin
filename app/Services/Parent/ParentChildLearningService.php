@@ -49,6 +49,7 @@ class ParentChildLearningService
         private readonly TeacherRecitationFeedbackSegmentService $feedbackSegments,
         private readonly TeacherAssignmentMessageAudioService $messageAudio,
         private readonly MushafAnnotationService $mushafAnnotations,
+        private readonly ParentGuardianFeedbackAcknowledgementService $feedbackAcknowledgements,
     ) {}
 
     /**
@@ -56,6 +57,14 @@ class ParentChildLearningService
      *
      * @return array<string, mixed>
      */
+    public function acknowledgeFeedbackSeen(
+        User $parent,
+        User $student,
+        TeacherNote $note,
+    ): array {
+        return $this->feedbackAcknowledgements->acknowledge($parent, $student, $note);
+    }
+
     public function acknowledgeSupervision(
         User $parent,
         User $student,
@@ -226,6 +235,7 @@ class ParentChildLearningService
             ? TeacherNote::query()
                 ->where('student_id', $student->id)
                 ->where('kind', TeacherNoteKind::Feedback->value)
+                ->whereNull('parent_user_id')
                 ->where(function ($query) {
                     $query->where(function ($inner) {
                         $inner->whereNotNull('body')->where('body', '!=', '');
@@ -235,13 +245,20 @@ class ParentChildLearningService
                 ->latest('id')
                 ->limit(12)
                 ->get()
-                ->map(fn (TeacherNote $note) => [
-                    'id' => (int) $note->id,
-                    'teacher_name' => $note->teacher?->name,
-                    'body' => trim((string) $note->body),
-                    'audio' => $this->messageAudio->payload($note),
-                    'at' => $note->created_at?->toIso8601String(),
-                ])
+                ->map(function (TeacherNote $note) use ($parent) {
+                    $seenAt = $this->feedbackAcknowledgements
+                        ->acknowledgedAtByNoteForParent((int) $parent->id, [(int) $note->id])[(int) $note->id] ?? null;
+
+                    return [
+                        'id' => (int) $note->id,
+                        'teacher_name' => $note->teacher?->name,
+                        'body' => trim((string) $note->body),
+                        'audio' => $this->messageAudio->payload($note),
+                        'seen' => $seenAt !== null,
+                        'seen_at' => $seenAt,
+                        'at' => $note->created_at?->toIso8601String(),
+                    ];
+                })
                 ->filter(fn (array $row) => $row['body'] !== '' || ($row['audio']['available'] ?? false))
                 ->values()
                 ->all()
@@ -762,9 +779,15 @@ class ParentChildLearningService
             return null;
         }
 
+        $seenAt = $this->feedbackAcknowledgements
+            ->acknowledgedAtByNoteForParent((int) $parent->id, [(int) $note->id])[(int) $note->id] ?? null;
+
         return [
+            'id' => (int) $note->id,
             'body' => $body,
             'audio' => $audio,
+            'seen' => $seenAt !== null,
+            'seen_at' => $seenAt,
             'at' => $note->created_at?->toIso8601String(),
         ];
     }

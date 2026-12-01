@@ -24,10 +24,12 @@ use App\Models\TeacherNote;
 use App\Models\User;
 use App\Models\UserSession;
 use App\Services\Learning\AiReciteAttemptAudioService;
+use App\Services\Parent\ParentGuardianFeedbackAcknowledgementService;
 use App\Services\Teacher\TeacherRecitationFeedbackSegmentService;
 use App\Services\Learning\LearningTaskNotifier;
 use App\Services\Organisations\StudentAccessAuthorizer;
 use App\Services\RevisionReminders\RevisionReminderSyncService;
+use App\Support\AppDateTime;
 use App\Support\AssignmentDisplayStatus;
 use App\Support\AssignmentListeningSettings;
 use App\Support\AssignmentProgressiveHidingSettings;
@@ -52,6 +54,7 @@ class TeacherAssignmentService
         private readonly TeacherAssignmentInstructionAudioService $instructionAudio,
         private readonly AiReciteAttemptAudioService $attemptAudio,
         private readonly TeacherRecitationFeedbackSegmentService $feedbackSegments,
+        private readonly ParentGuardianFeedbackAcknowledgementService $guardianFeedbackAcknowledgements,
     ) {}
 
     /**
@@ -1740,16 +1743,32 @@ class TeacherAssignmentService
             }
         }
 
+        $guardianAcknowledgements = [];
+        $isTeacherViewer = $viewerId !== null && (int) $assignment->teacher_id === (int) $viewerId;
+        if ($isTeacherViewer) {
+            $feedbackIds = $thread
+                ->filter(fn (TeacherNote $note) => ($note->kind instanceof TeacherNoteKind ? $note->kind : TeacherNoteKind::tryFrom((string) $note->kind)) === TeacherNoteKind::Feedback)
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+            $guardianAcknowledgements = $this->guardianFeedbackAcknowledgements->guardianAcknowledgementsForTeacher($feedbackIds);
+        }
+
         return $thread
-            ->map(fn (TeacherNote $note) => $this->presentAssignmentMessage($note, $viewerId))
+            ->map(fn (TeacherNote $note) => $this->presentAssignmentMessage(
+                $note,
+                $viewerId,
+                $guardianAcknowledgements[(int) $note->id] ?? [],
+            ))
             ->values()
             ->all();
     }
 
     /**
+     * @param  list<array{parent_name: string, acknowledged_at: string}>  $guardianAcknowledgements
      * @return array<string, mixed>
      */
-    public function presentAssignmentMessage(TeacherNote $note, ?int $viewerId = null): array
+    public function presentAssignmentMessage(TeacherNote $note, ?int $viewerId = null, array $guardianAcknowledgements = []): array
     {
         $kind = $note->kind instanceof TeacherNoteKind ? $note->kind : TeacherNoteKind::tryFrom((string) $note->kind);
         $surah = $note->surah_number ? (int) $note->surah_number : null;
@@ -1788,6 +1807,7 @@ class TeacherAssignmentService
             'can_delete' => $viewerId !== null
                 && $kind === TeacherNoteKind::Feedback
                 && (int) $note->teacher_id === (int) $viewerId,
+            'guardian_acknowledgements' => $kind === TeacherNoteKind::Feedback ? $guardianAcknowledgements : [],
         ];
     }
 
@@ -1874,12 +1894,13 @@ class TeacherAssignmentService
         return $status;
     }
 
-    public function displayStatusForRecipient(TeacherAssignmentRecipient $recipient): string
+    public function displayStatusForRecipient(TeacherAssignmentRecipient $recipient, ?string $timezone = null): string
     {
         return AssignmentDisplayStatus::resolve(
             $recipient,
             $this->reviewState($recipient),
             $recipient->assignment,
+            $timezone,
         );
     }
 
@@ -1887,15 +1908,18 @@ class TeacherAssignmentService
      * Date condition in the application timezone. Completed work is never overdue.
      * A task due today stays open until the end of that day.
      */
-    public function isDateOverdue(TeacherAssignmentRecipient $recipient, ?TeacherAssignment $assignment = null): bool
-    {
+    public function isDateOverdue(
+        TeacherAssignmentRecipient $recipient,
+        ?TeacherAssignment $assignment = null,
+        ?string $timezone = null,
+    ): bool {
         if ($this->lifecycleStatus($recipient) === AssignmentStatus::Completed->value) {
             return false;
         }
 
         $due = ($assignment ?? $recipient->assignment)?->due_at;
 
-        return $due !== null && $due->copy()->endOfDay()->isPast();
+        return $due !== null && AppDateTime::isPastDueCalendarDay($due, AppDateTime::resolveTimezone($timezone));
     }
 
     private function displayStatus(TeacherAssignmentRecipient $recipient, ?TeacherAssignment $assignment): string

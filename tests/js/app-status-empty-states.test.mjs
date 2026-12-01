@@ -10,6 +10,13 @@ function read(rel) {
   return readFileSync(join(root, rel), 'utf8')
 }
 
+test('TeacherEmpty delegates to AppStatus without illustration markup', () => {
+  const vue = read('resources/js/components/teacher/TeacherEmpty.vue')
+  assert.match(vue, /AppStatus/)
+  assert.doesNotMatch(vue, /teacher-empty--illustrated/)
+  assert.match(vue, /variant/)
+})
+
 test('shared AppStatus component exists with required variants', () => {
   const vue = read('resources/js/components/AppStatus.vue')
   const css = read('resources/js/styles/app-status.css')

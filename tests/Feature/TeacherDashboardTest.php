@@ -222,6 +222,46 @@ class TeacherDashboardTest extends TestCase
         $this->actingAs($teacher)->getJson(route('api.teacher.students.messages', $hidden))->assertNotFound();
     }
 
+    public function test_teacher_can_archive_and_restore_student_without_deleting_account(): void
+    {
+        [$teacher, $student] = $this->classroom();
+        $attendance = new TeacherAttendanceRecord;
+        $attendance->forceFill([
+            'teacher_id' => $teacher->id,
+            'learning_group_id' => GroupMembership::query()->where('user_id', $student->id)->value('learning_group_id'),
+            'student_id' => $student->id,
+            'attendance_date' => today(),
+            'status' => 'present',
+        ])->save();
+
+        $this->actingAs($teacher)->postJson(route('api.teacher.students.archive', $student))->assertOk();
+
+        $activeIds = collect($this->actingAs($teacher)->getJson(route('api.teacher.students'))->json('data'))->pluck('id');
+        $this->assertFalse($activeIds->contains($student->id));
+        $this->actingAs($teacher)->getJson(route('api.teacher.students', ['archived' => 1]))
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $student->id);
+        $this->actingAs($teacher)->getJson(route('api.teacher.overview'))
+            ->assertOk()
+            ->assertJsonPath('kpis.authorised_students', 0);
+
+        $this->assertNotNull(User::query()->find($student->id));
+        $this->assertNotNull(TeacherAttendanceRecord::query()->find($attendance->id));
+
+        $this->actingAs($teacher)
+            ->getJson(route('api.teacher.students.show', ['student' => $student->id, 'section' => 'overview']))
+            ->assertOk()
+            ->assertJsonPath('student.is_archived', true);
+
+        $this->actingAs($teacher)->postJson(route('api.teacher.students.restore', $student))->assertOk();
+
+        $this->actingAs($teacher)->getJson(route('api.teacher.students'))
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $student->id);
+        $archivedIds = collect($this->actingAs($teacher)->getJson(route('api.teacher.students', ['archived' => 1]))->json('data'))->pluck('id');
+        $this->assertFalse($archivedIds->contains($student->id));
+    }
+
     public function test_teacher_can_permanently_delete_only_own_student_after_email_confirmation(): void
     {
         [$teacher, $student, $hidden] = $this->classroom();

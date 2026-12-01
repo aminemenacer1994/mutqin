@@ -274,6 +274,32 @@ class TeacherDashboardController extends Controller
         return $this->json(['deleted' => true]);
     }
 
+    public function archiveStudent(Request $request, User $student, GroupMembershipService $memberships, StudentAccessAuthorizer $access): JsonResponse
+    {
+        $teacher = $this->teacher($request);
+        abort_unless($access->allows($teacher, $student), 404);
+
+        $archivedMemberships = $memberships->teacherArchiveStudent($teacher, $student);
+
+        return $this->json([
+            'archived' => true,
+            'memberships' => $archivedMemberships,
+        ]);
+    }
+
+    public function restoreStudent(Request $request, User $student, GroupMembershipService $memberships, StudentAccessAuthorizer $access): JsonResponse
+    {
+        $teacher = $this->teacher($request);
+        abort_unless($access->archivedStudentIds($teacher)->contains((int) $student->id), 404);
+
+        $restoredMemberships = $memberships->teacherRestoreStudent($teacher, $student);
+
+        return $this->json([
+            'restored' => true,
+            'memberships' => $restoredMemberships,
+        ]);
+    }
+
     public function assessRecitation(Request $request, User $student, AiReciteAttempt $attempt, TeacherRecitationPlaybackService $playback): JsonResponse
     {
         $data = $request->validate([

@@ -202,6 +202,7 @@ import {
   applyTeacherTaskType,
   defaultAyahRange,
 } from '../../scripts/teacher/taskTypes'
+import { filterStudentDirectory, normalizeStudentSearchQuery } from '../../scripts/teacher/studentDirectory'
 
 let sheetUid = 0
 
@@ -265,10 +266,9 @@ export default {
   computed: {
     isDirty() { return this.initialForm !== JSON.stringify(this.form) },
     filteredStudents() {
-      const needle = String(this.studentQuery || '').trim().toLocaleLowerCase()
-      return this.students
-        .filter((student) => String(student?.name ?? student?.email ?? '').toLocaleLowerCase().includes(needle))
-        .slice(0, 10)
+      const query = normalizeStudentSearchQuery(this.studentQuery)
+      if (!query) return (this.students || []).slice(0, 10)
+      return filterStudentDirectory(this.students, this.studentQuery, { limit: 10 })
     },
     bulkStudents() {
       const ids = Array.isArray(this.form.student_ids) ? this.form.student_ids : []

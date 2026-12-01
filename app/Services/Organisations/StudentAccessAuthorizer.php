@@ -43,6 +43,50 @@ class StudentAccessAuthorizer
     }
 
     /**
+     * Active or archived students this teacher may open for historical review.
+     */
+    public function allowsHistorical(User $actor, User $student): bool
+    {
+        return $this->allows($actor, $student)
+            || $this->archivedStudentIds($actor)->contains((int) $student->id);
+    }
+
+    /**
+     * Students archived by this teacher (revoked memberships with archived_at).
+     *
+     * @return Collection<int, int>
+     */
+    public function archivedStudentIds(User $actor): Collection
+    {
+        $groupIds = $this->teacherGroupIds($actor);
+        if ($groupIds->isEmpty()) {
+            return collect();
+        }
+
+        return GroupMembership::query()
+            ->whereIn('learning_group_id', $groupIds)
+            ->where('membership_role', MembershipRole::Student->value)
+            ->where('status', MembershipStatus::Revoked->value)
+            ->whereNotNull('archived_at')
+            ->where('user_id', '!=', $actor->id)
+            ->whereHas('learningGroup', function ($query) use ($actor) {
+                $query->where('organisation_id', $actor->organisation_id);
+            })
+            ->whereHas('user', function ($query) {
+                $query->where(function ($inner) {
+                    $inner->where('account_role', AccountRole::Student->value)
+                        ->orWhereHas('accountRoles', function ($roles) {
+                            $roles->where('role', AccountRole::Student->value);
+                        });
+                });
+            })
+            ->pluck('user_id')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values();
+    }
+
+    /**
      * @return Collection<int, int>
      */
     public function teacherGroupIds(User $actor): Collection

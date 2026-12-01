@@ -31,8 +31,19 @@
       />
     </div>
 
-    <TeacherEmpty v-if="!children.length" illustrated icon="bi bi-people" :message="t('parent.children_empty')" />
-    <TeacherEmpty v-else-if="!shared" illustrated icon="bi bi-lock" :message="t('parent.permission_assignments')" />
+    <TeacherEmpty
+      v-if="!children.length"
+      icon="bi bi-people"
+      :title="t('parent.children_empty_title')"
+      :description="t('parent.children_empty')"
+    />
+    <TeacherEmpty
+      v-else-if="!shared"
+      variant="unavailable"
+      icon="bi bi-lock"
+      :title="t('parent.permission_assignments_title')"
+      :description="t('parent.permission_assignments')"
+    />
     <div v-else-if="loading" class="parent-homework-loading" role="status">
       <div class="parent-homework-skeleton__toolbar teacher-skeleton" aria-hidden="true"></div>
       <div v-for="n in 3" :key="n" class="teacher-skeleton parent-homework-skeleton__card"></div>
@@ -48,10 +59,14 @@
       </div>
       <p v-if="truncated" class="parent-note">{{ t('parent.homework_truncated') }}</p>
       <div v-if="!sortedRows.length" class="parent-homework-empty">
-        <TeacherEmpty illustrated icon="bi bi-check2-circle" :message="emptyMessage" />
-        <button v-if="filtersActive" type="button" class="dash-btn dash-btn--ghost" @click="resetFilters">
-          {{ t('parent.filter_reset') }}
-        </button>
+        <TeacherEmpty
+          icon="bi bi-check2-circle"
+          :variant="filtersActive ? 'no-results' : 'empty'"
+          :title="emptyTitle"
+          :description="emptyDescription"
+          :action-label="filtersActive ? t('parent.filter_reset') : ''"
+          @action="resetFilters"
+        />
       </div>
       <template v-else>
         <div id="parent-homework-breakdown" class="parent-homework-breakdown">
@@ -118,7 +133,10 @@
     >
       <template v-if="active" #pills>
         <span v-if="active.child_name" class="teacher-playback__crumb" :dir="titleDir(active)">{{ taskTitle(active) }}</span>
-        <span class="teacher-badge" :class="`teacher-badge--${statusTone(active.display_status)}`">{{ statusLabel(active.display_status) }}</span>
+        <span class="teacher-badge" :class="`teacher-badge--${statusTone(active.display_status)}`">
+          <i :class="statusIcon(active.display_status)" aria-hidden="true"></i>
+          {{ statusLabel(active.display_status) }}
+        </span>
         <span v-if="categoryLabel(active)" class="teacher-dialog__context">{{ categoryLabel(active) }}</span>
       </template>
       <template v-if="active">
@@ -164,6 +182,11 @@
                   :duration-ms="publishedFeedback(active).audio.duration_ms"
                   compact
                 />
+                <p class="teacher-playback__hint">{{ t('parent.feedback_seen_hint') }}</p>
+                <p v-if="feedbackSeen(active)" class="parent-homework-supervision-done" role="status">
+                  <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                  {{ feedbackSeenLabel(active) }}
+                </p>
               </TeacherPlaybackSideSection>
 
               <TeacherPlaybackSideSection
@@ -258,14 +281,14 @@
           </div>
         </div>
       </template>
-      <template v-if="active && canAcknowledgeSupervision(active) && !supervisionAcknowledged(active)" #footer>
+      <template v-if="active && dialogPrimaryAction" #footer>
         <button
           type="button"
           class="btn btn-primary"
-          :disabled="acknowledging"
-          @click="acknowledgeSupervision(active)"
+          :disabled="acknowledging || feedbackAcking"
+          @click="dialogPrimaryAction.handler"
         >
-          {{ acknowledging ? t('parent.homework_supervision_saving') : t('parent.homework_supervision_confirm') }}
+          {{ dialogPrimaryAction.label }}
         </button>
       </template>
     </TeacherDialog>
@@ -282,7 +305,6 @@ import {
   homeworkDetailHasContent,
   homeworkDisplayStatusClass,
   homeworkDisplayStatusIcon,
-  homeworkDisplayStatusKey,
   learningTermHelp,
   passageTitleDirection,
   resetLearningFilters,
@@ -291,6 +313,11 @@ import {
   sortLearningRows,
   visibleAssignmentFeedback,
 } from '../../scripts/parent/familyLearning'
+import {
+  homeworkIndicatorFromDisplayStatus,
+  homeworkStatusBadgeTone,
+  homeworkStatusLabelKey,
+} from '../../scripts/learning/homeworkStatus'
 import { groupHomeworkRows, historyLabelKey } from '../../scripts/parent/homeworkGroups'
 import { homeworkDetailFields } from '../../scripts/parent/homeworkBreakdown'
 import PublishedMushafPassage from '../shared/PublishedMushafPassage.vue'
@@ -327,12 +354,13 @@ export default {
     filters: { type: Object, default: () => ({ activity: null, status: 'all', from: '', to: '' }) },
     focusAssignmentId: { type: Number, default: null },
   },
-  emits: ['select-child', 'filter', 'reload', 'focus-cleared', 'supervision-updated'],
+  emits: ['select-child', 'filter', 'reload', 'focus-cleared', 'supervision-updated', 'feedback-seen-updated'],
   data() {
     return {
       active: null,
       filtersOpen: false,
       acknowledging: false,
+      feedbackAcking: false,
       panels: {
         report: true,
         feedback: true,
@@ -382,11 +410,37 @@ export default {
         ? this.t('parent.homework_showing_one')
         : this.t('parent.homework_showing', { count })
     },
-    emptyMessage() {
-      return this.filtersActive ? this.t('parent.homework_empty_filter') : this.t('parent.homework_empty')
+    emptyTitle() {
+      return this.filtersActive
+        ? this.t('parent.homework_empty_filter')
+        : this.t('parent.homework_empty_title')
+    },
+    emptyDescription() {
+      if (this.filtersActive) return this.t('parent.homework_empty_filter_desc')
+      return this.t('parent.homework_empty_desc')
     },
     detailWide() {
       return this.passageSurah(this.active) > 0 && this.passageFrom(this.active) > 0
+    },
+    dialogPrimaryAction() {
+      const item = this.active
+      if (!item) return null
+      if (this.canAcknowledgeSupervision(item) && !this.supervisionAcknowledged(item)) {
+        return {
+          handler: () => this.acknowledgeSupervision(item),
+          label: this.acknowledging
+            ? this.t('parent.homework_supervision_saving')
+            : this.t('parent.homework_supervision_confirm'),
+        }
+      }
+      const published = this.publishedFeedback(item)
+      if (published?.id && !published.seen) {
+        return {
+          handler: () => this.acknowledgeFeedbackSeen(item),
+          label: this.feedbackAcking ? this.t('parent.feedback_seen_saving') : this.t('parent.feedback_mark_seen'),
+        }
+      }
+      return null
     },
   },
   methods: {
@@ -409,11 +463,7 @@ export default {
       return ''
     },
     statusTone(status) {
-      if (status === 'overdue' || status === 'needs_correction') return 'danger'
-      if (status === 'completed') return 'good'
-      if (status === 'awaiting_confirmation') return 'warn'
-      if (status === 'in_progress') return 'muted'
-      return 'muted'
+      return homeworkStatusBadgeTone(homeworkIndicatorFromDisplayStatus(status))
     },
     detailTitle(item) {
       return item?.child_name || this.taskTitle(item)
@@ -520,7 +570,7 @@ export default {
     reviewedAssessment: sharedReviewedAssessment,
     detailHasContent: homeworkDetailHasContent,
     statusLabel(status) {
-      const key = `parent.homework_${homeworkDisplayStatusKey(status)}`
+      const key = homeworkStatusLabelKey(homeworkIndicatorFromDisplayStatus(status))
       const label = this.t(key)
       return label && label !== key ? label : status
     },
@@ -544,6 +594,38 @@ export default {
       return at
         ? this.t('parent.homework_supervision_done_when', { when: formatWhen(at) })
         : this.t('parent.homework_supervision_done')
+    },
+    feedbackSeen(item) {
+      return Boolean(this.publishedFeedback(item)?.seen)
+    },
+    feedbackSeenLabel(item) {
+      const at = this.publishedFeedback(item)?.seen_at
+      return at
+        ? this.t('parent.feedback_seen_done_when', { when: formatWhen(at) })
+        : this.t('parent.feedback_seen_done')
+    },
+    async acknowledgeFeedbackSeen(item) {
+      const published = this.publishedFeedback(item)
+      if (!published?.id || !item?.child_id || this.feedbackAcking) return
+      this.feedbackAcking = true
+      try {
+        const data = await learningApi.acknowledgeParentFeedbackSeen(item.child_id, published.id)
+        const nextPublished = {
+          ...published,
+          seen: true,
+          seen_at: data?.seen_at || new Date().toISOString(),
+        }
+        const next = { ...item, published_feedback: nextPublished }
+        this.active = next
+        this.$emit('feedback-seen-updated', {
+          id: published.id,
+          child_id: item.child_id,
+          recipient_id: item.id,
+          seen_at: nextPublished.seen_at,
+        })
+      } finally {
+        this.feedbackAcking = false
+      }
     },
     async acknowledgeSupervision(item) {
       if (!item?.child_id || !item?.id || this.acknowledging) return

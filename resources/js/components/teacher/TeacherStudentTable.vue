@@ -2,7 +2,7 @@
   <div class="teacher-table-shell teacher-table-shell--students" :class="{ 'is-compact': compact }">
     <div class="teacher-student-cards" role="list" :aria-label="t('teacher.nav_students')">
       <article v-for="student in students" :key="`mobile-${student.id}`" class="teacher-student-card" :class="rowClasses(student)" role="listitem">
-        <label class="teacher-student-card__select">
+        <label v-if="!archivedView" class="teacher-student-card__select">
           <input type="checkbox" :checked="isSelected(student.id)" :aria-label="t('teacher.select_student', { name: student.name })" @change="$emit('toggle', student.id)">
         </label>
         <div class="teacher-student-card__main">
@@ -31,6 +31,7 @@
         <p v-if="statusReason(student)" class="teacher-student-card__status-reason">{{ statusReason(student) }}</p>
         <div class="teacher-student-card__actions">
           <span class="teacher-student-card__last">{{ t('teacher.last') }}: {{ lastSeen(student) }}</span>
+          <button v-if="archivedView" type="button" class="btn btn-outline-primary btn-sm" @click="$emit('restore', student.id)">{{ t('teacher.student_restore') }}</button>
           <button type="button" class="btn btn-primary btn-sm" :aria-label="t('teacher.open_profile_for', { name: student.name })" :title="t('teacher.open_profile')" @click="$emit('open', student.id)">
             {{ t('teacher.open_profile') }}<i class="bi bi-arrow-up-right" aria-hidden="true"></i>
           </button>
@@ -61,9 +62,10 @@
         class="teacher-table__row"
         :class="rowClasses(student)"
       >
-        <td class="teacher-table__cell">
+        <td v-if="!archivedView" class="teacher-table__cell">
           <input type="checkbox" :checked="isSelected(student.id)" :aria-label="t('teacher.select_student', { name: student.name })" @change="$emit('toggle', student.id)">
         </td>
+        <td v-else class="teacher-table__cell" aria-hidden="true"></td>
         <td class="teacher-table__cell teacher-table__cell--name">
           <span class="teacher-table__name-block">
             <ProfileAvatar
@@ -98,7 +100,16 @@
         </td>
         <td class="teacher-table__cell teacher-table__cell--meta">{{ lastSeen(student) }}</td>
         <td class="teacher-table__cell teacher-table__cell--actions text-end">
-          <span class="teacher-table__actions teacher-table__actions--solo">
+          <span class="teacher-table__actions" :class="{ 'teacher-table__actions--solo': !archivedView }">
+            <button
+              v-if="archivedView"
+              type="button"
+              class="teacher-table__action"
+              @click.stop="$emit('restore', student.id)"
+            >
+              <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+              <span>{{ t('teacher.student_restore') }}</span>
+            </button>
             <button
               type="button"
               class="teacher-table__action teacher-table__action--primary"
@@ -139,6 +150,7 @@ export default {
     selected: { type: Array, default: () => [] },
     visibleColumns: { type: Array, default: () => [] },
     period: { type: String, default: 'week' },
+    archivedView: { type: Boolean, default: false },
   },
   computed: {
     periodScope() {
@@ -166,7 +178,7 @@ export default {
       return withMetricScope(this.t('teacher.performance_col_assessment'), this.allTimeScope)
     },
   },
-  emits: ['open', 'toggle', 'view-homework', 'view-history', 'view-mistakes', 'contact-parent', 'review', 'remind', 'assign'],
+  emits: ['open', 'toggle', 'restore', 'view-homework', 'view-history', 'view-mistakes', 'contact-parent', 'review', 'remind', 'assign'],
   methods: {
     initial: studentInitial,
     lastSeen(student) {

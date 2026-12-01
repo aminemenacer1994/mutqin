@@ -239,6 +239,17 @@ class ParentLearningReportTest extends TestCase
         $this->assertStringContainsString('attachment;', (string) $download->headers->get('content-disposition'));
         $this->assertStringContainsString('.pdf', (string) $download->headers->get('content-disposition'));
 
+        $html = view('reports.weekly-student-progress', [
+            'report' => app(\App\Services\Reports\WeeklyStudentReportPdfPresenter::class)
+                ->fromParentLearningReport(
+                    app(\App\Services\Parent\ParentLearningReportReader::class)
+                        ->show($parent, $report),
+                ),
+        ])->render();
+        $this->assertStringContainsString('Mutqin', $html);
+        $this->assertStringContainsString('Homework', $html);
+        $this->assertStringContainsString('not Tajweed', $html);
+
         Queue::fake();
         Artisan::call('mutqin:generate-parent-reports', ['--cadence' => 'month']);
         Queue::assertPushed(GenerateParentLearningReportJob::class);

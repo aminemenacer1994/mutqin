@@ -1,25 +1,10 @@
-export function formatWhen(value) {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+import { formatConversationWhen, formatUnambiguousDate } from '../../utils/appDateTime.js'
+
+export function formatWhen(value, locale = 'en', timeZone) {
+  return formatUnambiguousDate(value, locale, timeZone, { withYear: false })
 }
 
-export function formatConversationWhen(value) {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  const now = new Date()
-  if (date.toDateString() === now.toDateString()) {
-    return date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-  }
-  const yesterday = new Date(now)
-  yesterday.setDate(now.getDate() - 1)
-  if (date.toDateString() === yesterday.toDateString()) {
-    return date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-  }
-  return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
-}
+export { formatConversationWhen }
 
 export function activityName(t, activity) {
   if (!activity) return ''

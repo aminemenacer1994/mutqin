@@ -55,11 +55,8 @@ export const TEACHER_ACCOUNT_TABS = [
   { id: 'profile', label: 'teacher.tab_profile', icon: 'bi bi-person' },
   { id: 'classes', label: 'teacher.account_classes', icon: 'bi bi-people' },
   { id: 'export', label: 'teacher.account_export', icon: 'bi bi-file-earmark-arrow-down' },
-  { id: 'practice', label: 'teacher.my_practice', icon: 'bi bi-book' },
   { id: 'connections', label: 'ui.connections_my_title', icon: 'bi bi-diagram-3' },
-  { id: 'widgets', label: 'widgets.settings.tab', icon: 'bi bi-grid-3x3-gap' },
   { id: 'photo', label: 'dashboard.settings_photo_tab', icon: 'bi bi-camera' },
-  { id: 'institution', label: 'teacher.institution_admin_title', icon: 'bi bi-building-gear' },
 ]
 
 /** Views inside the Learning tab. Recite covers the old Recitation tab. */
@@ -104,6 +101,7 @@ export function defaultStudentFilters() {
     learning_status: '',
     track: '',
     attention: '',
+    roster: 'active',
     period: 'week',
     homework: '',
     sort: 'name',

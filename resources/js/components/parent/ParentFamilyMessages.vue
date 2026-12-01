@@ -7,8 +7,19 @@
         <p class="teacher-page-header__hint">{{ t('parent.messages_hint') }}</p>
       </div>
     </header>
-    <TeacherEmpty v-if="!children.length" illustrated icon="bi bi-people" :message="t('parent.children_empty')" />
-    <TeacherEmpty v-else-if="!shared" illustrated icon="bi bi-lock" :message="t('parent.permission_messages')" />
+    <TeacherEmpty
+      v-if="!children.length"
+      icon="bi bi-people"
+      :title="t('parent.children_empty_title')"
+      :description="t('parent.children_empty')"
+    />
+    <TeacherEmpty
+      v-else-if="!shared"
+      variant="unavailable"
+      icon="bi bi-lock"
+      :title="t('parent.permission_messages_title')"
+      :description="t('parent.permission_messages')"
+    />
     <NetworkFallback v-else-if="loadError" @retry="loadInbox" />
     <div v-else-if="loading && !conversations.length" class="teacher-skeletons" role="status">
       <div v-for="n in 3" :key="n" class="teacher-skeleton"></div>
@@ -36,21 +47,12 @@
                 >
               </label>
               <div
-                v-if="children.length > 1 || unreadTotal"
+                v-if="unreadTotal"
                 class="parent-pills parent-messages-pills"
                 role="group"
-                :aria-label="t('parent.child_filter')"
+                :aria-label="t('parent.messages_unread_filter', { n: unreadTotal })"
               >
                 <button
-                  type="button"
-                  :class="{ 'is-active': !selectedId && !unreadOnly }"
-                  :aria-pressed="!selectedId && !unreadOnly ? 'true' : 'false'"
-                  @click="resetInboxFilters"
-                >
-                  {{ t('parent.child_all') }}
-                </button>
-                <button
-                  v-if="unreadTotal"
                   type="button"
                   :class="{ 'is-active': unreadOnly }"
                   :aria-pressed="unreadOnly ? 'true' : 'false'"
@@ -59,28 +61,31 @@
                   {{ t('parent.messages_unread_filter', { n: unreadTotal }) }}
                 </button>
                 <button
-                  v-for="child in (children.length > 1 ? children : [])"
-                  :key="child.id"
+                  v-if="unreadOnly"
                   type="button"
-                  :class="{ 'is-active': selectedId === child.id }"
-                  :aria-pressed="selectedId === child.id ? 'true' : 'false'"
-                  @click="selectChildFilter(child.id)"
+                  class="parent-messages-pills__clear"
+                  @click="resetInboxFilters"
                 >
-                  {{ child.name }}
+                  {{ t('parent.messages_clear_filters') }}
                 </button>
               </div>
             </div>
             <TeacherEmpty
               v-if="!conversations.length"
-              inline
               icon="bi bi-chat"
-              :message="t('parent.messages_empty')"
+              :title="t('parent.messages_empty_title')"
+              :description="t('parent.messages_empty')"
             />
             <div v-else-if="!visibleConversations.length" class="parent-messages-inbox-empty">
-              <TeacherEmpty inline icon="bi bi-funnel" :message="t('parent.messages_search_empty')" />
-              <button v-if="inboxFiltersActive" type="button" class="btn btn-outline-secondary btn-sm" @click="resetInboxFilters">
-                {{ t('parent.messages_clear_filters') }}
-              </button>
+              <TeacherEmpty
+                inline
+                variant="no-results"
+                icon="bi bi-funnel"
+                :title="t('parent.messages_search_empty')"
+                :description="t('parent.messages_search_empty_desc')"
+                :action-label="inboxFiltersActive ? t('parent.messages_clear_filters') : ''"
+                @action="resetInboxFilters"
+              />
             </div>
             <ul v-else class="parent-messages-list">
               <li
@@ -261,15 +266,9 @@ export default {
       this.unreadOnly = false
       this.searchDraft = ''
       this.searchQuery = ''
-      this.$emit('select-child', null)
     },
     toggleUnreadFilter() {
       this.unreadOnly = !this.unreadOnly
-      if (this.unreadOnly) this.$emit('select-child', null)
-    },
-    selectChildFilter(childId) {
-      this.unreadOnly = false
-      this.$emit('select-child', childId)
     },
     closeConversation() {
       this.active = null

@@ -4,38 +4,50 @@
     :class="{ 'teacher-metric-strip--compact': compact, 'teacher-kpis': true }"
     role="list"
   >
-    <button
+    <div
       v-for="(card, index) in cards"
       :key="card.key"
-      type="button"
-      class="teacher-metric"
-      :class="[
-        `teacher-metric--${card.key}`,
-        { 'teacher-metric--selectable': selectable },
-      ]"
-      :aria-label="`${card.label}: ${card.value}. ${card.action || t('teacher.open')}`"
-      :title="card.hint || undefined"
-      :style="stagger ? { '--dash-delay': `${index * 45}ms` } : undefined"
-      :disabled="!selectable"
-      @click="selectable && $emit('select', card.key)"
+      class="teacher-metric-wrap"
+      role="listitem"
     >
-      <span class="teacher-metric__icon" aria-hidden="true"><i :class="card.icon"></i></span>
-      <span class="teacher-metric__copy">
-        <span class="teacher-metric__value dash-num">{{ card.value }}</span>
-        <span class="teacher-metric__label">{{ card.label }}</span>
-      </span>
-      <span v-if="selectable" class="teacher-metric__action" aria-hidden="true">
-        <i class="bi bi-arrow-right-short"></i>
-      </span>
-    </button>
+      <AccessibleTooltip
+        :text="card.hint || ''"
+        :disabled="!card.hint"
+        :clickable="Boolean(card.hint)"
+      >
+        <button
+          type="button"
+          class="teacher-metric"
+          :class="[
+            `teacher-metric--${card.key}`,
+            { 'teacher-metric--selectable': selectable },
+          ]"
+          :aria-label="`${card.label}: ${card.value}. ${card.action || t('teacher.open')}`"
+          :style="stagger ? { '--dash-delay': `${index * 45}ms` } : undefined"
+          :disabled="!selectable"
+          @click="selectable && $emit('select', card.key)"
+        >
+          <span class="teacher-metric__icon" aria-hidden="true"><i :class="card.icon"></i></span>
+          <span class="teacher-metric__copy">
+            <span class="teacher-metric__value dash-num">{{ card.value }}</span>
+            <span class="teacher-metric__label">{{ card.label }}</span>
+          </span>
+          <span v-if="selectable" class="teacher-metric__action" aria-hidden="true">
+            <i class="bi bi-arrow-right-short"></i>
+          </span>
+        </button>
+      </AccessibleTooltip>
+    </div>
   </div>
 </template>
 
 <script>
+import AccessibleTooltip from '../shared/AccessibleTooltip.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
 
 export default {
   name: 'TeacherKpiGrid',
+  components: { AccessibleTooltip },
   mixins: [i18nMixin],
   props: {
     cards: { type: Array, default: () => [] },
@@ -46,3 +58,9 @@ export default {
   emits: ['select'],
 }
 </script>
+
+<style scoped>
+.teacher-metric-wrap {
+  display: contents;
+}
+</style>

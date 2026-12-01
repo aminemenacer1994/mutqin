@@ -432,7 +432,7 @@ class TeacherAttendanceService
      */
     public function summaryForStudent(User $teacher, User $student, ?string $from = null, ?string $to = null, ?int $groupId = null, int $historyLimit = 14): array
     {
-        abort_unless($this->access->allows($teacher, $student), 404);
+        abort_unless($this->access->allowsHistorical($teacher, $student), 404);
 
         $groupIds = $this->access->teacherGroupIds($teacher);
         if ($groupId !== null) {

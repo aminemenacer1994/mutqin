@@ -263,6 +263,7 @@ Route::middleware('auth:sanctum')->group(function () {
                 Route::get('/children/{student}', [ParentDashboardController::class, 'showChild'])->name('api.parent.children.show');
                 Route::get('/children/{student}/assignments', [ParentChildController::class, 'assignments'])->name('api.parent.children.assignments');
                 Route::post('/children/{student}/assignments/{recipient}/supervision', [ParentChildController::class, 'acknowledgeSupervision'])->whereNumber('recipient')->name('api.parent.children.assignments.supervision');
+                Route::post('/children/{student}/feedback/{note}/seen', [ParentChildController::class, 'acknowledgeFeedbackSeen'])->whereNumber('note')->name('api.parent.children.feedback.seen');
                 Route::get('/children/{student}/progress', [ParentChildController::class, 'progress'])->name('api.parent.children.progress');
                 Route::get('/children/{student}/profile', [ParentChildController::class, 'profile'])->name('api.parent.children.profile');
                 Route::get('/children/{student}/attendance', [ParentChildController::class, 'attendance'])->name('api.parent.children.attendance');
@@ -298,6 +299,8 @@ Route::middleware('auth:sanctum')->group(function () {
                 Route::post('/guardian-invitations/{invitation}/resend', [TeacherGuardianController::class, 'resend'])->middleware('throttle:10,1,api-teacher-guardian-resend')->name('api.teacher.guardian-invitations.resend');
                 Route::post('/guardian-invitations/{invitation}/revoke', [TeacherGuardianController::class, 'revoke'])->name('api.teacher.guardian-invitations.revoke');
                 Route::delete('/students/{student}', [TeacherDashboardController::class, 'deleteStudent'])->name('api.teacher.students.destroy');
+                Route::post('/students/{student}/archive', [TeacherDashboardController::class, 'archiveStudent'])->name('api.teacher.students.archive');
+                Route::post('/students/{student}/restore', [TeacherDashboardController::class, 'restoreStudent'])->name('api.teacher.students.restore');
                 Route::get('/students/{student}/report', [TeacherDashboardController::class, 'report'])->name('api.teacher.students.report');
                 Route::get('/students/{student}/progress-reports', [StudentProgressReportController::class, 'index'])->name('api.teacher.students.progress-reports.index');
                 Route::post('/students/{student}/progress-reports', [StudentProgressReportController::class, 'store'])->name('api.teacher.students.progress-reports.store');

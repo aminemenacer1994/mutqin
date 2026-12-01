@@ -67,13 +67,13 @@ final class TeacherTaskState
         return self::NOT_STARTED;
     }
 
-    public static function isOverdueOverlay(?CarbonInterface $dueAt, string $baseState): bool
+    public static function isOverdueOverlay(?CarbonInterface $dueAt, string $baseState, ?string $timezone = null): bool
     {
         if ($baseState === self::DONE || $dueAt === null) {
             return false;
         }
 
-        return $dueAt->copy()->endOfDay()->isPast();
+        return AppDateTime::isPastDueCalendarDay($dueAt, AppDateTime::resolveTimezone($timezone));
     }
 
     public static function displayState(
@@ -82,10 +82,11 @@ final class TeacherTaskState
         ?CarbonInterface $startedAt,
         ?CarbonInterface $studentSubmittedAt,
         ?CarbonInterface $dueAt,
+        ?string $timezone = null,
     ): string {
         $base = self::resolveBaseState($status, $reviewState, $startedAt, $studentSubmittedAt);
 
-        if (self::isOverdueOverlay($dueAt, $base)) {
+        if (self::isOverdueOverlay($dueAt, $base, $timezone)) {
             return self::OVERDUE;
         }
 
@@ -116,17 +117,20 @@ final class TeacherTaskState
     /**
      * @return array{text: string, tone: string, days_remaining: int|null}
      */
-    public static function dueUrgency(?CarbonInterface $dueAt, bool $done, ?CarbonInterface $now = null): array
-    {
+    public static function dueUrgency(
+        ?CarbonInterface $dueAt,
+        bool $done,
+        ?CarbonInterface $now = null,
+        ?string $timezone = null,
+    ): array {
         if ($done || $dueAt === null) {
             return ['text' => '', 'tone' => 'neutral', 'days_remaining' => null];
         }
 
+        $timezone = AppDateTime::resolveTimezone($timezone);
         $instant = ($now ?? now())->copy();
-        $nowDay = $instant->copy()->startOfDay();
-        $dueDay = $dueAt->copy()->startOfDay();
-        $daysRemaining = (int) $nowDay->diffInDays($dueDay, false);
-        $tone = self::dueSoonTone($dueAt, $daysRemaining, $instant);
+        $daysRemaining = AppDateTime::daysUntilDueCalendarDay($dueAt, $timezone, $instant);
+        $tone = self::dueSoonTone($dueAt, $daysRemaining ?? 0, $instant);
 
         if ($daysRemaining < 0) {
             return ['text' => 'Overdue', 'tone' => $tone, 'days_remaining' => $daysRemaining];
@@ -149,7 +153,7 @@ final class TeacherTaskState
         }
 
         return [
-            'text' => 'Due '.$dueAt->copy()->locale('en')->isoFormat('D MMM YYYY'),
+            'text' => 'Due '.AppDateTime::formatDisplayDate($dueAt),
             'tone' => $tone,
             'days_remaining' => $daysRemaining,
         ];
@@ -231,9 +235,10 @@ final class TeacherTaskState
         ?CarbonInterface $startedAt,
         ?CarbonInterface $studentSubmittedAt,
         ?CarbonInterface $dueAt,
+        ?string $timezone = null,
     ): array {
         $base = self::resolveBaseState($status, $reviewState, $startedAt, $studentSubmittedAt);
-        $overdue = self::isOverdueOverlay($dueAt, $base);
+        $overdue = self::isOverdueOverlay($dueAt, $base, $timezone);
 
         return [
             'base' => $base,

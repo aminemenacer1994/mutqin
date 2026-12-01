@@ -8,3 +8,12 @@ export {
   parentChildSelectorAllowsAll,
   parentNavActiveView,
 } from './navigation.js'
+
+export {
+  PARENT_CHILD_SELECTOR_VIEWS,
+  childById,
+  parentChildStorageKey,
+  parentShowsChildSelector,
+  readStoredParentChildId,
+  writeStoredParentChildId,
+} from './childSelection.js'

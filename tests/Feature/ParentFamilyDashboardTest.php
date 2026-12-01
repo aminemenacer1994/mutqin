@@ -122,8 +122,16 @@ class ParentFamilyDashboardTest extends TestCase
             'teacher_id' => $teacher->id,
             'student_id' => $child->id,
             'organisation_id' => $organisation->id,
+            'teacher_assignment_id' => $open->id,
             'kind' => TeacherNoteKind::Feedback->value,
             'body' => 'A calm repetition will help this range.',
+        ]);
+        TeacherNote::factory()->create([
+            'teacher_id' => $teacher->id,
+            'student_id' => $child->id,
+            'organisation_id' => $organisation->id,
+            'kind' => TeacherNoteKind::Note->value,
+            'body' => 'Private teacher note body must not leak.',
         ]);
         TeacherNote::factory()->create([
             'teacher_id' => $teacher->id,
@@ -151,10 +159,13 @@ class ParentFamilyDashboardTest extends TestCase
             ->assertJsonPath('homework.0.status', 'overdue')
             ->assertJsonPath('homework.0.due_soon', false)
             ->assertJsonPath('feedback.0.excerpt', 'A calm repetition will help this range.')
+            ->assertJsonPath('feedback.0.recipient_id', fn ($id) => $id > 0)
+            ->assertJsonPath('feedback.0.activity', 'nazra')
             ->assertJsonPath('feedback.0.unread', true);
 
         $this->assertStringNotContainsString('Hidden Child', $response->getContent());
         $this->assertStringNotContainsString('Hidden family feedback', $response->getContent());
+        $this->assertStringNotContainsString('Private teacher note body must not leak.', $response->getContent());
 
         $this->actingAs($otherParent)
             ->getJson(route('api.parent.children.show', $child))

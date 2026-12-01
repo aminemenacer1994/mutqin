@@ -110,6 +110,23 @@ These limits are enforced in CI via `tests/Feature/PerformanceBaselineTest.php` 
 
 ---
 
+## Navigation workflows (teacher + parent SPAs)
+
+Before/after shapes for common tab switches are recorded in [`scripts/perf/results/navigation-workflows.json`](../scripts/perf/results/navigation-workflows.json).
+
+```bash
+php artisan test --filter=NavigationPerformanceTest
+node tests/js/navigation-resource-cache.test.mjs
+```
+
+| Workflow | Before | After |
+|----------|--------|-------|
+| Teacher overview load (attention strip) | 2 HTTP (`overview` + `students?attention=1`) | 1 HTTP (`overview` includes `attention_preview`) |
+| Teacher students ↔ messages ↔ plans | Re-fetch roster + students each click | 60s client cache when filters unchanged |
+| Parent homework (all children) | Sequential `/children/{id}/assignments` | `Promise.all` + 30s detail cache |
+
+---
+
 ## Optimisations applied (measured)
 
 ### Before → after (representative, seeded perf user on SQLite CI)

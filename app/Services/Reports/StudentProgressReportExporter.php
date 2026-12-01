@@ -2,29 +2,23 @@
 
 namespace App\Services\Reports;
 
-use Dompdf\Dompdf;
-use Dompdf\Options;
 use Illuminate\Support\Str;
 
 class StudentProgressReportExporter
 {
+    public function __construct(
+        private readonly WeeklyStudentReportPdfPresenter $presenter,
+        private readonly ReportPdfRenderer $renderer,
+    ) {}
+
     /**
      * @param  array<string, mixed>  $report
      */
     public function pdf(array $report): string
     {
-        $html = view('reports.student-progress', ['report' => $report])->render();
-
-        $options = new Options;
-        $options->set('isRemoteEnabled', false);
-        $options->set('isHtml5ParserEnabled', true);
-
-        $dompdf = new Dompdf($options);
-        $dompdf->loadHtml($html, 'UTF-8');
-        $dompdf->setPaper('A4', 'portrait');
-        $dompdf->render();
-
-        return $dompdf->output();
+        return $this->renderer->renderWeeklyStudentProgress(
+            $this->presenter->fromTeacherProgressReport($report),
+        );
     }
 
     /**

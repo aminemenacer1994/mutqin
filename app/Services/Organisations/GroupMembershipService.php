@@ -9,6 +9,7 @@ use App\Models\GroupMembership;
 use App\Models\LearningGroup;
 use App\Models\User;
 use App\Support\TeacherFeatures;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -244,6 +245,79 @@ class GroupMembershipService
     }
 
     /**
+     * Archive an active student from this teacher's classes without deleting their account.
+     */
+    public function teacherArchiveStudent(User $teacher, User $student): int
+    {
+        TeacherFeatures::abortUnlessEnabled();
+        abort_unless($teacher->isTeacher() && $student->isStudent(), 404);
+
+        $groupIds = app(StudentAccessAuthorizer::class)->teacherGroupIds($teacher);
+        if ($groupIds->isEmpty()) {
+            throw ValidationException::withMessages([
+                'student' => 'No classes are available to archive this student from.',
+            ]);
+        }
+
+        $memberships = GroupMembership::query()
+            ->whereIn('learning_group_id', $groupIds)
+            ->where('user_id', $student->id)
+            ->where('membership_role', MembershipRole::Student->value)
+            ->where('status', MembershipStatus::Approved->value)
+            ->get();
+
+        if ($memberships->isEmpty()) {
+            throw ValidationException::withMessages([
+                'student' => 'This student is not on your active roster.',
+            ]);
+        }
+
+        foreach ($memberships as $membership) {
+            Gate::forUser($teacher)->authorize('review', $membership);
+            $this->archiveMembership($membership, $teacher);
+        }
+
+        return $memberships->count();
+    }
+
+    /**
+     * Restore a previously archived student to the active roster in this teacher's classes.
+     */
+    public function teacherRestoreStudent(User $teacher, User $student): int
+    {
+        TeacherFeatures::abortUnlessEnabled();
+        abort_unless($teacher->isTeacher() && $student->isStudent(), 404);
+
+        $groupIds = app(StudentAccessAuthorizer::class)->teacherGroupIds($teacher);
+        if ($groupIds->isEmpty()) {
+            throw ValidationException::withMessages([
+                'student' => 'No archived class memberships were found.',
+            ]);
+        }
+
+        $memberships = GroupMembership::query()
+            ->whereIn('learning_group_id', $groupIds)
+            ->where('user_id', $student->id)
+            ->where('membership_role', MembershipRole::Student->value)
+            ->where('status', MembershipStatus::Revoked->value)
+            ->whereNotNull('archived_at')
+            ->get();
+
+        if ($memberships->isEmpty()) {
+            throw ValidationException::withMessages([
+                'student' => 'This student is not archived in your classes.',
+            ]);
+        }
+
+        foreach ($memberships as $membership) {
+            Gate::forUser($teacher)->authorize('review', $membership);
+            $this->restoreArchivedMembership($membership, $teacher);
+        }
+
+        return $memberships->count();
+    }
+
+    /**
      * Move a student to another class in the same active organisation.
      * Consent is not copied; the destination membership starts pending.
      */
@@ -293,10 +367,59 @@ class GroupMembershipService
             'status' => MembershipStatus::Rejected->value,
             'decided_by' => $teacher->id,
             'decided_at' => now(),
+            'archived_at' => null,
+            'archived_by' => null,
+            'archive_consent_snapshot' => null,
             'analytics_consent_status' => AnalyticsConsentStatus::None->value,
             'analytics_consent_at' => null,
             'analytics_consent_version' => null,
             'analytics_consent_user_id' => null,
+        ])->save();
+    }
+
+    private function archiveMembership(GroupMembership $membership, User $teacher): void
+    {
+        $snapshot = [
+            'analytics_consent_status' => $membership->analytics_consent_status?->value ?? (string) $membership->analytics_consent_status,
+            'analytics_consent_at' => $membership->analytics_consent_at?->toIso8601String(),
+            'analytics_consent_version' => $membership->analytics_consent_version,
+            'analytics_consent_user_id' => $membership->analytics_consent_user_id,
+        ];
+
+        $membership->forceFill([
+            'status' => MembershipStatus::Revoked->value,
+            'decided_by' => $teacher->id,
+            'decided_at' => now(),
+            'archived_at' => now(),
+            'archived_by' => $teacher->id,
+            'archive_consent_snapshot' => $snapshot,
+            'analytics_consent_status' => AnalyticsConsentStatus::None->value,
+            'analytics_consent_at' => null,
+            'analytics_consent_version' => null,
+            'analytics_consent_user_id' => null,
+        ])->save();
+    }
+
+    private function restoreArchivedMembership(GroupMembership $membership, User $teacher): void
+    {
+        $snapshot = is_array($membership->archive_consent_snapshot) ? $membership->archive_consent_snapshot : [];
+        $consentStatus = (string) ($snapshot['analytics_consent_status'] ?? AnalyticsConsentStatus::None->value);
+        $consentStatus = AnalyticsConsentStatus::tryFrom($consentStatus) ?? AnalyticsConsentStatus::None;
+        $consentAt = isset($snapshot['analytics_consent_at']) && is_string($snapshot['analytics_consent_at'])
+            ? Carbon::parse($snapshot['analytics_consent_at'])
+            : null;
+
+        $membership->forceFill([
+            'status' => MembershipStatus::Approved->value,
+            'decided_by' => $teacher->id,
+            'decided_at' => now(),
+            'archived_at' => null,
+            'archived_by' => null,
+            'archive_consent_snapshot' => null,
+            'analytics_consent_status' => $consentStatus->value,
+            'analytics_consent_at' => $consentAt,
+            'analytics_consent_version' => $snapshot['analytics_consent_version'] ?? null,
+            'analytics_consent_user_id' => $snapshot['analytics_consent_user_id'] ?? null,
         ])->save();
     }
 }

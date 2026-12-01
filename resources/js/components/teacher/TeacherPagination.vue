@@ -7,14 +7,13 @@
   >
     <span v-if="showSummary" class="teacher-pagination__summary">{{ summaryText }}</span>
     <div class="btn-group teacher-pagination__controls">
-      <button
-        type="button"
-        class="btn btn-outline-secondary teacher-pagination__button teacher-pagination__button--icon"
+      <DashIconButton
+        :label="t('teacher.previous')"
+        icon="bi-chevron-left"
         :disabled="disablePrev"
-        :aria-label="t('teacher.previous')"
-        :title="t('teacher.previous')"
+        button-class="btn btn-outline-secondary teacher-pagination__button teacher-pagination__button--icon"
         @click="$emit('page', currentPage - 1)"
-      ><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+      />
       <button
         v-for="page in pageButtons"
         :key="page"
@@ -25,24 +24,25 @@
         :disabled="loading"
         @click="$emit('page', page)"
       >{{ page }}</button>
-      <button
-        type="button"
-        class="btn btn-outline-secondary teacher-pagination__button teacher-pagination__button--icon"
+      <DashIconButton
+        :label="t('teacher.next')"
+        icon="bi-chevron-right"
         :disabled="disableNext"
-        :aria-label="t('teacher.next')"
-        :title="t('teacher.next')"
+        button-class="btn btn-outline-secondary teacher-pagination__button teacher-pagination__button--icon"
         @click="$emit('page', currentPage + 1)"
-      ><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      />
     </div>
   </nav>
 </template>
 
 <script>
+import DashIconButton from '../shared/DashIconButton.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { tablePageWindow } from '../../scripts/teacher/tablePagination.js'
 
 export default {
   name: 'TeacherPagination',
+  components: { DashIconButton },
   mixins: [i18nMixin],
   props: {
     currentPage: { type: Number, default: 1 },

@@ -1,3 +1,11 @@
+import {
+  calendarPartsForValue,
+  calendarPartsInTimeZone,
+  compareYmd,
+  daysBetweenYmd,
+  isPastDueCalendarDay,
+  resolveViewerTimeZone,
+} from '../../utils/appDateTime.js'
 import { formatTeacherWhen } from './formatters.js'
 import { normalizeDueTone, teacherStatusToneFromDisplay as displayStatusTone } from './statusSemantic.js'
 
@@ -25,15 +33,24 @@ function endOfLocalDay(date) {
   return d
 }
 
-export function isDuePastEndOfDay(dueAt) {
+export function isDuePastEndOfDay(dueAt, timeZone, now = new Date()) {
   if (!dueAt) return false
+  if (timeZone) return isPastDueCalendarDay(dueAt, timeZone, now)
+
   const due = new Date(dueAt)
   if (Number.isNaN(due.getTime())) return false
-  return Date.now() > endOfLocalDay(due).getTime()
+  return now.getTime() > endOfLocalDay(due).getTime()
 }
 
-export function daysUntilDueStartOfDay(dueAt, now = new Date()) {
+export function daysUntilDueStartOfDay(dueAt, now = new Date(), timeZone) {
   if (!dueAt) return null
+  if (timeZone) {
+    const due = calendarPartsForValue(dueAt, timeZone)
+    if (!due) return null
+    const today = calendarPartsInTimeZone(now, resolveViewerTimeZone(timeZone))
+    return daysBetweenYmd(today, due)
+  }
+
   const due = new Date(dueAt)
   if (Number.isNaN(due.getTime())) return null
   const today = startOfLocalDay(now).getTime()
@@ -83,20 +100,20 @@ export function isTaskDoneState(state) {
   return state === TASK_STATE.DONE || state === TASK_STATE.CANCELLED
 }
 
-export function isOverdueOverlay(row, baseState = resolveBaseTaskState(row)) {
+export function isOverdueOverlay(row, baseState = resolveBaseTaskState(row), timeZone) {
   if (isTaskDoneState(baseState)) return false
-  return isDuePastEndOfDay(row?.assignment?.due_at)
+  return isDuePastEndOfDay(row?.assignment?.due_at, timeZone || row?.viewer_timezone)
 }
 
-export function resolveDisplayTaskState(row) {
+export function resolveDisplayTaskState(row, timeZone) {
   const base = resolveBaseTaskState(row)
-  if (isOverdueOverlay(row, base)) return TASK_STATE.OVERDUE
+  if (isOverdueOverlay(row, base, timeZone)) return TASK_STATE.OVERDUE
   return base
 }
 
-export function taskStateSnapshot(row) {
+export function taskStateSnapshot(row, timeZone) {
   const base = resolveBaseTaskState(row)
-  const overdueOverlay = isOverdueOverlay(row, base)
+  const overdueOverlay = isOverdueOverlay(row, base, timeZone)
 
   return {
     base,
@@ -141,7 +158,7 @@ export function taskStateIcon(displayState) {
 
 /**
  * @param {string|null|undefined} dueAt
- * @param {{ done?: boolean, t?: (key: string, params?: object) => string, formatDate?: (value: string) => string, now?: Date }} options
+ * @param {{ done?: boolean, t?: (key: string, params?: object) => string, formatDate?: (value: string) => string, now?: Date, timeZone?: string }} options
  */
 function isDueWithinSoonWindow(dueAt, now = new Date()) {
   const due = new Date(dueAt)
@@ -157,13 +174,19 @@ function taskDueLabelTone(dueAt, daysRemaining, now) {
 }
 
 export function formatTaskDueUrgency(dueAt, options = {}) {
-  const { done = false, t = (key) => key, formatDate = formatTeacherWhen, now = new Date() } = options
+  const {
+    done = false,
+    t = (key) => key,
+    formatDate = formatTeacherWhen,
+    now = new Date(),
+    timeZone,
+  } = options
 
   if (done || !dueAt) {
     return { text: '', tone: 'neutral', daysRemaining: null }
   }
 
-  const daysRemaining = daysUntilDueStartOfDay(dueAt, now)
+  const daysRemaining = daysUntilDueStartOfDay(dueAt, now, timeZone)
   if (daysRemaining === null) {
     return { text: '', tone: 'neutral', daysRemaining: null }
   }
@@ -242,9 +265,9 @@ export function taskStateCardClass(displayState) {
   const map = {
     [TASK_STATE.DONE]: 'is-approved',
     [TASK_STATE.OVERDUE]: 'is-overdue',
-    [TASK_STATE.WAITING_REVIEW]: 'is-warning',
+    [TASK_STATE.WAITING_REVIEW]: 'is-submitted',
     [TASK_STATE.NEEDS_CORRECTION]: 'is-correction',
-    [TASK_STATE.IN_PROGRESS]: 'is-default',
+    [TASK_STATE.IN_PROGRESS]: 'is-active',
     [TASK_STATE.NOT_STARTED]: 'is-default',
   }
   return map[displayState] || 'is-default'

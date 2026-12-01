@@ -80,6 +80,7 @@ import {
   upcomingHomeworkRows,
 } from '../../scripts/parent/homeDashboard'
 import { metricScopeText, studentHomeworkHeaderLine, withMetricScope } from '../../scripts/teacher/homeworkMonitor'
+import { homeworkRowStatusLabelKey } from '../../scripts/parent/familyLearning'
 
 export default {
   name: 'ParentSingleChildSummary',
@@ -150,11 +151,11 @@ export default {
       return homeworkRowStatusClass(row)
     },
     taskStatusLabel(row) {
-      if (row.overdue) return this.t('parent.homework_overdue')
+      if (row.overdue) return this.t('learning.homework_status_overdue')
       if (row.due_soon) return this.t('parent.homework_due_soon')
-      const key = `parent.homework_${row.status}`
-      const label = this.t(key)
-      return label && label !== key ? label : this.t('parent.homework_pending')
+      return this.t(homeworkRowStatusLabelKey({
+        display_status: row.display_status || row.status || 'pending',
+      }))
     },
     activityLine(row) {
       if (row.kind === 'practice') {

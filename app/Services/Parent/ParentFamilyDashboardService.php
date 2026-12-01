@@ -39,6 +39,8 @@ class ParentFamilyDashboardService
 
     public function __construct(
         private readonly ParentAccessAuthorizer $access,
+        private readonly ParentGuardianFeedbackPresenter $guardianFeedback,
+        private readonly ParentGuardianFeedbackAcknowledgementService $feedbackAcknowledgements,
         private readonly TeacherAssignmentService $assignments,
         private readonly HomeworkLessonMonitor $homework,
         private readonly PracticePreferences $practicePreferences,
@@ -73,7 +75,7 @@ class ParentFamilyDashboardService
         $recipients = $this->recipientsFor($assignmentIds);
         $plans = $this->plansFor($progressIds);
         $progress = $this->progressFor($progressIds);
-        $feedback = $this->feedbackFor($messageIds);
+        $feedback = $this->feedbackFor($parent, $messageIds);
 
         $period = $period === 'month' ? 'month' : 'week';
         $snapshots = $this->homework->forStudents(
@@ -126,9 +128,17 @@ class ParentFamilyDashboardService
             ], $child);
         })->values();
 
+        $activity = $this->activityRows($presentedChildren, $recipients);
+
+        $active = (int) $presentedChildren->sum(fn (array $child) => (int) ($child['assignments']['active'] ?? 0));
+        $completed = (int) $presentedChildren->sum(fn (array $child) => (int) ($child['assignments']['completed'] ?? 0));
+        $attention = (int) $presentedChildren->sum(fn (array $child) => (int) ($child['assignments']['needs_attention'] ?? 0));
+
+        $viewerTimezone = $this->practicePreferences->timezone($parent);
+
         $homework = $presentedChildren
             ->filter(fn (array $child) => $child['permissions']['assignments'])
-            ->flatMap(fn (array $child) => $this->homeworkRows($child, $recipients->get($child['id'], collect())))
+            ->flatMap(fn (array $child) => $this->homeworkRows($child, $recipients->get($child['id'], collect()), $viewerTimezone))
             ->sortBy([
                 ['overdue', 'desc'],
                 ['due_at', 'asc'],
@@ -136,13 +146,8 @@ class ParentFamilyDashboardService
             ->take(8)
             ->values();
 
-        $activity = $this->activityRows($presentedChildren, $recipients);
-
-        $active = (int) $presentedChildren->sum(fn (array $child) => (int) ($child['assignments']['active'] ?? 0));
-        $completed = (int) $presentedChildren->sum(fn (array $child) => (int) ($child['assignments']['completed'] ?? 0));
-        $attention = (int) $presentedChildren->sum(fn (array $child) => (int) ($child['assignments']['needs_attention'] ?? 0));
-
         return [
+            'viewer_timezone' => $viewerTimezone,
             'parent' => ProfileAvatar::mergeIntoUserArray([
                 'id' => (int) $parent->id,
                 'name' => $parent->name,
@@ -519,16 +524,19 @@ class ParentFamilyDashboardService
         $lastUpdate = null;
 
         if ($messageScope !== []) {
-            $unreadFeedback = (int) TeacherNote::query()
+            $feedbackNoteIds = TeacherNote::query()
                 ->whereIn('student_id', $messageScope)
                 ->where('kind', TeacherNoteKind::Feedback->value)
+                ->whereNull('parent_user_id')
                 ->where(function ($query) {
                     $query->where(function ($inner) {
                         $inner->whereNotNull('body')->where('body', '!=', '');
                     })->orWhereNotNull('audio_path');
                 })
-                ->whereNull('read_at')
-                ->count();
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+            $unreadFeedback = $this->feedbackAcknowledgements->countUnseenForParent((int) $parent->id, $feedbackNoteIds);
 
             $latest = TeacherNote::query()
                 ->whereIn('student_id', $messageScope)
@@ -813,44 +821,9 @@ class ParentFamilyDashboardService
      * @param  list<int>  $studentIds
      * @return Collection<int, array<string, mixed>>
      */
-    private function feedbackFor(array $studentIds): Collection
+    private function feedbackFor(User $parent, array $studentIds): Collection
     {
-        if ($studentIds === []) {
-            return collect();
-        }
-
-        $audio = app(TeacherAssignmentMessageAudioService::class);
-
-        return TeacherNote::query()
-            ->whereIn('student_id', $studentIds)
-            ->where('kind', TeacherNoteKind::Feedback->value)
-            ->where(function ($query) {
-                $query->where(function ($inner) {
-                    $inner->whereNotNull('body')->where('body', '!=', '');
-                })->orWhereNotNull('audio_path');
-            })
-            ->with(['teacher:id,name', 'student:id,name'])
-            ->latest('id')
-            ->limit(8)
-            ->get()
-            ->map(function (TeacherNote $note) use ($audio) {
-                $body = trim((string) $note->body);
-                $clip = $audio->payload($note);
-
-                return [
-                    'id' => (int) $note->id,
-                    'child_id' => (int) $note->student_id,
-                    'child_name' => $note->student?->name,
-                    'teacher_id' => (int) $note->teacher_id,
-                    'teacher_name' => $note->teacher?->name,
-                    'excerpt' => $body !== '' ? mb_substr($body, 0, 180) : '',
-                    'audio' => $clip,
-                    'unread' => $note->read_at === null,
-                    'at' => $note->created_at?->toIso8601String(),
-                ];
-            })
-            ->filter(fn (array $row) => ($row['excerpt'] !== '' || ($row['audio']['available'] ?? false)) && $row['child_name'] !== null)
-            ->values();
+        return $this->guardianFeedback->recentForStudents($studentIds, 8, $parent);
     }
 
     /**
@@ -907,15 +880,18 @@ class ParentFamilyDashboardService
      * @param  Collection<int, TeacherAssignmentRecipient>  $recipients
      * @return Collection<int, array<string, mixed>>
      */
-    private function homeworkRows(array $child, Collection $recipients): Collection
+    private function homeworkRows(array $child, Collection $recipients, ?string $timezone = null): Collection
     {
         return $recipients
             ->filter(fn (TeacherAssignmentRecipient $recipient) => $recipient->status !== AssignmentStatus::Completed && $recipient->assignment !== null)
-            ->map(function (TeacherAssignmentRecipient $recipient) use ($child) {
+            ->map(function (TeacherAssignmentRecipient $recipient) use ($child, $timezone) {
                 $assignment = $recipient->assignment;
-                $display = $this->assignments->displayStatusForRecipient($recipient);
+                $display = $this->assignments->displayStatusForRecipient($recipient, $timezone);
                 $dueAt = $assignment->due_at;
                 $overdue = $display === 'overdue';
+                $dueOn = $dueAt === null
+                    ? null
+                    : ($dueAt->copy()->timezone(\App\Support\AppDateTime::resolveTimezone($timezone))->toDateString());
 
                 return [
                     'id' => (int) $recipient->id,
@@ -935,6 +911,7 @@ class ParentFamilyDashboardService
                         && $dueAt->isFuture()
                         && $dueAt->lte(now()->addHours(48)),
                     'due_at' => $dueAt?->toIso8601String(),
+                    'due_on' => $dueOn,
                     'feedback' => $assignment->feedback ? mb_substr(trim((string) $assignment->feedback), 0, 180) : null,
                 ];
             });

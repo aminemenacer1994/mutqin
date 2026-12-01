@@ -6,7 +6,6 @@ const read = (rel) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)),
 
 const component = read('../../resources/js/components/widgets/WidgetsShortcutsSettings.vue')
 const learner = read('../../resources/js/components/teacher/LearnerSettingsSection.vue')
-const teacher = read('../../resources/js/components/teacher/TeacherSettingsSection.vue')
 const parent = read('../../resources/js/components/parent/ParentFamilySettings.vue')
 
 assert.match(component, /WidgetsShortcutsSettings/, 'settings component exports name')
@@ -29,10 +28,8 @@ assert.match(component, /parent_teacher_updates/, 'parent updates widget')
 assert.doesNotMatch(component, /clients\//, 'no repository paths in the settings UI')
 assert.doesNotMatch(component, /WidgetKit|Glance|WorkManager/, 'no developer widget terms in the settings UI')
 assert.match(learner, /WidgetsShortcutsSettings role="learner"/, 'learner settings pass the student role')
-assert.match(teacher, /WidgetsShortcutsSettings role="teacher"/, 'teacher settings pass the teacher role')
 assert.match(parent, /WidgetsShortcutsSettings role="parent"/, 'parent settings pass the parent role')
 assert.match(learner, /selectedSection === 'widgets'/, 'learner settings tab')
-assert.match(teacher, /selectedSection === 'widgets'/, 'teacher settings tab')
-assert.match(read('../../resources/js/scripts/teacher/constants.js'), /id: 'widgets'/, 'teacher tab constant')
+assert.doesNotMatch(read('../../resources/js/scripts/teacher/constants.js'), /id: 'widgets'/, 'teacher account has no widgets tab')
 
 console.log('widgets-shortcuts-settings.test.mjs: ok')

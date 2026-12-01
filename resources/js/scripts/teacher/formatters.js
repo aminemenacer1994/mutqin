@@ -1,14 +1,12 @@
+import { formatUnambiguousDate } from '../../utils/appDateTime.js'
 import { pluralT } from '../../utils/i18nPlural.js'
 
 function pt(t, key, count, params, locale = 'en') {
   return pluralT(t, key, count, params, locale)
 }
 
-export function formatTeacherWhen(value) {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+export function formatTeacherWhen(value, locale = 'en', timeZone) {
+  return formatUnambiguousDate(value, locale, timeZone, { withYear: true })
 }
 
 export function practiceMinutes(seconds) {

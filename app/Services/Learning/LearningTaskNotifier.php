@@ -207,6 +207,26 @@ final class LearningTaskNotifier
         $this->parents->feedback($student, $note);
     }
 
+    public function parentAcknowledgedFeedback(User $teacher, User $parent, TeacherNote $note, User $student): bool
+    {
+        if (! app(StudentAccessAuthorizer::class)->allows($teacher, $student)) {
+            return false;
+        }
+
+        $parentName = trim((string) $parent->name);
+        $label = $parentName !== '' ? $parentName : 'A guardian';
+
+        return $this->notifyUser($teacher, 'parent-feedback-seen:'.$note->id.':'.$parent->id, [
+            'type' => 'parent_feedback_seen',
+            'title' => 'Guardian saw your feedback',
+            'body' => $label.' marked feedback as seen. This is not agreement or approval.',
+            'href' => '/teacher',
+            'teacher_note_id' => (int) $note->id,
+            'child_user_id' => (int) $student->id,
+            'parent_user_id' => (int) $parent->id,
+        ]);
+    }
+
     public function studentSubmitted(User $student, TeacherAssignmentRecipient $recipient): void
     {
         $recipient->loadMissing('assignment.teacher');

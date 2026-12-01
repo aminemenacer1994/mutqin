@@ -321,7 +321,7 @@ class TeacherDashboardService
         TeacherFeatures::abortUnlessEnabled();
 
         $days = in_array($days, [7, 30, 90], true) ? $days : 30;
-        $cacheKey = sprintf('teacher.overview.v10.%d.%d', (int) $teacher->id, $days);
+        $cacheKey = sprintf('teacher.overview.v11.%d.%d', (int) $teacher->id, $days);
 
         $payload = Cache::remember($cacheKey, 60, function () use ($teacher, $days) {
             $ids = $this->access->authorizedStudentIds($teacher)->all();
@@ -416,6 +416,7 @@ class TeacherDashboardService
                 'recent_completions' => $this->recentCompletions($teacher, $ids),
                 'surahs' => $this->surahCatalog(),
                 'roster' => $this->organisationRoster($teacher, $ids),
+                'attention_preview' => $this->attentionPreviewRows($teacher, $ids, $metrics, $homeworkSnapshots, $planByStudent),
                 'difficulty_queue' => $this->difficulties->reviewQueue($teacher, 10),
                 'review_queue' => [
                     'actionable' => $reviewSnapshot['actionable'],
@@ -465,14 +466,20 @@ class TeacherDashboardService
     {
         TeacherFeatures::abortUnlessEnabled();
 
-        $ids = $this->access->authorizedStudentIds($teacher)->all();
+        $includeArchived = filter_var($filters['archived'] ?? false, FILTER_VALIDATE_BOOL);
+        $ids = $includeArchived
+            ? $this->access->archivedStudentIds($teacher)->all()
+            : $this->access->authorizedStudentIds($teacher)->all();
         $this->assignments->refreshStatuses($teacher, $ids);
         $metrics = $this->metricsFor($teacher, $ids);
         $planByStudent = $this->activePlanProgressByStudent($teacher, $ids);
         $users = User::query()->whereIn('id', $ids)->orderBy('name')->get()->keyBy('id');
-        $groups = $this->sharedGroups($teacher, $ids);
+        $groups = $includeArchived
+            ? $this->sharedArchivedGroups($teacher, $ids)
+            : $this->sharedGroups($teacher, $ids);
+        $archivedAtByStudent = $includeArchived ? $this->archivedAtByStudent($teacher, $ids) : collect();
 
-        $rows = collect($ids)->map(function (int $id) use ($users, $metrics, $groups) {
+        $rows = collect($ids)->map(function (int $id) use ($users, $metrics, $groups, $includeArchived, $archivedAtByStudent) {
             $user = $users->get($id);
             if ($user === null) {
                 return null;
@@ -483,6 +490,10 @@ class TeacherDashboardService
                 'id' => $id,
                 'name' => $user->name,
                 'email' => $user->email,
+                'is_archived' => $includeArchived,
+                'archived_at' => $includeArchived
+                    ? ($archivedAtByStudent->get($id)?->toIso8601String())
+                    : null,
                 'groups' => $groups->get($id, collect())->map(fn (LearningGroup $group) => [
                     'id' => (int) $group->id,
                     'name' => $group->name,
@@ -513,10 +524,41 @@ class TeacherDashboardService
 
         $query = trim((string) ($filters['q'] ?? ''));
         if ($query !== '') {
-            $needle = mb_strtolower($query);
-            $rows = $rows->filter(function (array $row) use ($needle) {
-                return str_contains(mb_strtolower($row['name']), $needle)
-                    || str_contains(mb_strtolower((string) ($row['email'] ?? '')), $needle);
+            $tokens = preg_split('/\s+/u', mb_strtolower($query), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $rows = $rows->filter(function (array $row) use ($tokens) {
+                $haystacks = [
+                    mb_strtolower((string) ($row['name'] ?? '')),
+                    mb_strtolower((string) ($row['email'] ?? '')),
+                    (string) ($row['id'] ?? ''),
+                ];
+                foreach ($row['groups'] ?? [] as $group) {
+                    $haystacks[] = mb_strtolower((string) ($group['name'] ?? ''));
+                }
+                foreach (['name_ar', 'arabic_name'] as $key) {
+                    if (! empty($row[$key])) {
+                        $haystacks[] = mb_strtolower((string) $row[$key]);
+                    }
+                }
+                if (isset($row['alternate_names']) && is_array($row['alternate_names'])) {
+                    foreach ($row['alternate_names'] as $alternate) {
+                        $haystacks[] = mb_strtolower((string) $alternate);
+                    }
+                }
+
+                foreach ($tokens as $token) {
+                    $matched = false;
+                    foreach ($haystacks as $haystack) {
+                        if ($haystack !== '' && str_contains($haystack, $token)) {
+                            $matched = true;
+                            break;
+                        }
+                    }
+                    if (! $matched) {
+                        return false;
+                    }
+                }
+
+                return true;
             })->values();
         }
 
@@ -667,17 +709,26 @@ class TeacherDashboardService
     {
         TeacherFeatures::abortUnlessEnabled();
 
-        $this->assertAuthorised($teacher, $student);
+        $this->assertHistoricallyVisible($teacher, $student);
         $this->assignments->refreshStatuses($teacher, [(int) $student->id]);
         $section = in_array($section, ['overview', 'analytics', 'practice', 'focus', 'weak', 'ai', 'revision', 'tasks', 'messages', 'notes'], true) ? $section : 'overview';
         $metrics = $this->metricsFor($teacher, [(int) $student->id])[(int) $student->id];
-        $groups = $this->sharedGroups($teacher, [(int) $student->id])->get($student->id, collect());
+        $isArchived = $this->access->archivedStudentIds($teacher)->contains((int) $student->id);
+        $groups = ($isArchived
+            ? $this->sharedArchivedGroups($teacher, [(int) $student->id])
+            : $this->sharedGroups($teacher, [(int) $student->id])
+        )->get($student->id, collect());
+        $archivedAt = $isArchived
+            ? $this->archivedAtByStudent($teacher, [(int) $student->id])->get((int) $student->id)
+            : null;
 
         $base = [
             'student' => ProfileAvatar::mergeIntoUserArray([
                 'id' => (int) $student->id,
                 'name' => $student->name,
                 'email' => $student->email,
+                'is_archived' => $isArchived,
+                'archived_at' => $archivedAt?->toIso8601String(),
                 'organisation' => $student->organisation?->name,
                 'groups' => $groups->map(fn (LearningGroup $group) => [
                     'id' => (int) $group->id,
@@ -3768,8 +3819,118 @@ class TeacherDashboardService
     }
 
     /**
-     * @return array<string, mixed>
+     * Rows for the overview “needs attention” strip — same shape as student directory rows,
+     * built from overview cache data so the client avoids a second full /students request.
+     *
+     * @param  list<int>  $ids
+     * @param  array<int, array<string, mixed>>  $metrics
+     * @param  array<int, array<string, mixed>>  $homeworkSnapshots
+     * @param  array<int, mixed>  $planByStudent
+     * @return list<array<string, mixed>>
      */
+    private function attentionPreviewRows(
+        User $teacher,
+        array $ids,
+        array $metrics,
+        array $homeworkSnapshots,
+        array $planByStudent,
+        int $limit = 100,
+    ): array {
+        if ($ids === []) {
+            return [];
+        }
+
+        $attentionIds = collect($ids)->filter(function (int $id) use ($metrics, $homeworkSnapshots) {
+            $metric = $metrics[$id] ?? null;
+            if (! is_array($metric)) {
+                return false;
+            }
+            if (($metric['needs_attention'] ?? false) === true) {
+                return true;
+            }
+            $monitoring = $homeworkSnapshots[$id] ?? null;
+
+            return is_array($monitoring)
+                && ($monitoring['attention']['needs_attention'] ?? false) === true;
+        })->values();
+
+        if ($attentionIds->isEmpty()) {
+            return [];
+        }
+
+        $selected = $attentionIds->map(fn ($id) => (int) $id)->all();
+        $users = User::query()->whereIn('id', $selected)->get()->keyBy('id');
+        $groups = $this->sharedGroups($teacher, $selected);
+
+        $rows = collect($selected)->map(function (int $id) use ($users, $metrics, $groups, $homeworkSnapshots, $planByStudent) {
+            $user = $users->get($id);
+            if ($user === null) {
+                return null;
+            }
+            $metric = $metrics[$id];
+
+            $row = ProfileAvatar::mergeIntoUserArray([
+                'id' => $id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'groups' => $groups->get($id, collect())->map(fn (LearningGroup $group) => [
+                    'id' => (int) $group->id,
+                    'name' => $group->name,
+                ])->values()->all(),
+                'sessions' => $metric['sessions'],
+                'active_days' => $metric['active_days'],
+                'ayahs_practised' => $metric['ayahs_practised'],
+                'memorised_ayahs' => $metric['memorised_ayahs'],
+                'learning_ayahs' => $metric['learning_ayahs'],
+                'last_activity_at' => $metric['last_activity_at'],
+                'ai_success_rate' => $metric['ai_success_rate'],
+                'ai_attempts' => $metric['ai_attempts'],
+                'weak_count' => $metric['weak_count'],
+                'recurring_weak' => $metric['recurring_weak'],
+                'weak_example' => $metric['weak_example'],
+                'revision_overdue' => $metric['revision_overdue'],
+                'revision_upcoming' => $metric['revision_upcoming'],
+                'assignments' => $metric['assignments'],
+                'needs_attention' => $metric['needs_attention'],
+                'repeated_absence' => $metric['repeated_absence'],
+                'active_7' => (bool) ($metric['active_7'] ?? false),
+                'attention_awaiting_recipient_id' => $metric['attention_awaiting_recipient_id'] ?? null,
+                'attention_awaiting_attempt_id' => $metric['attention_awaiting_attempt_id'] ?? null,
+                'attention_overdue_recipient_id' => $metric['attention_overdue_recipient_id'] ?? null,
+                'recommendation' => $metric['recommendation'],
+            ], $user);
+
+            $row['monitoring'] = $homeworkSnapshots[$id] ?? null;
+            if (($row['monitoring']['attention']['needs_attention'] ?? false) === true) {
+                $row['needs_attention'] = true;
+            }
+            $plan = $planByStudent[$id] ?? null;
+            $row['learning_status'] = $this->classPerformance->learningStatus(
+                $metric,
+                is_array($row['recommendation'] ?? null) ? $row['recommendation'] : [],
+                $plan,
+            );
+            $row['revision_consistency'] = $this->classPerformance->revisionConsistency($row['monitoring']);
+            $row['last_teacher_assessment'] = $metric['last_teacher_assessment'] ?? null;
+            $row['wording_trend'] = $metric['wording_trend'] ?? null;
+
+            return $row;
+        })->filter()->values();
+
+        return $rows
+            ->sortBy(fn (array $row) => [
+                -((int) ($row['assignments']['overdue'] ?? 0)),
+                -((int) ($row['assignments']['awaiting_confirmation'] ?? 0)),
+                -((int) $row['revision_overdue']),
+                $row['ai_success_rate'] === null ? 100 : $row['ai_success_rate'],
+                -((int) $row['recurring_weak']),
+                $row['last_activity_at'] ?? '',
+            ])
+            ->take($limit)
+            ->values()
+            ->all();
+    }
+
     /**
      * Organisation discovery for teachers plus learners this teacher may already access.
      *
@@ -3863,6 +4024,7 @@ class TeacherDashboardService
             'id' => (int) $teacher->id,
             'name' => $teacher->name,
             'email' => $teacher->email,
+            'viewer_timezone' => $this->practicePreferences->timezone($teacher),
             'is_institution_admin' => $institutionAdmin,
             'organisation' => $teacher->organisation ? [
                 'id' => (int) $teacher->organisation->id,
@@ -4089,5 +4251,57 @@ class TeacherDashboardService
         if (! $this->access->allows($teacher, $student)) {
             abort(404);
         }
+    }
+
+    private function assertHistoricallyVisible(User $teacher, User $student): void
+    {
+        if (! $this->access->allowsHistorical($teacher, $student)) {
+            abort(404);
+        }
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return Collection<int, Collection<int, LearningGroup>>
+     */
+    private function sharedArchivedGroups(User $teacher, array $ids): Collection
+    {
+        $groupIds = $this->access->teacherGroupIds($teacher);
+        if ($ids === [] || $groupIds->isEmpty()) {
+            return collect();
+        }
+
+        return GroupMembership::query()
+            ->whereIn('user_id', $ids)
+            ->whereIn('learning_group_id', $groupIds)
+            ->where('membership_role', MembershipRole::Student->value)
+            ->where('status', MembershipStatus::Revoked->value)
+            ->whereNotNull('archived_at')
+            ->with('learningGroup:id,name')
+            ->get()
+            ->groupBy('user_id')
+            ->map(fn (Collection $rows) => $rows->map(fn (GroupMembership $membership) => $membership->learningGroup)->filter()->unique('id')->values());
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return Collection<int, Carbon>
+     */
+    private function archivedAtByStudent(User $teacher, array $ids): Collection
+    {
+        $groupIds = $this->access->teacherGroupIds($teacher);
+        if ($ids === [] || $groupIds->isEmpty()) {
+            return collect();
+        }
+
+        return GroupMembership::query()
+            ->whereIn('user_id', $ids)
+            ->whereIn('learning_group_id', $groupIds)
+            ->where('membership_role', MembershipRole::Student->value)
+            ->where('status', MembershipStatus::Revoked->value)
+            ->whereNotNull('archived_at')
+            ->get(['user_id', 'archived_at'])
+            ->groupBy('user_id')
+            ->map(fn (Collection $rows) => $rows->max('archived_at'));
     }
 }

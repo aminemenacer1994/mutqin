@@ -20,8 +20,8 @@
         class="user-dashboard__error"
         page
         kind="failure"
-        :title="t('common.status.emptyTitle')"
-        :description="t('common.status.emptyDesc')"
+        :title="t('common.status.shellLoadFailedTitle')"
+        :description="t('common.status.shellLoadFailedDesc')"
         home-href="/"
         @retry="reload(true)"
       />
@@ -873,10 +873,12 @@
 
             <div id="dash-murajaah-body">
             <div v-if="showMurajaahEmpty" class="dash-murajaah-block__empty dash-empty teacher-empty-panel">
-              <TeacherEmpty illustrated>
-                <span class="dash-murajaah-block__empty-title">{{ t('dashboard.revisit_empty_title') }}</span>
-                <span class="dash-murajaah-block__empty-hint">{{ t('dashboard.revisit_empty_hint') }}</span>
-              </TeacherEmpty>
+              <TeacherEmpty
+                :title="t('dashboard.revisit_empty_title')"
+                :description="t('dashboard.revisit_empty_hint')"
+                :action-label="t('common.status.startSession')"
+                :action-href="memorisationUrl"
+              />
             </div>
 
             <template v-else>
@@ -995,14 +997,13 @@
               </button>
             </div>
             <div v-else-if="!aiReciteView || aiReciteView.empty" class="dash-ai-results__empty teacher-empty-panel">
-              <TeacherEmpty illustrated icon="bi bi-mic">
-                <span class="dash-ai-results__empty-title">{{ t('dashboard.ai_recite.stats_empty_title') }}</span>
-                <span class="dash-ai-results__empty-hint">{{ t('dashboard.ai_recite.results_empty_hint') }}</span>
-              </TeacherEmpty>
-              <a class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" :href="testRecitationHref">
-                <i class="bi bi-mic" aria-hidden="true"></i>
-                {{ t('dashboard.ai_recite.test_cta') || t('dashboard.open_practice') }}
-              </a>
+              <TeacherEmpty
+                icon="bi bi-mic"
+                :title="t('dashboard.ai_recite.stats_empty_title')"
+                :description="t('dashboard.ai_recite.results_empty_hint')"
+                :action-label="t('dashboard.ai_recite.test_cta') || t('dashboard.open_practice')"
+                :action-href="testRecitationHref"
+              />
             </div>
             <template v-else>
               <p v-if="aiReciteSummaryLine" class="dash-ai-results__summary-line">{{ aiReciteSummaryLine }}</p>
@@ -2006,7 +2007,7 @@ import {
 import { buildStudentPracticeTools, STUDENT_HOME_PRACTICE_TOOL_IDS } from '../scripts/dashboard/studentPractice.js'
 import { isLearnerSubmitted, isLearnerTaskApproved, learnerPrimaryActionKey, mergeFeedbackReadState, persistFeedbackRead, readFeedbackReadMap } from '../scripts/teacher/learnerDashboard.js'
 import { formatTaskDueUrgency, resolveDisplayTaskState, TASK_STATE, taskStateLabelKey } from '../scripts/teacher/taskState.js'
-import { teacherStatusToneFromDisplay } from '../scripts/teacher/statusSemantic.js'
+import { homeworkLearnerStatusClass, homeworkStatusLabelKey, resolveHomeworkIndicator } from '../scripts/learning/homeworkStatus.js'
 import LearnerMyLearningPlan from '../components/teacher/LearnerMyLearningPlan.vue'
 import { assignmentProgressLabel } from '../scripts/teacher/formatters.js'
 import { unwrapLocale } from '../utils/i18nFormat.js'
@@ -4390,25 +4391,17 @@ export default {
         : ''
     },
     assignmentStatusLabel(task) {
-      if (task?.review_state === 'needs_correction') return this.t('teacher.status_needs_correction')
       if (task?.workflow_state === 'practice_completed') return this.t('teacher.practice_completed')
       if (task?.workflow_state === 'practice_required') return this.t('teacher.practice_required')
-      return this.t(taskStateLabelKey(resolveDisplayTaskState(task)))
+      if (task?.review_state === 'needs_correction') {
+        return this.t(homeworkStatusLabelKey('in_progress'))
+      }
+      return this.t(homeworkStatusLabelKey(resolveHomeworkIndicator(task)))
     },
     assignmentTone(task) {
-      if (task?.review_state === 'needs_correction') return 'danger'
-      const state = resolveDisplayTaskState(task)
-      if (state === TASK_STATE.CANCELLED) return 'neutral'
-      const tone = teacherStatusToneFromDisplay(state)
-      const classMap = {
-        good: 'completed',
-        danger: 'overdue',
-        warn: 'warning',
-        focus: 'warning',
-        muted: 'default',
-        info: 'default',
-      }
-      return classMap[tone] || 'default'
+      if (task?.review_state === 'needs_correction') return 'warning'
+      if (resolveDisplayTaskState(task) === TASK_STATE.CANCELLED) return 'neutral'
+      return homeworkLearnerStatusClass(resolveHomeworkIndicator(task))
     },
     assignmentDue(task) {
       const dueAt = task?.assignment?.due_at

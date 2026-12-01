@@ -356,7 +356,7 @@ final class HomeworkLessonMonitor
             if (! $assignment instanceof TeacherAssignment) {
                 continue;
             }
-            $display = AssignmentDisplayStatus::resolve($recipient, $this->reviewState($recipient), $assignment);
+            $display = AssignmentDisplayStatus::resolve($recipient, $this->reviewState($recipient), $assignment, $timezone);
             if (in_array($display, ['cancelled', 'reassigned'], true)) {
                 continue;
             }
@@ -535,7 +535,7 @@ final class HomeworkLessonMonitor
                 if (! $assignment instanceof TeacherAssignment || $assignment->due_at === null || $date === null) {
                     continue;
                 }
-                $display = AssignmentDisplayStatus::resolve($recipient, $this->reviewState($recipient), $assignment);
+                $display = AssignmentDisplayStatus::resolve($recipient, $this->reviewState($recipient), $assignment, $timezone);
                 if (in_array($display, ['completed', 'cancelled', 'reassigned'], true)) {
                     continue;
                 }

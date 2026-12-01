@@ -1,0 +1,250 @@
+/**
+ * Global interface motion — hover, focus, press, expansion, save success.
+ * Tokens align preview-motion (--motion-*) with app.scss (--dur-*, --ease-out).
+ * Decorative motion is gated behind prefers-reduced-motion: no-preference
+ * and html:not([data-reduce-motion="1"]) (workspace preference).
+ */
+
+:root {
+  --motion-instant: var(--dur-fast, 120ms);
+  --motion-press: 140ms;
+  --motion-hover: var(--dur, 180ms);
+  --motion-dropdown: var(--dur-slow, 260ms);
+  --motion-expand: var(--dur-slow, 260ms);
+  --motion-tab: 320ms;
+  --motion-save: 320ms;
+  --motion-ease-out: var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  --motion-ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-ease-in-out: cubic-bezier(0.45, 0, 0.2, 1);
+  --motion-transition-color:
+    color var(--motion-hover) var(--motion-ease-out),
+    background-color var(--motion-hover) var(--motion-ease-out),
+    border-color var(--motion-hover) var(--motion-ease-out),
+    box-shadow var(--motion-hover) var(--motion-ease-out),
+    opacity var(--motion-hover) var(--motion-ease-out);
+  --motion-transition-press:
+  transform var(--motion-press) var(--motion-ease-out),
+  box-shadow var(--motion-press) var(--motion-ease-out);
+}
+
+/* ------------------------------------------------------------------ */
+/* Press / hover lift (modals, session flows)                          */
+/* ------------------------------------------------------------------ */
+
+.mutqin-btn-animate {
+  transition:
+    var(--motion-transition-color),
+    var(--motion-transition-press);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mutqin-btn-animate:hover:not(:disabled):not(.is-loading):not([aria-busy="true"]) {
+    transform: translateY(-1px);
+  }
+}
+
+.mutqin-btn-animate:active:not(:disabled):not(.is-loading):not([aria-busy="true"]) {
+  transform: translateY(0);
+}
+
+/* ------------------------------------------------------------------ */
+/* Workspace shells — buttons, links, cards, fields                    */
+/* ------------------------------------------------------------------ */
+
+:is(.teacher-dashboard, .teacher-dialog, .learner-workspace, .user-dashboard) :is(
+  .btn:not(.btn-link),
+  .dash-btn,
+  .teacher-nav__link,
+  .dash-jump__link
+) {
+  transition:
+    var(--motion-transition-color),
+    var(--motion-transition-press);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is(.teacher-dashboard, .learner-workspace) :is(
+    .teacher-student-card,
+    .dash-continue-card,
+    .learner-home__today,
+    .teacher-metric
+  ) {
+    transition:
+      border-color var(--motion-hover) var(--motion-ease-out),
+      box-shadow var(--motion-hover) var(--motion-ease-out),
+      transform var(--motion-hover) var(--motion-ease-out);
+  }
+
+  :is(.teacher-dashboard, .learner-workspace) :is(
+    .teacher-student-card,
+    .dash-continue-card
+  ):hover {
+    transform: translateY(-1px);
+  }
+}
+
+:is(.teacher-dashboard, .teacher-dialog, .learner-workspace, .user-dashboard) :is(
+  .form-control,
+  .form-select,
+  textarea.form-control
+):not(:disabled) {
+  transition:
+    border-color var(--motion-hover) var(--motion-ease-out),
+    background-color var(--motion-hover) var(--motion-ease-out),
+    box-shadow var(--motion-instant) var(--motion-ease-out);
+}
+
+:is(.teacher-dashboard, .teacher-dialog, .learner-workspace) :is(
+  .form-control,
+  .form-select,
+  textarea.form-control
+):focus-visible {
+  box-shadow: var(--ring, 0 0 0 3px color-mix(in srgb, var(--accent) 58%, var(--bg)));
+}
+
+/* ------------------------------------------------------------------ */
+/* Disclosure / expansion                                              */
+/* ------------------------------------------------------------------ */
+
+.mutqin-disclosure {
+  interpolate-size: allow-keywords;
+}
+
+.mutqin-disclosure > summary {
+  transition: color var(--motion-hover) var(--motion-ease-out);
+}
+
+.mutqin-disclosure > summary .bi {
+  transition: transform var(--motion-hover) var(--motion-ease-out);
+}
+
+.mutqin-disclosure[open] > summary .bi {
+  transform: rotate(180deg);
+}
+
+.mutqin-disclosure__body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition:
+    grid-template-rows var(--motion-expand) var(--motion-ease-out),
+    opacity var(--motion-hover) var(--motion-ease-out);
+  opacity: 0.72;
+}
+
+.mutqin-disclosure[open] .mutqin-disclosure__body {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.mutqin-disclosure__body-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+:is(.teacher-dashboard, .teacher-dialog) details:not(.mutqin-disclosure) > summary {
+  transition: background-color var(--motion-hover) var(--motion-ease-out);
+}
+
+:is(.teacher-dashboard, .teacher-dialog) details:not(.mutqin-disclosure) > summary .bi {
+  transition: transform var(--motion-hover) var(--motion-ease-out);
+}
+
+:is(.teacher-dashboard, .teacher-dialog) details[open]:not(.mutqin-disclosure) > summary .bi-chevron-down,
+:is(.teacher-dashboard, .teacher-dialog) details[open]:not(.mutqin-disclosure) > summary .bi-chevron-up {
+  transform: rotate(180deg);
+}
+
+/* ------------------------------------------------------------------ */
+/* Successful save                                                     */
+/* ------------------------------------------------------------------ */
+
+@keyframes mutqin-save-settle {
+  from {
+    box-shadow:
+      0 0 0 0 color-mix(in srgb, var(--success) 35%, transparent),
+      0 8px 20px color-mix(in srgb, var(--success) 12%, transparent);
+  }
+
+  to {
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--success) 0%, transparent),
+      0 4px 14px color-mix(in srgb, var(--text) 8%, transparent);
+  }
+}
+
+@keyframes mutqin-save-status-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce-motion="1"]) .profile-submit-btn.is-success {
+    animation: mutqin-save-settle var(--motion-save) var(--motion-ease-out);
+  }
+
+  html:not([data-reduce-motion="1"]) :is(
+    .teacher-direct-thread__status.is-success,
+    .teacher-private-notes__status.is-success,
+    .teacher-task-conversation__composer-status.is-success
+  ) {
+    animation: mutqin-save-status-in var(--motion-hover) var(--motion-ease-enter) both;
+  }
+}
+
+.profile-submit-btn,
+.profile-action-btn {
+  transition:
+    var(--motion-transition-color),
+    var(--motion-transition-press);
+}
+
+/* ------------------------------------------------------------------ */
+/* Reduced motion (workspace preference + OS)                          */
+/* ------------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  .mutqin-btn-animate,
+  .mutqin-disclosure > summary .bi,
+  .mutqin-disclosure__body,
+  .profile-submit-btn.is-success,
+  :is(.teacher-dashboard, .teacher-dialog, .learner-workspace, .user-dashboard) :is(
+    .btn,
+    .dash-btn,
+    .teacher-nav__link,
+    .dash-jump__link,
+    .teacher-student-card,
+    .dash-continue-card
+  ) {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+[data-reduce-motion="1"] .mutqin-btn-animate,
+[data-reduce-motion="1"] .mutqin-btn-animate:hover:not(:disabled),
+[data-reduce-motion="1"] :is(.teacher-dashboard, .learner-workspace) :is(
+  .teacher-student-card,
+  .dash-continue-card
+):hover,
+[data-reduce-motion="1"] .profile-submit-btn.is-success,
+[data-reduce-motion="1"] :is(
+  .teacher-direct-thread__status.is-success,
+  .teacher-private-notes__status.is-success,
+  .teacher-task-conversation__composer-status.is-success
+) {
+  transition: none !important;
+  animation: none !important;
+  transform: none !important;
+}
+
+[data-reduce-motion="1"] .mutqin-disclosure__body {
+  opacity: 1;
+}

@@ -69,8 +69,18 @@
         </li>
       </ul>
 
-      <TeacherEmpty v-if="!reports.length && (selectedId || !family?.children?.length)" illustrated icon="bi bi-calendar2" :message="t('parent.reports_empty')" />
-      <TeacherEmpty v-else-if="selectedId && active?.insufficient" illustrated icon="bi bi-calendar2" :message="t('parent.reports_empty')" />
+      <TeacherEmpty
+        v-if="!reports.length && (selectedId || !family?.children?.length)"
+        icon="bi bi-calendar2"
+        :title="t('parent.reports_empty_title')"
+        :description="t('parent.reports_empty')"
+      />
+      <TeacherEmpty
+        v-else-if="selectedId && active?.insufficient"
+        icon="bi bi-calendar2"
+        :title="t('parent.reports_insufficient_title')"
+        :description="t('parent.reports_empty')"
+      />
 
       <div v-else-if="selectedId && active" class="parent-report-stack">
         <header class="parent-report__head">
@@ -245,6 +255,7 @@ import { i18nMixin } from '../../mixins/i18nMixin'
 import { learningApi } from '../../scripts/api/learning'
 import { formatWhen } from '../../scripts/parent/dashboard'
 import { homeworkDisplayStatusClass } from '../../scripts/parent/familyLearning.js'
+import { homeworkStatusLabelKey, homeworkIndicatorFromDisplayStatus } from '../../scripts/learning/homeworkStatus.js'
 import { mapTeacherProgressReportForParent, periodMetricRowsFromReport, proseNeedsFold, prosePreview } from '../../scripts/parent/reportsView'
 import { reportAttendanceChart, reportHomeworkChart, reportParentHighlights, reportPracticeChart } from '../../scripts/parent/reportCharts'
 import TeacherEmpty from '../teacher/TeacherEmpty.vue'
@@ -556,8 +567,7 @@ export default {
       return String(item.status || 'pending')
     },
     statusLabel(status) {
-      if (status === 'overdue') return this.t('parent.homework_overdue')
-      const key = `parent.homework_${status}`
+      const key = homeworkStatusLabelKey(homeworkIndicatorFromDisplayStatus(status))
       const label = this.t(key)
       return label && label !== key ? label : status
     },

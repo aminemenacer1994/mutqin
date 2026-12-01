@@ -1,10 +1,13 @@
 <template>
   <TeacherSectionPane tone="neutral">
     <div v-if="isFullyEmpty" class="teacher-profile-empty teacher-profile-empty--row">
-      <TeacherEmpty illustrated icon="bi bi-bullseye" :message="t('teacher.focus_reviews_empty')" />
-      <button type="button" class="btn btn-primary btn-sm" @click="$emit('assign-revision', profile.student)">
-        <i class="bi bi-journal-plus" aria-hidden="true"></i>{{ t('teacher.assign_task') }}
-      </button>
+      <TeacherEmpty
+        icon="bi bi-bullseye"
+        :title="t('teacher.focus_reviews_empty_title')"
+        :description="t('teacher.focus_reviews_empty_desc')"
+        :action-label="t('teacher.assign_task')"
+        @action="$emit('assign-revision', profile.student)"
+      />
     </div>
     <div v-else class="teacher-focus-grid">
       <section class="teacher-focus-group" :aria-labelledby="`${sectionId}-fix`">
@@ -23,10 +26,13 @@
         </h4>
         <TeacherRecordList v-if="planRows.length" :rows="planRows" @action="$emit('assign-revision', $event)" @review="$emit('mark-reviewed', $event)" />
         <div v-else class="teacher-focus-empty">
-          <TeacherEmpty illustrated :message="t('teacher.focus_reviews_empty')" />
-          <button type="button" class="btn btn-outline-secondary btn-sm teacher-focus-empty__action" :aria-label="t('teacher.assign_revision')" :title="t('teacher.assign_revision')" @click="$emit('assign-revision', profile.student)">
-            <i class="bi bi-calendar-plus" aria-hidden="true"></i>
-          </button>
+          <TeacherEmpty
+            inline
+            :title="t('teacher.focus_reviews_empty_title')"
+            :description="t('teacher.focus_reviews_empty_desc')"
+            :action-label="t('teacher.assign_revision')"
+            @action="$emit('assign-revision', profile.student)"
+          />
         </div>
       </section>
     </div>

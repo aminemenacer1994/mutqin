@@ -1,3 +1,11 @@
+import {
+  homeworkIndicatorFromDisplayStatus,
+  homeworkParentStatusClass,
+  homeworkStatusIcon,
+  homeworkStatusLabelKey,
+  resolveHomeworkIndicator,
+} from '../learning/homeworkStatus.js'
+
 const ARABIC_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/
 
 export const DEFAULT_LEARNING_FILTERS = {
@@ -42,33 +50,25 @@ export function sortLearningRows(rows = []) {
   })
 }
 
+/** Canonical indicator id for i18n (`learning.homework_status_*`). */
 export function homeworkDisplayStatusKey(status) {
-  if (status === 'pending') return 'pending'
-  if (status === 'in_progress') return 'in_progress'
-  if (status === 'awaiting_confirmation') return 'awaiting_confirmation'
-  if (status === 'completed') return 'completed'
-  if (status === 'overdue') return 'overdue'
-  if (status === 'needs_correction') return 'needs_correction'
-  return status || 'pending'
+  return homeworkIndicatorFromDisplayStatus(status)
 }
 
 export function homeworkDisplayStatusClass(status) {
-  if (status === 'overdue') return 'is-late'
-  if (status === 'completed') return 'is-ok'
-  if (status === 'awaiting_confirmation') return 'is-open'
-  if (status === 'needs_correction') return 'is-late'
-  if (status === 'in_progress') return 'is-quiet'
-  if (status === 'pending') return 'is-quiet'
-  return 'is-quiet'
+  return homeworkParentStatusClass(homeworkIndicatorFromDisplayStatus(status))
 }
 
 export function homeworkDisplayStatusIcon(status) {
-  if (status === 'overdue') return 'bi bi-clock'
-  if (status === 'completed') return 'bi bi-check-circle'
-  if (status === 'awaiting_confirmation') return 'bi bi-hourglass'
-  if (status === 'needs_correction') return 'bi bi-arrow-repeat'
-  if (status === 'in_progress') return 'bi bi-pencil'
-  return 'bi bi-circle'
+  return homeworkStatusIcon(homeworkIndicatorFromDisplayStatus(status))
+}
+
+export function homeworkRowIndicator(row) {
+  return resolveHomeworkIndicator(row)
+}
+
+export function homeworkRowStatusLabelKey(row) {
+  return homeworkStatusLabelKey(resolveHomeworkIndicator(row))
 }
 
 export function passageTitleDirection(text) {
@@ -128,7 +128,7 @@ export function learningTermHelp(t, item) {
   const stageHelp = translated(t, stage ? `parent.hifz_${stage}_help` : '')
   if (activityHelp) parts.push(activityHelp)
   if (stageHelp) parts.push(stageHelp)
-  if (item?.display_status === 'awaiting_confirmation') {
+  if (homeworkIndicatorFromDisplayStatus(item?.display_status) === 'submitted') {
     const reviewHelp = translated(t, 'parent.homework_awaiting_confirmation_help')
     if (reviewHelp) parts.push(reviewHelp)
   }

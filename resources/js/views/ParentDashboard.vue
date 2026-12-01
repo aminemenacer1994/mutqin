@@ -59,8 +59,9 @@
                 @open-children="openView('children')"
                 @open-learning="(id, assignmentId) => openLearning(id, assignmentId)"
                 @open-messages="openMessages"
-                @open-progress="openProgress"
+                @open-progress="(id, attemptId) => openProgress(id, attemptId)"
                 @open-settings="openView('settings')"
+                @feedback-seen-updated="patchFeedbackSeen"
               />
               <ParentFamilyChildren
                 v-else-if="view === 'children'"
@@ -69,7 +70,7 @@
                 :activity="visibleActivity"
                 :loading="loading && !shell"
                 @open-learning="(id, assignmentId) => openLearning(id, assignmentId)"
-                @open-progress="openProgress"
+                @open-progress="(id, attemptId) => openProgress(id, attemptId)"
                 @open-profile="openProfile"
                 @open-messages="openMessages"
                 @open-settings="openView('settings')"
@@ -93,7 +94,7 @@
                 @reload="loadChildProfile"
                 @back="openView('children')"
                 @open-learning="(id, assignmentId) => openLearning(id || selectedChildId, assignmentId)"
-                @open-progress="openProgress(selectedChildId)"
+                @open-progress="(id, attemptId) => openProgress(id ?? selectedChildId, attemptId)"
               />
               <ParentFamilyLearning
                 v-else-if="view === 'learning'"
@@ -111,6 +112,7 @@
                 @reload="loadLearningDetail"
                 @focus-cleared="focusAssignmentId = null"
                 @supervision-updated="patchLearningRow"
+                @feedback-seen-updated="patchFeedbackSeen"
               />
               <ParentFamilyProgress
                 v-else-if="view === 'progress'"
@@ -127,6 +129,7 @@
                 :attendance-loading="attendanceLoading"
                 :attendance-error="attendanceError"
                 :attendance-shared="attendanceShared"
+                :focus-attempt-id="progressFocusAttemptId"
                 @window="setProgressWindow"
                 @reload="reloadProgressAndAttendance"
                 @open-learning="(id, assignmentId) => openLearning(id, assignmentId)"
@@ -219,14 +222,17 @@ import ParentFamilyMore from '../components/parent/ParentFamilyMore.vue'
 import ParentChildMessages from '../components/parent/ParentChildMessages.vue'
 import ParentChildContextBar from '../components/parent/ParentChildContextBar.vue'
 import {
-  PARENT_CHILD_STORAGE_KEY,
   PARENT_NAV,
   PARENT_VIEWS,
   normalizeParentView,
   parentChildSelectorAllowsAll,
   parentNavActiveView,
+  parentShowsChildSelector,
+  readStoredParentChildId,
+  writeStoredParentChildId,
 } from '../scripts/parent/constants'
 import { i18nMixin } from '../mixins/i18nMixin'
+import { createResourceCache, DEFAULT_PARENT_DETAIL_TTL_MS } from '../scripts/navigation/resourceCache.js'
 
 export default {
   name: 'ParentDashboard',
@@ -277,10 +283,18 @@ export default {
       summaryPeriod: 'week',
       learningTruncated: false,
       focusAssignmentId: null,
+      progressFocusAttemptId: null,
       attendancePayload: null,
       attendanceLoading: false,
       attendanceError: false,
+      learningRequestId: 0,
+      progressRequestId: 0,
+      profileRequestId: 0,
+      detailNavCache: null,
     }
+  },
+  created() {
+    this.detailNavCache = createResourceCache(DEFAULT_PARENT_DETAIL_TTL_MS)
   },
   computed: {
     featuresEnabled() {
@@ -365,7 +379,10 @@ export default {
       return parentChildSelectorAllowsAll(this.view)
     },
     showChildContext() {
-      return this.children.length > 0 && ['overview', 'learning', 'progress', 'reports'].includes(this.view)
+      return this.children.length > 0 && parentShowsChildSelector(this.view)
+    },
+    parentUserId() {
+      return Number(this.shell?.parent?.id || this.auth?.id || 0)
     },
     activeChildLearning() {
       const id = this.progressChildId
@@ -404,12 +421,21 @@ export default {
         this.persistChildSelection()
         this.syncUrl()
       }
+      if (next === 'progress' && this.children.length > 1 && !parentChildSelectorAllowsAll(next) && !this.selectedChildId) {
+        const stored = readStoredParentChildId(this.parentUserId)
+        if (stored > 0 && this.children.some((child) => child.id === stored)) {
+          this.selectedChildId = stored
+          this.persistChildSelection()
+          this.syncUrl()
+        }
+      }
     },
     selectedChildId() {
       if (this.view === 'learning') this.loadLearningDetail()
       if (this.view === 'progress') this.reloadProgressAndAttendance()
       if (this.view === 'child') this.loadChildProfile()
       this.persistChildSelection()
+      this.syncUrl()
     },
   },
   mounted() {
@@ -428,7 +454,7 @@ export default {
       const child = Number(params.get('child') || 0)
       if (child > 0) this.selectedChildId = child
       else {
-        const stored = Number(sessionStorage.getItem(PARENT_CHILD_STORAGE_KEY) || 0)
+        const stored = readStoredParentChildId(this.auth?.id)
         if (stored > 0) this.selectedChildId = stored
       }
     }
@@ -465,12 +491,10 @@ export default {
       this.syncUrl()
     },
     persistChildSelection() {
-      const id = Number(this.selectedChildId || 0)
-      if (id > 0) sessionStorage.setItem(PARENT_CHILD_STORAGE_KEY, String(id))
-      else sessionStorage.removeItem(PARENT_CHILD_STORAGE_KEY)
+      writeStoredParentChildId(this.parentUserId || this.auth?.id, this.selectedChildId)
     },
     reloadProgressAndAttendance() {
-      this.loadProgressDetail()
+      this.loadProgressDetail({ force: true })
     },
     openChild(id) {
       this.selectedChildId = id
@@ -489,9 +513,13 @@ export default {
       this.persistChildSelection()
       if (alreadyLearning) this.loadLearningDetail()
     },
-    openProgress(id) {
+    openProgress(id, attemptId = null) {
       this.selectedChildId = id || this.selectedChildId || (this.children.length === 1 ? this.children[0].id : null)
+      this.progressFocusAttemptId = attemptId ? Number(attemptId) : null
+      const alreadyProgress = this.view === 'progress'
       this.openView('progress')
+      this.persistChildSelection()
+      if (alreadyProgress && this.progressFocusAttemptId) this.reloadProgressAndAttendance()
     },
     openMessages(id) {
       this.selectedChildId = id
@@ -513,38 +541,59 @@ export default {
       this.progressWindow = window
       this.loadProgressDetail()
     },
-    async loadLearningDetail() {
+    learningDetailCacheKey() {
+      const filterKey = JSON.stringify(this.learningFilters || {})
+      return this.detailNavCache.stableKey(['learning', this.detailChildIds.join(','), filterKey])
+    },
+    async loadLearningDetail(options = {}) {
       const ids = this.detailChildIds
       if (!ids.length || this.view !== 'learning') return
+      const force = options.force === true
+      const cacheKey = this.learningDetailCacheKey()
+      if (!force) {
+        const cached = this.detailNavCache.read(cacheKey)
+        if (cached) {
+          this.learningRows = cached.rows
+          this.learningTruncated = cached.truncated
+          return
+        }
+      }
+      const requestId = ++this.learningRequestId
       this.learningLoading = true
       this.learningError = false
+      const params = {
+        activity: this.learningFilters.activity || undefined,
+        status: this.learningFilters.status,
+        from: this.learningFilters.from || undefined,
+        to: this.learningFilters.to || undefined,
+      }
       try {
-        const rows = []
-        let truncated = false
-        for (const id of ids) {
+        const chunks = await Promise.all(ids.map(async (id) => {
           const { data } = await axios.get(`${this.auth.api_url}/children/${id}/assignments`, {
-            params: {
-              activity: this.learningFilters.activity || undefined,
-              status: this.learningFilters.status,
-              from: this.learningFilters.from || undefined,
-              to: this.learningFilters.to || undefined,
-            },
+            params,
             headers: { Accept: 'application/json' },
           })
-          rows.push(...(data.assignments || []))
-          truncated = truncated || Boolean(data.truncated)
-        }
-        this.learningRows = sortLearningRows(rows)
+          return {
+            assignments: data.assignments || [],
+            truncated: Boolean(data.truncated),
+          }
+        }))
+        if (requestId !== this.learningRequestId) return
+        const rows = sortLearningRows(chunks.flatMap((chunk) => chunk.assignments))
+        const truncated = chunks.some((chunk) => chunk.truncated)
+        this.learningRows = rows
         this.learningTruncated = truncated
+        this.detailNavCache.write(cacheKey, { rows, truncated })
         if (this.focusAssignmentId) {
           const match = this.learningRows.find((row) => Number(row.id) === Number(this.focusAssignmentId))
           if (!match) this.focusAssignmentId = null
         }
       } catch {
+        if (requestId !== this.learningRequestId) return
         this.learningError = true
         this.learningRows = []
       } finally {
-        this.learningLoading = false
+        if (requestId === this.learningRequestId) this.learningLoading = false
       }
     },
     patchLearningRow(row) {
@@ -554,6 +603,41 @@ export default {
       const next = [...this.learningRows]
       next[index] = { ...next[index], ...row }
       this.learningRows = next
+      this.detailNavCache?.invalidate('learning')
+    },
+    patchFeedbackSeen(payload) {
+      if (!payload?.id || !this.shell) return
+      const feedback = Array.isArray(this.shell.feedback) ? [...this.shell.feedback] : []
+      const index = feedback.findIndex((row) => Number(row.id) === Number(payload.id))
+      if (index >= 0) {
+        feedback[index] = {
+          ...feedback[index],
+          seen: true,
+          seen_at: payload.seen_at,
+          unread: false,
+        }
+      }
+      const summary = { ...(this.shell.summary || {}) }
+      if (payload.unread_was !== false) {
+        summary.unread_feedback_count = Math.max(0, Number(summary.unread_feedback_count || 0) - 1)
+        summary.unread_total = Math.max(0, Number(summary.unread_total || 0) - 1)
+      }
+      this.shell = { ...this.shell, feedback, summary }
+      if (payload.recipient_id) {
+        const learningIndex = this.learningRows.findIndex((item) => Number(item.id) === Number(payload.recipient_id))
+        if (learningIndex >= 0) {
+          const published = this.learningRows[learningIndex].published_feedback || {}
+          this.patchLearningRow({
+            id: payload.recipient_id,
+            published_feedback: {
+              ...published,
+              id: payload.id,
+              seen: true,
+              seen_at: payload.seen_at,
+            },
+          })
+        }
+      }
     },
     async loadAttendanceDetail() {
       const id = this.progressChildId
@@ -582,9 +666,20 @@ export default {
         this.attendanceLoading = false
       }
     },
-    async loadProgressDetail() {
+    async loadProgressDetail(options = {}) {
       const id = this.progressChildId
       if (!id || this.view !== 'progress') return
+      const force = options.force === true
+      const cacheKey = this.detailNavCache.stableKey(['progress', id, this.progressWindow])
+      if (!force) {
+        const cached = this.detailNavCache.read(cacheKey)
+        if (cached) {
+          this.progressPayload = cached
+          if (this.attendanceShared) this.loadAttendanceDetail()
+          return
+        }
+      }
+      const requestId = ++this.progressRequestId
       this.progressLoading = true
       this.progressError = false
       try {
@@ -592,30 +687,46 @@ export default {
           params: { window: this.progressWindow },
           headers: { Accept: 'application/json' },
         })
+        if (requestId !== this.progressRequestId) return
         this.progressPayload = data
+        this.detailNavCache.write(cacheKey, data)
         if (this.attendanceShared) this.loadAttendanceDetail()
       } catch {
+        if (requestId !== this.progressRequestId) return
         this.progressError = true
         this.progressPayload = null
       } finally {
-        this.progressLoading = false
+        if (requestId === this.progressRequestId) this.progressLoading = false
       }
     },
-    async loadChildProfile() {
+    async loadChildProfile(options = {}) {
       const id = this.selectedChildId
       if (!id || this.view !== 'child') return
+      const force = options.force === true
+      const cacheKey = this.detailNavCache.stableKey(['profile', id])
+      if (!force) {
+        const cached = this.detailNavCache.read(cacheKey)
+        if (cached) {
+          this.childProfile = cached
+          return
+        }
+      }
+      const requestId = ++this.profileRequestId
       this.profileLoading = true
       this.profileError = false
       try {
         const { data } = await axios.get(`${this.auth.api_url}/children/${id}/profile`, {
           headers: { Accept: 'application/json' },
         })
+        if (requestId !== this.profileRequestId) return
         this.childProfile = data
+        this.detailNavCache.write(cacheKey, data)
       } catch {
+        if (requestId !== this.profileRequestId) return
         this.profileError = true
         this.childProfile = null
       } finally {
-        this.profileLoading = false
+        if (requestId === this.profileRequestId) this.profileLoading = false
       }
     },
     syncUrl() {
@@ -687,6 +798,7 @@ export default {
           headers: { Accept: 'application/json' },
           params: { period: this.summaryPeriod || 'week' },
         })
+        this.detailNavCache?.invalidate()
         this.shell = data
         this.messageUnread = null
         this.ensureChildSelection()

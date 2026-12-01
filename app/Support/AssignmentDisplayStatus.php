@@ -15,6 +15,7 @@ final class AssignmentDisplayStatus
         TeacherAssignmentRecipient $recipient,
         ?string $reviewState,
         ?TeacherAssignment $assignment = null,
+        ?string $timezone = null,
     ): string {
         if (AssignmentRecipientLifecycle::isClosed($recipient)) {
             $closure = AssignmentRecipientLifecycle::closure($recipient);
@@ -44,15 +45,18 @@ final class AssignmentDisplayStatus
                 : AssignmentStatus::Pending->value;
         }
 
-        if (self::isDateOverdue($recipient, $assignment) && $status !== AssignmentStatus::Completed->value) {
+        if (self::isDateOverdue($recipient, $assignment, $timezone) && $status !== AssignmentStatus::Completed->value) {
             return 'overdue';
         }
 
         return $status;
     }
 
-    public static function isDateOverdue(TeacherAssignmentRecipient $recipient, ?TeacherAssignment $assignment = null): bool
-    {
+    public static function isDateOverdue(
+        TeacherAssignmentRecipient $recipient,
+        ?TeacherAssignment $assignment = null,
+        ?string $timezone = null,
+    ): bool {
         $status = $recipient->status instanceof AssignmentStatus
             ? $recipient->status->value
             : (string) $recipient->status;
@@ -61,7 +65,8 @@ final class AssignmentDisplayStatus
         }
 
         $due = ($assignment ?? $recipient->assignment)?->due_at;
+        $timezone = AppDateTime::resolveTimezone($timezone);
 
-        return $due !== null && $due->copy()->endOfDay()->isPast();
+        return $due !== null && AppDateTime::isPastDueCalendarDay($due, $timezone);
     }
 }
