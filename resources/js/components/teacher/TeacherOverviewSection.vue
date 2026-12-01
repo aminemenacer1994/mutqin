@@ -14,13 +14,14 @@
       @filter-status="$emit('filter-performance', $event)"
     />
 
-    <TeacherGettingStarted
-      :student-count="Number(overview?.kpis?.authorised_students || 0)"
-      :outstanding-assignments="Number(overview?.kpis?.outstanding_assignments || 0)"
-      :overdue-assignments="Number(overview?.kpis?.overdue_assignments || 0)"
-      @import-students="$emit('import-students')"
-      @create-assignment="$emit('create-assignment')"
-      @open-attendance="$emit('open-attendance')"
+    <TeacherNextStep
+      :guidance="overview?.guidance || null"
+      @add-student="$emit('import-students')"
+      @setup-student="$emit('open-student', $event, 'ai')"
+      @create-lesson="$emit('create-assignment', $event)"
+      @invite="$emit('open-settings')"
+      @review="$emit('review-recitation', $event)"
+      @dismiss="$emit('dismiss-guidance')"
     />
 
     <TeacherSectionPane v-if="actionQueue.length" class="teacher-overview-queue" :title="t('teacher.overview_action_queue')" icon="bi bi-lightning" flat>
@@ -165,7 +166,7 @@ import { cssThemeColor, scoreBadgeTone, studentInitial, teacherActionQueue, teac
 import TeacherAttentionList from './TeacherAttentionList.vue'
 import TeacherActivityChart from './TeacherActivityChart.vue'
 import TeacherEmpty from './TeacherEmpty.vue'
-import TeacherGettingStarted from './TeacherGettingStarted.vue'
+import TeacherNextStep from './TeacherNextStep.vue'
 import TeacherKpiGrid from './TeacherKpiGrid.vue'
 import TeacherSectionPane from './TeacherSectionPane.vue'
 import TeacherWordingMatch from './TeacherWordingMatch.vue'
@@ -178,7 +179,7 @@ export default {
     TeacherActivityChart,
     TeacherClassPerformanceSummary,
     TeacherEmpty,
-    TeacherGettingStarted,
+    TeacherNextStep,
     TeacherKpiGrid,
     TeacherSectionPane,
     TeacherWordingMatch,
@@ -194,7 +195,7 @@ export default {
     trendLoading: { type: Boolean, default: false },
     trendError: { type: String, default: '' },
   },
-  emits: ['open-student', 'select-kpi', 'assign-revision', 'set-chart-days', 'open-assignments', 'open-plans', 'open-attendance', 'open-messages', 'create-assignment', 'import-students', 'filter-performance'],
+  emits: ['open-student', 'select-kpi', 'assign-revision', 'set-chart-days', 'open-assignments', 'open-plans', 'open-attendance', 'open-messages', 'create-assignment', 'import-students', 'filter-performance', 'open-settings', 'review-recitation', 'dismiss-guidance'],
   data() {
     return { trendsExpanded: false }
   },

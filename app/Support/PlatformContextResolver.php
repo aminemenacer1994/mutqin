@@ -87,7 +87,7 @@ final class PlatformContextResolver
         return [
             PlatformContext::Learner->value => route('memorisation'),
             PlatformContext::Teacher->value => TeacherFeatures::enabled() && $user->isTeacher()
-                ? route('teacher.dashboard')
+                ? route(TeacherOnboarding::homeRouteName($user))
                 : null,
             PlatformContext::Parent->value => ParentFeatures::enabled() && $user->isParent()
                 ? route('parent.dashboard')

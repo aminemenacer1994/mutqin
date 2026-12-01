@@ -5,7 +5,10 @@
  * worker so install works across browsers. Non-Apple desktop stays SW-free.
  *
  * Chromium (Android + Mac): native beforeinstallprompt banner when available.
- * Auth pages: Apple install guide with Safari / Chrome / Edge / Firefox steps
+ * The install prompt stays off the primary registration flow: /register,
+ * the email verification notice, and teacher classroom setup. Login keeps
+ * the Apple guide. Memorisation opts in with [data-pwa-after-account].
+ * Apple install guide: Safari / Chrome / Edge / Firefox steps
  * (iOS never fires beforeinstallprompt for third-party browsers either).
  *
  * Auth pages live inside Vue's `#app` mount. Listeners must use event delegation
@@ -72,9 +75,32 @@ function shouldRegisterServiceWorker() {
     return isMobileViewport() || isAppleDevice();
 }
 
+function pagePath() {
+    return (window.location.pathname || '/').replace(/\/+$/, '') || '/';
+}
+
+function isRegisterPage() {
+    return pagePath() === '/register';
+}
+
+function isVerificationNoticePage() {
+    return pagePath() === '/email/verify';
+}
+
+function isTeacherOnboardingPage() {
+    return pagePath() === '/teacher/onboarding';
+}
+
+function isPrimaryRegistrationFlow() {
+    return isRegisterPage() || isVerificationNoticePage() || isTeacherOnboardingPage();
+}
+
 function isAuthInstallPage() {
-    const path = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
-    return path === '/login' || path === '/register';
+    return pagePath() === '/login';
+}
+
+function isPostAccountInstallPage() {
+    return document.querySelector('[data-pwa-after-account]') !== null;
 }
 
 function wantsIosInstallPreview() {
@@ -129,6 +155,8 @@ function registerServiceWorker() {
 }
 
 function shouldShowInstallBanner() {
+    if (isRegisterPage()) return false;
+    if (isPrimaryRegistrationFlow()) return false;
     if (isStandaloneDisplay()) return false;
     // iOS WebKit browsers never fire a useful beforeinstallprompt — guide covers them.
     if (isIosDevice()) return false;
@@ -228,7 +256,8 @@ function clearIosInstallDismissed() {
 }
 
 function shouldShowIosInstallGuide() {
-    if (!isAuthInstallPage() || isStandaloneDisplay()) return false;
+    if (isPrimaryRegistrationFlow() || isStandaloneDisplay()) return false;
+    if (!isAuthInstallPage() && !isPostAccountInstallPage()) return false;
 
     // Force-show for local QA: /login?ios_install=1
     if (wantsIosInstallPreview()) {

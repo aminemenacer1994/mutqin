@@ -256,6 +256,10 @@
         <p v-if="workspaceNotice" class="parent-settings__notice alert alert-success mb-0" role="status">{{ workspaceNotice }}</p>
         <p v-if="workspaceError" class="parent-settings__error" role="alert">{{ workspaceError }}</p>
       </section>
+
+      <section v-show="settingsSection === 'widgets'" :id="`${uid}-panel-widgets`" class="card teacher-account parent-settings__card">
+        <WidgetsShortcutsSettings />
+      </section>
     </div>
   </section>
 </template>
@@ -268,12 +272,13 @@ import { learningApi } from '../../scripts/api/learning'
 import { THEME_MODES, getSavedTheme, setGlobalTheme } from '../../utils/theme'
 import TeacherSettingToggle from '../teacher/TeacherSettingToggle.vue'
 import ParentPlatformSwitch from './ParentPlatformSwitch.vue'
+import WidgetsShortcutsSettings from '../widgets/WidgetsShortcutsSettings.vue'
 
 const LOCALE_OPTIONS = ['en', 'ar', 'fr', 'id', 'tr', 'es', 'ur']
 
 export default {
   name: 'ParentFamilySettings',
-  components: { TeacherSettingToggle, ParentPlatformSwitch },
+  components: { TeacherSettingToggle, ParentPlatformSwitch, WidgetsShortcutsSettings },
   mixins: [i18nMixin],
   props: {
     parentName: { type: String, default: '' },
@@ -304,6 +309,7 @@ export default {
         { id: 'children', label: 'parent.nav_children', icon: 'bi bi-people' },
         { id: 'notifications', label: 'parent.notice_title', icon: 'bi bi-bell' },
         { id: 'workspace', label: 'parent.settings_workspace_title', icon: 'bi bi-sliders' },
+        { id: 'widgets', label: 'widgets.settings.tab', icon: 'bi bi-grid-3x3-gap' },
       ],
       profileHeadingId: `${uid}-profile`,
       childrenHeadingId: `${uid}-children`,

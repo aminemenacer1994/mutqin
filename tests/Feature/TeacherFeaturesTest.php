@@ -251,7 +251,7 @@ class TeacherFeaturesTest extends TestCase
             'password' => 'secret12',
             'password_confirmation' => 'secret12',
             'account_role' => 'teacher',
-        ])->assertRedirect(route('teacher.dashboard'));
+        ])->assertRedirect(route('teacher.onboarding'));
 
         $teacher = User::where('email', 'classroom@example.com')->firstOrFail();
         $this->assertSame(AccountRole::Teacher, $teacher->account_role);

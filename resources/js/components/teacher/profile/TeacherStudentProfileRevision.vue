@@ -5,6 +5,15 @@
       <div>
         <strong>{{ t('teacher.review_explainer_title') }}</strong>
         <p>{{ t('teacher.review_explainer_body') }}</p>
+        <details v-if="reviseVideoAvailable" class="teacher-workflow-video">
+          <summary>{{ t('teacher.tutorial_revise_surah') }}</summary>
+          <video
+            controls
+            preload="none"
+            :src="reviseVideoUrl"
+            @error="reviseVideoAvailable = false"
+          ></video>
+        </details>
       </div>
     </div>
 
@@ -42,7 +51,11 @@ export default {
   components: { TeacherEmpty, TeacherRecordList, TeacherSectionPane },
   mixins: [i18nMixin],
   data() {
-    return { sectionId: `teacher-revision-${Math.random().toString(36).slice(2, 8)}` }
+    return {
+      sectionId: `teacher-revision-${Math.random().toString(36).slice(2, 8)}`,
+      reviseVideoUrl: '/teacher/tutorials/revise-surah',
+      reviseVideoAvailable: true,
+    }
   },
   props: {
     profile: { type: Object, required: true },

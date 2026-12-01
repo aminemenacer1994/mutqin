@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Auth\UserRoleService;
 use App\Support\ParentFeatures;
 use App\Support\TeacherFeatures;
+use App\Support\TeacherOnboarding;
 
 /**
  * Stores the account role at signup. Institution and class links happen later via Connect.
@@ -56,5 +57,9 @@ class AccountRegistrationService
         ])->save();
 
         $this->roles->syncPrimaryRoleGrant($user->refresh(), $role);
+
+        if ($role === AccountRole::Teacher) {
+            TeacherOnboarding::offer($user->refresh());
+        }
     }
 }

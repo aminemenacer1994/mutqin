@@ -66,7 +66,7 @@ class RegistrationOrganisationTest extends TestCase
             'password' => 'secret12',
             'password_confirmation' => 'secret12',
             'account_role' => 'teacher',
-        ])->assertRedirect(route('teacher.dashboard'));
+        ])->assertRedirect(route('teacher.onboarding'));
 
         $teacher = User::where('email', 'teacher-free@example.com')->firstOrFail();
         $this->assertSame(AccountRole::Teacher, $teacher->account_role);
@@ -84,7 +84,7 @@ class RegistrationOrganisationTest extends TestCase
             'account_role' => 'teacher',
             'organisation_type' => 'school',
             'organisation_name' => 'Should Not Join',
-        ])->assertRedirect(route('teacher.dashboard'));
+        ])->assertRedirect(route('teacher.onboarding'));
 
         $teacher = User::where('email', 'ignored-org@example.com')->firstOrFail();
         $this->assertNull($teacher->organisation_id);
@@ -280,7 +280,7 @@ class RegistrationOrganisationTest extends TestCase
             'password' => 'secret12',
             'password_confirmation' => 'secret12',
             'account_role' => 'teacher',
-        ])->assertRedirect(route('teacher.dashboard'));
+        ])->assertRedirect(route('teacher.onboarding'));
 
         $teacher = User::where('email', 'connect-later@example.com')->firstOrFail();
         $this->assertNull($teacher->organisation_id);

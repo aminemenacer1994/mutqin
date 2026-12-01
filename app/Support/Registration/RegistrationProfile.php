@@ -44,6 +44,17 @@ final class RegistrationProfile
     }
 
     /**
+     * Account-details plus a separate purpose step are for local development and
+     * automated tests only. Deployed environments keep the single-step register
+     * form (defaults to individual).
+     */
+    public static function showsPurposeStepOnRegister(): bool
+    {
+        return count(self::allowedAccountRoles()) > 1
+            && app()->environment(['local', 'testing']);
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */

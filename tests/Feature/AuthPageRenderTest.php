@@ -166,6 +166,23 @@ class AuthPageRenderTest extends TestCase
             ->assertSee(__('ui.create_account'));
     }
 
+    public function test_register_page_hides_purpose_step_in_production(): void
+    {
+        $this->enableTeacherFeatures();
+
+        $this->app->detectEnvironment(static fn (): string => 'production');
+
+        $this->get(route('register'))
+            ->assertOk()
+            ->assertSee(__('ui.auth_register_heading'))
+            ->assertSee(__('ui.create_account'))
+            ->assertSee('data-show-purpose="0"', false)
+            ->assertSee('name="account_role" value="individual"', false)
+            ->assertDontSee('id="account-role-teacher"', false)
+            ->assertDontSee('id="account-role-label"', false)
+            ->assertDontSee('data-register-continue', false);
+    }
+
     public function test_forgot_and_reset_password_pages_render(): void
     {
         $this->get(route('password.request'))

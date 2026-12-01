@@ -38,6 +38,35 @@ final class PracticePreferences
     /**
      * @return array{in_app: bool, email: bool, snooze_hours: int, max_emails_per_day: int}
      */
+    public const HOME_SHORTCUT_DEFAULTS = ['mushaf', 'hide', 'recite', 'listen'];
+
+    public const HOME_SHORTCUT_ALLOWED = [
+        'mushaf', 'hide', 'recite', 'listen', 'memorise', 'revise', 'one', 'find', 'saved',
+    ];
+
+    /**
+     * @return list<string>
+     */
+    public function homeShortcuts(User $user): array
+    {
+        $prefs = is_array($user->practice_preferences) ? $user->practice_preferences : [];
+        $raw = is_array($prefs['home_shortcuts'] ?? null) ? $prefs['home_shortcuts'] : [];
+
+        $out = [];
+        foreach ($raw as $id) {
+            $slug = strtolower(trim((string) $id));
+            if ($slug === '' || ! in_array($slug, self::HOME_SHORTCUT_ALLOWED, true) || in_array($slug, $out, true)) {
+                continue;
+            }
+            $out[] = $slug;
+            if (count($out) >= 4) {
+                break;
+            }
+        }
+
+        return $out !== [] ? $out : self::HOME_SHORTCUT_DEFAULTS;
+    }
+
     public function revisionReminders(User $user): array
     {
         $prefs = is_array($user->practice_preferences) ? $user->practice_preferences : [];
@@ -83,6 +112,30 @@ final class PracticePreferences
             }
         }
 
+        if (array_key_exists('home_shortcuts', $input)) {
+            $incoming = $input['home_shortcuts'];
+            if ($incoming === null || $incoming === []) {
+                unset($prefs['home_shortcuts']);
+            } elseif (is_array($incoming)) {
+                $normalised = [];
+                foreach ($incoming as $id) {
+                    $slug = strtolower(trim((string) $id));
+                    if ($slug === '' || ! in_array($slug, self::HOME_SHORTCUT_ALLOWED, true) || in_array($slug, $normalised, true)) {
+                        continue;
+                    }
+                    $normalised[] = $slug;
+                    if (count($normalised) >= 4) {
+                        break;
+                    }
+                }
+                if ($normalised !== []) {
+                    $prefs['home_shortcuts'] = $normalised;
+                } else {
+                    unset($prefs['home_shortcuts']);
+                }
+            }
+        }
+
         if (array_key_exists('revision_reminders', $input) && is_array($input['revision_reminders'])) {
             $current = $this->revisionReminders($user);
             $incoming = $input['revision_reminders'];
@@ -123,7 +176,8 @@ final class PracticePreferences
      *   weekly_goal_editable: bool,
      *   weekly_goal_min: int,
      *   weekly_goal_max: int,
-     *   revision_reminders: array{in_app: bool, email: bool, snooze_hours: int, max_emails_per_day: int}
+     *   revision_reminders: array{in_app: bool, email: bool, snooze_hours: int, max_emails_per_day: int},
+     *   home_shortcuts: list<string>
      * }
      */
     public function present(User $user): array
@@ -135,6 +189,7 @@ final class PracticePreferences
             'weekly_goal_min' => $this->catalog->weeklyGoalMin(),
             'weekly_goal_max' => $this->catalog->weeklyGoalMax(),
             'revision_reminders' => $this->revisionReminders($user),
+            'home_shortcuts' => $this->homeShortcuts($user),
         ];
     }
 

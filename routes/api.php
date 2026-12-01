@@ -42,6 +42,9 @@ use App\Http\Controllers\Api\Parent\ParentStudentProgressReportController;
 use App\Http\Controllers\Api\Teacher\StudentProgressReportController;
 use App\Http\Controllers\Api\ProductEventController;
 use App\Http\Controllers\Api\ReferralController;
+use App\Http\Controllers\Api\Widgets\V1\WidgetDeviceController;
+use App\Http\Controllers\Api\Widgets\V1\WidgetSettingsController;
+use App\Http\Controllers\Api\Widgets\V1\WidgetSnapshotController;
 use App\Http\Controllers\Api\Teacher\TeacherClassInviteController;
 use App\Http\Controllers\Api\Teacher\TeacherDashboardController;
 use App\Http\Controllers\Api\Teacher\TeacherGuardianController;
@@ -272,6 +275,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::middleware('teacher.features')->group(function () {
             Route::prefix('teacher')->group(function () {
                 Route::get('/overview', [TeacherDashboardController::class, 'overview'])->name('api.teacher.overview');
+                Route::post('/guidance/dismiss', [TeacherDashboardController::class, 'dismissGuidance'])->name('api.teacher.guidance.dismiss');
                 Route::get('/students', [TeacherDashboardController::class, 'students'])->name('api.teacher.students');
                 Route::get('/attendance', [TeacherDashboardController::class, 'attendance'])->name('api.teacher.attendance');
                 Route::post('/attendance/groups/{group}/lessons', [TeacherDashboardController::class, 'scheduleLesson'])->name('api.teacher.attendance.lessons.store');
@@ -531,5 +535,34 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/migrate-local-storage', [MigrateLocalStorageController::class, 'store'])
             ->middleware('throttle:5,1,api-migrate-local-storage')
             ->name('api.migrate-local-storage');
+
+        Route::prefix('v1/widgets')
+            ->middleware('widget.features')
+            ->name('api.v1.widgets.')
+            ->group(function () {
+                Route::middleware('widget.enrollment')->group(function () {
+                    Route::get('/catalog', [WidgetSettingsController::class, 'catalog'])
+                        ->name('catalog');
+                    Route::get('/preferences', [WidgetSettingsController::class, 'preferences'])
+                        ->name('preferences.show');
+                    Route::patch('/preferences', [WidgetSettingsController::class, 'updatePreferences'])
+                        ->name('preferences.update');
+                    Route::get('/preview', [WidgetSettingsController::class, 'preview'])
+                        ->middleware('throttle:30,1,api-widget-preview')
+                        ->name('preview');
+                    Route::get('/devices', [WidgetDeviceController::class, 'index'])
+                        ->name('devices.index');
+                    Route::post('/devices', [WidgetDeviceController::class, 'store'])
+                        ->middleware('throttle:10,1,api-widget-devices')
+                        ->name('devices.store');
+                    Route::delete('/devices/{deviceUuid}', [WidgetDeviceController::class, 'destroy'])
+                        ->whereUuid('deviceUuid')
+                        ->name('devices.destroy');
+                });
+
+                Route::get('/snapshot', [WidgetSnapshotController::class, 'show'])
+                    ->middleware(['widget.device', 'throttle:60,1,api-widget-snapshot'])
+                    ->name('snapshot');
+            });
     });
 });

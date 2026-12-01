@@ -8,7 +8,9 @@ use App\Support\AuthRedirect;
 use App\Support\BillingIntent;
 use App\Support\EmailVerification;
 use App\Support\MutqinDomains;
+use App\Services\Widgets\WidgetDeviceService;
 use App\Support\Theme;
+use App\Support\Widgets\WidgetFeatures;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -89,6 +91,16 @@ class LoginController extends Controller
         }
 
         return redirect()->to(AuthRedirect::to($user instanceof User ? $user : null));
+    }
+
+    public function logout(Request $request)
+    {
+        $user = $request->user();
+        if ($user instanceof User && WidgetFeatures::enabled()) {
+            app(WidgetDeviceService::class)->revokeAllForUser($user);
+        }
+
+        return parent::logout($request);
     }
 
     /**

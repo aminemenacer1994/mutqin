@@ -41,7 +41,9 @@ use App\Services\Organisations\GroupMembershipService;
 use App\Services\Organisations\StudentAccessAuthorizer;
 use App\Support\QuranMetadata;
 use App\Support\Registration\OrganisationName;
+use App\Support\TeacherDashboardGuidance;
 use App\Support\TeacherFeatures;
+use App\Support\TeacherStudentLessonContext;
 use App\Support\TeacherTaskState;
 use App\Support\TeacherRecitationWordEvidence;
 use Illuminate\Http\UploadedFile;
@@ -70,6 +72,247 @@ class TeacherDashboardService
     ) {}
 
     /**
+     * Privacy-safe aggregate for native home-screen widgets. No student names,
+     * recordings or message bodies.
+     *
+     * @return array<string, mixed>
+     */
+    public function widgetDailyOverview(User $teacher): array
+    {
+        TeacherFeatures::abortUnlessEnabled();
+
+        $ids = $this->access->authorizedStudentIds($teacher)->all();
+        if ($ids !== []) {
+            $this->assignments->refreshStatuses($teacher, $ids);
+        }
+
+        $assignments = $this->assignmentCounts($teacher, $ids);
+        $review = $this->recitationsAwaitingReview($teacher, $ids);
+        $unread = $this->unreadMessageSnapshot($teacher, $ids);
+
+        return [
+            'authorised_students' => count($ids),
+            'assignments_outstanding' => (int) ($assignments['outstanding'] ?? 0),
+            'assignments_overdue' => (int) ($assignments['overdue'] ?? 0),
+            'assignments_pending' => (int) ($assignments['pending'] ?? 0),
+            'assignments_awaiting_confirmation' => (int) ($assignments['awaiting_confirmation'] ?? 0),
+            'recitations_awaiting_review' => (int) ($review['count'] ?? 0),
+            'unread_messages' => (int) ($unread['count'] ?? 0),
+        ];
+    }
+
+    /**
+     * Actionable native widget: recitation reviews, overdue work, unread messages.
+     *
+     * @return array<string, mixed>
+     */
+    public function widgetTodaysTeaching(User $teacher, ?int $learningGroupId = null): array
+    {
+        TeacherFeatures::abortUnlessEnabled();
+
+        $scope = $this->widgetClassScope($teacher, $learningGroupId);
+        $ids = $scope['student_ids'];
+        if ($ids !== []) {
+            $this->assignments->refreshStatuses($teacher, $ids);
+        }
+
+        $assignments = $this->assignmentCounts($teacher, $ids);
+        $review = $this->recitationsAwaitingReview($teacher, $ids);
+        $unread = $this->unreadMessageSnapshot($teacher, $ids);
+        $first = is_array($review['actionable'][0] ?? null) ? $review['actionable'][0] : null;
+        $primaryReview = null;
+        if ($first) {
+            $primaryReview = [
+                'student_id' => (int) ($first['student_id'] ?? 0),
+                'student_name' => $first['student_name'] ?? null,
+                'attempt_id' => (int) ($first['id'] ?? 0),
+                'surah_name' => $first['surah_name'] ?? null,
+                'submitted_at' => $first['created_at'] ?? null,
+            ];
+        }
+
+        return [
+            'learning_group_id' => $scope['learning_group_id'],
+            'classes' => $scope['classes'],
+            'pending_recitation_reviews' => (int) ($review['count'] ?? 0),
+            'overdue_assignments' => (int) ($assignments['overdue'] ?? 0),
+            'unread_messages' => (int) ($unread['count'] ?? 0),
+            'submissions_awaiting_confirmation' => (int) ($assignments['awaiting_confirmation'] ?? 0),
+            'primary_review' => $primaryReview,
+        ];
+    }
+
+    /**
+     * Students with missed assignments, recurring weak spots, or revision concerns only.
+     *
+     * @return array<string, mixed>
+     */
+    public function widgetStudentsNeedingAttention(User $teacher, ?int $learningGroupId = null, int $limit = 5): array
+    {
+        TeacherFeatures::abortUnlessEnabled();
+
+        $scope = $this->widgetClassScope($teacher, $learningGroupId);
+        $limit = min(10, max(1, $limit));
+        $filters = [
+            'attention' => '1',
+            'sort' => 'attention',
+            'per_page' => 50,
+            'page' => 1,
+        ];
+        if ($scope['learning_group_id'] !== null) {
+            $filters['group_id'] = (int) $scope['learning_group_id'];
+        }
+
+        $page = $this->students($teacher, $filters);
+        $concernCodes = ['missed_assignment', 'repeated_mistakes', 'revision_overdue', 'revision_inconsistent'];
+        $rows = collect($page['data'] ?? [])
+            ->map(function (array $student) use ($concernCodes) {
+                $reasons = $this->widgetAttentionReasons($student);
+                $matched = array_values(array_intersect($reasons, $concernCodes));
+                if ($matched === []) {
+                    return null;
+                }
+
+                return [
+                    'student_id' => (int) $student['id'],
+                    'student_name' => $student['name'] ?? null,
+                    'reasons' => $matched,
+                    'summary' => $this->widgetAttentionSummary($student, $matched),
+                    'section' => $this->widgetAttentionSection($matched, $student),
+                ];
+            })
+            ->filter()
+            ->take($limit)
+            ->values()
+            ->all();
+
+        $total = collect($page['data'] ?? [])
+            ->filter(fn (array $student) => array_intersect($this->widgetAttentionReasons($student), $concernCodes) !== [])
+            ->count();
+
+        return [
+            'learning_group_id' => $scope['learning_group_id'],
+            'classes' => $scope['classes'],
+            'total' => $total,
+            'students' => $rows,
+        ];
+    }
+
+    /**
+     * @return array{
+     *     learning_group_id: int|null,
+     *     classes: list<array{id: int, name: string}>,
+     *     student_ids: list<int>
+     * }
+     */
+    private function widgetClassScope(User $teacher, ?int $learningGroupId): array
+    {
+        $classes = LearningGroup::query()
+            ->whereIn('id', $this->access->teacherGroupIds($teacher))
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn (LearningGroup $group) => [
+                'id' => (int) $group->id,
+                'name' => $group->name,
+            ])
+            ->all();
+
+        $ids = $this->access->authorizedStudentIds($teacher)->all();
+        $resolvedGroupId = null;
+        if ($learningGroupId !== null && $learningGroupId > 0) {
+            $allowed = $this->access->teacherGroupIds($teacher);
+            if ($allowed->contains($learningGroupId)) {
+                $resolvedGroupId = $learningGroupId;
+                $inGroup = GroupMembership::query()
+                    ->where('learning_group_id', $learningGroupId)
+                    ->where('membership_role', MembershipRole::Student->value)
+                    ->where('status', MembershipStatus::Approved->value)
+                    ->whereIn('user_id', $ids)
+                    ->pluck('user_id')
+                    ->map(fn ($id) => (int) $id)
+                    ->all();
+                $ids = array_values(array_intersect($ids, $inGroup));
+            } else {
+                $ids = [];
+            }
+        }
+
+        return [
+            'learning_group_id' => $resolvedGroupId,
+            'classes' => $classes,
+            'student_ids' => $ids,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $student
+     * @return list<string>
+     */
+    private function widgetAttentionReasons(array $student): array
+    {
+        $codes = [];
+        if ((int) ($student['assignments']['overdue'] ?? 0) > 0) {
+            $codes[] = 'missed_assignment';
+        }
+        if ((int) ($student['recurring_weak'] ?? 0) > 0) {
+            $codes[] = 'repeated_mistakes';
+        }
+        if ((int) ($student['revision_overdue'] ?? 0) > 0) {
+            $codes[] = 'revision_overdue';
+        }
+        $monitorReasons = is_array($student['monitoring']['attention']['reasons'] ?? null)
+            ? $student['monitoring']['attention']['reasons']
+            : [];
+        foreach ($monitorReasons as $reason) {
+            if (! is_array($reason)) {
+                continue;
+            }
+            if (($reason['code'] ?? '') === 'revision_inconsistent') {
+                $codes[] = 'revision_inconsistent';
+            }
+        }
+
+        return array_values(array_unique($codes));
+    }
+
+    /**
+     * @param  list<string>  $reasons
+     */
+    private function widgetAttentionSummary(array $student, array $reasons): string
+    {
+        $parts = [];
+        if (in_array('missed_assignment', $reasons, true)) {
+            $parts[] = sprintf('%d overdue', (int) ($student['assignments']['overdue'] ?? 0));
+        }
+        if (in_array('repeated_mistakes', $reasons, true)) {
+            $parts[] = sprintf('%d recurring weak ayah', (int) ($student['recurring_weak'] ?? 0));
+        }
+        if (in_array('revision_overdue', $reasons, true)) {
+            $parts[] = sprintf('%d revision overdue', (int) ($student['revision_overdue'] ?? 0));
+        }
+        if (in_array('revision_inconsistent', $reasons, true)) {
+            $parts[] = 'revision consistency concern';
+        }
+
+        return implode(' · ', $parts);
+    }
+
+    /**
+     * @param  list<string>  $reasons
+     */
+    private function widgetAttentionSection(array $reasons, array $student): string
+    {
+        if (in_array('missed_assignment', $reasons, true) || in_array('revision_overdue', $reasons, true)) {
+            return 'tasks';
+        }
+        if (in_array('repeated_mistakes', $reasons, true)) {
+            return 'weak';
+        }
+
+        return 'revision';
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function overview(User $teacher, int $days): array
@@ -77,9 +320,9 @@ class TeacherDashboardService
         TeacherFeatures::abortUnlessEnabled();
 
         $days = in_array($days, [7, 30, 90], true) ? $days : 30;
-        $cacheKey = sprintf('teacher.overview.v9.%d.%d', (int) $teacher->id, $days);
+        $cacheKey = sprintf('teacher.overview.v10.%d.%d', (int) $teacher->id, $days);
 
-        return Cache::remember($cacheKey, 60, function () use ($teacher, $days) {
+        $payload = Cache::remember($cacheKey, 60, function () use ($teacher, $days) {
             $ids = $this->access->authorizedStudentIds($teacher)->all();
             $this->assignments->refreshStatuses($teacher, $ids);
             $metrics = $this->metricsFor($teacher, $ids);
@@ -194,6 +437,23 @@ class TeacherDashboardService
                 ],
             ];
         });
+
+        $snapshot = is_array($payload['snapshot'] ?? null) ? $payload['snapshot'] : [];
+        $assignmentTotals = is_array($payload['assignments'] ?? null) ? $payload['assignments'] : [];
+        $payload['guidance'] = TeacherDashboardGuidance::present(
+            $teacher,
+            $this->access->authorizedStudentIds($teacher)->all(),
+            [
+                'pending_reviews' => (int) ($snapshot['recitations_awaiting_review'] ?? 0)
+                    + (int) ($snapshot['submissions_awaiting_review'] ?? 0),
+                'reviewed_count' => (int) ($snapshot['reviewed_recitations'] ?? 0)
+                    + (int) ($assignmentTotals['completed'] ?? 0),
+                'review_student_id' => $snapshot['review_student_id'] ?? null,
+                'review_attempt_id' => $snapshot['review_attempt_id'] ?? null,
+            ],
+        );
+
+        return $payload;
     }
 
     /**
@@ -375,9 +635,19 @@ class TeacherDashboardService
         $perPage = min(50, max(1, (int) ($filters['per_page'] ?? 20)));
         $page = max(1, (int) ($filters['page'] ?? 1));
         $total = $rows->count();
+        $pageRows = $rows->slice(($page - 1) * $perPage, $perPage)->values();
+        $contexts = TeacherStudentLessonContext::forTeacher(
+            $teacher,
+            $pageRows->pluck('id')->map(fn ($id) => (int) $id)->all(),
+        );
+        $pageRows = $pageRows->map(function (array $row) use ($contexts) {
+            $row['lesson_context'] = $contexts[(int) $row['id']] ?? null;
+
+            return $row;
+        });
 
         return [
-            'data' => $rows->slice(($page - 1) * $perPage, $perPage)->values()->all(),
+            'data' => $pageRows->all(),
             'meta' => [
                 'current_page' => $page,
                 'last_page' => max(1, (int) ceil($total / $perPage)),

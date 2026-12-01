@@ -63,4 +63,10 @@
         :auth='@json($memorisationAuth)'
         :quran-editions='@json($quranEditions)'
     ></memorisation>
+
+    @if (!empty($justRegistered))
+        <div data-pwa-after-account>
+            @include('partials.ios-pwa-install')
+        </div>
+    @endif
 @endsection

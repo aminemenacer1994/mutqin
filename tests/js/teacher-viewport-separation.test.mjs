@@ -28,13 +28,18 @@ assert.match(css, /\[data-teacher-viewport="desktop"\].*teacher-hero--desktop/s,
 assert.match(evidence, /teacher-attendance--mobile-shell/, 'Attendance mobile UX isolated from desktop table')
 
 const hero = read('resources/js/components/teacher/TeacherHero.vue')
-const gettingStarted = read('resources/js/components/teacher/TeacherGettingStarted.vue')
+const nextStep = read('resources/js/components/teacher/TeacherNextStep.vue')
 const overview = read('resources/js/components/teacher/TeacherOverviewSection.vue')
 
 assert.match(hero, /teacherViewportMixin/, 'Hero uses viewport mixin')
 assert.match(hero, /teacher-hero--mobile/, 'Hero marks mobile layout')
-assert.match(gettingStarted, /mobileShell/, 'Getting started is mobile-only surface')
+assert.match(nextStep, /teacher-next-step--mobile/, 'Next step has a mobile layout')
+assert.doesNotMatch(nextStep, /<ol/, 'Next step is a single action, not a checklist')
+assert.match(overview, /TeacherNextStep/, 'Overview shows one next step')
+assert.doesNotMatch(overview, /TeacherGettingStarted/, 'Checklist widget is gone')
 assert.match(overview, /teacher-overview--mobile/, 'Overview separates mobile/desktop')
 assert.match(overview, /mobileShell \? 'details' : 'section'/, 'Trends collapsible on mobile only')
+assert.match(css, /teacher-next-step--mobile[\s\S]*flex-direction:\s*column/, 'Mobile next step stacks')
+assert.match(css, /teacher-next-step--mobile \.btn[\s\S]*min-height:\s*44px/, 'Mobile next step actions stay tappable')
 
 console.log('teacher-viewport-separation.test.mjs: ok')

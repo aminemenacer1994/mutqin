@@ -37,6 +37,7 @@ use App\Services\Teacher\TeacherPrivateNoteService;
 use App\Services\Teacher\TeacherRecitationPlaybackService;
 use App\Services\Teacher\TeacherReportService;
 use App\Support\AssignmentProgressiveHidingSettings;
+use App\Support\TeacherDashboardGuidance;
 use App\Support\TeacherFeatures;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -50,6 +51,13 @@ class TeacherDashboardController extends Controller
         $days = (int) $request->query('days', 30);
 
         return $this->json($dashboard->overview($teacher, $days));
+    }
+
+    public function dismissGuidance(Request $request): JsonResponse
+    {
+        TeacherDashboardGuidance::dismiss($this->teacher($request));
+
+        return $this->json(['guidance' => null]);
     }
 
     public function students(Request $request, TeacherDashboardService $dashboard): JsonResponse

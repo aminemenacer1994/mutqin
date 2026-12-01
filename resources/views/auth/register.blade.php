@@ -12,13 +12,13 @@
         'teacher' => ['icon' => 'bi-easel2', 'title' => __('ui.auth_role_teacher_title'), 'lede' => __('ui.auth_role_teacher_lede')],
         'parent' => ['icon' => 'bi-people', 'title' => __('ui.auth_role_parent_title'), 'lede' => __('ui.auth_role_parent_lede')],
     ];
-    $showRolePicker = count($allowedRoles) > 1;
+    $showRolePicker = \App\Support\Registration\RegistrationProfile::showsPurposeStepOnRegister();
     // Only resume on purpose after a failed submit that already chose a role.
     $startOnPurpose = $showRolePicker && $errors->any() && filled(old('account_role'));
 @endphp
 
 @section('content')
-<div class="auth-page">
+<div class="auth-page auth-page--compact">
     <div class="auth-panel">
         <header class="auth-greeting">
             <p class="auth-greeting__arabic" lang="ar" dir="rtl">{{ __('ui.auth_register_arabic') }}</p>
@@ -35,11 +35,21 @@
                 data-lede-purpose="{{ __('ui.auth_purpose_subtitle') }}"
             >{{ $startOnPurpose ? __('ui.auth_purpose_subtitle') : (old('intent', request('intent')) === 'first' ? __('ui.auth_register_subtitle_first') : __('ui.auth_register_subtitle')) }}</p>
             @if ($showRolePicker)
-                <p class="auth-step" data-register-step-label>{{ __('ui.auth_register_step', ['current' => $startOnPurpose ? 2 : 1, 'total' => 2]) }}</p>
+                <p class="auth-step" id="register-step" data-register-step-label>{{ __('ui.auth_register_step', ['current' => $startOnPurpose ? 2 : 1, 'total' => 2]) }}</p>
+                <div
+                    class="auth-progress"
+                    role="progressbar"
+                    aria-labelledby="register-step"
+                    aria-valuemin="1"
+                    aria-valuemax="2"
+                    aria-valuenow="{{ $startOnPurpose ? 2 : 1 }}"
+                    data-register-progress
+                >
+                    <span class="is-on"></span>
+                    <span @class(['is-on' => $startOnPurpose])></span>
+                </div>
             @endif
         </header>
-
-        @include('partials.ios-pwa-install')
 
         @error('google')
             <div class="alert alert-danger auth-alert" role="alert">{{ $message }}</div>
@@ -158,6 +168,7 @@
                                         <span class="auth-role__title">{{ $roleCards[$roleValue]['title'] }}</span>
                                         <span class="auth-role__lede">{{ $roleCards[$roleValue]['lede'] }}</span>
                                     </span>
+                                    <span class="auth-role__mark" aria-hidden="true"></span>
                                 </label>
                             @endforeach
                         </div>
@@ -178,7 +189,9 @@
                         </span>
                         <span>{{ __('ui.continue_google') }}</span>
                     </button>
-                    <button type="button" class="btn btn-outline-secondary btn-sm mt-2" data-register-back>{{ __('ui.auth_register_back') }}</button>
+                    <p class="auth-footer auth-footer--quiet">
+                        <button type="button" class="auth-link" data-register-back>{{ __('ui.auth_register_back') }}</button>
+                    </p>
                 </div>
             @endif
         </form>
@@ -189,10 +202,11 @@
         </p>
     </div>
 </div>
+@if ($showRolePicker)
 <script>
 (function () {
     var form = document.getElementById('register-form');
-    if (!form || form.getAttribute('data-show-purpose') !== '1') return;
+    if (!form) return;
 
     var accountStep = form.querySelector('[data-register-step="account"]');
     var purposeStep = form.querySelector('[data-register-step="purpose"]');
@@ -249,6 +263,12 @@
         if (stepLabel && stepTemplate) {
             stepLabel.textContent = stepTemplate.replace(':current', onPurpose ? '2' : '1');
         }
+        var progress = document.querySelector('[data-register-progress]');
+        if (progress) {
+            progress.setAttribute('aria-valuenow', onPurpose ? '2' : '1');
+            var bars = progress.querySelectorAll('span');
+            if (bars[1]) bars[1].classList.toggle('is-on', onPurpose);
+        }
         syncAccountRequirements();
         if (emailSubmit) emailSubmit.hidden = googleIntent;
         if (googleSubmit) googleSubmit.hidden = !googleIntent;
@@ -302,4 +322,6 @@
     }
 })();
 </script>
+@endif
+@include('partials.auth-flow-compact')
 @endsection

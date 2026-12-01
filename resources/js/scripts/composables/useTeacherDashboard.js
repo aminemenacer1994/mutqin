@@ -29,6 +29,7 @@ import {
   studentInitial,
   weakLabel,
 } from '../teacher/formatters'
+import { applyStudentLessonContext, lessonPayloadForStudent } from '../teacher/lessonContext.js'
 import { applyTeacherTaskType, defaultAyahRange, resolveTeacherTaskType } from '../teacher/taskTypes'
 import { teacherErrorMessage } from '../teacher/errors'
 
@@ -318,6 +319,13 @@ export function useTeacherDashboard(authRef) {
   }
 
   function prefillAssignmentFromStudent(student) {
+    if (student?.lesson_context) {
+      assignment.value = applyStudentLessonContext({
+        ...defaultAssignmentForm(surahs.value),
+        student_id: student?.id ? String(student.id) : '',
+      }, student)
+      return
+    }
     const taskType = student?.weak_example ? 'revision' : 'new_memorisation'
     let next = applyTeacherTaskType({
       ...defaultAssignmentForm(surahs.value),
@@ -533,13 +541,36 @@ export function useTeacherDashboard(authRef) {
     return value === null || value === undefined ? t('teacher.unavailable') : value
   }
 
-  function beginCreateAssignment() {
-    ensureAssignmentContext()
+  async function beginCreateAssignment(studentId = null) {
+    const id = Number(studentId)
+    if (id > 0 && !assignmentRoster.value.length) await loadAssignmentRoster()
+    else ensureAssignmentContext()
     editingAssignmentId.value = null
-    assignment.value = defaultAssignmentForm(surahs.value)
+    const base = defaultAssignmentForm(surahs.value)
+    if (id > 0) {
+      const student = assignmentRoster.value.find((row) => Number(row.id) === id)
+        || students.value.find((row) => Number(row.id) === id)
+      assignment.value = student
+        ? applyStudentLessonContext({ ...base, student_id: String(id) }, student)
+        : { ...base, student_id: String(id) }
+    } else {
+      assignment.value = base
+    }
     formError.value = ''
     formSuccess.value = ''
     assignmentFormOpen.value = true
+  }
+
+  async function dismissGuidance() {
+    const previous = overview.value?.guidance ?? null
+    if (!previous || !overview.value) return
+    overview.value = { ...overview.value, guidance: null }
+    try {
+      await learningApi.dismissTeacherGuidance()
+    } catch (err) {
+      overview.value = { ...overview.value, guidance: previous }
+      formError.value = teacherErrorMessage(err, t)
+    }
   }
 
   function beginEditStudentTask(recipient) {
@@ -681,15 +712,26 @@ export function useTeacherDashboard(authRef) {
         let created = 0
         let skippedDuplicates = 0
         for (const studentId of studentIds) {
-          const name = assignmentRoster.value.find((student) => Number(student.id) === studentId)?.name
-            || students.value.find((student) => Number(student.id) === studentId)?.name
-            || String(studentId)
+          const student = assignmentRoster.value.find((row) => Number(row.id) === studentId)
+            || students.value.find((row) => Number(row.id) === studentId)
+          const name = student?.name || String(studentId)
+          const studentLesson = lessonPayloadForStudent(assignment.value, student)
+          const studentPayload = {
+            ...payload,
+            kind: studentLesson.kind,
+            hifz_category: studentLesson.hifz_category,
+            activity: studentLesson.activity,
+            recording_required: studentLesson.recording_required,
+            surah_number: studentLesson.surah_number,
+            ayah_start: studentLesson.ayah_start,
+            ayah_end: studentLesson.ayah_end,
+          }
           const duplicate = assignmentRows.value.some((row) => {
             const source = row.assignment || {}
-            return source.kind === payload.kind
-              && Number(source.surah_number) === payload.surah_number
-              && Number(source.ayah_start) === payload.ayah_start
-              && Number(source.ayah_end) === payload.ayah_end
+            return source.kind === studentPayload.kind
+              && Number(source.surah_number) === studentPayload.surah_number
+              && Number(source.ayah_start) === studentPayload.ayah_start
+              && Number(source.ayah_end) === studentPayload.ayah_end
               && (row.recipients || []).some((recipient) => Number(recipient.student_id) === studentId && recipient.status !== 'completed')
           })
           if (duplicate) {
@@ -697,7 +739,7 @@ export function useTeacherDashboard(authRef) {
             continue
           }
           try {
-            await learningApi.createTeacherAssignment({ ...payload, student_id: studentId }, recordings)
+            await learningApi.createTeacherAssignment({ ...studentPayload, student_id: studentId }, recordings)
             created += 1
           } catch (err) {
             failures.push(teacherErrorMessage(err, t) || t('teacher.task_bulk_failed', { name }))
@@ -936,6 +978,7 @@ export function useTeacherDashboard(authRef) {
     setMonitorPeriod,
     metric,
     beginCreateAssignment,
+    dismissGuidance,
     beginAssignStudents,
     exportStudentProgress,
     beginEditAssignment,

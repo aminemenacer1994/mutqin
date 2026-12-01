@@ -5,6 +5,7 @@ namespace App\Services\Auth;
 use App\Enums\AccountRole;
 use App\Models\User;
 use App\Models\UserAccountRole;
+use App\Support\TeacherOnboarding;
 
 /**
  * Supplemental account roles (e.g. Parent on top of Teacher) without changing the primary account_role.
@@ -31,8 +32,14 @@ class UserRoleService
             ])->save();
         }
 
+        $wasPrimaryTeacher = $user->account_role === AccountRole::Teacher;
+
         if ($user->account_role === null && $role->isSupplementalCapable()) {
             $user->forceFill(['account_role' => $role->value])->save();
+        }
+
+        if ($role === AccountRole::Teacher && $record->wasRecentlyCreated && ! $wasPrimaryTeacher) {
+            TeacherOnboarding::offer($user->refresh());
         }
 
         return $record->refresh();

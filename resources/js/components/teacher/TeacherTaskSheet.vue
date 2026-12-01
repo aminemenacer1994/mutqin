@@ -58,6 +58,7 @@
             <option value="" disabled>{{ t('teacher.hifz_choose_type') }}</option>
             <option v-for="type in taskTypes" :key="type.id" :value="type.id">{{ t(type.labelKey) }}</option>
           </select>
+          <p v-if="workflowNote" class="text-body-secondary small mb-0 mt-1">{{ workflowNote }}</p>
         </div>
         <div v-if="showHifzStage" class="teacher-form-field teacher-form-field--half">
           <label class="form-label" :for="`${formId}-stage`">{{ t('teacher.hifz_stage') }}</label>
@@ -194,6 +195,7 @@ import TeacherVoiceNoteControls from './TeacherVoiceNoteControls.vue'
 import TeacherAudioFeedbackPlayer from './TeacherAudioFeedbackPlayer.vue'
 import { assignmentRequirementLabel } from '../../scripts/teacher/formatters'
 import { defaultExaminationSettings } from '../../scripts/teacher/assignmentExaminationSettings'
+import { applyStudentLessonContext } from '../../scripts/teacher/lessonContext.js'
 import {
   TEACHER_TASK_TYPES,
   applyRecordingRequirement,
@@ -303,6 +305,11 @@ export default {
     requirementLabel() {
       return assignmentRequirementLabel({ kind: this.form.kind }, this.t.bind(this))
     },
+    workflowNote() {
+      if (this.form.task_type === 'tajweed') return this.t('teacher.activity_tajweed_help')
+      if (this.form.task_type === 'recitation_check') return this.t('teacher.task_type_recite_help')
+      return ''
+    },
     minDueDate() {
       const today = new Date()
       return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
@@ -396,7 +403,7 @@ export default {
     },
     chooseStudent(student) {
       this.studentQuery = String(student?.name ?? student?.email ?? '')
-      this.patch('student_id', String(student.id))
+      this.$emit('update:form', applyStudentLessonContext(this.form, student))
       this.studentOptionsOpen = false
     },
     closeStudentOptions() {
@@ -410,10 +417,11 @@ export default {
       this.patch('due_at', value)
     },
     patch(key, value) {
-      this.$emit('update:form', { ...this.form, [key]: value })
+      const lessonField = ['hifz_category', 'surah_number', 'ayah_start', 'ayah_end', 'task_type', 'activity', 'kind'].includes(key)
+      this.$emit('update:form', { ...this.form, [key]: value, ...(lessonField ? { lesson_fields_edited: true } : {}) })
     },
     onTaskTypeChange(taskTypeId) {
-      let next = applyTeacherTaskType(this.form, taskTypeId)
+      let next = { ...applyTeacherTaskType(this.form, taskTypeId), lesson_fields_edited: true }
       if (taskTypeId === 'hifz_examination') {
         const session = next.session_settings && typeof next.session_settings === 'object' ? next.session_settings : {}
         next = {
@@ -428,7 +436,7 @@ export default {
       this.$emit('update:form', next)
     },
     onRecordingChange(required) {
-      this.$emit('update:form', applyRecordingRequirement(this.form, required))
+      this.$emit('update:form', { ...applyRecordingRequirement(this.form, required), lesson_fields_edited: true })
     },
     onSurahChange(surahNumber) {
       const previousSurah = String(this.form.surah_number)
@@ -441,6 +449,7 @@ export default {
         surah_number: String(surahNumber),
         ayah_start: range.ayah_start,
         ayah_end: range.ayah_end,
+        lesson_fields_edited: true,
       })
     },
     submit() {

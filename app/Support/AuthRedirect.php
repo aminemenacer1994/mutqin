@@ -8,11 +8,13 @@ use App\Models\User;
 /**
  * Single post-auth destination for login / guest redirects.
  * Preferred platform wins when the user still holds that role.
- * Otherwise verified teachers land on the teacher dashboard when enabled,
- * verified parents on the parent workspace, and everyone else on memorisation.
+ * Otherwise verified teachers land on classroom setup while that flow is still
+ * open, then on the teacher dashboard. Verified parents land on the parent
+ * workspace, and everyone else on memorisation.
  * Unverified accounts go to the email verification notice when verification is enabled.
  * Get Pro from /pricing stores a plan and resumes Stripe checkout after auth.
  * Connection setup is optional via Connect — never forced after signup.
+ * Existing teachers with no classroom-setup record keep the dashboard.
  */
 final class AuthRedirect
 {
@@ -29,7 +31,7 @@ final class AuthRedirect
             if ($preferred instanceof PlatformContext
                 && PlatformContextResolver::userCanUsePlatform($user, $preferred)) {
                 return match ($preferred) {
-                    PlatformContext::Teacher => 'teacher.dashboard',
+                    PlatformContext::Teacher => TeacherOnboarding::homeRouteName($user),
                     PlatformContext::Parent => 'parent.dashboard',
                     PlatformContext::Learner => 'memorisation',
                 };
@@ -37,7 +39,7 @@ final class AuthRedirect
         }
 
         if ($user !== null && TeacherFeatures::enabled() && $user->isTeacher()) {
-            return 'teacher.dashboard';
+            return TeacherOnboarding::homeRouteName($user);
         }
 
         if ($user !== null && ParentFeatures::enabled() && $user->isParent()) {

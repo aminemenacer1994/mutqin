@@ -11534,27 +11534,24 @@ button.teacher-overview-facts__card:hover, button.teacher-overview-facts__card:f
 .teacher-overview-facts__card.is-clear strong, .teacher-overview-facts__card.is-clear span { color: var(--teacher-text-soft); font-weight: 550; }
 .teacher-overview-facts__card.is-attention { background: var(--teacher-surface); }
 .teacher-overview-facts__card.is-overdue { background: color-mix(in srgb, var(--teacher-danger) 8%, var(--teacher-surface)); }
-.teacher-getting-started { min-width: 0; }
-.teacher-getting-started__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.teacher-getting-started__list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.teacher-getting-started__list li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+.teacher-next-step {
+  display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px 14px;
   border: 1px solid var(--teacher-line);
   border-radius: 12px;
   background: var(--teacher-surface-raised);
 }
-.teacher-getting-started__list li.is-done { opacity: 0.88; }
-.teacher-getting-started__mark { color: var(--teacher-accent-ink); font-size: 18px; }
-.teacher-getting-started__list li.is-done .teacher-getting-started__mark { color: var(--teacher-positive); }
-.teacher-getting-started__copy { display: grid; gap: 2px; min-width: 0; }
-.teacher-getting-started__copy strong { font-size: 14px; }
-.teacher-getting-started__copy small { color: var(--teacher-text-soft); font-size: 12px; line-height: 1.4; }
-.teacher-getting-started__done { color: var(--teacher-positive); font-size: 12px; font-weight: 650; }
-.teacher-getting-started .btn { min-height: 44px; white-space: nowrap; }
+.teacher-next-step__copy { display: grid; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.teacher-next-step__copy strong { font-size: 14px; line-height: 1.3; }
+.teacher-next-step__copy p { margin: 0; color: var(--teacher-text-soft); font-size: 12px; line-height: 1.4; }
+.teacher-next-step__kicker { color: var(--teacher-accent-ink); font-size: 11px; font-weight: 650; letter-spacing: 0.02em; text-transform: uppercase; }
+.teacher-next-step__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.teacher-workflow-video { margin-top: 8px; }
+.teacher-workflow-video summary { cursor: pointer; font-size: 13px; }
+.teacher-workflow-video video { display: block; width: min(100%, 420px); margin-top: 8px; border-radius: 8px; }
 [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-hero--mobile .teacher-hero__row { align-items: start; }
 [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-hero--mobile .teacher-hero__mark { display: none; }
 [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-hero--mobile .teacher-hero__title { font-size: 24px; }
@@ -11570,12 +11567,12 @@ button.teacher-overview-facts__card:hover, button.teacher-overview-facts__card:f
 }
 [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-hero--mobile .teacher-hero__actions .btn .bi { display: none; }
 [data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-hero--desktop .teacher-hero__actions .btn .bi { display: inline-block; }
-[data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-getting-started__list li { grid-template-columns: auto minmax(0, 1fr); }
-[data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-getting-started__list li :is(.btn, .teacher-getting-started__done) {
-  grid-column: 1 / -1;
-  justify-self: stretch;
-  width: 100%;
+[data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-next-step--mobile {
+  flex-direction: column;
+  align-items: stretch;
 }
+[data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-next-step--mobile .teacher-next-step__actions { flex-direction: column; align-items: stretch; }
+[data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-next-step--mobile .btn { min-height: 44px; width: 100%; }
 
 .teacher-overview-facts__card.is-overdue strong { color: var(--teacher-danger); }
 @media (max-width: 1100px) {

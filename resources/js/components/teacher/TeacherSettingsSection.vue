@@ -152,6 +152,13 @@
         <a class="btn btn-outline-secondary btn-sm teacher-account__action" href="/onboarding/connections">{{ t('ui.connections_connect_action') }}</a>
       </section>
 
+      <section
+        v-else-if="selectedSection === 'widgets'"
+        class="card teacher-account teacher-account__widgets"
+      >
+        <WidgetsShortcutsSettings />
+      </section>
+
       <TeacherInstitutionAdminPanel
         v-else-if="selectedSection === 'institution' && teacher?.organisation?.id"
         :current-user-id="teacher?.id"
@@ -204,10 +211,11 @@ import { TEACHER_ACCOUNT_TABS } from '../../scripts/teacher/constants'
 import { learningApi } from '../../scripts/api/learning'
 import TeacherDialog from './TeacherDialog.vue'
 import TeacherInstitutionAdminPanel from './TeacherInstitutionAdminPanel.vue'
+import WidgetsShortcutsSettings from '../widgets/WidgetsShortcutsSettings.vue'
 
 export default {
   name: 'TeacherSettingsSection',
-  components: { TeacherDialog, TeacherInstitutionAdminPanel },
+  components: { TeacherDialog, TeacherInstitutionAdminPanel, WidgetsShortcutsSettings },
   mixins: [i18nMixin],
   props: { teacher: { type: Object, default: null }, teacherName: { type: String, required: true }, studentInitial: { type: Function, required: true }, practiceUrl: { type: String, required: true }, profileUrl: { type: String, required: true }, groups: { type: Array, default: () => [] } },
   emits: ['export', 'refresh-classes'],

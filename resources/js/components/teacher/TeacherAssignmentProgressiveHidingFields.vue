@@ -20,6 +20,23 @@
         >
         <span class="form-check-label">{{ t('teacher.assignment_progressive_hiding_enable') }}</span>
       </label>
+      <button
+        v-if="hidingVideo"
+        type="button"
+        class="btn btn-link btn-sm px-0 mb-2"
+        @click="videoOpen = true"
+      >
+        {{ t('teacher.tutorial_progressive_hiding') }}
+      </button>
+      <WalkthroughVideoModal
+        v-if="hidingVideo"
+        :open="videoOpen"
+        :title="hidingVideo.feature"
+        :lead="hidingVideo.tagline"
+        :video-id="hidingVideo.id"
+        :feature-id="hidingVideo.featureId"
+        @close="videoOpen = false"
+      />
 
       <template v-if="settings.enabled">
         <p v-if="compatibilityError" class="text-danger small" role="alert">{{ compatibilityError }}</p>
@@ -123,6 +140,8 @@
 
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
+import WalkthroughVideoModal from '../seo/WalkthroughVideoModal.vue'
+import { TUTORIAL_VIDEOS } from '../../config/tutorialVideos'
 import { defaultAssignmentSessionSettings } from '../../scripts/teacher/assignmentListeningSettings'
 import {
   PROGRESSIVE_HIDING_VISIBILITY_OPTIONS,
@@ -134,6 +153,7 @@ import {
 
 export default {
   name: 'TeacherAssignmentProgressiveHidingFields',
+  components: { WalkthroughVideoModal },
   mixins: [i18nMixin],
   props: {
     formId: { type: String, required: true },
@@ -142,7 +162,13 @@ export default {
     memorisationUrl: { type: String, default: '/memorisation' },
   },
   emits: ['update:form'],
+  data() {
+    return { videoOpen: false }
+  },
   computed: {
+    hidingVideo() {
+      return TUTORIAL_VIDEOS.find((video) => video.featureId === 'progressive-hiding' && video.id) || null
+    },
     visible() {
       return assignmentSupportsProgressiveHiding(this.form)
     },

@@ -288,6 +288,102 @@ class TeacherAttendanceService
     }
 
     /**
+     * Native widget: today's register completion for one class (defaults to first class).
+     *
+     * @return array<string, mixed>
+     */
+    public function widgetTodayRegister(User $teacher, ?int $learningGroupId = null): array
+    {
+        $today = now()->toDateString();
+        $groups = LearningGroup::query()
+            ->whereIn('id', $this->access->teacherGroupIds($teacher))
+            ->orderBy('name')
+            ->get(['id', 'name']);
+        $classes = $groups->map(fn (LearningGroup $group) => [
+            'id' => (int) $group->id,
+            'name' => $group->name,
+        ])->all();
+
+        if ($groups->isEmpty()) {
+            return [
+                'no_groups' => true,
+                'learning_group_id' => null,
+                'classes' => [],
+                'attendance_date' => $today,
+                'roster_total' => 0,
+                'marked_total' => 0,
+                'unmarked_total' => 0,
+                'unregistered_students' => [],
+            ];
+        }
+
+        $group = $learningGroupId !== null && $learningGroupId > 0
+            ? $groups->firstWhere('id', $learningGroupId)
+            : $groups->first();
+        if ($group === null) {
+            return [
+                'learning_group_id' => $learningGroupId,
+                'classes' => $classes,
+                'attendance_date' => $today,
+                'roster_total' => 0,
+                'marked_total' => 0,
+                'unmarked_total' => 0,
+                'unregistered_students' => [],
+            ];
+        }
+
+        $authorized = $this->access->authorizedStudentIds($teacher);
+        $rosterIds = GroupMembership::query()
+            ->where('learning_group_id', $group->id)
+            ->where('membership_role', MembershipRole::Student->value)
+            ->where('status', MembershipStatus::Approved->value)
+            ->whereIn('user_id', $authorized)
+            ->pluck('user_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $markedByStudent = TeacherAttendanceRecord::query()
+            ->where('teacher_id', $teacher->id)
+            ->where('learning_group_id', $group->id)
+            ->whereIn('student_id', $rosterIds)
+            ->whereDate('attendance_date', $today)
+            ->pluck('status', 'student_id');
+
+        $unregistered = [];
+        foreach ($rosterIds as $studentId) {
+            if ($markedByStudent->has($studentId)) {
+                continue;
+            }
+            $unregistered[] = ['student_id' => $studentId];
+        }
+
+        if ($unregistered !== []) {
+            $names = User::query()->whereIn('id', array_column($unregistered, 'student_id'))->pluck('name', 'id');
+            $unregistered = array_map(function (array $row) use ($names) {
+                $id = (int) $row['student_id'];
+
+                return [
+                    'student_id' => $id,
+                    'student_name' => $names->get($id),
+                ];
+            }, $unregistered);
+        }
+
+        $markedTotal = $markedByStudent->count();
+        $rosterTotal = count($rosterIds);
+
+        return [
+            'learning_group_id' => (int) $group->id,
+            'classes' => $classes,
+            'attendance_date' => $today,
+            'roster_total' => $rosterTotal,
+            'marked_total' => $markedTotal,
+            'unmarked_total' => max(0, $rosterTotal - $markedTotal),
+            'unregistered_students' => array_slice($unregistered, 0, 8),
+        ];
+    }
+
+    /**
      * @return array{
      *   counts: array{present: int, absent: int, late: int, excused: int},
      *   total: int,

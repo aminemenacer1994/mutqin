@@ -21,6 +21,7 @@ use App\Services\Achievements\PracticePreferences;
 use App\Services\Learning\HomeworkLessonMonitor;
 use App\Services\Teacher\TeacherAssignmentMessageAudioService;
 use App\Services\Teacher\TeacherAssignmentService;
+use App\Support\ParentFeatures;
 use App\Support\PlatformContextResolver;
 use App\Support\QuranMetadata;
 use Illuminate\Support\Carbon;
@@ -177,6 +178,463 @@ class ParentFamilyDashboardService
             'platforms' => PlatformContextResolver::routeUrls($parent),
             'phase' => 'learning',
         ];
+    }
+
+    /**
+     * Privacy-safe aggregate for native widgets (no child names or message bodies).
+     *
+     * @return array<string, mixed>
+     */
+    public function widgetProgressSummary(User $parent): array
+    {
+        ParentFeatures::abortUnlessEnabled();
+
+        $studentIds = $this->access->authorizedStudentIds($parent)->all();
+        if ($studentIds === []) {
+            return [
+                'linked_children' => 0,
+                'assignments_active' => 0,
+                'assignments_completed' => 0,
+                'assignments_needs_attention' => 0,
+                'practice_ayahs_week' => 0,
+                'last_family_activity_at' => null,
+            ];
+        }
+
+        $links = ParentStudentLink::query()
+            ->where('parent_user_id', $parent->id)
+            ->whereIn('student_user_id', $studentIds)
+            ->where('status', ParentLinkStatus::Approved->value)
+            ->get()
+            ->keyBy(fn (ParentStudentLink $link) => (int) $link->student_user_id);
+
+        $assignmentIds = $this->idsAllowing($links, ParentGuardianPermission::ViewAssignments);
+        $progressIds = $this->idsAllowing($links, ParentGuardianPermission::ViewProgress);
+        $recipients = $this->recipientsFor($assignmentIds);
+        $progress = $this->progressFor($progressIds);
+
+        $active = 0;
+        $completed = 0;
+        $attention = 0;
+        foreach ($assignmentIds as $childId) {
+            $counts = $this->assignmentCounts($recipients->get($childId, collect()));
+            $active += (int) ($counts['active'] ?? 0);
+            $completed += (int) ($counts['completed'] ?? 0);
+            $attention += (int) ($counts['needs_attention'] ?? 0);
+        }
+
+        $practiceWeek = 0;
+        $lastActivity = null;
+        foreach ($progressIds as $childId) {
+            $row = $progress->get($childId);
+            if (! is_array($row)) {
+                continue;
+            }
+            $practiceWeek += (int) ($row['practice_ayahs_week'] ?? 0);
+            $at = $row['last_activity_at'] ?? null;
+            if (is_string($at) && ($lastActivity === null || $at > $lastActivity)) {
+                $lastActivity = $at;
+            }
+        }
+
+        return [
+            'linked_children' => count($studentIds),
+            'assignments_active' => $active,
+            'assignments_completed' => $completed,
+            'assignments_needs_attention' => $attention,
+            'practice_ayahs_week' => $practiceWeek,
+            'last_family_activity_at' => $lastActivity,
+        ];
+    }
+
+    /**
+     * Children's overview for native widgets — weekly assignments, attendance, and
+     * progress with teacher-verified counts separated from app-assisted counts.
+     *
+     * @return array<string, mixed>
+     */
+    public function widgetChildrenOverview(User $parent, ?int $focusStudentId = null): array
+    {
+        $scope = $this->widgetScope($parent, $focusStudentId);
+        if ($scope === null) {
+            return $this->emptyWidgetScope($focusStudentId);
+        }
+
+        [
+            'student_ids' => $studentIds,
+            'focus_child_index' => $focusChildIndex,
+            'scope' => $scopeMode,
+            'links' => $links,
+            'assignment_ids' => $assignmentIds,
+            'progress_ids' => $progressIds,
+            'attendance_ids' => $attendanceIds,
+        ] = $scope;
+
+        $indexMap = $this->childIndexMap($studentIds);
+        $recipients = $this->recipientsFor($studentIds);
+        $progress = $this->progressFor($progressIds);
+
+        $timezone = $this->practicePreferences->timezone($parent);
+        $snapshots = $this->homework->forStudents($studentIds, null, 'week', $timezone);
+
+        $active = 0;
+        $completed = 0;
+        $attention = 0;
+        $weeklyCompleted = 0;
+        $weeklyDue = 0;
+        $practiceWeek = 0;
+        $teacherVerified = 0;
+        $appAssisted = 0;
+        $selfReported = 0;
+        $lastActivity = null;
+        $children = [];
+
+        foreach ($studentIds as $childId) {
+            $childRecipients = $recipients->get($childId, collect());
+            $canAssignments = in_array($childId, $assignmentIds, true);
+            $canProgress = in_array($childId, $progressIds, true);
+            $canAttendance = in_array($childId, $attendanceIds, true);
+
+            if ($canAssignments) {
+                $counts = $this->assignmentCounts($childRecipients);
+                $active += (int) ($counts['active'] ?? 0);
+                $completed += (int) ($counts['completed'] ?? 0);
+                $attention += (int) ($counts['needs_attention'] ?? 0);
+                $weekly = $this->weeklyProgressSnapshot(
+                    $childRecipients,
+                    0,
+                    true,
+                    false,
+                );
+                $weeklyCompleted += (int) ($weekly['completed'] ?? 0);
+                $weeklyDue += (int) ($weekly['due'] ?? 0);
+            }
+
+            if ($canProgress) {
+                $row = $progress->get($childId);
+                if (is_array($row)) {
+                    $practiceWeek += (int) ($row['practice_ayahs_week'] ?? 0);
+                    $at = $row['last_activity_at'] ?? null;
+                    if (is_string($at) && ($lastActivity === null || $at > $lastActivity)) {
+                        $lastActivity = $at;
+                    }
+                }
+            }
+
+            $monitoring = is_array($snapshots[$childId] ?? null) ? $snapshots[$childId] : [];
+            $evidence = is_array($monitoring['evidence'] ?? null) ? $monitoring['evidence'] : [];
+            $teacherVerified += (int) ($evidence['teacher_verified'] ?? 0);
+            $appAssisted += (int) ($evidence['ai_wording'] ?? 0);
+            $selfReported += (int) ($evidence['self_reported'] ?? 0);
+
+            $attendance = is_array($monitoring['attendance'] ?? null) ? $monitoring['attendance'] : [];
+            $attendanceConcern = $canAttendance
+                && in_array((string) ($attendance['latest_status'] ?? ''), ['absent', 'late'], true);
+
+            $childWeekly = $canAssignments
+                ? $this->weeklyProgressSnapshot($childRecipients, 0, true, false)
+                : null;
+            $childPractice = $canProgress
+                ? (int) (($progress->get($childId) ?? [])['practice_ayahs_week'] ?? 0)
+                : 0;
+
+            $children[] = array_filter([
+                'child_index' => $indexMap[$childId] ?? null,
+                'assignments_needs_attention' => $canAssignments ? (int) ($this->assignmentCounts($childRecipients)['needs_attention'] ?? 0) : null,
+                'weekly_assignments_completed' => $canAssignments ? (int) ($childWeekly['completed'] ?? 0) : null,
+                'weekly_assignments_due' => $canAssignments ? (int) ($childWeekly['due'] ?? 0) : null,
+                'practice_ayahs_week' => $canProgress ? $childPractice : null,
+                'attendance_needs_attention' => $canAttendance ? $attendanceConcern : null,
+            ], fn ($value) => $value !== null);
+        }
+
+        $children = $focusStudentId !== null
+            ? array_values(array_filter($children, fn (array $row) => (int) ($row['child_index'] ?? 0) === (int) ($focusChildIndex ?? 0)))
+            : $children;
+
+        return [
+            'scope' => $scopeMode,
+            'focus_child_index' => $focusChildIndex,
+            'linked_children' => count($studentIds),
+            'assignments_active' => $active,
+            'assignments_completed' => $completed,
+            'assignments_needs_attention' => $attention,
+            'weekly_assignments_completed' => $weeklyCompleted,
+            'weekly_assignments_due' => $weeklyDue,
+            'practice_ayahs_week' => $practiceWeek,
+            'last_family_activity_at' => $lastActivity,
+            'attendance_alert_count' => count($this->attendanceAlerts($attendanceIds, User::query()->whereIn('id', $attendanceIds)->get(['id', 'name']))),
+            'progress_completions' => [
+                'teacher_checked' => $teacherVerified,
+                'app_assisted' => $appAssisted,
+                'student_reported' => $selfReported,
+            ],
+            'children' => $children,
+        ];
+    }
+
+    /**
+     * Today's homework for native widgets — due today, overdue, and direct access
+     * without names or feedback text.
+     *
+     * @return array<string, mixed>
+     */
+    public function widgetTodaysHomework(User $parent, ?int $focusStudentId = null): array
+    {
+        $scope = $this->widgetScope($parent, $focusStudentId);
+        if ($scope === null) {
+            return [
+                ...$this->emptyWidgetScope($focusStudentId),
+                'assignments_shared' => false,
+                'due_today_count' => 0,
+                'overdue_count' => 0,
+                'items' => [],
+            ];
+        }
+
+        [
+            'student_ids' => $studentIds,
+            'focus_child_index' => $focusChildIndex,
+            'scope' => $scopeMode,
+            'assignment_ids' => $assignmentIds,
+        ] = $scope;
+
+        if ($assignmentIds === []) {
+            return [
+                'scope' => $scopeMode,
+                'focus_child_index' => $focusChildIndex,
+                'linked_children' => count($studentIds),
+                'assignments_shared' => false,
+                'due_today_count' => 0,
+                'overdue_count' => 0,
+                'items' => [],
+            ];
+        }
+
+        $indexMap = $this->childIndexMap($studentIds);
+        $children = User::query()->whereIn('id', $studentIds)->orderBy('name')->get(['id', 'name']);
+        $recipients = $this->recipientsFor($assignmentIds);
+        $timezone = $this->practicePreferences->timezone($parent);
+        $today = Carbon::now($timezone);
+
+        $dueToday = 0;
+        $overdue = 0;
+        $items = [];
+
+        foreach ($children as $child) {
+            $childId = (int) $child->id;
+            if (! in_array($childId, $assignmentIds, true)) {
+                continue;
+            }
+            $childRow = ['id' => $childId, 'name' => $child->name];
+            foreach ($this->homeworkRows($childRow, $recipients->get($childId, collect())) as $row) {
+                $isOverdue = (bool) ($row['overdue'] ?? false);
+                $dueAt = isset($row['due_at']) ? Carbon::parse((string) $row['due_at'])->timezone($timezone) : null;
+                $isToday = $dueAt !== null
+                    && ! $isOverdue
+                    && $dueAt->isSameDay($today);
+
+                if (! $isOverdue && ! $isToday) {
+                    continue;
+                }
+
+                if ($isOverdue) {
+                    $overdue++;
+                } else {
+                    $dueToday++;
+                }
+
+                $surahName = (string) ($row['surah_name'] ?? '');
+                $ayahStart = (int) ($row['ayah_start'] ?? 0);
+                $ayahEnd = (int) ($row['ayah_end'] ?? 0);
+                $surahLabel = $surahName !== '' && $ayahStart > 0
+                    ? sprintf('%s %d–%d', $surahName, $ayahStart, $ayahEnd > 0 ? $ayahEnd : $ayahStart)
+                    : ($surahName !== '' ? $surahName : null);
+
+                $items[] = [
+                    'recipient_id' => (int) $row['id'],
+                    'child_id' => $childId,
+                    'child_index' => $indexMap[$childId] ?? null,
+                    'surah_label' => $surahLabel,
+                    'activity' => $row['activity'] ?? null,
+                    'status' => $row['display_status'] ?? $row['status'] ?? null,
+                    'overdue' => $isOverdue,
+                    'due_today' => $isToday,
+                    'due_at' => $row['due_at'] ?? null,
+                ];
+            }
+        }
+
+        usort($items, function (array $a, array $b) {
+            return [(bool) ($b['overdue'] ?? false), (string) ($a['due_at'] ?? '')] <=> [(bool) ($a['overdue'] ?? false), (string) ($b['due_at'] ?? '')];
+        });
+
+        return [
+            'scope' => $scopeMode,
+            'focus_child_index' => $focusChildIndex,
+            'linked_children' => count($studentIds),
+            'assignments_shared' => true,
+            'due_today_count' => $dueToday,
+            'overdue_count' => $overdue,
+            'items' => array_slice($items, 0, 5),
+        ];
+    }
+
+    /**
+     * Teacher updates for native widgets — counts only; no excerpts, audio, or names.
+     *
+     * @return array<string, mixed>
+     */
+    public function widgetTeacherUpdates(User $parent, ?int $focusStudentId = null): array
+    {
+        $scope = $this->widgetScope($parent, $focusStudentId);
+        if ($scope === null) {
+            return [
+                ...$this->emptyWidgetScope($focusStudentId),
+                'messages_shared' => false,
+                'unread_feedback_count' => 0,
+                'unread_messages_count' => 0,
+                'attendance_alert_count' => 0,
+                'unread_total' => 0,
+                'last_update_at' => null,
+            ];
+        }
+
+        [
+            'student_ids' => $studentIds,
+            'focus_child_index' => $focusChildIndex,
+            'scope' => $scopeMode,
+            'assignment_ids' => $assignmentIds,
+            'message_ids' => $messageIds,
+            'attendance_ids' => $attendanceIds,
+        ] = $scope;
+
+        $messageScope = $focusStudentId !== null
+            ? array_values(array_intersect($messageIds, [$focusStudentId]))
+            : $messageIds;
+
+        $unreadFeedback = 0;
+        $lastUpdate = null;
+
+        if ($messageScope !== []) {
+            $unreadFeedback = (int) TeacherNote::query()
+                ->whereIn('student_id', $messageScope)
+                ->where('kind', TeacherNoteKind::Feedback->value)
+                ->where(function ($query) {
+                    $query->where(function ($inner) {
+                        $inner->whereNotNull('body')->where('body', '!=', '');
+                    })->orWhereNotNull('audio_path');
+                })
+                ->whereNull('read_at')
+                ->count();
+
+            $latest = TeacherNote::query()
+                ->whereIn('student_id', $messageScope)
+                ->whereIn('kind', [TeacherNoteKind::Feedback->value, TeacherNoteKind::TeacherMessage->value])
+                ->latest('created_at')
+                ->value('created_at');
+            if ($latest !== null) {
+                $lastUpdate = Carbon::parse($latest)->toIso8601String();
+            }
+        }
+
+        $unreadMessages = $this->unreadMessages($parent, $messageScope);
+        $attendanceAlerts = $this->attendanceAlerts(
+            $focusStudentId !== null ? array_values(array_intersect($attendanceIds, [$focusStudentId])) : $attendanceIds,
+            User::query()->whereIn('id', $attendanceIds)->get(['id', 'name']),
+        );
+
+        return [
+            'scope' => $scopeMode,
+            'focus_child_index' => $focusChildIndex,
+            'linked_children' => count($studentIds),
+            'messages_shared' => $messageIds !== [],
+            'assignments_shared' => $assignmentIds !== [],
+            'unread_feedback_count' => $unreadFeedback,
+            'unread_messages_count' => $unreadMessages,
+            'attendance_alert_count' => count($attendanceAlerts),
+            'unread_total' => $unreadFeedback + $unreadMessages,
+            'last_update_at' => $lastUpdate,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function widgetScope(User $parent, ?int $focusStudentId): ?array
+    {
+        ParentFeatures::abortUnlessEnabled();
+
+        $authorized = $this->access->authorizedStudentIds($parent)->values()->all();
+        if ($authorized === []) {
+            return null;
+        }
+
+        if ($focusStudentId !== null && $focusStudentId > 0) {
+            if (! in_array($focusStudentId, $authorized, true)) {
+                return null;
+            }
+            $studentIds = [$focusStudentId];
+            $scopeMode = 'child';
+        } else {
+            $studentIds = User::query()
+                ->whereIn('id', $authorized)
+                ->orderBy('name')
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->values()
+                ->all();
+            $scopeMode = 'family';
+        }
+
+        $links = ParentStudentLink::query()
+            ->where('parent_user_id', $parent->id)
+            ->whereIn('student_user_id', $studentIds)
+            ->where('status', ParentLinkStatus::Approved->value)
+            ->get()
+            ->keyBy(fn (ParentStudentLink $link) => (int) $link->student_user_id);
+
+        $indexMap = $this->childIndexMap(
+            User::query()->whereIn('id', $authorized)->orderBy('name')->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),
+        );
+
+        return [
+            'student_ids' => $studentIds,
+            'focus_child_index' => $focusStudentId !== null ? ($indexMap[$focusStudentId] ?? null) : null,
+            'scope' => $scopeMode,
+            'links' => $links,
+            'assignment_ids' => $this->idsAllowing($links, ParentGuardianPermission::ViewAssignments),
+            'progress_ids' => $this->idsAllowing($links, ParentGuardianPermission::ViewProgress),
+            'message_ids' => $this->idsAllowing($links, ParentGuardianPermission::ViewMessages),
+            'attendance_ids' => $this->idsAllowing($links, ParentGuardianPermission::ViewAttendance),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function emptyWidgetScope(?int $focusStudentId): array
+    {
+        return [
+            'scope' => $focusStudentId !== null ? 'child' : 'family',
+            'focus_child_index' => null,
+            'linked_children' => 0,
+        ];
+    }
+
+    /**
+     * @param  list<int>  $orderedStudentIds
+     * @return array<int, int>
+     */
+    private function childIndexMap(array $orderedStudentIds): array
+    {
+        $map = [];
+        $index = 1;
+        foreach ($orderedStudentIds as $studentId) {
+            $map[(int) $studentId] = $index++;
+        }
+
+        return $map;
     }
 
     /**

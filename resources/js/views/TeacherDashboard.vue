@@ -78,6 +78,9 @@
               @create-assignment="startAssignment"
               @import-students="openStudentImport"
               @filter-performance="filterClassPerformance"
+              @open-settings="openView('settings')"
+              @review-recitation="reviewRecitation"
+              @dismiss-guidance="dismissGuidance"
             />
 
             <TeacherStudentsSection
@@ -320,8 +323,14 @@ export default {
       dashboard.loadAssignments()
       dashboard.publishTeacherWork(ids)
     }
-    function startAssignment() {
-      dashboard.beginCreateAssignment()
+    function startAssignment(studentId = null) {
+      const id = typeof studentId === 'number' || typeof studentId === 'string' ? studentId : null
+      dashboard.beginCreateAssignment(id)
+    }
+    function reviewRecitation(focus = {}) {
+      const studentId = Number(focus?.studentId)
+      if (!studentId) return
+      dashboard.openStudent(studentId, 'ai', focus.attemptId ? { attemptId: focus.attemptId } : null)
     }
     function filterClassPerformance(status) {
       dashboard.openStudentsByLearningStatus(status)
@@ -341,6 +350,8 @@ export default {
       openAssignments,
       refreshAssignments,
       startAssignment,
+      reviewRecitation,
+      dismissGuidance: dashboard.dismissGuidance,
       studentImportOpen,
       studentImportResumeId,
       defaultImportGroupId,

@@ -941,6 +941,10 @@ export const learningApi = {
     const { data } = await http.get('/teacher/overview', { params: { days } })
     return data
   },
+  async dismissTeacherGuidance() {
+    const { data } = await http.post('/teacher/guidance/dismiss')
+    return data
+  },
   async getTeacherStudents(params = {}) {
     const { data } = await http.get('/teacher/students', { params })
     return data

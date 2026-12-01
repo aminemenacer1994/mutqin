@@ -642,7 +642,7 @@ class GoogleAuthControllerTest extends TestCase
         ]);
 
         $this->get(route('auth.google.callback'))
-            ->assertRedirect(route('teacher.dashboard'));
+            ->assertRedirect(route('teacher.onboarding'));
 
         $teacher = User::where('email', 'teacher-google@example.com')->firstOrFail();
         $this->assertSame(AccountRole::Teacher, $teacher->account_role);

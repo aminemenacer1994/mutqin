@@ -12,6 +12,9 @@ use App\Http\Middleware\EnsureLearnerTeacherSectionEnabled;
 use App\Http\Middleware\EnsureParentFeaturesEnabled;
 use App\Http\Middleware\EnsureSubscriptionTier;
 use App\Http\Middleware\EnsureTeacherFeaturesEnabled;
+use App\Http\Middleware\EnsureWidgetDeviceToken;
+use App\Http\Middleware\EnsureWidgetEnrollmentSession;
+use App\Http\Middleware\EnsureWidgetFeaturesEnabled;
 use App\Http\Middleware\ForwardMarketingWaitingListSignup;
 use App\Http\Middleware\LogMutqinApiRequest;
 use App\Http\Middleware\NormalizeLocalDevelopmentHost;
@@ -119,6 +122,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'learner.learning.network' => EnsureLearnerLearningNetworkConnected::class,
             'landing.preview' => EnsureLandingPreviewAccess::class,
             'preview.sandbox' => EnsureActivePreviewSandbox::class,
+            'widget.features' => EnsureWidgetFeaturesEnabled::class,
+            'widget.device' => EnsureWidgetDeviceToken::class,
+            'widget.enrollment' => EnsureWidgetEnrollmentSession::class,
         ]);
 
         // Run before auth so a disabled feature is a 404, including for guests.

@@ -89,11 +89,13 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'onboarding_completed_at',
         'preferred_platform',
         'connection_onboarding',
+        'teacher_onboarding',
         'ai_audio_consent_status',
         'ai_audio_consent_version',
         'ai_audio_consent_at',
         'ai_session_settings',
         'practice_preferences',
+        'widget_preferences',
         'ai_recite_lifetime_limit',
         'ai_recite_bonus_checks',
         'complimentary_pro_until',
@@ -142,6 +144,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'onboarding_completed_at' => 'datetime',
             'preferred_platform' => PlatformContext::class,
             'connection_onboarding' => 'array',
+            'teacher_onboarding' => 'array',
             'subscription_cancel_at_period_end' => 'boolean',
             'subscription_trial_ends_at' => 'datetime',
             'subscription_current_period_starts_at' => 'datetime',
@@ -150,6 +153,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'ai_audio_consent_at' => 'datetime',
             'ai_session_settings' => 'array',
             'practice_preferences' => 'array',
+            'widget_preferences' => 'array',
             'parent_notice_preferences' => 'array',
             'ai_recite_lifetime_limit' => 'integer',
             'ai_recite_bonus_checks' => 'integer',
@@ -294,6 +298,14 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
                 'finished' => (bool) ($state['finished'] ?? $current['finished']),
             ],
         ])->save();
+    }
+
+    /**
+     * @param  array<string, mixed>  $state
+     */
+    public function storeTeacherOnboarding(array $state): void
+    {
+        $this->forceFill(['teacher_onboarding' => $state])->save();
     }
 
 

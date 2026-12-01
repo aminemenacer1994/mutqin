@@ -8573,6 +8573,30 @@
     "getting_started_attendance": "Take attendance once",
     "getting_started_attendance_hint": "Open the register and mark today’s class.",
     "getting_started_attendance_action": "Open attendance",
+    "next_step_dismiss": "Dismiss",
+    "next_step_add_title": "Add your first student",
+    "next_step_add_hint": "Bring one student into your class, then give them their own lesson.",
+    "next_step_add_hint_small": "Add the students you teach. Each one keeps a separate lesson.",
+    "next_step_add_hint_large": "A larger class can come in from a roster file.",
+    "next_step_add_hint_none": "Add a student when you are ready to teach.",
+    "next_step_add_action": "Add your first student",
+    "next_step_add_action_import": "Import your class",
+    "next_step_setup_title": "Set up a student or create a lesson",
+    "next_step_setup_hint": "Use this student's own learning category and progress.",
+    "next_step_setup_student": "Set up student",
+    "next_step_setup_lesson": "Create a lesson",
+    "next_step_invite_title": "Invite your students",
+    "next_step_invite_hint": "They are on the roster and still need a way to sign in.",
+    "next_step_invite_action": "Invite your students",
+    "next_step_review_title": "Review recitation",
+    "next_step_review_hint": "A student has sent a recitation for you to hear.",
+    "next_step_review_action": "Review recitation",
+    "next_step_environment_independent": "Independent teaching",
+    "next_step_environment_academy": "Academy class",
+    "next_step_environment_masjid": "Masjid class",
+    "next_step_environment_starting": "Just starting",
+    "tutorial_progressive_hiding": "Watch a short video",
+    "tutorial_revise_surah": "Watch how to revise a surah",
     "guide_overview_title": "How to read this overview",
     "guide_overview_summary": "These are signals for prioritising your attention, not grades or labels.",
     "guide_overview_step_1": "Start with activity: a quiet week is a prompt to check in, not proof that a student is falling behind.",
@@ -11426,5 +11450,135 @@
     "copied": "Copied",
     "postSessionInvite": "Invite someone",
     "postSessionInviteHint": ""
+  },
+  "widgets": {
+    "settings": {
+      "tab": "Widgets & shortcuts",
+      "title": "Home-screen widgets",
+      "lede": "Install Mutqin’s native widgets on your phone or computer. These are separate from adding the website to your home screen.",
+      "native_only_disclaimer": "Only the Mutqin host app (or our WidgetKit, Glance, and Windows widget packages) can show live learning snapshots. A browser shortcut is not a widget.",
+      "shortcut_not_widget": "Installing the Mutqin PWA from Safari or Chrome only pins the website—it will not refresh on your home screen like a native widget.",
+      "active_role": "Widget role",
+      "privacy_title": "Privacy & caching",
+      "offline_cache": "Allow offline cached snapshots on enrolled devices",
+      "stale_indicators": "Show when widget data may be stale",
+      "teacher_names": "Show student names on teacher widgets on this account’s devices",
+      "install_title": "Installation",
+      "host_app_required": "Requires the Mutqin app build from clients/ in this repository.",
+      "preview_label": "Sample widget payload",
+      "preview_stale": "Preview data is past its suggested refresh window (stale indicator).",
+      "devices_title": "Enrolled widget devices",
+      "devices_hint": "Each native installation gets its own token. Revoke a device you no longer use.",
+      "devices_empty": "No widget devices enrolled yet—pair from the Mutqin iOS, Android, or Windows app.",
+      "revoke": "Revoke",
+      "revoking": "Revoking…",
+      "unavailable": "Home-screen widgets are not enabled on this server.",
+      "load_failed": "Could not load widget settings.",
+      "save_failed": "Could not save widget preferences.",
+      "revoke_failed": "Could not revoke that device."
+    },
+    "roles": {
+      "learner": "Learner",
+      "teacher": "Teacher",
+      "parent": "Parent"
+    },
+    "platforms": {
+      "ios": "iPhone / iPad",
+      "android": "Android",
+      "macos": "Mac",
+      "windows": "Windows"
+    },
+    "privacy": {
+      "aggregate": "Aggregates only",
+      "teacher_device": "Teacher device"
+    },
+    "platform": {
+      "ios": {
+        "title": "Apple (WidgetKit)",
+        "steps": [
+          "Install the Mutqin iOS app from clients/ios.",
+          "Sign in, then open Settings → Widgets & shortcuts to enroll this device.",
+          "Long-press the home screen → Add Widget → choose Mutqin.",
+          "Data is stored in an App Group snapshot; refresh follows iOS timeline limits."
+        ]
+      },
+      "android": {
+        "title": "Android (Jetpack Glance)",
+        "steps": [
+          "Install the Mutqin Android app from clients/android.",
+          "Sign in and enroll the device from Settings → Widgets & shortcuts.",
+          "Add the Mutqin widget from the launcher widget picker.",
+          "Background refresh uses WorkManager within Android policy limits."
+        ]
+      },
+      "macos": {
+        "title": "macOS (WidgetKit)",
+        "steps": [
+          "Use the macOS target in clients/ios with a shared App Group.",
+          "Enroll from Mutqin settings while signed in.",
+          "Add the widget from Notification Center."
+        ]
+      },
+      "windows": {
+        "title": "Windows (PWA widget provider)",
+        "steps": [
+          "Install the packaged Mutqin PWA with the widget provider from clients/windows.",
+          "Enroll the device after sign-in.",
+          "Pin the widget from the Windows widgets board; cards use Adaptive Card templates."
+        ]
+      }
+    },
+    "catalog": {
+      "continue_learning": {
+        "title": "Continue learning",
+        "description": "Pick up your latest memorisation session with validated deep links."
+      },
+      "todays_learning": {
+        "title": "Today’s learning",
+        "description": "Assignments and revision due today without opening the full dashboard."
+      },
+      "last_memorisation_session": {
+        "title": "Last session",
+        "description": "Surah, ayah, and unfinished state from your latest practice."
+      },
+      "smart_revision": {
+        "title": "Smart revision",
+        "description": "Revision reminders and the next recommended session."
+      },
+      "last_played_recitation": {
+        "title": "Last recitation check",
+        "description": "Scores for your latest AI recitation—no audio leaves the server."
+      },
+      "todays_assignments": {
+        "title": "Today’s assignments",
+        "description": "Due-today homework with surah labels only."
+      },
+      "teacher_daily_overview": {
+        "title": "Teacher overview",
+        "description": "Class-level KPIs with no student names."
+      },
+      "teacher_todays_teaching": {
+        "title": "Today’s teaching",
+        "description": "Pending reviews, overdue work, and messages."
+      },
+      "teacher_attendance": {
+        "title": "Attendance",
+        "description": "Today’s register completion for your class."
+      },
+      "teacher_students_needing_attention": {
+        "title": "Students needing attention",
+        "description": "Authorised students with actionable concern codes."
+      },
+      "parent_progress_summary": {
+        "title": "Family progress",
+        "description": "Aggregates across linked children—no names in the snapshot API."
+      },
+      "parent_children_overview": {
+        "title": "Children overview",
+        "description": "Per-child progress summaries for guardians."
+      },
+      "refresh_os_limited": "Refresh timing follows Apple, Google, or Microsoft limits—not Mutqin’s web session.",
+      "refresh_default": "Mutqin suggests a cache window; the OS may refresh less often."
+    }
   }
 }

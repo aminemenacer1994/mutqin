@@ -33,6 +33,7 @@ use App\Http\Controllers\RegisteredUserUnsubscribeController;
 use App\Http\Controllers\Seo\SeoArticleController;
 use App\Http\Controllers\Seo\SeoGuidesController;
 use App\Http\Controllers\Teacher\DashboardController as TeacherDashboardPageController;
+use App\Http\Controllers\Teacher\OnboardingController as TeacherOnboardingController;
 use App\Http\Controllers\WaitingListController;
 use App\Http\Controllers\WaitingListUnsubscribeController;
 use App\Http\Middleware\EnsureArticlesVisible;
@@ -277,6 +278,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/teacher', [TeacherDashboardPageController::class, 'index'])
         ->middleware('teacher.features')
         ->name('teacher.dashboard');
+    Route::get('/teacher/tutorials/revise-surah', function () {
+        $path = base_path('tutorials/videos/how-to-revise-a-surah.mp4');
+        abort_unless(is_file($path), 404);
+
+        return response()->file($path, [
+            'Content-Type' => 'video/mp4',
+            'Content-Disposition' => 'inline; filename="how-to-revise-a-surah.mp4"',
+        ]);
+    })->middleware('teacher.features')->name('teacher.tutorial.revise-surah');
+    Route::get('/teacher/onboarding', [TeacherOnboardingController::class, 'show'])
+        ->middleware('teacher.features')
+        ->name('teacher.onboarding');
+    Route::post('/teacher/onboarding', [TeacherOnboardingController::class, 'update'])
+        ->middleware('teacher.features')
+        ->name('teacher.onboarding.update');
     Route::get('/parent', [ParentDashboardPageController::class, 'index'])
         ->middleware('parent.features')
         ->name('parent.dashboard');

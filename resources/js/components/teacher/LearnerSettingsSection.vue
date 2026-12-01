@@ -96,6 +96,14 @@
         </div>
       </section>
 
+      <section
+        v-show="selectedSection === 'widgets'"
+        class="card teacher-account learner-settings__card learner-settings__card--widgets"
+        :aria-labelledby="`${uid}-widgets`"
+      >
+        <WidgetsShortcutsSettings />
+      </section>
+
       <section v-show="selectedSection === 'security'" class="card teacher-account learner-settings__card">
         <div class="teacher-account__section-head">
           <span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-shield-lock"></i></span>
@@ -132,10 +140,11 @@ import { i18nMixin } from '../../mixins/i18nMixin'
 import { learnerConnectionPhase } from '../../scripts/dashboard/learnerConnection'
 import LearnerCirclePanel from './LearnerCirclePanel.vue'
 import ParentPlatformSwitch from '../parent/ParentPlatformSwitch.vue'
+import WidgetsShortcutsSettings from '../widgets/WidgetsShortcutsSettings.vue'
 
 export default {
   name: 'LearnerSettingsSection',
-  components: { LearnerCirclePanel, ParentPlatformSwitch },
+  components: { LearnerCirclePanel, ParentPlatformSwitch, WidgetsShortcutsSettings },
   mixins: [i18nMixin],
   props: {
     name: { type: String, default: '' },
@@ -182,6 +191,7 @@ export default {
         ...(this.teacherSectionEnabled ? [{ id: 'teachers', label: this.t('dashboard.settings_teachers_title') }] : []),
         ...(this.parentFeaturesEnabled ? [{ id: 'guardians', label: this.t('dashboard.settings_guardians_title') }] : []),
         { id: 'preferences', label: this.t('dashboard.settings_preferences_tab') },
+        { id: 'widgets', label: this.t('widgets.settings.tab') },
         { id: 'security', label: this.t('dashboard.settings_security_tab') },
       ]
     },
