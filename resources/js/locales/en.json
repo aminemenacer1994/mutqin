@@ -11454,9 +11454,11 @@
   "widgets": {
     "page": {
       "title": "Widgets & Shortcuts",
-      "subtitle_teacher": "Today’s class, ready on your home screen.",
-      "subtitle_learner": "Today’s learning and revision, one glance away.",
-      "subtitle_parent": "How your children are doing, without opening the full app.",
+      "subtitle_teacher": "A preview of today’s class for the Mutqin app.",
+      "subtitle_learner": "A preview of today’s learning for the Mutqin app.",
+      "subtitle_parent": "A preview of your children for the Mutqin app.",
+      "search_notice": "Searching your home screen will not list Mutqin. These are previews for the Mutqin app. The website, and a bookmark on your home screen, cannot add them.",
+      "app_required": "Shows in the Mutqin app",
       "recommended": "Recommended",
       "more": "More widgets",
       "setup": "Set up",
@@ -11545,7 +11547,7 @@
       "stale_indicators": "Show when a widget may be out of date",
       "teacher_names": "Show student names on your teacher widgets",
       "install_title": "Add to your home screen",
-      "host_app_required": "Use the Mutqin app on this device. A browser bookmark will not stay up to date.",
+      "host_app_required": "Mutqin is missing from widget search until the Mutqin app is installed on this device. A browser bookmark will not add it.",
       "preview_label": "Widget preview",
       "preview_stale": "This preview may be out of date.",
       "devices_title": "Your devices",
@@ -11577,34 +11579,37 @@
       "ios": {
         "title": "iPhone and iPad",
         "steps": [
-          "Open the Mutqin app and sign in.",
-          "Touch and hold the home screen until the icons jiggle.",
-          "Tap the add button, then search for Mutqin.",
-          "Choose this widget and tap Add Widget."
+          "A search from Safari, or from a website shortcut, will not list Mutqin.",
+          "Install the Mutqin app on this iPhone or iPad and sign in.",
+          "Touch and hold the home screen, tap the add button, then search for Mutqin.",
+          "If Mutqin is still missing, this copy of the app does not include widgets yet."
         ]
       },
       "android": {
         "title": "Android",
         "steps": [
-          "Open the Mutqin app and sign in.",
-          "Touch and hold the home screen, then tap Widgets.",
-          "Find Mutqin and drag this widget onto the home screen."
+          "A search from Chrome, or from a website shortcut, will not list Mutqin.",
+          "Install the Mutqin app and sign in.",
+          "Touch and hold the home screen, open Widgets, and look for Mutqin.",
+          "If Mutqin is still missing, this copy of the app does not include widgets yet."
         ]
       },
       "macos": {
         "title": "Mac",
         "steps": [
-          "Open the Mutqin app and sign in.",
-          "Click the date and time in the menu bar to open Notification Centre.",
-          "Click Edit Widgets, then add Mutqin."
+          "Searching Notification Centre will not list Mutqin until the Mutqin app is installed.",
+          "Install the Mutqin app on this Mac and sign in.",
+          "Open Notification Centre, choose Edit Widgets, then look for Mutqin.",
+          "If Mutqin is still missing, this copy of the app does not include widgets yet."
         ]
       },
       "windows": {
         "title": "Windows",
         "steps": [
-          "Open the Mutqin app and sign in.",
-          "Open the widgets board from the taskbar.",
-          "Choose Add widgets and pin Mutqin."
+          "Searching the widgets board will not list Mutqin until the Mutqin app is installed.",
+          "Install the Mutqin app on this PC and sign in.",
+          "Open the widgets board and look for Mutqin.",
+          "If Mutqin is still missing, this copy of the app does not include widgets yet."
         ]
       }
     },
@@ -11655,7 +11660,15 @@
       },
       "parent_children_overview": {
         "title": "Children overview",
-        "description": "Per-child progress summaries for guardians."
+        "description": "How your children are getting on."
+      },
+      "parent_todays_homework": {
+        "title": "Today’s homework",
+        "description": "Work due today, and anything overdue."
+      },
+      "parent_teacher_updates": {
+        "title": "Teacher updates",
+        "description": "New notes from teachers."
       },
       "refresh_os_limited": "Refresh timing follows Apple, Google, or Microsoft limits—not Mutqin’s web session.",
       "refresh_default": "Mutqin suggests a cache window; the OS may refresh less often."

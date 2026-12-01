@@ -40,13 +40,13 @@ export default {
   },
   computed: {
     visibleStats() {
+      if (this.model?.empty) return []
       const stats = Array.isArray(this.model?.stats) ? this.model.stats : []
-      if (this.compact && this.model?.empty) return []
       if (this.compact || this.size === 'small') return stats.slice(0, 1)
       return stats.slice(0, 3)
     },
     visibleRows() {
-      if (this.compact || this.size === 'small') return []
+      if (this.model?.empty || this.compact || this.size === 'small') return []
       const rows = Array.isArray(this.model?.rows) ? this.model.rows : []
       return this.size === 'large' ? rows.slice(0, 3) : rows.slice(0, 2)
     },

@@ -8,6 +8,10 @@
       </div>
     </header>
 
+    <p v-if="!loading && !loadError" class="widgets-settings__notice" role="note">
+      {{ copy('widgets.page.search_notice', 'Searching your home screen will not list Mutqin. These are previews for the Mutqin app. The website, and a bookmark on your home screen, cannot add them.') }}
+    </p>
+
     <p v-if="loadError" class="teacher-account__error" role="alert">{{ loadError }}</p>
     <div v-else-if="loading" class="learner-home__skeleton" role="status"><span></span><span></span></div>
 
@@ -26,7 +30,7 @@
           <p class="widgets-settings__kicker">{{ copy('widgets.page.recommended', 'Recommended') }}</p>
           <h3>{{ cardTitle(featured.key) }}</h3>
           <p>{{ cardDescription(featured.key) }}</p>
-          <p class="widgets-settings__status" :class="{ 'is-off': !isInstallable(featured.key) }">
+          <p class="widgets-settings__status" :class="statusClass(featured.key)">
             {{ statusLabel(featured.key) }}
           </p>
           <div class="widgets-settings__feature-actions">
@@ -76,7 +80,7 @@
               <span class="widgets-settings__gallery-copy">
                 <strong>{{ cardTitle(entry.key) }}</strong>
                 <span>{{ cardDescription(entry.key) }}</span>
-                <span class="widgets-settings__status" :class="{ 'is-off': !isInstallable(entry.key) }">
+                <span class="widgets-settings__status" :class="statusClass(entry.key)">
                   {{ statusLabel(entry.key) }}
                 </span>
               </span>
@@ -144,7 +148,7 @@
       :close-label="copy('common.close', 'Close')"
       @close="setupOpen = false"
     >
-      <p class="widgets-settings__setup-hint">{{ copy('widgets.settings.host_app_required', 'Use the Mutqin app on this device. A browser bookmark will not stay up to date.') }}</p>
+      <p class="widgets-settings__setup-hint">{{ copy('widgets.settings.host_app_required', 'Mutqin is missing from widget search until the Mutqin app is installed on this device. A browser bookmark will not add it.') }}</p>
       <div
         v-if="setupGuides.length > 1"
         class="teacher-segmented widgets-settings__devices-switch"
@@ -251,9 +255,9 @@ export default {
     subtitle() {
       const key = `widgets.page.subtitle_${this.activeRole}`
       const fallback = {
-        teacher: 'Today’s class, ready on your home screen.',
-        learner: 'Today’s learning and revision, one glance away.',
-        parent: 'How your children are doing, without opening the full app.',
+        teacher: 'A preview of today’s class for the Mutqin app.',
+        learner: 'A preview of today’s learning for the Mutqin app.',
+        parent: 'A preview of your children for the Mutqin app.',
       }
       return this.copy(key, fallback[this.activeRole] || fallback.learner)
     },
@@ -369,8 +373,11 @@ export default {
     },
     statusLabel(key) {
       return this.isInstallable(key)
-        ? this.copy('widgets.page.available', 'Available')
+        ? this.copy('widgets.page.app_required', 'Shows in the Mutqin app')
         : this.copy('widgets.page.unavailable', 'Not available')
+    },
+    statusClass(key) {
+      return this.isInstallable(key) ? 'is-app' : 'is-off'
     },
     cardTitle(key) {
       return this.copy(`widgets.page.cards.${key}.title`, this.humanize(key))
@@ -668,10 +675,20 @@ export default {
   font-weight: 650;
   letter-spacing: 0.02em;
 }
+.widgets-settings__notice {
+  margin: 0;
+  max-width: 42rem;
+  color: var(--teacher-text-soft, var(--text-muted));
+  font-size: 13px;
+  line-height: 1.45;
+}
 .widgets-settings__status {
-  color: var(--teacher-positive, var(--success-strong));
+  color: var(--teacher-text-soft, var(--text-muted));
   font-size: 12px;
   font-weight: 650;
+}
+.widgets-settings__status.is-app {
+  color: var(--teacher-accent-ink, var(--accent-strong));
 }
 .widgets-settings__status.is-off {
   color: var(--teacher-text-soft, var(--text-muted));
