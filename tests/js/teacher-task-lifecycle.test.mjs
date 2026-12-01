@@ -7,6 +7,9 @@ import {
   studentTaskMatchesFilter,
   summarizeStudentTaskCounts,
   taskIsOverdue,
+  teacherTaskDetailTimeline,
+  teacherTaskProgressPercent,
+  teacherTaskStatusSummary,
 } from '../../resources/js/scripts/teacher/taskState.js'
 
 const yesterday = new Date(Date.now() - 2 * 86400000).toISOString()
@@ -44,6 +47,24 @@ assert.equal(counts.needs_review, 1)
 assert.equal(counts.submitted, 1)
 assert.equal(counts.completed, 1)
 assert.equal(counts.overdue, 4)
+
+const t = (key) => key
+const formatWhen = (value) => String(value).slice(0, 10)
+
+assert.equal(teacherTaskProgressPercent({ progress: { target: 2, completed: 1 } }), 50)
+assert.equal(teacherTaskStatusSummary(needsReview, t), 'teacher.task_detail_status_needs_review')
+assert.equal(
+  teacherTaskDetailTimeline({
+    ...inProgress,
+    assignment: { created_at: '2026-01-01T12:00:00Z', due_at: nextWeek, kind: 'practice' },
+    progress: { target: 2, completed: 1 },
+  }, t, formatWhen).some((step) => step.id === 'practice' && step.state === 'is-current'),
+  true,
+)
+assert.equal(
+  teacherTaskDetailTimeline(completedLate, t, formatWhen).find((step) => step.id === 'reviewed')?.state,
+  'is-done',
+)
 
 
 console.log('teacher-task-lifecycle.test.mjs: ok')

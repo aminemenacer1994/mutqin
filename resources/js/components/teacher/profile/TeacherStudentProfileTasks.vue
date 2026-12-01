@@ -89,6 +89,13 @@
         </div>
       </header>
 
+      <TeacherTaskDetailBreakdown
+        :recipient="selectedAssignment"
+        :format-when="formatWhen"
+        :breakdown-id="`teacher-task-breakdown-${selectedTaskKey}`"
+        :meta="detailMetaFacts"
+      />
+
       <section v-if="detailFocus" class="teacher-student-tasks__focus" :aria-label="detailFocus.title">
         <div class="teacher-student-tasks__focus-copy">
           <p class="teacher-student-tasks__focus-kicker">{{ detailFocus.kicker }}</p>
@@ -96,29 +103,6 @@
         </div>
         <button type="button" class="btn btn-primary btn-sm" @click="detailFocus.onClick">{{ detailFocus.action }}</button>
       </section>
-
-      <dl class="teacher-student-tasks__facts teacher-student-tasks__facts--view">
-        <div>
-          <dt><i class="bi bi-person" aria-hidden="true"></i>{{ t('teacher.student') }}</dt>
-          <dd>{{ profile.student.name }}</dd>
-        </div>
-        <div>
-          <dt><i class="bi bi-calendar-event" aria-hidden="true"></i>{{ t('teacher.due') }}</dt>
-          <dd>{{ selectedDue }}</dd>
-        </div>
-        <div v-if="selectedView.progress">
-          <dt><i class="bi bi-bullseye" aria-hidden="true"></i>{{ selectedView.requirementLabel }}</dt>
-          <dd>
-            {{ selectedView.progress }}
-            <p class="text-body-secondary small mb-0">{{ selectedView.requirementHelp }}</p>
-          </dd>
-        </div>
-      </dl>
-
-      <p v-if="selectedRequirementAiNote" class="teacher-callout teacher-callout--ai">
-        <i class="bi bi-soundwave" aria-hidden="true"></i>
-        {{ selectedRequirementAiNote }}
-      </p>
 
       <div v-if="selectedInstructions" class="teacher-student-tasks__instructions">
         <span>{{ t('teacher.assignment_instructions_label') }}</span>
@@ -312,7 +296,6 @@ import { learningApi } from '../../../scripts/api/learning'
 import {
   assignmentAttemptHelp,
   assignmentProgressLabel,
-  assignmentRequirementAiNote,
   assignmentRequirementLabel,
 } from '../../../scripts/teacher/formatters'
 import { wordingScoreFromWords } from '../../../scripts/teacher/wordingMatchScore'
@@ -328,6 +311,7 @@ import {
   TASK_LIFECYCLE,
 } from '../../../scripts/teacher/taskState'
 import TeacherAssignmentSuggestion from '../TeacherAssignmentSuggestion.vue'
+import TeacherTaskDetailBreakdown from '../TeacherTaskDetailBreakdown.vue'
 import TeacherAudioFeedbackComposer from '../TeacherAudioFeedbackComposer.vue'
 import { teacherSuggestionMixin } from '../../../scripts/teacher/suggestionHost'
 import TeacherAudioFeedbackPlayer from '../TeacherAudioFeedbackPlayer.vue'
@@ -347,6 +331,7 @@ export default {
     TeacherEmpty,
     TeacherRecitationPlaybackReview,
     TeacherTaskConversation,
+    TeacherTaskDetailBreakdown,
     TeacherTaskReminder,
   },
   mixins: [i18nMixin, teacherSuggestionMixin],
@@ -476,10 +461,6 @@ export default {
         || this.canRequestRevision
         || this.canComplete
     },
-    selectedRequirementAiNote() {
-      if (!this.selectedAssignment) return ''
-      return assignmentRequirementAiNote(this.selectedAssignment, this.t.bind(this))
-    },
     detailFocus() {
       if (!this.selectedAssignment || !this.selectedView) return null
       if (this.canReviewSubmission) {
@@ -539,6 +520,18 @@ export default {
         assignmentId: this.selectedAssignment?.assignment?.id || null,
         title: this.selectedTitle,
       }
+    },
+    detailMetaFacts() {
+      if (!this.selectedAssignment) return []
+      const assigned = this.selectedAssignment?.assignment?.created_at
+      const facts = [
+        { id: 'student', icon: 'bi-person', label: this.t('teacher.student'), value: this.profile.student.name },
+        { id: 'due', icon: 'bi-calendar-event', label: this.t('teacher.due'), value: this.selectedDue },
+      ]
+      if (assigned) {
+        facts.push({ id: 'assigned', icon: 'bi-send', label: this.t('teacher.task_detail_assigned'), value: this.formatWhen(assigned) })
+      }
+      return facts
     },
   },
   watch: {

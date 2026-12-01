@@ -6,7 +6,7 @@ import {
   isPastDueCalendarDay,
   resolveViewerTimeZone,
 } from '../../utils/appDateTime.js'
-import { formatTeacherWhen } from './formatters.js'
+import { assignmentCountsScoredChecks, assignmentProgressLabel, formatTeacherWhen } from './formatters.js'
 import { normalizeDueTone, teacherStatusToneFromDisplay as displayStatusTone } from './statusSemantic.js'
 
 export const DUE_SOON_MS = 48 * 60 * 60 * 1000
@@ -398,4 +398,157 @@ export function summarizeStudentTaskCounts(rows = []) {
   }
 
   return counts
+}
+
+function timelineStepState(done, current) {
+  if (done) return 'is-done'
+  if (current) return 'is-current'
+  return 'is-upcoming'
+}
+
+/**
+ * Teacher-facing assignment modal timeline (assigned → practice → submitted → reviewed).
+ * @param {object|null|undefined} row recipient payload from presentRecipient
+ * @param {(key: string, params?: object) => string} t
+ * @param {(value: string) => string} formatWhen
+ */
+export function teacherTaskDetailTimeline(row, t, formatWhen) {
+  if (!row) return []
+
+  const lifecycle = resolveTaskLifecycle(row)
+  const assignment = row.assignment || {}
+  const progress = row.progress
+  const steps = []
+
+  const assignedAt = assignment.created_at
+  steps.push({
+    id: 'assigned',
+    icon: 'bi-calendar-check',
+    label: t('teacher.task_step_assigned'),
+    when: assignedAt ? formatWhen(assignedAt) : '',
+    iso: assignedAt || '',
+    state: timelineStepState(true, false),
+  })
+
+  const startedAt = row.started_at
+  const startedDone = Boolean(startedAt)
+  const startedCurrent = !startedDone && lifecycle === TASK_LIFECYCLE.IN_PROGRESS && !row.student_submitted_at
+  steps.push({
+    id: 'started',
+    icon: 'bi-play-circle',
+    label: t('teacher.task_step_started'),
+    when: startedAt ? formatWhen(startedAt) : '',
+    iso: startedAt || '',
+    pending: !startedAt ? t('teacher.task_step_not_yet') : '',
+    state: timelineStepState(startedDone, startedCurrent),
+  })
+
+  if (progress?.target) {
+    const target = Math.max(1, Number(progress.target))
+    const raw = Math.max(0, Number(progress.activity_count ?? progress.completed ?? 0))
+    const completed = Math.min(target, raw)
+    const practiceDone = completed >= target
+    const practiceCurrent = !practiceDone && (
+      lifecycle === TASK_LIFECYCLE.NOT_STARTED
+      || lifecycle === TASK_LIFECYCLE.IN_PROGRESS
+      || lifecycle === TASK_LIFECYCLE.REVISION_REQUESTED
+    )
+    const aiChecks = assignmentCountsScoredChecks(assignment)
+    steps.push({
+      id: 'practice',
+      icon: aiChecks ? 'bi-soundwave' : 'bi-journal-text',
+      label: aiChecks ? t('teacher.task_step_ai_checks') : t('teacher.task_step_practice'),
+      detail: aiChecks ? '' : assignmentProgressLabel(row, t),
+      state: timelineStepState(practiceDone, practiceCurrent),
+    })
+  }
+
+  const submittedAt = row.student_submitted_at
+  const handedIn = Boolean(submittedAt)
+    || lifecycle === TASK_LIFECYCLE.SUBMITTED
+    || lifecycle === TASK_LIFECYCLE.NEEDS_REVIEW
+    || lifecycle === TASK_LIFECYCLE.COMPLETED
+    || lifecycle === TASK_LIFECYCLE.REVISION_REQUESTED
+  const submittedCurrent = lifecycle === TASK_LIFECYCLE.SUBMITTED || lifecycle === TASK_LIFECYCLE.NEEDS_REVIEW
+  steps.push({
+    id: 'submitted',
+    icon: 'bi-inbox',
+    label: t('teacher.task_step_submitted'),
+    when: submittedAt ? formatWhen(submittedAt) : '',
+    iso: submittedAt || '',
+    pending: handedIn && !submittedAt ? t('teacher.task_step_submitted_no_timestamp') : (!handedIn ? t('teacher.task_step_not_yet') : ''),
+    state: timelineStepState(handedIn, submittedCurrent),
+  })
+
+  if (lifecycle === TASK_LIFECYCLE.REVISION_REQUESTED) {
+    const note = String(row.completion_evidence?.correction_note || '').trim()
+    steps.push({
+      id: 'revision',
+      icon: 'bi-arrow-counterclockwise',
+      label: t('teacher.task_step_revision'),
+      detail: note || t('teacher.task_detail_status_revision'),
+      state: 'is-current',
+    })
+  }
+
+  const reviewedAt = row.teacher_approved_at || (lifecycle === TASK_LIFECYCLE.COMPLETED ? row.completed_at : null)
+  steps.push({
+    id: 'reviewed',
+    icon: 'bi-patch-check',
+    label: t('teacher.task_step_reviewed'),
+    when: reviewedAt ? formatWhen(reviewedAt) : '',
+    iso: reviewedAt || '',
+    pending: lifecycle !== TASK_LIFECYCLE.COMPLETED ? t('teacher.task_step_not_yet') : '',
+    state: timelineStepState(lifecycle === TASK_LIFECYCLE.COMPLETED, false),
+  })
+
+  return steps
+}
+
+/** Plain-language status for the teacher assignment detail header. */
+export function teacherTaskStatusSummary(row, t) {
+  if (!row) return ''
+
+  const lifecycle = resolveTaskLifecycle(row)
+
+  if (row.review_state === 'needs_correction' || lifecycle === TASK_LIFECYCLE.REVISION_REQUESTED) {
+    const note = String(row.completion_evidence?.correction_note || '').trim()
+    return note || t('teacher.task_detail_status_revision')
+  }
+
+  const keyByLifecycle = {
+    [TASK_LIFECYCLE.NOT_STARTED]: 'teacher.task_detail_status_not_started',
+    [TASK_LIFECYCLE.IN_PROGRESS]: 'teacher.task_detail_status_in_progress',
+    [TASK_LIFECYCLE.SUBMITTED]: 'teacher.task_detail_status_submitted',
+    [TASK_LIFECYCLE.NEEDS_REVIEW]: 'teacher.task_detail_status_needs_review',
+    [TASK_LIFECYCLE.COMPLETED]: 'teacher.task_detail_status_completed',
+  }
+
+  return t(keyByLifecycle[lifecycle] || 'teacher.task_detail_status_not_started')
+}
+
+/** One-line “what to do next” for teachers. */
+export function teacherTaskNextStepHint(row, t) {
+  if (!row) return ''
+  const lifecycle = resolveTaskLifecycle(row)
+  if (row.review_state === 'needs_correction' || lifecycle === TASK_LIFECYCLE.REVISION_REQUESTED) {
+    return t('teacher.task_breakdown_next_revision')
+  }
+  const keyByLifecycle = {
+    [TASK_LIFECYCLE.NOT_STARTED]: 'teacher.task_breakdown_next_not_started',
+    [TASK_LIFECYCLE.IN_PROGRESS]: 'teacher.task_breakdown_next_in_progress',
+    [TASK_LIFECYCLE.SUBMITTED]: 'teacher.task_breakdown_next_submitted',
+    [TASK_LIFECYCLE.NEEDS_REVIEW]: 'teacher.task_breakdown_next_needs_review',
+    [TASK_LIFECYCLE.COMPLETED]: 'teacher.task_breakdown_next_completed',
+  }
+  return t(keyByLifecycle[lifecycle] || '')
+}
+
+export function teacherTaskProgressPercent(row) {
+  const progress = row?.progress
+  if (!progress?.target) return null
+  const target = Math.max(1, Number(progress.target))
+  const raw = Math.max(0, Number(progress.activity_count ?? progress.completed ?? 0))
+  const completed = Math.min(target, raw)
+  return Math.round((completed / target) * 100)
 }

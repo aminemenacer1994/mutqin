@@ -269,7 +269,7 @@
       :open="Boolean(detailItem)"
       :eyebrow="detailItem ? detailItem.studentName : ''"
       :title="detailItem ? detailItem.title : t('teacher.task_view')"
-      size="md"
+      size="lg"
       :close-label="t('teacher.close')"
       @close="closeDetail"
     >
@@ -277,34 +277,41 @@
         <span class="teacher-badge" :class="`teacher-badge--${detailItem.statusTone || 'muted'}`">{{ detailItem.statusLabel }}</span>
         <span v-if="detailItem.categoryLabel" class="teacher-dialog__context">{{ detailItem.categoryLabel }}</span>
       </template>
-      <template v-if="detailItem">
-        <dl class="teacher-homework-detail__grid">
-          <div>
-            <dt>{{ t('teacher.due') }}</dt>
-            <dd :class="detailItem.dueOn ? `is-${detailItem.dueTone}` : ''">{{ detailItem.dueOn || '—' }}</dd>
+      <template v-if="detailItem && detailItem.recipientPayload">
+        <TeacherTaskDetailBreakdown
+          :recipient="detailItem.recipientPayload"
+          :format-when="formatAssignmentWhen"
+          :breakdown-id="`teacher-homework-breakdown-${detailItem.key}`"
+          :meta="detailMeta"
+          :badges="detailSignals"
+        />
+
+        <section
+          v-if="canReviewPlayback(detailItem) || canDecide(detailItem)"
+          class="teacher-student-tasks__focus"
+          :aria-label="t('teacher.task_detail_section_review')"
+        >
+          <div class="teacher-student-tasks__focus-copy">
+            <p class="teacher-student-tasks__focus-kicker">{{ t('teacher.task_detail_section_review') }}</p>
+            <p class="teacher-student-tasks__focus-lead">{{ detailReviewLead }}</p>
           </div>
-          <div>
-            <dt>{{ t('teacher.priority') }}</dt>
-            <dd>{{ priorityLabel(detailItem) }}</dd>
-          </div>
-          <div v-if="detailItem.progress">
-            <dt>{{ t('teacher.task_progress') }}</dt>
-            <dd>{{ detailItem.progress }}</dd>
-          </div>
-          <div v-if="detailItem.completionEvidence">
-            <dt>{{ t('teacher.task_filter_completed') }}</dt>
-            <dd>{{ detailItem.completionEvidence }}</dd>
-          </div>
-        </dl>
-        <p v-if="needsRecording(detailItem)" class="teacher-homework-detail__note">{{ t('teacher.recording_required') }}</p>
-        <p v-if="detailItem.samePassageCount > 1" class="teacher-homework-detail__note">{{ t('teacher.task_same_passage', { n: detailItem.samePassageCount - 1 }) }}</p>
-        <audio
+          <button
+            v-if="canReviewPlayback(detailItem)"
+            type="button"
+            class="btn btn-primary btn-sm"
+            @click="reviewFromDetail(detailItem)"
+          >
+            <i class="bi bi-play-circle" aria-hidden="true"></i>{{ t('teacher.playback_open') }}
+          </button>
+        </section>
+
+        <TeacherAudioFeedbackPlayer
           v-if="evidenceAudio(detailItem)"
-          class="teacher-task-conversation__evidence-audio"
-          controls
-          preload="metadata"
           :src="evidenceAudio(detailItem).url"
-        ></audio>
+          :duration-ms="evidenceAudio(detailItem).duration_ms"
+          compact
+        />
+
         <div v-if="canDecide(detailItem)" class="teacher-homework-review">
           <label class="teacher-homework-review__label" :for="`teacher-correction-note-detail-${detailItem.recipientId}`">{{ t('teacher.correction_feedback_label') }}</label>
           <textarea
@@ -321,6 +328,7 @@
           </div>
           <p v-if="reviewError" class="alert alert-danger mb-0" role="alert">{{ reviewError }}</p>
         </div>
+
         <TeacherAssignmentSuggestion
           v-if="hostedSuggestion(detailItem)"
           :suggestion="hostedSuggestion(detailItem)"
@@ -330,18 +338,27 @@
           @edit="openReviewedSuggestion('edit')"
           @dismiss="dismissVisibleSuggestion"
         />
+
         <section v-if="detailItem.instructions" class="teacher-homework-detail__instructions">
-          <h3>{{ t('teacher.feedback') }}</h3>
+          <h3>{{ t('teacher.assignment_instructions_label') }}</h3>
           <p>{{ detailItem.instructions }}</p>
         </section>
       </template>
       <template v-if="detailItem" #footer>
         <div class="teacher-homework-detail__actions">
-          <button v-if="canReviewPlayback(detailItem)" type="button" class="btn btn-primary" @click="reviewFromDetail(detailItem)">{{ t('teacher.playback_open') }}</button>
-          <button type="button" class="btn btn-outline-secondary" @click="openMessages(detailItem)">{{ t('teacher.task_conversation') }}</button>
-          <button v-if="detailItem.taskStateDisplay === 'OVERDUE' && detailItem.studentId" type="button" class="btn btn-outline-secondary" @click="remindFromDetail(detailItem)">{{ t('teacher.task_remind') }}</button>
-          <button v-if="detailItem.canManage" type="button" class="btn btn-outline-secondary" @click="editFromDetail(detailItem)">{{ t('teacher.task_edit') }}</button>
-          <button v-if="detailItem.canManage" type="button" class="btn btn-outline-danger" :disabled="saving" @click="openRemove(detailItem)">{{ t('teacher.task_remove') }}</button>
+          <button v-if="canReviewPlayback(detailItem)" type="button" class="btn btn-primary" @click="reviewFromDetail(detailItem)">
+            <i class="bi bi-play-circle" aria-hidden="true"></i>{{ t('teacher.playback_open') }}
+          </button>
+          <button type="button" class="btn btn-outline-secondary" @click="openMessages(detailItem)">
+            <i class="bi bi-chat" aria-hidden="true"></i>{{ t('teacher.task_conversation') }}
+          </button>
+          <button v-if="detailItem.taskStateDisplay === 'OVERDUE' && detailItem.studentId" type="button" class="btn btn-outline-secondary" @click="remindFromDetail(detailItem)">
+            <i class="bi bi-bell" aria-hidden="true"></i>{{ t('teacher.task_remind') }}
+          </button>
+          <button v-if="detailItem.canManage" type="button" class="btn btn-outline-secondary" @click="editFromDetail(detailItem)">
+            <i class="bi bi-pencil" aria-hidden="true"></i>{{ t('teacher.task_edit') }}
+          </button>
+          <button v-if="detailItem.canManage" type="button" class="btn btn-link teacher-homework-detail__remove" :disabled="saving" @click="openRemove(detailItem)">{{ t('teacher.task_remove') }}</button>
         </div>
       </template>
     </TeacherDialog>
@@ -479,6 +496,7 @@ import {
   taskStateIcon,
   taskStateLabelKey,
   teacherListStatusTone,
+  teacherTaskStatusSummary,
 } from '../../scripts/teacher/taskState'
 import { countDisplayTone } from '../../scripts/teacher/statusSemantic'
 import DashIconButton from '../shared/DashIconButton.vue'
@@ -490,6 +508,8 @@ import TeacherPagination from './TeacherPagination.vue'
 import TeacherRecitationPlaybackReview from './TeacherRecitationPlaybackReview.vue'
 import TeacherTaskConversation from './TeacherTaskConversation.vue'
 import TeacherTaskReminder from './TeacherTaskReminder.vue'
+import TeacherTaskDetailBreakdown from './TeacherTaskDetailBreakdown.vue'
+import TeacherAudioFeedbackPlayer from './TeacherAudioFeedbackPlayer.vue'
 import { learningApi } from '../../scripts/api/learning'
 import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
 import { unwrapLocale } from '../../utils/i18nFormat.js'
@@ -498,7 +518,18 @@ const PAGE_SIZE = 25
 
 export default {
   name: 'TeacherAssignmentsSection',
-  components: { DashIconButton, TeacherAssignmentSuggestion, TeacherDialog, TeacherEmpty, TeacherPagination, TeacherRecitationPlaybackReview, TeacherTaskConversation, TeacherTaskReminder },
+  components: {
+    DashIconButton,
+    TeacherAssignmentSuggestion,
+    TeacherAudioFeedbackPlayer,
+    TeacherDialog,
+    TeacherEmpty,
+    TeacherPagination,
+    TeacherRecitationPlaybackReview,
+    TeacherTaskConversation,
+    TeacherTaskDetailBreakdown,
+    TeacherTaskReminder,
+  },
   mixins: [i18nMixin, teacherViewportMixin, teacherSuggestionMixin],
   props: {
     form: { type: Object, required: true },
@@ -696,6 +727,7 @@ export default {
             progress: this.progressLabel(recipient, assignment),
             completionEvidence: this.completionEvidenceLabel(recipient),
             recipientId: recipient.id,
+            recipientPayload: recipient,
             evidence: recipient.evidence || null,
             messages: Array.isArray(recipient.messages) ? recipient.messages : [],
             occurredAt: recipient.updated_at || assignment.created_at || '',
@@ -768,8 +800,48 @@ export default {
       if (Array.isArray(item.messages) && item.messages.length) return true
       return Boolean(item.evidence?.attempt_id)
     },
+    detailMeta() {
+      const item = this.detailItem
+      if (!item) return []
+      const facts = [
+        { id: 'student', icon: 'bi-person', label: this.t('teacher.student'), value: item.studentName },
+        {
+          id: 'due',
+          icon: 'bi-calendar-event',
+          label: this.t('teacher.due'),
+          value: item.dueOn || '—',
+          tone: item.dueOn && item.dueTone !== 'neutral' ? item.dueTone : '',
+        },
+        { id: 'priority', icon: 'bi-flag', label: this.t('teacher.priority'), value: this.priorityLabel(item) },
+        { id: 'type', icon: 'bi-journal-bookmark', label: this.t('teacher.hifz_task_type'), value: item.categoryLabel || '—' },
+      ]
+      return facts
+    },
+    detailSignals() {
+      const item = this.detailItem
+      if (!item) return []
+      const signals = []
+      if (this.needsRecording(item)) signals.push({ icon: 'bi-mic', label: this.t('teacher.recording_required') })
+      if (item.samePassageCount > 1) {
+        signals.push({ icon: 'bi-layers', label: this.t('teacher.task_same_passage', { n: item.samePassageCount - 1 }) })
+      }
+      if (item.completionEvidence) signals.push({ icon: 'bi-check2', label: item.completionEvidence })
+      return signals
+    },
+    detailReviewLead() {
+      const item = this.detailItem
+      if (!item?.recipientPayload) return ''
+      if (this.canDecide(item)) return this.t('teacher.task_detail_focus_feedback')
+      return teacherTaskStatusSummary(item.recipientPayload, this.t.bind(this))
+    },
+    detailHasReviewFooter() {
+      return this.detailItem && this.canReviewPlayback(this.detailItem)
+    },
   },
   methods: {
+    formatAssignmentWhen(value) {
+      return formatTeacherWhen(value, this.localeCode, this.viewerTimezone)
+    },
     initial: studentInitial,
     normalizedStatus(status) {
       return status || 'pending'
