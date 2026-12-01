@@ -80,8 +80,8 @@ class MemorisationRoutingTest extends TestCase
         $this->get(route('memorisation'))
             ->assertRedirect(route('login'));
 
-        $this->get('/logout')
-            ->assertRedirect(route('login'));
+        $this->get('/logout')->assertNotFound();
+        $this->post('/logout')->assertMethodNotAllowed();
     }
 
     public function test_failed_login_from_login_page_returns_back_to_login(): void

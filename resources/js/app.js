@@ -94,7 +94,7 @@ function bindLogoutStorageCleanup() {
         const form = event.target;
         if (!(form instanceof HTMLFormElement)) return;
         const action = String(form.getAttribute('action') || '');
-        if (!action.includes('/logout')) return;
+        if (!action.includes('/logout') && !action.includes('/sign-out')) return;
         resetPostHogOnLogout();
         clearResidue();
     }, true);

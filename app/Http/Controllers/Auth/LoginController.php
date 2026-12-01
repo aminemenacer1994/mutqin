@@ -30,7 +30,9 @@ class LoginController extends Controller
     |
     */
 
-    use AuthenticatesUsers;
+    use AuthenticatesUsers {
+        logout as protected traitLogout;
+    }
 
     public function showLoginForm(): View
     {
@@ -100,7 +102,7 @@ class LoginController extends Controller
             app(WidgetDeviceService::class)->revokeAllForUser($user);
         }
 
-        return parent::logout($request);
+        return $this->traitLogout($request);
     }
 
     /**

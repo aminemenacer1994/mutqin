@@ -14313,7 +14313,7 @@ export default {
       this.prepareLogoutSessionCleanup()
       const form = document.createElement('form')
       form.method = 'POST'
-      form.action = this.auth?.logout_url || '/logout'
+      form.action = this.auth?.logout_url || '/sign-out'
       const token = document.createElement('input')
       token.type = 'hidden'
       token.name = '_token'

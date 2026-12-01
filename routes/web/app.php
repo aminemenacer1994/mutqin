@@ -54,12 +54,11 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 
 // Authentication routes (from laravel/ui)
-Auth::routes(['verify' => true]);
+Auth::routes(['verify' => true, 'logout' => false]);
 
-// GET /logout must never render. Sign out when a session exists, then leave for login.
-Route::get('/logout', function (Request $request) {
-    return app(LoginController::class)->logout($request);
-});
+Route::post('/sign-out', [LoginController::class, 'logout'])
+    ->middleware('auth')
+    ->name('logout');
 
 Route::post('/login/demo', DemoLoginController::class)
     ->middleware('guest')
