@@ -17,6 +17,7 @@ export {
   DEFAULT_DIFFICULTY_PERCENT,
   AMD_DIFFICULTY_PREF_KEY,
   normaliseDifficultyPercent,
+  hidePercentForStartingVisibility,
   createSeededRng,
   buildHiddenWordSeed,
   selectHiddenWordIndexes,
