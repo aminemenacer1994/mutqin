@@ -21,10 +21,9 @@ export const TEACHER_NAV = [
   { id: 'messages', label: 'teacher.messages', icon: 'bi bi-chat-dots' },
 ]
 
-/** Administrative destinations grouped at the bottom of the teacher sidebar. */
+/** Administrative destinations grouped at the bottom of the teacher sidebar. Account sits with Log out. */
 export const TEACHER_ADMIN_NAV = [
   { id: 'attendance', label: 'teacher.nav_attendance', icon: 'bi bi-calendar-check' },
-  { id: 'settings', label: 'teacher.nav_settings', icon: 'bi bi-person' },
 ]
 
 /** Bottom bar on viewports under 992px — five destinations including More. */
@@ -35,7 +34,11 @@ export function teacherMobilePrimaryNav() {
 /** Plans, attendance, and account live under More on mobile; desktop sidebar unchanged. */
 export function teacherMobileMoreNav() {
   const secondary = TEACHER_NAV.filter((item) => item.id === 'plans')
-  return [...secondary, ...TEACHER_ADMIN_NAV]
+  return [
+    ...secondary,
+    ...TEACHER_ADMIN_NAV,
+    { id: 'settings', label: 'teacher.nav_settings', icon: 'bi bi-person' },
+  ]
 }
 
 /** One profile tab row. Review is the working page: listen, then clear what is due. */

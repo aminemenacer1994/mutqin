@@ -19,8 +19,10 @@ assert.match(constants, /teacherMobileMoreNav/, 'Mobile more menu helper exporte
 assert.match(constants, /teacherMobilePrimaryNav/, 'Mobile primary menu helper exported')
 
 assert.match(constants, /TEACHER_ADMIN_NAV/, 'Admin nav config exists')
-assert.match(constants, /id: 'attendance'[\s\S]*id: 'settings'/, 'Admin contains attendance and account')
-assert.doesNotMatch(constants.match(/export const TEACHER_ADMIN_NAV = \[[\s\S]*?\]/)?.[0] || '', /id: 'messages'/, 'Messages removed from admin nav')
+const adminNav = constants.match(/export const TEACHER_ADMIN_NAV = \[[\s\S]*?\]/)?.[0] || ''
+assert.match(adminNav, /id: 'attendance'/, 'Admin contains attendance')
+assert.doesNotMatch(adminNav, /id: 'settings'/, 'Account is not nested under Admin')
+assert.doesNotMatch(adminNav, /id: 'messages'/, 'Messages removed from admin nav')
 
 const mainNav = constants.match(/export const TEACHER_NAV = \[[\s\S]*?\]/)?.[0] || ''
 assert.match(mainNav, /id: 'plans'/, 'Learning plans stay in desktop primary nav')
@@ -42,7 +44,8 @@ assert.match(teacherDash, /teacherMobilePrimary/, 'Teacher dashboard wires mobil
 assert.match(teacherDash, /teacherMobileMore/, 'Teacher dashboard wires mobile more menu')
 assert.match(teacherDash, /data-teacher-viewport/, 'Shell exposes mobile vs desktop viewport')
 assert.match(teacherDash, /teacher\.nav_more/, 'Mobile more label key')
-assert.match(teacherDash, /:show-account="false"/, 'Account moves under admin')
+assert.match(teacherDash, /:show-account="true"/, 'Account sits with Log out on desktop')
+assert.match(teacherDash, /:show-account="false"/, 'Mobile more menu owns account')
 assert.match(teacherDash, /logout_url/, 'Logout URL passed to nav')
 assert.match(teacherDash, /view === 'messages'/, 'Messages route wired')
 

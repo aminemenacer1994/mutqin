@@ -8023,15 +8023,68 @@ html[data-theme="dark"] .teacher-report {
 .teacher-dashboard .teacher-attendance__calendar { width: min(100%, 680px); margin: 0 auto .65rem; padding: .65rem .7rem; border: 1px solid var(--teacher-line); border-radius: 12px; background: var(--teacher-surface-raised); }
 .teacher-dashboard .teacher-attendance__calendar-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .45rem; }
 .teacher-dashboard .teacher-attendance__calendar-head strong { color: var(--teacher-text); font-size: .82rem; font-weight: 650; }
-.teacher-dashboard .teacher-attendance__calendar-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; margin-bottom: .25rem; }
-.teacher-dashboard .teacher-attendance__calendar-weekdays span { color: var(--teacher-text-soft); font-size: .62rem; font-weight: 650; text-align: center; text-transform: uppercase; }
-.teacher-dashboard .teacher-attendance__calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; }
-.teacher-dashboard .teacher-attendance__calendar-day { position: relative; display: grid; min-height: 38px; place-items: center; padding: .2rem; color: var(--teacher-text-soft); border: 1px solid transparent; border-radius: 8px; background: transparent; font-size: .68rem; line-height: 1; cursor: pointer; }
-.teacher-dashboard .teacher-attendance__calendar-day strong { color: var(--teacher-text); font-size: .76rem; font-weight: 650; }
-.teacher-dashboard .teacher-attendance__calendar-day.is-outside { opacity: .35; cursor: default; }
-.teacher-dashboard .teacher-attendance__calendar-day.is-future { opacity: .45; cursor: not-allowed; }
-.teacher-dashboard .teacher-attendance__calendar-day.is-active { color: var(--teacher-accent-ink); border-color: var(--teacher-accent); background: var(--teacher-accent-soft); }
-.teacher-dashboard .teacher-attendance__calendar-day.is-today:not(.is-active) { border-color: var(--teacher-line-strong); background: var(--teacher-surface-soft); }
+:is(.teacher-dashboard, .teacher-dialog) .teacher-attendance__month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px 4px;
+}
+:is(.teacher-dashboard, .teacher-dialog) .teacher-attendance__calendar-weekday {
+  display: grid;
+  min-width: 0;
+  place-items: center;
+  padding: 0 0 2px;
+  color: var(--teacher-text-soft);
+  font-size: .68rem;
+  font-weight: 650;
+  line-height: 1.2;
+  text-align: center;
+}
+:is(.teacher-dashboard, .teacher-dialog) .teacher-attendance__calendar-day {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 36px;
+  place-items: center;
+  padding: 0;
+  color: var(--teacher-text);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-size: .8rem;
+  line-height: 1;
+  cursor: pointer;
+}
+:is(.teacher-dashboard, .teacher-dialog) .teacher-attendance__calendar-day strong { color: var(--teacher-text); font-size: .8rem; font-weight: 650; }
+:is(.teacher-dashboard, .teacher-dialog) .teacher-attendance__calendar-day.is-outside,
+:is(.teacher-dashboard, .teacher-dialog) .teacher-attendance__calendar-day:disabled {
+  color: var(--teacher-text-soft);
+  background: transparent;
+  opacity: .38;
+  cursor: default;
+}
+:is(.teacher-dashboard, .teacher-dialog) .teacher-attendance__calendar-day.is-outside strong,
+:is(.teacher-dashboard, .teacher-dialog) .teacher-attendance__calendar-day:disabled strong { color: inherit; }
+:is(.teacher-dashboard, .teacher-dialog) .teacher-attendance__calendar-day.is-future:not(.is-outside) {
+  color: var(--teacher-text);
+  opacity: 1;
+  cursor: pointer;
+}
+:is(.teacher-dashboard, .teacher-dialog) .teacher-attendance__calendar-day.is-active,
+:is(.teacher-dashboard, .teacher-dialog) .teacher-attendance__calendar-day.is-active:disabled {
+  color: var(--on-accent, #fff);
+  background: var(--accent-strong);
+  opacity: 1;
+}
+:is(.teacher-dashboard, .teacher-dialog) .teacher-attendance__calendar-day.is-active strong { color: inherit; }
+html[data-theme="dark"] :is(.teacher-dashboard, .teacher-dialog) .teacher-attendance__calendar-day.is-active,
+html[data-theme="dark"] :is(.teacher-dashboard, .teacher-dialog) .teacher-attendance__calendar-day.is-active:disabled {
+  color: #21180f;
+  background: var(--accent);
+}
+:is(.teacher-dashboard, .teacher-dialog) .teacher-attendance__calendar-day.is-today:not(.is-active):not(.is-outside) {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
 .teacher-dashboard .teacher-attendance__calendar-dot { position: absolute; bottom: 4px; width: 5px; height: 5px; border-radius: 50%; background: var(--teacher-accent); }
 .teacher-dashboard .teacher-attendance__calendar-day.has-absent .teacher-attendance__calendar-dot { background: var(--teacher-danger); }
 .teacher-dashboard .teacher-attendance__calendar-day.has-late .teacher-attendance__calendar-dot { background: #9a681f; }
@@ -8116,7 +8169,7 @@ html[data-theme="dark"] .teacher-report {
 }
 .teacher-dashboard .teacher-attendance__day-strip button strong { color: var(--teacher-text); font-size: .78rem; font-weight: 650; }
 .teacher-dashboard .teacher-attendance__day-strip button.is-active { color: var(--teacher-accent-ink); border-color: var(--teacher-accent); background: var(--teacher-accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--teacher-accent) 15%, transparent); }
-.teacher-dashboard .teacher-attendance__day-strip button.is-future { color: var(--teacher-text-soft); background: var(--teacher-surface-soft); opacity: .55; }
+.teacher-dashboard .teacher-attendance__day-strip button.is-future:not(.is-active) { color: var(--teacher-text-soft); background: var(--teacher-surface-soft); opacity: .55; }
 .teacher-dashboard .teacher-attendance__roster-head {
   display: flex;
   width: min(100%, 680px);
@@ -8472,13 +8525,25 @@ body.teacher-recite-modal-open { overflow: hidden; }
 
 /* Attendance workspace — full-width register layout */
 .teacher-dashboard .teacher-attendance--workspace {
+  --att-present: #1b6b45;
+  --att-present-bg: #e7f6ee;
+  --att-present-ink: #145536;
+  --att-absent: #9a3b30;
+  --att-absent-bg: #fdeceb;
+  --att-absent-ink: #7a2e25;
+  --att-late: #8a5a08;
+  --att-late-bg: #fbf4df;
+  --att-late-ink: #6b4506;
+  --att-excused: #1d6472;
+  --att-excused-bg: #e6f4f6;
+  --att-excused-ink: #154e59;
   width: 100%;
   max-width: none;
   padding: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
-  gap: 1rem;
+  gap: 1.15rem;
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__page-head {
   display: flex;
@@ -8496,23 +8561,24 @@ body.teacher-recite-modal-open { overflow: hidden; }
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__nav-card {
   display: grid;
-  gap: .55rem;
+  gap: .85rem;
   width: 100%;
-  padding: .65rem .75rem;
+  padding: 1rem 1.05rem 1.05rem;
   border: 1px solid var(--teacher-line);
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--teacher-surface-raised);
+  box-shadow: var(--teacher-shadow);
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: .45rem .65rem;
+  gap: .65rem .75rem;
   width: 100%;
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__toolbar--register {
-  padding-bottom: .1rem;
-  border-bottom: 1px solid var(--teacher-line);
+  padding-bottom: .15rem;
+  border-bottom: 0;
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__toolbar--history {
   padding: .65rem .75rem;
@@ -8523,7 +8589,16 @@ body.teacher-recite-modal-open { overflow: hidden; }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__mark-all {
   flex: 0 0 auto;
   align-self: end;
+  margin-inline-start: auto;
   white-space: nowrap;
+  color: var(--att-present-ink);
+  background: var(--att-present-bg);
+  border-color: color-mix(in srgb, var(--att-present) 42%, var(--teacher-line));
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__mark-all:hover:not(:disabled) {
+  color: #fff;
+  background: var(--att-present);
+  border-color: var(--att-present);
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__field {
   display: grid;
@@ -8553,8 +8628,42 @@ body.teacher-recite-modal-open { overflow: hidden; }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: .35rem .5rem;
+  justify-content: space-between;
+  gap: .65rem .75rem;
   width: 100%;
+  padding-top: .15rem;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__weekbar-nav,
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__weekbar-actions {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__weekbar strong {
+  min-width: 11.5rem;
+  color: var(--teacher-text);
+  font-size: .92rem;
+  font-weight: 650;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__icon-btn {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 10px;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__today {
+  min-height: 40px;
+  padding: 0 .75rem;
+  border-radius: 10px;
+  font-size: .82rem;
+  font-weight: 650;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__today:hover {
+  background: var(--teacher-accent-soft);
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__day-strip {
   width: 100%;
@@ -8829,7 +8938,11 @@ body.teacher-recite-modal-open { overflow: hidden; }
   border-radius: 12px;
   text-align: center;
 }
-.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__month-grid { display: grid; gap: .35rem; }
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px 4px;
+}
 /* Desktop register shell */
 .teacher-dashboard .teacher-attendance--desktop-shell .teacher-attendance__page-head {
   align-items: center;
@@ -8986,6 +9099,775 @@ body.teacher-recite-modal-open { overflow: hidden; }
 }
 .teacher-dashboard .teacher-attendance--mobile-shell .teacher-attendance__segmented button {
   min-height: 44px;
+}
+html[data-theme="dark"] .teacher-dashboard .teacher-attendance--workspace .form-control,
+html[data-theme="dark"] .teacher-dashboard .teacher-attendance--workspace .form-select {
+  color: var(--teacher-text);
+  border-color: var(--teacher-line-strong);
+  background-color: var(--teacher-surface-raised);
+}
+html[data-theme="dark"] .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__segmented {
+  background: var(--teacher-surface-raised);
+}
+html[data-theme="dark"] .teacher-dashboard .teacher-attendance--mobile-shell .teacher-attendance__table--register tbody tr {
+  border-color: var(--teacher-line-strong);
+  background: var(--teacher-surface);
+}
+html[data-theme="dark"] .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__note-toggle {
+  background: var(--teacher-surface-raised);
+}
+html[data-theme="dark"] .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__day-strip button.is-today:not(.is-active) {
+  border-color: var(--teacher-line-strong);
+  background: var(--teacher-surface-soft);
+}
+
+/* Roster — later rules replace the legacy table layout. */
+.teacher-dashboard {
+  --att-present: #1b6b45;
+  --att-present-bg: #e7f6ee;
+  --att-present-ink: #145536;
+  --att-absent: #9a3b30;
+  --att-absent-bg: #fdeceb;
+  --att-absent-ink: #7a2e25;
+  --att-late: #8a5a08;
+  --att-late-bg: #fbf4df;
+  --att-late-ink: #6b4506;
+  --att-excused: #1d6472;
+  --att-excused-bg: #e6f4f6;
+  --att-excused-ink: #154e59;
+}
+html[data-theme="dark"] .teacher-dashboard {
+  --att-present-bg: rgba(47, 154, 98, 0.22);
+  --att-present-ink: #b7ebc9;
+  --att-absent-bg: rgba(210, 110, 96, 0.2);
+  --att-absent-ink: #f6c7bf;
+  --att-late-bg: rgba(210, 160, 70, 0.18);
+  --att-late-ink: #f3d7a1;
+  --att-excused-bg: rgba(80, 170, 186, 0.18);
+  --att-excused-ink: #b7e4ec;
+}
+.teacher-dashboard .teacher-status-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0.1rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+}
+.teacher-dashboard .teacher-status-pill.is-present { color: #fff; background: var(--att-present); }
+.teacher-dashboard .teacher-status-pill.is-absent { color: #fff; background: var(--att-absent); }
+.teacher-dashboard .teacher-status-pill.is-late { color: #fff; background: var(--att-late); }
+.teacher-dashboard .teacher-status-pill.is-excused { color: #fff; background: var(--att-excused); }
+
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__range {
+  padding: 4px;
+  border-radius: 12px;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__range button {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__range button.is-active {
+  color: var(--teacher-text);
+  background: var(--teacher-surface-raised);
+}
+@media (max-width: 430px) {
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__range button span {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+  }
+}
+.teacher-dashboard .teacher-attendance--desktop-shell .teacher-attendance__toolbar--register,
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__toolbar--register {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  grid-template-columns: none;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__field-label {
+  font-size: 12px;
+  font-weight: 650;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__day-strip {
+  gap: 8px;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__day-strip button {
+  gap: 3px;
+  min-height: 64px;
+  padding: 8px 4px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__day-strip button strong {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__day-strip button.is-active {
+  color: #fff;
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  box-shadow: none;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__day-strip button.is-active strong {
+  color: inherit;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__day-strip button.is-active:disabled {
+  opacity: 1;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__day-strip button.is-today:not(.is-active) {
+  border-color: var(--accent);
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__day-strip button.has-marks::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--att-present);
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__day-strip button.is-active.has-marks::after {
+  background: currentColor;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metrics,
+.teacher-dashboard .teacher-attendance--desktop-shell .teacher-attendance__metrics {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: stretch;
+  padding: 0.85rem;
+  border-radius: 16px;
+  box-shadow: var(--teacher-shadow);
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metric-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metric,
+.teacher-dashboard .teacher-attendance--desktop-shell .teacher-attendance__metric {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--teacher-line);
+  border-inline-start: 3px solid var(--teacher-line);
+  border-radius: 12px;
+  background: var(--teacher-surface);
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metric.is-present { border-inline-start-color: var(--att-present); background: var(--att-present-bg); }
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metric.is-absent { border-inline-start-color: var(--att-absent); background: var(--att-absent-bg); }
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metric.is-late { border-inline-start-color: var(--att-late); background: var(--att-late-bg); }
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metric.is-excused { border-inline-start-color: var(--att-excused); background: var(--att-excused-bg); }
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metric strong,
+.teacher-dashboard .teacher-attendance--desktop-shell .teacher-attendance__metric strong {
+  color: var(--teacher-text);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metric.is-present strong { color: var(--att-present-ink); }
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metric.is-absent strong { color: var(--att-absent-ink); }
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metric.is-late strong { color: var(--att-late-ink); }
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metric.is-excused strong { color: var(--att-excused-ink); }
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metric span,
+.teacher-dashboard .teacher-attendance--desktop-shell .teacher-attendance__metric span {
+  color: var(--teacher-text-soft);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__completion,
+.teacher-dashboard .teacher-attendance--desktop-shell .teacher-attendance__completion {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__completion > span {
+  color: var(--teacher-text);
+  font-size: 13px;
+  font-weight: 650;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__progress {
+  height: 8px;
+  background: color-mix(in srgb, var(--teacher-text) 8%, var(--teacher-surface));
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__progress i {
+  background: var(--att-present);
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__register { gap: 1rem; }
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-card {
+  min-width: 0;
+  overflow: auto;
+  border: 1px solid var(--teacher-line);
+  border-radius: 16px;
+  background: var(--teacher-surface-raised);
+  box-shadow: var(--teacher-shadow);
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-head {
+  width: 100%;
+  margin: 0;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--teacher-line);
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-head > div {
+  display: grid;
+  gap: 2px;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-head strong {
+  color: var(--teacher-text);
+  font-size: 1rem;
+  font-weight: 700;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-head span {
+  color: var(--teacher-text-soft);
+  font-size: 0.8rem;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__field--grow {
+  flex: 1 1 220px;
+  max-width: 28rem;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-columns,
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(340px, 1.2fr) 44px;
+  -moz-column-gap: 16px;
+       column-gap: 16px;
+  row-gap: 6px;
+  align-items: center;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-columns {
+  padding: 8px 16px;
+  color: var(--teacher-text-soft);
+  background: color-mix(in srgb, var(--teacher-surface-soft) 70%, var(--teacher-surface-raised));
+  border-bottom: 1px solid var(--teacher-line);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-columns span:last-child {
+  text-align: center;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-row {
+  position: relative;
+  margin: 0;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--teacher-line);
+  background: var(--teacher-surface-raised);
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-row:last-child { border-bottom: 0; }
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-row::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 3px;
+  border-radius: 999px;
+  background: transparent;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-row.is-present::before { background: var(--att-present); }
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-row.is-absent::before { background: var(--att-absent); }
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-row.is-late::before { background: var(--att-late); }
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-row.is-excused::before { background: var(--att-excused); }
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-row:hover {
+  background: color-mix(in srgb, var(--teacher-accent) 5%, var(--teacher-surface-raised));
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__student-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__avatar {
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--teacher-accent) 14%, var(--teacher-surface));
+  color: var(--teacher-accent-ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__avatar .mutqin-profile-avatar__img {
+  width: 100%;
+  height: 100%;
+  -o-object-fit: cover;
+     object-fit: cover;
+  border-radius: inherit;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__student-name {
+  color: var(--teacher-text);
+  font-size: 0.95rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__segmented {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: stretch;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__segmented button {
+  display: inline-flex;
+  flex: 1 1 0;
+  min-width: -moz-max-content;
+  min-width: max-content;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  color: var(--teacher-text-soft);
+  border: 1px solid var(--teacher-line);
+  border-inline-end: 1px solid var(--teacher-line);
+  border-radius: 999px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__segmented-text {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__status-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: currentColor;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__segmented button.is-present,
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__segmented button.is-absent,
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__segmented button.is-late,
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__segmented button.is-excused {
+  color: var(--teacher-text-soft);
+  background: transparent;
+  border-color: var(--teacher-line);
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__segmented button.is-present:hover:not(:disabled):not(.is-active) {
+  color: var(--att-present-ink);
+  background: var(--att-present-bg);
+  border-color: color-mix(in srgb, var(--att-present) 32%, var(--teacher-line));
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__segmented button.is-absent:hover:not(:disabled):not(.is-active) {
+  color: var(--att-absent-ink);
+  background: var(--att-absent-bg);
+  border-color: color-mix(in srgb, var(--att-absent) 32%, var(--teacher-line));
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__segmented button.is-late:hover:not(:disabled):not(.is-active) {
+  color: var(--att-late-ink);
+  background: var(--att-late-bg);
+  border-color: color-mix(in srgb, var(--att-late) 34%, var(--teacher-line));
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__segmented button.is-excused:hover:not(:disabled):not(.is-active) {
+  color: var(--att-excused-ink);
+  background: var(--att-excused-bg);
+  border-color: color-mix(in srgb, var(--att-excused) 34%, var(--teacher-line));
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__segmented button.is-active.is-present {
+  color: #fff;
+  background: var(--att-present);
+  border-color: var(--att-present);
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__segmented button.is-active.is-absent {
+  color: #fff;
+  background: var(--att-absent);
+  border-color: var(--att-absent);
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__segmented button.is-active.is-late {
+  color: #fff;
+  background: var(--att-late);
+  border-color: var(--att-late);
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__segmented button.is-active.is-excused {
+  color: #fff;
+  background: var(--att-excused);
+  border-color: var(--att-excused);
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__segmented button:last-child {
+  border-inline-end-width: 1px;
+  border-inline-end-style: solid;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__segmented button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__note-toggle {
+  position: relative;
+  display: inline-grid;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  place-items: center;
+  padding: 0;
+  border-radius: 12px;
+  justify-content: center;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__note-toggle.has-note {
+  color: var(--teacher-accent-ink);
+  background: transparent;
+  border-color: var(--teacher-line);
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__note-dot {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__note-preview {
+  color: var(--teacher-text-soft);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__row-error {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--teacher-danger);
+  font-size: 12px;
+  font-weight: 650;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__lesson-mark {
+  padding: 1rem 1.05rem;
+  border: 1px solid var(--teacher-line);
+  border-radius: 16px;
+  background: var(--teacher-surface-raised);
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__history .teacher-attendance__scroll {
+  border-radius: 16px;
+  box-shadow: var(--teacher-shadow);
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__table--history {
+  min-width: 0;
+  table-layout: auto;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__table--history :is(th, td) {
+  padding: 0.7rem 0.9rem !important;
+  text-align: start !important;
+  vertical-align: middle;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__table--history th:first-child {
+  position: static;
+  left: auto;
+  width: auto;
+  min-width: 8rem;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__table--history thead th {
+  color: var(--teacher-text-soft);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: color-mix(in srgb, var(--teacher-surface-soft) 70%, var(--teacher-surface-raised));
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__history-note {
+  min-width: 8rem;
+  color: var(--teacher-text);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__history-note.is-empty {
+  color: var(--teacher-text-soft);
+}
+html[data-theme="dark"] .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__day-strip button.is-active {
+  color: #21180f;
+}
+html[data-theme="dark"] .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__note-toggle.has-note {
+  color: var(--accent);
+  background: transparent;
+}
+
+.teacher-dashboard .teacher-attendance--mobile-shell .teacher-attendance__toolbar--register {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.teacher-dashboard .teacher-attendance--mobile-shell .teacher-attendance__day-strip {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.teacher-dashboard .teacher-attendance--mobile-shell .teacher-attendance__day-strip button {
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 0;
+  font-size: 10px;
+}
+.teacher-dashboard .teacher-attendance--mobile-shell .teacher-attendance__day-strip button strong {
+  font-size: 0.95rem;
+}
+.teacher-dashboard .teacher-attendance--mobile-shell .teacher-attendance__metric-row {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.teacher-dashboard .teacher-attendance--mobile-shell .teacher-attendance__roster-columns { display: none; }
+.teacher-dashboard .teacher-attendance--mobile-shell .teacher-attendance__roster-row {
+  grid-template-columns: minmax(0, 1fr) 44px;
+  grid-template-areas:
+    "student note"
+    "status status"
+    "error error";
+  align-items: center;
+  padding: 14px;
+}
+.teacher-dashboard .teacher-attendance--mobile-shell .teacher-attendance__student { grid-area: student; }
+.teacher-dashboard .teacher-attendance--mobile-shell .teacher-attendance__segmented {
+  display: grid;
+  grid-area: status;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  justify-content: stretch;
+}
+.teacher-dashboard .teacher-attendance--mobile-shell .teacher-attendance__note-toggle {
+  grid-area: note;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+}
+.teacher-dashboard .teacher-attendance--mobile-shell .teacher-attendance__row-error { grid-area: error; }
+.teacher-dashboard .teacher-attendance--mobile-shell .teacher-attendance__segmented button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  font-size: 13px;
+  white-space: normal;
+}
+.teacher-dashboard .teacher-attendance--mobile-shell .teacher-attendance__segmented-text {
+  white-space: normal;
+  text-align: center;
+}
+.teacher-dashboard .teacher-attendance--mobile-shell .teacher-attendance__weekbar strong {
+  min-width: 0;
+}
+
+/* Schedule-lesson dialog. Fields stack, and the header, body, and footer share one inset. */
+.teacher-dialog.teacher-schedule-dialog .modal-dialog.modal-sm {
+  max-width: 440px;
+}
+.teacher-dialog.teacher-schedule-dialog .modal-header {
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px !important;
+}
+.teacher-dialog.teacher-schedule-dialog .modal-title {
+  font-size: 18px;
+  line-height: 1.3;
+}
+.teacher-dialog.teacher-schedule-dialog .btn-close {
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  margin: 0 0 0 auto;
+  padding: 0;
+}
+.teacher-dialog.teacher-schedule-dialog .modal-body {
+  padding: 18px 20px 20px;
+}
+.teacher-dialog.teacher-schedule-dialog .modal-footer {
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 20px 16px;
+  box-shadow: none;
+}
+.teacher-dialog.teacher-schedule-dialog .modal-footer .btn {
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 14px;
+}
+.teacher-dialog .teacher-attendance__schedule-form {
+  display: grid;
+  gap: 16px;
+}
+.teacher-dialog .teacher-attendance__schedule-form label {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+}
+.teacher-dialog .teacher-attendance__schedule-form label > span {
+  color: var(--teacher-text);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.teacher-dialog .teacher-attendance__schedule-form .form-control {
+  width: 100%;
+  min-height: 44px;
+}
+.teacher-dialog .teacher-attendance__schedule-form input[type="date"] {
+  color-scheme: light;
+}
+html[data-theme="dark"] .teacher-dialog .teacher-attendance__schedule-form input[type="date"] {
+  color-scheme: dark;
+}
+.teacher-dialog .teacher-attendance__schedule-lead {
+  margin: 0;
+  color: var(--teacher-text-soft);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.teacher-dialog .teacher-attendance__schedule-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: -moz-fit-content;
+  width: fit-content;
+  max-width: 100%;
+  margin: -4px 0 0;
+  padding: 6px 10px;
+  color: var(--teacher-accent-ink);
+  border-radius: 999px;
+  background: var(--teacher-accent-soft);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.teacher-dialog .teacher-attendance__schedule-group span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.teacher-dialog .teacher-attendance__schedule-form .teacher-attendance__schedule-error {
+  margin: 0;
+  padding: 10px 12px;
+  color: var(--teacher-danger);
+  border-radius: 10px;
+  background: var(--teacher-danger-soft);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+@media (max-width: 640px) {
+  .teacher-dashboard .teacher-attendance--workspace,
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__page-head,
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__page-actions,
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__nav-card,
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__toolbar,
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__toolbar--history,
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metrics,
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__register,
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-card,
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__history,
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__field {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__toolbar--register,
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__toolbar--history {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__mark-all {
+    width: 100%;
+    margin-inline-start: 0;
+    min-height: 44px;
+    justify-content: center;
+    white-space: normal;
+  }
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__weekbar,
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__weekbar-nav {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__weekbar strong {
+    min-width: 0;
+    flex: 1 1 auto;
+    font-size: .78rem;
+  }
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__day-strip {
+    display: flex;
+    grid-template-columns: none;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    gap: 8px;
+    padding-bottom: 2px;
+  }
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__day-strip button {
+    flex: 0 0 52px;
+    width: 52px;
+    min-width: 52px;
+    min-height: 52px;
+  }
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metric-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-columns { display: none; }
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-row {
+    grid-template-columns: minmax(0, 1fr) 44px;
+    grid-template-areas:
+      "student note"
+      "status status"
+      "error error";
+    min-width: 0;
+  }
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__student { grid-area: student; min-width: 0; }
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__segmented {
+    display: grid;
+    grid-area: status;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__segmented button {
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 10px;
+    white-space: normal;
+  }
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__segmented-text {
+    white-space: normal;
+    text-align: center;
+  }
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__note-toggle {
+    grid-area: note;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__row-error { grid-area: error; }
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__scroll,
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__table--history {
+    max-width: 100%;
+    min-width: 0;
+  }
 }
 
 .teacher-dashboard .teacher-mushaf-marking__spread {
@@ -9240,6 +10122,21 @@ html[data-theme="dark"] :is(.teacher-dashboard, .teacher-dialog) .form-select {
   transition: transform var(--teacher-nav-transition-ms, 180ms) ease;
 }
 [data-platform-shell="teacher"] .teacher-nav__chevron.is-collapsed { transform: rotate(-90deg); }
+[data-platform-shell="teacher"] .teacher-nav__admin-toggle.is-open {
+  color: var(--teacher-text);
+  background: color-mix(in srgb, var(--teacher-text) 6%, transparent);
+  font-weight: 600;
+}
+[data-platform-shell="teacher"] .teacher-nav__admin-toggle.is-open:hover {
+  color: var(--teacher-text);
+  background: var(--teacher-surface-hover);
+}
+[data-platform-shell="teacher"] .teacher-nav__footer .teacher-nav__account {
+  margin-top: 0;
+  padding-top: 10px;
+  border-top: 0;
+  border-radius: 8px;
+}
 [data-platform-shell="teacher"] .teacher-nav__divider {
   margin: 4px 0;
   border: 0;
@@ -9364,6 +10261,41 @@ html[data-theme="dark"] :is(.teacher-dashboard, .teacher-dialog) .form-select {
 .teacher-dashboard .teacher-nav .nav-link.is-active { color: #fff; background: var(--accent-strong); font-weight: 650; }
 html[data-theme="dark"] .teacher-dashboard .teacher-nav__link.is-active,
 html[data-theme="dark"] .teacher-dashboard .teacher-nav .nav-link.is-active { color: #21180f; background: var(--accent); }
+[data-platform-shell="teacher"].teacher-dashboard .teacher-nav__admin-toggle.is-active,
+html[data-theme="dark"] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav__admin-toggle.is-active {
+  color: var(--teacher-text);
+  background: transparent;
+  font-weight: 500;
+}
+[data-platform-shell="teacher"].teacher-dashboard .teacher-nav__admin-toggle.is-open,
+[data-platform-shell="teacher"].teacher-dashboard .teacher-nav__admin-toggle[aria-expanded="true"],
+html[data-theme="dark"] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav__admin-toggle.is-open,
+html[data-theme="dark"] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav__admin-toggle[aria-expanded="true"] {
+  color: var(--teacher-text);
+  background: color-mix(in srgb, var(--teacher-text) 6%, transparent);
+  font-weight: 600;
+}
+html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav__admin-toggle.is-active {
+  color: var(--teacher-text) !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  font-weight: 500;
+}
+html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav__admin-toggle.is-open,
+html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav__admin-toggle[aria-expanded="true"] {
+  color: var(--teacher-text) !important;
+  background: color-mix(in srgb, var(--teacher-text) 7%, var(--teacher-surface)) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  font-weight: 600;
+}
+html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav__admin-toggle.is-open:hover,
+html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav__admin-toggle[aria-expanded="true"]:hover {
+  color: var(--teacher-text) !important;
+  background: var(--teacher-surface-hover) !important;
+  box-shadow: none !important;
+}
 .teacher-dashboard .teacher-nav__link.is-active .teacher-nav__badge,
 .teacher-dashboard .teacher-nav .nav-link.is-active .teacher-nav__badge { background: color-mix(in srgb, var(--teacher-on-accent, #fff) 24%, transparent); color: inherit; }
 .teacher-nav-shell--mobile { display: none; }
@@ -11044,11 +11976,10 @@ html[data-theme="dark"] .teacher-dashboard .teacher-nav .nav-link.is-active { co
   [data-platform-shell="teacher"] .teacher-nav--with-admin .teacher-nav__admin { display: contents; }
   [data-platform-shell="teacher"] .teacher-nav--with-admin .teacher-nav__logout-form:not(.teacher-nav__logout-form--sheet) { display: none; }
   [data-platform-shell="teacher"] .teacher-nav--with-admin .teacher-nav__divider { display: none; }
-  [data-platform-shell="teacher"] .teacher-nav__admin-toggle.is-active,
   [data-platform-shell="teacher"] .teacher-nav-shell--mobile .teacher-nav__admin-toggle[aria-expanded="true"] {
-    color: #fff;
-    background: var(--accent-strong);
-    font-weight: 650;
+    color: var(--teacher-text);
+    background: color-mix(in srgb, var(--teacher-text) 6%, transparent);
+    font-weight: 600;
   }
   [data-platform-shell="teacher"] .teacher-nav__admin-sheet {
     position: fixed;
@@ -15723,6 +16654,24 @@ html[data-theme="dark"] .teacher-setting-toggle.is-on {
   min-width: 0;
 }
 
+@media (max-width: 640px) {
+  .teacher-dashboard .teacher-attendance__day-strip {
+    display: flex !important;
+    grid-template-columns: none !important;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto !important;
+    overscroll-behavior-x: contain;
+    gap: 8px;
+  }
+  .teacher-dashboard .teacher-attendance__day-strip button {
+    flex: 0 0 52px !important;
+    width: 52px !important;
+    min-width: 52px !important;
+    min-height: 52px !important;
+  }
+}
+
 /* Modern workspace palette for the teacher studio and student home.
    Scoped so memorisation, marketing, and theme-chrome tokens stay intact. */
 
@@ -17221,22 +18170,6 @@ html[data-theme] [data-platform-shell="parent"] .parent-messages-search input { 
   }
   html[data-theme] [data-platform-shell="parent"] .teacher-activity-list > li > button > .bi-chevron-right { grid-column: 3; grid-row: 1 / 3; }
   html[data-theme] [data-platform-shell="parent"] .teacher-activity-list__avatar { grid-column: 1; grid-row: 1 / 3; }
-}
-
-.mutqin-profile-avatar:is(.teacher-list__avatar, .teacher-table__avatar, .teacher-activity-list__avatar, .teacher-attendance__avatar, .teacher-profile-hero__avatar, .parent-avatar) {
-  border-radius: 999px;
-  overflow: hidden;
-  padding: 0;
-  background: #eae7e1;
-}
-.mutqin-profile-avatar__img[src*="/img/avatars/presets/"] {
-  object-fit: contain;
-}
-.mutqin-profile-avatar__initials {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
 }
 
 @charset "UTF-8";

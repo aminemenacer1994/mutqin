@@ -26,6 +26,7 @@ use App\Services\Organisations\GroupMembershipService;
 use App\Support\DemoRecitationAudio;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -1944,8 +1945,13 @@ class TeacherDashboardTest extends TestCase
     public function test_attendance_notes_percentages_filters_and_learner_summary(): void
     {
         [$teacher, $student, $hidden, $group] = $this->classroom();
-        $dayA = today()->subDays(2)->toDateString();
-        $dayB = today()->subDay()->toDateString();
+        $monthStart = today()->copy()->startOfMonth();
+        $dayA = $monthStart->copy()->addDays(min(5, max(0, today()->day - 3)))->toDateString();
+        $dayB = Carbon::parse($dayA)->addDay()->toDateString();
+        if ($dayB > today()->toDateString()) {
+            $dayB = today()->toDateString();
+            $dayA = Carbon::parse($dayB)->subDay()->toDateString();
+        }
 
         $this->actingAs($student)->getJson(route('api.me.support'))
             ->assertOk()
@@ -2035,10 +2041,38 @@ class TeacherDashboardTest extends TestCase
         $this->assertSame(1, $afterClear['absent']);
     }
 
+    public function test_attendance_month_payload_includes_partial_week_padding(): void
+    {
+        [$teacher, $student, $hidden, $group] = $this->classroom();
+        Carbon::setTestNow(Carbon::parse('2026-12-02 10:00:00', config('app.timezone')));
+        $priorWeekDay = '2026-11-30';
+
+        $this->actingAs($teacher)->putJson(route('api.teacher.attendance.set', [$group, $student]), [
+            'date' => $priorWeekDay,
+            'status' => 'present',
+        ])->assertOk();
+
+        $month = $this->actingAs($teacher)->getJson(route('api.teacher.attendance', [
+            'group_id' => $group->id,
+            'month' => '2026-12',
+        ]))->assertOk()->json();
+
+        $this->assertContains($priorWeekDay, $month['days']);
+        $this->assertSame('present', $month['students'][0]['attendance'][$priorWeekDay] ?? null);
+
+        Carbon::setTestNow();
+    }
+
     public function test_teacher_can_bulk_mark_attendance_in_one_request(): void
     {
         [$teacher, $student, $hidden, $group] = $this->classroom();
         $date = today()->toDateString();
+
+        $this->actingAs($teacher)->postJson(route('api.teacher.attendance.bulk', $group), [
+            'date' => $date,
+            'status' => 'present',
+            'student_ids' => [$student->id, $hidden->id],
+        ])->assertOk()->assertJsonCount(1, 'saved');
 
         $bulk = $this->actingAs($teacher)->postJson(route('api.teacher.attendance.bulk', $group), [
             'date' => $date,

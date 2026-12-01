@@ -87,7 +87,7 @@
               <button
                 type="button"
                 class="teacher-nav__link teacher-nav__admin-toggle nav-link d-flex align-items-center gap-2 text-start"
-                :class="[linkClass, { 'is-active': adminSectionActive }]"
+                :class="[linkClass, { 'is-active': adminSectionActive, 'is-open': adminOpen }]"
                 :aria-expanded="(variant === 'mobile' ? adminMobileOpen : adminExpanded) ? 'true' : 'false'"
                 aria-controls="teacher-nav-admin-children"
                 @click="toggleAdmin"
@@ -119,7 +119,18 @@
                 </button>
               </div>
             </div>
-            <hr v-if="showLogout && variant !== 'mobile'" class="teacher-nav__divider" aria-hidden="true" />
+            <hr v-if="(showLogout || (showAccount && hasAdminFooter)) && variant !== 'mobile'" class="teacher-nav__divider" aria-hidden="true" />
+            <button
+              v-if="showAccount && hasAdminFooter && variant !== 'mobile'"
+              type="button"
+              class="teacher-nav__link teacher-nav__account nav-link d-flex align-items-center gap-2 text-start"
+              :class="[linkClass, { 'is-active': isActive('settings') }]"
+              :aria-current="isActive('settings') ? 'page' : null"
+              @click="$emit('select', 'settings')"
+            >
+              <i class="bi bi-person" aria-hidden="true"></i>
+              <span class="teacher-nav__label">{{ t(settingsLabelKey) }}</span>
+            </button>
             <form
               v-if="showLogout && variant !== 'mobile'"
               method="POST"

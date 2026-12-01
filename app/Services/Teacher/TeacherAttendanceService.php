@@ -37,15 +37,28 @@ class TeacherAttendanceService
     /** @return array<string, mixed> */
     public function month(User $teacher, ?int $groupId, ?string $month, ?int $studentId = null): array
     {
-        $start = $month ? Carbon::parse($month.'-01')->startOfMonth() : now()->startOfMonth();
-        $end = $start->copy()->endOfMonth();
+        $monthStart = $month ? Carbon::parse($month.'-01')->startOfMonth() : now()->startOfMonth();
+        $monthEnd = $monthStart->copy()->endOfMonth();
+        $start = $monthStart->copy()->startOfWeek(Carbon::MONDAY);
+        $end = $monthEnd->copy()->startOfWeek(Carbon::MONDAY)->addDays(6);
 
-        return $this->register($teacher, $groupId, $start, $end, $start->toDateString(), $studentId);
+        return $this->register($teacher, $groupId, $start, $end, $monthStart->toDateString(), $studentId, $monthStart, $monthEnd);
     }
 
     /** @return array<string, mixed> */
-    private function register(User $teacher, ?int $groupId, Carbon $start, Carbon $end, string $rangeStart, ?int $studentId = null): array
-    {
+    private function register(
+        User $teacher,
+        ?int $groupId,
+        Carbon $start,
+        Carbon $end,
+        string $rangeStart,
+        ?int $studentId = null,
+        ?Carbon $summaryStart = null,
+        ?Carbon $summaryEnd = null,
+    ): array {
+        $summaryStart ??= $start;
+        $summaryEnd ??= $end;
+
         $groups = LearningGroup::query()
             ->whereIn('id', $this->access->teacherGroupIds($teacher))
             ->orderBy('name')
@@ -64,7 +77,7 @@ class TeacherAttendanceService
                 'groups' => [],
                 'group_id' => null,
                 'week_start' => $rangeStart,
-                'month' => $start->format('Y-m'),
+                'month' => $summaryStart->format('Y-m'),
                 'days' => $days,
                 'source' => 'teacher_recorded',
                 'students' => [],
@@ -99,6 +112,10 @@ class TeacherAttendanceService
         $statusTotals = ['present' => 0, 'absent' => 0, 'late' => 0, 'excused' => 0];
         foreach ($records as $rows) {
             foreach ($rows as $record) {
+                $recordDate = $record->attendance_date;
+                if ($recordDate->lt($summaryStart) || $recordDate->gt($summaryEnd)) {
+                    continue;
+                }
                 if (isset($statusTotals[$record->status])) {
                     $statusTotals[$record->status]++;
                 }
@@ -109,24 +126,28 @@ class TeacherAttendanceService
             'groups' => $groups->map(fn (LearningGroup $row) => ['id' => (int) $row->id, 'name' => $row->name])->all(),
             'group_id' => (int) $group->id,
             'week_start' => $rangeStart,
-            'month' => $start->format('Y-m'),
+            'month' => $summaryStart->format('Y-m'),
             'days' => $days,
             'source' => 'teacher_recorded',
             'student_id' => $studentId,
             'summary' => array_merge($this->presentCounts($statusTotals), ['source' => 'teacher_recorded']),
             'lessons' => $this->lessonsBetween($teacher, (int) $group->id, $start, $end),
             'students' => User::query()->whereIn('id', $studentIds)->orderBy('name')->get()
-                ->map(fn (User $student) => ProfileAvatar::mergeIntoUserArray([
-                    'id' => (int) $student->id,
-                    'name' => $student->name,
-                    'attendance_source' => 'teacher_recorded',
-                    'attendance' => ($records->get($student->id) ?: collect())->mapWithKeys(
-                        fn (TeacherAttendanceRecord $record) => [$record->attendance_date->toDateString() => $record->status]
-                    )->all(),
-                    'notes' => ($records->get($student->id) ?: collect())->mapWithKeys(
-                        fn (TeacherAttendanceRecord $record) => [$record->attendance_date->toDateString() => $record->notes]
-                    )->filter(fn ($note) => filled($note))->all(),
-                ], $student))->all(),
+                ->map(function (User $student) use ($records) {
+                    $studentRows = $records->get((int) $student->id) ?: $records->get((string) $student->id) ?: collect();
+
+                    return ProfileAvatar::mergeIntoUserArray([
+                        'id' => (int) $student->id,
+                        'name' => $student->name,
+                        'attendance_source' => 'teacher_recorded',
+                        'attendance' => $studentRows->mapWithKeys(
+                            fn (TeacherAttendanceRecord $record) => [$record->attendance_date->toDateString() => $record->status]
+                        )->all(),
+                        'notes' => $studentRows->mapWithKeys(
+                            fn (TeacherAttendanceRecord $record) => [$record->attendance_date->toDateString() => $record->notes]
+                        )->filter(fn ($note) => filled($note))->all(),
+                    ], $student);
+                })->all(),
         ];
     }
 
@@ -206,6 +227,8 @@ class TeacherAttendanceService
             return null;
         }
 
+        abort_unless(in_array($status, self::STATUSES, true), 422);
+
         $record = $existing->first() ?: new TeacherAttendanceRecord;
         $payload = $key + ['status' => $status];
         if ($notes !== null) {
@@ -233,7 +256,21 @@ class TeacherAttendanceService
         abort_unless(in_array($status, self::STATUSES, true), 422);
         abort_unless($this->access->teacherGroupIds($teacher)->contains((int) $group->id), 404);
 
-        $studentIds = collect($studentIds)->map(fn ($id) => (int) $id)->filter(fn (int $id) => $id > 0)->unique()->values()->all();
+        $authorized = $this->access->authorizedStudentIds($teacher);
+        $roster = GroupMembership::query()
+            ->where('learning_group_id', $group->id)
+            ->where('membership_role', MembershipRole::Student->value)
+            ->where('status', MembershipStatus::Approved->value)
+            ->whereIn('user_id', $authorized)
+            ->pluck('user_id')
+            ->map(fn ($id) => (int) $id);
+
+        $studentIds = collect($studentIds)
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn (int $id) => $id > 0 && $roster->contains($id))
+            ->unique()
+            ->values()
+            ->all();
         if ($studentIds === []) {
             return [];
         }

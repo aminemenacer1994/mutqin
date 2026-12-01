@@ -211,6 +211,21 @@ html[data-theme="dark"] :is(.teacher-dashboard, .teacher-dialog) .form-select {
   transition: transform var(--teacher-nav-transition-ms, 180ms) ease;
 }
 [data-platform-shell="teacher"] .teacher-nav__chevron.is-collapsed { transform: rotate(-90deg); }
+[data-platform-shell="teacher"] .teacher-nav__admin-toggle.is-open {
+  color: var(--teacher-text);
+  background: color-mix(in srgb, var(--teacher-text) 6%, transparent);
+  font-weight: 600;
+}
+[data-platform-shell="teacher"] .teacher-nav__admin-toggle.is-open:hover {
+  color: var(--teacher-text);
+  background: var(--teacher-surface-hover);
+}
+[data-platform-shell="teacher"] .teacher-nav__footer .teacher-nav__account {
+  margin-top: 0;
+  padding-top: 10px;
+  border-top: 0;
+  border-radius: 8px;
+}
 [data-platform-shell="teacher"] .teacher-nav__divider {
   margin: 4px 0;
   border: 0;
@@ -335,6 +350,41 @@ html[data-theme="dark"] :is(.teacher-dashboard, .teacher-dialog) .form-select {
 .teacher-dashboard .teacher-nav .nav-link.is-active { color: #fff; background: var(--accent-strong); font-weight: 650; }
 html[data-theme="dark"] .teacher-dashboard .teacher-nav__link.is-active,
 html[data-theme="dark"] .teacher-dashboard .teacher-nav .nav-link.is-active { color: #21180f; background: var(--accent); }
+[data-platform-shell="teacher"].teacher-dashboard .teacher-nav__admin-toggle.is-active,
+html[data-theme="dark"] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav__admin-toggle.is-active {
+  color: var(--teacher-text);
+  background: transparent;
+  font-weight: 500;
+}
+[data-platform-shell="teacher"].teacher-dashboard .teacher-nav__admin-toggle.is-open,
+[data-platform-shell="teacher"].teacher-dashboard .teacher-nav__admin-toggle[aria-expanded="true"],
+html[data-theme="dark"] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav__admin-toggle.is-open,
+html[data-theme="dark"] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav__admin-toggle[aria-expanded="true"] {
+  color: var(--teacher-text);
+  background: color-mix(in srgb, var(--teacher-text) 6%, transparent);
+  font-weight: 600;
+}
+html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav__admin-toggle.is-active {
+  color: var(--teacher-text) !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  font-weight: 500;
+}
+html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav__admin-toggle.is-open,
+html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav__admin-toggle[aria-expanded="true"] {
+  color: var(--teacher-text) !important;
+  background: color-mix(in srgb, var(--teacher-text) 7%, var(--teacher-surface)) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  font-weight: 600;
+}
+html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav__admin-toggle.is-open:hover,
+html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav__admin-toggle[aria-expanded="true"]:hover {
+  color: var(--teacher-text) !important;
+  background: var(--teacher-surface-hover) !important;
+  box-shadow: none !important;
+}
 .teacher-dashboard .teacher-nav__link.is-active .teacher-nav__badge,
 .teacher-dashboard .teacher-nav .nav-link.is-active .teacher-nav__badge { background: color-mix(in srgb, var(--teacher-on-accent, #fff) 24%, transparent); color: inherit; }
 .teacher-nav-shell--mobile { display: none; }
@@ -2015,11 +2065,10 @@ html[data-theme="dark"] .teacher-dashboard .teacher-nav .nav-link.is-active { co
   [data-platform-shell="teacher"] .teacher-nav--with-admin .teacher-nav__admin { display: contents; }
   [data-platform-shell="teacher"] .teacher-nav--with-admin .teacher-nav__logout-form:not(.teacher-nav__logout-form--sheet) { display: none; }
   [data-platform-shell="teacher"] .teacher-nav--with-admin .teacher-nav__divider { display: none; }
-  [data-platform-shell="teacher"] .teacher-nav__admin-toggle.is-active,
   [data-platform-shell="teacher"] .teacher-nav-shell--mobile .teacher-nav__admin-toggle[aria-expanded="true"] {
-    color: #fff;
-    background: var(--accent-strong);
-    font-weight: 650;
+    color: var(--teacher-text);
+    background: color-mix(in srgb, var(--teacher-text) 6%, transparent);
+    font-weight: 600;
   }
   [data-platform-shell="teacher"] .teacher-nav__admin-sheet {
     position: fixed;
@@ -6684,4 +6733,22 @@ html[data-theme="dark"] .teacher-setting-toggle.is-on {
   flex: none;
   width: 100%;
   min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .teacher-dashboard .teacher-attendance__day-strip {
+    display: flex !important;
+    grid-template-columns: none !important;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto !important;
+    overscroll-behavior-x: contain;
+    gap: 8px;
+  }
+  .teacher-dashboard .teacher-attendance__day-strip button {
+    flex: 0 0 52px !important;
+    width: 52px !important;
+    min-width: 52px !important;
+    min-height: 52px !important;
+  }
 }

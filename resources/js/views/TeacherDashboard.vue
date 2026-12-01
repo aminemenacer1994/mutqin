@@ -33,7 +33,7 @@
             :counts="deskCounts"
             :badges="navBadges"
             :active-view="view"
-            :show-account="false"
+            :show-account="true"
             :logout-url="auth.logout_url || ''"
             :csrf-token="auth.csrf_token || ''"
             style="--dash-delay: 40ms"
