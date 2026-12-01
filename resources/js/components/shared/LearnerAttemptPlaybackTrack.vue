@@ -15,17 +15,14 @@
 
     <div class="learner-playback-track__head">
       <h3 class="learner-playback-track__title">{{ label }}</h3>
-      <button
-        type="button"
-        class="dash-icon-btn learner-playback-track__toggle"
+      <DashIconButton
+        :label="toggleLabel"
+        :icon="playing ? 'bi-pause-fill' : 'bi-play-fill'"
         :disabled="unavailable || loading"
         :aria-busy="loading"
-        :aria-label="toggleLabel"
-        :title="toggleLabel"
+        button-class="dash-icon-btn learner-playback-track__toggle"
         @click="toggle"
-      >
-        <i class="bi" :class="playing ? 'bi-pause-fill' : 'bi-play-fill'" aria-hidden="true"></i>
-      </button>
+      />
     </div>
 
     <p v-if="unavailable" class="learner-playback-track__unavailable" role="status">{{ unavailableLabel }}</p>
@@ -103,9 +100,11 @@ import {
   readMediaDuration,
 } from '@/scripts/audio/recordingPlayback.js'
 import { claimTrackPlayback, releaseTrackPlayback } from '@/scripts/audio/attemptTrackCoordinator.js'
+import DashIconButton from './DashIconButton.vue'
 
 export default {
   name: 'LearnerAttemptPlaybackTrack',
+  components: { DashIconButton },
   props: {
     trackId: { type: String, required: true },
     label: { type: String, default: '' },

@@ -7,13 +7,6 @@
     <h2 id="teacher-overview-heading" class="visually-hidden">{{ t('teacher.nav_overview') }}</h2>
     <TeacherKpiGrid :cards="kpiCards" compact selectable @select="$emit('select-kpi', $event)" />
 
-    <TeacherClassPerformanceSummary
-      v-if="overview?.class_performance"
-      :summary="overview.class_performance"
-      :stage-distribution="overview.stage_distribution"
-      @filter-status="$emit('filter-performance', $event)"
-    />
-
     <TeacherNextStep
       :guidance="overview?.guidance || null"
       @add-student="$emit('import-students')"
@@ -94,80 +87,6 @@
         <TeacherEmpty v-else inline icon="bi bi-calendar2" :message="t('teacher.activity_empty')" />
       </TeacherSectionPane>
     </div>
-
-    <component
-      :is="mobileShell ? 'details' : 'section'"
-      class="teacher-insights teacher-overview-trends"
-      :open="mobileShell ? trendsExpanded : undefined"
-    >
-      <component :is="mobileShell ? 'summary' : 'header'" class="teacher-insights__head" :aria-labelledby="trendHeadingId">
-        <div class="teacher-insights__copy">
-          <h3 :id="trendHeadingId" class="teacher-insights__title">{{ t('teacher.overview_trends') }}</h3>
-          <p class="teacher-insights__hint">{{ t('teacher.overview_trends_hint') }}</p>
-        </div>
-        <div v-if="desktopShell" class="dash-range-toggle" role="group" :aria-label="t('teacher.chart_range')">
-          <button
-            v-for="days in chartDayOptions"
-            :key="`head-${days}`"
-            type="button"
-            class="dash-btn dash-btn--ghost dash-btn--sm"
-            :class="{ 'is-active': chartDays === days }"
-            :aria-pressed="chartDays === days ? 'true' : 'false'"
-            :disabled="trendLoading"
-            @click="$emit('set-chart-days', days)"
-          >
-            {{ t('teacher.days', { n: days }) }}
-          </button>
-        </div>
-        <i v-if="mobileShell" class="bi bi-chevron-down" aria-hidden="true"></i>
-      </component>
-      <div v-if="mobileShell" class="teacher-insights__range teacher-insights__head">
-        <div class="dash-range-toggle" role="group" :aria-label="t('teacher.chart_range')">
-          <button
-            v-for="days in chartDayOptions"
-            :key="days"
-            type="button"
-            class="dash-btn dash-btn--ghost dash-btn--sm"
-            :class="{ 'is-active': chartDays === days }"
-            :aria-pressed="chartDays === days ? 'true' : 'false'"
-            :disabled="trendLoading"
-            @click="$emit('set-chart-days', days)"
-          >
-            {{ t('teacher.days', { n: days }) }}
-          </button>
-        </div>
-      </div>
-      <div class="teacher-insights__body">
-        <div class="teacher-insights__charts">
-          <TeacherActivityChart
-            :title="t('teacher.assignment_completion_trend')"
-            :caption="assignmentCaption"
-            :empty-message="t('teacher.assignment_completion_empty')"
-            :show-range="false"
-            :chart-days="chartDays"
-            :loading="trendLoading"
-            :error-message="trendError"
-            :is-empty="assignmentTrend.is_empty"
-            :chart-ready="!trendLoading"
-            :chart-data="assignmentChartData"
-            :chart-options="trendChartOptions"
-          />
-          <TeacherActivityChart
-            :title="t('teacher.revision_consistency')"
-            :caption="revisionCaption"
-            :empty-message="t('teacher.revision_consistency_empty')"
-            :show-range="false"
-            :chart-days="chartDays"
-            :loading="trendLoading"
-            :error-message="trendError"
-            :is-empty="revisionTrend.is_empty"
-            :chart-ready="!trendLoading"
-            :chart-data="revisionChartData"
-            :chart-options="trendChartOptions"
-          />
-        </div>
-      </div>
-    </component>
   </section>
 </template>
 
@@ -175,23 +94,19 @@
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
 import ProfileAvatar from '../shared/ProfileAvatar.vue'
-import { cssThemeColor, scoreBadgeTone, studentInitial, teacherActionQueue, teacherAttentionAction, teacherAttentionRank, teacherDeskCounts } from '../../scripts/teacher/formatters'
+import { scoreBadgeTone, studentInitial, teacherActionQueue, teacherAttentionAction, teacherAttentionRank, teacherDeskCounts } from '../../scripts/teacher/formatters'
 import TeacherAttentionList from './TeacherAttentionList.vue'
-import TeacherActivityChart from './TeacherActivityChart.vue'
 import TeacherEmpty from './TeacherEmpty.vue'
 import TeacherNextStep from './TeacherNextStep.vue'
 import TeacherKpiGrid from './TeacherKpiGrid.vue'
 import TeacherSectionPane from './TeacherSectionPane.vue'
 import TeacherWordingMatch from './TeacherWordingMatch.vue'
-import TeacherClassPerformanceSummary from './TeacherClassPerformanceSummary.vue'
 
 export default {
   name: 'TeacherOverviewSection',
   components: {
     ProfileAvatar,
     TeacherAttentionList,
-    TeacherActivityChart,
-    TeacherClassPerformanceSummary,
     TeacherEmpty,
     TeacherNextStep,
     TeacherKpiGrid,
@@ -204,84 +119,11 @@ export default {
     kpiCards: { type: Array, default: () => [] },
     attentionPreview: { type: Array, default: () => [] },
     formatWhen: { type: Function, required: true },
-    chartDays: { type: Number, default: 30 },
-    chartDayOptions: { type: Array, default: () => [7, 30, 90] },
-    trendLoading: { type: Boolean, default: false },
-    trendError: { type: String, default: '' },
   },
-  emits: ['open-student', 'select-kpi', 'assign-revision', 'set-chart-days', 'open-assignments', 'open-plans', 'open-attendance', 'open-messages', 'create-assignment', 'import-students', 'filter-performance', 'open-settings', 'review-recitation', 'dismiss-guidance'],
-  data() {
-    return { trendsExpanded: false }
-  },
-  watch: {
-    mobileShell: {
-      immediate: true,
-      handler(mobile) {
-        this.trendsExpanded = !mobile
-      },
-    },
-  },
+  emits: ['open-student', 'select-kpi', 'assign-revision', 'open-assignments', 'open-plans', 'open-attendance', 'open-messages', 'create-assignment', 'import-students', 'open-settings', 'review-recitation', 'dismiss-guidance'],
   computed: {
     deskCounts() {
       return teacherDeskCounts(this.overview)
-    },
-    trendHeadingId() {
-      return 'teacher-overview-trends-heading'
-    },
-    assignmentTrend() {
-      return this.overview?.trends?.assignment_completion || { points: [], is_empty: true, completed_sample_size: 0, scheduled_sample_size: 0 }
-    },
-    revisionTrend() {
-      return this.overview?.trends?.revision_consistency || { points: [], is_empty: true, completed_sample_size: 0, scheduled_sample_size: 0 }
-    },
-    assignmentCaption() {
-      const completed = this.assignmentTrend.completed_sample_size || 0
-      const due = this.assignmentTrend.scheduled_sample_size || 0
-      if (!completed && !due) return ''
-      return this.t('teacher.assignment_completion_caption_short', { completed, due })
-    },
-    revisionCaption() {
-      const completed = this.revisionTrend.completed_sample_size || 0
-      const scheduled = this.revisionTrend.scheduled_sample_size || 0
-      if (!completed && !scheduled) return ''
-      return this.t('teacher.revision_consistency_caption_short', { completed, scheduled })
-    },
-    assignmentChartData() {
-      return this.trendSeries(this.assignmentTrend.points, this.t('teacher.trend_due'))
-    },
-    revisionChartData() {
-      return this.trendSeries(this.revisionTrend.points, this.t('teacher.trend_scheduled'))
-    },
-    trendChartOptions() {
-      const ink = cssThemeColor('--text', '#1c1917')
-      const muted = cssThemeColor('--text-muted', '#6b635a')
-      const grid = cssThemeColor('--border', 'rgba(120, 100, 70, 0.2)')
-      return {
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: { duration: 420, easing: 'easeOutQuart' },
-        plugins: {
-          legend: {
-            display: true,
-            position: 'bottom',
-            labels: { color: muted, boxWidth: 10, boxHeight: 10, padding: 12, font: { size: 11, weight: '600' } },
-          },
-          tooltip: {
-            enabled: true,
-            backgroundColor: cssThemeColor('--surface-strong', '#fffaf3'),
-            titleColor: ink,
-            bodyColor: ink,
-            borderColor: grid,
-            borderWidth: 1,
-            padding: 10,
-            displayColors: true,
-          },
-        },
-        scales: {
-          x: { ticks: { color: muted, maxRotation: 0, autoSkip: true, font: { size: 11, weight: '600' } }, grid: { display: false } },
-          y: { beginAtZero: true, ticks: { color: muted, precision: 0, font: { size: 11, weight: '600' } }, grid: { color: grid, drawBorder: false } },
-        },
-      }
     },
     classHifz() {
       const hifz = this.overview?.hifz
@@ -387,33 +229,6 @@ export default {
     },
   },
   methods: {
-    trendSeries(points, secondaryLabel) {
-      const completed = cssThemeColor('--teacher-accent', cssThemeColor('--accent', '#3f6f6d'))
-      const scheduled = cssThemeColor('--teacher-warning', '#a66d2c')
-      return {
-        labels: points.map((point) => String(point.date || '').slice(5)),
-        datasets: [
-          {
-            label: this.t('teacher.trend_completed'),
-            data: points.map((point) => Number(point.completed || 0)),
-            backgroundColor: completed,
-            hoverBackgroundColor: cssThemeColor('--teacher-accent-strong', completed),
-            borderRadius: 5,
-            borderSkipped: false,
-            maxBarThickness: this.chartDays <= 30 ? 14 : 9,
-          },
-          {
-            label: secondaryLabel,
-            data: points.map((point) => Number(point.scheduled || 0)),
-            backgroundColor: scheduled,
-            hoverBackgroundColor: cssThemeColor('--teacher-warning-strong', scheduled),
-            borderRadius: 5,
-            borderSkipped: false,
-            maxBarThickness: this.chartDays <= 30 ? 14 : 9,
-          },
-        ],
-      }
-    },
     initial: studentInitial,
     scoreTone: scoreBadgeTone,
     activityLabel(student) {

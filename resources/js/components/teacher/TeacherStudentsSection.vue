@@ -92,7 +92,10 @@
       class="teacher-student-recent"
       :aria-label="t('teacher.students_recently_viewed')"
     >
-      <p class="teacher-student-recent__label">{{ t('teacher.students_recently_viewed') }}</p>
+      <p class="teacher-student-recent__label">
+        <i class="bi bi-clock-history" aria-hidden="true"></i>
+        {{ t('teacher.students_recently_viewed') }}
+      </p>
       <ul class="teacher-student-recent__list">
         <li v-for="student in recentStudents" :key="student.id">
           <button

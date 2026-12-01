@@ -389,6 +389,12 @@ Route::middleware('auth:sanctum')->group(function () {
                 Route::post('/revision-recommendations/{recommendation}/dismiss', [TeacherDashboardController::class, 'dismissRevisionRecommendation'])->name('api.teacher.revision-recommendations.dismiss');
                 Route::post('/revision-recommendations/{recommendation}/assign', [TeacherDashboardController::class, 'assignRevisionRecommendation'])->name('api.teacher.revision-recommendations.assign');
                 Route::get('/students/{student}/learning-plan-suggestions', [TeacherDashboardController::class, 'learningPlanSuggestions'])->name('api.teacher.students.learning-plan-suggestions');
+                Route::get('/students/{student}/assignment-suggestions', [TeacherDashboardController::class, 'assignmentSuggestions'])->name('api.teacher.students.assignment-suggestions');
+                Route::get('/students/{student}/assignment-suggestion-preferences', [TeacherDashboardController::class, 'studentAssignmentSuggestionPreferences'])->name('api.teacher.students.assignment-suggestion-preferences.show');
+                Route::patch('/students/{student}/assignment-suggestion-preferences', [TeacherDashboardController::class, 'updateStudentAssignmentSuggestionPreferences'])->name('api.teacher.students.assignment-suggestion-preferences.update');
+                Route::get('/assignment-suggestion-defaults', [TeacherDashboardController::class, 'assignmentSuggestionDefaults'])->name('api.teacher.assignment-suggestion-defaults.show');
+                Route::patch('/assignment-suggestion-defaults', [TeacherDashboardController::class, 'updateAssignmentSuggestionDefaults'])->name('api.teacher.assignment-suggestion-defaults.update');
+                Route::post('/assignment-suggestions/{suggestion}/dismiss', [TeacherDashboardController::class, 'dismissAssignmentSuggestion'])->name('api.teacher.assignment-suggestions.dismiss');
                 Route::get('/learning-plan-templates', [TeacherDashboardController::class, 'learningPlanTemplates'])->name('api.teacher.learning-plan-templates.index');
                 Route::post('/learning-plan-templates', [TeacherDashboardController::class, 'storeLearningPlanTemplate'])->name('api.teacher.learning-plan-templates.store');
                 Route::post('/learning-plan-templates/{template}/apply', [TeacherDashboardController::class, 'applyLearningPlanTemplate'])->name('api.teacher.learning-plan-templates.apply');

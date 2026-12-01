@@ -5,9 +5,10 @@ export function placeTooltipBubble(trigger, tip, tipStyleRef, margin = 8) {
   if (!trigger || !tip) return tipStyleRef
 
   const rect = trigger.getBoundingClientRect()
-  const view = window.visualViewport
-  const width = view?.width || window.innerWidth
-  const height = view?.height || window.innerHeight
+  const win = typeof window !== 'undefined' ? window : null
+  const view = win?.visualViewport
+  const width = view?.width || win?.innerWidth || 1024
+  const height = view?.height || win?.innerHeight || 768
   const originX = view?.offsetLeft || 0
   const originY = view?.offsetTop || 0
   const maxWidth = Math.max(160, width - margin * 2)
@@ -29,6 +30,6 @@ export function placeTooltipBubble(trigger, tip, tipStyleRef, margin = 8) {
 }
 
 export function supportsFinePointerHover() {
-  return typeof window !== 'undefined'
-    && window.matchMedia('(hover: hover) and (pointer: fine)').matches
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
+  return window.matchMedia('(hover: hover) and (pointer: fine)').matches
 }

@@ -22,6 +22,8 @@ use App\Services\Learning\LearningTaskNotifier;
 use App\Services\Memorisation\LearningHistoryRetentionService;
 use App\Services\Organisations\StudentAccessAuthorizer;
 use App\Services\Parent\LocalParentAssistantComposer;
+use App\Services\Teacher\AssignmentSuggestions\AssignmentSuggestionEngine;
+use App\Services\Teacher\AssignmentSuggestions\RuleBasedAssignmentSuggestionEngine;
 use App\Services\Parent\ParentAccessAuthorizer;
 use App\Services\Parent\ParentAssistantComposer;
 use App\Services\Parent\ParentLearningReportCollector;
@@ -59,6 +61,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(ParentAssistantComposer::class, LocalParentAssistantComposer::class);
         $this->app->bind(ParentLearningReportCollector::class, RecordParentLearningReportCollector::class);
+        $this->app->bind(AssignmentSuggestionEngine::class, RuleBasedAssignmentSuggestionEngine::class);
 
         $this->app->bind(PhonemeRecognitionProvider::class, function () {
             $provider = (string) config('mutqin.acoustic_tajweed.provider', 'null');

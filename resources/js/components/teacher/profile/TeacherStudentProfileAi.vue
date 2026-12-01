@@ -1,5 +1,32 @@
 <template>
-  <div class="teacher-recite">
+  <div class="teacher-recite teacher-ai-workspace">
+    <header v-if="attempts.length" class="teacher-ai-bar teacher-ai-bar--insight" :aria-label="t('teacher.ai_summary_title')">
+      <div class="teacher-ai-bar__main">
+        <div class="teacher-ai-bar__title-row">
+          <span class="teacher-ai-bar__badge" aria-hidden="true"><i class="bi bi-soundwave"></i></span>
+          <div>
+            <h2>{{ t('teacher.ai_summary_title') }}</h2>
+            <p class="teacher-ai-bar__lead">{{ aiSummaryLead }}</p>
+          </div>
+        </div>
+        <dl class="teacher-ai-bar__metrics">
+          <div>
+            <dt>{{ t('teacher.ai_summary_context_average') }}</dt>
+            <dd>{{ aiAverageLabel }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('teacher.ai_summary_checks') }}</dt>
+            <dd>{{ aiSummaryStats.checks }}</dd>
+          </div>
+          <div :class="{ 'is-pending': aiSummaryStats.pending > 0 }">
+            <dt>{{ t('teacher.ai_summary_pending') }}</dt>
+            <dd>{{ aiSummaryStats.pending }}</dd>
+          </div>
+        </dl>
+      </div>
+      <p class="teacher-ai-bar__note">{{ t('teacher.ai_summary_note') }}</p>
+    </header>
+
     <div v-if="showFilters" class="teacher-recite__bar">
       <div v-if="statusFilters.length" class="teacher-recite__segments" role="group" :aria-label="t('teacher.recite_status_filter')">
         <button v-for="filter in statusFilters" :key="filter.id" type="button" :class="['is-' + filter.id, { 'is-active': statusFilter === filter.id }]" :aria-pressed="statusFilter === filter.id ? 'true' : 'false'" @click="statusFilter = filter.id">
@@ -26,21 +53,27 @@
       </label>
     </div>
 
-    <section v-if="needsReview.length" class="teacher-recite__section" :aria-label="listenTitle">
+    <section v-if="needsReview.length" class="teacher-recite__section teacher-ai-queue" :aria-label="t('teacher.ai_summary_pending')">
       <header class="teacher-recite__section-head">
-        <h2>{{ listenTitle }}</h2>
+        <div>
+          <h2>{{ listenTitle }}</h2>
+        </div>
         <p>{{ listenNote }}</p>
       </header>
       <TeacherRecordList layout="cards" line :rows="listenRows" mushaf-review-modal @reviewed="markRowReviewed" />
     </section>
 
-    <section v-if="historyRows.length" class="teacher-recite__section" :aria-label="t('teacher.recite_history')">
-      <h2>{{ t('teacher.recite_history') }}</h2>
+    <section v-if="historyRows.length" class="teacher-recite__section" :aria-label="t('teacher.ai_assessment_history')">
+      <header class="teacher-recite__section-head">
+        <div>
+          <h2>{{ t('teacher.ai_assessment_history') }}</h2>
+        </div>
+      </header>
       <TeacherRecordList layout="cards" line :rows="historyRows" mushaf-review-modal @reviewed="markRowReviewed" />
     </section>
 
     <div v-if="!attempts.length" class="teacher-profile-empty teacher-profile-empty--row">
-      <TeacherEmpty icon="bi bi-mic" :message="t('teacher.ai_empty')" />
+      <TeacherEmpty icon="bi bi-stars" :message="t('teacher.ai_empty')" />
     </div>
     <p v-else-if="!needsReview.length && !historyRows.length" class="teacher-recite__empty">{{ t('teacher.plan_no_matches') }}</p>
     <TeacherRecitationPlaybackReview
@@ -169,6 +202,28 @@ export default {
         .filter((row) => row.attemptId && row.studentId)
         .map((row) => ({ studentId: row.studentId, attemptId: row.attemptId }))
     },
+    aiSummaryStats() {
+      const meta = this.profile?.meta || {}
+      const scores = this.attemptRows.map((row) => row.accuracy).filter((value) => typeof value === 'number')
+      const average = typeof meta.ai_success_rate === 'number'
+        ? meta.ai_success_rate
+        : (scores.length ? Math.round((scores.reduce((sum, value) => sum + value, 0) / scores.length) * 10) / 10 : null)
+      const checks = Number(meta.ai_attempts || 0) || scores.length
+      const pending = this.attemptRows.filter((row) => row.reviewState === 'pending').length
+      return { average, checks, pending }
+    },
+    aiAverageLabel() {
+      const value = this.aiSummaryStats.average
+      if (typeof value !== 'number') return this.t('teacher.ai_summary_empty_value')
+      return `${value}%`
+    },
+    aiSummaryLead() {
+      const pending = this.aiSummaryStats.pending
+      if (pending > 0) {
+        return this.t(pending === 1 ? 'teacher.ai_summary_lead_pending_one' : 'teacher.ai_summary_lead_pending', { n: pending })
+      }
+      return this.t('teacher.ai_summary_lead_ok')
+    },
     attemptGroups() {
       const groups = new Map()
       for (const row of this.attemptRows) {
@@ -207,9 +262,10 @@ export default {
       const state = this.reviewState(attempt)
       const issues = attempt.issues
       const issueHint = !issues || !Object.values(issues).some((value) => Number(value) > 0) ? '' : this.issueLabel(issues)
-      const score = typeof attempt.accuracy_percent === 'number'
-        ? this.t('teacher.recite_words_matched', { n: attempt.accuracy_percent })
-        : this.t('teacher.recite_not_assessed')
+      const accuracy = typeof attempt.accuracy_percent === 'number' ? attempt.accuracy_percent : null
+      const score = accuracy !== null
+        ? this.t('teacher.ai_assessment_score', { n: accuracy })
+        : this.t('teacher.ai_assessment_pending')
       const when = this.formatWhen(attempt.created_at)
       const scoreTone = { good: 'good', mid: 'warn', warn: 'danger' }[scoreBadgeTone(attempt.accuracy_percent)] || 'neutral'
       const pills = [
@@ -237,6 +293,7 @@ export default {
         title: passage,
         hint: [when, score, issueHint].filter(Boolean).join(' · '),
         pills,
+        accuracy,
         badge: state === 'pending' ? '' : this.t(status[0]),
         badgeTone: status[1],
       }, attempt.evidence, attempt.range ? {

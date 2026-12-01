@@ -5,7 +5,7 @@
       v-for="(row, index) in visibleRows"
       :key="row.key ?? index"
       class="teacher-record-card"
-      :class="{ 'is-line': line, 'is-interactive': playbackReview(row), 'is-selected': isSelected(row) }"
+      :class="{ 'is-line': line, 'is-interactive': playbackReview(row), 'is-selected': isSelected(row), 'is-attention': row.attention }"
       @click="onCardClick($event, row)"
     >
       <button v-if="hasReviewEvidence(row) && !playbackReview(row)" type="button" class="teacher-record-card__title" @click="openEvidence(row, preferredEvidenceMode(row))">{{ row.title }}</button>
@@ -25,6 +25,7 @@
       <div v-if="playbackReview(row) || showEvidenceActions(row) || row.actionLabel || row.reviewActionLabel" class="teacher-record-card__controls">
         <div v-if="playbackReview(row) || showEvidenceActions(row)" class="teacher-records__evidence-actions">
           <button v-if="playbackReview(row)" type="button" class="btn btn-primary btn-sm teacher-records__review" @click="openEvidence(row, 'audio')">
+            <i class="bi bi-play-circle" aria-hidden="true"></i>
             {{ t('teacher.playback_open') }}
           </button>
           <button v-if="!playbackReview(row) && row.audio?.available" type="button" class="teacher-records__evidence-icon is-audio is-available" :aria-label="`${t('teacher.play_recording')}: ${row.title}`" :title="t('teacher.play_recording')" @click="openEvidence(row, 'audio')">
@@ -86,6 +87,7 @@
           <td class="teacher-profile-table__actions text-end">
             <div v-if="playbackReview(row) || showEvidenceActions(row)" class="teacher-records__evidence-actions" :aria-label="t('teacher.recitation_evidence')">
               <button v-if="playbackReview(row)" type="button" class="btn btn-primary btn-sm teacher-records__review" @click="openEvidence(row, 'audio')">
+                <i class="bi bi-play-circle" aria-hidden="true"></i>
                 {{ t('teacher.playback_open') }}
               </button>
               <button v-if="!playbackReview(row) && row.audio?.available" type="button" class="teacher-records__evidence-icon is-audio is-available" :aria-label="`${t('teacher.play_recording')}: ${row.title}`" :title="t('teacher.play_recording')" @click="openEvidence(row, 'audio')">

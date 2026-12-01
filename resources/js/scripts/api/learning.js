@@ -1445,6 +1445,30 @@ export const learningApi = {
     const { data } = await http.get(`/teacher/students/${studentId}/learning-plan-suggestions`)
     return data
   },
+  async getTeacherAssignmentSuggestions(studentId) {
+    const { data } = await http.get(`/teacher/students/${studentId}/assignment-suggestions`)
+    return data
+  },
+  async dismissTeacherAssignmentSuggestion(suggestionId) {
+    const { data } = await http.post(`/teacher/assignment-suggestions/${suggestionId}/dismiss`)
+    return data
+  },
+  async getTeacherSuggestionDefaults() {
+    const { data } = await http.get('/teacher/assignment-suggestion-defaults')
+    return data
+  },
+  async updateTeacherSuggestionDefaults(payload) {
+    const { data } = await http.patch('/teacher/assignment-suggestion-defaults', payload)
+    return data
+  },
+  async getStudentSuggestionPreferences(studentId) {
+    const { data } = await http.get(`/teacher/students/${studentId}/assignment-suggestion-preferences`)
+    return data
+  },
+  async updateStudentSuggestionPreferences(studentId, payload) {
+    const { data } = await http.patch(`/teacher/students/${studentId}/assignment-suggestion-preferences`, payload)
+    return data
+  },
   async getTeacherLearningPlanTemplates() {
     const { data } = await http.get('/teacher/learning-plan-templates')
     return data

@@ -8,15 +8,11 @@ const kpi = template.indexOf('TeacherKpiGrid')
 const queue = template.indexOf('teacher-overview-queue')
 const priorities = template.indexOf('teacher.today_priorities')
 const columns = template.indexOf('teacher-overview-columns')
-const trends = template.indexOf('teacher-overview-trends')
 
-assert.ok(kpi < queue && queue < priorities && priorities < columns && columns < trends)
-assert.equal((template.match(/<TeacherActivityChart/g) || []).length, 2, 'Overview keeps exactly the two approved trend charts below actionable content')
-assert.match(template, /teacher\.assignment_completion_trend/)
-assert.match(template, /teacher\.revision_consistency/)
-assert.match(template, /chartDayOptions/)
-assert.match(template, /:loading="trendLoading"/)
-assert.match(template, /:error-message="trendError"/)
+assert.ok(kpi < queue && queue < priorities && priorities < columns)
+assert.doesNotMatch(template, /TeacherClassPerformanceSummary/)
+assert.doesNotMatch(template, /teacher-overview-trends/)
+assert.doesNotMatch(template, /<TeacherActivityChart/)
 for (const key of [
   'today_chip_recitations',
   'today_chip_clear_overdue',

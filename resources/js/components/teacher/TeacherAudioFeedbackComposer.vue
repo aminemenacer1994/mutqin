@@ -11,6 +11,8 @@
     </p>
     <TeacherTaskConversation v-if="showHistory && allMessages.length" :messages="allMessages" variant="teacher" viewer-role="teacher" :compose="false" :composer-id="`${composerId}-history`" />
 
+    <p v-if="!showHeading" class="teacher-audio-feedback__hint">{{ t('teacher.audio_feedback_hint') }}</p>
+
     <label class="teacher-audio-feedback__text" :for="composerId">
       <span class="visually-hidden">{{ t('teacher.feedback') }}</span>
       <textarea

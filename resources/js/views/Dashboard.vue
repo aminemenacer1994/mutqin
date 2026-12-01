@@ -2010,7 +2010,8 @@ import { formatTaskDueUrgency, resolveDisplayTaskState, TASK_STATE, taskStateLab
 import { homeworkLearnerStatusClass, homeworkStatusLabelKey, resolveHomeworkIndicator } from '../scripts/learning/homeworkStatus.js'
 import LearnerMyLearningPlan from '../components/teacher/LearnerMyLearningPlan.vue'
 import { assignmentProgressLabel } from '../scripts/teacher/formatters.js'
-import { unwrapLocale } from '../utils/i18nFormat.js'
+import { formatAppDate, formatRelativeTime, unwrapLocale } from '../utils/i18nFormat.js'
+import { formatMessageClock } from '../utils/appDateTime.js'
 import { assignmentDisplayLabel } from '../scripts/teacher/taskTypes.js'
 import { formatLearnerDisplayDate } from '../utils/learnerDisplayDate.js'
 import DashAnimatedNumber from '../components/DashAnimatedNumber.vue'
@@ -4851,23 +4852,10 @@ export default {
       return this.formatAbsoluteDate(date)
     },
     formatAbsoluteDate(value) {
-      const date = value instanceof Date ? value : new Date(value)
-      if (Number.isNaN(date.getTime())) return ''
-      const locale = this.$i18n?.locale?.value || this.$i18n?.locale || undefined
-      const sameYear = date.getFullYear() === new Date().getFullYear()
-      return date.toLocaleDateString(locale, {
-        day: 'numeric',
-        month: 'short',
-        ...(sameYear ? {} : { year: 'numeric' }),
-      })
+      return formatAppDate(value, this.localeCode)
     },
     formatActivityDate(value) {
-      if (!value) return ''
-      const date = new Date(value)
-      if (Number.isNaN(date.getTime())) return ''
-      const days = Math.round((Date.now() - date.getTime()) / 86400000)
-      if (days < 8) return this.formatRelative(value)
-      return this.formatAbsoluteDate(date)
+      return formatRelativeTime(value, this.t.bind(this), this.localeCode)
     },
     shortDate(value) {
       if (!value) return ''
@@ -5282,11 +5270,7 @@ export default {
       return this.t('dashboard.history_open_session')
     },
     formatHistoryClock(value) {
-      if (!value) return ''
-      const date = new Date(value)
-      if (Number.isNaN(date.getTime())) return ''
-      const locale = this.$i18n?.locale?.value || this.$i18n?.locale || undefined
-      return date.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })
+      return formatMessageClock(value, this.localeCode)
     },
     feedbackPracticeHref(item) {
       return revisionHrefFromFeedback(this.memorisationUrl, item)

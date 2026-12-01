@@ -62951,6 +62951,31 @@ and mode toggles only.
   font-weight: 600;
 }
 
+.active-practice-setup__chip-help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: color-mix(in srgb, var(--aps-gold) 80%, var(--text));
+  line-height: 1;
+  flex: 0 0 auto;
+}
+
+.active-practice-setup__chip-help .bi {
+  font-size: 0.78rem;
+}
+
+.active-practice-setup__chip-help:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--aps-gold) 55%, transparent);
+  outline-offset: 2px;
+}
+
 .active-practice-setup__chip-state,
 .active-practice-setup__detail-state,
 .active-practice-setup__recommended {

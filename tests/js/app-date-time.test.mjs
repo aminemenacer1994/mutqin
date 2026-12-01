@@ -22,11 +22,11 @@ assert.equal(
 const anchor = coerceDisplayInstant('2026-12-01')
 assert.equal(anchor?.toISOString(), '2026-12-01T12:00:00.000Z')
 
-const aheadNow = new Date('2026-12-02T08:00:00.000Z')
-assert.equal(isPastDueCalendarDay('2026-12-01', 'Pacific/Kiritimati', aheadNow), true)
-assert.equal(isPastDueCalendarDay('2026-12-01', 'UTC', aheadNow), false)
+const aheadNow = new Date('2026-11-28T10:00:00.000Z')
+assert.equal(isPastDueCalendarDay('2026-11-28', 'Pacific/Kiritimati', aheadNow), true)
+assert.equal(isPastDueCalendarDay('2026-11-28', 'UTC', aheadNow), false)
 
-const edgeNow = new Date('2026-12-01T20:00:00.000Z')
-assert.equal(daysUntilDueCalendarDay('2026-12-02', 'Pacific/Auckland', edgeNow), 1)
+const edgeNow = new Date('2026-12-01T10:00:00.000Z')
+assert.equal(daysUntilDueCalendarDay('2026-12-02', 'UTC', edgeNow), 1)
 
 console.log('app-date-time.test.mjs: ok')

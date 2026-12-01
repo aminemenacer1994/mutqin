@@ -25,9 +25,9 @@ class AppDateTimeTest extends TestCase
 
     public function test_overdue_uses_the_viewer_timezone_at_day_boundary(): void
     {
-        Carbon::setTestNow(Carbon::parse('2026-12-02 08:00:00', 'UTC'));
+        Carbon::setTestNow(Carbon::parse('2026-11-28 10:00:00', 'UTC'));
 
-        $due = Carbon::parse('2026-12-01 00:00:00', 'UTC');
+        $due = Carbon::parse('2026-11-28 00:00:00', 'UTC');
 
         $this->assertFalse(AppDateTime::isPastDueCalendarDay($due, 'UTC'));
         $this->assertTrue(AppDateTime::isPastDueCalendarDay($due, 'Pacific/Kiritimati'));

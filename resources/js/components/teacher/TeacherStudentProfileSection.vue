@@ -15,29 +15,22 @@
               size="lg"
             />
             <div class="teacher-profile-hero__copy">
+              <button type="button" class="teacher-profile-hero__back" @click="requestBack">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i> {{ t('teacher.back_to_students') }}
+              </button>
               <h2>{{ profile.student.name }}</h2>
+              <p class="teacher-profile-hero__line">
+                <span v-if="headerCategory">{{ headerCategory }}</span>
+                <span v-if="headerClass">{{ headerClass }}</span>
+                <span>{{ studentArchived ? t('teacher.profile_status_archived') : t('teacher.profile_status_active') }}</span>
+              </p>
             </div>
           </div>
           <div class="teacher-profile-hero__actions">
-            <button type="button" class="btn btn-outline-secondary btn-sm" @click="requestBack">
-              <i class="bi bi-arrow-left" aria-hidden="true"></i> {{ t('teacher.back_to_students') }}
-            </button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" @click="selectTab('messages')">
-              <i class="bi bi-chat-dots" aria-hidden="true"></i> {{ t('teacher.message_student') }}
-            </button>
-            <button
-              v-if="!studentArchived"
-              type="button"
-              class="btn btn-primary btn-sm teacher-profile-hero__assign"
-              @click="$emit('assign-revision', profile.student)"
-            >
-              <i class="bi bi-journal-plus" aria-hidden="true"></i>
-              {{ t('teacher.assign_task') }}
-            </button>
             <button
               v-if="studentArchived"
               type="button"
-              class="btn btn-primary btn-sm"
+              class="btn btn-primary btn-sm teacher-profile-hero__assign"
               :disabled="rosterBusy"
               @click="openRestoreConfirm"
             >
@@ -47,29 +40,40 @@
             <button
               v-else
               type="button"
-              class="btn btn-outline-secondary btn-sm"
-              :disabled="rosterBusy"
-              @click="openArchiveConfirm"
+              class="btn btn-primary btn-sm teacher-profile-hero__assign"
+              @click="$emit('assign-revision', profile.student)"
             >
-              <i class="bi bi-archive" aria-hidden="true"></i>
-              {{ t('teacher.student_archive') }}
+              <i class="bi bi-journal-plus" aria-hidden="true"></i>
+              {{ t('teacher.profile_assign_homework') }}
             </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" @click="openMessages()">
+              <i class="bi bi-chat-dots" aria-hidden="true"></i>
+              {{ t('teacher.profile_message') }}
+              <span v-if="messageAttentionCount" class="teacher-nav__badge">{{ messageAttentionCount }}</span>
+            </button>
+            <div class="teacher-plan-menu teacher-profile-hero__more">
+              <button
+                type="button"
+                class="teacher-plan-menu__toggle"
+                :aria-label="t('teacher.profile_more_actions')"
+                :aria-expanded="menuOpen ? 'true' : 'false'"
+                @click.stop="menuOpen = !menuOpen"
+              >
+                <i class="bi bi-three-dots" aria-hidden="true"></i>
+              </button>
+              <div v-if="menuOpen" class="teacher-plan-menu__list teacher-plan-menu__list--actions" role="menu">
+                <button type="button" class="teacher-plan-menu__action" role="menuitem" @click="downloadReport">
+                  <i class="bi bi-download" aria-hidden="true"></i>
+                  <span>{{ t('teacher.profile_download_report') }}</span>
+                </button>
+                <button v-if="!studentArchived" type="button" class="teacher-plan-menu__action is-danger" role="menuitem" :disabled="rosterBusy" @click="menuOpen = false; openArchiveConfirm()">
+                  <i class="bi bi-archive" aria-hidden="true"></i>
+                  <span>{{ t('teacher.student_archive') }}</span>
+                </button>
+              </div>
+            </div>
           </div>
           <p v-if="studentArchived" class="teacher-profile-hero__archive-note mb-0" role="status">{{ t('teacher.student_archived_badge') }}</p>
-          <div v-if="profile.monitoring || profile.student.organisation || showProfileMeta" class="teacher-profile-hero__monitor">
-            <div v-if="profile.monitoring" class="teacher-profile-hero__monitor-bar">
-              <span class="dash-range-toggle teacher-profile-hero__period" role="group" :aria-label="t('teacher.monitor_period')">
-                <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" :class="{ 'is-active': monitorPeriod === 'week' }" :aria-pressed="monitorPeriod === 'week' ? 'true' : 'false'" @click="$emit('set-monitor-period', 'week')">{{ t('teacher.monitor_week') }}</button>
-                <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" :class="{ 'is-active': monitorPeriod === 'month' }" :aria-pressed="monitorPeriod === 'month' ? 'true' : 'false'" @click="$emit('set-monitor-period', 'month')">{{ t('teacher.monitor_month') }}</button>
-              </span>
-              <p class="teacher-profile-hero__monitor-line">{{ monitorProgressLine }}</p>
-            </div>
-            <div v-if="profile.student.organisation || showProfileMeta" class="teacher-profile-hero__meta">
-              <span v-if="profile.student.organisation" class="teacher-profile-hero__meta-item">{{ profile.student.organisation }}</span>
-              <TeacherWordingMatch v-if="typeof profile.meta?.ai_success_rate === 'number'" class="teacher-profile-hero__meta-item">{{ wordingMatchLabel }}</TeacherWordingMatch>
-              <span v-if="learningPlanLabel" class="teacher-profile-hero__meta-item">{{ learningPlanLabel }}</span>
-            </div>
-          </div>
         </div>
       </header>
 
@@ -101,48 +105,16 @@
         </button>
       </div>
 
-      <div :id="panelId" class="card teacher-tab-panel teacher-profile-stack" :class="`is-${section}`" role="tabpanel" :aria-labelledby="tabId(section)" tabindex="0">
+      <div :id="panelId" class="card teacher-tab-panel teacher-profile-stack" :class="`is-${section}`" role="tabpanel" :aria-labelledby="activeTabId" tabindex="0">
         <p v-if="sectionRefreshing" class="teacher-loading-inline" role="status">{{ t('teacher.loading') }}</p>
-        <div v-if="tabHint" class="teacher-profile-tab-meta">
-          <p class="teacher-profile-tab-meta__hint">{{ tabHint }}</p>
-        </div>
-        <TeacherStudentProfileAi
-          v-if="section === 'ai'"
+        <TeacherStudentProfileOverview
+          v-if="section === 'overview' && !sectionRefreshing"
           :profile="tabProfile"
-          :issue-label="issueLabel"
           :format-when="formatWhen"
-          :focus-attempt-id="taskFocus && taskFocus.attemptId ? taskFocus.attemptId : null"
           @assign-revision="$emit('assign-revision', $event)"
-          @clear-focus="$emit('clear-focus')"
-          @reviewed="$emit('refresh')"
-        />
-        <TeacherStudentProfilePractice
-          v-else-if="section === 'revision'"
-          :profile="tabProfile"
-          :focus-payload="tabProfile.payload"
-          :session-label="sessionLabel"
-          :issue-label="issueLabel"
-          :format-when="formatWhen"
-          :memorisation-url="memorisationUrl"
-          initial-subview="revision"
-          @assign-revision="$emit('assign-revision', $event)"
-          @mark-reviewed="openReviewConfirm"
-          @open-task="openTask"
-          @clear-focus="$emit('clear-focus')"
-          @refresh="$emit('refresh')"
-        />
-        <TeacherStudentProfileAttendance
-          v-else-if="section === 'attendance'"
-          :profile="tabProfile"
-          :format-when="formatWhen"
-        />
-        <TeacherStudentProfileGuardians
-          v-else-if="section === 'guardians' && profile.student"
-          :student-id="Number(profile.student.id)"
-        />
-        <TeacherStudentProfileReports
-          v-else-if="section === 'reports' && profile.student"
-          :student-id="Number(profile.student.id)"
+          @change-section="selectTab"
+          @open-plans="$emit('open-plans', $event)"
+          @prefill-recommendation="$emit('prefill-recommendation', $event)"
         />
         <KeepAlive>
           <TeacherStudentProfileTasks
@@ -162,7 +134,35 @@
             @return-to-messages="returnToMessages"
             @unsent-change="unsent.tasks = $event"
           />
-          <div v-else-if="section === 'messages'" key="student-messages" class="teacher-stack teacher-messages-inbox">
+        </KeepAlive>
+        <div v-if="section === 'progress' && !sectionRefreshing" class="teacher-stack">
+            <TeacherStudentProfileAi
+              :profile="tabProfile"
+              :issue-label="issueLabel"
+              :format-when="formatWhen"
+              :focus-attempt-id="taskFocus && taskFocus.attemptId ? taskFocus.attemptId : null"
+              @assign-revision="$emit('assign-revision', $event)"
+              @clear-focus="$emit('clear-focus')"
+              @reviewed="$emit('refresh')"
+            />
+            <TeacherStudentProfileReports
+              v-if="profile.student"
+              :student-id="Number(profile.student.id)"
+            />
+          </div>
+          <TeacherStudentProfileAttendance
+            v-if="section === 'attendance' && !sectionRefreshing"
+            :profile="tabProfile"
+            :format-when="formatWhen"
+          />
+          <TeacherStudentProfileDetails
+            v-if="section === 'details' && !sectionRefreshing"
+            :profile="profile"
+            :format-when="formatWhen"
+          />
+          <KeepAlive>
+          <div v-if="section === 'messages'" key="student-messages" class="teacher-stack teacher-messages-inbox">
+            <button type="button" class="btn btn-outline-secondary btn-sm" @click="selectTab(returnSection)">{{ t('teacher.profile_messages_back') }}</button>
             <div class="teacher-messages-desk__tabs teacher-profile-messages__tabs" role="tablist" :aria-label="t('teacher.messages')">
               <button
                 type="button"
@@ -194,7 +194,7 @@
               embedded-in-tabs
               @open-task="openTask"
               @open-tasks="selectTab('tasks')"
-              @open-recitations="selectTab('ai')"
+              @open-recitations="selectTab('progress')"
               @clear-context="messageContext = null"
               @unsent-change="unsent.messages = $event"
               @unread-change="messageUnread = $event"
@@ -208,7 +208,7 @@
               embedded-in-tabs
             />
           </div>
-        </KeepAlive>
+          </KeepAlive>
       </div>
     </template>
 
@@ -281,19 +281,18 @@
 <script>
 import ProfileAvatar from '../shared/ProfileAvatar.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
-import { metricScopeText, studentHomeworkProgressLine, withMetricScope } from '../../scripts/teacher/homeworkMonitor'
+import { learningApi } from '../../scripts/api/learning'
 import { resolveTaskLifecycle, TASK_LIFECYCLE, taskIsOverdue } from '../../scripts/teacher/taskState'
 import TeacherDialog from './TeacherDialog.vue'
 import TeacherEmpty from './TeacherEmpty.vue'
 import TeacherStudentProfileAi from './profile/TeacherStudentProfileAi.vue'
-import TeacherStudentProfilePractice from './profile/TeacherStudentProfilePractice.vue'
-import TeacherStudentProfileTasks from './profile/TeacherStudentProfileTasks.vue'
-import TeacherStudentProfileMessages from './profile/TeacherStudentProfileMessages.vue'
-import TeacherStudentGuardianThreads from './profile/TeacherStudentGuardianThreads.vue'
 import TeacherStudentProfileAttendance from './profile/TeacherStudentProfileAttendance.vue'
-import TeacherStudentProfileGuardians from './profile/TeacherStudentProfileGuardians.vue'
+import TeacherStudentProfileDetails from './profile/TeacherStudentProfileDetails.vue'
+import TeacherStudentProfileMessages from './profile/TeacherStudentProfileMessages.vue'
+import TeacherStudentProfileOverview from './profile/TeacherStudentProfileOverview.vue'
 import TeacherStudentProfileReports from './profile/TeacherStudentProfileReports.vue'
-import TeacherWordingMatch from './TeacherWordingMatch.vue'
+import TeacherStudentProfileTasks from './profile/TeacherStudentProfileTasks.vue'
+import TeacherStudentGuardianThreads from './profile/TeacherStudentGuardianThreads.vue'
 
 export default {
   name: 'TeacherStudentProfileSection',
@@ -302,14 +301,13 @@ export default {
     TeacherDialog,
     TeacherEmpty,
     TeacherStudentProfileAi,
-    TeacherStudentProfilePractice,
-    TeacherStudentProfileTasks,
-    TeacherStudentProfileMessages,
-    TeacherStudentGuardianThreads,
     TeacherStudentProfileAttendance,
-    TeacherStudentProfileGuardians,
+    TeacherStudentProfileDetails,
+    TeacherStudentProfileMessages,
+    TeacherStudentProfileOverview,
     TeacherStudentProfileReports,
-    TeacherWordingMatch,
+    TeacherStudentProfileTasks,
+    TeacherStudentGuardianThreads,
   },
   mixins: [i18nMixin],
   props: {
@@ -328,7 +326,7 @@ export default {
     memorisationUrl: { type: String, default: '/memorisation' },
     taskFocus: { type: Object, default: null },
   },
-  emits: ['back', 'change-section', 'assign-revision', 'mark-reviewed', 'refresh', 'edit-task', 'clear-focus', 'set-monitor-period', 'open-plans', 'archive-student', 'restore-student'],
+  emits: ['back', 'change-section', 'assign-revision', 'mark-reviewed', 'refresh', 'edit-task', 'clear-focus', 'set-monitor-period', 'open-plans', 'archive-student', 'restore-student', 'prefill-recommendation'],
   data() {
     const uid = Math.random().toString(36).slice(2, 9)
     return {
@@ -343,6 +341,8 @@ export default {
       unsent: { tasks: false, messages: false },
       messageUnread: null,
       messageSubTab: 'student',
+      returnSection: 'overview',
+      menuOpen: false,
       archiveConfirm: false,
       restoreConfirm: false,
       rosterBusy: false,
@@ -360,25 +360,15 @@ export default {
     sectionRefreshing() {
       return this.profile?.section !== this.section && !this.profile?.sectionPayloads?.[this.section]
     },
-    monitorPeriod() {
-      return this.profile?.monitoring?.period === 'month' ? 'month' : 'week'
+    activeTabId() {
+      return this.tabs.some((tab) => tab.id === this.section) ? this.tabId(this.section) : undefined
     },
-    monitorProgressLine() {
-      if (!this.profile?.monitoring) return ''
-      return studentHomeworkProgressLine(this.t.bind(this), this.profile.monitoring)
+    headerClass() {
+      return (this.profile?.student?.groups || []).map((group) => group.name).filter(Boolean).join(', ')
     },
-    showProfileMeta() {
-      return typeof this.profile?.meta?.ai_success_rate === 'number' || Boolean(this.learningPlanLabel)
-    },
-    wordingMatchLabel() {
-      const meta = this.profile?.meta || {}
-      return withMetricScope(
-        this.t('teacher.profile_recite_avg_with_count', {
-          score: meta.ai_success_rate,
-          count: Number(meta.ai_attempts || 0),
-        }),
-        metricScopeText(this.t.bind(this), 'all'),
-      )
+    headerCategory() {
+      const lesson = this.profile?.meta?.hifz?.lessons?.next || this.profile?.meta?.hifz?.next || null
+      return this.categoryLabel(lesson?.hifz_category || lesson?.activity)
     },
     tabProfile() {
       if (!this.profile) return null
@@ -389,49 +379,6 @@ export default {
     },
     resolvedFocusTaskId() {
       return this.taskFocus?.taskId || this.focusTaskId
-    },
-    metaPills() {
-      const student = this.profile?.student || {}
-      const meta = this.profile?.meta || {}
-      const pills = []
-      ;(student.groups || []).forEach((group) => {
-        pills.push({ key: `group-${group.id}`, label: group.name, className: 'teacher-pill' })
-      })
-      if (student.organisation) pills.push({ key: 'org', label: student.organisation, className: 'teacher-pill' })
-      if (!student.organisation && !(student.groups || []).length) {
-        pills.push({ key: 'class', label: this.t('teacher.no_group'), className: 'teacher-pill' })
-      }
-      if (student.email) pills.push({ key: 'email', label: student.email, className: 'teacher-pill' })
-      if (typeof meta.ai_success_rate === 'number') {
-        pills.push({
-          key: 'score',
-          label: this.t('teacher.profile_recite_avg_with_count', { score: meta.ai_success_rate, count: Number(meta.ai_attempts || 0) }),
-          className: `teacher-pill ${this.scoreTone(meta.ai_success_rate)}`,
-        })
-      }
-      if (Number(meta.assignments_overdue) > 0) {
-        pills.push({
-          key: 'overdue',
-          label: `${this.t('teacher.task_filter_overdue')} ${meta.assignments_overdue}`,
-          className: 'teacher-pill is-flagged',
-        })
-      }
-      return pills
-    },
-    tabHintKey() {
-      return ''
-    },
-    tabHint() {
-      if (!this.tabHintKey || this.sectionRefreshing) return ''
-      return this.t(this.tabHintKey)
-    },
-    learningPlanLabel() {
-      const plan = this.profile?.meta?.learning_plan
-      if (!plan?.status) return ''
-      const key = `teacher.plan_status_${plan.status}`
-      const status = this.t(key)
-      const label = status && status !== key ? status : plan.status
-      return plan.title ? `${plan.title} · ${label}` : label
     },
     taskAttentionCount() {
       const tasks = this.profile?.sectionPayloads?.tasks?.assignments
@@ -454,8 +401,15 @@ export default {
       return Number(this.profile?.meta?.unread_messages || 0)
     },
   },
+  mounted() {
+    document.addEventListener('click', this.closeMenu)
+  },
+  beforeUnmount() {
+    document.removeEventListener('click', this.closeMenu)
+  },
   watch: {
     section(next) {
+      this.menuOpen = false
       if (next === 'messages') this.messageSubTab = 'student'
       this.$nextTick(this.revealActiveTab)
     },
@@ -485,7 +439,38 @@ export default {
       this.unsent = { tasks: false, messages: false }
       this.$emit('back')
     },
+    closeMenu() {
+      this.menuOpen = false
+    },
+    categoryLabel(value) {
+      if (!value) return ''
+      const hifz = this.t(`teacher.hifz_${value}`)
+      if (hifz && hifz !== `teacher.hifz_${value}`) return hifz
+      const activity = this.t(`teacher.activity_${value}`)
+      if (activity && activity !== `teacher.activity_${value}`) return activity
+      return ''
+    },
+    async downloadReport() {
+      this.menuOpen = false
+      const studentId = Number(this.profile?.student?.id)
+      if (!studentId) return
+      try {
+        const data = await learningApi.getTeacherStudentProgressReports(studentId)
+        const reports = Array.isArray(data?.reports) ? data.reports : []
+        const ready = reports.find((row) => row.status === 'approved' || row.status === 'shared') || reports[0]
+        if (ready?.id) {
+          window.location.assign(`/api/teacher/progress-reports/${ready.id}/download`)
+          return
+        }
+      } catch {
+        /* Progress is where a report is prepared. */
+      }
+      this.selectTab('progress')
+    },
     openMessages(context) {
+      if (this.section !== 'messages' && this.tabs.some((tab) => tab.id === this.section)) {
+        this.returnSection = this.section
+      }
       this.messageContext = context?.title ? context : null
       this.selectTab('messages')
     },
@@ -508,12 +493,6 @@ export default {
       if (!this.reviewConfirm) return
       this.$emit('mark-reviewed', this.reviewConfirm)
       this.reviewConfirm = null
-    },
-    scoreTone(score) {
-      const value = Number(score)
-      if (value >= 80) return 'is-score'
-      if (value >= 50) return 'is-partial'
-      return 'is-flagged'
     },
     tabId(id) {
       return `${this.tabPrefix}-${id}`

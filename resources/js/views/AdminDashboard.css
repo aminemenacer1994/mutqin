@@ -332,6 +332,10 @@ html[data-theme="dark"] .admin-console {
   }
 }
 
+.admin-kpis > .mutqin-tip {
+  display: contents;
+}
+
 .admin-kpi {
   appearance: none;
   border: 1px solid var(--dash-line);

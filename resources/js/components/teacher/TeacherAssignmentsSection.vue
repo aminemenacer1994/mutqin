@@ -91,7 +91,6 @@
         :hint="compactView ? t('teacher.comfortable_view_help') : t('teacher.compact_view_help')"
         :icon="compactView ? 'bi-arrows-angle-expand' : 'bi-list'"
         :aria-pressed="compactView ? 'true' : 'false'"
-        touch-toggle
         show-visually-hidden
         :button-class="['btn btn-outline-secondary btn-sm teacher-density-toggle', { 'is-active': compactView }]"
         @click="toggleCompactView"
@@ -322,6 +321,15 @@
           </div>
           <p v-if="reviewError" class="alert alert-danger mb-0" role="alert">{{ reviewError }}</p>
         </div>
+        <TeacherAssignmentSuggestion
+          v-if="hostedSuggestion(detailItem)"
+          :suggestion="hostedSuggestion(detailItem)"
+          :busy="reviewSuggestionBusy"
+          :error="reviewSuggestionError"
+          @use="openReviewedSuggestion('use')"
+          @edit="openReviewedSuggestion('edit')"
+          @dismiss="dismissVisibleSuggestion"
+        />
         <section v-if="detailItem.instructions" class="teacher-homework-detail__instructions">
           <h3>{{ t('teacher.feedback') }}</h3>
           <p>{{ detailItem.instructions }}</p>
@@ -398,6 +406,15 @@
           </div>
           <p v-if="reviewError" class="alert alert-danger mb-0" role="alert">{{ reviewError }}</p>
         </div>
+        <TeacherAssignmentSuggestion
+          v-if="hostedSuggestion(messageItem)"
+          :suggestion="hostedSuggestion(messageItem)"
+          :busy="reviewSuggestionBusy"
+          :error="reviewSuggestionError"
+          @use="openReviewedSuggestion('use')"
+          @edit="openReviewedSuggestion('edit')"
+          @dismiss="dismissVisibleSuggestion"
+        />
         <p v-if="messageError" class="alert alert-danger" role="alert">{{ messageError }}</p>
         <TeacherTaskConversation
           variant="teacher"
@@ -465,7 +482,9 @@ import {
 } from '../../scripts/teacher/taskState'
 import { countDisplayTone } from '../../scripts/teacher/statusSemantic'
 import DashIconButton from '../shared/DashIconButton.vue'
+import TeacherAssignmentSuggestion from './TeacherAssignmentSuggestion.vue'
 import TeacherDialog from './TeacherDialog.vue'
+import { teacherSuggestionMixin } from '../../scripts/teacher/suggestionHost'
 import TeacherEmpty from './TeacherEmpty.vue'
 import TeacherPagination from './TeacherPagination.vue'
 import TeacherRecitationPlaybackReview from './TeacherRecitationPlaybackReview.vue'
@@ -479,8 +498,8 @@ const PAGE_SIZE = 25
 
 export default {
   name: 'TeacherAssignmentsSection',
-  components: { DashIconButton, TeacherDialog, TeacherEmpty, TeacherPagination, TeacherRecitationPlaybackReview, TeacherTaskConversation, TeacherTaskReminder },
-  mixins: [i18nMixin, teacherViewportMixin],
+  components: { DashIconButton, TeacherAssignmentSuggestion, TeacherDialog, TeacherEmpty, TeacherPagination, TeacherRecitationPlaybackReview, TeacherTaskConversation, TeacherTaskReminder },
+  mixins: [i18nMixin, teacherViewportMixin, teacherSuggestionMixin],
   props: {
     form: { type: Object, required: true },
     formOpen: { type: Boolean, default: false },
@@ -526,14 +545,15 @@ export default {
       taskMenuToggleEl: null,
     }
   },
-  computed: {
-    localeCode() {
-      return unwrapLocale(this.$i18n?.locale)
-    },
-  },
   watch: {
     rows() {
       this.syncDetailItem()
+    },
+    detailItem(value) {
+      if (!value && !this.messageItem) this.releaseReviewSuggestion()
+    },
+    messageItem(value) {
+      if (!value && !this.detailItem) this.releaseReviewSuggestion()
     },
     query() { this.page = 1 },
     studentFilter() { this.page = 1 },
@@ -576,8 +596,12 @@ export default {
     if (this._taskMenuDocClick) document.removeEventListener('click', this._taskMenuDocClick, true)
     if (this._taskMenuDismiss) window.removeEventListener('scroll', this._taskMenuDismiss, true)
     if (this._taskMenuReposition) window.removeEventListener('resize', this._taskMenuReposition)
+    this.releaseReviewSuggestion()
   },
   computed: {
+    localeCode() {
+      return unwrapLocale(this.$i18n?.locale)
+    },
     assignmentCount() {
       return this.flatItems.length
     },
@@ -811,11 +835,23 @@ export default {
       this.detailItem = item
       this.correctionNote = ''
       this.reviewError = ''
+      this.holdReviewSuggestion()
     },
     closeDetail() {
       this.detailItem = null
       this.correctionNote = ''
       this.reviewError = ''
+      if (!this.messageItem) this.releaseReviewSuggestion()
+    },
+    hostedSuggestion(item) {
+      if (!item || this.formOpen || this.canDecide(item)) return null
+      return this.suggestionMatches(item.studentId, item.recipientId) ? this.reviewSuggestion : null
+    },
+    openReviewedSuggestion(mode) {
+      this.openSuggestionDraft(mode)
+      this.detailItem = null
+      this.messageItem = null
+      this.releaseReviewSuggestion()
     },
     syncDetailItem() {
       if (!this.detailItem) return
@@ -898,6 +934,7 @@ export default {
       this.reviewError = ''
       this.messageError = ''
       this.messageSent = false
+      this.holdReviewSuggestion()
     },
     closeMessages() {
       if (this.messageSending || this.reviewSaving) return
@@ -905,6 +942,7 @@ export default {
       this.correctionNote = ''
       this.reviewError = ''
       this.messageItem = null
+      if (!this.detailItem) this.releaseReviewSuggestion()
     },
     clearMessageComposer() {
       this.messageDraft = ''
@@ -950,6 +988,7 @@ export default {
         const payload = await learningApi.approveTeacherAssignmentRecipient(target.recipientId)
         if (payload?.recipient) this.syncReviewItem(target, payload.recipient)
         this.correctionNote = ''
+        this.queueReviewSuggestion(target.studentId, target.recipientId)
         this.$emit('refresh')
       } catch (error) {
         this.reviewError = error?.response?.data?.message || this.t('teacher.action_failed')

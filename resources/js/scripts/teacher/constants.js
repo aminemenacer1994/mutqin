@@ -41,19 +41,21 @@ export function teacherMobileMoreNav() {
   ]
 }
 
-/** One profile tab row. Review is the working page: listen, then clear what is due. */
+/** Profile sections. Older links still resolve through canonicalTeacherProfileSection. */
 export const TEACHER_PROFILE_TABS = [
-  { id: 'ai', label: 'teacher.tab_recitations', icon: 'bi bi-ear' },
-  { id: 'tasks', label: 'teacher.nav_assignments', icon: 'bi bi-clipboard-check' },
+  { id: 'overview', label: 'teacher.tab_overview', icon: 'bi bi-grid' },
+  { id: 'tasks', label: 'teacher.tab_homework', icon: 'bi bi-clipboard-check' },
+  { id: 'progress', label: 'teacher.tab_progress', icon: 'bi bi-graph-up' },
   { id: 'attendance', label: 'teacher.nav_attendance', icon: 'bi bi-calendar-check' },
-  { id: 'messages', label: 'teacher.messages', icon: 'bi bi-chat-dots' },
-  { id: 'guardians', label: 'teacher.tab_guardians', icon: 'bi bi-people' },
-  { id: 'reports', label: 'teacher.tab_progress_reports', icon: 'bi bi-file-earmark-bar-graph' },
+  { id: 'details', label: 'teacher.tab_details', icon: 'bi bi-person-lines-fill' },
 ]
+
+export { canonicalTeacherProfileSection, teacherProfileFetchSection } from './profileSections.js'
 
 export const TEACHER_ACCOUNT_TABS = [
   { id: 'profile', label: 'teacher.tab_profile', icon: 'bi bi-person' },
   { id: 'classes', label: 'teacher.account_classes', icon: 'bi bi-people' },
+  { id: 'suggestions', label: 'teacher.tab_suggestions', icon: 'bi bi-lightbulb' },
   { id: 'export', label: 'teacher.account_export', icon: 'bi bi-file-earmark-arrow-down' },
   { id: 'connections', label: 'ui.connections_my_title', icon: 'bi bi-diagram-3' },
   { id: 'photo', label: 'dashboard.settings_photo_tab', icon: 'bi bi-camera' },

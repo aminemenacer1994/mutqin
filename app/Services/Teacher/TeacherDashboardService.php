@@ -766,6 +766,16 @@ class TeacherDashboardService
             default => $this->overviewSection($teacher, $student, $metrics),
         };
 
+        if ($section === 'overview') {
+            $base['payload']['profile_summary'] = $this->profileSummary(
+                $teacher,
+                $student,
+                $metrics,
+                $base['payload'],
+                is_array($base['meta']['hifz'] ?? null) ? $base['meta']['hifz'] : [],
+            );
+        }
+
         return $base;
     }
 
@@ -1930,9 +1940,12 @@ class TeacherDashboardService
                 || $row['recurring_weak'] > 0
                 || ($row['ai_attempts'] >= 2 && $row['ai_success_rate'] !== null && $row['ai_success_rate'] < 65);
             $assessment = $humanAssessments->get($id);
+            $note = trim((string) ($assessment?->annotation ?? ''));
             $metrics[$id]['last_teacher_assessment'] = $assessment === null ? null : [
                 'tajweed_score' => $assessment->tajweed_score === null ? null : (int) $assessment->tajweed_score,
+                'note' => $note !== '' ? $note : null,
                 'assessed_at' => $assessment->updated_at?->toIso8601String(),
+                'source' => 'teacher',
             ];
             $recent = $recentWording[$id] ?? [];
             $prior = $priorWording[$id] ?? [];
@@ -2682,6 +2695,45 @@ class TeacherDashboardService
             'learning_history' => app(DashboardService::class)->activityLog($student, 20),
             'self_assessments' => app(StudentSelfAssessmentService::class)->forTeacher($teacher, $student),
             'teaching' => $this->teachingSupport($teacher, $student),
+        ];
+    }
+
+    /**
+     * Three profile stats from recorded attendance, assignments, and teacher ratings.
+     * Homework completion is never treated as memorisation mastery.
+     *
+     * @param  array<string, mixed>  $metrics
+     * @param  array<string, mixed>  $overview
+     * @param  array<string, mixed>  $hifz
+     * @return array<string, mixed>
+     */
+    private function profileSummary(User $teacher, User $student, array $metrics, array $overview, array $hifz): array
+    {
+        $lessons = is_array($hifz['lessons'] ?? null) ? $hifz['lessons'] : [];
+        $completed = (int) ($lessons['completed'] ?? 0);
+        $total = (int) ($lessons['total'] ?? 0);
+        $attendance = is_array($overview['attendance_summary'] ?? null) ? $overview['attendance_summary'] : [];
+        $scores = TeacherRecitationAssessment::query()
+            ->where('teacher_id', $teacher->id)
+            ->where('student_id', $student->id)
+            ->whereBetween('tajweed_score', [1, 5])
+            ->pluck('tajweed_score');
+        $last = is_array($metrics['last_teacher_assessment'] ?? null) ? $metrics['last_teacher_assessment'] : null;
+
+        return [
+            'attendance_percent' => array_key_exists('rate_percent', $attendance) ? $attendance['rate_percent'] : null,
+            'attendance_total' => (int) ($attendance['total'] ?? 0),
+            'attendance_source' => 'teacher_recorded',
+            'homework_completion_percent' => $total > 0 ? (int) round(($completed / $total) * 100) : null,
+            'homework_completed' => $completed,
+            'homework_total' => $total,
+            'homework_is_memorisation' => false,
+            'teacher_stars' => $scores->isEmpty() ? null : [
+                'average' => round((float) $scores->avg(), 1),
+                'count' => $scores->count(),
+                'source' => 'teacher_assessment',
+            ],
+            'latest_assessment' => $last,
         ];
     }
 

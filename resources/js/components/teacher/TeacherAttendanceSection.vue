@@ -106,42 +106,44 @@
             {{ t('teacher.attendance_mark_all_present') }}
           </button>
         </div>
-        <div class="teacher-attendance__weekbar">
-          <div class="teacher-attendance__weekbar-nav">
+        <div class="teacher-attendance__week">
+          <div class="teacher-attendance__week-caption">
+            <strong>{{ weekLabel }}</strong>
+            <div class="teacher-attendance__weekbar-actions">
+              <button type="button" class="btn btn-link teacher-attendance__today" @click="goToday">{{ t('teacher.attendance_today') }}</button>
+              <button type="button" class="btn btn-outline-secondary teacher-attendance__icon-btn" :aria-label="t('teacher.attendance_calendar')" :title="t('teacher.attendance_calendar')" @click="monthOpen = true">
+                <i class="bi bi-calendar3" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+          <div class="teacher-attendance__week-days">
             <button type="button" class="btn btn-outline-secondary teacher-attendance__icon-btn" :aria-label="t('teacher.attendance_previous_week')" :title="t('teacher.attendance_previous_week')" @click="shiftWeek(-1)">
               <i class="bi bi-chevron-left" aria-hidden="true"></i>
             </button>
-            <strong>{{ weekLabel }}</strong>
+            <div class="teacher-attendance__day-strip" role="group" :aria-label="t('teacher.attendance_week_days')">
+              <button
+                v-for="day in weekDays"
+                :key="day.date"
+                type="button"
+                :class="{
+                  'is-active': day.date === focusDay,
+                  'is-today': day.date === today,
+                  'is-future': !canMark(day.date),
+                  'has-lesson': lessonDates.has(day.date),
+                  'has-marks': day.marked,
+                }"
+                :disabled="!canMark(day.date)"
+                :aria-pressed="day.date === focusDay ? 'true' : 'false'"
+                @click="pickDay(day.date)"
+              >
+                <span>{{ day.weekday }}</span>
+                <strong>{{ day.dayNum }}</strong>
+              </button>
+            </div>
             <button type="button" class="btn btn-outline-secondary teacher-attendance__icon-btn" :aria-label="t('teacher.attendance_next_week')" :title="t('teacher.attendance_next_week')" @click="shiftWeek(1)">
               <i class="bi bi-chevron-right" aria-hidden="true"></i>
             </button>
           </div>
-          <div class="teacher-attendance__weekbar-actions">
-            <button type="button" class="btn btn-link teacher-attendance__today" @click="goToday">{{ t('teacher.attendance_today') }}</button>
-            <button type="button" class="btn btn-outline-secondary teacher-attendance__icon-btn" :aria-label="t('teacher.attendance_calendar')" :title="t('teacher.attendance_calendar')" @click="monthOpen = true">
-              <i class="bi bi-calendar3" aria-hidden="true"></i>
-            </button>
-          </div>
-        </div>
-        <div class="teacher-attendance__day-strip" role="group" :aria-label="t('teacher.attendance_week_days')">
-          <button
-            v-for="day in weekDays"
-            :key="day.date"
-            type="button"
-            :class="{
-              'is-active': day.date === focusDay,
-              'is-today': day.date === today,
-              'is-future': !canMark(day.date),
-              'has-lesson': lessonDates.has(day.date),
-              'has-marks': day.marked,
-            }"
-            :disabled="!canMark(day.date)"
-            :aria-pressed="day.date === focusDay ? 'true' : 'false'"
-            @click="pickDay(day.date)"
-          >
-            <span>{{ day.weekday }}</span>
-            <strong>{{ day.dayNum }}</strong>
-          </button>
         </div>
       </div>
 

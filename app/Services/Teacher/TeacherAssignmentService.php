@@ -28,6 +28,7 @@ use App\Services\Parent\ParentGuardianFeedbackAcknowledgementService;
 use App\Services\Teacher\TeacherRecitationFeedbackSegmentService;
 use App\Services\Learning\LearningTaskNotifier;
 use App\Services\Organisations\StudentAccessAuthorizer;
+use App\Services\Teacher\AssignmentSuggestions\AssignmentSuggestionService;
 use App\Services\RevisionReminders\RevisionReminderSyncService;
 use App\Support\AppDateTime;
 use App\Support\AssignmentDisplayStatus;
@@ -37,6 +38,7 @@ use App\Support\AssignmentRecipientLifecycle;
 use App\Support\LearnerCompletionAttempt;
 use App\Support\TeacherOverviewCache;
 use App\Support\QuranMetadata;
+use App\Support\AssignmentSuggestionSettings;
 use App\Support\TeacherFeatures;
 use App\Support\TeacherRecitationWordEvidence;
 use App\Support\TeacherTaskState;
@@ -740,9 +742,26 @@ class TeacherAssignmentService
             if ($fresh->student instanceof User) {
                 $this->notifyLearningEvent(fn () => app(LearningTaskNotifier::class)->assignmentReviewed($fresh->student, $fresh, 'approved'));
             }
+            $this->recordAssignmentSuggestion($teacher, $fresh);
         }
 
         return $fresh;
+    }
+
+    /**
+     * Approval can leave a suggestion for the teacher. It never creates the next task.
+     */
+    private function recordAssignmentSuggestion(User $teacher, TeacherAssignmentRecipient $recipient): void
+    {
+        if (! AssignmentSuggestionSettings::enabled()) {
+            return;
+        }
+
+        try {
+            app(AssignmentSuggestionService::class)->recordAfterApproval($teacher, $recipient);
+        } catch (\Throwable $error) {
+            report($error);
+        }
     }
 
     /**

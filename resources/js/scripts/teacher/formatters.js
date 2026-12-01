@@ -42,7 +42,13 @@ export function assignmentProgressLabel(item, t, locale = 'en') {
 export function assignmentAttemptHelp(item, t) {
   if (!item?.assignment?.kind) return t('teacher.attempt_help')
   if (assignmentCountsScoredChecks(item.assignment)) return t('teacher.attempt_help_wording')
-  return t('teacher.attempt_help_practice')
+  return t('teacher.attempt_help_practice_short')
+}
+
+/** Shown beside practice requirements — AI checks are tracked separately. */
+export function assignmentRequirementAiNote(item, t) {
+  if (!item?.assignment?.kind || assignmentCountsScoredChecks(item.assignment)) return ''
+  return t('teacher.assignment_requirement_ai_note')
 }
 
 export function assignmentCountLabel(assignment, count, t, locale = 'en') {

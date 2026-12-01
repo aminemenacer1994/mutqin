@@ -17,9 +17,9 @@
         </button>
       </header>
 
-      <div v-if="variant !== 'preview'" class="teacher-private-notes__toolbar" role="search">
+      <div v-if="variant !== 'preview'" class="teacher-private-notes__toolbar">
         <label class="visually-hidden" for="teacher-private-notes-search">{{ t('teacher.private_notes_search') }}</label>
-        <span class="teacher-private-notes__search">
+        <span class="teacher-private-notes__search" role="search">
           <i class="bi bi-search" aria-hidden="true"></i>
           <input
             id="teacher-private-notes-search"
@@ -31,64 +31,32 @@
             @input="onSearchInput"
           >
         </span>
-      </div>
-
-      <div
-        v-if="variant !== 'preview'"
-        class="teacher-private-notes__filters"
-        role="toolbar"
-        :aria-label="t('teacher.private_notes_category')"
-      >
+        <label class="teacher-private-notes__filter">
+          <span class="visually-hidden">{{ t('teacher.private_notes_category') }}</span>
+          <select class="form-select form-select-sm" :value="category" @change="setCategory($event.target.value)">
+            <option value="">{{ t('teacher.private_notes_all_categories') }}</option>
+            <option v-for="item in categories" :key="item" :value="item">{{ categoryLabel(item) }}</option>
+          </select>
+        </label>
         <button
           type="button"
-          class="teacher-private-notes__chip"
-          :class="{ 'is-active': !category }"
-          :aria-pressed="!category ? 'true' : 'false'"
-          @click="setCategory('')"
-        >
-          {{ t('teacher.private_notes_all_categories') }}
-        </button>
-        <button
-          v-for="item in categories"
-          :key="item"
-          type="button"
-          class="teacher-private-notes__chip"
-          :class="[`is-${item}`, { 'is-active': category === item }]"
-          :aria-pressed="category === item ? 'true' : 'false'"
-          @click="setCategory(item)"
-        >
-          <i :class="categoryIcon(item)" aria-hidden="true"></i>
-          {{ categoryLabel(item) }}
-        </button>
-        <button
-          type="button"
-          class="teacher-private-notes__chip teacher-private-notes__chip--quiet"
+          class="btn btn-outline-secondary btn-sm"
           :class="{ 'is-active': showArchived }"
           :aria-pressed="showArchived ? 'true' : 'false'"
           @click="toggleArchived"
         >
-          <i class="bi bi-archive" aria-hidden="true"></i>
           {{ t('teacher.private_notes_show_archived') }}
         </button>
       </div>
 
       <form v-if="editorOpen && variant !== 'preview'" class="teacher-private-notes__editor" @submit.prevent="save">
         <div class="teacher-private-notes__editor-top">
-          <div class="teacher-private-notes__choices" role="radiogroup" :aria-label="t('teacher.private_notes_category')">
-            <button
-              v-for="item in categories"
-              :key="item"
-              type="button"
-              class="teacher-private-notes__choice"
-              :class="[`is-${item}`, { 'is-active': draft.category === item }]"
-              role="radio"
-              :aria-checked="draft.category === item ? 'true' : 'false'"
-              @click="draft.category = item"
-            >
-              <i :class="categoryIcon(item)" aria-hidden="true"></i>
-              {{ categoryLabel(item) }}
-            </button>
-          </div>
+          <label class="teacher-private-notes__filter">
+            <span class="visually-hidden">{{ t('teacher.private_notes_category') }}</span>
+            <select v-model="draft.category" class="form-select form-select-sm">
+              <option v-for="item in categories" :key="item" :value="item">{{ categoryLabel(item) }}</option>
+            </select>
+          </label>
           <button
             type="button"
             class="teacher-private-notes__pin"
@@ -154,10 +122,7 @@
       <p v-else-if="success" class="teacher-private-notes__status is-success" role="status">{{ success }}</p>
 
       <p v-if="loading" class="teacher-private-notes__empty" role="status">{{ t('teacher.loading') }}</p>
-      <div v-else-if="!notes.length" class="teacher-private-notes__empty-card">
-        <span aria-hidden="true"><i class="bi bi-journal-plus"></i></span>
-        <p>{{ showArchived ? t('teacher.private_notes_archived_empty') : t('teacher.private_notes_empty') }}</p>
-      </div>
+      <p v-else-if="!notes.length" class="teacher-private-notes__empty">{{ showArchived ? t('teacher.private_notes_archived_empty') : t('teacher.private_notes_empty') }}</p>
       <div v-else class="teacher-private-notes__list">
         <article
           v-for="note in visibleNotes"
@@ -167,13 +132,10 @@
         >
           <header class="teacher-private-notes__card-head">
             <div class="teacher-private-notes__card-meta">
-              <span class="teacher-private-notes__category">
-                <i :class="categoryIcon(note.category)" aria-hidden="true"></i>
-                {{ categoryLabel(note.category) }}
-              </span>
-              <span v-if="note.pinned" class="teacher-private-notes__badge"><i class="bi bi-pin-angle-fill" aria-hidden="true"></i>{{ t('teacher.private_notes_pinned') }}</span>
-              <span v-if="note.shared" class="teacher-private-notes__badge is-shared">{{ t('teacher.private_notes_shared') }}</span>
-              <span v-if="note.archived" class="teacher-private-notes__badge">{{ t('teacher.private_notes_archived') }}</span>
+              <span>{{ categoryLabel(note.category) }}</span>
+              <span v-if="note.pinned">{{ t('teacher.private_notes_pinned') }}</span>
+              <span v-if="note.shared">{{ t('teacher.private_notes_shared') }}</span>
+              <span v-if="note.archived">{{ t('teacher.private_notes_archived') }}</span>
             </div>
             <div class="teacher-private-notes__card-dates">
               <span v-if="note.author?.name">{{ note.author.name }}</span>
@@ -333,16 +295,6 @@ export default {
     },
     categoryLabel(value) {
       return this.t(`teacher.private_notes_category_${value}`)
-    },
-    categoryIcon(value) {
-      return {
-        strengths: 'bi bi-stars',
-        difficulties: 'bi bi-exclamation-circle',
-        learning_needs: 'bi bi-lightbulb',
-        lesson_observations: 'bi bi-journal-text',
-        recommendations: 'bi bi-signpost-2',
-        next_priorities: 'bi bi-flag',
-      }[value] || 'bi bi-journal-text'
     },
     setCategory(value) {
       this.category = value

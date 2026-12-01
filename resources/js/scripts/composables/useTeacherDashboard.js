@@ -9,6 +9,8 @@ import {
   TEACHER_NAV,
   TEACHER_PROFILE_TABS,
   TEACHER_VIEWS,
+  canonicalTeacherProfileSection,
+  teacherProfileFetchSection,
   defaultAssignmentForm,
   defaultTeacherDueDate,
   defaultStudentFilters,
@@ -30,6 +32,11 @@ import {
   weakLabel,
 } from '../teacher/formatters'
 import { applyStudentLessonContext, lessonPayloadForStudent } from '../teacher/lessonContext.js'
+import {
+  loadReviewSuggestion,
+  suggestionAssignmentDraft,
+  suggestionStateAfterDismiss,
+} from '../teacher/assignmentSuggestion.js'
 import { applyTeacherTaskType, defaultAyahRange, resolveTeacherTaskType } from '../teacher/taskTypes'
 import { teacherErrorMessage } from '../teacher/errors'
 import {
@@ -61,7 +68,7 @@ export function useTeacherDashboard(authRef) {
   const filters = ref(defaultStudentFilters())
   const searchTimer = ref(null)
   const profile = ref(null)
-  const profileSection = ref('ai')
+  const profileSection = ref('overview')
   const monitorPeriod = ref('week')
   const profileLearningSubview = ref('recite')
   const profileLoading = ref(false)
@@ -75,6 +82,13 @@ export function useTeacherDashboard(authRef) {
   const assignmentSaving = ref(false)
   const assignment = ref(defaultAssignmentForm())
   const assignmentFormOpen = ref(false)
+  const assignmentEntryFocus = ref('default')
+  const assignmentSuggestionNote = ref('')
+  const reviewSuggestion = ref(null)
+  const reviewSuggestionError = ref('')
+  const reviewSuggestionBusy = ref(false)
+  const suggestionPinned = ref(false)
+  let suggestionToken = 0
   const editingAssignmentId = ref(null)
   const formSuccess = ref('')
   let successTimer = null
@@ -421,6 +435,7 @@ export function useTeacherDashboard(authRef) {
   }
 
   function openAssignRevision(student) {
+    clearSuggestionEntry()
     editingAssignmentId.value = null
     rememberRosterStudent(student)
     ensureAssignmentContext()
@@ -562,20 +577,12 @@ export function useTeacherDashboard(authRef) {
     }
   }
 
-  function profileTabIds() {
-    return TEACHER_PROFILE_TABS.map((tab) => (typeof tab === 'string' ? tab : tab.id))
-  }
-
   function canonicalProfileSection(section) {
-    if (section === 'recite' || section === 'recitation' || section === 'revision' || section === 'focus' || section === 'weak') return 'ai'
-    if (section === 'profile' || section === 'overview' || section === 'notes' || section === 'history' || section === 'practice' || section === 'memorisation' || section === 'learning') return 'ai'
-    if (profileTabIds().includes(section)) return section
-    return 'ai'
+    return canonicalTeacherProfileSection(section)
   }
 
   function learningSubviewFor(section) {
-    if (section === 'ai') return 'recite'
-    if (section === 'revision') return 'revision'
+    if (section === 'progress') return 'recite'
     return 'memorisation'
   }
 
@@ -586,9 +593,7 @@ export function useTeacherDashboard(authRef) {
   }
 
   function profileFetchSection(section) {
-    if (section === 'revision') return 'focus'
-    if (section === 'plan' || section === 'attendance' || section === 'guardians') return 'overview'
-    return section
+    return teacherProfileFetchSection(section)
   }
 
   function openPlans(studentId = '') {
@@ -596,7 +601,7 @@ export function useTeacherDashboard(authRef) {
     openView('plans', { keepPlanStudent: true })
   }
 
-  async function openStudent(id, section = 'ai', focus = null) {
+  async function openStudent(id, section = 'overview', focus = null) {
     if (section === 'plan' || section === 'plans') {
       openPlans(id)
       return
@@ -607,7 +612,7 @@ export function useTeacherDashboard(authRef) {
     await loadProfile(id, section, true, { force: Boolean(profileFocus.value) })
   }
 
-  async function loadProfile(id, section = 'ai', pushHistory = false, options = {}) {
+  async function loadProfile(id, section = 'overview', pushHistory = false, options = {}) {
     const epoch = navigationEpoch
     const requestId = ++profileRequestId
     const resolved = resolveProfileSection(section)
@@ -672,7 +677,102 @@ export function useTeacherDashboard(authRef) {
     return value === null || value === undefined ? t('teacher.unavailable') : value
   }
 
+  function clearSuggestionEntry() {
+    assignmentEntryFocus.value = 'default'
+    assignmentSuggestionNote.value = ''
+  }
+
+  function closeAssignmentForm() {
+    assignmentFormOpen.value = false
+    clearSuggestionEntry()
+  }
+
+  function pinReviewSuggestion(pinned) {
+    suggestionPinned.value = Boolean(pinned)
+  }
+
+  async function offerReviewSuggestion(studentId, recipientId) {
+    const token = ++suggestionToken
+    reviewSuggestion.value = null
+    reviewSuggestionError.value = ''
+    const suggestion = await loadReviewSuggestion(studentId, {
+      recipientId,
+      openAssignments: assignmentRows.value,
+    }, (id) => learningApi.getTeacherAssignmentSuggestions(id))
+    if (token !== suggestionToken) return null
+    reviewSuggestion.value = suggestion
+    return suggestion
+  }
+
+  function prefillRevisionRecommendation(row) {
+    const student = profile.value?.student
+    if (!student?.id || !row?.surah_number) return
+    editingAssignmentId.value = null
+    rememberRosterStudent(student)
+    ensureAssignmentContext()
+    assignment.value = applyTeacherTaskType({
+      ...defaultAssignmentForm(surahs.value),
+      student_id: String(student.id),
+      surah_number: String(row.surah_number),
+      ayah_start: Number(row.ayah_start) || 1,
+      ayah_end: Number(row.ayah_end) || Number(row.ayah_start) || 1,
+      due_at: row.due_on || defaultTeacherDueDate(),
+      feedback: row.instructions || '',
+      lesson_fields_edited: true,
+    }, 'revision')
+    formError.value = ''
+    formSuccess.value = ''
+    assignmentFormOpen.value = true
+  }
+
+  function beginSuggestedAssignment(suggestion, mode = 'use') {
+    const draft = suggestionAssignmentDraft(suggestion, defaultAssignmentForm(surahs.value), mode)
+    if (!draft.form) return draft
+    editingAssignmentId.value = null
+    clearSuggestionEntry()
+    assignmentEntryFocus.value = draft.focus
+    assignmentSuggestionNote.value = String(suggestion?.reason || '')
+    assignment.value = draft.form
+    formError.value = ''
+    formSuccess.value = ''
+    ensureAssignmentContext()
+    assignmentFormOpen.value = true
+    return draft
+  }
+
+  async function dismissSuggestedAssignment(suggestion) {
+    const row = suggestion || reviewSuggestion.value
+    if (!row?.id || reviewSuggestionBusy.value) return { dismissed: false, createdAssignment: false }
+    reviewSuggestionBusy.value = true
+    reviewSuggestionError.value = ''
+    try {
+      await learningApi.dismissTeacherAssignmentSuggestion(row.id)
+      const next = suggestionStateAfterDismiss(reviewSuggestion.value, { ok: true, id: row.id })
+      reviewSuggestion.value = next.suggestion
+      return { dismissed: true, createdAssignment: false }
+    } catch (error) {
+      reviewSuggestionError.value = teacherErrorMessage(error, t) || t('teacher.suggestion_dismiss_failed')
+      const next = suggestionStateAfterDismiss(reviewSuggestion.value, { ok: false, id: row.id })
+      reviewSuggestion.value = next.suggestion
+      return { dismissed: false, createdAssignment: false }
+    } finally {
+      reviewSuggestionBusy.value = false
+    }
+  }
+
+  async function releaseAcceptedSuggestion(suggestionId) {
+    const next = suggestionStateAfterDismiss(reviewSuggestion.value, { ok: true, id: suggestionId })
+    reviewSuggestion.value = next.suggestion
+    reviewSuggestionError.value = ''
+    try {
+      await learningApi.dismissTeacherAssignmentSuggestion(suggestionId)
+    } catch {
+      /* The assignment is already published. Hiding the card is enough. */
+    }
+  }
+
   async function beginCreateAssignment(studentId = null) {
+    clearSuggestionEntry()
     const id = Number(studentId)
     if (id > 0 && !assignmentRoster.value.length) await loadAssignmentRoster()
     else ensureAssignmentContext()
@@ -705,6 +805,7 @@ export function useTeacherDashboard(authRef) {
   }
 
   function beginEditStudentTask(recipient) {
+    clearSuggestionEntry()
     const source = recipient?.assignment
     const studentId = recipient?.student_id || profile.value?.student?.id
     if (!source || !studentId) return
@@ -784,6 +885,7 @@ export function useTeacherDashboard(authRef) {
   }
 
   function beginEditAssignment(row) {
+    clearSuggestionEntry()
     const source = row?.assignment
     const recipient = row?.recipients?.[0]
     if (!row?.can_manage || !source || !recipient) return
@@ -814,6 +916,7 @@ export function useTeacherDashboard(authRef) {
     if (assignmentSaving.value) return
     assignmentSaving.value = true
     formError.value = ''
+    const acceptedSuggestionId = editingAssignmentId.value ? 0 : Number(assignment.value?.suggestion_id || 0)
     const payload = {
       kind: assignment.value.kind,
       hifz_category: assignment.value.hifz_category || 'sabaq',
@@ -886,13 +989,14 @@ export function useTeacherDashboard(authRef) {
           }
           return
         }
+        if (acceptedSuggestionId > 0) await releaseAcceptedSuggestion(acceptedSuggestionId)
         formSuccess.value = studentIds.length > 1 ? t('teacher.task_bulk_done', { n: created }) : t('teacher.assign_success')
         if (failures.length) formError.value = failures.join(' ')
       }
       const wasEditing = Boolean(editingAssignmentId.value)
       editingAssignmentId.value = null
       assignment.value = { ...defaultAssignmentForm(surahs.value), surah_number: assignment.value.surah_number }
-      assignmentFormOpen.value = false
+      closeAssignmentForm()
       if (wasEditing) formSuccess.value = t('teacher.task_updated')
       await loadAssignments()
       await publishTeacherWork(studentIds)
@@ -994,7 +1098,7 @@ export function useTeacherDashboard(authRef) {
         if (['submitted', 'progress', 'overdue', 'done'].includes(status)) assignmentEntryFilter.value = status
       }
     }
-    profileSection.value = resolveProfileSection(urlSection === 'plan' || urlSection === 'plans' ? 'ai' : (urlSection || 'ai'))
+    profileSection.value = resolveProfileSection(urlSection === 'plan' || urlSection === 'plans' ? 'overview' : (urlSection || 'overview'))
     const taskId = Number(params.get('task') || 0)
     const attemptId = Number(params.get('attempt') || 0)
     const taskFilter = params.get('task_filter') || ''
@@ -1084,6 +1188,12 @@ export function useTeacherDashboard(authRef) {
     assignmentSaving,
     assignment,
     assignmentFormOpen,
+    assignmentEntryFocus,
+    assignmentSuggestionNote,
+    reviewSuggestion,
+    reviewSuggestionError,
+    reviewSuggestionBusy,
+    suggestionPinned,
     editingAssignmentId,
     formSuccess,
     attentionPreview,
@@ -1114,6 +1224,12 @@ export function useTeacherDashboard(authRef) {
     setMonitorPeriod,
     metric,
     beginCreateAssignment,
+    closeAssignmentForm,
+    beginSuggestedAssignment,
+    prefillRevisionRecommendation,
+    dismissSuggestedAssignment,
+    offerReviewSuggestion,
+    pinReviewSuggestion,
     dismissGuidance,
     beginAssignStudents,
     exportStudentProgress,

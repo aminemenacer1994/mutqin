@@ -43,6 +43,16 @@
           <div class="teacher-dashboard__main dash-reveal" style="--dash-delay: 80ms">
             <p v-if="formError && view !== 'assignments' && !assignmentFormOpen" class="alert alert-danger mb-0" role="alert">{{ formError }}</p>
             <p v-if="formSuccess && view !== 'assignments'" class="alert alert-success mb-0" role="status">{{ formSuccess }}</p>
+            <TeacherAssignmentSuggestion
+              v-if="reviewSuggestion && !suggestionPinned && !assignmentFormOpen"
+              class="teacher-suggestion--page"
+              :suggestion="reviewSuggestion"
+              :busy="reviewSuggestionBusy"
+              :error="reviewSuggestionError"
+              @use="beginSuggestedAssignment(reviewSuggestion, 'use')"
+              @edit="beginSuggestedAssignment(reviewSuggestion, 'edit')"
+              @dismiss="dismissSuggestedAssignment(reviewSuggestion)"
+            />
 
               <div :key="view" class="teacher-view-stage">
             <TeacherHero
@@ -63,21 +73,15 @@
               :kpi-cards="kpiCards"
               :attention-preview="attentionPreview"
               :format-when="formatWhen"
-              :chart-days="chartDays"
-              :chart-day-options="TEACHER_CHART_DAY_OPTIONS"
-              :trend-loading="overviewRefreshing"
-              :trend-error="overviewError"
               @open-student="openStudent"
               @select-kpi="openStudentsFromKpi"
               @assign-revision="openAssignRevision"
-              @set-chart-days="setDays"
               @open-assignments="openAssignments"
               @open-plans="openPlans"
               @open-attendance="openView('attendance')"
               @open-messages="openView('messages')"
               @create-assignment="startAssignment"
               @import-students="openStudentImport"
-              @filter-performance="filterClassPerformance"
               @open-settings="openView('settings')"
               @review-recitation="reviewRecitation"
               @dismiss-guidance="dismissGuidance"
@@ -98,7 +102,7 @@
               @search="loadStudents(1)"
               @queue-search="queueStudentSearch"
               @page="loadStudents"
-              @open-student="(id, section) => openStudent(id, section || 'ai')"
+              @open-student="(id, section) => openStudent(id, section || 'overview')"
               @assign-selected="beginAssignStudents"
               @assign-revision="openAssignRevision"
               @import-students="openStudentImport"
@@ -144,6 +148,7 @@
               @open-plans="openPlans"
               @archive-student="onArchiveStudent"
               @restore-student="onRestoreStudent"
+              @prefill-recommendation="prefillRevisionRecommendation"
             />
 
             <TeacherAssignmentsSection
@@ -220,7 +225,9 @@
           :students="assignmentRoster.length ? assignmentRoster : students"
           :surahs="surahs"
           :memorisation-url="auth.memorisation_url || '/memorisation'"
-          @close="assignmentFormOpen = false"
+          :entry-focus="assignmentEntryFocus"
+          :suggestion-note="assignmentSuggestionNote"
+          @close="closeAssignmentForm"
           @submit="saveAssignment"
           @update:form="assignment = $event"
         />
@@ -234,6 +241,7 @@ import { computed, onMounted, provide, ref } from 'vue'
 import NetworkFallback from '../components/NetworkFallback.vue'
 import TeacherAttendanceSection from '../components/teacher/TeacherAttendanceSection.vue'
 import TeacherMessagesSection from '../components/teacher/TeacherMessagesSection.vue'
+import TeacherAssignmentSuggestion from '../components/teacher/TeacherAssignmentSuggestion.vue'
 import TeacherAssignmentsSection from '../components/teacher/TeacherAssignmentsSection.vue'
 import TeacherPlansView from '../components/teacher/TeacherPlansView.vue'
 import TeacherHero from '../components/teacher/TeacherHero.vue'
@@ -256,6 +264,7 @@ export default {
     NetworkFallback,
     TeacherAttendanceSection,
     TeacherMessagesSection,
+    TeacherAssignmentSuggestion,
     TeacherAssignmentsSection,
     TeacherPlansView,
     TeacherHero,
@@ -319,6 +328,13 @@ export default {
     })
     provide('teacherSurahs', dashboard.surahs)
     provide('openTeacherStudent', dashboard.openStudent)
+    provide('reviewSuggestion', dashboard.reviewSuggestion)
+    provide('reviewSuggestionError', dashboard.reviewSuggestionError)
+    provide('reviewSuggestionBusy', dashboard.reviewSuggestionBusy)
+    provide('offerReviewSuggestion', dashboard.offerReviewSuggestion)
+    provide('openSuggestedAssignment', dashboard.beginSuggestedAssignment)
+    provide('dismissSuggestedAssignment', dashboard.dismissSuggestedAssignment)
+    provide('pinReviewSuggestion', dashboard.pinReviewSuggestion)
     function updateFilters(next) {
       dashboard.filters.value = next
       dashboard.syncUrl()
@@ -346,9 +362,6 @@ export default {
       const studentId = Number(focus?.studentId)
       if (!studentId) return
       dashboard.openStudent(studentId, 'ai', focus.attemptId ? { attemptId: focus.attemptId } : null)
-    }
-    function filterClassPerformance(status) {
-      dashboard.openStudentsByLearningStatus(status)
     }
     async function onArchiveStudent(studentId) {
       try {

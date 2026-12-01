@@ -490,6 +490,10 @@ class TeacherDashboardTest extends TestCase
         $this->assertArrayHasKey('active_7', $overview['metrics']);
         $this->assertSame(1, $overview['metrics']['ai_attempts']);
         $this->assertArrayHasKey('assignments', $overview['metrics']);
+        $this->assertArrayHasKey('profile_summary', $overview);
+        $this->assertFalse($overview['profile_summary']['homework_is_memorisation']);
+        $this->assertSame('teacher_recorded', $overview['profile_summary']['attendance_source']);
+        $this->assertNull($overview['profile_summary']['teacher_stars']);
 
         $tasks = $this->actingAs($teacher)->getJson(route('api.teacher.students.show', ['student' => $student, 'section' => 'tasks']))->assertOk()->json('payload');
         $this->assertArrayHasKey('assignments', $tasks);

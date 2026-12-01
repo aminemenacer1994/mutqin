@@ -38,7 +38,7 @@ assert.doesNotMatch(nextStep, /<ol/, 'Next step is a single action, not a checkl
 assert.match(overview, /TeacherNextStep/, 'Overview shows one next step')
 assert.doesNotMatch(overview, /TeacherGettingStarted/, 'Checklist widget is gone')
 assert.match(overview, /teacher-overview--mobile/, 'Overview separates mobile/desktop')
-assert.match(overview, /mobileShell \? 'details' : 'section'/, 'Trends collapsible on mobile only')
+assert.doesNotMatch(overview, /teacher-overview-trends/, 'Assignment activity trends removed from overview')
 assert.match(css, /teacher-next-step--mobile[\s\S]*flex-direction:\s*column/, 'Mobile next step stacks')
 assert.match(css, /teacher-next-step--mobile \.btn[\s\S]*min-height:\s*44px/, 'Mobile next step actions stay tappable')
 

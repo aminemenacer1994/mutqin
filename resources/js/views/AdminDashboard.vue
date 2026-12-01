@@ -73,14 +73,18 @@
             </DashIconButton>
           </div>
           <div class="admin-kpis" :aria-label="t('admin.snapshot_title')">
-            <button
+            <AccessibleTooltip
               v-for="(metric, index) in snapshotCards"
               :key="metric.key"
+              :text="metric.tooltip || ''"
+              :disabled="!metric.tooltip"
+            >
+            <button
               type="button"
               class="admin-kpi admin-reveal"
               :class="metric.toneClass"
               :style="{ '--admin-delay': `${60 + index * 40}ms` }"
-              :title="metric.tooltip || undefined"
+              :aria-label="adminKpiAriaLabel(metric)"
               @click="onKpiClick(metric)"
             >
               <span class="admin-kpi__icon" aria-hidden="true">
@@ -99,6 +103,7 @@
                 {{ metric.trendLabel }}
               </em>
             </button>
+            </AccessibleTooltip>
           </div>
           <p v-if="waitingStorageMismatchMessage" class="admin-banner admin-banner--warn" role="alert">
             {{ waitingStorageMismatchMessage }}
@@ -1910,6 +1915,8 @@
 
 <script>
 import { adminApi } from '../scripts/api/admin'
+import AccessibleTooltip from '../components/shared/AccessibleTooltip.vue'
+import DashIconButton from '../components/shared/DashIconButton.vue'
 import NetworkFallback from '../components/NetworkFallback.vue'
 import WaitingListAnalytics from '../components/WaitingListAnalytics.vue'
 import RegisteredUserBroadcastEmail from '../components/RegisteredUserBroadcastEmail.vue'
@@ -1933,7 +1940,7 @@ const emptyCreate = () => ({
 
 export default {
   name: 'AdminDashboard',
-  components: { NetworkFallback, WaitingListAnalytics, RegisteredUserBroadcastEmail },
+  components: { AccessibleTooltip, DashIconButton, NetworkFallback, WaitingListAnalytics, RegisteredUserBroadcastEmail },
   props: {
     auth: { type: Object, default: () => ({}) },
     initialData: { type: Object, default: null },
@@ -2414,6 +2421,10 @@ export default {
     document.removeEventListener('visibilitychange', this.onVisibilityChange)
   },
   methods: {
+    adminKpiAriaLabel(metric) {
+      const parts = [metric?.label, metric?.value == null ? null : String(metric.value), metric?.tooltip].filter(Boolean)
+      return parts.join('. ')
+    },
     sanitizePayload(payload) {
       if (!payload || typeof payload !== 'object') return null
       const owner = Number(payload?.meta?.owner_id || 0)

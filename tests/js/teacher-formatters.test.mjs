@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { assignmentAttemptHelp, assignmentCountLabel, assignmentPassageKey, assignmentProgressLabel, assignmentRequirementLabel, attentionReasonTags, ayahRangeLabel, formatTeacherWhen, issueLabel, practiceMinutes, studentInitial, studentStatus, teacherActionQueue, teacherAttentionAction, teacherAttentionRank, teacherAttemptHasPlayableRecording, teacherDeskCounts, teacherRecitationEvidenceRow, teacherReviewLists, teacherReviewView } from '../../resources/js/scripts/teacher/formatters.js'
+import { assignmentAttemptHelp, assignmentCountLabel, assignmentPassageKey, assignmentProgressLabel, assignmentRequirementAiNote, assignmentRequirementLabel, attentionReasonTags, ayahRangeLabel, formatTeacherWhen, issueLabel, practiceMinutes, studentInitial, studentStatus, teacherActionQueue, teacherAttentionAction, teacherAttentionRank, teacherAttemptHasPlayableRecording, teacherDeskCounts, teacherRecitationEvidenceRow, teacherReviewLists, teacherReviewView } from '../../resources/js/scripts/teacher/formatters.js'
 import { assignmentDisplayLabel } from '../../resources/js/scripts/teacher/taskTypes.js'
 
 const t = (key, params = {}) => {
@@ -68,7 +68,9 @@ assert.equal(teacherAttentionAction({ repeated_absence: true }, tTeacher).sectio
 assert.equal(assignmentProgressLabel({ assignment: { kind: 'ai_recite' }, progress: { target: 3, activity_count: 5, completed: 3 } }, tTeacher), '3 of 3 AI wording checks')
 assert.equal(assignmentProgressLabel({ assignment: { kind: 'ai_recite' }, progress: { target: 2, activity_count: 1, completed: 1 } }, tTeacher), '1 of 2 AI wording check')
 assert.equal(assignmentProgressLabel({ assignment: { kind: 'practice' }, progress: { target: 2, activity_count: 1, completed: 1 } }, tTeacher), 'repetitions')
-assert.equal(assignmentAttemptHelp({ assignment: { kind: 'practice' } }, tTeacher), 'teacher.attempt_help_practice')
+assert.equal(assignmentAttemptHelp({ assignment: { kind: 'practice' } }, tTeacher), 'teacher.attempt_help_practice_short')
+assert.equal(assignmentRequirementAiNote({ assignment: { kind: 'practice' } }, tTeacher), 'teacher.assignment_requirement_ai_note')
+assert.equal(assignmentRequirementAiNote({ assignment: { kind: 'ai_recite' } }, tTeacher), '')
 assert.equal(assignmentAttemptHelp({ assignment: { kind: 'ai_recite' } }, tTeacher), 'teacher.attempt_help_wording')
 assert.equal(assignmentAttemptHelp({ assignment: {} }, tTeacher), 'teacher.attempt_help')
 assert.equal(assignmentRequirementLabel({ kind: 'ai_recite' }, tTeacher), 'teacher.required_ai_wording_checks')

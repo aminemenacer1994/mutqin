@@ -31,6 +31,13 @@ return [
     'teacher_features_enabled' => filter_var(env('MUTQIN_TEACHER_FEATURES_ENABLED', false), FILTER_VALIDATE_BOOL),
 
     /*
+     | Optional next-assignment suggestions after a teacher approves homework.
+     | Suggestions are advisory. They never create, publish, or assign homework.
+     | Requires teacher features. Off unless MUTQIN_ASSIGNMENT_SUGGESTIONS_ENABLED=true.
+     */
+    'assignment_suggestions_enabled' => filter_var(env('MUTQIN_ASSIGNMENT_SUGGESTIONS_ENABLED', false), FILTER_VALIDATE_BOOL),
+
+    /*
      | Learner dashboard block ("From your teacher"). Requires teacher_features_enabled.
      | Off by default in deployed environments; local/testing mirror teacher_features unless set.
      */

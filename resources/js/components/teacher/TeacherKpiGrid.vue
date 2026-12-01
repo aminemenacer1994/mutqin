@@ -13,7 +13,6 @@
       <AccessibleTooltip
         :text="card.hint || ''"
         :disabled="!card.hint"
-        :clickable="Boolean(card.hint)"
       >
         <button
           type="button"
@@ -22,7 +21,7 @@
             `teacher-metric--${card.key}`,
             { 'teacher-metric--selectable': selectable },
           ]"
-          :aria-label="`${card.label}: ${card.value}. ${card.action || t('teacher.open')}`"
+          :aria-label="metricAriaLabel(card)"
           :style="stagger ? { '--dash-delay': `${index * 45}ms` } : undefined"
           :disabled="!selectable"
           @click="selectable && $emit('select', card.key)"
@@ -56,11 +55,27 @@ export default {
     selectable: { type: Boolean, default: false },
   },
   emits: ['select'],
+  methods: {
+    metricAriaLabel(card) {
+      const base = `${card.label}: ${card.value}. ${card.action || this.t('teacher.open')}`
+      const hint = String(card.hint || '').trim()
+      return hint ? `${base} ${hint}` : base
+    },
+  },
 }
 </script>
 
 <style scoped>
 .teacher-metric-wrap {
-  display: contents;
+  min-width: 0;
+}
+.teacher-metric-wrap :deep(.mutqin-tip) {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+}
+.teacher-metric-wrap .teacher-metric {
+  flex: 1 1 auto;
+  width: 100%;
 }
 </style>

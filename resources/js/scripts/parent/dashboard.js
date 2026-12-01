@@ -1,10 +1,16 @@
-import { formatConversationWhen, formatUnambiguousDate } from '../../utils/appDateTime.js'
+import {
+  formatConversationWhen as formatConversationWhenCore,
+  formatUnambiguousDate,
+} from '../../utils/appDateTime.js'
 
 export function formatWhen(value, locale = 'en', timeZone) {
   return formatUnambiguousDate(value, locale, timeZone, { withYear: false })
 }
 
-export { formatConversationWhen }
+export function formatConversationWhen(value, locale = 'en', timeZone) {
+  const t = (key) => key
+  return formatConversationWhenCore(value, t, locale, timeZone)
+}
 
 export function activityName(t, activity) {
   if (!activity) return ''

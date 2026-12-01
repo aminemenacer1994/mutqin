@@ -8,6 +8,7 @@ use App\Enums\TeacherNoteKind;
 use App\Enums\TeacherPrivateNoteCategory;
 use App\Http\Controllers\Controller;
 use App\Models\AiReciteAttempt;
+use App\Models\AssignmentSuggestion;
 use App\Models\GroupMembership;
 use App\Models\LearningGroup;
 use App\Models\LearningPlan;
@@ -25,6 +26,9 @@ use App\Services\Memorisation\LearningHistoryRetentionService;
 use App\Services\Organisations\GroupMembershipService;
 use App\Services\Organisations\StudentAccessAuthorizer;
 use App\Services\Parent\ParentTeacherConversationService;
+use App\Services\Teacher\AssignmentSuggestions\AssignmentSuggestionPreferencesService;
+use App\Services\Teacher\AssignmentSuggestions\AssignmentSuggestionService;
+use App\Support\AssignmentSuggestionPreferenceKeys;
 use App\Services\Teacher\LearningPlanService;
 use App\Services\Teacher\RecitationDifficultyService;
 use App\Services\Teacher\RevisionRecommendationService;
@@ -1016,6 +1020,61 @@ class TeacherDashboardController extends Controller
         return $this->json(['suggestions' => $plans->suggestFromWeakSpots($teacher, $student)]);
     }
 
+    public function assignmentSuggestions(Request $request, User $student, AssignmentSuggestionService $suggestions): JsonResponse
+    {
+        $teacher = $this->teacher($request);
+
+        return $this->json($suggestions->listForTeacher($teacher, $student));
+    }
+
+    public function dismissAssignmentSuggestion(Request $request, AssignmentSuggestion $suggestion, AssignmentSuggestionService $suggestions): JsonResponse
+    {
+        $teacher = $this->teacher($request);
+
+        return $this->json(['suggestion' => $suggestions->present($suggestions->dismiss($teacher, $suggestion))]);
+    }
+
+    public function assignmentSuggestionDefaults(Request $request, AssignmentSuggestionPreferencesService $preferences): JsonResponse
+    {
+        $teacher = $this->teacher($request);
+
+        return $this->json(['defaults' => $preferences->teacherDefaults($teacher)]);
+    }
+
+    public function updateAssignmentSuggestionDefaults(Request $request, AssignmentSuggestionPreferencesService $preferences): JsonResponse
+    {
+        $teacher = $this->teacher($request);
+        $data = $request->validate($this->assignmentSuggestionPreferenceRules());
+
+        return $this->json(['defaults' => $preferences->updateTeacherDefaults($teacher, $data)]);
+    }
+
+    public function studentAssignmentSuggestionPreferences(
+        Request $request,
+        User $student,
+        AssignmentSuggestionPreferencesService $preferences,
+    ): JsonResponse {
+        $teacher = $this->teacher($request);
+
+        return $this->json($preferences->bundle($teacher, $student));
+    }
+
+    public function updateStudentAssignmentSuggestionPreferences(
+        Request $request,
+        User $student,
+        AssignmentSuggestionPreferencesService $preferences,
+    ): JsonResponse {
+        $teacher = $this->teacher($request);
+        $data = $request->validate($this->assignmentSuggestionPreferenceRules());
+
+        $overrides = $preferences->updateStudentOverrides($teacher, $student, $data);
+
+        return $this->json([
+            'overrides' => $overrides,
+            'effective' => $preferences->bundle($teacher, $student)['effective'],
+        ]);
+    }
+
     public function learningPlanTemplates(Request $request, LearningPlanService $plans): JsonResponse
     {
         $teacher = $this->teacher($request);
@@ -1176,6 +1235,22 @@ class TeacherDashboardController extends Controller
     private function assertPrivateNoteStudent(User $student, TeacherPrivateNote $privateNote): void
     {
         abort_unless((int) $privateNote->student_id === (int) $student->id, 404);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function assignmentSuggestionPreferenceRules(): array
+    {
+        return [
+            AssignmentSuggestionPreferenceKeys::ENABLED => ['sometimes', 'nullable', 'boolean'],
+            AssignmentSuggestionPreferenceKeys::MEMORISATION_REPETITIONS => ['sometimes', 'nullable', 'integer', 'between:1,20'],
+            AssignmentSuggestionPreferenceKeys::REVISION_REPETITIONS => ['sometimes', 'nullable', 'integer', 'between:1,20'],
+            AssignmentSuggestionPreferenceKeys::LEARNING_PACE => ['sometimes', 'nullable', Rule::in(AssignmentSuggestionPreferenceKeys::LEARNING_PACES)],
+            AssignmentSuggestionPreferenceKeys::REVISION_FREQUENCY => ['sometimes', 'nullable', Rule::in(AssignmentSuggestionPreferenceKeys::REVISION_FREQUENCIES)],
+            AssignmentSuggestionPreferenceKeys::SURAH_PROGRESSION => ['sometimes', 'nullable', Rule::in(AssignmentSuggestionPreferenceKeys::SURAH_PROGRESSIONS)],
+            AssignmentSuggestionPreferenceKeys::ADAPT_TO_PERFORMANCE => ['sometimes', 'nullable', 'boolean'],
+        ];
     }
 
     /**

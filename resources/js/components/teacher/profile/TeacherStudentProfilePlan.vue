@@ -213,6 +213,15 @@
     >
       <p v-if="error" class="alert alert-danger" role="alert">{{ error }}</p>
       <p v-if="success" class="alert alert-success" role="status">{{ success }}</p>
+      <TeacherAssignmentSuggestion
+        v-if="planSuggestion"
+        :suggestion="planSuggestion"
+        :busy="reviewSuggestionBusy"
+        :error="reviewSuggestionError"
+        @use="openPlanSuggestion('use')"
+        @edit="openPlanSuggestion('edit')"
+        @dismiss="dismissVisibleSuggestion"
+      />
       <article v-if="detailPlan" class="teacher-plan-detail">
         <header class="teacher-plan-detail__summary">
           <p class="teacher-plan-detail__who">{{ detailPlan.student?.name || studentLabel }}</p>
@@ -644,7 +653,9 @@ import { assignmentAttemptHelp, assignmentRequirementLabel } from '../../../scri
 import { assignmentDisplayLabel } from '../../../scripts/teacher/taskTypes'
 import { activityProgressPercent, progressMeterStyle } from '../../../scripts/teacher/activityProgress'
 import { learningApi } from '../../../scripts/api/learning'
+import TeacherAssignmentSuggestion from '../TeacherAssignmentSuggestion.vue'
 import TeacherDialog from '../TeacherDialog.vue'
+import { teacherSuggestionMixin } from '../../../scripts/teacher/suggestionHost'
 import TeacherRecitationPlaybackReview from '../TeacherRecitationPlaybackReview.vue'
 import TeacherSurahSelect from '../TeacherSurahSelect.vue'
 import TeacherEmpty from '../TeacherEmpty.vue'
@@ -740,10 +751,10 @@ function uniquePlans(list) {
 
 export default {
   name: 'TeacherStudentProfilePlan',
-  components: { TeacherDialog, TeacherEmpty, TeacherHifzProgress, TeacherPagination, TeacherRecitationPlaybackReview, TeacherSurahSelect, TeacherVoiceNoteControls, TeacherAudioFeedbackPlayer },
+  components: { TeacherAssignmentSuggestion, TeacherDialog, TeacherEmpty, TeacherHifzProgress, TeacherPagination, TeacherRecitationPlaybackReview, TeacherSurahSelect, TeacherVoiceNoteControls, TeacherAudioFeedbackPlayer },
   inject: { teacherSurahs: { default: () => [] } },
   emits: ['updated', 'leave', 'created', 'open-task', 'assign-next'],
-  mixins: [i18nMixin],
+  mixins: [i18nMixin, teacherSuggestionMixin],
   props: {
     studentId: { type: [Number, String], default: '' },
     studentName: { type: String, default: '' },
@@ -818,6 +829,11 @@ export default {
     },
     formValid() { return this.stepValid(1) && this.stepValid(2) },
     studentLabel() { return this.studentName || this.plans[0]?.student?.name || this.t('teacher.student') },
+    planSuggestion() {
+      if (!this.detailPlan || !this.reviewSuggestion) return null
+      const studentId = this.detailPlan.student?.id || this.studentId
+      return this.suggestionMatches(studentId) ? this.reviewSuggestion : null
+    },
     selectedStudentName() {
       const match = this.students.find((student) => String(student.id) === String(this.form.student_id))
       return match?.name || this.studentName || ''
@@ -921,7 +937,10 @@ export default {
       this.plansPage = 1
       this.keepVisibleDetail()
     },
-    detailId() { this.detailItemsPage = 1 },
+    detailId(value) {
+      this.detailItemsPage = 1
+      this.pinReviewSuggestion?.(Boolean(value))
+    },
     'form.items.length'() { this.composerReviewPage = 1 },
     step(value) {
       if (value === 3) this.composerReviewPage = 1
@@ -945,6 +964,7 @@ export default {
     window.addEventListener('resize', this._planMenuDismiss)
   },
   beforeUnmount() {
+    this.releaseReviewSuggestion()
     window.clearTimeout(this.successTimer)
     if (this._planMenuDocClick) document.removeEventListener('click', this._planMenuDocClick, true)
     if (this._planMenuDismiss) {
@@ -1650,11 +1670,18 @@ export default {
         this.busy = false
       }
     },
+    openPlanSuggestion(mode) {
+      this.openSuggestionDraft(mode)
+      this.detailId = null
+      this.releaseReviewSuggestion()
+    },
     async completeActivity(item) {
       this.busy = true
       this.error = ''
       try {
         await learningApi.approveTeacherAssignmentRecipient(item.recipient_id)
+        const studentId = Number(this.studentId) || Number(this.detailPlan?.student?.id) || Number(item.student_id)
+        this.queueReviewSuggestion(studentId, item.recipient_id)
         this.success = this.t('teacher.plan_activity_completed')
         await this.reload()
         this.$emit('updated')

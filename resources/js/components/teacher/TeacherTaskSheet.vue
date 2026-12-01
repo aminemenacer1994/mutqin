@@ -12,6 +12,10 @@
   >
     <form :id="formId" class="teacher-task-form teacher-homework-form" @submit.prevent="submit">
       <p v-if="error" class="alert alert-danger" role="alert">{{ error }}</p>
+      <p v-if="suggestionNote" class="teacher-suggestion__form-note">
+        <span>{{ suggestionNote }}</span>
+        <span class="teacher-suggestion__hint">{{ t('teacher.suggestion_confirm_hint') }}</span>
+      </p>
       <p v-if="passagePreview" class="teacher-homework-form__preview">{{ passagePreview }}</p>
       <div class="teacher-form-grid teacher-form-grid--task">
         <div v-if="bulkStudents.length" class="teacher-form-field teacher-form-field--full">
@@ -177,7 +181,7 @@
         <span v-if="!canSubmit && submitHint" :id="`${formId}-submit-hint`" class="teacher-task-form__submit-hint" aria-live="polite">{{ submitHint }}</span>
         <div class="teacher-task-form__actions">
           <button type="button" class="btn btn-outline-secondary" :disabled="saving" @click="$refs.dialog.requestClose()">{{ t('teacher.cancel') }}</button>
-          <button type="submit" class="btn btn-primary" :form="formId" :disabled="saving || !canSubmit" :aria-describedby="!canSubmit && submitHint ? `${formId}-submit-hint` : undefined" :title="!canSubmit && submitHint ? submitHint : undefined">{{ editing ? t('teacher.task_save') : t('teacher.assign_task') }}</button>
+          <button ref="submitButton" type="submit" class="btn btn-primary" :form="formId" :disabled="saving || !canSubmit" :aria-describedby="!canSubmit && submitHint ? `${formId}-submit-hint` : undefined" :title="!canSubmit && submitHint ? submitHint : undefined">{{ editing ? t('teacher.task_save') : t('teacher.assign_task') }}</button>
         </div>
       </div>
     </template>
@@ -227,6 +231,8 @@ export default {
     students: { type: Array, default: () => [] },
     surahs: { type: Array, default: () => [] },
     memorisationUrl: { type: String, default: '/memorisation' },
+    entryFocus: { type: String, default: 'default' },
+    suggestionNote: { type: String, default: '' },
   },
   emits: ['close', 'submit', 'update:form'],
   data() {
@@ -259,7 +265,18 @@ export default {
       this.initialForm = JSON.stringify(this.form)
       this.syncStudentQuery()
       this.studentOptionsOpen = false
-      this.$nextTick(() => (this.editing || this.bulkStudents.length ? this.$refs.categoryField : this.$refs.studentField)?.focus({ preventScroll: true }))
+      this.$nextTick(() => {
+        const submit = this.$refs.submitButton
+        if (this.entryFocus === 'confirm' && submit && !submit.disabled) {
+          submit.focus({ preventScroll: true })
+          return
+        }
+        if (this.entryFocus === 'controls' || this.editing || this.bulkStudents.length) {
+          this.$refs.categoryField?.focus({ preventScroll: true })
+          return
+        }
+        this.$refs.studentField?.focus({ preventScroll: true })
+      })
     },
   },
   beforeUnmount() { window.clearTimeout(this.studentBlurTimer) },

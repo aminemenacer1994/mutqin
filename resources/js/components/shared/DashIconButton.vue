@@ -2,20 +2,19 @@
   <AccessibleTooltip
     :text="tooltipText"
     :disabled="!tooltipText || disabled"
-    :clickable="touchToggle"
+    :clickable="touchToggle && !hint"
     :inline="inlineTip"
   >
     <component
       :is="tag"
       :type="tag === 'button' ? 'button' : null"
       :class="buttonClass"
-      :aria-label="label"
-      :aria-describedby="describedBy"
+      :aria-label="accessibleName"
       :aria-expanded="ariaExpanded"
       :aria-pressed="ariaPressed"
       :disabled="tag === 'button' ? disabled : null"
       :title="nativeTitle ? tooltipText : undefined"
-      v-bind="attrs"
+      v-bind="mergedAttrs"
       @click="onClick"
     >
       <i v-if="icon" class="bi" :class="icon" aria-hidden="true"></i>
@@ -48,15 +47,19 @@ export default {
     inlineTip: { type: Boolean, default: true },
     /** Allow tap-to-toggle tooltip on coarse pointers (icon actions with extra hint text). */
     touchToggle: { type: Boolean, default: false },
-    describedBy: { type: String, default: null },
   },
   emits: ['click'],
   computed: {
+    accessibleName() {
+      const label = String(this.label || '').trim()
+      const hint = String(this.hint || '').trim()
+      return hint ? `${label}. ${hint}` : label
+    },
     tooltipText() {
       const hint = String(this.hint || '').trim()
       return hint || String(this.label || '').trim()
     },
-    attrs() {
+    mergedAttrs() {
       const { class: _c, ...rest } = this.$attrs
       return rest
     },

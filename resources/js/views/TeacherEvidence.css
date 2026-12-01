@@ -996,13 +996,48 @@ body.teacher-recite-modal-open { overflow: hidden; }
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__nav-card {
   display: grid;
-  gap: .85rem;
+  gap: .55rem;
   width: 100%;
-  padding: 1rem 1.05rem 1.05rem;
+  padding: .7rem .75rem;
   border: 1px solid var(--teacher-line);
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--teacher-surface-raised);
   box-shadow: var(--teacher-shadow);
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__week {
+  display: grid;
+  gap: 6px;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__week-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__week-caption strong {
+  min-width: 0;
+  color: var(--teacher-text);
+  font-size: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__week-days {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__week-days .teacher-attendance__day-strip {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__field .form-control,
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__field .form-select {
+  min-height: 34px;
+  padding-top: .25rem;
+  padding-bottom: .25rem;
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__toolbar {
   display: flex;
@@ -1083,18 +1118,18 @@ body.teacher-recite-modal-open { overflow: hidden; }
   font-variant-numeric: tabular-nums;
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__icon-btn {
-  width: 40px;
-  min-width: 40px;
-  height: 40px;
-  min-height: 40px;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
   padding: 0;
-  border-radius: 10px;
+  border-radius: 8px;
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__today {
-  min-height: 40px;
-  padding: 0 .75rem;
-  border-radius: 10px;
-  font-size: .82rem;
+  min-height: 32px;
+  padding: 0 .55rem;
+  border-radius: 8px;
+  font-size: 13px;
   font-weight: 650;
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__today:hover {
@@ -1741,15 +1776,15 @@ html[data-theme="dark"] .teacher-dashboard {
   gap: 8px;
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__day-strip button {
-  gap: 3px;
-  min-height: 64px;
-  padding: 8px 4px;
-  border-radius: 12px;
-  font-size: 12px;
+  gap: 2px;
+  min-height: 44px;
+  padding: 5px 2px;
+  border-radius: 10px;
+  font-size: 11px;
   font-weight: 650;
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__day-strip button strong {
-  font-size: 1.05rem;
+  font-size: .92rem;
   font-weight: 700;
   line-height: 1;
 }
@@ -2156,8 +2191,8 @@ html[data-theme="dark"] .teacher-dashboard .teacher-attendance--workspace .teach
 }
 .teacher-dashboard .teacher-attendance--mobile-shell .teacher-attendance__day-strip button {
   min-width: 0;
-  min-height: 52px;
-  padding: 6px 0;
+  min-height: 44px;
+  padding: 4px 0;
   font-size: 10px;
 }
 .teacher-dashboard .teacher-attendance--mobile-shell .teacher-attendance__day-strip button strong {
@@ -2355,10 +2390,10 @@ html[data-theme="dark"] .teacher-dialog .teacher-attendance__schedule-form input
     padding-bottom: 2px;
   }
   .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__day-strip button {
-    flex: 0 0 52px;
-    width: 52px;
-    min-width: 52px;
-    min-height: 52px;
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    min-height: 44px;
   }
   .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metric-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
