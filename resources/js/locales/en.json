@@ -10020,6 +10020,8 @@
     "attendance_unmarked": "Not marked",
     "attendance_unmarked_short": "—",
     "attendance_recent": "Recent attendance",
+    "attendance_recent_truncated": "Showing the latest {shown} of {total} marks.",
+    "profile_attendance_rate_hint": "Present and late count as attended.",
     "attendance_not_marked": "No attendance has been marked yet.",
     "attendance_no_group": "Join a halaqa as a teacher to take attendance.",
     "attendance_no_students": "No students with approved sharing are in this halaqa yet.",

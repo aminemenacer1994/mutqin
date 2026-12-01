@@ -340,6 +340,7 @@ export function teacherDeskCounts(overview = {}) {
     recitationHistory: hasHistory ? lists.history.length : Number(snapshot.recitation_history || 0),
     reviewsDueToday: Number(snapshot.reviews_due_today || 0),
     legacyRecitations: Number(snapshot.legacy_ai_only_unreviewed || 0),
+    outstanding: Number(kpis.outstanding_assignments ?? assignments.outstanding ?? 0),
     overdue: Number(snapshot.overdue_tasks ?? kpis.overdue_assignments ?? assignments.overdue ?? 0),
     plans: Number(kpis.open_recommendations || 0),
     unread: Number(snapshot.unread_messages || 0),

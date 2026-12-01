@@ -97,7 +97,7 @@ assert.equal(teacherAttemptHasPlayableRecording({ evidence: { audio: { available
 assert.equal(teacherAttemptHasPlayableRecording({ evidence: { state: 'processing' } }), false)
 
 assert.deepEqual(teacherDeskCounts({}), {
-  reviews: 0, recitations: 0, reviewedRecitations: 0, recitationHistory: 0, reviewsDueToday: 0, legacyRecitations: 0, overdue: 0, plans: 0, unread: 0, attendanceUnmarked: 0,
+  reviews: 0, recitations: 0, reviewedRecitations: 0, recitationHistory: 0, reviewsDueToday: 0, legacyRecitations: 0, outstanding: 0, overdue: 0, plans: 0, unread: 0, attendanceUnmarked: 0,
 })
 assert.deepEqual(teacherDeskCounts({
   assignments: { awaiting_confirmation: 2, overdue: 4 },
@@ -112,8 +112,12 @@ assert.deepEqual(teacherDeskCounts({
     unread_messages: 2,
   },
 }), {
-  reviews: 2, recitations: 5, reviewedRecitations: 3, recitationHistory: 7, reviewsDueToday: 1, legacyRecitations: 7, overdue: 4, plans: 1, unread: 2, attendanceUnmarked: 0,
+  reviews: 2, recitations: 5, reviewedRecitations: 3, recitationHistory: 7, reviewsDueToday: 1, legacyRecitations: 7, outstanding: 0, overdue: 4, plans: 1, unread: 2, attendanceUnmarked: 0,
 })
+assert.equal(teacherDeskCounts({
+  kpis: { outstanding_assignments: 10 },
+  assignments: { outstanding: 9 },
+}).outstanding, 10)
 assert.equal(teacherDeskCounts({
   review_queue: { actionable: [{ id: 1 }, { id: 2 }] },
   snapshot: { recitations_awaiting_review: 9 },

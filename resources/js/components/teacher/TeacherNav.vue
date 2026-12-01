@@ -274,7 +274,11 @@ export default {
     countFor(id) {
       if (Object.prototype.hasOwnProperty.call(this.badges, id)) return Number(this.badges[id] || 0)
       if (id === 'assignments') {
-        return Number(this.counts.overdue || 0) + Number(this.counts.reviews || 0) + Number(this.counts.recitations || 0)
+        const outstanding = Number(this.counts.outstanding ?? 0)
+        const attention = Number(this.counts.overdue || 0)
+          + Number(this.counts.reviews || 0)
+          + Number(this.counts.recitations || 0)
+        return Math.max(outstanding, attention)
       }
       if (id === 'messages') return Number(this.counts.unread || 0)
       return 0

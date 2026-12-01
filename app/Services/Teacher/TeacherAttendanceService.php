@@ -430,7 +430,7 @@ class TeacherAttendanceService
      *   source: string
      * }
      */
-    public function summaryForStudent(User $teacher, User $student, ?string $from = null, ?string $to = null, ?int $groupId = null): array
+    public function summaryForStudent(User $teacher, User $student, ?string $from = null, ?string $to = null, ?int $groupId = null, int $historyLimit = 14): array
     {
         abort_unless($this->access->allows($teacher, $student), 404);
 
@@ -457,7 +457,7 @@ class TeacherAttendanceService
         $history = (clone $query)
             ->with('learningGroup:id,name')
             ->orderByDesc('attendance_date')
-            ->limit(14)
+            ->limit(max(1, min($historyLimit, 120)))
             ->get()
             ->map(fn (TeacherAttendanceRecord $record) => $this->presentHistoryRow($record))
             ->all();
@@ -540,7 +540,7 @@ class TeacherAttendanceService
      */
     public function profileForStudent(User $teacher, User $student): array
     {
-        $summary = $this->summaryForStudent($teacher, $student);
+        $summary = $this->summaryForStudent($teacher, $student, historyLimit: 60);
 
         return [
             'history' => $summary['history'],

@@ -213,6 +213,31 @@ export function taskStateFromTeacherItem(recipient, assignment) {
   })
 }
 
+export function teacherAssignmentsAttentionCount(deskCounts = {}) {
+  return Number(deskCounts.overdue || 0)
+    + Number(deskCounts.reviews || 0)
+    + Number(deskCounts.recitations || 0)
+}
+
+export function teacherOutstandingFromAssignmentRows(rows = []) {
+  let outstanding = 0
+  rows.forEach((row) => {
+    const assignment = row.assignment || {}
+    ;(row.recipients || []).forEach((recipient) => {
+      const state = taskStateFromTeacherItem(recipient, assignment).display
+      if (state !== TASK_STATE.DONE && state !== TASK_STATE.CANCELLED) outstanding += 1
+    })
+  })
+  return outstanding
+}
+
+export function teacherAssignmentsNavCount(deskCounts = {}, rows = [], snapshotReady = false) {
+  const attention = teacherAssignmentsAttentionCount(deskCounts)
+  const fromOverview = Math.max(Number(deskCounts.outstanding ?? 0), attention)
+  if (!snapshotReady) return fromOverview
+  return Math.max(teacherOutstandingFromAssignmentRows(rows), attention)
+}
+
 export function taskStateCardClass(displayState) {
   const map = {
     [TASK_STATE.DONE]: 'is-approved',

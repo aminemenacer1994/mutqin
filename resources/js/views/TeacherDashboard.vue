@@ -242,6 +242,7 @@ import TeacherTaskSheet from '../components/teacher/TeacherTaskSheet.vue'
 import { useTeacherDashboard } from '../scripts/composables/useTeacherDashboard'
 import { teacherMobileMoreNav, teacherMobilePrimaryNav } from '../scripts/teacher/constants'
 import { teacherDeskCounts } from '../scripts/teacher/formatters'
+import { teacherAssignmentsNavCount } from '../scripts/teacher/taskState'
 import { useTeacherViewport } from '../scripts/teacher/viewport'
 
 export default {
@@ -269,9 +270,18 @@ export default {
     const { isMobileShell, viewport: teacherViewport } = useTeacherViewport()
     provide('teacherIsMobileShell', isMobileShell)
     const deskCounts = computed(() => teacherDeskCounts(dashboard.overview.value))
-    const navBadges = computed(() => ({
-      messages: Number(deskCounts.value.unread || 0),
-    }))
+    const navBadges = computed(() => {
+      const badges = {
+        messages: Number(deskCounts.value.unread || 0),
+      }
+      const assignments = teacherAssignmentsNavCount(
+        deskCounts.value,
+        dashboard.assignmentRows.value,
+        dashboard.assignmentsSnapshotReady.value,
+      )
+      if (assignments > 0) badges.assignments = assignments
+      return badges
+    })
     const studentImportOpen = ref(false)
     const studentImportResumeId = ref(null)
     const defaultImportGroupId = computed(() => {

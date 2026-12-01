@@ -61,6 +61,7 @@ export function useTeacherDashboard(authRef) {
   const profileSectionPayloads = ref({})
   const profileFocus = ref(null)
   const assignmentRows = ref([])
+  const assignmentsSnapshotReady = ref(false)
   const assignmentEntryFilter = ref('all')
   const plansStudentId = ref('')
   const assignmentsLoading = ref(false)
@@ -426,6 +427,7 @@ export function useTeacherDashboard(authRef) {
     try {
       const payload = await learningApi.getTeacherAssignments()
       assignmentRows.value = payload.data || []
+      assignmentsSnapshotReady.value = true
     } catch (err) {
       formError.value = teacherErrorMessage(err, t)
     } finally {
@@ -941,6 +943,7 @@ export function useTeacherDashboard(authRef) {
     profileLoading,
     profileFocus,
     assignmentRows,
+    assignmentsSnapshotReady,
     assignmentEntryFilter,
     plansStudentId,
     openPlans,

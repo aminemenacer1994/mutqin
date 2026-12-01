@@ -1597,6 +1597,111 @@ html[data-theme="dark"] .teacher-dashboard {
 .teacher-dashboard .teacher-status-pill.is-late { color: #fff; background: var(--att-late); }
 .teacher-dashboard .teacher-status-pill.is-excused { color: #fff; background: var(--att-excused); }
 
+.teacher-dashboard .teacher-profile-attendance__source,
+.teacher-dashboard .teacher-profile-attendance__rate-hint,
+.teacher-dashboard .teacher-profile-attendance__marks-total {
+  margin: 0;
+  color: var(--teacher-text-soft);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.teacher-dashboard .teacher-profile-attendance__source { font-size: 12px; }
+.teacher-dashboard .teacher-profile-sheet__copy .teacher-profile-attendance__source { margin-top: 2px; }
+.teacher-dashboard .teacher-profile-attendance__rate { flex-shrink: 0; text-align: end; }
+.teacher-dashboard .teacher-profile-attendance__rate .teacher-fact { font-size: 15px; font-weight: 700; }
+.teacher-dashboard .teacher-profile-attendance__rate-track {
+  height: 8px;
+  margin: 0 18px 8px;
+  border-radius: 999px;
+  background: var(--teacher-surface-soft);
+  overflow: hidden;
+}
+.teacher-dashboard .teacher-profile-attendance__rate-track > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--att-present);
+  transition: width 0.2s ease;
+}
+.teacher-dashboard .teacher-profile-attendance__rate-hint,
+.teacher-dashboard .teacher-profile-attendance__marks-total {
+  padding: 0 18px;
+}
+.teacher-dashboard .teacher-profile-attendance__marks-total { padding-bottom: 12px; font-weight: 650; }
+.teacher-dashboard .teacher-profile-attendance__metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0 18px 16px;
+}
+.teacher-dashboard .teacher-profile-attendance__metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--teacher-line);
+  border-inline-start-width: 3px;
+  border-radius: 10px;
+  background: var(--teacher-surface);
+}
+.teacher-dashboard .teacher-profile-attendance__metric strong {
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.teacher-dashboard .teacher-profile-attendance__metric span {
+  color: var(--teacher-text-soft);
+  font-size: 12px;
+  font-weight: 650;
+}
+.teacher-dashboard .teacher-profile-attendance__metric.is-present {
+  border-inline-start-color: var(--att-present);
+  background: var(--att-present-bg);
+}
+.teacher-dashboard .teacher-profile-attendance__metric.is-present strong { color: var(--att-present-ink); }
+.teacher-dashboard .teacher-profile-attendance__metric.is-absent {
+  border-inline-start-color: var(--att-absent);
+  background: var(--att-absent-bg);
+}
+.teacher-dashboard .teacher-profile-attendance__metric.is-absent strong { color: var(--att-absent-ink); }
+.teacher-dashboard .teacher-profile-attendance__metric.is-late {
+  border-inline-start-color: var(--att-late);
+  background: var(--att-late-bg);
+}
+.teacher-dashboard .teacher-profile-attendance__metric.is-late strong { color: var(--att-late-ink); }
+.teacher-dashboard .teacher-profile-attendance__metric.is-excused {
+  border-inline-start-color: var(--att-excused);
+  background: var(--att-excused-bg);
+}
+.teacher-dashboard .teacher-profile-attendance__metric.is-excused strong { color: var(--att-excused-ink); }
+.teacher-dashboard .teacher-profile-attendance__empty-summary,
+.teacher-dashboard .teacher-profile-attendance__filter-empty {
+  margin: 0;
+  padding: 0 18px 16px;
+  color: var(--teacher-text-soft);
+  font-size: 14px;
+}
+.teacher-dashboard .teacher-profile-attendance__table tbody tr.is-present { background: color-mix(in srgb, var(--att-present-bg) 40%, transparent); }
+.teacher-dashboard .teacher-profile-attendance__table tbody tr.is-absent { background: color-mix(in srgb, var(--att-absent-bg) 45%, transparent); }
+.teacher-dashboard .teacher-profile-attendance__table tbody tr.is-late { background: color-mix(in srgb, var(--att-late-bg) 50%, transparent); }
+.teacher-dashboard .teacher-profile-attendance__table tbody tr.is-excused { background: color-mix(in srgb, var(--att-excused-bg) 45%, transparent); }
+.teacher-dashboard .teacher-profile-attendance__note {
+  max-width: 18rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--teacher-text);
+  font-size: 13px;
+}
+.teacher-dashboard .teacher-profile-attendance__note.is-empty { color: var(--teacher-text-soft); }
+@media (max-width: 640px) {
+  .teacher-dashboard .teacher-profile-attendance__metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .teacher-dashboard .teacher-profile-attendance__note { max-width: none; white-space: normal; }
+}
+
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__range {
   padding: 4px;
   border-radius: 12px;
