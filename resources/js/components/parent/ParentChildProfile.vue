@@ -16,8 +16,23 @@
           <h1 class="teacher-page-header__title">{{ profile.child?.name }}</h1>
           <p class="teacher-page-header__hint">{{ teacherLine }}</p>
         </div>
-        <span class="parent-avatar parent-avatar--lg" aria-hidden="true">{{ initials(profile.child?.name) }}</span>
+        <ProfileAvatar
+          class="parent-avatar parent-avatar--lg"
+          :name="profile.child?.name"
+          :avatar-url="profile.child?.avatar_url"
+          :initials="profile.child?.avatar_initials"
+          size="lg"
+        />
       </header>
+
+      <ProfileAvatarEditor
+        v-if="profile.child?.permissions?.manage_avatar"
+        class="parent-panel"
+        :display-name="profile.child?.name"
+        :managed-user-id="profile.child?.id"
+        :heading-id="`parent-child-avatar-${profile.child?.id}`"
+        @updated="onChildAvatarUpdated"
+      />
 
       <div v-if="cards.length" class="parent-stats" role="list">
         <article v-for="card in cards" :key="card.key" class="parent-stat" role="listitem">
@@ -42,6 +57,8 @@
 </template>
 
 <script>
+import ProfileAvatar from '../shared/ProfileAvatar.vue'
+import ProfileAvatarEditor from '../shared/ProfileAvatarEditor.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { formatWhen, initial, learningLabel } from '../../scripts/parent/dashboard'
 import { metricScopeText, withMetricScope } from '../../scripts/teacher/homeworkMonitor'
@@ -50,7 +67,7 @@ import NetworkFallback from '../NetworkFallback.vue'
 
 export default {
   name: 'ParentChildProfile',
-  components: { TeacherEmpty, NetworkFallback },
+  components: { ProfileAvatar, ProfileAvatarEditor, TeacherEmpty, NetworkFallback },
   mixins: [i18nMixin],
   props: {
     profile: { type: Object, default: null },
@@ -82,6 +99,18 @@ export default {
       return cards.slice(0, 3)
     },
   },
-  methods: { learningLabel, initials: initial, formatWhen },
+  methods: {
+    learningLabel,
+    initials: initial,
+    formatWhen,
+    onChildAvatarUpdated(avatar) {
+      if (!this.profile?.child || !avatar) return
+      Object.assign(this.profile.child, {
+        avatar_url: avatar.avatar_url,
+        avatar_initials: avatar.initials,
+        avatar_kind: avatar.kind,
+      })
+    },
+  },
 }
 </script>

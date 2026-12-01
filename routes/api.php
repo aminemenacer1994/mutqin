@@ -166,6 +166,16 @@ Route::middleware('auth:sanctum')->group(function () {
         ->name('api.profile.ai-session-settings.show');
     Route::patch('/profile/ai-session-settings', [ProfileController::class, 'updateAiSessionSettings'])
         ->name('api.profile.ai-session-settings.update');
+    Route::get('/profile/avatar', [\App\Http\Controllers\Api\ProfileAvatarController::class, 'show'])
+        ->name('api.profile.avatar.show');
+    Route::post('/profile/avatar', [\App\Http\Controllers\Api\ProfileAvatarController::class, 'store'])
+        ->middleware('throttle:20,1,api-profile-avatar-upload')
+        ->name('api.profile.avatar.store');
+    Route::put('/profile/avatar/preset', [\App\Http\Controllers\Api\ProfileAvatarController::class, 'storePreset'])
+        ->middleware('throttle:30,1,api-profile-avatar-preset')
+        ->name('api.profile.avatar.preset');
+    Route::delete('/profile/avatar', [\App\Http\Controllers\Api\ProfileAvatarController::class, 'destroy'])
+        ->name('api.profile.avatar.destroy');
 
     Route::middleware('verified')->group(function () {
         Route::post('/feedback', [FeedbackController::class, 'store'])

@@ -53,7 +53,14 @@
           <div><h2 :id="profileHeadingId">{{ t('teacher.account_profile_title') }}</h2><p>{{ t('teacher.account_profile_hint') }}</p></div>
         </div>
         <div class="teacher-account__identity">
-          <span class="teacher-profile-hero__avatar" aria-hidden="true">{{ studentInitial(teacherName) }}</span>
+          <ProfileAvatar
+            class="teacher-profile-hero__avatar"
+            :name="teacher?.name || teacherName"
+            :email="teacher?.email"
+            :avatar-url="teacher?.avatar_url"
+            :initials="teacher?.avatar_initials"
+            size="lg"
+          />
           <div>
             <p class="teacher-account__role">{{ t('teacher.account_role') }}</p>
             <h3>{{ teacher?.name || teacherName }}</h3>
@@ -159,6 +166,13 @@
         <WidgetsShortcutsSettings role="teacher" />
       </section>
 
+      <section
+        v-else-if="selectedSection === 'photo'"
+        class="card teacher-account teacher-account__photo"
+      >
+        <ProfileAvatarSettings :display-name="teacher?.name || teacherName" />
+      </section>
+
       <TeacherInstitutionAdminPanel
         v-else-if="selectedSection === 'institution' && teacher?.organisation?.id"
         :current-user-id="teacher?.id"
@@ -205,6 +219,8 @@
 </template>
 
 <script>
+import ProfileAvatar from '../shared/ProfileAvatar.vue'
+import ProfileAvatarSettings from '../shared/ProfileAvatarSettings.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { metricScopeText, studentHomeworkHeaderLine } from '../../scripts/teacher/homeworkMonitor'
 import { TEACHER_ACCOUNT_TABS } from '../../scripts/teacher/constants'
@@ -215,7 +231,7 @@ import WidgetsShortcutsSettings from '../widgets/WidgetsShortcutsSettings.vue'
 
 export default {
   name: 'TeacherSettingsSection',
-  components: { TeacherDialog, TeacherInstitutionAdminPanel, WidgetsShortcutsSettings },
+  components: { ProfileAvatar, ProfileAvatarSettings, TeacherDialog, TeacherInstitutionAdminPanel, WidgetsShortcutsSettings },
   mixins: [i18nMixin],
   props: { teacher: { type: Object, default: null }, teacherName: { type: String, required: true }, studentInitial: { type: Function, required: true }, practiceUrl: { type: String, required: true }, profileUrl: { type: String, required: true }, groups: { type: Array, default: () => [] } },
   emits: ['export', 'refresh-classes'],
@@ -280,6 +296,10 @@ export default {
   },
   mounted() {
     this.loadOrganisationConnections()
+    const section = new URL(window.location.href).searchParams.get('account_section')
+    if (section && this.accountTabs.some((tab) => tab.id === section)) {
+      this.selectedSection = section
+    }
   },
   methods: {
     tabId(id) { return `${this.tabPrefix}-${id}` },

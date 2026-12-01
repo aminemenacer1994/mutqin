@@ -57,6 +57,61 @@
             font-size: 0.84rem;
             color: var(--muted);
         }
+        .mutqin-profile-avatar {
+            display: inline-grid;
+            place-items: center;
+            overflow: hidden;
+            border-radius: 999px;
+            flex: 0 0 auto;
+            background: #eae7e1;
+            color: #5c4a3a;
+            font-weight: 600;
+        }
+        .mutqin-profile-avatar--sm { width: 32px; height: 32px; font-size: 12px; }
+        .mutqin-profile-avatar--md { width: 36px; height: 36px; font-size: 14px; }
+        .mutqin-profile-avatar--lg { width: 56px; height: 56px; font-size: 18px; }
+        .mutqin-profile-avatar__img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .mutqin-profile-avatar__initials {
+            width: 100%;
+            height: 100%;
+            display: grid;
+            place-items: center;
+            background: #8d6543;
+            color: #fff;
+        }
+        .profile-hero-identity .profile-avatar {
+            border-radius: 999px;
+            background: #eae7e1;
+        }
+        .profile-hero-identity .profile-avatar--initials {
+            background: #8d6543;
+            color: #fff;
+        }
+        .profile-hero-identity img.profile-avatar {
+            object-fit: contain;
+        }
+        .profile-hero-identity img.profile-avatar[data-avatar-kind="upload"] {
+            object-fit: cover;
+        }
+        .profile-card--avatar {
+            scroll-margin-top: 6rem;
+            padding: 1.05rem 1.15rem !important;
+            border: 1px solid color-mix(in srgb, var(--border, #d8d2c8) 82%, transparent) !important;
+            border-radius: 1rem !important;
+            background: color-mix(in srgb, var(--surface, #fffaf3) 97%, #fff) !important;
+        }
+        .profile-hero-photo-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            margin-top: 0.35rem;
+            font-size: 0.86rem;
+            font-weight: 600;
+            text-decoration: none;
+            color: var(--accent, #2f6662);
+        }
+        .profile-hero-photo-link:hover { text-decoration: underline; }
+        body.mutqin-avatar-crop-open { overflow: hidden; }
     </style>
     @php
         $isAdmin = $isAdmin ?? $user->isAdmin();
@@ -73,7 +128,10 @@
         if ($initials === '') {
             $initials = mb_strtoupper(mb_substr((string) $user->email, 0, 1));
         }
-        $avatarUrl = filter_var((string) $user->avatar, FILTER_VALIDATE_URL) ?: null;
+        $avatarPayload = \App\Support\ProfileAvatar::payload($user);
+        $avatarUrl = $avatarPayload['avatar_url'] ?? null;
+        $avatarKind = $avatarPayload['kind'] ?? 'initials';
+        $profilePhotoSettingsUrl = \App\Support\ProfileAvatar::photoSettingsUrl($user);
         $themeMode = collect($themeModes)->firstWhere('id', $currentTheme) ?? collect($themeModes)->first();
         $localeCode = strtolower((string) ($user->locale ?: app()->getLocale()));
         $memorisedAyahCount = (int) ($memorisedAyahCount ?? 0);
@@ -93,6 +151,7 @@
                                 width="44"
                                 height="44"
                                 data-profile-avatar-img
+                                data-avatar-kind="{{ $avatarKind }}"
                             >
                             <span class="profile-avatar profile-avatar--initials" aria-hidden="true" data-profile-avatar-fallback hidden>{{ $initials }}</span>
                         @else
@@ -101,6 +160,9 @@
                         <div>
                             <h1 class="profile-hero-name">{{ $user->name }}</h1>
                             <p class="profile-hero-email">{{ $user->email }}</p>
+                            <a class="profile-hero-photo-link" href="{{ $isAdmin ? '#profile-photo' : $profilePhotoSettingsUrl }}">
+                                <i class="bi bi-camera" aria-hidden="true"></i>{{ __('profile.avatar_edit_link') }}
+                            </a>
                         </div>
                     </div>
                     <p>{{ $isAdmin ? __('profile.hero_desc_admin') : __('profile.hero_desc') }}</p>
@@ -185,6 +247,11 @@
             <div class="profile-layout">
                 <section class="profile-account" aria-label="{{ __('profile.account_settings') }}">
                     <div class="profile-grid">
+                        @if ($isAdmin)
+                            <article class="profile-card profile-pane profile-card--avatar" id="profile-photo">
+                                <profile-avatar-settings display-name="{{ $user->name }}"></profile-avatar-settings>
+                            </article>
+                        @endif
                         <article class="profile-card profile-pane" id="subscription">
                             <div class="profile-card-head profile-card-head--inline">
                                 <div>
@@ -629,6 +696,20 @@
                     avatarFallback.hidden = false;
                 }, { once: true });
             }
+            window.addEventListener('mutqin:profile-avatar-updated', function (event) {
+                const nextUrl = event?.detail?.avatar_url;
+                const initials = event?.detail?.initials;
+                if (!avatarImg || !avatarFallback) return;
+                if (nextUrl) {
+                    avatarImg.hidden = false;
+                    avatarFallback.hidden = true;
+                    avatarImg.src = nextUrl;
+                } else {
+                    avatarImg.hidden = true;
+                    avatarFallback.hidden = false;
+                    if (initials) avatarFallback.textContent = initials;
+                }
+            });
 
             const toastEl = document.querySelector('[data-profile-toast]');
             const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');

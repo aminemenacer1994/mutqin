@@ -104,6 +104,14 @@
         <WidgetsShortcutsSettings role="learner" />
       </section>
 
+      <section
+        v-show="selectedSection === 'photo'"
+        class="card teacher-account learner-settings__card learner-settings__card--photo"
+        :aria-labelledby="`${uid}-photo`"
+      >
+        <ProfileAvatarSettings :display-name="name" :heading-id="`${uid}-photo`" />
+      </section>
+
       <section v-show="selectedSection === 'security'" class="card teacher-account learner-settings__card">
         <div class="teacher-account__section-head">
           <span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-shield-lock"></i></span>
@@ -141,10 +149,11 @@ import { learnerConnectionPhase } from '../../scripts/dashboard/learnerConnectio
 import LearnerCirclePanel from './LearnerCirclePanel.vue'
 import ParentPlatformSwitch from '../parent/ParentPlatformSwitch.vue'
 import WidgetsShortcutsSettings from '../widgets/WidgetsShortcutsSettings.vue'
+import ProfileAvatarSettings from '../shared/ProfileAvatarSettings.vue'
 
 export default {
   name: 'LearnerSettingsSection',
-  components: { LearnerCirclePanel, ParentPlatformSwitch, WidgetsShortcutsSettings },
+  components: { LearnerCirclePanel, ParentPlatformSwitch, WidgetsShortcutsSettings, ProfileAvatarSettings },
   mixins: [i18nMixin],
   props: {
     name: { type: String, default: '' },
@@ -192,6 +201,7 @@ export default {
         ...(this.parentFeaturesEnabled ? [{ id: 'guardians', label: this.t('dashboard.settings_guardians_title') }] : []),
         { id: 'preferences', label: this.t('dashboard.settings_preferences_tab') },
         { id: 'widgets', label: this.t('widgets.settings.tab') },
+        { id: 'photo', label: this.t('dashboard.settings_photo_tab') },
         { id: 'security', label: this.t('dashboard.settings_security_tab') },
       ]
     },

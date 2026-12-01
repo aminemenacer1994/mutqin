@@ -54,6 +54,11 @@
     $supportedDocumentLocales = ['en', 'ar', 'fr', 'id', 'tr', 'es', 'ur'];
     $activeLocaleOption = $appLocaleOptions[$appLocale] ?? ['flag' => '🇬🇧', 'label' => strtoupper($appLocale)];
     $navUser = auth()->user();
+    $navAvatarPayload = $navUser ? \App\Support\ProfileAvatar::payload($navUser) : null;
+    $navAvatarUrl = $navAvatarPayload['avatar_url'] ?? null;
+    $navAvatarInitials = $navAvatarPayload['initials'] ?? 'U';
+    $navAvatarKind = $navAvatarPayload['kind'] ?? 'initials';
+    $profilePhotoMenuUrl = $navUser ? \App\Support\ProfileAvatar::photoSettingsUrl($navUser) : route('profile.show').'#profile-photo';
     $authAwaitingVerification = $navUser !== null
         && \App\Support\EmailVerification::required()
         && ! $navUser->hasVerifiedEmail();
@@ -4772,16 +4777,43 @@
         }
 
         .app-user-avatar {
+            position: relative;
             width: 30px;
             height: 30px;
             border-radius: 50%;
-            background: var(--accent);
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            display: inline-block;
             font-weight: 600;
             font-size: 13px;
+            overflow: hidden;
+            flex: 0 0 auto;
+            vertical-align: middle;
+        }
+        .app-user-avatar--media {
+            background: #eae7e1;
+        }
+        .app-user-avatar--initials {
+            background: #8d6543;
+            color: #fff;
+        }
+        .app-user-avatar__img,
+        .app-user-avatar__initials {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+        }
+        .app-user-avatar__img {
+            object-fit: cover;
+            display: block;
+        }
+        .app-user-avatar__initials {
+            display: grid;
+            place-items: center;
+            line-height: 1;
+        }
+        .app-user-avatar__initials[hidden],
+        .app-user-avatar__img[hidden] {
+            display: none !important;
         }
 
         .dropdown-menu {
@@ -8352,7 +8384,12 @@
                                     <p class="mobile-nav-identity-meta mb-0">{{ __('ui.verify_kicker') }}</p>
                                 </div>
                             @else
-                                <span class="app-user-avatar mobile-nav-identity-avatar" aria-hidden="true">{{ strtoupper(substr(Auth::user()->name ?? 'U', 0, 1)) }}</span>
+                                <span class="app-user-avatar mobile-nav-identity-avatar app-user-avatar--{{ $navAvatarUrl ? 'media' : 'initials' }}@if (in_array($navAvatarKind, ['preset', 'external'], true)) app-user-avatar--{{ $navAvatarKind }}@endif" data-app-user-avatar-wrap aria-hidden="true">
+                                    @if ($navAvatarUrl)
+                                        <img class="app-user-avatar__img" data-app-user-avatar-img src="{{ $navAvatarUrl }}" alt="" width="30" height="30" decoding="async">
+                                    @endif
+                                    <span class="app-user-avatar__initials" data-app-user-avatar-fallback @if ($navAvatarUrl) hidden @endif>{{ $navAvatarInitials }}</span>
+                                </span>
                                 <div class="mobile-nav-identity-copy">
                                     <h2 class="offcanvas-title h5 mb-0" id="primaryNavbarLabel">{{ Auth::user()->name ?? __('ui.user') }}</h2>
                                     <p class="mobile-nav-identity-meta mb-0">{{ __('ui.menu') }}</p>
@@ -8422,6 +8459,13 @@
                                 <span class="nav-link-copy">
                                     <strong>{{ __('ui.profile') }}</strong>
                                     <small>{{ Auth::user()->isAdmin() ? __('profile.account_settings_desc_admin') : __('profile.account_settings_desc') }}</small>
+                                </span>
+                                <i class="bi bi-chevron-right nav-link-chevron" aria-hidden="true"></i>
+                            </a>
+                            <a class="nav-link" href="{{ $profilePhotoMenuUrl }}">
+                                <i class="bi bi-camera nav-link-icon" aria-hidden="true"></i>
+                                <span class="nav-link-copy">
+                                    <strong>{{ __('ui.profile_photo') }}</strong>
                                 </span>
                                 <i class="bi bi-chevron-right nav-link-chevron" aria-hidden="true"></i>
                             </a>
@@ -8528,7 +8572,12 @@
                     {{-- Desktop/tablet account menu; hidden on phone where the offcanvas owns account actions. --}}
                     <div class="dropdown d-none d-md-block" id="userDropdown">
                         <button class="btn app-user-toggle" type="button" id="dropdownToggle" aria-expanded="false" aria-haspopup="menu" aria-controls="dropdownMenu">
-                            <span class="app-user-avatar" aria-hidden="true">{{ strtoupper(substr(Auth::user()->name ?? 'U', 0, 1)) }}</span>
+                            <span class="app-user-avatar app-user-avatar--{{ $navAvatarUrl ? 'media' : 'initials' }}@if (in_array($navAvatarKind, ['preset', 'external'], true)) app-user-avatar--{{ $navAvatarKind }}@endif" data-app-user-avatar-wrap aria-hidden="true">
+                                @if ($navAvatarUrl)
+                                    <img class="app-user-avatar__img" data-app-user-avatar-img src="{{ $navAvatarUrl }}" alt="" width="30" height="30" decoding="async">
+                                @endif
+                                <span class="app-user-avatar__initials" data-app-user-avatar-fallback @if ($navAvatarUrl) hidden @endif>{{ $navAvatarInitials }}</span>
+                            </span>
                             <span class="d-none d-lg-inline">{{ Auth::user()->name ?? __('ui.user') }}</span>
                             <span class="plan-pill {{ $navUser->billingSubscriptionTier() === 'pro' ? 'plan-pill--pro' : '' }}">{{ __("profile.tier_{$navUser->billingSubscriptionTier()}") }}</span>
                             <i class="bi bi-chevron-down" aria-hidden="true"></i>
@@ -8573,6 +8622,12 @@
                             <li>
                                 <a class="dropdown-item" href="{{ route('profile.show') }}#subscription" role="menuitem">
                                     <i class="bi bi-person" aria-hidden="true"></i> <span>{{ __('ui.profile') }}</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="{{ $profilePhotoMenuUrl }}" role="menuitem">
+                                    <i class="bi bi-camera" aria-hidden="true"></i>
+                                    <span>{{ __('ui.profile_photo') }}</span>
                                 </a>
                             </li>
                             <li>

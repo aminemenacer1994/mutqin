@@ -9,7 +9,7 @@
     </header>
 
     <p v-if="!loading && !loadError" class="widgets-settings__notice" role="note">
-      {{ copy('widgets.page.search_notice', 'Searching your home screen will not list Mutqin. These are previews for the Mutqin app. The website, and a bookmark on your home screen, cannot add them.') }}
+      {{ copy('widgets.page.search_notice', 'These are previews only. Widget search will not list Mutqin until the official Mutqin app is installed—not from Add to Home Screen, Add to Dock, or a bookmark.') }}
     </p>
 
     <p v-if="loadError" class="teacher-account__error" role="alert">{{ loadError }}</p>
@@ -148,7 +148,7 @@
       :close-label="copy('common.close', 'Close')"
       @close="setupOpen = false"
     >
-      <p class="widgets-settings__setup-hint">{{ copy('widgets.settings.host_app_required', 'Mutqin is missing from widget search until the Mutqin app is installed on this device. A browser bookmark will not add it.') }}</p>
+      <p class="widgets-settings__setup-hint">{{ copy('widgets.settings.host_app_required', 'Mutqin is missing from widget search until the official Mutqin app is installed. Add to Home Screen or Add to Dock only saves the website—it does not register widgets.') }}</p>
       <div
         v-if="setupGuides.length > 1"
         class="teacher-segmented widgets-settings__devices-switch"
@@ -175,6 +175,7 @@
 </template>
 
 <script>
+import { resolveEnMessage } from '../../i18n.js'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { widgetsApi } from '../../scripts/api/widgets'
 import TeacherDialog from '../teacher/TeacherDialog.vue'
@@ -564,12 +565,35 @@ export default {
       const staleAfter = Date.parse(this.preview.client_hints.stale_after)
       return Number.isFinite(staleAfter) && Date.now() > staleAfter
     },
+    setupStepsFromKey(key) {
+      const fromGlobal = this.$i18n?.global?.tm?.(key)
+      const fromLegacy = typeof this.$tm === 'function' ? this.$tm(key) : undefined
+      const raw = Array.isArray(fromGlobal)
+        ? fromGlobal
+        : (Array.isArray(fromLegacy)
+          ? fromLegacy
+          : (resolveEnMessage(key) ?? this.t(key)))
+      if (Array.isArray(raw)) return raw
+      if (typeof raw === 'string' && raw.trim() && raw !== key) {
+        return raw.includes('\n') ? raw.split('\n') : [raw]
+      }
+      return []
+    },
+    sanitizeSetupStep(step) {
+      const text = String(step || '').trim()
+      if (!text || text.startsWith('widgets.platform.')) return ''
+      if (/this copy of the app/i.test(text)) {
+        return this.copy(
+          'widgets.settings.step_widgets_unavailable',
+          'If Mutqin still does not appear, home-screen widgets may not be available in the Mutqin app on this device yet.',
+        )
+      }
+      return text
+    },
     cleanSteps(key) {
-      const raw = typeof this.$tm === 'function' ? this.$tm(key) : this.t(key)
-      const steps = Array.isArray(raw) ? raw : (typeof raw === 'string' ? raw.split('\n') : [])
-      return steps
-        .map((step) => String(step || '').trim())
-        .filter((step) => step && step !== key && !this.isTechnical(step))
+      return this.setupStepsFromKey(key)
+        .map((step) => this.sanitizeSetupStep(step))
+        .filter((step) => step && !this.isTechnical(step))
     },
     platformLabel(guide) {
       const fromTitle = this.copy(guide.title_key, '')

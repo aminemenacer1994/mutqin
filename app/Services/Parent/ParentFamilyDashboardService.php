@@ -17,6 +17,7 @@ use App\Models\TeacherAssignmentRecipient;
 use App\Models\TeacherAttendanceRecord;
 use App\Models\TeacherNote;
 use App\Models\User;
+use App\Support\ProfileAvatar;
 use App\Services\Achievements\PracticePreferences;
 use App\Services\Learning\HomeworkLessonMonitor;
 use App\Services\Teacher\TeacherAssignmentMessageAudioService;
@@ -91,7 +92,7 @@ class ParentFamilyDashboardService
             $canMessages = $link instanceof ParentStudentLink && $link->allowsPermission(ParentGuardianPermission::ViewMessages->value);
             $childRecipients = $recipients->get($id, collect());
 
-            return [
+            return ProfileAvatar::mergeIntoUserArray([
                 'id' => $id,
                 'name' => $child->name,
                 'group_name' => $groups->get($id),
@@ -101,6 +102,7 @@ class ParentFamilyDashboardService
                     'progress' => $canProgress,
                     'messages' => $link instanceof ParentStudentLink && $link->allowsPermission(ParentGuardianPermission::ViewMessages->value),
                     'attendance' => $canAttendance,
+                    'manage_avatar' => $link instanceof ParentStudentLink && $link->allowsPermission(ParentGuardianPermission::ManageAvatar->value),
                 ],
                 'learning' => $canProgress ? $this->learningArea($plans->get($id), $childRecipients) : null,
                 'progress' => $canProgress ? ($progress->get($id) ?? [
@@ -121,7 +123,7 @@ class ParentFamilyDashboardService
                     $canProgress,
                     $canMessages,
                 ),
-            ];
+            ], $child);
         })->values();
 
         $homework = $presentedChildren
@@ -141,11 +143,11 @@ class ParentFamilyDashboardService
         $attention = (int) $presentedChildren->sum(fn (array $child) => (int) ($child['assignments']['needs_attention'] ?? 0));
 
         return [
-            'parent' => [
+            'parent' => ProfileAvatar::mergeIntoUserArray([
                 'id' => (int) $parent->id,
                 'name' => $parent->name,
                 'email' => $parent->email,
-            ],
+            ], $parent),
             'children_count' => $presentedChildren->count(),
             'children' => $presentedChildren->all(),
             'connection_links' => ParentStudentLink::query()

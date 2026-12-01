@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-hidden="true">
+  <defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#4f8f8b"/><stop offset="100%" stop-color="#2f6662"/></linearGradient></defs>
+  <circle cx="64" cy="64" r="64" fill="url(#g)"/>
+  <circle cx="50" cy="52" r="16" fill="rgba(255,255,255,0.16)"/>
+  <circle cx="86" cy="80" r="20" fill="rgba(255,255,255,0.1)"/>
+</svg>

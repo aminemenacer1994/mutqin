@@ -39,6 +39,7 @@ use App\Services\Learning\HomeworkLessonMonitor;
 use App\Services\Learning\StudentCircleService;
 use App\Services\Organisations\GroupMembershipService;
 use App\Services\Organisations\StudentAccessAuthorizer;
+use App\Support\ProfileAvatar;
 use App\Support\QuranMetadata;
 use App\Support\Registration\OrganisationName;
 use App\Support\TeacherDashboardGuidance;
@@ -478,7 +479,7 @@ class TeacherDashboardService
             }
             $metric = $metrics[$id];
 
-            return [
+            return ProfileAvatar::mergeIntoUserArray([
                 'id' => $id,
                 'name' => $user->name,
                 'email' => $user->email,
@@ -507,7 +508,7 @@ class TeacherDashboardService
                 'attention_awaiting_attempt_id' => $metric['attention_awaiting_attempt_id'] ?? null,
                 'attention_overdue_recipient_id' => $metric['attention_overdue_recipient_id'] ?? null,
                 'recommendation' => $metric['recommendation'],
-            ];
+            ], $user);
         })->filter()->values();
 
         $query = trim((string) ($filters['q'] ?? ''));
@@ -673,7 +674,7 @@ class TeacherDashboardService
         $groups = $this->sharedGroups($teacher, [(int) $student->id])->get($student->id, collect());
 
         $base = [
-            'student' => [
+            'student' => ProfileAvatar::mergeIntoUserArray([
                 'id' => (int) $student->id,
                 'name' => $student->name,
                 'email' => $student->email,
@@ -682,7 +683,7 @@ class TeacherDashboardService
                     'id' => (int) $group->id,
                     'name' => $group->name,
                 ])->values()->all(),
-            ],
+            ], $student),
             'section' => $section,
             'monitoring' => $this->homework->forStudents(
                 [(int) $student->id],
@@ -2223,9 +2224,11 @@ class TeacherDashboardService
     {
         $users = User::query()->whereIn('id', array_keys($metrics))->get()->keyBy('id');
         $rows = collect($metrics)->map(function (array $metric, int $id) use ($users) {
-            return [
+            $user = $users->get($id);
+
+            return ProfileAvatar::mergeIntoUserArray([
                 'id' => $id,
-                'name' => $users->get($id)?->name,
+                'name' => $user?->name,
                 'last_activity_at' => $metric['last_activity_at'],
                 'active_7' => $metric['active_7'],
                 'needs_attention' => $metric['needs_attention'],
@@ -2238,7 +2241,7 @@ class TeacherDashboardService
                 'attention_awaiting_recipient_id' => $metric['attention_awaiting_recipient_id'] ?? null,
                 'attention_awaiting_attempt_id' => $metric['attention_awaiting_attempt_id'] ?? null,
                 'attention_overdue_recipient_id' => $metric['attention_overdue_recipient_id'] ?? null,
-            ];
+            ], $user);
         })->filter(fn (array $row) => $row['name']);
 
         return [
@@ -3856,7 +3859,7 @@ class TeacherDashboardService
                 ->exists();
         }
 
-        return [
+        return ProfileAvatar::mergeIntoUserArray([
             'id' => (int) $teacher->id,
             'name' => $teacher->name,
             'email' => $teacher->email,
@@ -3871,7 +3874,7 @@ class TeacherDashboardService
             ] : null,
             'practice_url' => route('dashboard'),
             'profile_url' => route('profile.show'),
-        ];
+        ], $teacher);
     }
 
     /**

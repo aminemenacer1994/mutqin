@@ -1,0 +1,79 @@
+name: Mutqin
+options:
+  bundleIdPrefix: com.mutqin
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+targets:
+  MutqinMac:
+    type: application
+    platform: macOS
+    sources:
+      - path: MutqinMac
+      - path: Shared
+    dependencies:
+      - target: MutqinWidgets
+        embed: true
+    entitlements:
+      path: Config/MutqinMac.entitlements
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.mutqin.mac
+      PRODUCT_NAME: Mutqin
+      INFOPLIST_KEY_CFBundleDisplayName: Mutqin
+      INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.education
+      INFOPLIST_KEY_NSHumanReadableCopyright: Copyright © Mutqin
+      GENERATE_INFOPLIST_FILE: YES
+      CURRENT_PROJECT_VERSION: 1
+      MARKETING_VERSION: 1.0.0
+      CODE_SIGN_ENTITLEMENTS: Config/MutqinMac.entitlements
+    scheme:
+      testTargets:
+        - MutqinMacTests
+  MutqinWidgets:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: MutqinWidgets
+      - path: Shared
+        excludes:
+          - "WidgetNetworking/**"
+    entitlements:
+      path: Config/MutqinWidgets.entitlements
+    info:
+      properties:
+        CFBundleDisplayName: Mutqin Widgets
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.mutqin.mac.widgets
+      PRODUCT_NAME: MutqinWidgets
+      GENERATE_INFOPLIST_FILE: YES
+      CURRENT_PROJECT_VERSION: 1
+      MARKETING_VERSION: 1.0.0
+      CODE_SIGN_ENTITLEMENTS: Config/MutqinWidgets.entitlements
+      SKIP_INSTALL: YES
+  MutqinMacTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: MutqinMacTests
+    dependencies:
+      - target: MutqinMac
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.mutqin.mac.tests
+      GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  MutqinMac:
+    build:
+      targets:
+        MutqinMac: all
+    run:
+      config: Debug
+    test:
+      targets:
+        - MutqinMacTests

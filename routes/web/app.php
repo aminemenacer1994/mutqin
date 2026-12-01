@@ -261,6 +261,9 @@ Route::get('/guides/{slug}', [SeoArticleController::class, 'show'])
 
 // Profile stays auth-only so unverified users can update email / sign out.
 Route::middleware(['auth'])->group(function () {
+    Route::get('/profile/avatar/{user}', [\App\Http\Controllers\ProfileAvatarDeliveryController::class, 'show'])
+        ->whereNumber('user')
+        ->name('profile.avatar.show');
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');

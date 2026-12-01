@@ -9,6 +9,7 @@ enum ParentGuardianPermission: string
     case ViewAttendance = 'view_attendance';
     case ViewMessages = 'view_messages';
     case ReceiveReports = 'receive_reports';
+    case ManageAvatar = 'manage_avatar';
 
     /**
      * @return list<string>

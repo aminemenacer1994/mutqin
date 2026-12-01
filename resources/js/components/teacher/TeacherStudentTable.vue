@@ -6,7 +6,14 @@
           <input type="checkbox" :checked="isSelected(student.id)" :aria-label="t('teacher.select_student', { name: student.name })" @change="$emit('toggle', student.id)">
         </label>
         <div class="teacher-student-card__main">
-          <span class="teacher-table__avatar" aria-hidden="true">{{ initial(student.name) }}</span>
+          <ProfileAvatar
+            class="teacher-table__avatar"
+            :name="student.name"
+            :email="student.email"
+            :avatar-url="student.avatar_url"
+            :initials="student.avatar_initials"
+            size="md"
+          />
           <span class="teacher-student-card__identity">
             <strong>{{ student.name }}</strong>
             <small v-if="student.email" class="d-block text-body-secondary">{{ student.email }}</small>
@@ -59,7 +66,14 @@
         </td>
         <td class="teacher-table__cell teacher-table__cell--name">
           <span class="teacher-table__name-block">
-            <span class="teacher-table__avatar" aria-hidden="true">{{ initial(student.name) }}</span>
+            <ProfileAvatar
+            class="teacher-table__avatar"
+            :name="student.name"
+            :email="student.email"
+            :avatar-url="student.avatar_url"
+            :initials="student.avatar_initials"
+            size="md"
+          />
             <span class="teacher-table__identity">
               <span class="teacher-table__name">{{ student.name }}</span>
               <small v-if="student.email" class="d-block text-body-secondary fw-normal">{{ student.email }}</small>
@@ -106,6 +120,7 @@
 
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
+import ProfileAvatar from '../shared/ProfileAvatar.vue'
 import { attentionReasonTags, scoreBadgeTone, studentInitial } from '../../scripts/teacher/formatters'
 import { metricScopeText, monitorAttendanceKey, monitorOutstanding, monitorRatio, withMetricScope } from '../../scripts/teacher/homeworkMonitor'
 import {
@@ -115,6 +130,7 @@ import {
 } from '../../scripts/teacher/classPerformance'
 export default {
   name: 'TeacherStudentTable',
+  components: { ProfileAvatar },
   mixins: [i18nMixin],
   props: {
     students: { type: Array, default: () => [] },

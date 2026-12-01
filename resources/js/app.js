@@ -2,6 +2,8 @@ require('./bootstrap.js');
 
 import { createApp, defineAsyncComponent, h } from 'vue';
 import NetworkStatusBanner from './components/NetworkStatusBanner.vue';
+import ProfileAvatarSettings from './components/shared/ProfileAvatarSettings.vue';
+import { syncGlobalUserAvatars, wireGlobalUserAvatarImages } from './scripts/api/profileAvatar';
 import { setupI18n, setLocale, resolveEnMessage } from './i18n';
 import { i18nMixin } from './mixins/i18nMixin';
 import { initPwa } from './pwa';
@@ -454,6 +456,7 @@ async function bootstrapApp() {
 
     const componentByTag = {
         'network-status-banner': NetworkStatusBanner,
+        'profile-avatar-settings': ProfileAvatarSettings,
         // Standalone Madani page Blade island (not the Memorisation workspace children).
         'madani-spread': MadaniSpread,
         homepage: Homepage,
@@ -487,6 +490,12 @@ async function bootstrapApp() {
     };
 
     mountMutqinVueIslands(i18n, componentByTag);
+    if (typeof document !== 'undefined') {
+        wireGlobalUserAvatarImages();
+        window.addEventListener('mutqin:profile-avatar-updated', (event) => {
+            if (event?.detail) syncGlobalUserAvatars(event.detail);
+        });
+    }
     debugAgentLog('H3', 'app.js:bootstrapApp', 'after mount', {});
     document.documentElement.dataset.mutqinAppMounted = '1';
     window.dispatchEvent(new CustomEvent('mutqin:app-mounted'));

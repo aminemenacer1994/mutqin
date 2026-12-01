@@ -135,7 +135,12 @@ class GoogleSignInService
             $updates['email_verified_at'] = now();
         }
 
-        if ($googleUser->getAvatar() && $googleUser->getAvatar() !== $user->avatar) {
+        if (
+            $googleUser->getAvatar()
+            && $googleUser->getAvatar() !== $user->avatar
+            && ! \App\Support\ProfileAvatar::hasCustomUpload($user)
+            && ! \App\Support\ProfileAvatar::hasPreset($user)
+        ) {
             $updates['avatar'] = $googleUser->getAvatar();
         }
 

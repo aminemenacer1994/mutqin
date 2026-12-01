@@ -216,7 +216,13 @@
               >
                 <th scope="row">
                   <span class="teacher-attendance__student">
-                    <span class="teacher-attendance__avatar" aria-hidden="true">{{ studentInitial(student.name) }}</span>
+                    <ProfileAvatar
+                      class="teacher-attendance__avatar"
+                      :name="student.name"
+                      :avatar-url="student.avatar_url"
+                      :initials="student.avatar_initials"
+                      size="md"
+                    />
                     <span class="teacher-attendance__student-name">{{ student.name }}</span>
                     <span v-if="isRowSaving(student.id)" class="teacher-attendance__saving" role="status">{{ t('teacher.loading') }}</span>
                   </span>
@@ -444,6 +450,7 @@
 </template>
 
 <script>
+import ProfileAvatar from '../shared/ProfileAvatar.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
 import { learningApi } from '../../scripts/api/learning'
@@ -457,7 +464,7 @@ const ATTENDANCE_TABLE_PAGE_SIZE = 20
 
 export default {
   name: 'TeacherAttendanceSection',
-  components: { TeacherDialog, TeacherMushafManualMarkPanel, TeacherPagination },
+  components: { ProfileAvatar, TeacherDialog, TeacherMushafManualMarkPanel, TeacherPagination },
   mixins: [i18nMixin, teacherViewportMixin],
   data() {
     return {

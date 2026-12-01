@@ -576,16 +576,48 @@ html[data-theme="dark"] .app-navbar-logo--dark {
 }
 
 .app-user-avatar {
+  position: relative;
   width: 2rem;
   height: 2rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-block;
   border-radius: 999px;
-  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
-  color: #fff;
+  overflow: hidden;
   font-weight: 700;
   font-size: 0.9rem;
+  vertical-align: middle;
+}
+
+.app-user-avatar--media {
+  background: #eae7e1;
+}
+
+.app-user-avatar--initials {
+  background: #8d6543;
+  color: #fff;
+}
+
+.app-user-avatar__img,
+.app-user-avatar__initials {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.app-user-avatar__img {
+  object-fit: cover;
+  display: block;
+}
+
+.app-user-avatar__initials {
+  display: grid;
+  place-items: center;
+  line-height: 1;
+}
+
+.app-user-avatar__initials[hidden],
+.app-user-avatar__img[hidden] {
+  display: none !important;
 }
 
 /* —— Auth pages (login / register / reset) —— */

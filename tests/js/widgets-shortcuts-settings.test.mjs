@@ -13,6 +13,8 @@ assert.match(component, /WidgetsShortcutsSettings/, 'settings component exports 
 assert.match(component, /widgets\.page\.title/, 'plain widgets heading')
 assert.match(component, /widgets\.page\.search_notice/, 'explains widget search needs the app')
 assert.match(component, /widgets\.page\.app_required/, 'does not mark web previews as already installable')
+assert.match(component, /sanitizeSetupStep/, 'rewrites stale cached setup copy')
+assert.match(component, /resolveEnMessage/, 'resolves setup steps when i18n message is an array')
 assert.match(component, /TeacherSettingToggle/, 'privacy uses the platform toggle')
 assert.match(component, /TeacherDialog/, 'setup instructions open in a dialog')
 assert.match(component, /teacher_todays_teaching/, 'teacher widgets')

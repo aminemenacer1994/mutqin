@@ -357,6 +357,7 @@ return [
     'user_files' => [
         'disk' => env('MUTQIN_USER_FILES_DISK', 'local'),
         'screenshot_prefix' => 'feedback-screenshots',
+        'avatar_prefix' => 'profile-avatars',
     ],
 
     /*

@@ -47,12 +47,18 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             return;
         }
 
+        if (filled($this->avatar_upload_path)) {
+            app(\App\Services\Profile\ProfileAvatarService::class)->deleteStoredUpload($this);
+        }
+
         $this->forceFill([
             'name' => 'Deleted user',
             'email' => sprintf('deleted+%d-%s@deleted.invalid', $this->id, Str::lower(Str::random(10))),
             'pending_email' => null,
             'google_id' => null,
             'avatar' => null,
+            'avatar_upload_path' => null,
+            'avatar_preset_key' => null,
             'stripe_customer_id' => null,
             'stripe_subscription_id' => null,
             'remember_token' => null,
@@ -71,6 +77,8 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'pending_email',
         'google_id',
         'avatar',
+        'avatar_upload_path',
+        'avatar_preset_key',
         'password',
         'password_set_at',
         'stripe_customer_id',

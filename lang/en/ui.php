@@ -27,6 +27,7 @@ return [
     'guides' => 'Articles',
     'features' => 'How it works',
     'profile' => 'Profile',
+    'profile_photo' => 'Profile photo',
     'account' => 'Account',
     'subscription' => 'Subscription',
     'settings' => 'Settings',

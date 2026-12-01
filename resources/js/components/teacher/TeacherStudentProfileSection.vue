@@ -6,7 +6,14 @@
       <header class="card teacher-profile-hero teacher-profile-hero--compact">
         <div class="card-body teacher-profile-hero__body">
           <div class="teacher-profile-hero__identity">
-            <span class="teacher-profile-hero__avatar" aria-hidden="true">{{ studentInitial(profile.student.name) }}</span>
+            <ProfileAvatar
+              class="teacher-profile-hero__avatar"
+              :name="profile.student.name"
+              :email="profile.student.email"
+              :avatar-url="profile.student.avatar_url"
+              :initials="profile.student.avatar_initials"
+              size="lg"
+            />
             <div class="teacher-profile-hero__copy">
               <h2>{{ profile.student.name }}</h2>
             </div>
@@ -212,6 +219,7 @@
 </template>
 
 <script>
+import ProfileAvatar from '../shared/ProfileAvatar.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { metricScopeText, studentHomeworkProgressLine, withMetricScope } from '../../scripts/teacher/homeworkMonitor'
 import { resolveTaskLifecycle, TASK_LIFECYCLE, taskIsOverdue } from '../../scripts/teacher/taskState'
@@ -230,6 +238,7 @@ import TeacherWordingMatch from './TeacherWordingMatch.vue'
 export default {
   name: 'TeacherStudentProfileSection',
   components: {
+    ProfileAvatar,
     TeacherDialog,
     TeacherEmpty,
     TeacherStudentProfileAi,

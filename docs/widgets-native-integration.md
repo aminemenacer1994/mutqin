@@ -124,6 +124,7 @@ Logging out revokes all active widget devices for the account.
 Reference implementations live under `clients/`:
 
 - `clients/ios` — SwiftUI WidgetKit + App Group snapshot store
+- `clients/macos` — Native Mac app (`WKWebView` host) + WidgetKit extension for Notification Centre (`xcodegen` / `Mutqin.xcodeproj`)
 - `clients/android` — Jetpack Glance + WorkManager refresh
 - `clients/windows` — PWA widget provider + Adaptive Card templates
 

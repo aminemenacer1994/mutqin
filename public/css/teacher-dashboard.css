@@ -17223,5 +17223,21 @@ html[data-theme] [data-platform-shell="parent"] .parent-messages-search input { 
   html[data-theme] [data-platform-shell="parent"] .teacher-activity-list__avatar { grid-column: 1; grid-row: 1 / 3; }
 }
 
+.mutqin-profile-avatar:is(.teacher-list__avatar, .teacher-table__avatar, .teacher-activity-list__avatar, .teacher-attendance__avatar, .teacher-profile-hero__avatar, .parent-avatar) {
+  border-radius: 999px;
+  overflow: hidden;
+  padding: 0;
+  background: #eae7e1;
+}
+.mutqin-profile-avatar__img[src*="/img/avatars/presets/"] {
+  object-fit: contain;
+}
+.mutqin-profile-avatar__initials {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+
 @charset "UTF-8";
 /* Teacher / parent / student shell — loaded on workspace dashboard routes (versioned via Mix). */

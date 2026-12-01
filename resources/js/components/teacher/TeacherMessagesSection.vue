@@ -83,7 +83,13 @@
                 :aria-current="Number(activeStudentId) === Number(student.id) ? 'true' : null"
                 @click="selectStudent(student)"
               >
-                <span class="teacher-activity-list__avatar" aria-hidden="true">{{ initials(student.name) }}</span>
+                <ProfileAvatar
+                  class="teacher-activity-list__avatar"
+                  :name="student.name"
+                  :avatar-url="student.avatar_url"
+                  :initials="student.avatar_initials"
+                  size="sm"
+                />
                 <span class="teacher-activity-list__copy">
                   <strong>{{ student.name }}</strong>
                   <small>{{ t('teacher.messages_context') }}</small>
@@ -163,6 +169,7 @@
 </template>
 
 <script>
+import ProfileAvatar from '../shared/ProfileAvatar.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { learningApi } from '../../scripts/api/learning'
 import { studentInitial } from '../../scripts/teacher/formatters'
@@ -173,7 +180,7 @@ import TeacherStudentProfileMessages from './profile/TeacherStudentProfileMessag
 
 export default {
   name: 'TeacherMessagesSection',
-  components: { GuardianConversation, TeacherEmpty, TeacherSectionPane, TeacherStudentProfileMessages },
+  components: { ProfileAvatar, GuardianConversation, TeacherEmpty, TeacherSectionPane, TeacherStudentProfileMessages },
   mixins: [i18nMixin],
   props: {
     students: { type: Array, default: () => [] },

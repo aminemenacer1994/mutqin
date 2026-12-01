@@ -28,7 +28,13 @@
       <ul class="teacher-activity-list">
         <li v-for="item in actionQueue" :key="`${item.kind}-${item.recordId}`">
           <button type="button" :aria-label="queueAria(item)" @click="openQueueItem(item)">
-            <span class="teacher-activity-list__avatar" aria-hidden="true">{{ initial(item.name) }}</span>
+            <ProfileAvatar
+              class="teacher-activity-list__avatar"
+              :name="item.name"
+              :avatar-url="item.avatar_url"
+              :initials="item.avatar_initials"
+              size="sm"
+            />
             <span class="teacher-activity-list__copy"><strong>{{ item.name }}</strong><small>{{ item.detail }}</small></span>
             <span class="teacher-activity-list__score">{{ queueAction(item) }}</span>
             <i class="bi bi-chevron-right" aria-hidden="true"></i>
@@ -71,7 +77,13 @@
         <ul v-if="recentActivity.length" class="teacher-activity-list">
           <li v-for="student in recentActivity" :key="student.id" :class="{ 'has-wording': typeof student.ai_success_rate === 'number' }">
             <button type="button" @click="openActivity(student)">
-              <span class="teacher-activity-list__avatar" aria-hidden="true">{{ initial(student.name) }}</span>
+              <ProfileAvatar
+                class="teacher-activity-list__avatar"
+                :name="student.name"
+                :avatar-url="student.avatar_url"
+                :initials="student.avatar_initials"
+                size="sm"
+              />
               <span class="teacher-activity-list__copy"><strong>{{ student.name }}</strong><small>{{ activityLabel(student) }}</small></span>
               <i v-if="typeof student.ai_success_rate !== 'number'" class="bi bi-chevron-right" aria-hidden="true"></i>
             </button>
@@ -162,6 +174,7 @@
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
+import ProfileAvatar from '../shared/ProfileAvatar.vue'
 import { cssThemeColor, scoreBadgeTone, studentInitial, teacherActionQueue, teacherAttentionAction, teacherAttentionRank, teacherDeskCounts } from '../../scripts/teacher/formatters'
 import TeacherAttentionList from './TeacherAttentionList.vue'
 import TeacherActivityChart from './TeacherActivityChart.vue'
@@ -175,6 +188,7 @@ import TeacherClassPerformanceSummary from './TeacherClassPerformanceSummary.vue
 export default {
   name: 'TeacherOverviewSection',
   components: {
+    ProfileAvatar,
     TeacherAttentionList,
     TeacherActivityChart,
     TeacherClassPerformanceSummary,

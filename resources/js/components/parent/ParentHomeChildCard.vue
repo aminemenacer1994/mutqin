@@ -1,7 +1,13 @@
 <template>
   <article class="card parent-child-card">
     <button type="button" class="parent-child-card__main" @click="$emit('open-profile', child.id)">
-      <span class="parent-avatar" aria-hidden="true">{{ initial(child.name) }}</span>
+      <ProfileAvatar
+        class="parent-avatar"
+        :name="child.name"
+        :avatar-url="child.avatar_url"
+        :initials="child.avatar_initials"
+        size="lg"
+      />
       <span class="parent-child-card__copy">
         <span class="parent-child-card__title-row">
           <strong>{{ child.name }}</strong>
@@ -29,6 +35,7 @@
 </template>
 
 <script>
+import ProfileAvatar from '../shared/ProfileAvatar.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { initial, learningLabel } from '../../scripts/parent/dashboard'
 import { studentHomeworkHeaderLine } from '../../scripts/teacher/homeworkMonitor'
@@ -36,6 +43,7 @@ import { childHomeworkPill } from '../../scripts/parent/homeDashboard'
 
 export default {
   name: 'ParentHomeChildCard',
+  components: { ProfileAvatar },
   mixins: [i18nMixin],
   props: {
     child: { type: Object, required: true },

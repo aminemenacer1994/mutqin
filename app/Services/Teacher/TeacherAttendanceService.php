@@ -9,6 +9,7 @@ use App\Models\LearningGroup;
 use App\Models\TeacherAttendanceRecord;
 use App\Models\TeacherLesson;
 use App\Models\User;
+use App\Support\ProfileAvatar;
 use App\Services\Learning\LearningTaskNotifier;
 use App\Services\Organisations\StudentAccessAuthorizer;
 use App\Support\TeacherOverviewCache;
@@ -114,8 +115,8 @@ class TeacherAttendanceService
             'student_id' => $studentId,
             'summary' => array_merge($this->presentCounts($statusTotals), ['source' => 'teacher_recorded']),
             'lessons' => $this->lessonsBetween($teacher, (int) $group->id, $start, $end),
-            'students' => User::query()->whereIn('id', $studentIds)->orderBy('name')->get(['id', 'name'])
-                ->map(fn (User $student) => [
+            'students' => User::query()->whereIn('id', $studentIds)->orderBy('name')->get()
+                ->map(fn (User $student) => ProfileAvatar::mergeIntoUserArray([
                     'id' => (int) $student->id,
                     'name' => $student->name,
                     'attendance_source' => 'teacher_recorded',
@@ -125,7 +126,7 @@ class TeacherAttendanceService
                     'notes' => ($records->get($student->id) ?: collect())->mapWithKeys(
                         fn (TeacherAttendanceRecord $record) => [$record->attendance_date->toDateString() => $record->notes]
                     )->filter(fn ($note) => filled($note))->all(),
-                ])->all(),
+                ], $student))->all(),
         ];
     }
 

@@ -4,7 +4,7 @@ SwiftUI + WidgetKit extension that loads `GET /api/v1/widgets/snapshot` with a w
 
 ## Setup
 
-1. Open `MutqinHost.xcodeproj` (create from your existing PWA shell or WKWebView host).
+1. Open your iOS host `.xcodeproj`, or mirror the macOS layout in [`clients/macos`](../macos) for a full WidgetKit + host reference.
 2. Add an **App Group** (`group.com.mutqin.shared`) to the host app and `MutqinWidgets` target.
 3. Copy `MutqinWidgets/` into the extension target.
 4. On first launch after login, call `POST /api/v1/widgets/devices` from the host and store `plain_text_token` in Keychain; mirror a redacted snapshot JSON into the App Group container via `WidgetSnapshotStore.swift`.
