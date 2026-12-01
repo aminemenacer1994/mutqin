@@ -258,7 +258,7 @@
       </section>
 
       <section v-show="settingsSection === 'widgets'" :id="`${uid}-panel-widgets`" class="card teacher-account parent-settings__card">
-        <WidgetsShortcutsSettings />
+        <WidgetsShortcutsSettings role="parent" />
       </section>
     </div>
   </section>

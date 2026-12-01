@@ -11452,30 +11452,111 @@
     "postSessionInviteHint": ""
   },
   "widgets": {
+    "page": {
+      "title": "Widgets & Shortcuts",
+      "subtitle_teacher": "Today’s class, ready on your home screen.",
+      "subtitle_learner": "Today’s learning and revision, one glance away.",
+      "subtitle_parent": "How your children are doing, without opening the full app.",
+      "recommended": "Recommended",
+      "more": "More widgets",
+      "setup": "Set up",
+      "preview_action": "Preview",
+      "available": "Available",
+      "unavailable": "Not available",
+      "empty": "Nothing to show yet",
+      "student": "Student",
+      "child": "Child",
+      "size_label": "Preview size",
+      "privacy_summary": "Privacy",
+      "setup_title": "Add to your home screen",
+      "setup_hint": "Add this from the Mutqin app on your device.",
+      "device_label": "Your device",
+      "sizes": {
+        "small": "Small",
+        "medium": "Medium",
+        "large": "Large"
+      },
+      "stats": {
+        "reviews": "Reviews",
+        "overdue": "Overdue",
+        "messages": "Messages",
+        "marked": "Marked",
+        "unmarked": "To mark",
+        "class_size": "Class",
+        "students": "Students",
+        "due_today": "Due today",
+        "in_progress": "In progress",
+        "outstanding": "To revise",
+        "page": "Page",
+        "children": "Children",
+        "active": "Active",
+        "attention": "Need a look",
+        "practice": "Ayahs this week",
+        "unread": "Unread"
+      },
+      "cards": {
+        "teacher_todays_teaching": {
+          "title": "Today’s Teaching",
+          "description": "Reviews, overdue work, and messages for today."
+        },
+        "teacher_attendance": {
+          "title": "Attendance",
+          "description": "Who still needs to be marked today."
+        },
+        "teacher_students_needing_attention": {
+          "title": "Students Needing Attention",
+          "description": "Students who need a check-in."
+        },
+        "todays_learning": {
+          "title": "Today’s Learning",
+          "description": "What to practise today."
+        },
+        "smart_revision": {
+          "title": "Smart Revision",
+          "description": "The next passage to revise."
+        },
+        "continue_learning": {
+          "title": "Continue Learning",
+          "description": "Pick up where you left off."
+        },
+        "parent_children_overview": {
+          "title": "Children’s Overview",
+          "description": "How your children are getting on."
+        },
+        "parent_todays_homework": {
+          "title": "Today’s Homework",
+          "description": "Work due today, and anything overdue."
+        },
+        "parent_teacher_updates": {
+          "title": "Teacher Updates",
+          "description": "New notes from teachers."
+        }
+      }
+    },
     "settings": {
-      "tab": "Widgets & shortcuts",
-      "title": "Home-screen widgets",
-      "lede": "Install Mutqin’s native widgets on your phone or computer. These are separate from adding the website to your home screen.",
-      "native_only_disclaimer": "Only the Mutqin host app (or our WidgetKit, Glance, and Windows widget packages) can show live learning snapshots. A browser shortcut is not a widget.",
-      "shortcut_not_widget": "Installing the Mutqin PWA from Safari or Chrome only pins the website—it will not refresh on your home screen like a native widget.",
+      "tab": "Widgets & Shortcuts",
+      "title": "Widgets & Shortcuts",
+      "lede": "Add a Mutqin widget to your home screen.",
+      "native_only_disclaimer": "Widgets update from the Mutqin app. A browser bookmark does not.",
+      "shortcut_not_widget": "Saving the website to your home screen only opens Mutqin. It does not add a live widget.",
       "active_role": "Widget role",
-      "privacy_title": "Privacy & caching",
-      "offline_cache": "Allow offline cached snapshots on enrolled devices",
-      "stale_indicators": "Show when widget data may be stale",
-      "teacher_names": "Show student names on teacher widgets on this account’s devices",
-      "install_title": "Installation",
-      "host_app_required": "Requires the Mutqin app build from clients/ in this repository.",
-      "preview_label": "Sample widget payload",
-      "preview_stale": "Preview data is past its suggested refresh window (stale indicator).",
-      "devices_title": "Enrolled widget devices",
-      "devices_hint": "Each native installation gets its own token. Revoke a device you no longer use.",
-      "devices_empty": "No widget devices enrolled yet—pair from the Mutqin iOS, Android, or Windows app.",
-      "revoke": "Revoke",
-      "revoking": "Revoking…",
-      "unavailable": "Home-screen widgets are not enabled on this server.",
-      "load_failed": "Could not load widget settings.",
-      "save_failed": "Could not save widget preferences.",
-      "revoke_failed": "Could not revoke that device."
+      "privacy_title": "Privacy",
+      "offline_cache": "Keep a recent copy on your devices when you are offline",
+      "stale_indicators": "Show when a widget may be out of date",
+      "teacher_names": "Show student names on your teacher widgets",
+      "install_title": "Add to your home screen",
+      "host_app_required": "Use the Mutqin app on this device. A browser bookmark will not stay up to date.",
+      "preview_label": "Widget preview",
+      "preview_stale": "This preview may be out of date.",
+      "devices_title": "Your devices",
+      "devices_hint": "Remove a phone or computer you no longer use.",
+      "devices_empty": "No devices added yet.",
+      "revoke": "Remove",
+      "revoking": "Removing…",
+      "unavailable": "Widgets are not available right now.",
+      "load_failed": "Could not load widgets.",
+      "save_failed": "Could not save these preferences.",
+      "revoke_failed": "Could not remove that device."
     },
     "roles": {
       "learner": "Learner",
@@ -11494,37 +11575,36 @@
     },
     "platform": {
       "ios": {
-        "title": "Apple (WidgetKit)",
+        "title": "iPhone and iPad",
         "steps": [
-          "Install the Mutqin iOS app from clients/ios.",
-          "Sign in, then open Settings → Widgets & shortcuts to enroll this device.",
-          "Long-press the home screen → Add Widget → choose Mutqin.",
-          "Data is stored in an App Group snapshot; refresh follows iOS timeline limits."
+          "Open the Mutqin app and sign in.",
+          "Touch and hold the home screen until the icons jiggle.",
+          "Tap the add button, then search for Mutqin.",
+          "Choose this widget and tap Add Widget."
         ]
       },
       "android": {
-        "title": "Android (Jetpack Glance)",
+        "title": "Android",
         "steps": [
-          "Install the Mutqin Android app from clients/android.",
-          "Sign in and enroll the device from Settings → Widgets & shortcuts.",
-          "Add the Mutqin widget from the launcher widget picker.",
-          "Background refresh uses WorkManager within Android policy limits."
+          "Open the Mutqin app and sign in.",
+          "Touch and hold the home screen, then tap Widgets.",
+          "Find Mutqin and drag this widget onto the home screen."
         ]
       },
       "macos": {
-        "title": "macOS (WidgetKit)",
+        "title": "Mac",
         "steps": [
-          "Use the macOS target in clients/ios with a shared App Group.",
-          "Enroll from Mutqin settings while signed in.",
-          "Add the widget from Notification Center."
+          "Open the Mutqin app and sign in.",
+          "Click the date and time in the menu bar to open Notification Centre.",
+          "Click Edit Widgets, then add Mutqin."
         ]
       },
       "windows": {
-        "title": "Windows (PWA widget provider)",
+        "title": "Windows",
         "steps": [
-          "Install the packaged Mutqin PWA with the widget provider from clients/windows.",
-          "Enroll the device after sign-in.",
-          "Pin the widget from the Windows widgets board; cards use Adaptive Card templates."
+          "Open the Mutqin app and sign in.",
+          "Open the widgets board from the taskbar.",
+          "Choose Add widgets and pin Mutqin."
         ]
       }
     },

@@ -156,7 +156,7 @@
         v-else-if="selectedSection === 'widgets'"
         class="card teacher-account teacher-account__widgets"
       >
-        <WidgetsShortcutsSettings />
+        <WidgetsShortcutsSettings role="teacher" />
       </section>
 
       <TeacherInstitutionAdminPanel

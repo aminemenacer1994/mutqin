@@ -101,7 +101,7 @@
         class="card teacher-account learner-settings__card learner-settings__card--widgets"
         :aria-labelledby="`${uid}-widgets`"
       >
-        <WidgetsShortcutsSettings />
+        <WidgetsShortcutsSettings role="learner" />
       </section>
 
       <section v-show="selectedSection === 'security'" class="card teacher-account learner-settings__card">
