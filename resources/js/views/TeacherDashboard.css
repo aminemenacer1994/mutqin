@@ -1344,7 +1344,7 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
   background: color-mix(in srgb, var(--teacher-warning, var(--accent)) 7%, var(--teacher-surface));
 }
 .teacher-priority-card--check {
-  border-inline-start-color: var(--accent);
+  border-inline-start-width: 1px;
   border-color: color-mix(in srgb, var(--accent) 28%, var(--teacher-line));
 }
 .teacher-priority-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px 12px; }
@@ -1380,7 +1380,7 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
 .teacher-ai-bar__copy p { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 4px 0 0; color: var(--teacher-text); font-size: 14px; }
 .teacher-ai-bar__copy strong { font-size: 20px; font-weight: 750; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .teacher-ai-bar__note { margin: 0; flex: 1 1 100%; max-width: none; color: var(--teacher-text-soft); font-size: 12px; line-height: 1.4; }
-.teacher-ai-queue .teacher-record-card.is-attention { border-inline-start: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--teacher-surface)); }
+.teacher-ai-queue .teacher-record-card.is-attention { background: color-mix(in srgb, var(--accent) 7%, var(--teacher-surface)); }
 .teacher-ai-workspace .teacher-records__review { width: auto; min-width: 7.25rem; }
 @media (max-width: 720px) {
   .teacher-priority-card__head { flex-wrap: wrap; }

@@ -185,14 +185,6 @@ export default {
       const summary = this.summary
       if (!summary) return []
       const facts = []
-      if (summary.attendance_percent !== null && summary.attendance_percent !== undefined && Number(summary.attendance_total) > 0) {
-        facts.push({
-          key: 'attendance',
-          label: this.t('teacher.profile_stat_attendance'),
-          value: `${summary.attendance_percent}%`,
-          hint: this.t('teacher.profile_stat_attendance_hint', { count: Number(summary.attendance_total) }),
-        })
-      }
       const stars = summary.teacher_stars
       if (stars && Number(stars.count) > 0 && stars.source === 'teacher_assessment') {
         const average = Number(stars.average)

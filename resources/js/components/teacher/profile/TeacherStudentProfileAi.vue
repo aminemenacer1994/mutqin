@@ -1,31 +1,27 @@
 <template>
   <div class="teacher-recite teacher-ai-workspace">
-    <header v-if="attempts.length" class="teacher-ai-bar teacher-ai-bar--insight" :aria-label="t('teacher.ai_summary_title')">
-      <div class="teacher-ai-bar__main">
-        <div class="teacher-ai-bar__title-row">
-          <span class="teacher-ai-bar__badge" aria-hidden="true"><i class="bi bi-soundwave"></i></span>
-          <div>
-            <h2>{{ t('teacher.ai_summary_title') }}</h2>
-            <p class="teacher-ai-bar__lead">{{ aiSummaryLead }}</p>
-          </div>
+    <section v-if="attempts.length" class="teacher-priority-card teacher-priority-card--check" :aria-label="t('teacher.ai_summary_title')">
+      <header class="teacher-priority-card__head">
+        <div class="teacher-priority-card__copy">
+          <p class="teacher-priority-card__kicker"><i class="bi bi-soundwave" aria-hidden="true"></i> {{ t('teacher.ai_summary_title') }}</p>
+          <p class="teacher-priority-card__lead">
+            <strong v-if="aiSummaryLine" class="teacher-priority-card__title">{{ aiSummaryLine }}</strong>
+            <span v-if="aiSummaryLine" class="teacher-priority-card__sep" aria-hidden="true">·</span>
+            <span class="teacher-priority-card__reason">{{ aiSummaryLead }}</span>
+          </p>
         </div>
-        <dl class="teacher-ai-bar__metrics">
-          <div>
-            <dt>{{ t('teacher.ai_summary_context_average') }}</dt>
-            <dd>{{ aiAverageLabel }}</dd>
-          </div>
-          <div>
-            <dt>{{ t('teacher.ai_summary_checks') }}</dt>
-            <dd>{{ aiSummaryStats.checks }}</dd>
-          </div>
-          <div :class="{ 'is-pending': aiSummaryStats.pending > 0 }">
-            <dt>{{ t('teacher.ai_summary_pending') }}</dt>
-            <dd>{{ aiSummaryStats.pending }}</dd>
-          </div>
-        </dl>
-      </div>
-      <p class="teacher-ai-bar__note">{{ t('teacher.ai_summary_note') }}</p>
-    </header>
+        <button
+          v-if="aiSummaryStats.pending > 0"
+          type="button"
+          class="btn btn-primary btn-sm teacher-priority-card__review"
+          @click="openFirstPending"
+        >
+          <i class="bi bi-play-circle" aria-hidden="true"></i>
+          {{ aiSummaryActionLabel }}
+        </button>
+      </header>
+      <p class="teacher-priority-card__hint teacher-priority-card__hint--solo">{{ t('teacher.ai_summary_note') }}</p>
+    </section>
 
     <div v-if="showFilters" class="teacher-recite__bar">
       <div v-if="statusFilters.length" class="teacher-recite__segments" role="group" :aria-label="t('teacher.recite_status_filter')">
@@ -216,17 +212,22 @@ export default {
       const pending = this.attemptRows.filter((row) => row.reviewState === 'pending').length
       return { average, checks, pending }
     },
-    aiAverageLabel() {
-      const value = this.aiSummaryStats.average
-      if (typeof value !== 'number') return this.t('teacher.ai_summary_empty_value')
-      return `${value}%`
+    aiSummaryLine() {
+      const stats = this.aiSummaryStats
+      if (typeof stats.average !== 'number') return ''
+      return this.t('teacher.ai_summary_line', { score: stats.average, count: stats.checks })
     },
     aiSummaryLead() {
       const pending = this.aiSummaryStats.pending
       if (pending > 0) {
         return this.t(pending === 1 ? 'teacher.ai_summary_lead_pending_one' : 'teacher.ai_summary_lead_pending', { n: pending })
       }
-      return this.t('teacher.ai_summary_lead_ok')
+      return this.t('teacher.ai_summary_lead_here')
+    },
+    aiSummaryActionLabel() {
+      const pending = Number(this.aiSummaryStats.pending || 0)
+      if (pending > 0) return this.t('teacher.ai_summary_action_review', { n: pending })
+      return ''
     },
     attemptGroups() {
       const groups = new Map()
@@ -241,6 +242,11 @@ export default {
     },
   },
   methods: {
+    openFirstPending() {
+      const attemptId = this.needsReview[0]?.attemptId
+      if (!attemptId) return
+      this.queuedAttemptId = attemptId
+    },
     onFocusedReviewed() {
       this.queuedAttemptId = null
       this.$emit('reviewed')
