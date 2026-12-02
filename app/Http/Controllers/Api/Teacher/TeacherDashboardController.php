@@ -28,7 +28,6 @@ use App\Services\Organisations\StudentAccessAuthorizer;
 use App\Services\Parent\ParentTeacherConversationService;
 use App\Services\Teacher\AssignmentSuggestions\AssignmentSuggestionPreferencesService;
 use App\Services\Teacher\AssignmentSuggestions\AssignmentSuggestionService;
-use App\Support\AssignmentSuggestionPreferenceKeys;
 use App\Services\Teacher\LearningPlanService;
 use App\Services\Teacher\RecitationDifficultyService;
 use App\Services\Teacher\RevisionRecommendationService;
@@ -41,6 +40,7 @@ use App\Services\Teacher\TeacherPrivateNoteService;
 use App\Services\Teacher\TeacherRecitationPlaybackService;
 use App\Services\Teacher\TeacherReportService;
 use App\Support\AssignmentProgressiveHidingSettings;
+use App\Support\AssignmentSuggestionPreferenceKeys;
 use App\Support\TeacherDashboardGuidance;
 use App\Support\TeacherFeatures;
 use Illuminate\Http\JsonResponse;
@@ -435,7 +435,8 @@ class TeacherDashboardController extends Controller
             ->with(['recipients' => function ($query) use ($ids) {
                 $query->whereIn('student_id', $ids === [] ? [0] : $ids)->with(['student:id,name', 'latestSelfAssessment']);
             }, 'learningGroup:id,name', 'notes.teacher:id,name'])
-            ->latest('id')
+            ->orderByDesc('due_at')
+            ->orderByDesc('id')
             ->get()
             ->map(function (TeacherAssignment $assignment) use ($assignments, $teacher) {
                 return [
@@ -909,7 +910,7 @@ class TeacherDashboardController extends Controller
         $data = $request->validate([
             'student_id' => ['required', 'integer'],
             'title' => ['required', 'string', 'max:160'],
-            'cadence' => ['nullable', Rule::in(['weekly', 'monthly', 'custom'])],
+            'cadence' => ['nullable', Rule::in(['daily', 'weekly', 'monthly', 'custom'])],
             'starts_on' => ['nullable', 'date'],
             'ends_on' => ['nullable', 'date', 'after_or_equal:starts_on'],
             'notes' => ['nullable', 'string', 'max:2000'],
@@ -953,7 +954,7 @@ class TeacherDashboardController extends Controller
         $this->mergeLearningPlanItemsFromRequest($request);
         $data = $request->validate([
             'title' => ['sometimes', 'string', 'max:160'],
-            'cadence' => ['nullable', Rule::in(['weekly', 'monthly', 'custom'])],
+            'cadence' => ['nullable', Rule::in(['daily', 'weekly', 'monthly', 'custom'])],
             'starts_on' => ['nullable', 'date'],
             'ends_on' => ['nullable', 'date'],
             'notes' => ['nullable', 'string', 'max:2000'],

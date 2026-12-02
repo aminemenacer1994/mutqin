@@ -4330,7 +4330,6 @@ export default {
         }
       }
       if (next === 'activity') {
-        this.syncActivityFiltersInHistory()
         this.loadLearningHistory()
       }
       if (next === 'settings') this.loadLearnerCircle()
@@ -4348,6 +4347,9 @@ export default {
           }),
         )
       }
+      // Write Activity filters only after its history entry exists. Updating
+      // the URL earlier would replace the previous pane's entry instead.
+      if (next === 'activity' && options.history !== 'none') this.syncActivityFiltersInHistory()
       this.$nextTick(() => {
         if (options.restoreScroll !== false) this.restoreDashboardPaneScroll(next, nextScroll)
         if (options.focus) this.focusDashboardPaneHeading(next)
@@ -4422,7 +4424,11 @@ export default {
       const range = assignment.ayah_start === assignment.ayah_end
         ? this.t('dashboard.ayah_n', { n: assignment.ayah_start })
         : this.t('dashboard.ayah_range', { start: assignment.ayah_start, end: assignment.ayah_end })
-      return assignment.surah_name ? `${assignment.surah_name} · ${range}` : range
+      const passage = assignment.surah_name ? `${assignment.surah_name} · ${range}` : range
+      const custom = String(assignment.title || '').trim()
+      if (!custom) return passage
+      if (!passage || custom === passage) return custom
+      return `${custom} · ${passage}`
     },
     assignmentTeacherLabel(task) {
       const name = String(task?.teacher_name || task?.assignment?.teacher_name || '').trim()
@@ -6288,7 +6294,11 @@ export default {
       const range = assignment.ayah_start === assignment.ayah_end
         ? assignment.ayah_start
         : `${assignment.ayah_start || ''}–${assignment.ayah_end || ''}`
-      return [assignment.surah_name, range].filter(Boolean).join(' · ')
+      const passage = [assignment.surah_name, range].filter(Boolean).join(' · ')
+      const custom = String(assignment.title || '').trim()
+      if (!custom) return passage
+      if (!passage || custom === passage) return custom
+      return `${custom} · ${passage}`
     },
     selfAssessmentPayload() {
       const comment = String(this.reflectionHelp || '').trim()

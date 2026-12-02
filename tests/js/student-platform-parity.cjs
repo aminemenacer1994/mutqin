@@ -144,7 +144,7 @@ async function main() {
     assert.ok(page.url().includes('tab=progress'), 'History restores Progress')
     await page.setViewportSize({ width: 1440, height: 1000 })
     const logout = page.locator('.teacher-nav-shell--desktop form')
-    assert.ok((await logout.getAttribute('action')).endsWith('/logout'), 'Shared logout has the existing endpoint')
+    assert.ok((await logout.getAttribute('action')).endsWith('/sign-out'), 'Shared logout has the existing endpoint')
     assert.ok(await logout.locator('input[name=_token]').inputValue(), 'Shared logout has CSRF protection')
     assert.deepEqual(errors, [], 'No runtime exceptions')
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify({ cases, errors }, null, 2))

@@ -72,9 +72,13 @@
       <TeacherRecordList layout="cards" line :rows="historyRows" mushaf-review-modal @reviewed="markRowReviewed" />
     </section>
 
-    <div v-if="!attempts.length" class="teacher-profile-empty teacher-profile-empty--row">
-      <TeacherEmpty icon="bi bi-stars" :message="t('teacher.ai_empty')" />
-    </div>
+    <TeacherEmpty
+      v-if="!attempts.length"
+      class="teacher-profile-quiet"
+      icon="bi bi-stars"
+      :title="t('teacher.ai_empty_title')"
+      :description="t('teacher.ai_empty_desc')"
+    />
     <p v-else-if="!needsReview.length && !historyRows.length" class="teacher-recite__empty">{{ t('teacher.plan_no_matches') }}</p>
     <TeacherRecitationPlaybackReview
       :open="Boolean(activeFocusId)"

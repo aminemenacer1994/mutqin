@@ -1,0 +1,16 @@
+{
+  "students": [
+    {
+      "email": "sara@example.test",
+      "name": "Sara Ahmed"
+    },
+    {
+      "email": "omar@example.test",
+      "name": "Omar Hassan"
+    },
+    {
+      "email": "layla@example.test",
+      "name": "ليلى محمد"
+    }
+  ]
+}

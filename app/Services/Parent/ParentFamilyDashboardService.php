@@ -17,13 +17,13 @@ use App\Models\TeacherAssignmentRecipient;
 use App\Models\TeacherAttendanceRecord;
 use App\Models\TeacherNote;
 use App\Models\User;
-use App\Support\ProfileAvatar;
 use App\Services\Achievements\PracticePreferences;
 use App\Services\Learning\HomeworkLessonMonitor;
-use App\Services\Teacher\TeacherAssignmentMessageAudioService;
 use App\Services\Teacher\TeacherAssignmentService;
+use App\Support\AppDateTime;
 use App\Support\ParentFeatures;
 use App\Support\PlatformContextResolver;
+use App\Support\ProfileAvatar;
 use App\Support\QuranMetadata;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -869,6 +869,7 @@ class ParentFamilyDashboardService
         return [
             'plan_title' => $plan?->title,
             'activity' => $assignment?->activity,
+            'title' => $assignment?->title,
             'surah_name' => $assignment ? QuranMetadata::name((int) $assignment->surah_number) : null,
             'ayah_start' => $assignment ? (int) $assignment->ayah_start : null,
             'ayah_end' => $assignment ? (int) $assignment->ayah_end : null,
@@ -891,7 +892,7 @@ class ParentFamilyDashboardService
                 $overdue = $display === 'overdue';
                 $dueOn = $dueAt === null
                     ? null
-                    : ($dueAt->copy()->timezone(\App\Support\AppDateTime::resolveTimezone($timezone))->toDateString());
+                    : ($dueAt->copy()->timezone(AppDateTime::resolveTimezone($timezone))->toDateString());
 
                 return [
                     'id' => (int) $recipient->id,
@@ -899,6 +900,7 @@ class ParentFamilyDashboardService
                     'child_name' => $child['name'],
                     'teacher_name' => $assignment->teacher?->name,
                     'activity' => $assignment->activity,
+                    'title' => $assignment->title,
                     'surah_name' => QuranMetadata::name((int) $assignment->surah_number),
                     'ayah_start' => (int) $assignment->ayah_start,
                     'ayah_end' => (int) $assignment->ayah_end,
@@ -953,6 +955,7 @@ class ParentFamilyDashboardService
                     'kind' => 'completed',
                     'at' => ($done->completed_at ?? $done->updated_at)?->toIso8601String(),
                     'activity' => $done->assignment->activity,
+                    'title' => $done->assignment->title,
                     'surah_name' => QuranMetadata::name((int) $done->assignment->surah_number),
                     'ayah_start' => (int) $done->assignment->ayah_start,
                     'ayah_end' => (int) $done->assignment->ayah_end,

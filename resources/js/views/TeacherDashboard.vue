@@ -118,7 +118,7 @@
 
             <TeacherPlansView v-else-if="view === 'plans'" :initial-student-id="plansStudentId" />
 
-            <TeacherAttendanceSection v-else-if="view === 'attendance'" />
+            <TeacherAttendanceSection v-else-if="view === 'attendance'" :refresh-key="rosterRefreshKey" />
 
             <div v-else-if="view === 'messages'" class="teacher-stack">
               <NotificationCentre
@@ -346,6 +346,7 @@ export default {
     }
     const studentImportOpen = ref(false)
     const studentImportResumeId = ref(null)
+    const rosterRefreshKey = ref(0)
     const defaultImportGroupId = computed(() => {
       const groups = dashboard.teacherGroups.value || []
       const taught = groups.find((group) => group.teaches)
@@ -360,9 +361,12 @@ export default {
       studentImportResumeId.value = null
     }
     async function onStudentImportFinished() {
-      await dashboard.loadStudents(1)
-      await dashboard.loadAssignmentRoster()
-      await dashboard.loadOverview()
+      rosterRefreshKey.value += 1
+      await Promise.all([
+        dashboard.loadStudents(1),
+        dashboard.loadAssignmentRoster(),
+        dashboard.loadOverview(),
+      ])
       if (dashboard.view.value === 'assignments') {
         await dashboard.loadAssignments()
       }
@@ -478,6 +482,7 @@ export default {
       dismissGuidance: dashboard.dismissGuidance,
       studentImportOpen,
       studentImportResumeId,
+      rosterRefreshKey,
       defaultImportGroupId,
       openStudentImport,
       closeStudentImport,

@@ -105,6 +105,6 @@ export function defaultStudentFilters() {
     roster: 'active',
     period: 'week',
     homework: '',
-    sort: 'name',
+    sort: 'newest',
   }
 }

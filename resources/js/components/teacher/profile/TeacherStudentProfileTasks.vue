@@ -34,12 +34,15 @@
     <div v-if="ready" class="teacher-student-tasks__list">
       <p v-if="missingTask" class="teacher-student-tasks__alert" role="status">{{ t('teacher.task_missing') }}</p>
       <p v-if="taskRows.length && !visibleRows.length" class="teacher-student-tasks__empty">{{ t('teacher.no_tasks_in_filter') }}</p>
-      <div v-else-if="!taskRows.length" class="teacher-empty-panel teacher-empty-with-action">
-        <TeacherEmpty inline icon="bi bi-clipboard-check" :message="t('teacher.student_tasks_empty')" />
-        <button type="button" class="btn btn-primary btn-sm" @click="$emit('assign-revision', profile.student)">
-          <i class="bi bi-plus-lg" aria-hidden="true"></i>{{ t('teacher.assign_task') }}
-        </button>
-      </div>
+      <TeacherEmpty
+        v-else-if="!taskRows.length"
+        class="teacher-profile-quiet"
+        icon="bi bi-clipboard-check"
+        :title="t('teacher.student_tasks_empty_title')"
+        :description="t('teacher.student_tasks_empty_desc')"
+        :action-label="t('teacher.assign_task')"
+        @action="$emit('assign-revision', profile.student)"
+      />
       <ul v-else class="teacher-student-tasks__rows">
         <li v-for="row in visibleRows" :key="row.key">
           <article class="teacher-student-tasks__row" :class="{ 'is-selected': String(row.key) === String(selectedTaskKey) }">
@@ -385,7 +388,13 @@ export default {
       ]
     },
     taskRows() {
-      return this.assignments.map((item) => this.presentRow(item))
+      return [...this.assignments]
+        .sort((a, b) => {
+          const aAt = Date.parse(a.assignment?.due_at || a.assignment?.created_at || a.created_at || '') || 0
+          const bAt = Date.parse(b.assignment?.due_at || b.assignment?.created_at || b.created_at || '') || 0
+          return bAt - aAt || Number(b.id) - Number(a.id)
+        })
+        .map((item) => this.presentRow(item))
     },
     visibleRows() {
       return this.taskRows.filter((row) => studentTaskMatchesFilter(row.source, this.activeFilter))
@@ -587,7 +596,9 @@ export default {
         source: item,
         icon: assignment.kind === 'ai_recite' ? 'bi bi-mic' : 'bi bi-journal-text',
         typeLabel: assignmentDisplayLabel(assignment, this.t.bind(this)),
-        title: `${assignment.surah_name || this.t('teacher.surah')} ${assignment.ayah_start}–${assignment.ayah_end}`,
+        title: String(assignment.title || '').trim()
+          ? `${String(assignment.title).trim()} · ${assignment.surah_name || this.t('teacher.surah')} ${assignment.ayah_start}–${assignment.ayah_end}`
+          : `${assignment.surah_name || this.t('teacher.surah')} ${assignment.ayah_start}–${assignment.ayah_end}`,
         assigned,
         due,
         meta: [assigned, due].filter(Boolean).join(' · '),

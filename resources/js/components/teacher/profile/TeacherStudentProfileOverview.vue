@@ -129,6 +129,15 @@
       </ul>
     </section>
 
+    <TeacherEmpty
+      v-if="showQuiet"
+      class="teacher-profile-quiet"
+      icon="bi bi-grid"
+      :title="t('teacher.profile_overview_empty_title')"
+      :description="t('teacher.profile_overview_empty')"
+      :action-label="archived ? '' : t('teacher.profile_assign_homework')"
+      @action="$emit('assign-revision', profile.student)"
+    />
   </div>
 </template>
 
@@ -137,10 +146,11 @@ import { i18nMixin } from '../../../mixins/i18nMixin'
 import { learningApi } from '../../../scripts/api/learning'
 import { teacherSuggestionMixin } from '../../../scripts/teacher/suggestionHost'
 import TeacherAssignmentSuggestion from '../TeacherAssignmentSuggestion.vue'
+import TeacherEmpty from '../TeacherEmpty.vue'
 
 export default {
   name: 'TeacherStudentProfileOverview',
-  components: { TeacherAssignmentSuggestion },
+  components: { TeacherAssignmentSuggestion, TeacherEmpty },
   mixins: [i18nMixin, teacherSuggestionMixin],
   props: {
     profile: { type: Object, required: true },
@@ -275,7 +285,18 @@ export default {
       return Boolean(this.assessmentLine || this.assessmentNote || this.confidenceLine)
     },
     activity() {
-      return (this.profile?.payload?.learning_history || []).slice(0, 5)
+      return [...(this.profile?.payload?.learning_history || [])]
+        .sort((a, b) => (Date.parse(b.occurred_at) || 0) - (Date.parse(a.occurred_at) || 0) || Number(b.id) - Number(a.id))
+        .slice(0, 5)
+    },
+    showQuiet() {
+      return !this.revision
+        && !this.profileSuggestion
+        && !this.aiSummary
+        && !this.hasAssessment
+        && !this.attention.length
+        && !this.stats.length
+        && !this.activity.length
     },
     revisionStatus() {
       if (this.revision?.teacher_assignment_id) return this.t('teacher.plan_recommendation_assigned')
@@ -322,7 +343,11 @@ export default {
   methods: {
     refreshSmart() {
       const id = Number(this.profile?.student?.id)
-      if (!id) return
+      if (!id) {
+        this.revision = null
+        this.revisionExtra = 0
+        return
+      }
       this.queueReviewSuggestion(id)
       this.loadRevision(id)
     },

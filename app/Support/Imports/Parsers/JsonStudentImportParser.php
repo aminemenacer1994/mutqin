@@ -3,6 +3,7 @@
 namespace App\Support\Imports\Parsers;
 
 use App\Support\Imports\StudentImportParseResult;
+use App\Support\Imports\StudentImportTextNormalizer;
 use JsonException;
 use RuntimeException;
 
@@ -24,6 +25,8 @@ final class JsonStudentImportParser implements StudentImportParser
         if ($contents === false) {
             throw new RuntimeException('Unable to read JSON file.');
         }
+
+        [$contents] = StudentImportTextNormalizer::toUtf8($contents);
 
         try {
             $decoded = json_decode($contents, true, 512, JSON_THROW_ON_ERROR);
@@ -49,7 +52,13 @@ final class JsonStudentImportParser implements StudentImportParser
                 $headings = array_values(array_unique(array_merge($headings, array_keys($item))));
             }
         } elseif (is_array($decoded)) {
-            $candidates = $decoded['students'] ?? $decoded['rows'] ?? $decoded['data'] ?? null;
+            $candidates = $decoded['students']
+                ?? $decoded['assignments']
+                ?? $decoded['learning_plans']
+                ?? $decoded['plans']
+                ?? $decoded['rows']
+                ?? $decoded['data']
+                ?? null;
             if (is_array($candidates)) {
                 foreach ($candidates as $item) {
                     $index++;

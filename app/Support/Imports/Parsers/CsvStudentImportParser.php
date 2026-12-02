@@ -4,6 +4,7 @@ namespace App\Support\Imports\Parsers;
 
 use App\Support\Imports\StudentImportParseResult;
 use App\Support\Imports\StudentImportTabularExtractor;
+use App\Support\Imports\StudentImportTextNormalizer;
 use RuntimeException;
 
 final class CsvStudentImportParser implements StudentImportParser
@@ -25,15 +26,7 @@ final class CsvStudentImportParser implements StudentImportParser
             throw new RuntimeException('Unable to read CSV file.');
         }
 
-        $encoding = mb_detect_encoding($contents, ['UTF-8', 'UTF-16', 'ISO-8859-6', 'ISO-8859-1', 'Windows-1252'], true) ?: 'UTF-8';
-        if ($encoding !== 'UTF-8') {
-            $converted = mb_convert_encoding($contents, 'UTF-8', $encoding);
-            if ($converted !== false) {
-                $contents = $converted;
-            }
-        }
-
-        $contents = preg_replace("/^\xEF\xBB\xBF/", '', $contents) ?? $contents;
+        [$contents, $encoding] = StudentImportTextNormalizer::toUtf8($contents);
 
         $handle = fopen('php://memory', 'r+');
         if ($handle === false) {

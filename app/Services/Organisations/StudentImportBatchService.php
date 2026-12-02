@@ -4,6 +4,7 @@ namespace App\Services\Organisations;
 
 use App\Enums\StudentImportBatchStatus;
 use App\Enums\StudentImportFileStatus;
+use App\Enums\StudentImportRowStatus;
 use App\Jobs\ProcessStudentImportBatchJob;
 use App\Models\LearningGroup;
 use App\Models\StudentImportBatch;
@@ -161,12 +162,13 @@ class StudentImportBatchService
     public function refreshRowCounts(StudentImportBatch $batch): StudentImportBatch
     {
         $total = $batch->rows()->count();
-        $valid = $batch->rows()->where('status', 'valid')->count();
-        $invalid = $batch->rows()->where('status', 'invalid')->count();
+        $valid = $batch->rows()->where('status', StudentImportRowStatus::Valid->value)->count();
+        $invalid = $batch->rows()->where('status', StudentImportRowStatus::Invalid->value)->count();
 
+        // Ready only when at least one row can actually be committed.
         $status = $total === 0
             ? StudentImportBatchStatus::Failed
-            : ($invalid > 0 && $valid === 0
+            : ($valid === 0
                 ? StudentImportBatchStatus::ReviewRequired
                 : ($invalid > 0
                     ? StudentImportBatchStatus::ReviewRequired
@@ -179,6 +181,9 @@ class StudentImportBatchService
             'status' => $status,
             'progress_percent' => 100,
             'ready_at' => $status === StudentImportBatchStatus::Ready ? now() : $batch->ready_at,
+            'error_summary' => $status === StudentImportBatchStatus::Failed
+                ? ($batch->error_summary ?: 'No student rows could be extracted from the uploaded files.')
+                : $batch->error_summary,
         ])->save();
 
         return $batch->refresh();

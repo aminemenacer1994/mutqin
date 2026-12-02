@@ -151,7 +151,11 @@ export default {
       const range = assignment.ayah_start === assignment.ayah_end
         ? this.t('dashboard.ayah_n', { n: assignment.ayah_start })
         : this.t('dashboard.ayah_range', { start: assignment.ayah_start, end: assignment.ayah_end })
-      return assignment.surah_name ? `${assignment.surah_name} · ${range}` : range
+      const passage = assignment.surah_name ? `${assignment.surah_name} · ${range}` : range
+      const custom = String(assignment.title || '').trim()
+      if (!custom) return passage
+      if (!passage || custom === passage) return custom
+      return `${custom} · ${passage}`
     },
     itemMeta(item) {
       if (item.kind === DAILY_CHECKLIST_KIND.PLAN) {

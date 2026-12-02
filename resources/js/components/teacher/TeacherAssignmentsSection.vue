@@ -498,7 +498,7 @@
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { assignmentDisplayLabel } from '../../scripts/teacher/taskTypes'
-import { assignmentPassageKey, assignmentProgressLabel, formatTeacherWhen, studentInitial } from '../../scripts/teacher/formatters'
+import { assignmentHeadline, assignmentPassageKey, assignmentProgressLabel, formatTeacherWhen, studentInitial } from '../../scripts/teacher/formatters'
 import {
   TASK_STATE,
   formatTaskDueUrgency,
@@ -701,7 +701,8 @@ export default {
     flatItems() {
       return this.rows.flatMap((row) => {
         const assignment = row.assignment || {}
-        const title = `${assignment.surah_name} ${assignment.ayah_start}–${assignment.ayah_end}`
+        const passage = `${assignment.surah_name} ${assignment.ayah_start}–${assignment.ayah_end}`
+        const title = assignmentHeadline(assignment, passage)
         const recipients = row.recipients || []
         return recipients.map((recipient, recipientIndex) => {
           const status = this.normalizedStatus(recipient.status)
@@ -752,6 +753,7 @@ export default {
             evidence: recipient.evidence || null,
             messages: Array.isArray(recipient.messages) ? recipient.messages : [],
             occurredAt: recipient.updated_at || assignment.created_at || '',
+            createdAt: assignment.created_at || recipient.created_at || '',
             assignedOn: assignment.created_at ? formatTeacherWhen(assignment.created_at) : '',
             passageKey: assignmentPassageKey({ studentId: recipient.student_id, assignment }),
           }
@@ -782,17 +784,8 @@ export default {
           return item.taskStateDisplay === TASK_STATE.NOT_STARTED
         })
       return filtered.sort((a, b) => {
-        const rank = (item) => {
-          if (item.taskStateDisplay === TASK_STATE.OVERDUE) return 0
-          if (item.taskStateDisplay === TASK_STATE.NOT_STARTED) return 1
-          if (item.taskStateDisplay === TASK_STATE.IN_PROGRESS || item.taskStateDisplay === TASK_STATE.NEEDS_CORRECTION) return 2
-          if (item.taskStateDisplay === TASK_STATE.WAITING_REVIEW) return 3
-          return 4
-        }
-        const urgencyDifference = rank(a) - rank(b)
-        if (urgencyDifference) return urgencyDifference
-        const dateA = Date.parse(a.occurredAt || '') || 0
-        const dateB = Date.parse(b.occurredAt || '') || 0
+        const dateA = Date.parse(a.assignment?.due_at || a.createdAt || '') || 0
+        const dateB = Date.parse(b.assignment?.due_at || b.createdAt || '') || 0
         return dateB - dateA || String(b.key).localeCompare(String(a.key), undefined, { numeric: true })
       }).map((item) => ({ ...item, samePassageCount: this.passageCounts.get(item.passageKey) || 1 }))
     },

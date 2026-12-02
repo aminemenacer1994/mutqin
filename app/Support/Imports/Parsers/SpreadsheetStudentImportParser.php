@@ -8,7 +8,6 @@ use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Reader\IReadFilter;
 use PhpOffice\PhpSpreadsheet\Settings;
-use RuntimeException;
 
 final class SpreadsheetStudentImportParser implements StudentImportParser
 {
@@ -24,7 +23,9 @@ final class SpreadsheetStudentImportParser implements StudentImportParser
 
     public function parse(string $absolutePath, string $originalFilename): StudentImportParseResult
     {
-        Settings::setLibXmlLoaderOptions(LIBXML_NONET | LIBXML_COMPACT);
+        if (method_exists(Settings::class, 'setLibXmlLoaderOptions')) {
+            Settings::setLibXmlLoaderOptions(LIBXML_NONET | LIBXML_COMPACT);
+        }
 
         $reader = IOFactory::createReaderForFile($absolutePath);
         $reader->setReadDataOnly(true);
@@ -54,7 +55,8 @@ final class SpreadsheetStudentImportParser implements StudentImportParser
         $sheet = $spreadsheet->getActiveSheet();
 
         $sheetTitle = $sheet->getTitle();
-        $matrix = $sheet->toArray(null, true, true, false);
+        // Do not calculate formulas — import stored/cached values only.
+        $matrix = $sheet->toArray(null, false, true, false);
         $spreadsheet->disconnectWorksheets();
         unset($spreadsheet);
 

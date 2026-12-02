@@ -1,0 +1,106 @@
+{
+  "learning_plans": [
+    {
+      "plan_title": "December Hifz",
+      "student": "sara@example.test",
+      "learning_objective": "Memorise the opening",
+      "learning_requirements": "Needs slower pacing",
+      "cadence": "weekly",
+      "starts_on": "2026-12-01",
+      "ends_on": "2026-12-21",
+      "tasks": [
+        {
+          "learning_category": "sabaq",
+          "task_type": "Hifz",
+          "surah": "Al-Fatihah",
+          "ayah_start": 1,
+          "ayah_end": 4,
+          "repetition_count": 5,
+          "instructions": "Listen then recite",
+          "due_date": "2026-12-03"
+        },
+        {
+          "learning_category": "sabqi",
+          "task_type": "Revision",
+          "surah": "Al-Fatihah",
+          "ayah_start": 1,
+          "ayah_end": 4,
+          "repetition_count": 3,
+          "instructions": "Revise yesterday",
+          "due_date": "2026-12-10"
+        },
+        {
+          "learning_category": "sabaq",
+          "task_type": "Hifz",
+          "surah": "Al-Baqarah",
+          "ayah_start": 1,
+          "ayah_end": 5,
+          "repetition_count": 5,
+          "instructions": "New memorisation",
+          "due_date": "2026-12-17"
+        }
+      ]
+    },
+    {
+      "plan_title": "Morning circle plan",
+      "class": "Morning Halaqa",
+      "learning_objective": "Revise Juz Amma",
+      "cadence": "monthly",
+      "starts_on": "2026-12-01",
+      "ends_on": "2026-12-31",
+      "tasks": [
+        {
+          "learning_category": "manzil",
+          "task_type": "Revision",
+          "surah": "Al-Mulk",
+          "ayah_start": 1,
+          "ayah_end": 5,
+          "instructions": "Revise together",
+          "due_date": "2026-12-08"
+        },
+        {
+          "learning_category": "manzil",
+          "task_type": "Revision",
+          "surah": "An-Naba",
+          "ayah_start": 1,
+          "ayah_end": 10,
+          "repetition_count": 2,
+          "instructions": "Slow revision",
+          "due_date": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "plan_title": "Morning circle plan",
+      "student": "omar@example.test",
+      "class": "Morning Halaqa",
+      "learning_objective": "Revise Juz Amma",
+      "learning_requirements": "Review only",
+      "cadence": "monthly",
+      "starts_on": "2026-12-01",
+      "ends_on": "2026-12-31",
+      "tasks": []
+    },
+    {
+      "plan_title": "Layla tajweed",
+      "student": "layla@example.test",
+      "learning_objective": "Clear madd",
+      "learning_requirements": "Short sessions only",
+      "cadence": "daily",
+      "starts_on": "2026-12-18",
+      "ends_on": "2026-12-18",
+      "tasks": [
+        {
+          "learning_category": "sabqi",
+          "task_type": "Tajweed",
+          "surah": "يس",
+          "ayah_start": 1,
+          "ayah_end": 3,
+          "repetition_count": 2,
+          "instructions": "Focus on madd",
+          "due_date": "2026-12-18"
+        }
+      ]
+    }
+  ]
+}

@@ -1,19 +1,8 @@
 <template>
   <div class="teacher-guardians-page">
-    <section class="teacher-guardians-intro" :aria-labelledby="introHeadingId">
-      <h2 :id="introHeadingId" class="teacher-guardians-intro__title">{{ t('teacher.guardians_what_title') }}</h2>
-      <p class="teacher-guardians-intro__lead">{{ t('teacher.guardians_intro') }}</p>
-      <ul class="teacher-guardians-intro__list">
-        <li>{{ t('teacher.guardians_bullet_invite') }}</li>
-        <li>{{ t('teacher.guardians_bullet_accept') }}</li>
-        <li>{{ t('teacher.guardians_bullet_scope') }}</li>
-      </ul>
-    </section>
-
     <section class="teacher-guardians-panel teacher-pane" :aria-labelledby="inviteHeadingId">
       <header class="teacher-guardians-panel__head">
         <h3 :id="inviteHeadingId">{{ t('teacher.guardians_invite_title') }}</h3>
-        <p>{{ t('teacher.guardians_invite_hint') }}</p>
       </header>
       <div class="teacher-guardians-panel__body">
         <p v-if="loading" class="teacher-loading-inline" role="status">{{ t('teacher.loading') }}</p>
@@ -31,32 +20,22 @@
             {{ t('teacher.guardians_copy') }}
             <a :href="inviteUrl">{{ inviteUrl }}</a>
           </p>
+          <p v-if="!rows.length" class="teacher-meta mb-0">{{ t('teacher.guardians_empty') }}</p>
+          <ul v-else class="teacher-guardians-list">
+            <li v-for="row in rows" :key="`${row.kind}-${row.id}`" class="teacher-guardians-list__item">
+              <div class="teacher-guardians-list__copy">
+                <strong>{{ row.name || row.email }}</strong>
+                <span class="teacher-pill">{{ statusLabel(row.status) }}</span>
+                <p v-if="row.name" class="teacher-meta mb-0">{{ row.email }}</p>
+                <p v-if="row.status === 'pending'" class="teacher-meta mb-0">{{ t('teacher.guardians_pending') }}</p>
+              </div>
+              <div class="teacher-guardians-list__actions">
+                <button v-if="row.kind === 'invitation' && (row.status === 'pending' || row.status === 'expired')" type="button" class="btn btn-outline-secondary btn-sm" :disabled="saving" @click="resend(row)">{{ t('teacher.guardians_resend') }}</button>
+                <button v-if="row.status === 'pending' || row.status === 'accepted'" type="button" class="btn btn-outline-secondary btn-sm" :disabled="saving" @click="revoke(row)">{{ t('teacher.guardians_revoke') }}</button>
+              </div>
+            </li>
+          </ul>
         </template>
-      </div>
-    </section>
-
-    <section class="teacher-guardians-panel teacher-pane" :aria-labelledby="linkedHeadingId">
-      <header class="teacher-guardians-panel__head">
-        <h3 :id="linkedHeadingId">{{ t('teacher.guardians_linked_title') }}</h3>
-        <p>{{ t('teacher.guardians_linked_hint') }}</p>
-      </header>
-      <div class="teacher-guardians-panel__body">
-        <p v-if="loading" class="teacher-loading-inline" role="status">{{ t('teacher.loading') }}</p>
-        <p v-else-if="!rows.length" class="teacher-meta mb-0">{{ t('teacher.guardians_empty') }}</p>
-        <ul v-else class="teacher-guardians-list">
-          <li v-for="row in rows" :key="`${row.kind}-${row.id}`" class="teacher-guardians-list__item">
-            <div class="teacher-guardians-list__copy">
-              <strong>{{ row.name || row.email }}</strong>
-              <span class="teacher-pill">{{ statusLabel(row.status) }}</span>
-              <p v-if="row.name" class="teacher-meta mb-0">{{ row.email }}</p>
-              <p v-if="row.status === 'pending'" class="teacher-meta mb-0">{{ t('teacher.guardians_pending') }}</p>
-            </div>
-            <div class="teacher-guardians-list__actions">
-              <button v-if="row.kind === 'invitation' && (row.status === 'pending' || row.status === 'expired')" type="button" class="btn btn-outline-secondary btn-sm" :disabled="saving" @click="resend(row)">{{ t('teacher.guardians_resend') }}</button>
-              <button v-if="row.status === 'pending' || row.status === 'accepted'" type="button" class="btn btn-outline-secondary btn-sm" :disabled="saving" @click="revoke(row)">{{ t('teacher.guardians_revoke') }}</button>
-            </div>
-          </li>
-        </ul>
       </div>
     </section>
   </div>
@@ -82,9 +61,7 @@ export default {
       inviteUrl: '',
       invitations: [],
       guardians: [],
-      introHeadingId: `teacher-guardians-intro-${Math.random().toString(36).slice(2, 8)}`,
       inviteHeadingId: `teacher-guardians-invite-${Math.random().toString(36).slice(2, 8)}`,
-      linkedHeadingId: `teacher-guardians-linked-${Math.random().toString(36).slice(2, 8)}`,
     }
   },
   computed: {

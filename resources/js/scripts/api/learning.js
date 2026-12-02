@@ -1537,6 +1537,40 @@ export const learningApi = {
     const { data } = await http.post(`/teacher/students/${studentId}/recitation-difficulties/${spotId}/review`, payload)
     return data
   },
+  async previewTeacherAssignmentImport({ file = null, pastedText = '', rows = null } = {}) {
+    if (file) {
+      const form = new FormData()
+      form.append('file', file)
+      const { data } = await http.post('/teacher/assignment-imports/preview', form, { timeout: 120000 })
+      return data
+    }
+    const { data } = await http.post('/teacher/assignment-imports/preview', {
+      pasted_text: pastedText || undefined,
+      rows: rows || undefined,
+    })
+    return data
+  },
+  async commitTeacherAssignmentImport(rows) {
+    const { data } = await http.post('/teacher/assignment-imports/commit', { rows })
+    return data
+  },
+  async previewTeacherLearningPlanImport({ file = null, pastedText = '', rows = null } = {}) {
+    if (file) {
+      const form = new FormData()
+      form.append('file', file)
+      const { data } = await http.post('/teacher/learning-plan-imports/preview', form, { timeout: 120000 })
+      return data
+    }
+    const { data } = await http.post('/teacher/learning-plan-imports/preview', {
+      pasted_text: pastedText || undefined,
+      rows: rows || undefined,
+    })
+    return data
+  },
+  async commitTeacherLearningPlanImport(rows, activate = false) {
+    const { data } = await http.post('/teacher/learning-plan-imports/commit', { rows, activate })
+    return data
+  },
   async getTeacherStudentImportFormats() {
     const { data } = await http.get('/teacher/imports/formats')
     return data

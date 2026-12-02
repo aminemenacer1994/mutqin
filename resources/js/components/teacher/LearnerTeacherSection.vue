@@ -1959,7 +1959,11 @@ export default {
     rangeLabel(row) {
       const assignment = row?.assignment
       if (!assignment) return ''
-      return `${assignment.surah_name} · ${assignment.ayah_start}–${assignment.ayah_end}`
+      const passage = `${assignment.surah_name} · ${assignment.ayah_start}–${assignment.ayah_end}`
+      const custom = String(assignment.title || '').trim()
+      if (!custom) return passage
+      if (custom === passage) return custom
+      return `${custom} · ${passage}`
     },
     kindLabel(row) {
       return this.taskTypeLabel(row)

@@ -8,12 +8,12 @@ use App\Http\Controllers\Api\Admin\WaitingListController as AdminWaitingListCont
 use App\Http\Controllers\Api\ClientErrorController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\FeedbackController;
+use App\Http\Controllers\Api\Hifz\HifzExaminationController;
 use App\Http\Controllers\Api\Learning\AchievementController;
 use App\Http\Controllers\Api\Learning\AiReciteAttemptController;
 use App\Http\Controllers\Api\Learning\AnalyticsController;
 use App\Http\Controllers\Api\Learning\AyahNoteController;
 use App\Http\Controllers\Api\Learning\ContinueController;
-use App\Http\Controllers\Api\Hifz\HifzExaminationController;
 use App\Http\Controllers\Api\Learning\HifzPlanController;
 use App\Http\Controllers\Api\Learning\LearnerCircleController;
 use App\Http\Controllers\Api\Learning\LearnerClassInviteController;
@@ -39,20 +39,23 @@ use App\Http\Controllers\Api\Parent\ParentMessageController;
 use App\Http\Controllers\Api\Parent\ParentNotificationController;
 use App\Http\Controllers\Api\Parent\ParentReportController;
 use App\Http\Controllers\Api\Parent\ParentStudentProgressReportController;
-use App\Http\Controllers\Api\Teacher\StudentProgressReportController;
 use App\Http\Controllers\Api\ProductEventController;
+use App\Http\Controllers\Api\ProfileAvatarController;
 use App\Http\Controllers\Api\ReferralController;
-use App\Http\Controllers\Api\Widgets\V1\WidgetDeviceController;
-use App\Http\Controllers\Api\Widgets\V1\WidgetSettingsController;
-use App\Http\Controllers\Api\Widgets\V1\WidgetSnapshotController;
+use App\Http\Controllers\Api\Teacher\StudentProgressReportController;
+use App\Http\Controllers\Api\Teacher\TeacherAssignmentImportController;
 use App\Http\Controllers\Api\Teacher\TeacherClassInviteController;
 use App\Http\Controllers\Api\Teacher\TeacherDashboardController;
 use App\Http\Controllers\Api\Teacher\TeacherGuardianController;
-use App\Http\Controllers\Api\Teacher\TeacherNotificationController;
+use App\Http\Controllers\Api\Teacher\TeacherLearningPlanImportController;
 use App\Http\Controllers\Api\Teacher\TeacherMembershipTransferController;
 use App\Http\Controllers\Api\Teacher\TeacherMushafAnnotationController;
+use App\Http\Controllers\Api\Teacher\TeacherNotificationController;
 use App\Http\Controllers\Api\Teacher\TeacherRecitationPlaybackController;
 use App\Http\Controllers\Api\Teacher\TeacherStudentImportController;
+use App\Http\Controllers\Api\Widgets\V1\WidgetDeviceController;
+use App\Http\Controllers\Api\Widgets\V1\WidgetSettingsController;
+use App\Http\Controllers\Api\Widgets\V1\WidgetSnapshotController;
 use App\Http\Controllers\AskMutqinCommandController;
 use App\Http\Controllers\Auth\RegistrationOrganisationController;
 use App\Http\Controllers\BillingController;
@@ -167,15 +170,15 @@ Route::middleware('auth:sanctum')->group(function () {
         ->name('api.profile.ai-session-settings.show');
     Route::patch('/profile/ai-session-settings', [ProfileController::class, 'updateAiSessionSettings'])
         ->name('api.profile.ai-session-settings.update');
-    Route::get('/profile/avatar', [\App\Http\Controllers\Api\ProfileAvatarController::class, 'show'])
+    Route::get('/profile/avatar', [ProfileAvatarController::class, 'show'])
         ->name('api.profile.avatar.show');
-    Route::post('/profile/avatar', [\App\Http\Controllers\Api\ProfileAvatarController::class, 'store'])
+    Route::post('/profile/avatar', [ProfileAvatarController::class, 'store'])
         ->middleware('throttle:20,1,api-profile-avatar-upload')
         ->name('api.profile.avatar.store');
-    Route::put('/profile/avatar/preset', [\App\Http\Controllers\Api\ProfileAvatarController::class, 'storePreset'])
+    Route::put('/profile/avatar/preset', [ProfileAvatarController::class, 'storePreset'])
         ->middleware('throttle:30,1,api-profile-avatar-preset')
         ->name('api.profile.avatar.preset');
-    Route::delete('/profile/avatar', [\App\Http\Controllers\Api\ProfileAvatarController::class, 'destroy'])
+    Route::delete('/profile/avatar', [ProfileAvatarController::class, 'destroy'])
         ->name('api.profile.avatar.destroy');
 
     Route::middleware('verified')->group(function () {
@@ -355,12 +358,19 @@ Route::middleware('auth:sanctum')->group(function () {
                 Route::post('/memberships/{membership}/remove', [TeacherDashboardController::class, 'removeMembership'])->name('api.teacher.memberships.remove');
                 Route::post('/memberships/{membership}/transfer', [TeacherMembershipTransferController::class, 'store'])->name('api.teacher.memberships.transfer');
                 Route::get('/imports/formats', [TeacherStudentImportController::class, 'supportedFormats'])->name('api.teacher.imports.formats');
+                Route::get('/imports/samples/{format}', [TeacherStudentImportController::class, 'downloadSample'])->name('api.teacher.imports.samples.download');
                 Route::post('/groups/{group}/imports', [TeacherStudentImportController::class, 'store'])->middleware('throttle:10,1,api-teacher-student-imports')->name('api.teacher.groups.imports.store');
                 Route::get('/imports/{import}', [TeacherStudentImportController::class, 'show'])->name('api.teacher.imports.show');
                 Route::post('/imports/{import}/process', [TeacherStudentImportController::class, 'process'])->name('api.teacher.imports.process');
                 Route::patch('/imports/{import}/rows/{row}', [TeacherStudentImportController::class, 'updateRow'])->name('api.teacher.imports.rows.update');
                 Route::post('/imports/{import}/rows/{row}/skip', [TeacherStudentImportController::class, 'skipRow'])->name('api.teacher.imports.rows.skip');
                 Route::post('/imports/{import}/commit', [TeacherStudentImportController::class, 'commit'])->middleware('throttle:10,1,api-teacher-student-imports-commit')->name('api.teacher.imports.commit');
+                Route::get('/assignment-imports/samples/{format}', [TeacherAssignmentImportController::class, 'downloadSample'])->name('api.teacher.assignment-imports.samples.download');
+                Route::post('/assignment-imports/preview', [TeacherAssignmentImportController::class, 'preview'])->middleware('throttle:20,1,api-teacher-assignment-imports')->name('api.teacher.assignment-imports.preview');
+                Route::post('/assignment-imports/commit', [TeacherAssignmentImportController::class, 'commit'])->middleware('throttle:10,1,api-teacher-assignment-imports-commit')->name('api.teacher.assignment-imports.commit');
+                Route::get('/learning-plan-imports/samples/{format}', [TeacherLearningPlanImportController::class, 'downloadSample'])->name('api.teacher.learning-plan-imports.samples.download');
+                Route::post('/learning-plan-imports/preview', [TeacherLearningPlanImportController::class, 'preview'])->middleware('throttle:20,1,api-teacher-learning-plan-imports')->name('api.teacher.learning-plan-imports.preview');
+                Route::post('/learning-plan-imports/commit', [TeacherLearningPlanImportController::class, 'commit'])->middleware('throttle:10,1,api-teacher-learning-plan-imports-commit')->name('api.teacher.learning-plan-imports.commit');
                 Route::post('/groups/{group}/invitations', [TeacherClassInviteController::class, 'store'])->middleware('throttle:10,1,api-teacher-class-invites')->name('api.teacher.groups.invitations.store');
                 Route::post('/group-invitations/{invitation}/revoke', [TeacherClassInviteController::class, 'revoke'])->name('api.teacher.group-invitations.revoke');
                 Route::get('/assignments', [TeacherDashboardController::class, 'assignments'])->name('api.teacher.assignments');

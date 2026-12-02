@@ -286,7 +286,7 @@ html[data-theme="dark"] .teacher-report {
   box-shadow: 0 10px 28px color-mix(in srgb, var(--teacher-text) 4%, transparent);
   overflow: hidden;
 }
-.teacher-progress-reports__toolbar { margin-bottom: 14px; }
+.teacher-progress-reports__toolbar { margin-bottom: 14px; border-color: color-mix(in srgb, var(--teacher-text) 22%, transparent); }
 .teacher-progress-reports__toolbar-inner {
   display: grid;
   gap: 14px;
@@ -296,9 +296,9 @@ html[data-theme="dark"] .teacher-report {
   .teacher-progress-reports__toolbar-inner { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 20px; }
 }
 .teacher-progress-reports__intro h3 { margin: 0; font-size: 1.05rem; font-weight: 650; }
-.teacher-progress-reports__lead { margin: 6px 0 0; color: var(--teacher-text-soft); font-size: 13px; line-height: 1.5; max-width: 36rem; }
+.teacher-progress-reports__lead { margin: 6px 0 0; color: color-mix(in srgb, var(--teacher-text) 82%, transparent); font-size: 13px; line-height: 1.5; max-width: 36rem; }
 .teacher-progress-reports__composer { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; justify-content: flex-end; }
-.teacher-progress-reports__field { display: grid; gap: 4px; font-size: 11px; font-weight: 600; color: var(--teacher-text-soft); min-width: 8.5rem; }
+.teacher-progress-reports__field { display: grid; gap: 4px; font-size: 12px; font-weight: 650; color: var(--teacher-text); min-width: 8.5rem; }
 .teacher-progress-reports__prepare { white-space: nowrap; border-radius: 999px; padding-inline: 1rem; }
 .teacher-progress-reports__workspace {
   display: grid;

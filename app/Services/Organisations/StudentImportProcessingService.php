@@ -4,7 +4,6 @@ namespace App\Services\Organisations;
 
 use App\Enums\StudentImportBatchStatus;
 use App\Enums\StudentImportFileStatus;
-use App\Enums\StudentImportRowStatus;
 use App\Models\StudentImportBatch;
 use App\Models\StudentImportFile;
 use App\Models\StudentImportRow;
@@ -18,8 +17,9 @@ class StudentImportProcessingService
 {
     public function __construct(
         private readonly StudentImportParserRegistry $parsers,
-        private readonly StudentImportRowValidator $validator,
+        private readonly StudentImportRowFinalizer $finalizer,
         private readonly StudentImportBatchService $batches,
+        private readonly StudentImportDuplicateResolver $duplicates,
     ) {}
 
     public function process(int $batchId): void
@@ -33,6 +33,17 @@ class StudentImportProcessingService
             return;
         }
 
+        $teacher = User::query()->find($batch->initiated_by_user_id);
+        if (! $teacher instanceof User) {
+            $batch->forceFill([
+                'status' => StudentImportBatchStatus::Failed,
+                'failed_at' => now(),
+                'error_summary' => 'The teacher who started this import could not be found.',
+            ])->save();
+
+            return;
+        }
+
         $this->batches->markProcessing($batch);
         $disk = (string) config('mutqin.student_import.disk', 'student_imports');
 
@@ -41,12 +52,13 @@ class StudentImportProcessingService
 
         foreach ($batch->files as $file) {
             $fileIndex++;
-            $this->processFile($batch, $file, $disk);
+            $this->processFile($batch, $teacher, $file, $disk);
             $batch->forceFill([
                 'progress_percent' => (int) min(95, round(($fileIndex / $fileCount) * 90)),
             ])->save();
         }
 
+        $this->duplicates->resolve($batch);
         $batch = $this->batches->refreshRowCounts($batch);
 
         if ($batch->status === StudentImportBatchStatus::Failed) {
@@ -57,7 +69,7 @@ class StudentImportProcessingService
         }
     }
 
-    private function processFile(StudentImportBatch $batch, StudentImportFile $file, string $disk): void
+    private function processFile(StudentImportBatch $batch, User $teacher, StudentImportFile $file, string $disk): void
     {
         $absolutePath = Storage::disk($disk)->path($file->stored_path);
         if (! is_file($absolutePath)) {
@@ -83,26 +95,18 @@ class StudentImportProcessingService
                 return;
             }
 
-            DB::transaction(function () use ($batch, $file, $result) {
+            DB::transaction(function () use ($batch, $teacher, $file, $result) {
                 foreach ($result->rows as $payload) {
-                    $validation = $this->validator->validate($payload['fields']);
-                    $matchedUserId = null;
-                    $email = strtolower(trim((string) ($validation['normalized']['email'] ?? '')));
-                    if ($email !== '') {
-                        $matched = User::query()->whereRaw('LOWER(email) = ?', [$email])->value('id');
-                        $matchedUserId = $matched ? (int) $matched : null;
-                    }
+                    $finalized = $this->finalizer->finalize($teacher, $batch, $payload['fields']);
 
                     StudentImportRow::query()->create([
                         'student_import_batch_id' => $batch->id,
                         'student_import_file_id' => $file->id,
                         'row_index' => (int) $payload['row_index'],
-                        'status' => $validation['valid']
-                            ? StudentImportRowStatus::Valid
-                            : StudentImportRowStatus::Invalid,
-                        'normalized' => $validation['normalized'],
-                        'errors' => $validation['errors'],
-                        'matched_user_id' => $matchedUserId,
+                        'status' => $finalized['status'],
+                        'normalized' => $finalized['normalized'],
+                        'errors' => $finalized['errors'],
+                        'matched_user_id' => $finalized['matched_user_id'],
                         'source' => array_merge($payload['source'] ?? [], [
                             'raw_fields' => $payload['fields'],
                             'headings' => $result->headings,

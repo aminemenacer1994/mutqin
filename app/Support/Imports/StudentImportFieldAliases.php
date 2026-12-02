@@ -20,6 +20,18 @@ final class StudentImportFieldAliases
             'learner', 'pupil',
             'الاسم', 'اسم', 'اسم الطالب', 'الطالب', 'الاسم الكامل',
         ],
+        'first_name' => [
+            'first name', 'first_name', 'given name', 'given_name',
+            'الاسم الأول', 'الاسم الاول',
+        ],
+        'last_name' => [
+            'last name', 'last_name', 'family name', 'family_name', 'surname',
+            'اسم العائلة', 'اللقب', 'اسم الأب',
+        ],
+        'name_ar' => [
+            'arabic name', 'name_ar', 'name ar', 'arabic_name',
+            'الاسم بالعربية', 'الاسم العربي', 'الاسم بالعربي',
+        ],
         'parent_email' => [
             'parent email', 'parent_email', 'guardian email', 'guardian_email',
             'parent', 'guardian', 'ولي الأمر', 'ولي الامر', 'بريد ولي الأمر',
@@ -32,6 +44,21 @@ final class StudentImportFieldAliases
             'notes', 'note', 'comments', 'comment', 'remarks',
             'ملاحظات', 'ملاحظة', 'تعليقات',
         ],
+        'class_name' => [
+            'class', 'class name', 'class_name', 'classroom', 'group', 'circle',
+            'الصف', 'الفصل', 'الحلقة', 'المجموعة', 'الصف الدراسي', 'اسم الحلقة',
+        ],
+        'learning_category' => [
+            'learning category', 'learning_category', 'category', 'hifz category', 'hifz_category',
+            'track', 'التصنيف', 'فئة التعلم', 'فئة الحفظ', 'نوع الحفظ', 'نوع التعلم',
+        ],
+        'level' => [
+            'level', 'student level', 'المستوى', 'المستوى الدراسي',
+        ],
+        'memorisation_target' => [
+            'memorisation target', 'memorisation_target', 'memorization target', 'quran position',
+            'موضع الحفظ', 'موضع القرآن',
+        ],
     ];
 
     /**
@@ -40,7 +67,7 @@ final class StudentImportFieldAliases
      */
     public static function canonicalizeRow(array $rawRow): array
     {
-        $normalizedHeaders = [];
+        $mapped = [];
         foreach ($rawRow as $header => $value) {
             $key = self::canonicalKey((string) $header);
             if ($key === null) {
@@ -50,17 +77,36 @@ final class StudentImportFieldAliases
             if ($stringValue === null || $stringValue === '') {
                 continue;
             }
-            if (! array_key_exists($key, $normalizedHeaders) || $normalizedHeaders[$key] === null) {
-                $normalizedHeaders[$key] = $stringValue;
+            if (! array_key_exists($key, $mapped)) {
+                $mapped[$key] = $stringValue;
             }
         }
 
+        $name = self::collapseSpaces($mapped['name'] ?? null);
+        if ($name === null) {
+            $composed = self::collapseSpaces(trim(implode(' ', array_filter([
+                $mapped['first_name'] ?? null,
+                $mapped['last_name'] ?? null,
+            ], static fn (?string $part): bool => $part !== null && $part !== ''))));
+            $name = $composed;
+        }
+
+        $nameAr = self::collapseSpaces($mapped['name_ar'] ?? null);
+        if ($name === null && $nameAr !== null) {
+            $name = $nameAr;
+        }
+
         return [
-            'email' => $normalizedHeaders['email'] ?? null,
-            'name' => $normalizedHeaders['name'] ?? null,
-            'parent_email' => $normalizedHeaders['parent_email'] ?? null,
-            'phone' => $normalizedHeaders['phone'] ?? null,
-            'notes' => $normalizedHeaders['notes'] ?? null,
+            'email' => StudentImportTextNormalizer::normalizeEmail($mapped['email'] ?? null),
+            'name' => $name,
+            'name_ar' => $nameAr,
+            'parent_email' => StudentImportTextNormalizer::normalizeEmail($mapped['parent_email'] ?? null),
+            'phone' => isset($mapped['phone']) ? mb_substr($mapped['phone'], 0, 64) : null,
+            'notes' => isset($mapped['notes']) ? mb_substr($mapped['notes'], 0, 2000) : null,
+            'class_name' => self::collapseSpaces($mapped['class_name'] ?? null),
+            'learning_category' => self::collapseSpaces($mapped['learning_category'] ?? null),
+            'level' => self::collapseSpaces($mapped['level'] ?? null),
+            'memorisation_target' => self::collapseSpaces($mapped['memorisation_target'] ?? null),
         ];
     }
 
@@ -93,9 +139,24 @@ final class StudentImportFieldAliases
         return trim($header);
     }
 
-    private static function stringValue(mixed $value): ?string
+    private static function collapseSpaces(?string $value): ?string
     {
         if ($value === null) {
+            return null;
+        }
+
+        $collapsed = preg_replace('/\s+/u', ' ', trim($value));
+        $collapsed = is_string($collapsed) ? trim($collapsed) : '';
+
+        return $collapsed === '' ? null : $collapsed;
+    }
+
+    private static function stringValue(mixed $value): ?string
+    {
+        if ($value === null || is_array($value)) {
+            return null;
+        }
+        if (is_bool($value)) {
             return null;
         }
         if (is_scalar($value)) {

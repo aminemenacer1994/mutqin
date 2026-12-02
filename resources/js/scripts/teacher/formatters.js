@@ -150,6 +150,14 @@ export function issueLabel(issues, t, locale = 'en') {
     .join(' · ')
 }
 
+export function assignmentHeadline(assignment, passage = '') {
+  const custom = String(assignment?.title || '').trim()
+  const range = String(passage || '').trim()
+  if (!custom) return range
+  if (!range || custom === range) return custom
+  return `${custom} · ${range}`
+}
+
 export function learnerRecitationReviewRow(row) {
   const assignment = row?.assignment || {}
   const evidence = row?.evidence || {}
@@ -166,9 +174,10 @@ export function learnerRecitationReviewRow(row) {
       from: assignment.ayah_start,
       to: assignment.ayah_end,
     }
-  const title = assignment.surah_name
+  const passage = assignment.surah_name
     ? `${assignment.surah_name} · ${assignment.ayah_start}–${assignment.ayah_end}`
     : ''
+  const title = assignmentHeadline(assignment, passage)
   return teacherRecitationEvidenceRow({
     title,
     transcript: evidence.transcript || '',

@@ -4,7 +4,6 @@
       <div class="card-body teacher-progress-reports__toolbar-inner">
         <header class="teacher-progress-reports__intro">
           <h3>{{ t('teacher.progress_reports_title') }}</h3>
-          <p class="teacher-progress-reports__lead">{{ t('teacher.progress_reports_lead_short') }}</p>
         </header>
 
         <div class="teacher-progress-reports__composer">
@@ -155,8 +154,6 @@
           <p class="teacher-progress-reports__disclaimer">{{ t('teacher.progress_reports_disclaimer') }}</p>
         </div>
       </article>
-
-      <TeacherEmpty v-else class="teacher-progress-reports__empty" :message="t('teacher.progress_reports_empty')" />
     </div>
   </section>
 </template>
@@ -170,7 +167,6 @@ import { learningApi } from '../../../scripts/api/learning'
 import { reportHomeworkChart } from '../../../scripts/parent/reportCharts'
 import { cssThemeColor } from '../../../scripts/teacher/formatters'
 import ParentSimpleBarChart from '../../parent/ParentSimpleBarChart.vue'
-import TeacherEmpty from '../TeacherEmpty.vue'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip)
 
@@ -179,7 +175,6 @@ export default {
   components: {
     Bar,
     ParentSimpleBarChart,
-    TeacherEmpty,
   },
   mixins: [i18nMixin],
   props: {

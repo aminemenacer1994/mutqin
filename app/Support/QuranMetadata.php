@@ -27,7 +27,7 @@ final class QuranMetadata
      * @var list<string>
      */
     public const NAMES = [
-        'Al-Fatihah', 'Al-Baqarah', "Aal-Imran", 'An-Nisa', 'Al-Maidah', 'Al-Anam', 'Al-Araf', 'Al-Anfal', 'At-Tawbah', 'Yunus',
+        'Al-Fatihah', 'Al-Baqarah', 'Aal-Imran', 'An-Nisa', 'Al-Maidah', 'Al-Anam', 'Al-Araf', 'Al-Anfal', 'At-Tawbah', 'Yunus',
         'Hud', 'Yusuf', 'Ar-Rad', 'Ibrahim', 'Al-Hijr', 'An-Nahl', 'Al-Isra', 'Al-Kahf', 'Maryam', 'Ta-Ha',
         'Al-Anbiya', 'Al-Hajj', 'Al-Muminun', 'An-Nur', 'Al-Furqan', 'Ash-Shuara', 'An-Naml', 'Al-Qasas', 'Al-Ankabut', 'Ar-Rum',
         'Luqman', 'As-Sajdah', 'Al-Ahzab', 'Saba', 'Fatir', 'Ya-Sin', 'As-Saffat', 'Sad', 'Az-Zumar', 'Ghafir',
@@ -59,6 +59,26 @@ final class QuranMetadata
         'The Sun', 'The Night', 'The Morning Hours', 'The Relief', 'The Fig', 'The Clot', 'The Power', 'The Clear Proof', 'The Earthquake', 'The Courser',
         'The Calamity', 'The Rivalry in World Increase', 'The Declining Day', 'The Traducer', 'The Elephant', 'Quraysh', 'The Small Kindnesses', 'The Abundance', 'The Disbelievers', 'The Divine Support',
         'The Palm Fiber', 'The Sincerity', 'The Daybreak', 'Mankind',
+    ];
+
+    /**
+     * Arabic surah names (index 0 = Surah 1), the same spellings used for voice recognition.
+     *
+     * @var list<string>
+     */
+    public const ARABIC_NAMES = [
+        'الفاتحة', 'البقرة', 'آل عمران', 'النساء', 'المائدة', 'الأنعام', 'الأعراف', 'الأنفال', 'التوبة', 'يونس',
+        'هود', 'يوسف', 'الرعد', 'إبراهيم', 'الحجر', 'النحل', 'الإسراء', 'الكهف', 'مريم', 'طه',
+        'الأنبياء', 'الحج', 'المؤمنون', 'النور', 'الفرقان', 'الشعراء', 'النمل', 'القصص', 'العنكبوت', 'الروم',
+        'لقمان', 'السجدة', 'الأحزاب', 'سبأ', 'فاطر', 'يس', 'الصافات', 'ص', 'الزمر', 'غافر',
+        'فصلت', 'الشورى', 'الزخرف', 'الدخان', 'الجاثية', 'الأحقاف', 'محمد', 'الفتح', 'الحجرات', 'ق',
+        'الذاريات', 'الطور', 'النجم', 'القمر', 'الرحمن', 'الواقعة', 'الحديد', 'المجادلة', 'الحشر', 'الممتحنة',
+        'الصف', 'الجمعة', 'المنافقون', 'التغابن', 'الطلاق', 'التحريم', 'الملك', 'القلم', 'الحاقة', 'المعارج',
+        'نوح', 'الجن', 'المزمل', 'المدثر', 'القيامة', 'الإنسان', 'المرسلات', 'النبأ', 'النازعات', 'عبس',
+        'التكوير', 'الانفطار', 'المطففين', 'الانشقاق', 'البروج', 'الطارق', 'الأعلى', 'الغاشية', 'الفجر', 'البلد',
+        'الشمس', 'الليل', 'الضحى', 'الشرح', 'التين', 'العلق', 'القدر', 'البينة', 'الزلزلة', 'العاديات',
+        'القارعة', 'التكاثر', 'العصر', 'الهمزة', 'الفيل', 'قريش', 'الماعون', 'الكوثر', 'الكافرون', 'النصر',
+        'المسد', 'الإخلاص', 'الفلق', 'الناس',
     ];
 
     public static function ayahCount(int $surah): ?int
@@ -107,6 +127,15 @@ final class QuranMetadata
         }
 
         return self::TRANSLATED_NAMES[$surah - 1] ?? null;
+    }
+
+    public static function arabicName(int $surah): ?string
+    {
+        if ($surah < 1 || $surah > 114) {
+            return null;
+        }
+
+        return self::ARABIC_NAMES[$surah - 1] ?? null;
     }
 
     /**

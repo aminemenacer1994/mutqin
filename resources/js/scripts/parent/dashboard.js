@@ -29,7 +29,11 @@ export function activityIcon(activity) {
 export function passageLabel(item) {
   if (!item) return ''
   const range = item.ayah_start && item.ayah_end ? `${item.ayah_start}–${item.ayah_end}` : ''
-  return [item.surah_name, range].filter(Boolean).join(' · ')
+  const passage = [item.surah_name, range].filter(Boolean).join(' · ')
+  const custom = String(item.title || '').trim()
+  if (!custom) return passage
+  if (!passage || custom === passage) return custom
+  return `${custom} · ${passage}`
 }
 
 export function learningLabel(t, learning) {

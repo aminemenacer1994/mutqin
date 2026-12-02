@@ -1,6 +1,13 @@
 <template>
   <div class="teacher-stack teacher-profile-attendance">
-    <section class="teacher-profile-sheet" :aria-label="t('teacher.nav_attendance')">
+    <TeacherEmpty
+      v-if="!summary.total"
+      class="teacher-profile-quiet"
+      icon="bi bi-calendar-check"
+      :title="t('teacher.attendance_empty_title')"
+      :description="t('teacher.attendance_empty_desc')"
+    />
+    <section v-else class="teacher-profile-sheet" :aria-label="t('teacher.nav_attendance')">
       <header class="teacher-profile-sheet__head">
         <div class="teacher-profile-sheet__copy">
           <strong>{{ attendanceTitle }}</strong>
@@ -42,7 +49,6 @@
           </p>
         </div>
       </template>
-      <p v-else class="teacher-profile-attendance__empty-summary">{{ t('teacher.attendance_not_marked') }}</p>
     </section>
 
     <section v-if="history.length" class="teacher-profile-sheet" :aria-label="t('teacher.attendance_recent')">
@@ -111,6 +117,7 @@
 
 <script>
 import { i18nMixin } from '../../../mixins/i18nMixin'
+import TeacherEmpty from '../TeacherEmpty.vue'
 import TeacherPagination from '../TeacherPagination.vue'
 import { tablePageCount, tablePageSlice } from '../../../scripts/teacher/tablePagination.js'
 import { metricScopeText, withMetricScope } from '../../../scripts/teacher/homeworkMonitor'
@@ -119,7 +126,7 @@ const PROFILE_TABLE_PAGE_SIZE = 10
 
 export default {
   name: 'TeacherStudentProfileAttendance',
-  components: { TeacherPagination },
+  components: { TeacherEmpty, TeacherPagination },
   mixins: [i18nMixin],
   props: {
     profile: { type: Object, required: true },
@@ -168,8 +175,10 @@ export default {
       return 'teacher-fact--danger'
     },
     filteredHistory() {
-      if (!this.statusFilter) return this.history
-      return this.history.filter((row) => row.status === this.statusFilter)
+      const rows = this.statusFilter
+        ? this.history.filter((row) => row.status === this.statusFilter)
+        : this.history
+      return [...rows].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))
     },
     historyPageCount() {
       return tablePageCount(this.filteredHistory.length, PROFILE_TABLE_PAGE_SIZE)

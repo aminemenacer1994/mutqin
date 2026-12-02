@@ -377,6 +377,7 @@
         <label class="teacher-plan-modal__field">
           <span>{{ t('teacher.plan_cadence') }}</span>
           <select v-model="form.cadence" class="form-select" @change="syncEnd">
+            <option value="daily">{{ t('teacher.plan_daily') }}</option>
             <option value="weekly">{{ t('teacher.plan_weekly') }}</option>
             <option value="monthly">{{ t('teacher.plan_monthly') }}</option>
             <option value="custom">{{ t('teacher.plan_custom') }}</option>
@@ -1089,7 +1090,8 @@ export default {
     },
     syncEnd() {
       if (this.form.cadence === 'custom' || !this.form.starts_on) return
-      this.form.ends_on = addDays(this.form.starts_on, this.form.cadence === 'monthly' ? 30 : 7)
+      const span = this.form.cadence === 'monthly' ? 30 : (this.form.cadence === 'daily' ? 0 : 7)
+      this.form.ends_on = addDays(this.form.starts_on, span)
     },
     async reload() {
       const requestId = ++this.requestId
@@ -1559,7 +1561,7 @@ export default {
         await learningApi.createTeacherLearningPlan({
           student_id: plan.student?.id || this.studentId,
           title: `${plan.title} copy`,
-          cadence: ['weekly', 'monthly', 'custom'].includes(plan.cadence) ? plan.cadence : 'weekly',
+          cadence: ['daily', 'weekly', 'monthly', 'custom'].includes(plan.cadence) ? plan.cadence : 'weekly',
           starts_on: plan.starts_on,
           ends_on: plan.ends_on,
           notes: plan.notes || '',
@@ -1785,6 +1787,7 @@ export default {
       return span || this.cadenceShort(plan?.cadence)
     },
     cadenceShort(value) {
+      if (value === 'daily') return this.t('teacher.plan_daily_short')
       if (value === 'monthly') return this.t('teacher.plan_monthly_short')
       if (value === 'custom') return this.t('teacher.plan_custom_short')
       return this.t('teacher.plan_weekly_short')
@@ -1821,6 +1824,7 @@ export default {
       return `${compactDay(startDate)} – ${compactDay(endDate)}${crossYearSuffix}`
     },
     cadenceLabel(value) {
+      if (value === 'daily') return this.t('teacher.plan_daily')
       if (value === 'monthly') return this.t('teacher.plan_monthly')
       if (value === 'custom') return this.t('teacher.plan_custom')
       return this.t('teacher.plan_weekly')

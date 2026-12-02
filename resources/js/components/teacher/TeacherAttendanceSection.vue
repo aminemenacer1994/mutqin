@@ -518,6 +518,9 @@ export default {
   name: 'TeacherAttendanceSection',
   components: { DashIconButton, ProfileAvatar, TeacherDialog, TeacherMushafManualMarkPanel, TeacherPagination, TeacherWorkspaceSkeleton },
   mixins: [i18nMixin, teacherViewportMixin],
+  props: {
+    refreshKey: { type: Number, default: 0 },
+  },
   data() {
     return {
       groups: [],
@@ -774,6 +777,9 @@ export default {
           this.markStudentId = list[0]?.id || null
         }
       },
+    },
+    refreshKey(value, previous) {
+      if (value !== previous) this.load()
     },
     studentQuery() { this.registerPage = 1 },
     registerStatusFilter() { this.registerPage = 1 },

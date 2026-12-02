@@ -67,8 +67,7 @@ export default {
     },
     resolvedDescription() {
       if (this.description) return this.description
-      if (this.title) return this.message
-      if (!this.inline && this.message) return this.message
+      if (this.title && this.message && this.message !== this.title) return this.message
       return ''
     },
   },

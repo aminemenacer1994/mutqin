@@ -490,6 +490,7 @@ class TeacherDashboardService
                 'id' => $id,
                 'name' => $user->name,
                 'email' => $user->email,
+                'joined_at' => $user->created_at?->toIso8601String(),
                 'is_archived' => $includeArchived,
                 'archived_at' => $includeArchived
                     ? ($archivedAtByStudent->get($id)?->toIso8601String())
@@ -656,9 +657,12 @@ class TeacherDashboardService
             })->values();
         }
 
-        $sort = (string) (($filters['sort'] ?? null)
-            ?: ((string) ($filters['attention'] ?? '') === '1' ? 'attention' : 'name'));
+        $requestedSort = (string) ($filters['sort'] ?? '');
+        $sort = $requestedSort !== ''
+            ? $requestedSort
+            : (((string) ($filters['attention'] ?? '') === '1') ? 'attention' : 'newest');
         $rows = match ($sort) {
+            'newest' => $rows->sortByDesc(fn (array $row) => ($row['joined_at'] ?? '').'|'.str_pad((string) ($row['id'] ?? 0), 12, '0', STR_PAD_LEFT))->values(),
             'score' => $rows->sortByDesc(fn (array $row) => $row['ai_success_rate'] ?? -1)->values(),
             'last_seen' => $rows->sortByDesc(fn (array $row) => $row['last_activity_at'] ?? '')->values(),
             'attention' => $rows->sortBy(fn (array $row) => [

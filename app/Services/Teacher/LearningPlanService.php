@@ -63,14 +63,19 @@ class LearningPlanService
         $this->assertAuthorised($teacher, $studentId);
 
         $rawCadence = (string) ($input['cadence'] ?? 'weekly');
-        $cadence = in_array($rawCadence, ['weekly', 'monthly', 'custom'], true) ? $rawCadence : 'weekly';
+        $cadence = in_array($rawCadence, ['daily', 'weekly', 'monthly', 'custom'], true) ? $rawCadence : 'weekly';
         $startsOn = Carbon::parse((string) ($input['starts_on'] ?? today()->toDateString()))->startOfDay();
         if ($cadence === 'custom' && empty($input['ends_on'])) {
             throw ValidationException::withMessages(['ends_on' => 'Choose an end date for a custom plan.']);
         }
+        $defaultSpan = match ($cadence) {
+            'daily' => 0,
+            'monthly' => 30,
+            default => 7,
+        };
         $endsOn = isset($input['ends_on']) && $input['ends_on']
             ? Carbon::parse((string) $input['ends_on'])->startOfDay()
-            : $startsOn->copy()->addDays($cadence === 'monthly' ? 30 : 7);
+            : $startsOn->copy()->addDays($defaultSpan);
         $title = trim((string) ($input['title'] ?? 'Learning plan')) ?: 'Learning plan';
         $duplicate = LearningPlan::query()
             ->where('teacher_id', $teacher->id)
@@ -132,7 +137,7 @@ class LearningPlanService
         if (array_key_exists('student_goal', $input)) {
             $plan->student_goal = $this->nullableGoal($input['student_goal']);
         }
-        if (isset($input['cadence']) && in_array($input['cadence'], ['weekly', 'monthly', 'custom'], true)) {
+        if (isset($input['cadence']) && in_array($input['cadence'], ['daily', 'weekly', 'monthly', 'custom'], true)) {
             $plan->cadence = $input['cadence'];
         }
         if (isset($input['starts_on'])) {

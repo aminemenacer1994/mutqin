@@ -52,7 +52,7 @@ class StudentAssignmentListService
                 continue;
             }
             $search = trim($filters['search'] ?? '');
-            $text = implode(' ', [QuranMetadata::name($assignment->surah_number), $teacher?->name, $assignment->feedback, $assignment->surah_number, $assignment->ayah_start.'–'.$assignment->ayah_end]);
+            $text = implode(' ', [QuranMetadata::name($assignment->surah_number), $assignment->title, $teacher?->name, $assignment->feedback, $assignment->surah_number, $assignment->ayah_start.'–'.$assignment->ayah_end]);
             if ($search !== '' && ! str_contains(mb_strtolower($text), mb_strtolower($search))) {
                 continue;
             }
@@ -89,6 +89,7 @@ class StudentAssignmentListService
                     return $overdueA ? -1 : 1;
                 }
             }
+
             return ($a['due'] <=> $b['due']) ?: ($a['id'] <=> $b['id']);
         });
         $page = max(1, (int) ($filters['page'] ?? 1));
@@ -136,6 +137,7 @@ class StudentAssignmentListService
     private function bucket(TeacherAssignmentRecipient $recipient): ?string
     {
         $review = $this->assignments->reviewState($recipient);
+
         return match (true) {
             in_array($review, ['cancelled', 'reassigned'], true) => null,
             $review === 'approved' => 'completed',
@@ -149,6 +151,7 @@ class StudentAssignmentListService
     private function present(User $student, TeacherAssignmentRecipient $recipient, array $permissions): array
     {
         $assignment = $recipient->assignment;
+
         return [
             ...$this->assignments->presentRecipient($recipient, false, null, null, null, (int) $student->id),
             'teacher_id' => (int) $assignment->teacher_id,

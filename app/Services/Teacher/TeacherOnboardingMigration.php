@@ -12,6 +12,8 @@ use App\Models\User;
 use App\Services\Organisations\StudentAccessAuthorizer;
 use App\Services\Organisations\StudentImportBatchService;
 use App\Services\Organisations\StudentImportCommitService;
+use App\Services\Organisations\StudentImportDuplicateResolver;
+use App\Services\Organisations\StudentImportRowFinalizer;
 use App\Services\Organisations\StudentImportRowValidator;
 use App\Support\LandingPreviewAccess;
 use App\Support\LandingPreviewDemo;
@@ -20,6 +22,7 @@ use App\Support\TeacherFeatures;
 use App\Support\TeacherOnboarding;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -45,6 +48,8 @@ class TeacherOnboardingMigration
         private readonly StudentImportBatchService $batches,
         private readonly StudentImportCommitService $commit,
         private readonly StudentImportRowValidator $validator,
+        private readonly StudentImportRowFinalizer $finalizer,
+        private readonly StudentImportDuplicateResolver $duplicates,
     ) {}
 
     /**
@@ -241,7 +246,7 @@ class TeacherOnboardingMigration
     private function stageImport(User $teacher, Request $request): StudentImportBatch
     {
         $group = $this->resolveGroup($teacher, $request->input('group_id'));
-        /** @var list<\Illuminate\Http\UploadedFile> $uploaded */
+        /** @var list<UploadedFile> $uploaded */
         $uploaded = $request->file('files', []);
         $pasted = $request->input('pasted_text');
         $batch = $this->batches->create(
@@ -270,7 +275,7 @@ class TeacherOnboardingMigration
 
         $posted = $request->input('rows');
         if (is_array($posted)) {
-            $this->applyCorrections($batch, $posted);
+            $this->applyCorrections($teacher, $batch, $posted);
             $batch = $this->ownedBatch($teacher) ?? $batch;
         }
 
@@ -328,7 +333,7 @@ class TeacherOnboardingMigration
     /**
      * @param  array<mixed>  $posted
      */
-    private function applyCorrections(StudentImportBatch $batch, array $posted): void
+    private function applyCorrections(User $teacher, StudentImportBatch $batch, array $posted): void
     {
         foreach ($posted as $rowId => $fields) {
             if (! is_array($fields)) {
@@ -353,27 +358,32 @@ class TeacherOnboardingMigration
                 continue;
             }
 
-            $merged = array_merge($row->normalized ?? [], array_filter([
-                'name' => $name,
-                'email' => $email,
-            ], static fn (?string $value): bool => $value !== null));
-            unset($merged['hifz_category'], $merged['level'], $merged['memorisation_target']);
-            $validation = $this->validator->validate($merged);
-            $matchedUserId = null;
-            $normalizedEmail = strtolower(trim((string) ($validation['normalized']['email'] ?? '')));
-            if ($normalizedEmail !== '') {
-                $matched = User::query()->whereRaw('LOWER(email) = ?', [$normalizedEmail])->value('id');
-                $matchedUserId = $matched ? (int) $matched : null;
+            $existing = is_array($row->normalized) ? $row->normalized : [];
+            unset(
+                $existing['warnings'],
+                $existing['learning_group_id'],
+                $existing['already_enrolled'],
+                $existing['hifz_category'],
+                $existing['level'],
+                $existing['memorisation_target'],
+            );
+            if ($name !== null) {
+                $existing['name'] = $name;
+            }
+            if ($email !== null) {
+                $existing['email'] = $email;
             }
 
+            $finalized = $this->finalizer->finalize($teacher, $batch, $existing);
             $row->forceFill([
-                'normalized' => $validation['normalized'],
-                'errors' => $validation['errors'],
-                'status' => $validation['valid'] ? StudentImportRowStatus::Valid : StudentImportRowStatus::Invalid,
-                'matched_user_id' => $matchedUserId,
+                'normalized' => $finalized['normalized'],
+                'errors' => $finalized['errors'],
+                'status' => $finalized['status'],
+                'matched_user_id' => $finalized['matched_user_id'],
             ])->save();
         }
 
+        $this->duplicates->resolve($batch);
         $this->batches->refreshRowCounts($batch->fresh());
     }
 

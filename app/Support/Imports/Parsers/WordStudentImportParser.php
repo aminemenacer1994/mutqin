@@ -44,12 +44,7 @@ final class WordStudentImportParser implements StudentImportParser
         $textParts = [];
         foreach ($phpWord->getSections() as $section) {
             foreach ($section->getElements() as $element) {
-                if (method_exists($element, 'getText')) {
-                    $chunk = trim((string) $element->getText());
-                    if ($chunk !== '') {
-                        $textParts[] = $chunk;
-                    }
-                }
+                $this->appendElementText($element, $textParts);
             }
         }
 
@@ -68,9 +63,69 @@ final class WordStudentImportParser implements StudentImportParser
         }
         file_put_contents($temp, $text);
         try {
-            return $plain->parse($temp, $originalFilename);
+            $result = $plain->parse($temp, $originalFilename);
         } finally {
             @unlink($temp);
+        }
+
+        return new StudentImportParseResult(
+            $result->rows,
+            $result->headings,
+            array_merge($result->provenance, [
+                'parser' => $this->key(),
+                'filename' => $originalFilename,
+                'source_parser' => $result->provenance['parser'] ?? 'plain_text',
+            ]),
+        );
+    }
+
+    /**
+     * @param  list<string>  $parts
+     */
+    private function appendElementText(mixed $element, array &$parts): void
+    {
+        if (! is_object($element)) {
+            return;
+        }
+
+        if (method_exists($element, 'getRows')) {
+            foreach ($element->getRows() as $row) {
+                $cells = [];
+                foreach ($row->getCells() as $cell) {
+                    $cellParts = [];
+                    foreach ($cell->getElements() as $child) {
+                        $this->appendElementText($child, $cellParts);
+                    }
+                    $cells[] = trim(implode(' ', $cellParts));
+                }
+                $line = trim(implode("\t", $cells));
+                if ($line !== '') {
+                    $parts[] = $line;
+                }
+            }
+
+            return;
+        }
+
+        if (method_exists($element, 'getElements')) {
+            $children = $element->getElements();
+            if (is_array($children) && $children !== []) {
+                foreach ($children as $child) {
+                    $this->appendElementText($child, $parts);
+                }
+
+                return;
+            }
+        }
+
+        if (! method_exists($element, 'getText')) {
+            return;
+        }
+
+        $text = $element->getText();
+        $chunk = trim(is_string($text) ? $text : (is_scalar($text) ? (string) $text : ''));
+        if ($chunk !== '') {
+            $parts[] = $chunk;
         }
     }
 }

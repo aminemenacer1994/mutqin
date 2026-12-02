@@ -2,29 +2,31 @@
   <section class="teacher-profile-sheet teacher-suggestion-prefs" :aria-labelledby="headingId">
     <header class="teacher-suggestion-prefs__head">
       <h3 :id="headingId">{{ t('teacher.suggestion_student_prefs_title') }}</h3>
-      <p>{{ t('teacher.suggestion_student_prefs_caption') }}</p>
     </header>
     <form class="teacher-suggestion-prefs__form" @submit.prevent="save">
       <p v-if="error" class="teacher-account__error" role="alert">{{ error }}</p>
       <p v-else-if="status" class="teacher-suggestion-prefs__status" role="status">{{ status }}</p>
-      <label class="form-check form-switch teacher-suggestion-prefs__switch">
-        <input v-model="form.enabled" class="form-check-input" type="checkbox" role="switch" :disabled="busy">
-        <span class="form-check-label">{{ t('teacher.suggestion_prefs_enabled_student') }}</span>
-      </label>
-      <div class="teacher-suggestion-prefs__fields">
-        <label :for="`${uid}-mem`">
-          <span>{{ t('teacher.suggestion_prefs_mem_reps') }}</span>
-          <input :id="`${uid}-mem`" v-model.number="form.memorisation_repetitions" type="number" min="1" max="20" class="form-control" :disabled="busy" :placeholder="placeholder('memorisation_repetitions')">
+      <div class="teacher-suggestion-prefs__row">
+        <label class="form-check form-switch teacher-suggestion-prefs__switch">
+          <input v-model="form.enabled" class="form-check-input" type="checkbox" role="switch" :disabled="busy">
+          <span class="form-check-label">{{ t('teacher.suggestion_prefs_enabled_student') }}</span>
         </label>
-        <label :for="`${uid}-rev`">
-          <span>{{ t('teacher.suggestion_prefs_rev_reps') }}</span>
-          <input :id="`${uid}-rev`" v-model.number="form.revision_repetitions" type="number" min="1" max="20" class="form-control" :disabled="busy" :placeholder="placeholder('revision_repetitions')">
-        </label>
-      </div>
-      <p class="teacher-suggestion-prefs__hint">{{ t('teacher.suggestion_prefs_blank') }}</p>
-      <div class="teacher-suggestion-prefs__actions">
         <button type="submit" class="btn btn-primary btn-sm" :disabled="busy">{{ busy ? t('teacher.suggestion_prefs_saving') : t('teacher.save') }}</button>
       </div>
+      <details class="teacher-suggestion-prefs__more" :open="repsOpen" @toggle="repsOpen = $event.target.open">
+        <summary>{{ t('teacher.suggestion_prefs_more') }}</summary>
+        <div class="teacher-suggestion-prefs__fields">
+          <label :for="`${uid}-mem`">
+            <span>{{ t('teacher.suggestion_prefs_mem_reps') }}</span>
+            <input :id="`${uid}-mem`" v-model.number="form.memorisation_repetitions" type="number" min="1" max="20" class="form-control" :disabled="busy" :placeholder="placeholder('memorisation_repetitions')">
+          </label>
+          <label :for="`${uid}-rev`">
+            <span>{{ t('teacher.suggestion_prefs_rev_reps') }}</span>
+            <input :id="`${uid}-rev`" v-model.number="form.revision_repetitions" type="number" min="1" max="20" class="form-control" :disabled="busy" :placeholder="placeholder('revision_repetitions')">
+          </label>
+        </div>
+        <p class="teacher-suggestion-prefs__hint">{{ t('teacher.suggestion_prefs_blank') }}</p>
+      </details>
     </form>
   </section>
 </template>
@@ -47,6 +49,7 @@ export default {
       busy: false,
       error: '',
       status: '',
+      repsOpen: false,
       defaults: {},
       form: {
         enabled: true,
@@ -81,6 +84,7 @@ export default {
           memorisation_repetitions: overrides.memorisation_repetitions ?? null,
           revision_repetitions: overrides.revision_repetitions ?? null,
         }
+        this.repsOpen = overrides.memorisation_repetitions != null || overrides.revision_repetitions != null
       } catch (error) {
         this.error = error?.response?.data?.message || this.t('teacher.action_failed')
       }

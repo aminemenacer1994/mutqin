@@ -17,7 +17,7 @@
         </button>
       </header>
 
-      <div v-if="variant !== 'preview'" class="teacher-private-notes__toolbar">
+      <div v-if="showTools" class="teacher-private-notes__toolbar">
         <label class="visually-hidden" for="teacher-private-notes-search">{{ t('teacher.private_notes_search') }}</label>
         <span class="teacher-private-notes__search" role="search">
           <i class="bi bi-search" aria-hidden="true"></i>
@@ -264,6 +264,10 @@ export default {
     },
     visibleNotes() {
       return this.variant === 'preview' ? this.notes.slice(0, 3) : this.notes
+    },
+    showTools() {
+      if (this.variant === 'preview') return false
+      return Boolean(this.notes.length || this.search || this.category || this.showArchived)
     },
   },
   watch: {

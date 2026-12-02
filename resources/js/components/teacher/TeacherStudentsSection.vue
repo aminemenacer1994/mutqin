@@ -67,10 +67,11 @@
         </label>
         <label
           class="teacher-field teacher-field--inline teacher-student-toolbar__field"
-          :class="{ 'is-filtered': filters.sort && filters.sort !== 'name' }"
+          :class="{ 'is-filtered': filters.sort && filters.sort !== 'newest' }"
         >
           <span class="visually-hidden">{{ t('teacher.sort_by') }}</span>
-          <select class="form-select form-select-sm" :value="filters.sort || 'name'" @change="onFilterChange('sort', $event.target.value)">
+          <select class="form-select form-select-sm" :value="filters.sort || 'newest'" @change="onFilterChange('sort', $event.target.value)">
+            <option value="newest">{{ t('teacher.sort_newest') }}</option>
             <option value="name">{{ t('teacher.sort_name') }}</option>
             <option value="last_seen">{{ t('teacher.sort_recent') }}</option>
             <option value="score">{{ t('teacher.sort_score') }}</option>
@@ -326,7 +327,7 @@ export default {
         homework: '',
         roster: 'active',
         period: 'week',
-        sort: 'name',
+        sort: 'newest',
       })
       this.$emit('search')
     },

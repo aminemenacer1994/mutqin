@@ -42,6 +42,19 @@
         <i class="bi bi-person" aria-hidden="true"></i>
         <span class="teacher-nav__label">{{ t(settingsLabelKey) }}</span>
       </button>
+      <form
+        v-if="showLogout && !hasAdminFooter && variant === 'desktop'"
+        method="POST"
+        :action="logoutUrl"
+        class="teacher-nav__logout-form"
+        @submit="onLogoutSubmit"
+      >
+        <input type="hidden" name="_token" :value="csrfToken" />
+        <button type="submit" class="teacher-nav__link teacher-nav__logout nav-link d-flex align-items-center gap-2 text-start" :class="linkClass">
+          <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+          <span class="teacher-nav__label">{{ t(logoutLabelKey) }}</span>
+        </button>
+      </form>
 
       <template v-if="hasAdminFooter">
         <div

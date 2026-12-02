@@ -4,12 +4,12 @@ namespace App\Services\Teacher;
 
 use App\Enums\AssignmentKind;
 use App\Enums\AssignmentStatus;
-use App\Enums\TeacherAssignmentAudioRole;
 use App\Enums\LearningPlanItemStatus;
 use App\Enums\LearningPlanStatus;
 use App\Enums\MembershipRole;
 use App\Enums\MembershipStatus;
 use App\Enums\RevisionReminderPriority;
+use App\Enums\TeacherAssignmentAudioRole;
 use App\Enums\TeacherNoteKind;
 use App\Enums\UserSessionStatus;
 use App\Models\AiReciteAttempt;
@@ -24,22 +24,21 @@ use App\Models\TeacherNote;
 use App\Models\User;
 use App\Models\UserSession;
 use App\Services\Learning\AiReciteAttemptAudioService;
-use App\Services\Parent\ParentGuardianFeedbackAcknowledgementService;
-use App\Services\Teacher\TeacherRecitationFeedbackSegmentService;
 use App\Services\Learning\LearningTaskNotifier;
 use App\Services\Organisations\StudentAccessAuthorizer;
-use App\Services\Teacher\AssignmentSuggestions\AssignmentSuggestionService;
+use App\Services\Parent\ParentGuardianFeedbackAcknowledgementService;
 use App\Services\RevisionReminders\RevisionReminderSyncService;
+use App\Services\Teacher\AssignmentSuggestions\AssignmentSuggestionService;
 use App\Support\AppDateTime;
 use App\Support\AssignmentDisplayStatus;
 use App\Support\AssignmentListeningSettings;
 use App\Support\AssignmentProgressiveHidingSettings;
 use App\Support\AssignmentRecipientLifecycle;
-use App\Support\LearnerCompletionAttempt;
-use App\Support\TeacherOverviewCache;
-use App\Support\QuranMetadata;
 use App\Support\AssignmentSuggestionSettings;
+use App\Support\LearnerCompletionAttempt;
+use App\Support\QuranMetadata;
 use App\Support\TeacherFeatures;
+use App\Support\TeacherOverviewCache;
 use App\Support\TeacherRecitationWordEvidence;
 use App\Support\TeacherTaskState;
 use Illuminate\Http\UploadedFile;
@@ -168,6 +167,7 @@ class TeacherAssignmentService
                 'hifz_category' => $input['hifz_category'],
                 'activity' => $activity,
                 'recording_required' => $recordingRequired,
+                'title' => $this->nullableText($input['title'] ?? null),
                 'surah_number' => $surah,
                 'ayah_start' => $start,
                 'ayah_end' => $end,
@@ -1522,6 +1522,7 @@ class TeacherAssignmentService
             'kind' => $assignment->kind instanceof AssignmentKind ? $assignment->kind->value : (string) $assignment->kind,
             'hifz_category' => $assignment->hifz_category,
             'activity' => $assignment->activity,
+            'title' => $this->nullableText($assignment->title),
             'recording_required' => (bool) $assignment->recording_required,
             'surah_number' => (int) $assignment->surah_number,
             'surah_name' => QuranMetadata::name((int) $assignment->surah_number),

@@ -2,21 +2,24 @@
 
 namespace App\Http\Controllers\Api\Teacher;
 
+use App\Enums\StudentImportRowStatus;
 use App\Http\Controllers\Controller;
 use App\Jobs\CommitStudentImportBatchJob;
 use App\Models\LearningGroup;
-use App\Enums\StudentImportRowStatus;
 use App\Models\StudentImportBatch;
 use App\Models\StudentImportRow;
 use App\Models\User;
 use App\Services\Organisations\StudentImportBatchService;
 use App\Services\Organisations\StudentImportCommitService;
-use App\Services\Organisations\StudentImportRowValidator;
+use App\Services\Organisations\StudentImportDuplicateResolver;
+use App\Services\Organisations\StudentImportRowFinalizer;
 use App\Support\Imports\StudentImportParserRegistry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class TeacherStudentImportController extends Controller
 {
@@ -28,6 +31,35 @@ class TeacherStudentImportController extends Controller
                 'max_file_bytes' => (int) config('mutqin.student_import.max_file_bytes'),
                 'max_files_per_batch' => (int) config('mutqin.student_import.max_files_per_batch'),
             ],
+            'samples' => [
+                ['format' => 'csv', 'label' => 'CSV', 'url' => route('api.teacher.imports.samples.download', ['format' => 'csv'])],
+                ['format' => 'md', 'label' => 'Markdown', 'url' => route('api.teacher.imports.samples.download', ['format' => 'md'])],
+                ['format' => 'json', 'label' => 'JSON', 'url' => route('api.teacher.imports.samples.download', ['format' => 'json'])],
+            ],
+        ]);
+    }
+
+    public function downloadSample(string $format): BinaryFileResponse
+    {
+        $map = [
+            'csv' => ['file' => 'students-sample.csv', 'download' => 'mutqin-students-sample.csv', 'mime' => 'text/csv; charset=UTF-8'],
+            'md' => ['file' => 'students-sample.md', 'download' => 'mutqin-students-sample.md', 'mime' => 'text/markdown; charset=UTF-8'],
+            'markdown' => ['file' => 'students-sample.md', 'download' => 'mutqin-students-sample.md', 'mime' => 'text/markdown; charset=UTF-8'],
+            'json' => ['file' => 'students-sample.json', 'download' => 'mutqin-students-sample.json', 'mime' => 'application/json; charset=UTF-8'],
+        ];
+
+        $key = strtolower($format);
+        if (! isset($map[$key])) {
+            abort(404, 'Sample format not found.');
+        }
+
+        $path = resource_path('student-import-samples/'.$map[$key]['file']);
+        if (! is_file($path)) {
+            abort(404, 'Sample file missing.');
+        }
+
+        return response()->download($path, $map[$key]['download'], [
+            'Content-Type' => $map[$key]['mime'],
         ]);
     }
 
@@ -45,7 +77,7 @@ class TeacherStudentImportController extends Controller
             'pasted_text' => ['nullable', 'string', 'max:524288'],
         ]);
 
-        /** @var list<\Illuminate\Http\UploadedFile> $uploaded */
+        /** @var list<UploadedFile> $uploaded */
         $uploaded = $request->file('files', []);
 
         $batch = $batches->create(
@@ -97,8 +129,9 @@ class TeacherStudentImportController extends Controller
         Request $request,
         StudentImportBatch $import,
         StudentImportRow $row,
-        StudentImportRowValidator $validator,
+        StudentImportRowFinalizer $finalizer,
         StudentImportBatchService $batches,
+        StudentImportDuplicateResolver $duplicates,
     ): JsonResponse {
         $user = $request->user();
         abort_unless($user instanceof User, 401);
@@ -112,30 +145,29 @@ class TeacherStudentImportController extends Controller
         $data = $request->validate([
             'email' => ['nullable', 'string', 'max:255'],
             'name' => ['nullable', 'string', 'max:255'],
+            'name_ar' => ['nullable', 'string', 'max:255'],
             'parent_email' => ['nullable', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:64'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            'class_name' => ['nullable', 'string', 'max:120'],
+            'learning_category' => ['nullable', 'string', 'max:120'],
         ]);
 
-        $fields = array_merge($row->normalized ?? [], array_filter($data, fn ($value) => $value !== null));
-        $validation = $validator->validate($fields);
-
-        $matchedUserId = null;
-        $email = strtolower(trim((string) ($validation['normalized']['email'] ?? '')));
-        if ($email !== '') {
-            $matched = User::query()->whereRaw('LOWER(email) = ?', [$email])->value('id');
-            $matchedUserId = $matched ? (int) $matched : null;
-        }
+        $existing = is_array($row->normalized) ? $row->normalized : [];
+        unset($existing['warnings'], $existing['learning_group_id'], $existing['already_enrolled']);
+        $fields = array_merge($existing, array_filter($data, fn ($value) => $value !== null));
+        $finalized = $finalizer->finalize($user, $import, $fields);
 
         $row->forceFill([
-            'normalized' => $validation['normalized'],
-            'errors' => $validation['errors'],
+            'normalized' => $finalized['normalized'],
+            'errors' => $finalized['errors'],
             'status' => $row->status === StudentImportRowStatus::Skipped
                 ? StudentImportRowStatus::Skipped
-                : ($validation['valid'] ? StudentImportRowStatus::Valid : StudentImportRowStatus::Invalid),
-            'matched_user_id' => $matchedUserId,
+                : $finalized['status'],
+            'matched_user_id' => $finalized['matched_user_id'],
         ])->save();
 
+        $duplicates->resolve($import);
         $import = $batches->refreshRowCounts($import->fresh());
         $import->load(['files', 'rows' => fn ($q) => $q->orderBy('row_index')->limit(500)]);
 
@@ -147,6 +179,7 @@ class TeacherStudentImportController extends Controller
         StudentImportBatch $import,
         StudentImportRow $row,
         StudentImportBatchService $batches,
+        StudentImportDuplicateResolver $duplicates,
     ): JsonResponse {
         $user = $request->user();
         abort_unless($user instanceof User, 401);
@@ -162,6 +195,7 @@ class TeacherStudentImportController extends Controller
         }
 
         $row->forceFill(['status' => StudentImportRowStatus::Skipped])->save();
+        $duplicates->resolve($import);
         $import = $batches->refreshRowCounts($import->fresh());
         $import->load(['files', 'rows' => fn ($q) => $q->orderBy('row_index')->limit(500)]);
 
@@ -181,6 +215,12 @@ class TeacherStudentImportController extends Controller
         ]);
 
         $validRowCount = $import->rows()->where('status', 'valid')->count();
+        if ($validRowCount === 0) {
+            throw ValidationException::withMessages([
+                'batch' => 'No valid student rows are ready to import.',
+            ]);
+        }
+
         if (($data['async'] ?? false) || $validRowCount > 50) {
             Gate::forUser($user)->authorize('manage', $import);
             CommitStudentImportBatchJob::dispatch($import->id, $user->id);

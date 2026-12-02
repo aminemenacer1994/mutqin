@@ -1,0 +1,61 @@
+{
+  "assignments": [
+    {
+      "student": "sara@example.test",
+      "title": "Al-Fatihah Nazra",
+      "learning_category": "sabqi",
+      "assignment_type": "Nazra",
+      "surah": "Al-Fatihah",
+      "ayah_start": 1,
+      "ayah_end": 7,
+      "repetition_count": 3,
+      "instructions": "Read clearly",
+      "due_date": "2026-12-15",
+      "priority": "normal",
+      "recording_required": false,
+      "reciter": "ar.alafasy",
+      "speed": 1,
+      "technique": "talqin"
+    },
+    {
+      "student": "omar@example.test",
+      "title": "Baqarah Hifz",
+      "learning_category": "sabaq",
+      "assignment_type": "Hifz",
+      "surah": "2",
+      "ayah_start": 1,
+      "ayah_end": 5,
+      "repetition_count": 5,
+      "instructions": "New memorisation",
+      "due_date": "2026-12-16",
+      "priority": "high",
+      "recording_required": true
+    },
+    {
+      "class": "Morning Halaqa",
+      "title": "Mulk revision",
+      "learning_category": "manzil",
+      "assignment_type": "Revision",
+      "surah": "Al-Mulk",
+      "ayah_start": 1,
+      "ayah_end": 5,
+      "instructions": "Revise together",
+      "due_date": "2026-12-20"
+    },
+    {
+      "student": "layla@example.test",
+      "title": "Tajweed of Ya-Sin",
+      "learning_category": "sabqi",
+      "assignment_type": "Tajweed",
+      "surah": "يس",
+      "ayah_start": 1,
+      "ayah_end": 3,
+      "repetition_count": 2,
+      "instructions": "Focus on madd",
+      "due_date": "2026-12-18",
+      "recording_required": true,
+      "reciter": "husary",
+      "speed": 0.75
+    }
+  ]
+}
