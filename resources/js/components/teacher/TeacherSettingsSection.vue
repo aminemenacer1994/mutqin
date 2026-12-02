@@ -151,13 +151,6 @@
       </section>
 
       <section
-        v-else-if="selectedSection === 'suggestions'"
-        class="card teacher-account teacher-account__suggestions"
-      >
-        <TeacherSuggestionDefaultsPanel />
-      </section>
-
-      <section
         v-else-if="selectedSection === 'photo'"
         class="card teacher-account teacher-account__photo"
       >
@@ -213,11 +206,9 @@ import { metricScopeText, studentHomeworkHeaderLine } from '../../scripts/teache
 import { TEACHER_ACCOUNT_TABS } from '../../scripts/teacher/constants'
 import { learningApi } from '../../scripts/api/learning'
 import TeacherDialog from './TeacherDialog.vue'
-import TeacherSuggestionDefaultsPanel from './TeacherSuggestionDefaultsPanel.vue'
-
 export default {
   name: 'TeacherSettingsSection',
-  components: { ProfileAvatar, ProfileAvatarSettings, TeacherDialog, TeacherSuggestionDefaultsPanel },
+  components: { ProfileAvatar, ProfileAvatarSettings, TeacherDialog },
   mixins: [i18nMixin],
   props: { teacher: { type: Object, default: null }, teacherName: { type: String, required: true }, studentInitial: { type: Function, required: true }, profileUrl: { type: String, required: true }, groups: { type: Array, default: () => [] } },
   emits: ['export', 'refresh-classes'],

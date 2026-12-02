@@ -1,33 +1,39 @@
 <template>
   <div class="teacher-profile-overview">
+    <div v-if="revision || aiSummary" class="teacher-priority-strip">
     <section v-if="revision" class="teacher-priority-card teacher-priority-card--revision" :aria-label="t('teacher.profile_smart_revision')">
       <header class="teacher-priority-card__head">
-        <div>
+        <div class="teacher-priority-card__copy">
           <p class="teacher-priority-card__kicker">{{ t('teacher.profile_smart_revision') }}</p>
-          <h3 class="teacher-priority-card__title">{{ revision.label }}</h3>
+          <p class="teacher-priority-card__lead">
+            <strong class="teacher-priority-card__title">{{ revision.label }}</strong>
+            <span class="teacher-priority-card__sep" aria-hidden="true">·</span>
+            <span class="teacher-priority-card__reason">{{ revisionWhy }}</span>
+          </p>
         </div>
         <span class="teacher-priority-card__status">{{ revisionStatus }}</span>
       </header>
-      <p class="teacher-priority-card__reason">{{ revisionWhy }}</p>
-      <p v-if="revisionError" class="alert alert-danger mb-0" role="alert">{{ revisionError }}</p>
-      <div class="teacher-priority-card__actions">
-        <button
-          v-if="revision.teacher_assignment_id"
-          type="button"
-          class="btn btn-primary btn-sm"
-          @click="$emit('change-section', 'tasks')"
-        >{{ t('teacher.tab_homework') }}</button>
-        <button
-          v-else
-          type="button"
-          class="btn btn-primary btn-sm"
-          :disabled="revisionBusy || archived"
-          @click="editRevision"
-        >{{ t('teacher.playback_assign_revision') }}</button>
-        <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="revisionBusy" @click="dismissRevision">{{ t('teacher.suggestion_dismiss') }}</button>
+      <p v-if="revisionError" class="alert alert-danger mb-0 teacher-priority-card__alert" role="alert">{{ revisionError }}</p>
+      <div class="teacher-priority-card__foot">
+        <div class="teacher-priority-card__actions">
+          <button
+            v-if="revision.teacher_assignment_id"
+            type="button"
+            class="btn btn-primary btn-sm"
+            @click="$emit('change-section', 'tasks')"
+          >{{ t('teacher.tab_homework') }}</button>
+          <button
+            v-else
+            type="button"
+            class="btn btn-primary btn-sm"
+            :disabled="revisionBusy || archived"
+            @click="editRevision"
+          >{{ t('teacher.playback_assign_revision') }}</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="revisionBusy" @click="dismissRevision">{{ t('teacher.suggestion_dismiss') }}</button>
+        </div>
+        <p v-if="!revision.teacher_assignment_id" class="teacher-priority-card__hint">{{ t('teacher.profile_revision_confirm') }}</p>
+        <p v-else-if="revisionExtra" class="teacher-priority-card__hint">{{ t('teacher.profile_revision_more', { count: revisionExtra }) }}</p>
       </div>
-      <p v-if="!revision.teacher_assignment_id" class="teacher-priority-card__hint">{{ t('teacher.profile_revision_confirm') }}</p>
-      <p v-if="revisionExtra" class="teacher-priority-card__hint">{{ t('teacher.profile_revision_more', { count: revisionExtra }) }}</p>
     </section>
 
     <TeacherAssignmentSuggestion
@@ -43,18 +49,22 @@
 
     <section v-if="aiSummary" class="teacher-priority-card teacher-priority-card--check" :aria-label="t('teacher.ai_summary_title')">
       <header class="teacher-priority-card__head">
-        <div>
+        <div class="teacher-priority-card__copy">
           <p class="teacher-priority-card__kicker"><i class="bi bi-soundwave" aria-hidden="true"></i> {{ t('teacher.ai_summary_title') }}</p>
-          <h3 class="teacher-priority-card__title">{{ aiSummaryLine }}</h3>
+          <p class="teacher-priority-card__lead">
+            <strong class="teacher-priority-card__title">{{ aiSummaryLine }}</strong>
+            <span class="teacher-priority-card__sep" aria-hidden="true">·</span>
+            <span class="teacher-priority-card__reason">{{ aiSummaryLead }}</span>
+          </p>
         </div>
         <button type="button" class="btn btn-primary btn-sm teacher-priority-card__review" @click="$emit('change-section', 'progress')">
           <i class="bi bi-play-circle" aria-hidden="true"></i>
           {{ aiSummaryActionLabel }}
         </button>
       </header>
-      <p class="teacher-priority-card__reason">{{ aiSummaryLead }}</p>
-      <p class="teacher-priority-card__hint">{{ t('teacher.ai_summary_note') }}</p>
+      <p class="teacher-priority-card__hint teacher-priority-card__hint--solo">{{ t('teacher.ai_summary_note') }}</p>
     </section>
+    </div>
 
     <section v-if="hasAssessment" class="teacher-profile-sheet" :aria-label="t('teacher.profile_assessment_title')">
       <header class="teacher-profile-sheet__head">

@@ -55,7 +55,6 @@ export { canonicalTeacherProfileSection, teacherProfileFetchSection } from './pr
 export const TEACHER_ACCOUNT_TABS = [
   { id: 'profile', label: 'teacher.tab_profile', icon: 'bi bi-person' },
   { id: 'classes', label: 'teacher.account_classes', icon: 'bi bi-people' },
-  { id: 'suggestions', label: 'teacher.tab_suggestions', icon: 'bi bi-lightbulb' },
   { id: 'export', label: 'teacher.account_export', icon: 'bi bi-file-earmark-arrow-down' },
   { id: 'connections', label: 'ui.connections_my_title', icon: 'bi bi-diagram-3' },
   { id: 'photo', label: 'dashboard.settings_photo_tab', icon: 'bi bi-camera' },

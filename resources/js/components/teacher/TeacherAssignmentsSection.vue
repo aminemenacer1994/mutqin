@@ -40,27 +40,40 @@
 
     <div
       class="teacher-toolbar teacher-toolbar--filters teacher-toolbar--notion teacher-toolbar--tasks teacher-homework-toolbar d-flex flex-wrap align-items-center gap-2"
-      :class="{ 'teacher-toolbar--one-row': desktopShell }"
+      :class="desktopShell ? 'teacher-toolbar--one-row flex-nowrap' : ''"
     >
-      <label class="input-group teacher-search teacher-search--compact teacher-search--tasks flex-grow-1">
+      <label
+        class="input-group teacher-search teacher-search--compact teacher-search--tasks"
+        :class="desktopShell ? 'teacher-homework-toolbar__search' : 'flex-grow-1'"
+      >
         <span class="visually-hidden">{{ t('teacher.search') }}</span>
         <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
         <input v-model="query" class="form-control" type="search" :placeholder="t('teacher.task_search_placeholder')" autocomplete="off">
       </label>
-      <label class="teacher-homework-field">
-        <span class="visually-hidden">{{ t('teacher.student') }}</span>
-        <select v-model="studentFilter" class="form-select form-select-sm">
-          <option value="">{{ t('teacher.all_students') }}</option>
-          <option v-for="student in studentOptions" :key="student.id" :value="student.id">{{ student.name }}</option>
-        </select>
-      </label>
-      <label v-if="typeOptions.length > 1" class="teacher-homework-field">
-        <span class="visually-hidden">{{ t('teacher.hifz_task_type') }}</span>
-        <select v-model="typeFilter" class="form-select form-select-sm">
-          <option value="">{{ t('teacher.task_filter_all') }}</option>
-          <option v-for="type in typeOptions" :key="type" :value="type">{{ type }}</option>
-        </select>
-      </label>
+      <span
+        v-if="desktopShell"
+        class="teacher-student-toolbar__divider"
+        aria-hidden="true"
+      ></span>
+      <div
+        class="teacher-homework-toolbar__fields d-flex align-items-center"
+        :class="desktopShell ? 'flex-nowrap gap-2' : 'flex-wrap gap-2'"
+      >
+        <label class="teacher-homework-field">
+          <span class="visually-hidden">{{ t('teacher.student') }}</span>
+          <select v-model="studentFilter" class="form-select form-select-sm">
+            <option value="">{{ t('teacher.all_students') }}</option>
+            <option v-for="student in studentOptions" :key="student.id" :value="student.id">{{ student.name }}</option>
+          </select>
+        </label>
+        <label v-if="typeOptions.length > 1" class="teacher-homework-field">
+          <span class="visually-hidden">{{ t('teacher.hifz_task_type') }}</span>
+          <select v-model="typeFilter" class="form-select form-select-sm">
+            <option value="">{{ t('teacher.task_filter_all') }}</option>
+            <option v-for="type in typeOptions" :key="type" :value="type">{{ type }}</option>
+          </select>
+        </label>
+      </div>
       <div class="teacher-task-filter-shell">
         <div class="btn-group btn-group-sm teacher-task-filters flex-wrap" role="group" :aria-label="t('teacher.task_filter_label')">
           <button
