@@ -79,19 +79,17 @@
           </select>
         </label>
       </div>
-      <button
+      <DashIconButton
         v-if="desktopShell"
-        type="button"
-        class="btn btn-outline-secondary btn-sm teacher-density-toggle"
-        :class="{ 'is-active': compactView }"
+        :label="compactView ? t('teacher.switch_comfortable_view') : t('teacher.switch_compact_view')"
+        :hint="compactView ? t('teacher.comfortable_view_help') : t('teacher.compact_view_help')"
+        :icon="compactView ? 'bi-arrows-angle-expand' : 'bi-list'"
         :aria-pressed="compactView ? 'true' : 'false'"
-        :aria-label="compactView ? t('teacher.switch_comfortable_view') : t('teacher.switch_compact_view')"
-        :title="compactView ? t('teacher.comfortable_view_help') : t('teacher.compact_view_help')"
+        show-visually-hidden
+        :button-class="['btn btn-outline-secondary btn-sm teacher-density-toggle', { 'is-active': compactView }]"
+        touch-toggle
         @click="toggleCompactView"
-      >
-        <i :class="compactView ? 'bi bi-arrows-angle-expand' : 'bi bi-list'" aria-hidden="true"></i>
-        <span class="visually-hidden">{{ compactView ? t('teacher.switch_comfortable_view') : t('teacher.switch_compact_view') }}</span>
-      </button>
+      />
       <button
         v-if="hasFilters"
         type="button"
@@ -133,10 +131,7 @@
       </ul>
     </div>
 
-    <p v-if="showBlockingLoad" class="teacher-loading-inline" role="status">
-      <span class="dash-spinner" aria-hidden="true"></span>
-      {{ t('teacher.loading') }}
-    </p>
+    <TeacherWorkspaceSkeleton v-if="showBlockingLoad" variant="students" />
     <p v-if="refreshing" class="visually-hidden" aria-live="polite">{{ t('teacher.students_search_syncing') }}</p>
     <div v-else-if="!students.length && !refreshing" class="teacher-students-empty">
       <TeacherEmpty
@@ -210,6 +205,8 @@ import TeacherEmpty from './TeacherEmpty.vue'
 import TeacherPagination from './TeacherPagination.vue'
 import TeacherStudentTable from './TeacherStudentTable.vue'
 import TeacherTaskReminder from './TeacherTaskReminder.vue'
+import TeacherWorkspaceSkeleton from './TeacherWorkspaceSkeleton.vue'
+import DashIconButton from '../shared/DashIconButton.vue'
 import {
   LEARNING_STATUS_KEYS,
   learningStatusLabel,
@@ -218,7 +215,7 @@ import {
 
 export default {
   name: 'TeacherStudentsSection',
-  components: { ProfileAvatar, TeacherStudentSearch, TeacherEmpty, TeacherPagination, TeacherStudentTable, TeacherTaskReminder },
+  components: { DashIconButton, ProfileAvatar, TeacherStudentSearch, TeacherEmpty, TeacherPagination, TeacherStudentTable, TeacherTaskReminder, TeacherWorkspaceSkeleton },
   mixins: [i18nMixin, teacherViewportMixin],
   props: {
     filters: { type: Object, required: true },

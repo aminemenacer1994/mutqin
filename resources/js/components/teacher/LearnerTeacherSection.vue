@@ -28,10 +28,7 @@
       </div>
       <p v-if="groupsError" class="teacher-alert" role="alert">{{ groupsError }}</p>
 
-      <div v-if="loading" class="learner-teacher__loading" role="status" aria-live="polite">
-        <div class="dash-spinner" aria-hidden="true"></div>
-        <span>{{ t('teacher.loading') }}</span>
-      </div>
+      <TeacherWorkspaceSkeleton v-if="loading" variant="learner-assignments" label-key="teacher.loading" />
 
       <template v-else>
         <div class="learner-teacher__shell">
@@ -159,7 +156,12 @@
           </div>
 
             <div :id="`learner-teacher-panel-${activeFilter}`" :aria-labelledby="`learner-filter-${activeFilter}`" role="tabpanel">
-            <p v-if="assignmentListLoading" class="teacher-meta" role="status">{{ t('common.loading') }}</p>
+            <TeacherWorkspaceSkeleton
+              v-if="assignmentListLoading && !listItems.length"
+              variant="learner-task-rows"
+              :rows="4"
+              label-key="common.loading"
+            />
             <div v-if="assignmentListError" class="alert alert-danger" role="alert">{{ assignmentListError }} <button type="button" class="btn btn-outline-danger btn-sm" @click="loadAssignmentPage(assignmentFailedPage)">{{ t('common.retry') }}</button></div>
             <div v-if="!assignmentListLoading && !assignmentListError && !listItems.length && !hasAssignmentFilters && !assignmentCounts?.[activeFilter]" class="learner-teacher__empty">
               <strong>{{ t('teacher.learner_assignments_empty_title') }}</strong>
@@ -654,16 +656,13 @@
               <p v-if="mistakeDrawerRow" class="dash-drawer__subtitle">{{ rangeLabel(mistakeDrawerRow) }}</p>
             </div>
           </div>
-          <button
+          <DashIconButton
             ref="mistakeDrawerClose"
-            type="button"
-            class="dash-icon-btn dash-drawer__close"
-            :aria-label="t('dashboard.drawer_close')"
-            :title="t('dashboard.drawer_close')"
+            :label="t('dashboard.drawer_close')"
+            icon="bi-x-lg"
+            button-class="dash-icon-btn dash-drawer__close"
             @click="closeMistakeDrawer"
-          >
-            <i class="bi bi-x-lg" aria-hidden="true"></i>
-          </button>
+          />
         </header>
         <div class="dash-student-dialog__body learner-student-results-modal__body">
             <LearnerCompletionMistakePanel
@@ -762,10 +761,12 @@ import LearnerTeacherUpcoming from './LearnerTeacherUpcoming.vue'
 import LearnerHifzOverview from './LearnerHifzOverview.vue'
 import LearnerRevisionTargets from './LearnerRevisionTargets.vue'
 import LearnerAttemptPlaybackModal from '@/components/shared/LearnerAttemptPlaybackModal.vue'
+import DashIconButton from '../shared/DashIconButton.vue'
 import LearnerCompletionMistakePanel from '@/components/shared/LearnerCompletionMistakePanel.vue'
 import PublishedMushafPassage from '../shared/PublishedMushafPassage.vue'
 import TeacherReciteEvidenceModal from './TeacherReciteEvidenceModal.vue'
 import LearnerTaskThreadPanel from './LearnerTaskThreadPanel.vue'
+import TeacherWorkspaceSkeleton from './TeacherWorkspaceSkeleton.vue'
 import { resolveLearnerCompletionAttempt } from '../../scripts/teacher/learnerCompletionMistakes.js'
 
 const ACTIVE_STATUSES = new Set(['pending', 'in_progress', 'overdue', 'awaiting_confirmation'])
@@ -773,6 +774,7 @@ const ACTIVE_STATUSES = new Set(['pending', 'in_progress', 'overdue', 'awaiting_
 export default {
   name: 'LearnerTeacherSection',
   components: {
+    DashIconButton,
     DashModalRoot,
     TeacherDialog,
     TeacherTaskConversation,
@@ -787,6 +789,7 @@ export default {
     PublishedMushafPassage,
     TeacherReciteEvidenceModal,
     LearnerTaskThreadPanel,
+    TeacherWorkspaceSkeleton,
   },
   mixins: [i18nMixin],
   props: {

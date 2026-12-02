@@ -138,17 +138,18 @@
                 <div class="device device--sm">
                   <div class="device__island" aria-hidden="true"></div>
                   <div class="device__screen">
-                    <img
+                    <interface-picture
                       class="shot"
                       :src="shot.src"
+                      :webp-srcset="shot.webpSrcset"
+                      :sizes="shot.sizes"
                       :alt="shot.alt"
                       width="706"
                       height="1432"
-                      sizes="(max-width: 767.98px) 58vw, (max-width: 991.98px) 210px, 230px"
                       :loading="shot.id === 'center' ? 'eager' : 'lazy'"
                       :fetchpriority="shot.id === 'center' ? 'high' : 'low'"
                       decoding="async"
-                    >
+                    />
                   </div>
                 </div>
               </figure>
@@ -259,15 +260,17 @@
             <div class="device device--sm features__device">
               <div class="device__island" aria-hidden="true"></div>
               <div class="device__screen">
-                <img
+                <interface-picture
                   class="shot"
                   :src="feature.image"
+                  :webp-srcset="feature.webpSrcset"
+                  :sizes="feature.imageSizes"
                   :alt="feature.shotAlt"
                   width="706"
                   height="1432"
                   loading="lazy"
                   decoding="async"
-                >
+                />
               </div>
             </div>
             <div class="features__copy">
@@ -299,15 +302,17 @@
                 <div class="device device--sm features__device">
                   <div class="device__island" aria-hidden="true"></div>
                   <div class="device__screen">
-                    <img
+                    <interface-picture
                       class="shot"
                       :src="feature.image"
+                      :webp-srcset="feature.webpSrcset"
+                      :sizes="feature.imageSizes"
                       :alt="feature.shotAlt"
                       width="706"
                       height="1432"
                       :loading="idx === FEATURES_CAROUSEL_START_INDEX ? 'eager' : 'lazy'"
                       decoding="async"
-                    >
+                    />
                   </div>
                 </div>
               </div>
@@ -517,6 +522,8 @@ import { getSavedTheme, setGlobalTheme } from '../utils/theme';
 import { trackSeoCtaClick, trackSeoLandingView } from '../scripts/seoTools/track.js';
 import { META_PIXEL_EVENTS, trackMetaPixelEvent } from '../scripts/analytics/metaPixel.js';
 import { isInAppBrowser, publicRegisterHref } from '../scripts/analytics/registerLinks.js';
+import InterfacePicture from '../components/shared/InterfacePicture.vue';
+import { interfacePictureFields } from '../utils/interfaceImage.js';
 
 export default {
   name: 'Homepage',
@@ -527,6 +534,7 @@ export default {
     PreviewWorkflowDemo,
     PreviewInlineSandbox,
     PricingPage,
+    InterfacePicture,
   },
   props: {
     landingPreview: {
@@ -812,13 +820,28 @@ export default {
       }
     };
 
+    const heroFanSizes = '(max-width: 767.98px) 58vw, (max-width: 991.98px) 210px, 230px';
+    const featureShotSizes = '(max-width: 767.98px) 90vw, 340px';
+    const withInterfacePicture = (src, sizes) => {
+      const fields = interfacePictureFields(src, sizes);
+      return {
+        src: fields.src,
+        webpSrcset: fields.webpSrcset,
+        sizes: fields.sizes,
+      };
+    };
+
     const heroShots = computed(() => {
       void locale.value;
-      return [
+      const shots = [
         { id: 'left', src: '/images/landing/2026-11-recite-active.jpg', alt: t('homepage.shots.check') },
         { id: 'center', src: '/images/landing/2026-11-hero-mushaf.jpg', alt: t('homepage.features.items.translationTajweed.description') },
         { id: 'right', src: '/images/landing/2026-11-hero-dashboard.jpg', alt: t('homepage.shots.return') },
       ];
+      return shots.map((shot) => ({
+        ...shot,
+        ...withInterfacePicture(shot.src, heroFanSizes),
+      }));
     });
 
     const previewAssetUrl = previewTeacherAssetUrl;
@@ -968,7 +991,7 @@ export default {
 
     const features = computed(() => {
       void locale.value;
-      return [
+      const rows = [
         {
           id: 'setup',
           image: '/images/landing/2026-11-session-setup.jpg',
@@ -1012,6 +1035,14 @@ export default {
           shotAlt: t('homepage.features.items.translationTajweed.description'),
         },
       ];
+      return rows.map((row) => {
+        const picture = withInterfacePicture(row.image, featureShotSizes);
+        return {
+          ...row,
+          webpSrcset: picture.webpSrcset,
+          imageSizes: picture.sizes,
+        };
+      });
     });
 
     const activeFeature = computed(() => (

@@ -14,6 +14,9 @@ class ProfileAvatar
     /** @var list<string> */
     public const PRESET_KEYS = ['sage', 'clay', 'indigo', 'rose', 'sand', 'teal'];
 
+    /** @var list<int> */
+    public const DELIVERY_WIDTHS = [48, 64, 96, 128, 192, 256, 512];
+
     public static function initials(User $user): string
     {
         $name = trim((string) $user->name);
@@ -77,10 +80,7 @@ class ProfileAvatar
         }
 
         if (self::hasCustomUpload($user)) {
-            $url = route('profile.avatar.show', ['user' => $user->id], false);
-            $version = $user->updated_at?->getTimestamp();
-
-            return $version ? $url.'?v='.$version : $url;
+            return self::uploadDeliveryUrl($user);
         }
 
         if (self::hasPreset($user)) {
@@ -90,10 +90,57 @@ class ProfileAvatar
         return self::externalUrl($user);
     }
 
+    public static function uploadDeliveryUrl(User $user, ?int $width = null): string
+    {
+        $url = route('profile.avatar.show', ['user' => $user->id], false);
+        $query = [];
+        $version = $user->updated_at?->getTimestamp();
+        if ($version) {
+            $query['v'] = (string) $version;
+        }
+        if ($width !== null) {
+            $query['w'] = (string) self::normaliseDeliveryWidth($width);
+        }
+        if ($query === []) {
+            return $url;
+        }
+
+        return $url.'?'.http_build_query($query);
+    }
+
+    public static function normaliseDeliveryWidth(int $width): int
+    {
+        $width = max(1, min(self::OUTPUT_MAX_WIDTH, $width));
+        foreach (self::DELIVERY_WIDTHS as $allowed) {
+            if ($width <= $allowed) {
+                return $allowed;
+            }
+        }
+
+        return self::OUTPUT_MAX_WIDTH;
+    }
+
+    public const OUTPUT_MAX_WIDTH = 512;
+
+    public static function uploadSrcset(?User $user): ?string
+    {
+        if ($user === null || ! self::hasCustomUpload($user)) {
+            return null;
+        }
+
+        $parts = [];
+        foreach (self::DELIVERY_WIDTHS as $allowed) {
+            $parts[] = self::uploadDeliveryUrl($user, $allowed).' '.$allowed.'w';
+        }
+
+        return implode(', ', $parts);
+    }
+
     /**
      * @return array{
      *     initials: string,
      *     avatar_url: ?string,
+     *     avatar_srcset: ?string,
      *     avatar_preset_key: ?string,
      *     has_upload: bool,
      *     kind: string
@@ -105,6 +152,7 @@ class ProfileAvatar
             return [
                 'initials' => '?',
                 'avatar_url' => null,
+                'avatar_srcset' => null,
                 'avatar_preset_key' => null,
                 'has_upload' => false,
                 'kind' => 'initials',
@@ -123,6 +171,7 @@ class ProfileAvatar
         return [
             'initials' => self::initials($user),
             'avatar_url' => self::displayUrl($user),
+            'avatar_srcset' => self::hasCustomUpload($user) ? self::uploadSrcset($user) : null,
             'avatar_preset_key' => self::hasPreset($user) ? (string) $user->avatar_preset_key : null,
             'has_upload' => self::hasCustomUpload($user),
             'kind' => $kind,

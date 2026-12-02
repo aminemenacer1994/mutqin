@@ -1708,6 +1708,63 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
 .teacher-skeletons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .teacher-skeleton { height: 100px; border-radius: 12px; background: var(--surface-soft); animation: teacher-pulse 1.5s ease-in-out infinite; }
 @keyframes teacher-pulse { 50% { opacity: .5; } }
+.teacher-workspace-skeleton { display: grid; gap: 16px; width: 100%; min-width: 0; }
+.teacher-workspace-skeleton--learner-task-rows,
+.teacher-workspace-skeleton--metrics { gap: 12px; }
+.teacher-workspace-skeleton__kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.teacher-workspace-skeleton__kpi { height: 84px; }
+.teacher-workspace-skeleton__facts { min-height: 132px; }
+.teacher-workspace-skeleton__columns { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; }
+.teacher-workspace-skeleton__panel { min-height: 220px; height: auto; }
+.teacher-workspace-skeleton__learner-hero { min-height: 88px; border-radius: 16px; }
+.teacher-workspace-skeleton__learner-stack { display: grid; gap: 12px; }
+.teacher-workspace-skeleton__learner-card { min-height: 120px; }
+.teacher-workspace-skeleton__learner-card.is-short { min-height: 72px; }
+.teacher-workspace-skeleton__table-shell .teacher-student-cards { display: none; }
+.teacher-workspace-skeleton__student-cards { display: none; gap: 12px; }
+.teacher-workspace-skeleton__table tbody td { padding-block: 10px; border-bottom: 1px solid var(--teacher-line); vertical-align: middle; }
+.teacher-workspace-skeleton__row-bar { height: 44px; margin: 0; }
+.teacher-workspace-skeleton__attendance-nav { min-height: 52px; }
+.teacher-workspace-skeleton__attendance-week { min-height: 72px; }
+.teacher-workspace-skeleton__attendance-roster { padding: 14px 16px; border: 1px solid var(--teacher-line); border-radius: 12px; background: var(--teacher-surface); }
+.teacher-workspace-skeleton__attendance-head { height: 40px; margin-bottom: 12px; }
+.teacher-workspace-skeleton__attendance-rows { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.teacher-workspace-skeleton__attendance-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) minmax(108px, 32%); gap: 10px; align-items: center; }
+.teacher-workspace-skeleton__attendance-avatar { width: 40px; height: 40px; margin: 0; border-radius: 999px; }
+.teacher-workspace-skeleton__attendance-name { height: 36px; margin: 0; }
+.teacher-workspace-skeleton__attendance-actions { height: 32px; margin: 0; }
+.teacher-workspace-skeleton__homework-cards { display: none; gap: 10px; }
+.teacher-workspace-skeleton__homework-card { min-height: 108px; margin: 0; }
+.teacher-workspace-skeleton__profile-hero { min-height: 128px; margin: 0; }
+.teacher-workspace-skeleton__profile-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.teacher-workspace-skeleton__profile-tab { width: 96px; height: 34px; margin: 0; }
+.teacher-workspace-skeleton__profile-body { display: grid; gap: 12px; }
+.teacher-workspace-skeleton__learner-intro { min-height: 56px; }
+.teacher-workspace-skeleton__learner-toolbar { min-height: 44px; border-radius: 10px; }
+.teacher-workspace-skeleton__learner-tasks { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.teacher-workspace-skeleton__learner-task { min-height: 88px; margin: 0; }
+.teacher-workspace-skeleton__task-row { min-height: 72px; margin: 0; }
+.teacher-workspace-skeleton__metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.teacher-workspace-skeleton__metric { min-height: 72px; margin: 0; }
+@media (max-width: 960px) {
+  .teacher-workspace-skeleton__kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .teacher-workspace-skeleton__columns { grid-template-columns: 1fr; }
+  .teacher-workspace-skeleton__table-shell .teacher-table-wrap { display: none; }
+  .teacher-workspace-skeleton__table-shell .teacher-student-cards,
+  .teacher-workspace-skeleton__student-cards { display: grid; }
+  .teacher-workspace-skeleton__student-card { min-height: 148px; margin: 0; }
+  .teacher-homework-table-shell .teacher-table-wrap,
+  .teacher-workspace-skeleton--assignments .teacher-table-wrap { display: none; }
+  .teacher-workspace-skeleton__homework-cards { display: grid; }
+  .teacher-workspace-skeleton__metrics { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce), (html[data-reduce-motion="1"]) {
+  .teacher-skeleton,
+  .teacher-workspace-skeleton .teacher-skeleton {
+    animation: none;
+    opacity: .78;
+  }
+}
 /* A single overlay contract, including components teleported directly to body. */
 .teacher-dialog-backdrop.modal-backdrop { z-index: 1080; background: var(--teacher-overlay, rgba(23, 18, 14, .52)); opacity: 1; }
 .teacher-dialog.modal { position: fixed; inset: 0; z-index: 1085; display: flex !important; align-items: center; justify-content: center; padding: 24px; overflow: hidden; }

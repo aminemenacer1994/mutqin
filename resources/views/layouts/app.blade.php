@@ -56,6 +56,7 @@
     $navUser = auth()->user();
     $navAvatarPayload = $navUser ? \App\Support\ProfileAvatar::payload($navUser) : null;
     $navAvatarUrl = $navAvatarPayload['avatar_url'] ?? null;
+    $navAvatarSrcset = $navAvatarPayload['avatar_srcset'] ?? null;
     $navAvatarInitials = $navAvatarPayload['initials'] ?? 'U';
     $navAvatarKind = $navAvatarPayload['kind'] ?? 'initials';
     $profilePhotoMenuUrl = $navUser ? \App\Support\ProfileAvatar::photoSettingsUrl($navUser) : route('profile.show').'#profile-photo';
@@ -8386,7 +8387,7 @@
                             @else
                                 <span class="app-user-avatar mobile-nav-identity-avatar app-user-avatar--{{ $navAvatarUrl ? 'media' : 'initials' }}@if (in_array($navAvatarKind, ['preset', 'external'], true)) app-user-avatar--{{ $navAvatarKind }}@endif" data-app-user-avatar-wrap aria-hidden="true">
                                     @if ($navAvatarUrl)
-                                        <img class="app-user-avatar__img" data-app-user-avatar-img src="{{ $navAvatarUrl }}" alt="" width="30" height="30" decoding="async">
+                                        <img class="app-user-avatar__img" data-app-user-avatar-img src="{{ $navAvatarUrl }}" alt="" width="30" height="30" decoding="async" loading="eager" fetchpriority="high"@if ($navAvatarSrcset) srcset="{{ $navAvatarSrcset }}" sizes="30px"@endif>
                                     @endif
                                     <span class="app-user-avatar__initials" data-app-user-avatar-fallback @if ($navAvatarUrl) hidden @endif>{{ $navAvatarInitials }}</span>
                                 </span>
@@ -8574,7 +8575,7 @@
                         <button class="btn app-user-toggle" type="button" id="dropdownToggle" aria-expanded="false" aria-haspopup="menu" aria-controls="dropdownMenu">
                             <span class="app-user-avatar app-user-avatar--{{ $navAvatarUrl ? 'media' : 'initials' }}@if (in_array($navAvatarKind, ['preset', 'external'], true)) app-user-avatar--{{ $navAvatarKind }}@endif" data-app-user-avatar-wrap aria-hidden="true">
                                 @if ($navAvatarUrl)
-                                    <img class="app-user-avatar__img" data-app-user-avatar-img src="{{ $navAvatarUrl }}" alt="" width="30" height="30" decoding="async">
+                                    <img class="app-user-avatar__img" data-app-user-avatar-img src="{{ $navAvatarUrl }}" alt="" width="30" height="30" decoding="async" loading="eager" fetchpriority="high"@if ($navAvatarSrcset) srcset="{{ $navAvatarSrcset }}" sizes="30px"@endif>
                                 @endif
                                 <span class="app-user-avatar__initials" data-app-user-avatar-fallback @if ($navAvatarUrl) hidden @endif>{{ $navAvatarInitials }}</span>
                             </span>

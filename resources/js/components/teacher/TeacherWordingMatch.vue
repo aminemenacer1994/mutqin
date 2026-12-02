@@ -1,32 +1,26 @@
 <template>
   <span class="teacher-wording-match" @click.stop>
     <span class="teacher-wording-match__label"><slot /></span>
-    <AccessibleTooltip
+    <AccessibleInfoTip
       :text="t('teacher.wording_match_tip')"
-      clickable
+      :label="t('teacher.wording_match_info')"
+      button-class="teacher-wording-match__info"
       root-class="teacher-wording-match__tip-wrap"
     >
-      <button
-        type="button"
-        class="teacher-wording-match__info"
-        :aria-label="t('teacher.wording_match_info')"
-      >
-        <i class="bi bi-info-circle" aria-hidden="true"></i>
-      </button>
       <template #content>
         {{ t('teacher.wording_match_tip') }}<span v-if="detail" class="teacher-wording-match__formula">{{ detail }}</span>
       </template>
-    </AccessibleTooltip>
+    </AccessibleInfoTip>
   </span>
 </template>
 
 <script>
-import AccessibleTooltip from '../shared/AccessibleTooltip.vue'
+import AccessibleInfoTip from '../shared/AccessibleInfoTip.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
 
 export default {
   name: 'TeacherWordingMatch',
-  components: { AccessibleTooltip },
+  components: { AccessibleInfoTip },
   mixins: [i18nMixin],
   props: {
     detail: { type: String, default: '' },

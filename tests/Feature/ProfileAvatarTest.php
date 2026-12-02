@@ -61,10 +61,23 @@ class ProfileAvatarTest extends TestCase
         $this->assertNotNull($user->avatar_upload_path);
         Storage::disk(ProfileAvatarDisk::name())->assertExists((string) $user->avatar_upload_path);
 
-        $this->actingAs($user)
+        $full = $this->actingAs($user)
             ->get(route('profile.avatar.show', ['user' => $user->id]))
             ->assertOk()
             ->assertHeader('Content-Type', 'image/webp');
+
+        $small = $this->actingAs($user)
+            ->get(route('profile.avatar.show', ['user' => $user->id, 'w' => 96]))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/webp');
+
+        $this->assertLessThan(
+            strlen($full->getContent()),
+            strlen($small->getContent()),
+            'Sized avatar delivery should be smaller than the stored master.'
+        );
+
+        $this->assertNotNull(ProfileAvatar::uploadSrcset($user->fresh()));
 
         $this->actingAs($user)
             ->deleteJson(route('api.profile.avatar.destroy'))

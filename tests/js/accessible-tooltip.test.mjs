@@ -25,4 +25,15 @@ assert.match(style.left, /^\d+px$/)
 
 assert.equal(typeof supportsFinePointerHover(), 'boolean')
 
+import fs from 'node:fs'
+
+const infoTip = fs.readFileSync(new URL('../../resources/js/components/shared/AccessibleInfoTip.vue', import.meta.url), 'utf8')
+assert.match(infoTip, /AccessibleTooltip/)
+assert.match(infoTip, /clickable/)
+assert.match(infoTip, /mutqin-info-tip/)
+
+const metricGrid = fs.readFileSync(new URL('../../resources/js/components/shared/WorkspaceMetricGrid.vue', import.meta.url), 'utf8')
+assert.match(metricGrid, /AccessibleInfoTip/)
+assert.match(metricGrid, /workspace-metric-grid__hint/)
+
 console.log('accessible-tooltip.test.mjs: ok')

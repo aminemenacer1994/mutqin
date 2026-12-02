@@ -7,6 +7,7 @@ use App\Models\Feedback;
 use App\Models\MemorisationAssessment;
 use App\Models\SessionRecommendation;
 use App\Models\User;
+use App\Support\Images\UserRasterImage;
 use App\Support\UserFilesDisk;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -330,16 +331,15 @@ class FeedbackService
             ]);
         }
 
-        $extension = match ($mime) {
-            'image/jpeg' => 'jpg',
-            'image/png' => 'png',
-            'image/webp' => 'webp',
-            'image/gif' => 'gif',
-            default => 'bin',
-        };
+        [$binary, $extension] = UserRasterImage::optimiseScreenshot($file, $mime);
+        if ($binary === '') {
+            throw ValidationException::withMessages([
+                'screenshot' => [__('feedback.screenshot_invalid')],
+            ]);
+        }
 
         $filename = sprintf('%s/%d-%s.%s', UserFilesDisk::screenshotPrefix(), $feedback->id, Str::uuid(), $extension);
-        UserFilesDisk::disk()->put($filename, file_get_contents($file->getRealPath()));
+        UserFilesDisk::disk()->put($filename, $binary);
 
         return $filename;
     }

@@ -1,6 +1,6 @@
 <template>
   <section class="teacher-student-tasks" :aria-label="t('teacher.student_tasks_title')">
-    <p v-if="!ready" class="teacher-loading-inline" role="status">{{ t('teacher.loading') }}</p>
+    <TeacherWorkspaceSkeleton v-if="!ready" variant="task-list" :rows="5" />
     <header v-else class="teacher-student-tasks__head">
       <div class="teacher-student-tasks__intro">
         <h2>{{ t('teacher.student_tasks_title') }}</h2>
@@ -320,6 +320,7 @@ import TeacherEmpty from '../TeacherEmpty.vue'
 import TeacherRecitationPlaybackReview from '../TeacherRecitationPlaybackReview.vue'
 import TeacherTaskConversation from '../TeacherTaskConversation.vue'
 import TeacherTaskReminder from '../TeacherTaskReminder.vue'
+import TeacherWorkspaceSkeleton from '../TeacherWorkspaceSkeleton.vue'
 
 export default {
   name: 'TeacherStudentProfileTasks',
@@ -333,6 +334,7 @@ export default {
     TeacherTaskConversation,
     TeacherTaskDetailBreakdown,
     TeacherTaskReminder,
+    TeacherWorkspaceSkeleton,
   },
   mixins: [i18nMixin, teacherSuggestionMixin],
   props: {

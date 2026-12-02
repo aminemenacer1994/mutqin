@@ -16,16 +16,13 @@
             <p class="dash-drawer__subtitle learner-playback-shell__subtitle">{{ subtitle }}</p>
           </div>
         </div>
-        <button
+        <DashIconButton
           ref="closeBtn"
-          type="button"
-          class="dash-icon-btn dash-drawer__close learner-playback-shell__close"
-          :aria-label="t('dashboard.drawer_close')"
-          :title="t('dashboard.drawer_close')"
+          :label="t('dashboard.drawer_close')"
+          icon="bi-x-lg"
+          button-class="dash-icon-btn dash-drawer__close learner-playback-shell__close"
           @click="close"
-        >
-          <i class="bi bi-x-lg" aria-hidden="true"></i>
-        </button>
+        />
       </header>
 
       <div class="dash-student-dialog__body learner-playback-shell__body">
@@ -154,10 +151,11 @@ import {
   resolvePlaybackAttempt,
 } from '@/scripts/teacher/learnerAttemptPlayback.js'
 import LearnerAttemptPlaybackTrack from '@/components/shared/LearnerAttemptPlaybackTrack.vue'
+import DashIconButton from '@/components/shared/DashIconButton.vue'
 
 export default {
   name: 'LearnerAttemptPlaybackModal',
-  components: { DashModalRoot, LearnerAttemptPlaybackTrack },
+  components: { DashIconButton, DashModalRoot, LearnerAttemptPlaybackTrack },
   mixins: [i18nMixin],
   props: {
     open: { type: Boolean, default: false },

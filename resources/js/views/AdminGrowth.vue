@@ -64,10 +64,12 @@
           <article v-for="card in report.overview" :key="card.key" class="growth__kpi">
             <header>
               <h3>{{ card.title }}</h3>
-              <button type="button" class="growth__info" :aria-label="`How ${card.title} is calculated`">
-                i
-                <span class="growth__tip" role="tooltip">{{ card.hint }}</span>
-              </button>
+              <AccessibleInfoTip
+                :text="card.hint"
+                :label="`How ${card.title} is calculated`"
+                button-class="growth__info"
+                root-class="growth__info-wrap"
+              />
             </header>
             <strong v-if="card.display">{{ card.display }}</strong>
             <strong v-else class="growth__quiet">{{ card.empty }}</strong>
@@ -343,6 +345,7 @@
 
 <script>
 import GrowthChart from '../components/admin/GrowthChart.vue'
+import AccessibleInfoTip from '../components/shared/AccessibleInfoTip.vue'
 
 function londonToday() {
   return new Intl.DateTimeFormat('en-CA', {
@@ -361,7 +364,7 @@ function shiftDays(iso, days) {
 }
 
 export default {
-  components: { GrowthChart },
+  components: { AccessibleInfoTip, GrowthChart },
   props: {
     auth: { type: Object, required: true },
   },
@@ -994,42 +997,18 @@ export default {
 }
 .growth__delta-note { margin-left: 4px; }
 .growth__stage-note { margin: 4px 0 0; }
-.growth button.growth__info {
-  position: relative;
-  width: 22px;
-  min-height: 22px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 1;
-  cursor: help;
+.growth__info-wrap {
   flex: 0 0 auto;
 }
-.growth__tip {
-  display: none;
-  position: absolute;
-  z-index: 2;
-  right: 0;
-  top: calc(100% + 4px);
-  width: min(240px, 70vw);
-  padding: 6px 8px;
-  border-radius: 8px;
-  background: var(--surface-strong);
-  border: 1px solid var(--border);
-  color: var(--text);
-  text-align: left;
-  font-size: 12px;
-  font-weight: 450;
-  line-height: 1.35;
-  letter-spacing: -0.011em;
-  text-transform: none;
+.growth button.growth__info.mutqin-info-tip {
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  color: var(--text-muted);
 }
-.growth__info:hover .growth__tip,
-.growth__info:focus .growth__tip,
-.growth__info:focus-visible .growth__tip { display: block; }
+.growth button.growth__info.mutqin-info-tip .bi {
+  font-size: 12px;
+}
 .growth__body[data-refreshing="true"] { opacity: 0.72; }
 .growth__meter {
   height: 5px;

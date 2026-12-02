@@ -9,10 +9,7 @@
     tabindex="-1"
   >
     <div class="container user-dashboard__shell teacher-dashboard__shell">
-      <div v-if="loading && !overview" class="teacher-skeletons" role="status" aria-live="polite">
-        <div v-for="n in 4" :key="n" class="teacher-skeleton"></div>
-        <span class="visually-hidden">{{ t('teacher.loading') }}</span>
-      </div>
+      <TeacherWorkspaceSkeleton v-if="loading && !overview" variant="overview" label-key="teacher.loading" />
 
       <NetworkFallback
         v-else-if="error && !overview"
@@ -252,6 +249,7 @@ import TeacherSettingsSection from '../components/teacher/TeacherSettingsSection
 import TeacherStudentProfileSection from '../components/teacher/TeacherStudentProfileSection.vue'
 import TeacherStudentImportWizard from '../components/teacher/TeacherStudentImportWizard.vue'
 import TeacherStudentsSection from '../components/teacher/TeacherStudentsSection.vue'
+import TeacherWorkspaceSkeleton from '../components/teacher/TeacherWorkspaceSkeleton.vue'
 import TeacherTaskSheet from '../components/teacher/TeacherTaskSheet.vue'
 import { useTeacherDashboard } from '../scripts/composables/useTeacherDashboard'
 import { teacherMobileMoreNav, teacherMobilePrimaryNav } from '../scripts/teacher/constants'
@@ -276,6 +274,7 @@ export default {
     TeacherStudentImportWizard,
     TeacherStudentsSection,
     TeacherTaskSheet,
+    TeacherWorkspaceSkeleton,
   },
   props: {
     auth: { type: Object, default: () => ({}) },

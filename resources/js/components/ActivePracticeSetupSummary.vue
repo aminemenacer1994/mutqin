@@ -69,19 +69,12 @@
             v-if="item.recommended"
             class="active-practice-setup__recommended"
           >{{ item.recommendedLabel }}</span>
-          <AccessibleTooltip
+          <AccessibleInfoTip
             v-if="chipHelp(item)"
             :text="chipHelp(item)"
-            clickable
-          >
-            <button
-              type="button"
-              class="active-practice-setup__chip-help"
-              :aria-label="chipHelpLabel(item)"
-            >
-              <i class="bi bi-info-circle" aria-hidden="true"></i>
-            </button>
-          </AccessibleTooltip>
+            :label="chipHelpLabel(item)"
+            button-class="active-practice-setup__chip-help"
+          />
         </li>
         <li v-if="showOverflow" class="active-practice-setup__chip is-more">
           <button type="button" class="active-practice-setup__more-btn" @click="toggleExpanded">
@@ -138,11 +131,11 @@
 </template>
 
 <script>
-import AccessibleTooltip from './shared/AccessibleTooltip.vue'
+import AccessibleInfoTip from './shared/AccessibleInfoTip.vue'
 
 export default {
   name: 'ActivePracticeSetupSummary',
-  components: { AccessibleTooltip },
+  components: { AccessibleInfoTip },
   props: {
     setup: {
       type: Object,

@@ -37,6 +37,8 @@ class DashboardTest extends TestCase
         $this->actingAs($user)
             ->get(route('dashboard'))
             ->assertOk()
+            ->assertViewHas('dashboardAuth', fn (array $auth) => $auth['logout_url'] === route('logout')
+                && $auth['csrf_token'] === csrf_token())
             ->assertSee('user-dashboard', false)
             ->assertSee('Assalamu alaikum, Amina', false);
     }

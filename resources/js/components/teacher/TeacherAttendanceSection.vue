@@ -44,7 +44,7 @@
     </header>
 
     <p v-if="error" class="alert alert-danger" role="alert">{{ error }}</p>
-    <p v-if="loading" class="teacher-loading-inline" role="status">{{ t('teacher.loading') }}</p>
+    <TeacherWorkspaceSkeleton v-if="loading" variant="attendance" />
 
     <div v-else-if="!groups.length" class="teacher-attendance__empty">
       <p>{{ t('teacher.attendance_no_group') }}</p>
@@ -111,15 +111,21 @@
             <strong>{{ weekLabel }}</strong>
             <div class="teacher-attendance__weekbar-actions">
               <button type="button" class="btn btn-link teacher-attendance__today" @click="goToday">{{ t('teacher.attendance_today') }}</button>
-              <button type="button" class="btn btn-outline-secondary teacher-attendance__icon-btn" :aria-label="t('teacher.attendance_calendar')" :title="t('teacher.attendance_calendar')" @click="monthOpen = true">
-                <i class="bi bi-calendar3" aria-hidden="true"></i>
-              </button>
+              <DashIconButton
+                :label="t('teacher.attendance_calendar')"
+                icon="bi-calendar3"
+                button-class="btn btn-outline-secondary teacher-attendance__icon-btn"
+                @click="monthOpen = true"
+              />
             </div>
           </div>
           <div class="teacher-attendance__week-days">
-            <button type="button" class="btn btn-outline-secondary teacher-attendance__icon-btn" :aria-label="t('teacher.attendance_previous_week')" :title="t('teacher.attendance_previous_week')" @click="shiftWeek(-1)">
-              <i class="bi bi-chevron-left" aria-hidden="true"></i>
-            </button>
+            <DashIconButton
+              :label="t('teacher.attendance_previous_week')"
+              icon="bi-chevron-left"
+              button-class="btn btn-outline-secondary teacher-attendance__icon-btn"
+              @click="shiftWeek(-1)"
+            />
             <div class="teacher-attendance__day-strip" role="group" :aria-label="t('teacher.attendance_week_days')">
               <button
                 v-for="day in weekDays"
@@ -140,9 +146,12 @@
                 <strong>{{ day.dayNum }}</strong>
               </button>
             </div>
-            <button type="button" class="btn btn-outline-secondary teacher-attendance__icon-btn" :aria-label="t('teacher.attendance_next_week')" :title="t('teacher.attendance_next_week')" @click="shiftWeek(1)">
-              <i class="bi bi-chevron-right" aria-hidden="true"></i>
-            </button>
+            <DashIconButton
+              :label="t('teacher.attendance_next_week')"
+              icon="bi-chevron-right"
+              button-class="btn btn-outline-secondary teacher-attendance__icon-btn"
+              @click="shiftWeek(1)"
+            />
           </div>
         </div>
       </div>
@@ -490,6 +499,7 @@ import { formatTeacherWhen, studentInitial } from '../../scripts/teacher/formatt
 import TeacherDialog from './TeacherDialog.vue'
 import TeacherMushafManualMarkPanel from './TeacherMushafManualMarkPanel.vue'
 import TeacherPagination from './TeacherPagination.vue'
+import DashIconButton from '../shared/DashIconButton.vue'
 import { tablePageCount, tablePageSlice } from '../../scripts/teacher/tablePagination.js'
 import {
   ATTENDANCE_UNDO_NOTICE_MS,
@@ -498,12 +508,13 @@ import {
   snapshotAttendanceDay,
 } from '../../scripts/teacher/attendanceUndo.js'
 import { studentMatchesQuery } from '../../scripts/teacher/studentDirectory'
+import TeacherWorkspaceSkeleton from './TeacherWorkspaceSkeleton.vue'
 
 const ATTENDANCE_TABLE_PAGE_SIZE = 20
 
 export default {
   name: 'TeacherAttendanceSection',
-  components: { ProfileAvatar, TeacherDialog, TeacherMushafManualMarkPanel, TeacherPagination },
+  components: { DashIconButton, ProfileAvatar, TeacherDialog, TeacherMushafManualMarkPanel, TeacherPagination, TeacherWorkspaceSkeleton },
   mixins: [i18nMixin, teacherViewportMixin],
   data() {
     return {

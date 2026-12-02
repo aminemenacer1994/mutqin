@@ -68,6 +68,10 @@ export default {
     onClick(event) {
       this.$emit('click', event)
     },
+    focus(options) {
+      const control = this.$el?.querySelector('button, a, [tabindex]:not([tabindex="-1"])')
+      control?.focus(options)
+    },
   },
 }
 </script>

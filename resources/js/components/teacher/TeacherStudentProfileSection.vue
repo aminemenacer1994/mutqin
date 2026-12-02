@@ -1,6 +1,6 @@
 <template>
   <section class="teacher-stack teacher-profile">
-    <div v-if="loading" class="teacher-skeletons"><div class="teacher-skeleton"></div></div>
+    <TeacherWorkspaceSkeleton v-if="loading" variant="profile" />
 
     <template v-else-if="profile">
       <header class="card teacher-profile-hero teacher-profile-hero--compact">
@@ -293,6 +293,7 @@ import TeacherStudentProfileOverview from './profile/TeacherStudentProfileOvervi
 import TeacherStudentProfileReports from './profile/TeacherStudentProfileReports.vue'
 import TeacherStudentProfileTasks from './profile/TeacherStudentProfileTasks.vue'
 import TeacherStudentGuardianThreads from './profile/TeacherStudentGuardianThreads.vue'
+import TeacherWorkspaceSkeleton from './TeacherWorkspaceSkeleton.vue'
 
 export default {
   name: 'TeacherStudentProfileSection',
@@ -308,6 +309,7 @@ export default {
     TeacherStudentProfileReports,
     TeacherStudentProfileTasks,
     TeacherStudentGuardianThreads,
+    TeacherWorkspaceSkeleton,
   },
   mixins: [i18nMixin],
   props: {

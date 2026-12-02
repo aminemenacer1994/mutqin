@@ -44,6 +44,22 @@ export async function removeProfileAvatar(managedUserId = null, clearExternal = 
   return data
 }
 
+const AVATAR_DELIVERY_WIDTHS = Object.freeze([48, 64, 96, 128, 192, 256, 512])
+
+export function avatarDisplayPixels(size) {
+  const map = { sm: 32, md: 36, lg: 56, xl: 80 }
+  return map[size] || map.md
+}
+
+export function avatarSrcsetFromUrl(url) {
+  const raw = String(url || '').trim()
+  if (!raw || !raw.includes('/profile/avatar/')) {
+    return ''
+  }
+  const joiner = raw.includes('?') ? '&' : '?'
+  return AVATAR_DELIVERY_WIDTHS.map((w) => `${raw}${joiner}w=${w} ${w}w`).join(', ')
+}
+
 export function bustAvatarUrl(url) {
   const raw = String(url || '').trim()
   if (!raw) return null
@@ -92,6 +108,7 @@ export function syncGlobalUserAvatars(avatar) {
   if (typeof document === 'undefined') return
   const canonicalUrl = avatar?.avatar_url ? String(avatar.avatar_url).trim() : ''
   const url = canonicalUrl ? bustAvatarUrl(canonicalUrl) : null
+  const srcset = url ? avatarSrcsetFromUrl(url) : ''
   const initials = String(avatar?.initials || '?').trim() || '?'
   const kind = String(avatar?.kind || '').trim()
   document.querySelectorAll('[data-app-user-avatar-wrap]').forEach((wrap) => {
@@ -124,6 +141,13 @@ export function syncGlobalUserAvatars(avatar) {
       return
     }
     img.src = url
+    if (srcset) {
+      img.srcset = srcset
+      img.sizes = '30px'
+    } else {
+      img.removeAttribute('srcset')
+      img.removeAttribute('sizes')
+    }
     if (img.complete) {
       if (img.naturalWidth > 0) applyNavAvatarMediaState(img, true)
       else applyNavAvatarMediaState(img, false)

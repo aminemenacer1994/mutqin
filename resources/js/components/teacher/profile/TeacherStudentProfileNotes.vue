@@ -83,27 +83,31 @@
         ></textarea>
         <span class="teacher-private-notes__count">{{ draft.body.length }}/4000</span>
 
-        <details class="teacher-private-notes__links">
+        <details class="teacher-private-notes__links mutqin-disclosure">
           <summary>{{ t('teacher.private_notes_optional_links') }}</summary>
-          <div class="teacher-private-notes__links-grid">
-            <div>
-              <label class="form-label" for="teacher-private-note-surah">{{ t('teacher.surah') }}</label>
-              <input id="teacher-private-note-surah" v-model.number="draft.surah_number" class="form-control form-control-sm" type="number" min="1" max="114">
-            </div>
-            <div>
-              <label class="form-label" for="teacher-private-note-from">{{ t('teacher.from') }}</label>
-              <input id="teacher-private-note-from" v-model.number="draft.ayah_start" class="form-control form-control-sm" type="number" min="1">
-            </div>
-            <div>
-              <label class="form-label" for="teacher-private-note-to">{{ t('teacher.to') }}</label>
-              <input id="teacher-private-note-to" v-model.number="draft.ayah_end" class="form-control form-control-sm" type="number" min="1">
-            </div>
-            <div>
-              <label class="form-label" for="teacher-private-note-assignment">{{ t('teacher.private_notes_assignment') }}</label>
-              <select id="teacher-private-note-assignment" v-model="draft.teacher_assignment_id" class="form-select form-select-sm">
-                <option value="">{{ t('teacher.private_notes_no_assignment') }}</option>
-                <option v-for="task in assignmentOptions" :key="task.id" :value="String(task.id)">{{ task.label }}</option>
-              </select>
+          <div class="mutqin-disclosure__body">
+            <div class="mutqin-disclosure__body-inner">
+              <div class="teacher-private-notes__links-grid">
+                <div>
+                  <label class="form-label" for="teacher-private-note-surah">{{ t('teacher.surah') }}</label>
+                  <input id="teacher-private-note-surah" v-model.number="draft.surah_number" class="form-control form-control-sm" type="number" min="1" max="114">
+                </div>
+                <div>
+                  <label class="form-label" for="teacher-private-note-from">{{ t('teacher.from') }}</label>
+                  <input id="teacher-private-note-from" v-model.number="draft.ayah_start" class="form-control form-control-sm" type="number" min="1">
+                </div>
+                <div>
+                  <label class="form-label" for="teacher-private-note-to">{{ t('teacher.to') }}</label>
+                  <input id="teacher-private-note-to" v-model.number="draft.ayah_end" class="form-control form-control-sm" type="number" min="1">
+                </div>
+                <div>
+                  <label class="form-label" for="teacher-private-note-assignment">{{ t('teacher.private_notes_assignment') }}</label>
+                  <select id="teacher-private-note-assignment" v-model="draft.teacher_assignment_id" class="form-select form-select-sm">
+                    <option value="">{{ t('teacher.private_notes_no_assignment') }}</option>
+                    <option v-for="task in assignmentOptions" :key="task.id" :value="String(task.id)">{{ task.label }}</option>
+                  </select>
+                </div>
+              </div>
             </div>
           </div>
         </details>

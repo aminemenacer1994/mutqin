@@ -30,16 +30,13 @@
             <p v-if="subtitle" class="dash-drawer__subtitle">{{ subtitle }}</p>
           </div>
         </div>
-        <button
+        <DashIconButton
           ref="closeBtn"
-          type="button"
-          class="dash-icon-btn dash-drawer__close"
-          :aria-label="t('dashboard.drawer_close')"
-          :title="t('dashboard.drawer_close')"
+          :label="t('dashboard.drawer_close')"
+          icon="bi-x-lg"
+          button-class="dash-icon-btn dash-drawer__close"
           @click="$emit('close')"
-        >
-          <i class="bi bi-x-lg" aria-hidden="true"></i>
-        </button>
+        />
       </header>
       <div class="dash-drawer__body">
         <div class="dash-drawer__content">
@@ -78,10 +75,11 @@ import { i18nMixin } from '../../mixins/i18nMixin'
 import { formatLearnerDisplayDate } from '../../utils/learnerDisplayDate.js'
 import { captureReturnFocus, handleModalKeydown, restoreReturnFocus } from '../../utils/modalFocus.js'
 import AudioClip from '../AudioClip.vue'
+import DashIconButton from '../shared/DashIconButton.vue'
 
 export default {
   name: 'LearnerTaskAttemptHistoryDrawer',
-  components: { AudioClip },
+  components: { AudioClip, DashIconButton },
   mixins: [i18nMixin],
   props: {
     open: { type: Boolean, default: false },

@@ -51,8 +51,15 @@
 /* Workspace shells — buttons, links, cards, fields                    */
 /* ------------------------------------------------------------------ */
 
-:is(.teacher-dashboard, .teacher-dialog, .learner-workspace, .user-dashboard) :is(
-  .btn:not(.btn-link),
+:is(
+  .teacher-dashboard,
+  .teacher-dialog,
+  .learner-workspace,
+  .user-dashboard,
+  .admin-console,
+  [data-platform-shell="parent"]
+) :is(
+  .btn:not(.btn-link):not(.dash-text-link),
   .dash-btn,
   .teacher-nav__link,
   .dash-jump__link
@@ -62,17 +69,46 @@
     var(--motion-transition-press);
 }
 
+:is(
+  .teacher-dashboard,
+  .teacher-dialog,
+  .learner-workspace,
+  .user-dashboard,
+  .admin-console,
+  [data-platform-shell="parent"]
+) :is(.btn:not(.btn-link):not(.dash-text-link), .dash-btn):active:not(:disabled):not(.is-loading):not([aria-busy="true"]) {
+  transform: translateY(0.5px);
+}
+
+.app :is(.tools-btn, .action-btn, .post-session-simple__btn):not(:disabled):not(.is-loading) {
+  transition:
+    var(--motion-transition-color),
+    var(--motion-transition-press);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .app :is(.tools-btn, .action-btn):not(:disabled):not(.is-loading):not([aria-busy="true"]):hover {
+    transform: translateY(-1px);
+  }
+}
+
+.app :is(.tools-btn, .action-btn):not(:disabled):active:not(.is-loading) {
+  transform: translateY(0);
+}
+
 @media (hover: hover) and (pointer: fine) {
   :is(.teacher-dashboard, .learner-workspace) :is(
     .teacher-student-card,
     .dash-continue-card,
     .learner-home__today,
-    .teacher-metric
+    .teacher-metric,
+    button.teacher-overview-facts__card
   ) {
     transition:
       border-color var(--motion-hover) var(--motion-ease-out),
       box-shadow var(--motion-hover) var(--motion-ease-out),
-      transform var(--motion-hover) var(--motion-ease-out);
+      transform var(--motion-hover) var(--motion-ease-out),
+      background-color var(--motion-hover) var(--motion-ease-out);
   }
 
   :is(.teacher-dashboard, .learner-workspace) :is(
@@ -81,9 +117,20 @@
   ):hover {
     transform: translateY(-1px);
   }
+
+  .teacher-dashboard button.teacher-overview-facts__card:hover {
+    transform: translateY(-1px);
+  }
 }
 
-:is(.teacher-dashboard, .teacher-dialog, .learner-workspace, .user-dashboard) :is(
+:is(
+  .teacher-dashboard,
+  .teacher-dialog,
+  .learner-workspace,
+  .user-dashboard,
+  .admin-console,
+  [data-platform-shell="parent"]
+) :is(
   .form-control,
   .form-select,
   textarea.form-control
@@ -141,8 +188,13 @@
   overflow: hidden;
 }
 
-:is(.teacher-dashboard, .teacher-dialog) details:not(.mutqin-disclosure) > summary {
-  transition: background-color var(--motion-hover) var(--motion-ease-out);
+:is(.teacher-dashboard, .teacher-dialog, .learner-workspace.user-dashboard, [data-platform-shell="parent"]) :is(
+  details:not(.mutqin-disclosure),
+  .student-progress__details
+) > summary {
+  transition:
+    color var(--motion-hover) var(--motion-ease-out),
+    background-color var(--motion-hover) var(--motion-ease-out);
 }
 
 :is(.teacher-dashboard, .teacher-dialog) details:not(.mutqin-disclosure) > summary .bi {
@@ -214,14 +266,23 @@
   .mutqin-disclosure > summary .bi,
   .mutqin-disclosure__body,
   .profile-submit-btn.is-success,
-  :is(.teacher-dashboard, .teacher-dialog, .learner-workspace, .user-dashboard) :is(
+  :is(
+    .teacher-dashboard,
+    .teacher-dialog,
+    .learner-workspace,
+    .user-dashboard,
+    .admin-console,
+    [data-platform-shell="parent"]
+  ) :is(
     .btn,
     .dash-btn,
     .teacher-nav__link,
     .dash-jump__link,
     .teacher-student-card,
-    .dash-continue-card
-  ) {
+    .dash-continue-card,
+    button.teacher-overview-facts__card
+  ),
+  .app :is(.tools-btn, .action-btn) {
     transition: none !important;
     animation: none !important;
     transform: none !important;
@@ -230,9 +291,12 @@
 
 [data-reduce-motion="1"] .mutqin-btn-animate,
 [data-reduce-motion="1"] .mutqin-btn-animate:hover:not(:disabled),
+[data-reduce-motion="1"] .app :is(.tools-btn, .action-btn),
+[data-reduce-motion="1"] .app :is(.tools-btn, .action-btn):hover:not(:disabled),
 [data-reduce-motion="1"] :is(.teacher-dashboard, .learner-workspace) :is(
   .teacher-student-card,
-  .dash-continue-card
+  .dash-continue-card,
+  button.teacher-overview-facts__card
 ):hover,
 [data-reduce-motion="1"] .profile-submit-btn.is-success,
 [data-reduce-motion="1"] :is(

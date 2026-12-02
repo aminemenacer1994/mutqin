@@ -24,6 +24,7 @@
         "test:mutqin:scroll": "node tests/js/mobile-scroll.test.mjs",
         "test:production-qa": "node scripts/production-qa-gate.mjs",
         "test:student:phase13": "node scripts/phase-13-student-release-qa.mjs",
+        "test:student:foundation": "node tests/js/student-platform-parity.cjs",
         "audit:recitation-scenarios": "node scripts/recitation-scenario-accuracy.mjs",
         "test:ai-recite-passages": "node --experimental-vm-modules tests/js/ai-recite-real-passages.test.mjs",
         "test:quran-integrity": "node --experimental-vm-modules tests/js/quran-content-integrity.test.mjs",

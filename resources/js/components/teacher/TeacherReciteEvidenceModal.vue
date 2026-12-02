@@ -40,9 +40,12 @@
             <p v-if="row.hint" class="dash-drawer__subtitle">{{ row.hint }}</p>
           </div>
         </div>
-        <button type="button" class="dash-icon-btn dash-drawer__close teacher-recite-modal__close" :aria-label="t('common.close')" :title="t('common.close')" @click="$emit('close')">
-          <i class="bi bi-x-lg" aria-hidden="true"></i>
-        </button>
+        <DashIconButton
+          :label="t('common.close')"
+          icon="bi-x-lg"
+          button-class="dash-icon-btn dash-drawer__close teacher-recite-modal__close"
+          @click="$emit('close')"
+        />
       </header>
       <div class="dash-student-dialog__body">
         <TeacherReciteEvidenceContent
@@ -65,12 +68,13 @@ import { buildTeacherReciteMushafView } from '../../scripts/teacher/teacherRecit
 import DashModalRoot from '../dashboard/DashModalRoot.vue'
 import TeacherDialog from './TeacherDialog.vue'
 import TeacherReciteEvidenceContent from './TeacherReciteEvidenceContent.vue'
+import DashIconButton from '../shared/DashIconButton.vue'
 
 let modalUid = 0
 
 export default {
   name: 'TeacherReciteEvidenceModal',
-  components: { DashModalRoot, TeacherDialog, TeacherReciteEvidenceContent },
+  components: { DashIconButton, DashModalRoot, TeacherDialog, TeacherReciteEvidenceContent },
   mixins: [i18nMixin],
   props: {
     open: { type: Boolean, default: false },

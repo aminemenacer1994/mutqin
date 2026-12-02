@@ -44,6 +44,7 @@ class DashboardController extends Controller
                     'memorisation_url' => route('memorisation'),
                     'dashboard_api_url' => url('/api/dashboard'),
                     'login_url' => route('login'),
+                    'logout_url' => route('logout'),
                     'pricing_url' => route('pricing'),
                     'subscription_tier' => $user->effectiveSubscriptionTier(),
                     'subscription_status' => $user->subscription_status ?? 'free',

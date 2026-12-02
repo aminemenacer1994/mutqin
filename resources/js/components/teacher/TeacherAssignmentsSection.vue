@@ -97,10 +97,7 @@
       />
     </div>
 
-    <p v-if="loading" class="teacher-loading-inline" role="status" aria-live="polite">
-      <span class="dash-spinner" aria-hidden="true"></span>
-      {{ t('teacher.loading') }}
-    </p>
+    <TeacherWorkspaceSkeleton v-if="loading" variant="assignments" />
 
     <div v-else-if="filteredItems.length" class="teacher-homework-board">
       <div v-if="mobileShell" class="teacher-homework-cards" role="list" :aria-label="t('teacher.nav_assignments')">
@@ -508,6 +505,7 @@ import TeacherPagination from './TeacherPagination.vue'
 import TeacherRecitationPlaybackReview from './TeacherRecitationPlaybackReview.vue'
 import TeacherTaskConversation from './TeacherTaskConversation.vue'
 import TeacherTaskReminder from './TeacherTaskReminder.vue'
+import TeacherWorkspaceSkeleton from './TeacherWorkspaceSkeleton.vue'
 import TeacherTaskDetailBreakdown from './TeacherTaskDetailBreakdown.vue'
 import TeacherAudioFeedbackPlayer from './TeacherAudioFeedbackPlayer.vue'
 import { learningApi } from '../../scripts/api/learning'
@@ -529,6 +527,7 @@ export default {
     TeacherTaskConversation,
     TeacherTaskDetailBreakdown,
     TeacherTaskReminder,
+    TeacherWorkspaceSkeleton,
   },
   mixins: [i18nMixin, teacherViewportMixin, teacherSuggestionMixin],
   props: {

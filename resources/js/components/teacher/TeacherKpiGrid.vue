@@ -13,6 +13,7 @@
       <AccessibleTooltip
         :text="card.hint || ''"
         :disabled="!card.hint"
+        :clickable="Boolean(card.hint) && !selectable"
       >
         <button
           type="button"

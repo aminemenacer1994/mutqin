@@ -1,9 +1,7 @@
 <template>
   <main id="mainContent" class="user-dashboard learner-workspace teacher-dashboard" data-platform-shell="student" :style="{ '--learner-header-height': `${learnerHeaderHeight}px` }" tabindex="-1">
     <div class="container user-dashboard__shell teacher-dashboard__shell">
-      <div v-if="loading && !data" class="teacher-skeletons" role="status" aria-live="polite" :aria-label="t('dashboard.loading')">
-        <div v-for="n in 4" :key="n" class="teacher-skeleton"></div>
-      </div>
+      <TeacherWorkspaceSkeleton v-if="loading && !data" variant="learner-home" label-key="dashboard.loading" />
 
       <NetworkFallback
         v-else-if="error && !data"
@@ -33,6 +31,8 @@
             :items="studentNavItems"
             :badges="navBadges"
             :active-view="studentPane"
+            :logout-url="auth.logout_url || ''"
+            :csrf-token="auth.csrf_token || ''"
             nav-label-key="dashboard.jump_label"
             settings-label-key="dashboard.jump_settings"
             style="--dash-delay: 40ms"
@@ -168,11 +168,14 @@
               <button type="button" class="btn btn-link dash-text-link" @click="openDashPane({ pane: 'learning' })">{{ t('dashboard.home_all_tasks') }}</button>
             </header>
             <div class="teacher-pane__body">
-              <div v-if="supportLoading && !support" class="learner-home__skeleton" role="status" :aria-label="t('teacher.loading')"><span></span><span></span></div>
-              <div v-else-if="supportError" class="learner-home__state is-error" role="alert">
-                <p>{{ supportError }}</p>
-                <button type="button" class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" :disabled="supportLoading" @click="loadLearnerSupport">{{ t('common.retry') }}</button>
-              </div>
+              <div v-if="supportLoading && !support" class="teacher-skeletons teacher-skeletons--inline" role="status" :aria-label="t('teacher.loading')"><div class="teacher-skeleton"></div><div class="teacher-skeleton"></div></div>
+              <TeacherEmpty
+                v-else-if="supportError"
+                variant="error"
+                :message="supportError"
+                :action-label="t('common.retry')"
+                @action="loadLearnerSupport"
+              />
               <template v-else>
                 <div
                   v-for="item in homeMoreAttentionRows"
@@ -301,7 +304,7 @@
                   <strong>{{ tool.label }}</strong>
                   <span>{{ tool.hint }}</span>
                   <span class="learner-home__tool-lock">{{ t('dashboard.home_tool_locked') }}</span>
-                  <a class="dash-text-link learner-home__tool-upsell" :href="tool.upsellHref">{{ t('dashboard.home_tool_upgrade') }}</a>
+                  <a class="btn btn-link dash-text-link learner-home__tool-upsell" :href="tool.upsellHref">{{ t('dashboard.home_tool_upgrade') }}</a>
                 </div>
               </template>
             </div>
@@ -398,7 +401,7 @@
                   <strong>{{ tool.label }}</strong>
                   <span>{{ tool.hint }}</span>
                   <span class="learner-home__tool-lock">{{ t('dashboard.home_tool_locked') }}</span>
-                  <a class="dash-text-link learner-home__tool-upsell" :href="tool.upsellHref">{{ t('dashboard.home_tool_upgrade') }}</a>
+                  <a class="btn btn-link dash-text-link learner-home__tool-upsell" :href="tool.upsellHref">{{ t('dashboard.home_tool_upgrade') }}</a>
                 </div>
               </template>
             </div>
@@ -460,11 +463,11 @@
             >
               <label>
                 <span>{{ t('dashboard.progress_custom_from') }}</span>
-                <input v-model="progressCustomFrom" type="date" required :max="progressCustomTo && progressCustomTo < progressToday ? progressCustomTo : progressToday">
+                <input v-model="progressCustomFrom" class="form-control" type="date" required :max="progressCustomTo && progressCustomTo < progressToday ? progressCustomTo : progressToday">
               </label>
               <label>
                 <span>{{ t('dashboard.progress_custom_to') }}</span>
-                <input v-model="progressCustomTo" type="date" required :min="progressCustomFrom || undefined" :max="progressToday">
+                <input v-model="progressCustomTo" class="form-control" type="date" required :min="progressCustomFrom || undefined" :max="progressToday">
               </label>
               <button
                 type="submit"
@@ -493,42 +496,24 @@
             </div>
           </div>
           <div id="dash-learning-body" class="dash-section__body dash-learning__body student-progress__overview">
-            <p class="parent-lead student-progress__lead">{{ progressOverviewLead }}</p>
+            <p class="student-progress__lead">{{ progressOverviewLead }}</p>
             <section
               v-if="progressWeeklyLearningSummary"
-              class="parent-panel student-progress__weekly"
+              class="student-progress__weekly"
               data-testid="student-weekly-learning-summary"
               :aria-labelledby="progressWeeklySummaryHeadingId"
             >
               <div class="student-progress__weekly-head">
-                <h3 :id="progressWeeklySummaryHeadingId" class="parent-report__subhead">{{ t('dashboard.progress_weekly_title') }}</h3>
+                <h3 :id="progressWeeklySummaryHeadingId" class="student-progress__subhead">{{ t('dashboard.progress_weekly_title') }}</h3>
                 <p class="teacher-meta">{{ progressWeeklyLearningSummary.periodLabel }}</p>
               </div>
               <p v-if="progressWeeklyLearningSummary.empty" class="dash-section__hint">{{ t('dashboard.progress_weekly_empty') }}</p>
-              <div
+              <WorkspaceMetricGrid
                 v-else
-                class="parent-stats parent-stats--compact student-progress__weekly-stats"
-                role="list"
-              >
-                <article
-                  v-for="row in progressWeeklyLearningSummary.rows"
-                  :key="row.key"
-                  class="parent-stat parent-stat--compact"
-                  :class="{ 'parent-metric__empty': row.empty }"
-                  role="listitem"
-                >
-                  <strong>{{ row.value }}</strong>
-                  <small>{{ row.label }}</small>
-                  <span
-                    v-if="row.badge"
-                    class="teacher-kicker student-progress__weekly-badge"
-                    :class="row.badge.key === 'teacher' ? 'is-teacher' : 'is-automated'"
-                  >{{ row.badge.label }}</span>
-                  <p v-if="row.hint" class="parent-stat__hint">{{ row.hint }}</p>
-                  <p v-if="row.delta" class="parent-stat__hint student-progress__weekly-delta">{{ row.delta }}</p>
-                </article>
-              </div>
-              <p class="parent-stat__hint student-progress__weekly-foot">{{ progressWeeklyLearningSummary.compareLine }}</p>
+                class="student-progress__weekly-stats"
+                :cards="progressWeeklyLearningSummary.rows"
+              />
+              <p class="student-progress__hint student-progress__weekly-foot">{{ progressWeeklyLearningSummary.compareLine }}</p>
               <p class="teacher-meta student-progress__weekly-foot">{{ progressWeeklyLearningSummary.noteLine }}</p>
             </section>
             <TeacherKpiGrid :cards="progressOverviewStatCards" selectable @select="key => onProgressOverviewMetric(progressOverviewStatCards.find(card => card.key === key))" />
@@ -550,7 +535,6 @@
               <button
                 type="button"
                 class="dash-advanced-analytics__cta dash-basic-analytics__cta"
-                :title="t('dashboard.basic_analytics.entry_hint')"
                 @click="openBasicAnalytics"
               >
                 <span class="dash-advanced-analytics__icon" aria-hidden="true">
@@ -558,6 +542,7 @@
                 </span>
                 <span class="dash-advanced-analytics__copy">
                   <strong>{{ t('dashboard.basic_analytics.entry_cta') }}</strong>
+                  <span class="teacher-meta dash-advanced-analytics__hint">{{ t('dashboard.basic_analytics.entry_hint') }}</span>
                 </span>
                 <i class="bi bi-arrow-right-short" aria-hidden="true"></i>
               </button>
@@ -570,7 +555,6 @@
                 <button
                   type="button"
                   class="dash-advanced-analytics__cta"
-                  :title="t('dashboard.advanced_analytics.entry_hint')"
                   @click="openAdvancedAnalytics"
                 >
                   <span class="dash-advanced-analytics__icon" aria-hidden="true">
@@ -578,64 +562,50 @@
                   </span>
                   <span class="dash-advanced-analytics__copy">
                     <strong>{{ t('dashboard.advanced_analytics.entry_cta') }}</strong>
+                    <span class="teacher-meta dash-advanced-analytics__hint">{{ t('dashboard.advanced_analytics.entry_hint') }}</span>
                   </span>
                   <i class="bi bi-arrow-right-short" aria-hidden="true"></i>
                 </button>
               </div>
             </div>
 
-            <section class="parent-panel student-progress__panel" :aria-label="t('dashboard.progress_assignments_title')">
-              <h3 class="parent-report__subhead">{{ t('dashboard.progress_assignments_title') }}</h3>
-              <p v-if="!progressSnapshot && !progressSnapshotError" class="dash-section__hint" role="status">{{ t('dashboard.progress_loading') }}</p>
+            <section class="student-progress__panel" :aria-label="t('dashboard.progress_assignments_title')">
+              <h3 class="student-progress__subhead">{{ t('dashboard.progress_assignments_title') }}</h3>
+              <TeacherWorkspaceSkeleton v-if="!progressSnapshot && !progressSnapshotError" variant="metrics" label-key="dashboard.progress_loading" />
               <p v-else-if="progressSnapshotError" class="dash-section__hint" role="alert">
                 {{ t('dashboard.progress_error') }}
                 <button type="button" class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" @click="reloadProgressSnapshot()">{{ t('dashboard.retry') }}</button>
               </p>
               <p v-else-if="!progressAssignmentDue" class="dash-section__hint">{{ t('dashboard.progress_assignments_empty') }}</p>
               <template v-else>
-                <div class="parent-stats parent-stats--compact student-progress__stats" role="list">
-                  <article v-for="card in progressAssignmentCards" :key="card.key" class="parent-stat parent-stat--compact" role="listitem">
-                    <strong>{{ card.value }}</strong>
-                    <small>{{ card.label }}</small>
-                  </article>
-                </div>
-                <p v-if="progressAssignmentRate" class="parent-stat__hint">{{ progressAssignmentRate }}</p>
+                <WorkspaceMetricGrid class="student-progress__stats" :cards="progressAssignmentCards" />
+                <p v-if="progressAssignmentRate" class="student-progress__hint">{{ progressAssignmentRate }}</p>
               </template>
             </section>
 
             <section
               v-if="progressPerformance"
-              class="parent-panel student-progress__panel student-progress__performance"
+              class="student-progress__panel student-progress__performance"
               data-testid="student-performance-overview"
               :aria-label="t('dashboard.progress_performance_title')"
             >
-              <h3 class="parent-report__subhead">{{ t('dashboard.progress_performance_title') }}</h3>
-              <p class="parent-lead student-progress__lead">{{ progressPerformanceCompareLine }}</p>
-              <p v-if="progressPerformanceWordingDelta" class="parent-stat__hint">{{ progressPerformanceWordingDelta }}</p>
-              <p v-if="progressPerformanceRecallLine" class="parent-stat__hint">{{ progressPerformanceRecallLine }}</p>
-              <p v-if="progressPerformanceAssessmentLine" class="parent-stat__hint">{{ progressPerformanceAssessmentLine }}</p>
-              <p v-if="progressPerformanceSupplementaryLine" class="parent-stat__hint">{{ progressPerformanceSupplementaryLine }}</p>
-              <div class="parent-stats parent-stats--compact student-progress__stats" role="list">
-                <article
-                  v-for="card in progressPerformanceCards"
-                  :key="card.key"
-                  class="parent-stat parent-stat--compact"
-                  :class="{ 'parent-metric__empty': card.empty }"
-                  role="listitem"
-                >
-                  <span aria-hidden="true"><i :class="card.icon.startsWith('bi ') ? card.icon : `bi ${card.icon}`"></i></span>
-                  <strong>{{ card.value }}</strong>
-                  <small>{{ card.label }}</small>
-                  <p v-if="card.hint && !card.empty" class="parent-stat__hint">{{ card.hint }}</p>
-                </article>
-              </div>
+              <h3 class="student-progress__subhead">{{ t('dashboard.progress_performance_title') }}</h3>
+              <p class="student-progress__lead">{{ progressPerformanceCompareLine }}</p>
+              <p v-if="progressPerformanceWordingDelta" class="student-progress__hint">{{ progressPerformanceWordingDelta }}</p>
+              <p v-if="progressPerformanceRecallLine" class="student-progress__hint">{{ progressPerformanceRecallLine }}</p>
+              <p v-if="progressPerformanceAssessmentLine" class="student-progress__hint">{{ progressPerformanceAssessmentLine }}</p>
+              <p v-if="progressPerformanceSupplementaryLine" class="student-progress__hint">{{ progressPerformanceSupplementaryLine }}</p>
+              <WorkspaceMetricGrid
+                class="student-progress__stats"
+                :cards="progressPerformanceCards.map(card => ({ ...card, hint: card.empty ? '' : card.hint }))"
+              />
 
               <section
                 v-if="progressPerformanceTargets.length"
                 class="student-progress__performance-focus"
                 :aria-label="t('dashboard.progress_performance_targets')"
               >
-                <h4 class="parent-report__subhead">{{ t('dashboard.progress_performance_targets') }}</h4>
+                <h4 class="student-progress__subhead">{{ t('dashboard.progress_performance_targets') }}</h4>
                 <ul class="teacher-mini-list" role="list">
                   <li v-for="row in progressPerformanceTargets" :key="row.key" role="listitem">
                     <strong>{{ row.label }}</strong>
@@ -649,7 +619,7 @@
                 class="student-progress__performance-focus"
                 :aria-label="t('dashboard.progress_performance_needs_practice')"
               >
-                <h4 class="parent-report__subhead">{{ t('dashboard.progress_performance_needs_practice') }}</h4>
+                <h4 class="student-progress__subhead">{{ t('dashboard.progress_performance_needs_practice') }}</h4>
                 <ul class="teacher-mini-list" role="list">
                   <li v-for="row in progressPerformanceNeedsPractice" :key="row.key" role="listitem">
                     <strong>{{ row.label }}</strong>
@@ -681,7 +651,7 @@
                 <summary>{{ t('dashboard.progress_performance_actions') }}</summary>
                 <ul class="teacher-mini-list" role="list">
                   <li v-for="action in progressPerformanceActions" :key="action.key" role="listitem">
-                    <button type="button" class="dash-text-link" @click="openPerformanceAction(action)">
+                    <button type="button" class="btn btn-link dash-text-link" @click="openPerformanceAction(action)">
                       {{ action.label }}
                     </button>
                   </li>
@@ -711,7 +681,7 @@
             </div>
           </div>
           <div class="dash-section__body">
-            <p v-if="!progressSnapshot && !progressSnapshotError" class="dash-section__hint" role="status">{{ t('dashboard.progress_loading') }}</p>
+            <TeacherWorkspaceSkeleton v-if="!progressSnapshot && !progressSnapshotError" variant="metrics" label-key="dashboard.progress_loading" />
             <p v-else-if="progressSnapshotError" class="dash-section__hint" role="alert">{{ t('dashboard.progress_error') }}</p>
             <p v-else-if="progressMemorisationEmpty" class="dash-section__hint">{{ t('dashboard.progress_ranges_empty') }}</p>
             <template v-else>
@@ -754,34 +724,23 @@
               <button
                 v-if="progressHasRevisionHistory"
                 type="button"
-                class="dash-text-link student-progress__ranges"
+                class="btn btn-link dash-text-link student-progress__ranges"
                 @click="progressRangesOpen = true"
               >{{ t('dashboard.progress_ranges_recent') }}</button>
-              <DashModalRoot workspace
+              <TeacherDialog
                 :open="progressRangesOpen"
-                labelled-by="student-ranges-title"
-                root-class="parent-modal-root teacher-dialog"
-                panel-class="parent-modal"
+                :title="t('dashboard.progress_ranges_recent')"
+                :close-label="t('common.close')"
                 @close="progressRangesOpen = false"
               >
-                <header class="parent-modal__head">
-                  <div>
-                    <h2 id="student-ranges-title">{{ t('dashboard.progress_ranges_recent') }}</h2>
-                    <p>{{ t('dashboard.progress_memorisation_hint') }}</p>
-                  </div>
-                  <button type="button" class="parent-modal__close" :aria-label="t('common.close')" :title="t('common.close')" @click="progressRangesOpen = false">
-                    <i class="bi bi-x-lg" aria-hidden="true"></i>
-                  </button>
-                </header>
-                <div class="parent-modal__body">
-                  <ul class="teacher-mini-list">
-                    <li v-for="range in progressRevisionRanges" :key="`${range.surah_number}-${range.ayah_start}-${range.ayah_end}`">
-                      <strong>{{ progressRangeLabel(range) }}</strong>
-                      <span v-if="range.last_reviewed_at">{{ t('dashboard.progress_last_reviewed', { when: formatHistoryClock(range.last_reviewed_at) }) }}</span>
-                    </li>
-                  </ul>
-                </div>
-              </DashModalRoot>
+                <p class="teacher-meta">{{ t('dashboard.progress_memorisation_hint') }}</p>
+                <ul class="teacher-mini-list">
+                  <li v-for="range in progressRevisionRanges" :key="`${range.surah_number}-${range.ayah_start}-${range.ayah_end}`">
+                    <strong>{{ progressRangeLabel(range) }}</strong>
+                    <span v-if="range.last_reviewed_at">{{ t('dashboard.progress_last_reviewed', { when: formatHistoryClock(range.last_reviewed_at) }) }}</span>
+                  </li>
+                </ul>
+              </TeacherDialog>
               <div v-if="progressMemorisationRevisionInsights" class="student-progress__insights">
                 <div v-if="progressWeakPassagesDisplay.length" class="student-progress__block">
                   <h4 class="teacher-subhead">{{ t('dashboard.progress_improve_weak') }}</h4>
@@ -842,8 +801,8 @@
             </div>
           </div>
           <div class="dash-section__body student-progress__split">
-        <section class="student-progress__block parent-panel student-progress__panel" :aria-label="t('dashboard.progress_recitation_wording')">
-          <h3 class="parent-report__subhead">{{ t('dashboard.progress_recitation_wording') }}</h3>
+        <section class="student-progress__block student-progress__panel" :aria-label="t('dashboard.progress_recitation_wording')">
+          <h3 class="student-progress__subhead">{{ t('dashboard.progress_recitation_wording') }}</h3>
           <p class="dash-section__hint">{{ progressWordingSummary }}</p>
           <ul v-if="progressWordingPassageRows.length" class="student-progress__wording-trends" role="list">
             <li v-for="row in progressWordingPassageRows" :key="row.key" class="student-progress__wording-row" role="listitem">
@@ -856,7 +815,7 @@
                 <i class="bi bi-arrow-right-short" aria-hidden="true"></i>
                 <span class="student-progress__wording-score is-latest">{{ row.latest }}%</span>
               </div>
-              <p class="parent-stat__hint student-progress__wording-meta">
+              <p class="student-progress__hint student-progress__wording-meta">
                 <span v-if="row.sampleLabel">{{ row.sampleLabel }}</span>
                 <time v-if="row.latestAt" :datetime="row.latestAt">{{ t('dashboard.progress_wording_latest', { when: formatHistoryClock(row.latestAt) }) }}</time>
               </p>
@@ -1127,12 +1086,12 @@
             </div>
           </div>
           <div class="dash-section__body">
-            <p v-if="!progressSnapshot && !progressSnapshotError" class="dash-section__hint" role="status">{{ t('dashboard.progress_loading') }}</p>
+            <TeacherWorkspaceSkeleton v-if="!progressSnapshot && !progressSnapshotError" variant="metrics" label-key="dashboard.progress_loading" />
             <p v-else-if="progressSnapshotError" class="dash-section__hint" role="alert">{{ t('dashboard.progress_error') }}</p>
             <template v-else>
-              <section class="student-progress__block parent-panel student-progress__panel" :aria-label="t('dashboard.progress_teacher_assessments')">
-                <h3 class="parent-report__subhead">{{ t('dashboard.progress_teacher_assessments') }}</h3>
-                <p class="parent-stat__hint">{{ t('dashboard.progress_teacher_tajweed_note') }}</p>
+              <section class="student-progress__block student-progress__panel" :aria-label="t('dashboard.progress_teacher_assessments')">
+                <h3 class="student-progress__subhead">{{ t('dashboard.progress_teacher_assessments') }}</h3>
+                <p class="student-progress__hint">{{ t('dashboard.progress_teacher_tajweed_note') }}</p>
                 <p v-if="progressTeacherAverage" class="dash-section__hint">{{ progressTeacherAverage }}</p>
                 <TeacherEmpty
                   v-if="!progressTeacherAssessments.length"
@@ -1149,8 +1108,8 @@
                   </li>
                 </ul>
               </section>
-              <section class="student-progress__block parent-panel student-progress__panel" :aria-label="t('dashboard.progress_section_feedback')">
-                <h3 class="parent-report__subhead">{{ t('dashboard.progress_section_feedback') }}</h3>
+              <section class="student-progress__block student-progress__panel" :aria-label="t('dashboard.progress_section_feedback')">
+                <h3 class="student-progress__subhead">{{ t('dashboard.progress_section_feedback') }}</h3>
                 <TeacherEmpty
                   v-if="!progressFeedback.length"
                   inline
@@ -1243,17 +1202,13 @@
           <h2 v-else id="dash-history-heading" class="visually-hidden">{{ t('dashboard.history_title') }}</h2>
           <div v-show="studentPane === 'activity' || !isSectionCollapsed('history')" id="dash-history-body">
           <div class="student-activity__toolbar" :class="{ 'is-expanded': activityFiltersOpen }">
-            <nav class="student-activity__tabs teacher-tabs" :aria-label="t('dashboard.activity_filter_type')">
-              <button
-                v-for="filter in activityPageTypes"
-                :key="filter.key"
-                type="button"
-                class="teacher-tabs__tab"
-                :class="{ 'is-active': activityType === filter.key }"
-                :aria-pressed="activityType === filter.key"
-                @click="setActivityType(filter.key)"
-              >{{ filter.label }}</button>
-            </nav>
+            <WorkspaceFilterTabs
+              class="student-activity__tabs"
+              :label="t('dashboard.activity_filter_type')"
+              :items="activityPageTypes"
+              :model-value="activityType"
+              @update:model-value="setActivityType"
+            />
             <button
               type="button"
               class="btn btn-outline-secondary student-activity__open"
@@ -1299,10 +1254,14 @@
             <div v-for="n in 4" :key="n" class="teacher-skeleton dash-history__skeleton-row" aria-hidden="true"></div>
             <span class="visually-hidden">{{ t('dashboard.loading') }}</span>
           </div>
-          <p v-else-if="historyError" class="dash-history__status is-error" role="alert">
-            {{ t('dashboard.drawer_load_error') }}
-            <button type="button" class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" @click="loadLearningHistory">{{ t('dashboard.retry') }}</button>
-          </p>
+          <TeacherEmpty
+            v-else-if="historyError"
+            class="dash-history__status"
+            variant="error"
+            :message="t('dashboard.drawer_load_error')"
+            :action-label="t('dashboard.retry')"
+            @action="loadLearningHistory"
+          />
           <div v-else-if="!historyGroups.length" class="dash-history__status student-activity__empty">
             <TeacherEmpty inline icon="bi bi-clock-history" :message="historyEmptyMessage" />
             <button
@@ -1488,6 +1447,8 @@
           :badges="navBadges"
           :active-view="studentPane"
           :show-account="false"
+          :logout-url="auth.logout_url || ''"
+          :csrf-token="auth.csrf_token || ''"
           nav-label-key="dashboard.jump_label"
           settings-label-key="dashboard.jump_settings"
           @select="openStudentNav"
@@ -1561,10 +1522,10 @@
               </button>
               </div>
 
-              <div v-if="drawerLoading" class="dash-drawer__status dash-drawer__status--loading" role="status">
-              <div class="dash-spinner" aria-hidden="true"></div>
-              <span>{{ t('dashboard.drawer_loading') }}</span>
-            </div>
+              <div v-if="drawerLoading" class="dash-drawer__skeleton" role="status" :aria-label="t('dashboard.drawer_loading')">
+                <div v-for="n in 4" :key="n" class="teacher-skeleton dash-drawer__skeleton-row" aria-hidden="true"></div>
+                <span class="visually-hidden">{{ t('dashboard.drawer_loading') }}</span>
+              </div>
             <div v-else-if="drawerError" class="dash-drawer__status dash-drawer__status--error" role="alert">
               <span class="dash-drawer__status-icon dash-drawer__status-icon--error" aria-hidden="true">
                 <i class="bi bi-wifi-off"></i>
@@ -2035,6 +1996,8 @@ import { learningApi } from '../scripts/api/learning'
 import NetworkFallback from '../components/NetworkFallback.vue'
 import ConnectPrompt from '../components/ConnectPrompt.vue'
 import TeacherNav from '../components/teacher/TeacherNav.vue'
+import WorkspaceMetricGrid from '../components/shared/WorkspaceMetricGrid.vue'
+import WorkspaceFilterTabs from '../components/shared/WorkspaceFilterTabs.vue'
 import StudentContinueCard from '../components/dashboard/StudentContinueCard.vue'
 import LearnerDailyChecklist from '../components/dashboard/LearnerDailyChecklist.vue'
 import TeacherKpiGrid from '../components/teacher/TeacherKpiGrid.vue'
@@ -2090,6 +2053,7 @@ import {
 import DashAiReciteAttemptCard from '../components/dashboard/DashAiReciteAttemptCard.vue'
 import TeacherPageHeader from '../components/teacher/TeacherPageHeader.vue'
 import TeacherPagination from '../components/teacher/TeacherPagination.vue'
+import TeacherWorkspaceSkeleton from '../components/teacher/TeacherWorkspaceSkeleton.vue'
 import StudentActivityFilters from '../components/dashboard/StudentActivityFilters.vue'
 import {
   activityActiveFilterCount,
@@ -2249,6 +2213,8 @@ export default {
     NetworkFallback,
     ConnectPrompt,
     TeacherNav,
+    WorkspaceMetricGrid,
+    WorkspaceFilterTabs,
     TeacherKpiGrid,
     StudentContinueCard,
     LearnerDailyChecklist,
@@ -2259,6 +2225,7 @@ export default {
     LearnerStudentMessages,
     TeacherPageHeader,
     TeacherPagination,
+    TeacherWorkspaceSkeleton,
     StudentActivityFilters,
     DashModalRoot,
     TeacherDialog,
@@ -3006,10 +2973,30 @@ export default {
     progressAssignmentCards() {
       const row = this.progressAssignments || {}
       return [
-        { key: 'due', label: withMetricScope(this.t('dashboard.progress_assignments_due'), this.progressNumberScope), value: Number(row.due || 0) },
-        { key: 'completed', label: withMetricScope(this.t('dashboard.progress_assignments_completed'), this.progressNumberScope), value: Number(row.completed || 0) },
-        { key: 'submitted', label: withMetricScope(this.t('dashboard.progress_assignments_submitted'), this.progressNumberScope), value: Number(row.submitted || 0) },
-        { key: 'missed', label: withMetricScope(this.t('dashboard.progress_assignments_missed'), this.progressNumberScope), value: Number(row.missed || 0) },
+        {
+          key: 'due',
+          label: withMetricScope(this.t('dashboard.progress_assignments_due'), this.progressNumberScope),
+          value: Number(row.due || 0),
+          hint: this.t('dashboard.progress_assignments_due_hint'),
+        },
+        {
+          key: 'completed',
+          label: withMetricScope(this.t('dashboard.progress_assignments_completed'), this.progressNumberScope),
+          value: Number(row.completed || 0),
+          hint: this.t('dashboard.progress_assignments_completed_hint'),
+        },
+        {
+          key: 'submitted',
+          label: withMetricScope(this.t('dashboard.progress_assignments_submitted'), this.progressNumberScope),
+          value: Number(row.submitted || 0),
+          hint: this.t('dashboard.progress_assignments_submitted_hint'),
+        },
+        {
+          key: 'missed',
+          label: withMetricScope(this.t('dashboard.progress_assignments_missed'), this.progressNumberScope),
+          value: Number(row.missed || 0),
+          hint: this.t('dashboard.progress_assignments_missed_hint'),
+        },
       ]
     },
     progressAssignmentRate() {

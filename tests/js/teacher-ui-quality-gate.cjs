@@ -78,7 +78,7 @@ async function main() {
     return issues.map((issue) => `${result.width}px ${result.theme} ${result.view}: ${issue}`)
   })
   await page.locator('.teacher-nav-shell--desktop').getByRole('button', { name: 'Assignments', exact: true }).click()
-  await page.locator('.teacher-loading-inline').waitFor({ state: 'hidden' })
+  await page.locator('.teacher-workspace-skeleton').waitFor({ state: 'hidden' })
   for (const filter of await page.locator('.teacher-homework-stat').all()) {
     const expected = Number(await filter.locator('.teacher-homework-stat__value').innerText())
     await filter.click()

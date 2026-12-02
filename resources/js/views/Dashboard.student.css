@@ -68,7 +68,7 @@
   color: var(--teacher-danger);
   background: var(--teacher-danger-soft);
 }
-.learner-workspace.user-dashboard .dash-home-pane { display: grid; gap: var(--dash-space-6, 24px); }
+.learner-workspace.user-dashboard .dash-home-pane { display: grid; gap: var(--teacher-gap); }
 .learner-workspace.user-dashboard .dash-home-pane[style*='display: none'] { display: none !important; }
 .learner-workspace.user-dashboard .learner-home__stack {
   display: grid;
@@ -103,7 +103,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--student-accent), color-mix(in srgb, var(--student-accent) 72%, #fff));
+  background: var(--teacher-accent);
   transition: width 240ms ease;
 }
 .learner-workspace.user-dashboard .learner-home__checklist-empty {
@@ -118,7 +118,6 @@
   font-size: var(--dash-type-secondary, 0.875rem);
   font-weight: 600;
   letter-spacing: 0.02em;
-  text-transform: uppercase;
   color: var(--student-muted);
 }
 .learner-workspace.user-dashboard .learner-home__checklist-list {
@@ -1501,14 +1500,14 @@ html[data-theme="dark"] .dash-progress-modal__close:focus-visible {
   top: calc(var(--learner-header-height, 56px) + 8px);
   z-index: 6;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   align-items: end;
   gap: 12px 16px;
   padding: 12px 16px;
   border: 1px solid var(--teacher-line, var(--dash-border));
-  border-radius: var(--teacher-radius-card, 14px);
+  border-radius: var(--teacher-radius);
   background: var(--teacher-surface, var(--dash-surface));
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--dash-ink) 6%, transparent);
+  box-shadow: none;
 }
 
 .learner-workspace.user-dashboard .student-progress__tabs {
@@ -1519,13 +1518,15 @@ html[data-theme="dark"] .dash-progress-modal__close:focus-visible {
   overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
+  padding: 4px;
+  scroll-padding-inline: 4px;
 }
 
 .learner-workspace.user-dashboard .student-progress__toolbar {
   display: grid;
   gap: 8px;
-  justify-items: end;
-  max-width: 18rem;
+  justify-items: start;
+  max-width: 100%;
 }
 
 .learner-workspace.user-dashboard .student-progress__filter-hint {
@@ -1533,7 +1534,7 @@ html[data-theme="dark"] .dash-progress-modal__close:focus-visible {
   color: var(--teacher-text-soft, var(--dash-muted));
   font-size: 12px;
   line-height: 1.4;
-  text-align: end;
+  text-align: start;
 }
 
 .learner-workspace.user-dashboard .student-progress__metric-band {
@@ -1558,11 +1559,7 @@ html[data-theme="dark"] .dash-progress-modal__close:focus-visible {
   line-height: 1.55;
 }
 
-.learner-workspace.user-dashboard .parent-metric__empty {
-  color: var(--teacher-text-soft, var(--dash-muted));
-}
-
-.learner-workspace.user-dashboard .parent-stat__hint {
+.learner-workspace.user-dashboard .student-progress__hint {
   margin: 0;
   color: var(--teacher-text-soft, var(--dash-muted));
   font-size: 12px;
@@ -1579,7 +1576,7 @@ html[data-theme="dark"] .dash-progress-modal__close:focus-visible {
   margin-top: 4px;
   padding: 16px 18px;
   border: 1px solid var(--teacher-line, var(--dash-border));
-  border-radius: var(--teacher-radius-card, 14px);
+  border-radius: var(--teacher-radius);
   background: var(--teacher-surface, var(--dash-surface));
 }
 
@@ -1605,23 +1602,13 @@ html[data-theme="dark"] .dash-progress-modal__close:focus-visible {
   font-weight: 600;
 }
 
-.learner-workspace.user-dashboard .student-progress__custom-range input {
-  width: 100%;
-  min-height: 36px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--teacher-line, var(--dash-border));
-  background: var(--teacher-surface, var(--dash-surface));
-  color: var(--teacher-text, var(--dash-text));
-  font: inherit;
-  font-weight: 400;
-}
+.learner-workspace.user-dashboard .student-progress__custom-range input { width: 100%; }
 
 .learner-workspace.user-dashboard .student-progress__performance-focus {
   margin-top: 14px;
 }
 
-.learner-workspace.user-dashboard .student-progress__performance-focus .parent-report__subhead {
+.learner-workspace.user-dashboard .student-progress__performance-focus .student-progress__subhead {
   margin: 0 0 8px;
   font-size: 14px;
 }
@@ -1643,13 +1630,8 @@ html[data-theme="dark"] .dash-progress-modal__close:focus-visible {
   color: var(--teacher-text-soft, var(--dash-muted));
 }
 
-@media (max-width: 575.98px) {
-  .learner-workspace.user-dashboard .student-progress__performance .parent-stats--compact {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 
-.learner-workspace.user-dashboard .student-progress__panel .parent-report__subhead {
+.learner-workspace.user-dashboard .student-progress__panel .student-progress__subhead {
   margin: 0 0 8px;
   font-size: 16px;
   font-weight: 600;
@@ -1806,24 +1788,13 @@ html[data-theme="dark"] .dash-progress-modal__close:focus-visible {
   margin-bottom: var(--dash-space-2, 8px);
 }
 
+.learner-workspace.user-dashboard .student-progress__stats,
 .learner-workspace.user-dashboard .student-progress__weekly-stats {
   margin-top: var(--dash-space-2, 8px);
 }
 
-.learner-workspace.user-dashboard .student-progress__weekly-badge.is-automated {
-  color: var(--teacher-accent, var(--dash-accent));
-}
-
-.learner-workspace.user-dashboard .student-progress__weekly-badge.is-teacher {
-  color: var(--teacher-success, var(--dash-success));
-}
-
 .learner-workspace.user-dashboard .student-progress__weekly-foot {
   margin-top: var(--dash-space-2, 8px);
-}
-
-.learner-workspace.user-dashboard .student-progress__weekly-delta {
-  color: var(--teacher-text-soft, var(--dash-muted));
 }
 
 .learner-workspace.user-dashboard .student-progress__details {
@@ -1871,10 +1842,11 @@ html[data-theme="dark"] .dash-progress-modal__close:focus-visible {
 
 .learner-workspace.user-dashboard #dash-activity .student-activity__tabs {
   display: flex;
-  flex: 1 1 auto;
-  flex-wrap: wrap;
+  flex: 1 1 24rem;
+  width: auto;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 4px;
+  gap: 0;
   min-width: 0;
   max-width: 100%;
 }
@@ -2151,7 +2123,7 @@ html[data-theme="dark"] .dash-progress-modal__close:focus-visible {
   }
 }
 
-.learner-workspace .student-activity-filters-dialog .student-activity__filter-fields {
+.student-activity-filters-dialog .student-activity__filter-fields {
   display: grid;
   gap: var(--space-4);
 }
@@ -2315,10 +2287,9 @@ html[data-theme="dark"] [data-platform-shell="student"] .dash-word.is-unassessed
 @media (min-width: 1200px) {
   .learner-workspace.user-dashboard .learner-home__stack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .learner-workspace .learner-home__stack > * { grid-column: 1 / -1; }
-  .learner-workspace .learner-home__stack > .learner-home__next-action,
-  .learner-workspace .learner-home__stack > .student-continue { grid-column: auto; align-self: stretch; }
-  .learner-workspace .learner-home__stack > .student-continue { grid-template-columns: 36px minmax(0, 1fr); align-content: center; }
-  .learner-workspace .learner-home__stack > .student-continue > .btn { grid-column: 2; justify-self: start; }
+  .learner-workspace .learner-home__stack:has(> .learner-home__next-action):has(> .student-continue) > :is(.learner-home__next-action, .student-continue) { grid-column: auto; align-self: stretch; }
+  .learner-workspace .learner-home__stack:has(> .learner-home__next-action) > .student-continue { grid-template-columns: 36px minmax(0, 1fr); align-content: center; }
+  .learner-workspace .learner-home__stack:has(> .learner-home__next-action) > .student-continue > .btn { grid-column: 2; justify-self: start; }
 }
 @media (max-width: 767.98px) {
   .learner-workspace #dash-activity .student-activity__filter-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -2329,3 +2300,23 @@ html[data-theme="dark"] [data-platform-shell="student"] .dash-word.is-unassessed
   .learner-workspace .learner-circle__invite-row { flex-wrap: wrap; }
   .learner-workspace .learner-circle__invite-row .form-control { flex-basis: 12rem; }
 }
+
+/* Stretch the existing teacher metric across its tooltip wrapper, including wrapped labels. */
+.learner-workspace .teacher-metric-wrap > .mutqin-tip,
+.learner-workspace .teacher-metric-wrap .teacher-metric { height: 100%; }
+.learner-workspace .student-progress__window { flex-wrap: wrap; gap: var(--space-2); padding: 0; border: 0; background: transparent; }
+.learner-workspace .student-progress__subhead { margin: 0 0 var(--space-2); }
+.learner-workspace .teacher-skeletons--inline { padding: 0; }
+.learner-workspace .teacher-skeletons--inline .teacher-skeleton { min-height: 64px; }
+
+.student-activity-filters-dialog .dash-filter-field {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+}
+
+/* Legacy dashboard typography used !important; shared buttons retain teacher sizing. */
+:is(.learner-workspace, .teacher-dialog.user-dashboard) .btn.dash-btn { font-size: var(--dash-type-action) !important; }
+:is(.learner-workspace, .teacher-dialog.user-dashboard) .btn.dash-btn.btn-sm { font-size: 13px !important; }

@@ -4,10 +4,13 @@
       v-if="showImage"
       class="mutqin-profile-avatar__img"
       :src="resolvedUrl"
+      :srcset="resolvedSrcset || undefined"
+      :sizes="resolvedSizes"
       :alt="altText"
-      width="48"
-      height="48"
-      loading="lazy"
+      :width="pixelSize"
+      :height="pixelSize"
+      :loading="priority ? 'eager' : 'lazy'"
+      :fetchpriority="priority ? 'high' : undefined"
       decoding="async"
       @error="onImageError"
     >
@@ -18,7 +21,11 @@
 </template>
 
 <script>
-import { avatarInitialsFromName } from '../../scripts/api/profileAvatar'
+import {
+  avatarDisplayPixels,
+  avatarInitialsFromName,
+  avatarSrcsetFromUrl,
+} from '../../scripts/api/profileAvatar'
 
 export default {
   name: 'ProfileAvatar',
@@ -26,8 +33,10 @@ export default {
     name: { type: String, default: '' },
     email: { type: String, default: '' },
     avatarUrl: { type: String, default: '' },
+    avatarSrcset: { type: String, default: '' },
     initials: { type: String, default: '' },
     size: { type: String, default: 'md' },
+    priority: { type: Boolean, default: false },
     decorative: { type: Boolean, default: true },
     alt: { type: String, default: '' },
   },
@@ -38,8 +47,19 @@ export default {
     sizeClass() {
       return `mutqin-profile-avatar--${this.size}`
     },
+    pixelSize() {
+      return avatarDisplayPixels(this.size)
+    },
     resolvedUrl() {
       return String(this.avatarUrl || '').trim()
+    },
+    resolvedSrcset() {
+      const fromProp = String(this.avatarSrcset || '').trim()
+      if (fromProp) return fromProp
+      return avatarSrcsetFromUrl(this.resolvedUrl)
+    },
+    resolvedSizes() {
+      return `${this.pixelSize}px`
     },
     showImage() {
       return this.resolvedUrl !== '' && !this.imageBroken

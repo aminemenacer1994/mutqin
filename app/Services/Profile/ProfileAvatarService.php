@@ -3,6 +3,7 @@
 namespace App\Services\Profile;
 
 use App\Models\User;
+use App\Support\Images\UserRasterImage;
 use App\Support\ProfileAvatar;
 use App\Support\ProfileAvatarDisk;
 use Illuminate\Http\UploadedFile;
@@ -144,6 +145,36 @@ class ProfileAvatarService
         return $disk->get($path);
     }
 
+    public function streamBodySized(User $user, int $width): ?string
+    {
+        $width = ProfileAvatar::normaliseDeliveryWidth($width);
+        if ($width >= self::OUTPUT_SIZE) {
+            return $this->streamBody($user);
+        }
+
+        $stored = $this->streamBody($user);
+        if ($stored === null || $stored === '') {
+            return null;
+        }
+
+        $image = UserRasterImage::imageFromWebpBinary($stored);
+        if ($image === null) {
+            return $stored;
+        }
+
+        $resized = UserRasterImage::resizeSquare($image, $width);
+        imagedestroy($image);
+        if ($resized === null) {
+            return $stored;
+        }
+
+        $quality = $width <= 128 ? 80 : self::WEBP_QUALITY;
+        $binary = UserRasterImage::encodeWebp($resized, $quality);
+        imagedestroy($resized);
+
+        return $binary !== null && $binary !== '' ? $binary : $stored;
+    }
+
     /**
      * @return list<array{key: string, label_key: string, url: string}>
      */
@@ -245,11 +276,7 @@ class ProfileAvatarService
             return null;
         }
 
-        ob_start();
-        $ok = imagewebp($image, null, self::WEBP_QUALITY);
-        $data = ob_get_clean();
-
-        return $ok && is_string($data) ? $data : null;
+        return UserRasterImage::encodeWebp($image, self::WEBP_QUALITY);
     }
 
     private function normaliseCropFraction(mixed $value, float $default): float
