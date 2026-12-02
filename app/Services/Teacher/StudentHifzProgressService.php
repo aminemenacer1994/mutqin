@@ -15,6 +15,7 @@ use App\Models\TeacherRecitationReview;
 use App\Models\User;
 use App\Services\Learning\ProgressOverviewService;
 use App\Services\Learning\StudentAiFeedbackService;
+use App\Services\Learning\StudentWeeklyLearningSummaryService;
 use App\Services\Performance\StudentLearnerPerformanceService;
 use App\Support\QuranMetadata;
 use App\Support\ScoredAttemptIdentity;
@@ -168,6 +169,7 @@ class StudentHifzProgressService
             ],
             'feedback' => $this->learnerFeedback($student, $from, $to),
             'performance' => $performance,
+            'weekly_learning_summary' => app(StudentWeeklyLearningSummaryService::class)->build($student),
         ];
     }
 

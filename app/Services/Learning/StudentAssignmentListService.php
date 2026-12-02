@@ -77,9 +77,17 @@ class StudentAssignmentListService
             ];
         }
         $sort = $filters['sort'] ?? 'priority';
-        usort($matches, function ($a, $b) use ($sort, $status) {
+        $todayTimestamp = $today->timestamp;
+        usort($matches, function ($a, $b) use ($sort, $status, $todayTimestamp) {
             if ($sort === 'recent' || ($sort === 'priority' && in_array($status, ['completed', 'review'], true))) {
                 return ($b['recent'] <=> $a['recent']) ?: ($b['id'] <=> $a['id']);
+            }
+            if ($sort === 'priority') {
+                $overdueA = ($a['due'] ?? PHP_INT_MAX) < $todayTimestamp && ($a['due'] ?? PHP_INT_MAX) !== PHP_INT_MAX;
+                $overdueB = ($b['due'] ?? PHP_INT_MAX) < $todayTimestamp && ($b['due'] ?? PHP_INT_MAX) !== PHP_INT_MAX;
+                if ($overdueA !== $overdueB) {
+                    return $overdueA ? -1 : 1;
+                }
             }
             return ($a['due'] <=> $b['due']) ?: ($a['id'] <=> $b['id']);
         });

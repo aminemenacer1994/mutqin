@@ -11,31 +11,42 @@
       </div>
     </header>
     <div
-      class="teacher-toolbar teacher-toolbar--filters teacher-toolbar--notion teacher-student-toolbar teacher-student-toolbar--compact d-flex flex-wrap align-items-center gap-2"
-      :class="{ 'teacher-toolbar--one-row': desktopShell }"
+      class="teacher-toolbar teacher-toolbar--filters teacher-toolbar--notion teacher-student-toolbar teacher-student-toolbar--compact d-flex align-items-center gap-2"
+      :class="desktopShell ? 'teacher-toolbar--one-row flex-nowrap' : 'flex-wrap'"
     >
       <TeacherStudentSearch
         :model-value="filters.q"
         :directory="directoryStudents"
+        :syncing="refreshing"
         :wrapper-class="desktopShell ? 'teacher-student-toolbar__search' : 'w-100'"
         @update:model-value="onQueryChange"
-        @queue-search="$emit('search')"
+        @queue-search="$emit('queue-search')"
         @open-student="$emit('open-student', $event)"
       />
+      <span
+        v-if="desktopShell"
+        class="teacher-student-toolbar__divider"
+        aria-hidden="true"
+      ></span>
       <div class="teacher-student-toolbar__group">
-      <div class="teacher-student-toolbar__fields d-flex flex-wrap gap-2">
-        <div class="dash-range-toggle" role="group" :aria-label="t('teacher.monitor_period')">
-          <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" :class="{ 'is-active': (filters.period || 'week') === 'week' }" :aria-pressed="(filters.period || 'week') === 'week' ? 'true' : 'false'" @click="onFilterChange('period', 'week')">{{ t('teacher.monitor_week') }}</button>
-          <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" :class="{ 'is-active': filters.period === 'month' }" :aria-pressed="filters.period === 'month' ? 'true' : 'false'" @click="onFilterChange('period', 'month')">{{ t('teacher.monitor_month') }}</button>
-        </div>
-        <label class="teacher-field teacher-field--inline teacher-student-toolbar__field">
+      <div
+        class="teacher-student-toolbar__fields d-flex gap-2"
+        :class="desktopShell ? 'flex-nowrap' : 'flex-wrap'"
+      >
+        <label
+          class="teacher-field teacher-field--inline teacher-student-toolbar__field"
+          :class="{ 'is-filtered': (filters.roster || 'active') !== 'active' }"
+        >
           <span class="visually-hidden">{{ t('teacher.student_roster_filter') }}</span>
           <select class="form-select form-select-sm" :value="filters.roster || 'active'" @change="onFilterChange('roster', $event.target.value)">
             <option value="active">{{ t('teacher.student_roster_active') }}</option>
             <option value="archived">{{ t('teacher.student_roster_archived') }}</option>
           </select>
         </label>
-        <label class="teacher-field teacher-field--inline teacher-student-toolbar__field">
+        <label
+          class="teacher-field teacher-field--inline teacher-student-toolbar__field"
+          :class="{ 'is-filtered': Boolean(filters.activity) }"
+        >
           <span class="visually-hidden">{{ t('teacher.activity_filter') }}</span>
           <select class="form-select form-select-sm" :value="filters.activity" @change="onFilterChange('activity', $event.target.value)">
             <option value="">{{ t('teacher.filter_any_activity') }}</option>
@@ -44,14 +55,20 @@
             <option value="inactive_7">{{ t('teacher.inactive_7') }}</option>
           </select>
         </label>
-        <label class="teacher-field teacher-field--inline teacher-student-toolbar__field">
+        <label
+          class="teacher-field teacher-field--inline teacher-student-toolbar__field"
+          :class="{ 'is-filtered': Boolean(filters.learning_status) }"
+        >
           <span class="visually-hidden">{{ t('teacher.performance_status_label') }}</span>
           <select class="form-select form-select-sm" :value="filters.learning_status || ''" @change="onFilterChange('learning_status', $event.target.value)">
             <option value="">{{ t('teacher.filter_any_status') }}</option>
             <option v-for="status in learningStatusOptions" :key="status" :value="status">{{ learningStatusOptionLabel(status) }}</option>
           </select>
         </label>
-        <label class="teacher-field teacher-field--inline teacher-student-toolbar__field">
+        <label
+          class="teacher-field teacher-field--inline teacher-student-toolbar__field"
+          :class="{ 'is-filtered': filters.sort && filters.sort !== 'name' }"
+        >
           <span class="visually-hidden">{{ t('teacher.sort_by') }}</span>
           <select class="form-select form-select-sm" :value="filters.sort || 'name'" @change="onFilterChange('sort', $event.target.value)">
             <option value="name">{{ t('teacher.sort_name') }}</option>
@@ -116,11 +133,12 @@
       </ul>
     </div>
 
-    <p v-if="loading" class="teacher-loading-inline" role="status">
+    <p v-if="showBlockingLoad" class="teacher-loading-inline" role="status">
       <span class="dash-spinner" aria-hidden="true"></span>
       {{ t('teacher.loading') }}
     </p>
-    <div v-else-if="!students.length" class="teacher-students-empty">
+    <p v-if="refreshing" class="visually-hidden" aria-live="polite">{{ t('teacher.students_search_syncing') }}</p>
+    <div v-else-if="!students.length && !refreshing" class="teacher-students-empty">
       <TeacherEmpty
         icon="bi bi-people"
         :variant="hasFilters ? 'no-results' : 'empty'"
@@ -130,7 +148,7 @@
         @action="hasFilters ? resetFilters() : $emit('import-students')"
       />
     </div>
-    <template v-else>
+    <template v-else-if="students.length || refreshing">
     <p v-if="viewingArchived" class="teacher-student-archive-hint" role="status">{{ t('teacher.students_archived_hint') }}</p>
     <div v-if="selectedIds.length && !viewingArchived" class="teacher-priorities">
       <p>{{ t('teacher.task_bulk_selected', { n: selectedIds.length }) }}</p>
@@ -139,6 +157,7 @@
         <button type="button" class="btn btn-outline-secondary btn-sm" @click="selectedIds = []">{{ t('teacher.clear') }}</button>
       </div>
     </div>
+    <div class="teacher-students-results" :class="{ 'is-syncing': refreshing }">
     <TeacherStudentTable
       :students="students"
       :format-when="formatWhen"
@@ -158,6 +177,7 @@
       @assign="$emit('assign-revision', $event)"
       @toggle="toggleStudent"
     />
+    </div>
     <TeacherTaskReminder
       :open="Boolean(remindStudent)"
       :student-name="remindStudent?.name || ''"
@@ -173,7 +193,7 @@
       :current-page="currentPage"
       :page-count="pageCount"
       :total="meta.total || 0"
-      :loading="loading"
+      :loading="loading && !refreshing"
       summary-mode="students"
       :aria-label="t('teacher.pagination_label')"
       @page="$emit('page', $event)"
@@ -206,6 +226,7 @@ export default {
     students: { type: Array, default: () => [] },
     meta: { type: Object, required: true },
     loading: { type: Boolean, default: false },
+    refreshing: { type: Boolean, default: false },
     loadingMore: { type: Boolean, default: false },
     formatWhen: { type: Function, required: true },
     recentStudents: { type: Array, default: () => [] },
@@ -274,7 +295,6 @@ export default {
         || this.filters.activity
         || this.filters.learning_status
         || (this.filters.roster && this.filters.roster !== 'active')
-        || (this.filters.period && this.filters.period !== 'week')
         || (this.filters.sort && this.filters.sort !== 'name'),
       )
     },
@@ -286,6 +306,9 @@ export default {
     },
     showRecentStudents() {
       return !this.filters.q && this.recentStudents.length > 0
+    },
+    showBlockingLoad() {
+      return this.loading && !this.students.length && !this.refreshing
     },
   },
   methods: {

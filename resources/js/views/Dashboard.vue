@@ -145,6 +145,17 @@
             data-sandbox-tour="student-practice"
           />
 
+          <LearnerDailyChecklist
+            v-if="showHomeDailyChecklist"
+            :assignments="supportAssignments"
+            :plan="homePlan"
+            :time-zone="viewerTimeZone"
+            :disabled-id="assignmentSavingId"
+            data-sandbox-tour="student-daily-checklist"
+            @open-assignment="onDailyChecklistOpen"
+            @view-all="openDashPane({ pane: 'learning' })"
+          />
+
           <section
             v-if="showHomeAttentionSection"
             class="teacher-pane learner-home__today"
@@ -483,6 +494,43 @@
           </div>
           <div id="dash-learning-body" class="dash-section__body dash-learning__body student-progress__overview">
             <p class="parent-lead student-progress__lead">{{ progressOverviewLead }}</p>
+            <section
+              v-if="progressWeeklyLearningSummary"
+              class="parent-panel student-progress__weekly"
+              data-testid="student-weekly-learning-summary"
+              :aria-labelledby="progressWeeklySummaryHeadingId"
+            >
+              <div class="student-progress__weekly-head">
+                <h3 :id="progressWeeklySummaryHeadingId" class="parent-report__subhead">{{ t('dashboard.progress_weekly_title') }}</h3>
+                <p class="teacher-meta">{{ progressWeeklyLearningSummary.periodLabel }}</p>
+              </div>
+              <p v-if="progressWeeklyLearningSummary.empty" class="dash-section__hint">{{ t('dashboard.progress_weekly_empty') }}</p>
+              <div
+                v-else
+                class="parent-stats parent-stats--compact student-progress__weekly-stats"
+                role="list"
+              >
+                <article
+                  v-for="row in progressWeeklyLearningSummary.rows"
+                  :key="row.key"
+                  class="parent-stat parent-stat--compact"
+                  :class="{ 'parent-metric__empty': row.empty }"
+                  role="listitem"
+                >
+                  <strong>{{ row.value }}</strong>
+                  <small>{{ row.label }}</small>
+                  <span
+                    v-if="row.badge"
+                    class="teacher-kicker student-progress__weekly-badge"
+                    :class="row.badge.key === 'teacher' ? 'is-teacher' : 'is-automated'"
+                  >{{ row.badge.label }}</span>
+                  <p v-if="row.hint" class="parent-stat__hint">{{ row.hint }}</p>
+                  <p v-if="row.delta" class="parent-stat__hint student-progress__weekly-delta">{{ row.delta }}</p>
+                </article>
+              </div>
+              <p class="parent-stat__hint student-progress__weekly-foot">{{ progressWeeklyLearningSummary.compareLine }}</p>
+              <p class="teacher-meta student-progress__weekly-foot">{{ progressWeeklyLearningSummary.noteLine }}</p>
+            </section>
             <TeacherKpiGrid :cards="progressOverviewStatCards" selectable @select="key => onProgressOverviewMetric(progressOverviewStatCards.find(card => card.key === key))" />
             <p v-if="progressOverviewNextStep" class="student-progress__next">
               <a
@@ -1988,6 +2036,7 @@ import NetworkFallback from '../components/NetworkFallback.vue'
 import ConnectPrompt from '../components/ConnectPrompt.vue'
 import TeacherNav from '../components/teacher/TeacherNav.vue'
 import StudentContinueCard from '../components/dashboard/StudentContinueCard.vue'
+import LearnerDailyChecklist from '../components/dashboard/LearnerDailyChecklist.vue'
 import TeacherKpiGrid from '../components/teacher/TeacherKpiGrid.vue'
 import TeacherEmpty from '../components/teacher/TeacherEmpty.vue'
 import LearnerSettingsSection from '../components/teacher/LearnerSettingsSection.vue'
@@ -2077,6 +2126,7 @@ import {
   recitationChecksReconciliationNote,
   wordingTrendSummary,
 } from '../scripts/dashboard/studentProgressView.js'
+import { buildWeeklyLearningSummaryView } from '../scripts/dashboard/studentProgressWeeklySummary.js'
 import {
   buildAssessmentProvenanceLine,
   buildLearningTargetRows,
@@ -2201,6 +2251,7 @@ export default {
     TeacherNav,
     TeacherKpiGrid,
     StudentContinueCard,
+    LearnerDailyChecklist,
     TeacherEmpty,
     LearnerSettingsSection,
     LearnerTeacherSection,
@@ -2553,6 +2604,15 @@ export default {
     homePlan() {
       return this.support?.learning_plan || null
     },
+    supportAssignments() {
+      return Array.isArray(this.support?.assignments) ? this.support.assignments : []
+    },
+    showHomeDailyChecklist() {
+      return this.showLearnerTeacherSection && !this.supportLoading && !this.supportError && Boolean(this.support)
+    },
+    viewerTimeZone() {
+      return this.support?.viewer_timezone || this.auth?.timezone || ''
+    },
     learnerPlans() {
       const plans = this.support?.circle?.learning_plans
       if (Array.isArray(plans) && plans.length) return plans
@@ -2892,6 +2952,14 @@ export default {
     },
     progressOverviewLead() {
       return progressOverviewLeadLine(this.t, this.progressPracticeMetrics, { periodDays: this.progressSnapshotPeriodDays })
+    },
+    progressWeeklySummaryHeadingId() {
+      return 'student-weekly-learning-summary'
+    },
+    progressWeeklyLearningSummary() {
+      const raw = this.progressSnapshot?.weekly_learning_summary
+      if (!raw || typeof raw !== 'object') return null
+      return buildWeeklyLearningSummaryView(this.t, raw)
     },
     progressSectionLinks() {
       return progressSectionDeepLinks(this.t, this.progressSections)
@@ -6146,6 +6214,14 @@ export default {
         return
       }
       open()
+    },
+    onDailyChecklistOpen(row) {
+      if (!row?.id) return
+      if (this.taskReadyToSubmit(row)) {
+        this.promptSupportAssignmentCompletion(row)
+        return
+      }
+      this.startSupportAssignment(row)
     },
     async startSupportAssignment(item) {
       if (this.auth?.learner_teacher_section_enabled !== true || !item?.id || item.teacher_access === false || this.assignmentSavingId) return

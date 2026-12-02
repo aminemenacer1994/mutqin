@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {
+  buildDueWindowGroups,
   learnerAssignmentCategoryLabel,
+  learnerAssignmentDueMeta,
   countDueWindows,
   countLearningBuckets,
   dueWindowForRow,
@@ -11,6 +13,7 @@ import {
   learningStatusBucket,
   matchesDueWindow,
   readLearnerMyLearningFilters,
+  shouldGroupAssignmentsByDueWindow,
   writeLearnerMyLearningFilters,
 } from '../../resources/js/scripts/dashboard/learnerLearningView.js'
 
@@ -73,9 +76,32 @@ assert.equal(dueWindowForRow(rows[0], now), 'upcoming')
 assert.equal(matchesDueWindow(rows[1], 'overdue', now), true)
 assert.equal(countDueWindows(rows, { status: 'todo', now }).overdue, 1)
 
+const dueToday = {
+  id: 10,
+  status: 'pending',
+  assignment: { activity: 'nazra', due_at: '2026-03-15T00:00:00' },
+}
+assert.equal(dueWindowForRow(dueToday, now), 'today')
+assert.equal(shouldGroupAssignmentsByDueWindow([rows[1], rows[0]], now), true)
+assert.deepEqual(
+  buildDueWindowGroups([rows[1], dueToday, rows[0]], now).map((group) => group.id),
+  ['overdue', 'today', 'upcoming'],
+)
+
+const dueMeta = learnerAssignmentDueMeta(rows[1], {
+  now,
+  t: (key) => key,
+  formatDate: () => '10 Mar',
+})
+assert.equal(dueMeta.tone, 'danger')
+assert.match(dueMeta.text, /teacher\.task_due_overdue/)
+assert.equal(learnerAssignmentDueMeta(dueToday, { now, t: (key) => key }).text, 'teacher.task_due_today')
+
 const section = fs.readFileSync(new URL('../../resources/js/components/teacher/LearnerTeacherSection.vue', import.meta.url), 'utf8')
 assert.match(section, /secondaryDueFilters/)
 assert.match(section, /learner-teacher__task-row/)
+assert.match(section, /learner-teacher__due-window-label/)
+assert.match(section, /assignmentListEntries/)
 assert.match(section, /id === 'done'/)
 assert.match(section, /activeFilter = 'completed'/)
 assert.match(section, /\$emit\('start'/)

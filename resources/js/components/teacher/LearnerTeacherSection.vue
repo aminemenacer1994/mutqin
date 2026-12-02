@@ -173,67 +173,80 @@
               {{ listEmptyMessage }}
             </p>
             <ul v-if="listItems.length" class="learner-teacher__list learner-teacher__card-list learner-teacher__card-list--tasks learner-teacher__task-rows">
-              <li v-for="(item, index) in listItems" :key="item.id">
+              <li
+                v-for="entry in assignmentListEntries"
+                :key="entry.kind === 'heading' ? `due-${entry.id}` : entry.item.id"
+                :class="{ 'learner-teacher__due-window-heading': entry.kind === 'heading' }"
+              >
+                <h3
+                  v-if="entry.kind === 'heading'"
+                  class="learner-teacher__due-window-label"
+                  :class="`is-${entry.id}`"
+                >
+                  {{ dueWindowHeadingLabel(entry.id) }}
+                  <span class="learner-teacher__due-window-count">{{ entry.count }}</span>
+                </h3>
                 <article
-                  :id="`learner-task-card-${item.id}`"
+                  v-else
+                  :id="`learner-task-card-${entry.item.id}`"
                   class="learner-teacher__card learner-teacher__task-row"
-                  :class="[cardToneClass(item), { 'is-priority': isPriorityCard(item, index), 'is-attention': rowNeedsAttention(item) }]"
+                  :class="[cardToneClass(entry.item), deadlineAccentClass(entry.item), { 'is-priority': isPriorityCard(entry.item, entry.index), 'is-attention': rowNeedsAttention(entry.item) }]"
                 >
                   <div class="learner-teacher__task-row__main">
                     <div class="learner-teacher__task-row__head">
-                      <strong class="learner-teacher__task-row__title">{{ rangeLabel(item) }}</strong>
-                      <span class="learner-home__status learner-teacher__task-row__kind">{{ taskTypeLabel(item) }}</span>
-                      <span class="learner-home__status learner-teacher__task-row__status" :class="pillClass(item)">{{ cardStatusText(item) }}</span>
+                      <strong class="learner-teacher__task-row__title">{{ rangeLabel(entry.item) }}</strong>
+                      <span class="learner-home__status learner-teacher__task-row__kind">{{ taskTypeLabel(entry.item) }}</span>
+                      <span class="learner-home__status learner-teacher__task-row__status" :class="pillClass(entry.item)">{{ cardStatusText(entry.item) }}</span>
                     </div>
                     <p class="learner-teacher__card-meta learner-teacher__task-row__meta">
-                      <span v-if="teacherMeta(item)">{{ teacherMeta(item) }}</span>
+                      <span v-if="teacherMeta(entry.item)">{{ teacherMeta(entry.item) }}</span>
                       <span
-                        v-if="cardMetaTail(item).text"
+                        v-if="cardMetaTail(entry.item).text"
                         class="learner-teacher__task-row__due"
-                        :class="cardMetaTail(item).tone ? `is-${cardMetaTail(item).tone}` : ''"
-                      >{{ cardMetaTail(item).text }}</span>
+                        :class="cardMetaTail(entry.item).tone ? `is-${cardMetaTail(entry.item).tone}` : ''"
+                      >{{ cardMetaTail(entry.item).text }}</span>
                     </p>
                     <div
-                      v-if="showProgressBar(item)"
+                      v-if="showProgressBar(entry.item)"
                       class="learner-teacher__task-row__progress"
                       role="progressbar"
                       :aria-valuemin="0"
                       :aria-valuemax="100"
-                      :aria-valuenow="progressPercent(item)"
-                      :aria-label="progressLabel(item)"
+                      :aria-valuenow="progressPercent(entry.item)"
+                      :aria-label="progressLabel(entry.item)"
                     >
                       <span class="learner-teacher__progress-meter">
-                        <span class="learner-teacher__progress-meter-fill" :style="{ width: `${progressPercent(item)}%` }"></span>
+                        <span class="learner-teacher__progress-meter-fill" :style="{ width: `${progressPercent(entry.item)}%` }"></span>
                       </span>
-                      <small>{{ progressLabel(item) }}</small>
+                      <small>{{ progressLabel(entry.item) }}</small>
                     </div>
-                    <p v-if="taskFeedbackPreview(item)" class="learner-teacher__feedback-preview">{{ taskFeedbackPreview(item) }}</p>
-                    <p v-else-if="hasInstruction(item)" class="learner-teacher__instruction-preview">{{ instructionPreview(item) }}</p>
+                    <p v-if="taskFeedbackPreview(entry.item)" class="learner-teacher__feedback-preview">{{ taskFeedbackPreview(entry.item) }}</p>
+                    <p v-else-if="hasInstruction(entry.item)" class="learner-teacher__instruction-preview">{{ instructionPreview(entry.item) }}</p>
                   </div>
                   <div class="learner-teacher__task-row__actions">
                     <component
-                      :is="primaryAction(item)?.href ? 'a' : 'button'"
-                      v-if="primaryAction(item)"
+                      :is="primaryAction(entry.item)?.href ? 'a' : 'button'"
+                      v-if="primaryAction(entry.item)"
                       class="dash-btn dash-btn--primary dash-btn--sm btn btn-primary btn-sm"
-                      :class="{ 'is-disabled': savingId === item.id && !primaryAction(item)?.href }"
-                      :href="primaryAction(item)?.href || undefined"
-                      :disabled="!primaryAction(item)?.href && savingId === item.id"
-                      @click="!primaryAction(item)?.href && onPrimaryAction(item)"
+                      :class="{ 'is-disabled': savingId === entry.item.id && !primaryAction(entry.item)?.href }"
+                      :href="primaryAction(entry.item)?.href || undefined"
+                      :disabled="!primaryAction(entry.item)?.href && savingId === entry.item.id"
+                      @click="!primaryAction(entry.item)?.href && onPrimaryAction(entry.item)"
                     >
-                      {{ primaryAction(item).label }}
+                      {{ primaryAction(entry.item).label }}
                     </component>
                     <a
-                      v-if="listenActionHref(item)"
+                      v-if="listenActionHref(entry.item)"
                       class="dash-btn dash-btn--ghost dash-btn--sm btn btn-outline-secondary btn-sm"
-                      :href="listenActionHref(item)"
+                      :href="listenActionHref(entry.item)"
                     >
                       {{ t('teacher.assignment_listen_repeat') }}
                     </a>
                     <button
-                      v-if="showSecondaryDetailsAction(item)"
+                      v-if="showSecondaryDetailsAction(entry.item)"
                       type="button"
                       class="dash-btn dash-btn--ghost dash-btn--sm btn btn-outline-secondary btn-sm"
-                      @click="openAssignmentDetail(item)"
+                      @click="openAssignmentDetail(entry.item)"
                     >
                       {{ t('teacher.learner_assignments_details') }}
                     </button>
@@ -723,14 +736,18 @@ import {
 } from '../../scripts/teacher/learnerDashboard.js'
 import { shouldShowUpcomingPanel } from '../../scripts/teacher/learnerUpcoming.js'
 import {
+  buildDueWindowGroups,
   learnerAssignmentCategoryLabel,
+  learnerAssignmentDueMeta,
   countDueWindows,
   countLearningBuckets,
+  dueWindowForRow,
   filterLearningAssignments,
   learningCategoryCounts,
   learningStatusBucket,
   matchesDueWindow,
   readLearnerMyLearningFilters,
+  shouldGroupAssignmentsByDueWindow,
   writeLearnerMyLearningFilters,
 } from '../../scripts/dashboard/learnerLearningView.js'
 import {
@@ -1130,6 +1147,28 @@ export default {
     },
     listItems() {
       return this.assignmentRows
+    },
+    showDueWindowGroups() {
+      if (this.activeDueFilter !== 'all') return false
+      if (!['todo', 'progress', 'revision'].includes(this.activeFilter)) return false
+      if (this.assignmentSort === 'recent') return false
+      return shouldGroupAssignmentsByDueWindow(this.listItems)
+    },
+    assignmentListEntries() {
+      if (!this.showDueWindowGroups) {
+        return this.listItems.map((item, index) => ({ kind: 'item', item, index }))
+      }
+      const entries = []
+      let index = 0
+      for (const group of buildDueWindowGroups(this.listItems)) {
+        if (group.labeled) {
+          entries.push({ kind: 'heading', id: group.id, count: group.items.length })
+        }
+        for (const item of group.items) {
+          entries.push({ kind: 'item', item, index: index++ })
+        }
+      }
+      return entries
     },
     openListCount() {
       return this.assignmentTotal
@@ -1766,6 +1805,19 @@ export default {
       if (this.needsCorrection(row)) return 'is-correction'
       return taskStateCardClass(resolveDisplayTaskState(row))
     },
+    deadlineAccentClass(row) {
+      const window = dueWindowForRow(row)
+      if (window === 'today') return 'is-deadline-today'
+      return ''
+    },
+    dueWindowHeadingLabel(id) {
+      const keys = {
+        overdue: 'teacher.task_filter_overdue',
+        today: 'teacher.due_today',
+        upcoming: 'teacher.learner_assignments_due_upcoming',
+      }
+      return keys[id] ? this.t(keys[id]) : ''
+    },
     pillClass(row) {
       const tone = this.cardToneClass(row).replace('is-', '')
       return `is-${tone}`
@@ -1823,21 +1875,17 @@ export default {
         }
         return date ? { text: date, tone: 'submitted' } : { text: '', tone: 'neutral' }
       }
-      if (this.needsCorrection(row)) {
-        const due = this.dueUrgency(row)
-        if (due.text && due.tone !== 'neutral') return due
-        return { text: '', tone: 'neutral' }
+      if (resolveDisplayTaskState(row) !== TASK_STATE.DONE) {
+        const due = learnerAssignmentDueMeta(row, {
+          t: this.t.bind(this),
+          formatDate: (value) => this.displayDate(value),
+        })
+        const status = this.cardStatusText(row)
+        if (due.text && due.text !== status) {
+          return { text: due.text, tone: due.tone, window: due.window }
+        }
       }
-      const due = this.dueUrgency(row)
-      const status = this.cardStatusText(row)
-      if (due.text && due.text !== status) {
-        return { text: due.text, tone: due.tone || 'neutral' }
-      }
-      const dueDate = this.dueValue(row)
-      if (dueDate && resolveDisplayTaskState(row) !== TASK_STATE.DONE) {
-        return { text: `${this.t('teacher.due')} ${dueDate}`, tone: 'neutral' }
-      }
-      return { text: '', tone: 'neutral' }
+      return { text: '', tone: 'neutral', window: 'none' }
     },
     dueUrgency(row) {
       return formatTaskDueUrgency(row?.assignment?.due_at, {
@@ -2001,7 +2049,10 @@ export default {
     },
     rowNeedsAttention(row) {
       const due = this.cardMetaTail(row)
-      return due.tone === 'danger' || due.tone === 'warning' || this.taskFeedbackUnread(row) > 0 || this.taskThreadUnread(row) > 0
+      const window = dueWindowForRow(row)
+      const urgentWindow = window === 'overdue' || window === 'today'
+      return due.tone === 'danger' || due.tone === 'warning' || due.tone === 'warn' || urgentWindow
+        || this.taskFeedbackUnread(row) > 0 || this.taskThreadUnread(row) > 0
     },
     primaryAction(row) {
       if (this.isTeacherApproved(row)) {

@@ -1,8 +1,8 @@
 export const STUDENT_DIRECTORY_MATCH_LIMIT = 8
 
-const ARABIC_SCRIPT_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/
+const ARABIC_CHAR_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/
 
-export function createStudentSearchDebouncer(delayMs = 280) {
+export function createStudentSearchDebouncer(delayMs = 200) {
   let timer = null
   return {
     push(callback) {
@@ -23,12 +23,13 @@ export function normalizeStudentSearchQuery(query) {
   return String(query ?? '').trim()
 }
 
-/** Case-fold Latin text; leave Arabic script unchanged for stable partial matching. */
+/** Case-fold Latin segments; leave Arabic code points unchanged for stable partial matching. */
 export function foldStudentSearchText(text) {
   const value = String(text ?? '')
   if (!value) return ''
-  if (ARABIC_SCRIPT_RE.test(value)) return value
-  return value.toLocaleLowerCase()
+  return [...value]
+    .map((ch) => (ARABIC_CHAR_RE.test(ch) ? ch : ch.toLocaleLowerCase()))
+    .join('')
 }
 
 function queryNeedles(rawQuery) {
@@ -87,13 +88,17 @@ function matchRank(student, rawQuery) {
   const primary = needles[0] || ''
   if (!primary) return 50
 
+  const fields = collectStudentSearchFields(student).map(foldStudentSearchText)
   const name = foldStudentSearchText(student?.name ?? '')
-  const email = foldStudentSearchText(student?.email ?? '')
   const idText = String(student?.id ?? '')
 
-  if (name === primary || email === primary || idText === primary) return 0
-  if (name.startsWith(primary) || email.startsWith(primary) || idText.startsWith(primary)) return 1
-  if (name.includes(primary) || email.includes(primary)) return 2
+  if (fields.some((field) => field === primary) || idText === primary) return 0
+  if (
+    name.startsWith(primary)
+    || idText.startsWith(primary)
+    || fields.some((field) => field.startsWith(primary))
+  ) return 1
+  if (name.includes(primary) || fields.some((field) => field.includes(primary))) return 2
   return 3
 }
 
@@ -113,11 +118,18 @@ export function filterStudentDirectory(students, rawQuery, options = {}) {
     .slice(0, Math.max(1, limit))
 }
 
+export function studentDirectoryPrimaryName(student) {
+  return String(student?.name ?? student?.name_ar ?? student?.arabic_name ?? '').trim()
+}
+
 export function studentDirectorySubtitle(student) {
   const groupNames = (Array.isArray(student?.groups) ? student.groups : [])
     .map((group) => String(group?.name ?? '').trim())
     .filter(Boolean)
   if (groupNames.length) return groupNames.join(', ')
+  const displayName = studentDirectoryPrimaryName(student)
+  const arabic = String(student?.name_ar || student?.arabic_name || '').trim()
+  if (arabic && arabic !== displayName) return arabic
   if (student?.email) return String(student.email)
   const id = Number(student?.id)
   return id > 0 ? `#${id}` : ''

@@ -8224,6 +8224,8 @@
     "attendance_save_error": "Attendance could not be saved. Your change was reverted.",
     "attendance_saved": "Attendance saved.",
     "attendance_bulk_saved": "Attendance saved for the class.",
+    "attendance_undo": "Undo",
+    "attendance_undo_stale": "That undo is no longer available because attendance changed.",
     "attendance_teacher_recorded_source": "Teacher-recorded class attendance. Practice activity is tracked separately.",
     "attendance_teacher_recorded_short": "Teacher-recorded attendance",
     "clear_due_date": "Clear due date",

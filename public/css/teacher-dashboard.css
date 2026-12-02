@@ -8350,6 +8350,32 @@ body.teacher-recite-modal-open { overflow: hidden; }
   font-size: .68rem;
 }
 .teacher-dashboard .teacher-attendance__panel-error { margin: .5rem 0; }
+.teacher-dashboard .teacher-attendance__saved-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem .65rem;
+  margin: .5rem 0 0;
+  padding: .45rem .65rem .5rem;
+  border: 1px solid color-mix(in srgb, var(--teacher-positive) 35%, var(--teacher-line));
+  border-radius: 10px;
+  background: var(--teacher-positive-soft);
+  color: var(--teacher-positive);
+  font-size: .75rem;
+  font-weight: 650;
+}
+.teacher-dashboard .teacher-attendance__saved-notice .teacher-attendance__undo {
+  margin-inline-start: auto;
+  padding: 0 .15rem;
+  color: var(--teacher-accent-ink);
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.teacher-dashboard .teacher-attendance__saved-notice .teacher-attendance__undo:disabled {
+  opacity: .55;
+  text-decoration: none;
+}
 .teacher-difficulties__head {
   display: flex;
   flex-wrap: wrap;
@@ -10514,6 +10540,157 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
 .teacher-task-pulse__lead { display: none; }
 /* Toolbars and directory. Mobile always receives cards, regardless of density. */
 .teacher-toolbar { padding: 12px; border: 1px solid var(--teacher-line); border-radius: var(--teacher-radius); background: var(--teacher-surface); gap: 12px !important; }
+.teacher-toolbar--notion.teacher-toolbar--filters {
+  padding: 7px 10px;
+  gap: 8px !important;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--teacher-surface-soft) 58%, var(--teacher-surface));
+  border-color: color-mix(in srgb, var(--teacher-text) 10%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 38%, transparent);
+}
+.teacher-toolbar--notion.teacher-toolbar--filters.teacher-toolbar--one-row {
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--teacher-text) 18%, transparent) transparent;
+}
+.teacher-toolbar--notion.teacher-toolbar--filters.teacher-toolbar--one-row::-webkit-scrollbar { height: 4px; }
+.teacher-toolbar--notion.teacher-toolbar--filters.teacher-toolbar--one-row::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--teacher-text) 20%, transparent);
+}
+.teacher-toolbar--notion .teacher-search {
+  flex: 1 1 11rem;
+  min-width: 8.5rem;
+  max-width: 100%;
+  margin: 0;
+  border: 1px solid var(--teacher-line);
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--teacher-surface);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.teacher-toolbar--notion .teacher-search:focus-within {
+  border-color: color-mix(in srgb, var(--teacher-accent) 42%, var(--teacher-line));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--teacher-accent) 14%, transparent);
+}
+.teacher-toolbar--notion .teacher-search .input-group-text {
+  padding-inline: 11px 6px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--teacher-text-soft);
+}
+.teacher-toolbar--notion .teacher-search .form-control {
+  min-height: 34px;
+  height: 34px;
+  padding: 4px 12px 4px 0;
+  border: 0;
+  font-size: 13px;
+  background: transparent;
+  box-shadow: none;
+}
+.teacher-toolbar--notion .teacher-student-toolbar__divider {
+  flex: 0 0 1px;
+  align-self: stretch;
+  width: 1px;
+  min-height: 26px;
+  margin: 4px 0;
+  background: color-mix(in srgb, var(--teacher-text) 14%, transparent);
+}
+.teacher-toolbar--notion .teacher-student-toolbar__group {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+.teacher-toolbar--notion .teacher-student-toolbar__fields {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px !important;
+  min-width: 0;
+}
+.teacher-toolbar--notion .teacher-student-toolbar__field { flex: 0 1 auto; min-width: 0; margin: 0; }
+.teacher-toolbar--notion .teacher-student-toolbar__field .form-select {
+  width: auto;
+  min-width: 6.75rem;
+  max-width: 10.5rem;
+  min-height: 34px;
+  height: 34px;
+  padding: 4px 1.65rem 4px 10px;
+  border-radius: 999px;
+  border-color: color-mix(in srgb, var(--teacher-text) 12%, transparent);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.teacher-toolbar--notion .teacher-student-toolbar__field .form-select:hover {
+  border-color: color-mix(in srgb, var(--teacher-text) 22%, transparent);
+  background: color-mix(in srgb, var(--teacher-surface-hover) 80%, var(--teacher-surface));
+}
+.teacher-toolbar--notion .teacher-student-toolbar__field.is-filtered .form-select {
+  border-color: color-mix(in srgb, var(--teacher-accent) 48%, var(--teacher-line));
+  background: var(--teacher-accent-soft);
+  color: var(--teacher-accent-ink);
+  font-weight: 600;
+}
+.teacher-toolbar--notion .teacher-density-toggle {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  border-radius: 999px;
+  border-color: color-mix(in srgb, var(--teacher-text) 12%, transparent);
+}
+.teacher-toolbar--notion .teacher-directory-actions__clear {
+  flex: 0 0 auto;
+  margin-inline-start: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.teacher-toolbar--notion .teacher-directory-actions__clear:hover {
+  text-decoration: none;
+  background: color-mix(in srgb, var(--teacher-danger) 10%, var(--teacher-surface));
+}
+.teacher-students--desktop .teacher-student-toolbar.teacher-toolbar--notion.teacher-toolbar--one-row .teacher-student-toolbar__search {
+  flex: 1 1 14rem;
+  width: auto;
+  min-width: 9rem;
+  max-width: 18rem;
+}
+.teacher-students--desktop .teacher-student-toolbar.teacher-toolbar--notion.teacher-toolbar--one-row .teacher-student-toolbar__group {
+  flex: 1 1 auto;
+  flex-wrap: nowrap !important;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.teacher-students--desktop .teacher-student-toolbar.teacher-toolbar--notion.teacher-toolbar--one-row .teacher-student-toolbar__fields {
+  flex: 1 1 auto;
+  flex-wrap: nowrap !important;
+  justify-content: flex-end !important;
+  gap: 6px !important;
+  min-width: 0;
+}
+.teacher-students--desktop .teacher-student-toolbar.teacher-toolbar--notion.teacher-toolbar--one-row .teacher-student-toolbar__field {
+  flex: 0 1 auto;
+  max-width: 10.25rem;
+}
 .teacher-search { width: auto; min-width: 170px; max-width: 100%; flex: 1 1 220px; margin: 0; }
 .teacher-search .input-group-text { padding-inline: 12px; border: 1px solid var(--teacher-line); border-inline-end: 0; border-radius: 8px 0 0 8px; background: var(--teacher-surface); color: var(--teacher-text-soft); }
 .teacher-search .form-control { border-inline-start: 0; padding-inline-start: 0; box-shadow: none; }
@@ -10533,6 +10710,29 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
 .teacher-assignments.is-compact .teacher-task-row__meta-extra { display: none !important; }
 .teacher-assignments.is-compact .teacher-task-row__status { padding: 0; background: transparent; }
 .teacher-directory-actions__clear { margin-inline-start: auto; }
+.teacher-dashboard .mutqin-profile-avatar {
+  display: inline-grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 999px;
+  flex: 0 0 auto;
+  background: var(--teacher-surface-soft);
+  color: var(--teacher-text);
+  font-weight: 600;
+  line-height: 1;
+}
+.teacher-dashboard .mutqin-profile-avatar--sm { width: 32px; height: 32px; font-size: 12px; }
+.teacher-dashboard .mutqin-profile-avatar--md { width: 36px; height: 36px; font-size: 14px; }
+.teacher-dashboard .mutqin-profile-avatar--lg { width: 56px; height: 56px; font-size: 18px; }
+.teacher-dashboard .mutqin-profile-avatar__img { width: 100%; height: 100%; -o-object-fit: cover; object-fit: cover; display: block; }
+.teacher-dashboard .mutqin-profile-avatar__initials {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: #fff;
+}
 .teacher-student-recent { display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; margin: 0 0 12px; min-width: 0; padding: 8px 10px 8px 12px; border: 1px solid var(--teacher-line); border-radius: 12px; background: var(--teacher-surface); }
 .teacher-student-recent__label { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; margin: 0; color: var(--teacher-text-soft); font-size: 12px; font-weight: 650; }
 .teacher-student-recent__label .bi { font-size: 13px; }
@@ -10554,6 +10754,19 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
 .teacher-student-search__empty { cursor: default; color: var(--teacher-text-soft); font-size: 12px; }
 .teacher-student-search__empty:hover { background: transparent; }
 .teacher-student-search__options .mutqin-profile-avatar--sm { flex: 0 0 auto; }
+.teacher-student-search__sync {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid color-mix(in srgb, var(--teacher-text-soft) 35%, transparent);
+  border-top-color: var(--teacher-accent);
+  border-radius: 50%;
+  animation: teacher-student-search-spin 0.65s linear infinite;
+}
+.teacher-student-search .input-group-text.is-syncing { border-color: color-mix(in srgb, var(--teacher-accent) 40%, var(--teacher-line)); }
+@keyframes teacher-student-search-spin { to { transform: rotate(360deg); } }
+.teacher-students-results { transition: opacity 0.18s ease; }
+.teacher-students-results.is-syncing { opacity: 0.92; }
 .teacher-students--desktop .teacher-student-toolbar__search.teacher-student-search { flex: 1 1 12rem; min-width: 0; }
 .teacher-table-shell { min-width: 0; border: 1px solid var(--teacher-line); border-radius: var(--teacher-radius); background: var(--teacher-surface); overflow: hidden; }
 .teacher-dashboard .teacher-table { --bs-table-bg: transparent; --bs-table-color: var(--teacher-text); --bs-table-border-color: var(--teacher-line); width: 100%; border-collapse: collapse; }
@@ -10640,11 +10853,11 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
 .teacher-table__actions--solo { max-width: none; justify-content: flex-end; }
 .teacher-students--desktop .teacher-toolbar--one-row {
   flex-wrap: nowrap !important;
-  justify-content: space-evenly;
+  justify-content: flex-start;
   align-items: center !important;
-  gap: 6px !important;
+  gap: 8px !important;
   padding: 6px 8px;
-  overflow-x: hidden;
+  overflow-x: auto;
 }
 .teacher-students--desktop .teacher-student-toolbar .teacher-search {
   width: 100%;
@@ -10684,18 +10897,18 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
   flex-wrap: nowrap;
   gap: 4px !important;
 }
-.teacher-students--desktop .teacher-student-toolbar .form-control,
-.teacher-students--desktop .teacher-student-toolbar .input-group-text,
-.teacher-students--desktop .teacher-student-toolbar .form-select,
-.teacher-students--desktop .teacher-student-toolbar .dash-btn--sm,
-.teacher-students--desktop .teacher-student-toolbar .teacher-density-toggle {
+.teacher-students--desktop .teacher-student-toolbar:not(.teacher-toolbar--notion) .form-control,
+.teacher-students--desktop .teacher-student-toolbar:not(.teacher-toolbar--notion) .input-group-text,
+.teacher-students--desktop .teacher-student-toolbar:not(.teacher-toolbar--notion) .form-select,
+.teacher-students--desktop .teacher-student-toolbar:not(.teacher-toolbar--notion) .dash-btn--sm,
+.teacher-students--desktop .teacher-student-toolbar:not(.teacher-toolbar--notion) .teacher-density-toggle {
   min-height: 28px;
   height: 28px;
   padding-top: 2px;
   padding-bottom: 2px;
   font-size: 11px;
 }
-.teacher-students--desktop .teacher-student-toolbar .form-select {
+.teacher-students--desktop .teacher-student-toolbar:not(.teacher-toolbar--notion) .form-select {
   width: auto;
   max-width: 8.25rem;
   padding-inline: 8px 1.15rem;
@@ -10774,8 +10987,8 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
 .teacher-table--homework .teacher-homework-desc-cell {
   text-align: center;
 }
-.teacher-students--desktop .teacher-toolbar--one-row .teacher-search .form-control,
-.teacher-students--desktop .teacher-toolbar--one-row .teacher-search .input-group-text {
+.teacher-students--desktop .teacher-toolbar--one-row:not(.teacher-toolbar--notion) .teacher-search .form-control,
+.teacher-students--desktop .teacher-toolbar--one-row:not(.teacher-toolbar--notion) .teacher-search .input-group-text {
   min-height: 30px;
   height: 30px;
   padding-top: 2px;
@@ -10786,17 +10999,17 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
   display: flex !important;
   flex: 1 1 auto;
   flex-wrap: nowrap !important;
-  justify-content: space-evenly;
+  justify-content: flex-end;
   align-items: center;
   gap: 6px !important;
   min-width: 0;
 }
 .teacher-students--desktop .teacher-toolbar--one-row .teacher-student-toolbar__field {
-  flex: 1 1 0;
+  flex: 0 1 auto;
   min-width: 0;
-  max-width: 8.75rem;
+  max-width: 10.25rem;
 }
-.teacher-students--desktop .teacher-toolbar--one-row .teacher-student-toolbar__field .form-select {
+.teacher-students--desktop .teacher-toolbar--one-row:not(.teacher-toolbar--notion) .teacher-student-toolbar__field .form-select {
   width: 100%;
   min-width: 0;
   max-width: none;
@@ -17340,6 +17553,7 @@ html[data-theme] .learner-workspace .dash-jump__link.is-active {
 .teacher-dialog .modal-content,
 .learner-workspace .dash-jump,
 .learner-workspace .learner-home__today,
+.learner-workspace .learner-home__checklist,
 .learner-workspace .learner-home__feedback,
 .learner-workspace .learner-home__revisions,
 .learner-workspace .dash-continue-card,
@@ -17348,15 +17562,15 @@ html[data-theme] .learner-workspace .dash-jump__link.is-active {
   box-shadow: var(--teacher-shadow, var(--dash-shadow-sm));
 }
 
-html[data-theme="light"] :is(.teacher-metric, .teacher-pane, .teacher-dashboard .teacher-nav, .learner-home__today, .learner-home__feedback, .learner-home__revisions) {
+html[data-theme="light"] :is(.teacher-metric, .teacher-pane, .teacher-dashboard .teacher-nav, .learner-home__today, .learner-home__checklist, .learner-home__feedback, .learner-home__revisions) {
   background: linear-gradient(180deg, #ffffff 0%, #fbf7f2 100%);
 }
 
-html[data-theme="sepia"] :is(.teacher-metric, .teacher-pane, .teacher-dashboard .teacher-nav, .learner-home__today, .learner-home__feedback, .learner-home__revisions) {
+html[data-theme="sepia"] :is(.teacher-metric, .teacher-pane, .teacher-dashboard .teacher-nav, .learner-home__today, .learner-home__checklist, .learner-home__feedback, .learner-home__revisions) {
   background: linear-gradient(180deg, #fffaf3 0%, #f8f1e6 100%);
 }
 
-html[data-theme="dark"] :is(.teacher-metric, .teacher-pane, .teacher-dashboard .teacher-nav, .learner-home__today, .learner-home__feedback, .learner-home__revisions) {
+html[data-theme="dark"] :is(.teacher-metric, .teacher-pane, .teacher-dashboard .teacher-nav, .learner-home__today, .learner-home__checklist, .learner-home__feedback, .learner-home__revisions) {
   background: linear-gradient(180deg, #241c18 0%, #1a1512 100%);
 }
 

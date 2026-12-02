@@ -84,6 +84,8 @@ test('a scheduled lesson marks on that lesson, not a shared live context', () =>
   const panel = readFileSync(new URL('../../resources/js/components/teacher/TeacherMushafManualMarkPanel.vue', import.meta.url), 'utf8')
   assert.match(attendance, /context-type="teacher_lesson"/)
   assert.match(attendance, /:context-id="activeLesson\.id"/)
+  assert.match(attendance, /teacher-attendance__saved-notice/)
+  assert.match(attendance, /runAttendanceUndo/)
   assert.match(panel, /contextType/)
   assert.doesNotMatch(panel, /context_type: 'manual_live'/)
 })

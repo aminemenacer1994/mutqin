@@ -193,6 +193,17 @@ class StudentProgressSnapshotTest extends TestCase
         $this->assertStringNotContainsString('This failed check must stay out.', json_encode($payload));
         $this->assertTrue(collect($payload['feedback'])->contains(fn (array $item) => $item['body'] === 'Reviewed and ready to continue.' && $item['recipient_id'] === $completed->id));
 
+        $weekly = $payload['weekly_learning_summary'] ?? null;
+        $this->assertIsArray($weekly);
+        $this->assertArrayHasKey('period', $weekly);
+        $this->assertSame(1, $weekly['assignments']['completed']);
+        $this->assertSame('automated', $weekly['practice']['provenance']);
+        $this->assertFalse($weekly['practice']['is_tajweed']);
+        $this->assertSame('teacher_verified', $weekly['assessments']['teacher_provenance']);
+        $this->assertSame('automated', $weekly['assessments']['ai_provenance']);
+        $this->assertGreaterThanOrEqual(1, $weekly['assessments']['teacher_tajweed_reviews']);
+        $this->assertArrayHasKey('comparable', $weekly['comparison']);
+
         $parent = User::factory()->create(['account_role' => AccountRole::Parent->value]);
         ParentStudentLink::factory()->approved()->create([
             'parent_user_id' => $parent->id,

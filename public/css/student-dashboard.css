@@ -8643,6 +8643,113 @@ html[data-theme="dark"] :is(.dash-drawer-root > .dash-drawer__backdrop, .dash-mo
   align-items: center;
   gap: var(--space-4);
 }
+.learner-workspace.user-dashboard .learner-home__checklist-summary {
+  margin: 4px 0 0;
+}
+.learner-workspace.user-dashboard .learner-home__checklist-body {
+  display: grid;
+  gap: 16px;
+}
+.learner-workspace.user-dashboard .learner-home__checklist-meter-wrap {
+  min-width: 0;
+}
+.learner-workspace.user-dashboard .learner-home__checklist-meter {
+  display: block;
+  overflow: hidden;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--student-muted) 18%, transparent);
+}
+.learner-workspace.user-dashboard .learner-home__checklist-meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--student-accent), color-mix(in srgb, var(--student-accent) 72%, #fff));
+  transition: width 240ms ease;
+}
+.learner-workspace.user-dashboard .learner-home__checklist-empty {
+  margin: 0;
+}
+.learner-workspace.user-dashboard .learner-home__checklist-group {
+  display: grid;
+  gap: 8px;
+}
+.learner-workspace.user-dashboard .learner-home__checklist-subhead {
+  margin: 0;
+  font-size: var(--dash-type-secondary, 0.875rem);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--student-muted);
+}
+.learner-workspace.user-dashboard .learner-home__checklist-list {
+  display: grid;
+  gap: 6px;
+}
+.learner-workspace.user-dashboard .learner-home__checklist-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 8px 0;
+  border-top: 1px solid color-mix(in srgb, var(--student-muted) 12%, transparent);
+}
+.learner-workspace.user-dashboard .learner-home__checklist-list > li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.learner-workspace.user-dashboard .learner-home__checklist-marker {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 999px;
+  font-size: 15px;
+  color: var(--student-muted);
+  background: color-mix(in srgb, var(--student-muted) 10%, transparent);
+  pointer-events: none;
+  -webkit-user-select: none;
+     -moz-user-select: none;
+          user-select: none;
+}
+.learner-workspace.user-dashboard .learner-home__checklist-marker:is(.is-completed) {
+  color: var(--teacher-positive);
+  background: var(--teacher-positive-soft);
+}
+.learner-workspace.user-dashboard .learner-home__checklist-marker:is(.is-submitted) {
+  color: var(--teacher-warning);
+  background: var(--teacher-warning-soft);
+}
+.learner-workspace.user-dashboard .learner-home__checklist-marker:is(.is-in_progress) {
+  color: var(--student-accent);
+  background: color-mix(in srgb, var(--student-accent) 14%, transparent);
+}
+.learner-workspace.user-dashboard .learner-home__checklist-marker:is(.is-overdue) {
+  color: var(--teacher-danger);
+  background: var(--teacher-danger-soft);
+}
+.learner-workspace.user-dashboard .learner-home__checklist-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.learner-workspace.user-dashboard .learner-home__checklist-label {
+  font-size: var(--dash-type-secondary, 0.875rem);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--student-ink);
+}
+.learner-workspace.user-dashboard .learner-home__checklist-meta {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.learner-workspace.user-dashboard .learner-home__checklist-open {
+  white-space: nowrap;
+}
+.learner-workspace.user-dashboard .learner-home__checklist-plan {
+  white-space: nowrap;
+}
 .learner-workspace.user-dashboard .learner-home__section-icon {
   display: grid;
   width: 36px;
@@ -10247,6 +10354,39 @@ html[data-theme="dark"] .dash-progress-modal__close:focus-visible {
 .learner-workspace.user-dashboard .teacher-mini-list strong {
   color: var(--teacher-text, var(--dash-ink));
   font-weight: 600;
+}
+
+.learner-workspace.user-dashboard .student-progress__weekly {
+  margin-block: var(--dash-space-3, 12px);
+}
+
+.learner-workspace.user-dashboard .student-progress__weekly-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--dash-space-2, 8px);
+  margin-bottom: var(--dash-space-2, 8px);
+}
+
+.learner-workspace.user-dashboard .student-progress__weekly-stats {
+  margin-top: var(--dash-space-2, 8px);
+}
+
+.learner-workspace.user-dashboard .student-progress__weekly-badge.is-automated {
+  color: var(--teacher-accent, var(--dash-accent));
+}
+
+.learner-workspace.user-dashboard .student-progress__weekly-badge.is-teacher {
+  color: var(--teacher-success, var(--dash-success));
+}
+
+.learner-workspace.user-dashboard .student-progress__weekly-foot {
+  margin-top: var(--dash-space-2, 8px);
+}
+
+.learner-workspace.user-dashboard .student-progress__weekly-delta {
+  color: var(--teacher-text-soft, var(--dash-muted));
 }
 
 .learner-workspace.user-dashboard .student-progress__details {

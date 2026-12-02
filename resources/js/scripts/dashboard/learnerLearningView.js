@@ -1,5 +1,5 @@
 import { dueDaysFromNow } from '../teacher/learnerUpcoming.js'
-import { daysUntilDueStartOfDay, resolveBaseTaskState, TASK_STATE } from '../teacher/taskState.js'
+import { daysUntilDueStartOfDay, formatTaskDueUrgency, resolveBaseTaskState, TASK_STATE } from '../teacher/taskState.js'
 import { assignmentDisplayLabel, resolveTeacherTaskType } from '../teacher/taskTypes.js'
 import { hifzStageTerm } from '../mutqin/productGlossary.js'
 
@@ -110,6 +110,64 @@ export function countDueWindows(rows, { status = 'todo', category = 'all', now =
     if (window in counts) counts[window] += 1
   }
   return counts
+}
+
+const DUE_WINDOW_GROUP_ORDER = ['overdue', 'today', 'upcoming']
+
+/** True when at least one visible row carries a due date window worth sectioning. */
+export function shouldGroupAssignmentsByDueWindow(rows, now = new Date()) {
+  for (const row of rows || []) {
+    const window = dueWindowForRow(row, now)
+    if (DUE_WINDOW_GROUP_ORDER.includes(window)) return true
+  }
+  return false
+}
+
+/**
+ * Group already-sorted assignment rows by due window without duplicating cards.
+ * @returns {Array<{ id: string, items: object[], labeled: boolean }>}
+ */
+export function buildDueWindowGroups(rows, now = new Date()) {
+  const buckets = Object.fromEntries(DUE_WINDOW_GROUP_ORDER.map((id) => [id, []]))
+  const undated = []
+  for (const row of rows || []) {
+    const window = dueWindowForRow(row, now)
+    if (buckets[window]) buckets[window].push(row)
+    else undated.push(row)
+  }
+  const groups = DUE_WINDOW_GROUP_ORDER
+    .filter((id) => buckets[id].length > 0)
+    .map((id) => ({ id, items: buckets[id], labeled: true }))
+  if (undated.length) groups.push({ id: 'undated', items: undated, labeled: false })
+  return groups
+}
+
+/**
+ * Due line on learner assignment cards: relative near-term copy with shared calendar dates.
+ * @param {object} row
+ * @param {{ t: (key: string, params?: object) => string, now?: Date, formatDate?: (value: string) => string }} options
+ */
+export function learnerAssignmentDueMeta(row, { t, now = new Date(), formatDate = (value) => String(value || '') } = {}) {
+  const window = dueWindowForRow(row, now)
+  const dueAt = row?.assignment?.due_at
+  const dateLabel = dueAt ? formatDate(dueAt) : ''
+
+  if (window === 'overdue') {
+    const text = dateLabel ? `${t('teacher.task_due_overdue')} · ${dateLabel}` : t('teacher.task_due_overdue')
+    return { text, tone: 'danger', window }
+  }
+  if (window === 'today') {
+    return { text: t('teacher.task_due_today'), tone: 'warn', window }
+  }
+  if (window === 'upcoming' && dueAt) {
+    const urgency = formatTaskDueUrgency(dueAt, { t, formatDate, now })
+    const text = urgency.daysRemaining !== null && urgency.daysRemaining > 3 && dateLabel
+      ? `${t('teacher.due')} ${dateLabel}`
+      : urgency.text || (dateLabel ? `${t('teacher.due')} ${dateLabel}` : '')
+    const tone = urgency.daysRemaining !== null && urgency.daysRemaining <= 3 ? 'warn' : 'neutral'
+    return { text, tone, window }
+  }
+  return { text: '', tone: 'neutral', window: 'none' }
 }
 
 export function filterLearningAssignments(rows, { status = 'todo', category = 'all', now = new Date() } = {}) {

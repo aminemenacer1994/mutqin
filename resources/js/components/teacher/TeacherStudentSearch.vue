@@ -2,7 +2,10 @@
   <div class="teacher-student-search" :class="[{ 'teacher-student-search--compact': compact }, wrapperClass]">
     <label class="input-group teacher-search teacher-search--compact" :class="searchGroupClass">
       <span class="visually-hidden">{{ t('teacher.search') }}</span>
-      <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
+      <span class="input-group-text" :class="{ 'is-syncing': syncing }">
+        <span v-if="syncing" class="teacher-student-search__sync" aria-hidden="true"></span>
+        <i v-else class="bi bi-search" aria-hidden="true"></i>
+      </span>
       <input
         :id="inputId"
         ref="field"
@@ -14,13 +17,15 @@
         :aria-expanded="typeaheadOpen ? 'true' : 'false'"
         :aria-activedescendant="typeaheadOpen && activeOptionId ? activeOptionId : undefined"
         :value="modelValue"
-        :placeholder="placeholder || t('teacher.search_placeholder')"
+        :placeholder="placeholder || t('teacher.student_search_placeholder')"
         autocomplete="off"
         @input="onInput"
         @focus="openTypeahead"
         @click="openTypeahead"
         @keydown.down.prevent="moveHighlight(1)"
         @keydown.up.prevent="moveHighlight(-1)"
+        @keydown.home.prevent="jumpHighlight(0)"
+        @keydown.end.prevent="jumpHighlight(-1)"
         @keydown.enter.prevent="onEnter"
         @keydown.esc="onEscape"
         @blur="closeTypeahead"
@@ -49,11 +54,16 @@
           size="sm"
         />
         <span class="teacher-student-search__copy">
-          <strong>{{ student.name }}</strong>
+          <strong>{{ primaryName(student) }}</strong>
           <small v-if="subtitle(student)">{{ subtitle(student) }}</small>
         </span>
       </li>
-      <li v-if="!matches.length" class="teacher-student-search__empty" role="presentation">
+      <li
+        v-if="!matches.length"
+        class="teacher-student-search__empty"
+        role="status"
+        aria-live="polite"
+      >
         {{ emptyMessage }}
       </li>
     </ul>
@@ -67,6 +77,7 @@ import {
   createStudentSearchDebouncer,
   filterStudentDirectory,
   normalizeStudentSearchQuery,
+  studentDirectoryPrimaryName,
   studentDirectorySubtitle,
 } from '../../scripts/teacher/studentDirectory'
 
@@ -85,6 +96,7 @@ export default {
     wrapperClass: { type: [String, Array, Object], default: '' },
     enableTypeahead: { type: Boolean, default: true },
     resultLimit: { type: Number, default: 8 },
+    syncing: { type: Boolean, default: false },
   },
   emits: ['update:modelValue', 'queue-search', 'open-student'],
   data() {
@@ -95,7 +107,7 @@ export default {
       typeaheadOpen: false,
       highlighted: 0,
       blurTimer: null,
-      searchDebouncer: createStudentSearchDebouncer(280),
+      searchDebouncer: createStudentSearchDebouncer(200),
     }
   },
   computed: {
@@ -132,6 +144,9 @@ export default {
     this.searchDebouncer.cancel()
   },
   methods: {
+    primaryName(student) {
+      return studentDirectoryPrimaryName(student)
+    },
     subtitle(student) {
       return studentDirectorySubtitle(student)
     },
@@ -144,7 +159,7 @@ export default {
     },
     openTypeahead() {
       window.clearTimeout(this.blurTimer)
-      if (this.typeaheadEnabled && this.query) this.typeaheadOpen = true
+      if (this.typeaheadEnabled) this.typeaheadOpen = true
     },
     closeTypeahead() {
       this.blurTimer = window.setTimeout(() => {
@@ -157,6 +172,13 @@ export default {
       const count = this.matches.length
       if (!count) return
       this.highlighted = (this.highlighted + step + count) % count
+    },
+    jumpHighlight(index) {
+      if (!this.typeaheadEnabled || !this.query) return
+      this.typeaheadOpen = true
+      const count = this.matches.length
+      if (!count) return
+      this.highlighted = index < 0 ? count - 1 : Math.min(index, count - 1)
     },
     onEnter() {
       if (this.typeaheadOpen && this.matches.length) {

@@ -414,6 +414,48 @@
   padding: 12px 14px;
   border-radius: var(--teacher-radius-sm);
 }
+.learner-workspace.user-dashboard #dash-my-learning .learner-teacher__due-window-heading {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.learner-workspace.user-dashboard #dash-my-learning .learner-teacher__due-window-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 2px 6px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--dash-ds-text-muted) 92%, var(--dash-ds-ink));
+}
+.learner-workspace.user-dashboard #dash-my-learning .learner-teacher__task-rows > .learner-teacher__due-window-heading:first-child .learner-teacher__due-window-label {
+  margin-top: 2px;
+}
+.learner-workspace.user-dashboard #dash-my-learning .learner-teacher__due-window-label.is-overdue {
+  color: color-mix(in srgb, var(--dash-ds-danger) 70%, var(--dash-ds-text-muted));
+}
+.learner-workspace.user-dashboard #dash-my-learning .learner-teacher__due-window-label.is-today {
+  color: color-mix(in srgb, var(--dash-ds-warning) 75%, var(--dash-ds-text-muted));
+}
+.learner-workspace.user-dashboard #dash-my-learning .learner-teacher__due-window-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: inherit;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.learner-workspace.user-dashboard #dash-my-learning .learner-teacher__card.is-deadline-today:not(.is-overdue) {
+  border-inline-start: 3px solid color-mix(in srgb, var(--dash-ds-warning) 55%, var(--dash-ds-line));
+}
 .learner-workspace.user-dashboard #dash-my-learning .learner-teacher__task-row.is-attention {
   box-shadow: inset 3px 0 0 var(--dash-ds-accent);
 }

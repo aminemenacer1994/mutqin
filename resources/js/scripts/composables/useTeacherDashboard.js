@@ -46,6 +46,7 @@ import {
   pushRecentStudent,
 } from '../teacher/recentStudents'
 import { createResourceCache } from '../navigation/resourceCache.js'
+import { filterStudentDirectory, normalizeStudentSearchQuery } from '../teacher/studentDirectory'
 
 export function useTeacherDashboard(authRef) {
   const { t, locale } = useI18n()
@@ -63,6 +64,7 @@ export function useTeacherDashboard(authRef) {
   const students = ref([])
   const assignmentRoster = ref([])
   const studentsLoading = ref(false)
+  const studentsRefreshing = ref(false)
   const studentsLoadingMore = ref(false)
   const studentMeta = ref({ current_page: 1, last_page: 1, total: 0 })
   const filters = ref(defaultStudentFilters())
@@ -446,10 +448,52 @@ export function useTeacherDashboard(authRef) {
   }
 
 
-  function queueStudentSearch() {
-    clearTimeout(searchTimer.value)
-    searchTimer.value = setTimeout(() => loadStudents(1), 250)
+  function studentSearchUsesDirectoryOnly() {
+    const filterState = filters.value || {}
+    return (
+      assignmentRoster.value.length > 0
+      && (filterState.roster || 'active') === 'active'
+      && !filterState.activity
+      && !filterState.learning_status
+      && (filterState.period || 'week') === 'week'
+      && (filterState.sort || 'name') === 'name'
+    )
   }
+
+  function applyDirectoryStudentSearch() {
+    const query = normalizeStudentSearchQuery(filters.value?.q)
+    if (!query) {
+      loadStudents(1, false, { soft: true })
+      return
+    }
+    const matches = filterStudentDirectory(assignmentRoster.value, query, { limit: 500 })
+    students.value = matches
+    studentMeta.value = {
+      current_page: 1,
+      last_page: 1,
+      total: matches.length,
+    }
+    navCache.touch(navCache.studentsKey(filters.value))
+  }
+
+  function queueStudentSearch() {
+    if (searchTimer.value) clearTimeout(searchTimer.value)
+    searchTimer.value = null
+    if (studentSearchUsesDirectoryOnly()) {
+      applyDirectoryStudentSearch()
+      return
+    }
+    loadStudents(1, false, { soft: true })
+  }
+
+  watch(
+    () => filters.value?.q,
+    (query, previous) => {
+      if (previous === undefined) return
+      if (!studentSearchUsesDirectoryOnly()) return
+      applyDirectoryStudentSearch()
+    },
+  )
 
   async function archiveStudent(studentId) {
     try {
@@ -491,9 +535,11 @@ export function useTeacherDashboard(authRef) {
     }
   }
 
-  async function loadStudents(page = 1, append = false) {
+  async function loadStudents(page = 1, append = false, options = {}) {
     const requestId = ++studentRequestId
+    const soft = options.soft === true
     if (append) studentsLoadingMore.value = true
+    else if (soft && students.value.length > 0) studentsRefreshing.value = true
     else studentsLoading.value = true
     try {
       const { roster, ...query } = filters.value || {}
@@ -515,6 +561,7 @@ export function useTeacherDashboard(authRef) {
     } finally {
       if (requestId === studentRequestId) {
         studentsLoading.value = false
+        studentsRefreshing.value = false
         studentsLoadingMore.value = false
       }
     }
@@ -1171,6 +1218,7 @@ export function useTeacherDashboard(authRef) {
     students,
     assignmentRoster,
     studentsLoading,
+    studentsRefreshing,
     studentsLoadingMore,
     studentMeta,
     filters,

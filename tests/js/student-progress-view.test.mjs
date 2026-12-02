@@ -10,6 +10,10 @@ import {
   progressOverviewLeadLine,
   wordingTrendSummary,
 } from '../../resources/js/scripts/dashboard/studentProgressView.js'
+import {
+  buildWeeklyLearningSummaryView,
+  formatWeeklyPracticeDuration,
+} from '../../resources/js/scripts/dashboard/studentProgressWeeklySummary.js'
 import { progressWindowFromSearch, studentDashboardUrlForPane } from '../../resources/js/scripts/dashboard/studentDashboardNavigation.js'
 
 const t = (key, params = {}) => {
@@ -75,6 +79,34 @@ test('wording rows expose sample size instead of raw strings only', () => {
   }])
   assert.match(rows[0].sampleLabel, /3/)
   assert.equal(rows[0].directionClass, 'is-improving')
+})
+
+test('weekly summary keeps ai and teacher metrics separate', () => {
+  const view = buildWeeklyLearningSummaryView(t, {
+    is_empty: false,
+    period: { from: '2026-11-24', to: '2026-11-30' },
+    assignments: { due: 2, completed: 1 },
+    revision: { sessions_completed: 2 },
+    practice: { duration_seconds: 3600, duration_sessions: 2, ai_checks: 3, provenance: 'automated' },
+    attendance: { rate_percent: 80, total: 4, missing: false },
+    assessments: {
+      teacher_tajweed_reviews: 1,
+      teacher_tajweed_average: 7,
+      teacher_provenance: 'teacher_verified',
+      ai_provenance: 'automated',
+    },
+    comparison: { comparable: true, assignments_completed_delta: 1, ai_checks_delta: 2 },
+  })
+  const aiRow = view.rows.find((row) => row.key === 'ai_checks')
+  const teacherRow = view.rows.find((row) => row.key === 'teacher_reviews')
+  assert.equal(aiRow.badge.key, 'ai')
+  assert.equal(teacherRow.badge.key, 'teacher')
+  assert.match(view.compareLine, /compare/i)
+})
+
+test('weekly practice duration stays em dash when missing', () => {
+  assert.equal(formatWeeklyPracticeDuration(null, t), '—')
+  assert.equal(formatWeeklyPracticeDuration(0, t), '—')
 })
 
 test('overview lead stays quiet without activity', () => {

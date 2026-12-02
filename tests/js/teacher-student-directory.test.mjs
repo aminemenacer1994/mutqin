@@ -25,6 +25,15 @@ const ahmad = {
 
 assert.equal(foldStudentSearchText('Fatima'), 'fatima')
 assert.equal(foldStudentSearchText('أحمد'), 'أحمد')
+assert.equal(foldStudentSearchText('Fatima أحمد'), 'fatima أحمد')
+
+const mixed = {
+  id: 21,
+  name: 'Fatima أحمد',
+  groups: [{ id: 1, name: 'Circle A' }],
+}
+assert.ok(studentMatchesQuery(mixed, 'FATIMA'))
+assert.ok(studentMatchesQuery(mixed, 'fatima أح'))
 
 assert.ok(studentMatchesQuery(fatima, 'fat'))
 assert.ok(studentMatchesQuery(fatima, 'amma'))
@@ -48,6 +57,7 @@ const section = fs.readFileSync(
 )
 assert.match(section, /TeacherStudentSearch/)
 assert.match(section, /directoryStudents/)
+assert.match(section, /\$emit\('queue-search'\)/)
 
 const search = fs.readFileSync(
   path.join(root, 'resources/js/components/teacher/TeacherStudentSearch.vue'),

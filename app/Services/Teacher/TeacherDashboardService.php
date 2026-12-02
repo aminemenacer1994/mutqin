@@ -524,24 +524,25 @@ class TeacherDashboardService
 
         $query = trim((string) ($filters['q'] ?? ''));
         if ($query !== '') {
-            $tokens = preg_split('/\s+/u', mb_strtolower($query), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $rawTokens = preg_split('/\s+/u', $query, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $tokens = array_map(fn (string $token) => $this->foldTeacherStudentSearchText($token), $rawTokens);
             $rows = $rows->filter(function (array $row) use ($tokens) {
                 $haystacks = [
-                    mb_strtolower((string) ($row['name'] ?? '')),
-                    mb_strtolower((string) ($row['email'] ?? '')),
+                    $this->foldTeacherStudentSearchText((string) ($row['name'] ?? '')),
+                    $this->foldTeacherStudentSearchText((string) ($row['email'] ?? '')),
                     (string) ($row['id'] ?? ''),
                 ];
                 foreach ($row['groups'] ?? [] as $group) {
-                    $haystacks[] = mb_strtolower((string) ($group['name'] ?? ''));
+                    $haystacks[] = $this->foldTeacherStudentSearchText((string) ($group['name'] ?? ''));
                 }
                 foreach (['name_ar', 'arabic_name'] as $key) {
                     if (! empty($row[$key])) {
-                        $haystacks[] = mb_strtolower((string) $row[$key]);
+                        $haystacks[] = $this->foldTeacherStudentSearchText((string) $row[$key]);
                     }
                 }
                 if (isset($row['alternate_names']) && is_array($row['alternate_names'])) {
                     foreach ($row['alternate_names'] as $alternate) {
-                        $haystacks[] = mb_strtolower((string) $alternate);
+                        $haystacks[] = $this->foldTeacherStudentSearchText((string) $alternate);
                     }
                 }
 
@@ -4355,5 +4356,21 @@ class TeacherDashboardService
             ->get(['user_id', 'archived_at'])
             ->groupBy('user_id')
             ->map(fn (Collection $rows) => $rows->max('archived_at'));
+    }
+
+    private function foldTeacherStudentSearchText(string $text): string
+    {
+        if ($text === '') {
+            return '';
+        }
+        if (preg_match('/[\x{0600}-\x{06FF}\x{0750}-\x{077F}\x{08A0}-\x{08FF}]/u', $text) !== 1) {
+            return mb_strtolower($text);
+        }
+
+        return preg_replace_callback(
+            '/[^\x{0600}-\x{06FF}\x{0750}-\x{077F}\x{08A0}-\x{08FF}]+/u',
+            static fn (array $match) => mb_strtolower($match[0]),
+            $text,
+        ) ?? $text;
     }
 }

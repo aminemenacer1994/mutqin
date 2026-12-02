@@ -197,6 +197,24 @@
         </div>
       </div>
 
+      <p
+        v-if="undoNotice"
+        class="teacher-attendance__saved-notice teacher-notice"
+        role="status"
+        aria-live="polite"
+      >
+        <span>{{ undoNotice.message }}</span>
+        <button
+          type="button"
+          class="btn btn-link btn-sm teacher-attendance__undo"
+          :disabled="undoRunning"
+          @click="runAttendanceUndo"
+        >
+          {{ t('teacher.attendance_undo') }}
+        </button>
+        <span class="teacher-notice__timer" aria-hidden="true"></span>
+      </p>
+
       <p v-if="panelError" class="alert alert-danger teacher-attendance__panel-error" role="alert">{{ panelError }}</p>
 
       <div v-if="panelMode === 'register' && focusDay" class="teacher-attendance__register">
@@ -473,6 +491,13 @@ import TeacherDialog from './TeacherDialog.vue'
 import TeacherMushafManualMarkPanel from './TeacherMushafManualMarkPanel.vue'
 import TeacherPagination from './TeacherPagination.vue'
 import { tablePageCount, tablePageSlice } from '../../scripts/teacher/tablePagination.js'
+import {
+  ATTENDANCE_UNDO_NOTICE_MS,
+  attendanceStatusForApi,
+  attendanceUndoIsStale,
+  snapshotAttendanceDay,
+} from '../../scripts/teacher/attendanceUndo.js'
+import { studentMatchesQuery } from '../../scripts/teacher/studentDirectory'
 
 const ATTENDANCE_TABLE_PAGE_SIZE = 20
 
@@ -525,6 +550,10 @@ export default {
       ],
       registerPage: 1,
       historyPage: 1,
+      undoNotice: null,
+      undoTimer: null,
+      undoRunning: false,
+      studentUndoEpoch: {},
     }
   },
   computed: {
@@ -595,10 +624,10 @@ export default {
       })
     },
     registerRows() {
-      const query = this.studentQuery.trim().toLowerCase()
+      const query = this.studentQuery
       const status = this.registerStatusFilter
       return this.students.filter((student) => {
-        const nameOk = !query || String(student.name || '').toLowerCase().includes(query)
+        const nameOk = studentMatchesQuery(student, query)
         const row = this.rowStatus(student)
         if (!status) return nameOk
         if (status === 'unmarked') return nameOk && row === 'unmarked'
@@ -681,14 +710,14 @@ export default {
       return rows.sort((a, b) => b.date.localeCompare(a.date) || String(a.studentName).localeCompare(String(b.studentName)))
     },
     filteredHistoryRows() {
-      const q = this.historyStudentQuery.trim().toLowerCase()
+      const q = this.historyStudentQuery
       const from = this.historyFrom
       const to = this.historyTo
       return this.historyRows.filter((row) => {
         if (this.historyStatus && row.status !== this.historyStatus) return false
         if (from && row.date < from) return false
         if (to && row.date > to) return false
-        if (q && !String(row.studentName || '').toLowerCase().includes(q)) return false
+        if (q && !studentMatchesQuery({ id: row.studentId, name: row.studentName }, q)) return false
         return true
       })
     },
@@ -712,6 +741,7 @@ export default {
       this.rowErrors = {}
       this.noteStudent = null
       this.noteDraft = ''
+      this.clearUndoNotice()
       const dayLessons = this.lessonsOnFocusDay
       this.selectedLessonId = dayLessons[0]?.id || null
     },
@@ -748,6 +778,9 @@ export default {
     this.historyFrom = this.dateString(historyStart)
     this.historyTo = this.today
     this.load()
+  },
+  beforeUnmount() {
+    window.clearTimeout(this.undoTimer)
   },
   methods: {
     studentInitial,
@@ -847,6 +880,7 @@ export default {
     },
     async load() {
       const id = ++this.requestId
+      this.clearUndoNotice()
       this.loading = true
       this.error = ''
       try {
@@ -927,6 +961,97 @@ export default {
       if (!previousNote) delete student.notes[this.focusDay]
       else student.notes[this.focusDay] = previousNote
     },
+    noteMatches(student, note) {
+      return String(this.rowNote(student) || '').trim() === String(note || '').trim()
+    },
+    bumpStudentEpoch(studentIds) {
+      const next = { ...this.studentUndoEpoch }
+      for (const id of studentIds) {
+        next[id] = (next[id] || 0) + 1
+      }
+      this.studentUndoEpoch = next
+      return Object.fromEntries(studentIds.map((id) => [id, next[id]]))
+    },
+    clearUndoNotice() {
+      window.clearTimeout(this.undoTimer)
+      this.undoTimer = null
+      this.undoNotice = null
+    },
+    offerAttendanceUndo({ message, entries, studentEpochs }) {
+      if (!entries?.length || !this.focusDay || !this.groupId) return
+      const revision = (this.undoNotice?.revision || 0) + 1
+      this.clearUndoNotice()
+      this.undoNotice = {
+        message,
+        revision,
+        day: this.focusDay,
+        groupId: this.groupId,
+        entries,
+        studentEpochs,
+      }
+      this.undoTimer = window.setTimeout(() => { this.clearUndoNotice() }, ATTENDANCE_UNDO_NOTICE_MS)
+    },
+    findStudentById(studentId) {
+      return this.students.find((row) => Number(row.id) === Number(studentId)) || null
+    },
+    async runAttendanceUndo() {
+      const notice = this.undoNotice
+      if (!notice || this.undoRunning) return
+      if (attendanceUndoIsStale(
+        notice,
+        notice.revision,
+        this.focusDay,
+        this.groupId,
+        notice.entries,
+        this.studentUndoEpoch,
+      )) {
+        this.clearUndoNotice()
+        this.panelError = this.t('teacher.attendance_undo_stale')
+        return
+      }
+      this.undoRunning = true
+      this.panelError = ''
+      const snapshots = notice.entries.map((entry) => ({ ...entry }))
+      const priorState = snapshots.map((entry) => {
+        const student = this.findStudentById(entry.studentId)
+        return {
+          entry,
+          status: student ? this.rowStatus(student) : 'unmarked',
+          note: student ? this.rowNote(student) : '',
+        }
+      })
+      for (const entry of snapshots) {
+        const student = this.findStudentById(entry.studentId)
+        if (!student) continue
+        this.applyLocalStatus(student, entry.status === 'unmarked' ? 'clear' : entry.status)
+        if (!student.notes) student.notes = {}
+        if (!entry.note) delete student.notes[this.focusDay]
+        else student.notes[this.focusDay] = entry.note
+      }
+      try {
+        await Promise.all(snapshots.map((entry) => {
+          const apiStatus = attendanceStatusForApi(entry.status)
+          const notes = entry.note || undefined
+          return learningApi.setTeacherAttendance(
+            this.groupId,
+            entry.studentId,
+            this.focusDay,
+            apiStatus,
+            notes,
+          )
+        }))
+        this.clearUndoNotice()
+      } catch {
+        for (const row of priorState) {
+          const student = this.findStudentById(row.entry.studentId)
+          if (!student) continue
+          this.revertLocalStatus(student, row.status, row.note)
+        }
+        this.panelError = this.t('teacher.attendance_save_error')
+      } finally {
+        this.undoRunning = false
+      }
+    },
     openNote(student) {
       if (this.rowStatus(student) === 'unmarked') return
       this.noteStudent = student
@@ -963,6 +1088,8 @@ export default {
         if (trimmed) student.notes[this.focusDay] = trimmed
         else delete student.notes[this.focusDay]
       }
+      const unchanged = previous === (status === 'clear' ? 'unmarked' : status)
+        && (notes === undefined || this.noteMatches(student, notes))
       try {
         const saved = await learningApi.setTeacherAttendance(
           this.groupId,
@@ -975,6 +1102,17 @@ export default {
         if (status === 'clear') delete student.notes[this.focusDay]
         else if (saved?.notes) student.notes[this.focusDay] = saved.notes
         else if (notes !== undefined && !String(notes).trim()) delete student.notes[this.focusDay]
+        if (!unchanged) {
+          const epochs = this.bumpStudentEpoch([student.id])
+          this.offerAttendanceUndo({
+            message: this.t('teacher.attendance_saved'),
+            entries: [snapshotAttendanceDay(
+              { id: student.id, attendance: { [this.focusDay]: previous === 'unmarked' ? undefined : previous }, notes: { [this.focusDay]: previousNote } },
+              this.focusDay,
+            )],
+            studentEpochs: epochs,
+          })
+        }
       } catch {
         this.revertLocalStatus(student, previous, previousNote)
         this.rowErrors = { ...this.rowErrors, [student.id]: this.t('teacher.action_failed') }
@@ -1003,6 +1141,20 @@ export default {
             'present',
             targets.map((entry) => entry.student.id),
           )
+          const studentIds = targets.map((entry) => entry.student.id)
+          const epochs = this.bumpStudentEpoch(studentIds)
+          this.offerAttendanceUndo({
+            message: this.t('teacher.attendance_bulk_saved'),
+            entries: snapshots.map((entry) => snapshotAttendanceDay(
+              {
+                id: entry.student.id,
+                attendance: { [this.focusDay]: entry.previous === 'unmarked' ? undefined : entry.previous },
+                notes: { [this.focusDay]: entry.previousNote },
+              },
+              this.focusDay,
+            )),
+            studentEpochs: epochs,
+          })
         }
       } catch {
         for (const entry of targets) this.revertLocalStatus(entry.student, entry.previous, entry.previousNote)

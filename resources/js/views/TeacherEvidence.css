@@ -785,6 +785,32 @@ body.teacher-recite-modal-open { overflow: hidden; }
   font-size: .68rem;
 }
 .teacher-dashboard .teacher-attendance__panel-error { margin: .5rem 0; }
+.teacher-dashboard .teacher-attendance__saved-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem .65rem;
+  margin: .5rem 0 0;
+  padding: .45rem .65rem .5rem;
+  border: 1px solid color-mix(in srgb, var(--teacher-positive) 35%, var(--teacher-line));
+  border-radius: 10px;
+  background: var(--teacher-positive-soft);
+  color: var(--teacher-positive);
+  font-size: .75rem;
+  font-weight: 650;
+}
+.teacher-dashboard .teacher-attendance__saved-notice .teacher-attendance__undo {
+  margin-inline-start: auto;
+  padding: 0 .15rem;
+  color: var(--teacher-accent-ink);
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.teacher-dashboard .teacher-attendance__saved-notice .teacher-attendance__undo:disabled {
+  opacity: .55;
+  text-decoration: none;
+}
 .teacher-difficulties__head {
   display: flex;
   flex-wrap: wrap;
