@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { unwrapLocale } from '../../utils/i18nFormat.js'
 import { learningApi } from '../api/learning'
 import { classifyRequestFailure } from '../../utils/networkStatus'
+import { pushAppToast } from '../../utils/appToast'
 import {
   TEACHER_ADMIN_NAV,
   TEACHER_CHART_DAY_OPTIONS,
@@ -97,6 +98,21 @@ export function useTeacherDashboard(authRef) {
   watch(formSuccess, (message) => {
     if (successTimer) clearTimeout(successTimer)
     successTimer = message ? setTimeout(() => { formSuccess.value = '' }, 3000) : null
+  })
+
+  watch([formSuccess, formError], ([success, error]) => {
+    const successText = String(success || '').trim()
+    const errorText = String(error || '').trim()
+    if (!successText && !errorText) return
+    if (errorText && successText) {
+      pushAppToast({
+        kind: 'warning',
+        message: `${successText} ${errorText}`.trim(),
+      })
+      return
+    }
+    if (errorText) pushAppToast({ kind: 'error', message: errorText })
+    else if (successText) pushAppToast({ kind: 'success', message: successText })
   })
   const attentionPreview = ref([])
   const teacherGroups = ref([])

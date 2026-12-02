@@ -1148,6 +1148,18 @@ export const learningApi = {
     const { data } = await http.post('/me/notifications/read-all')
     return data
   },
+  async getTeacherNotifications(params = {}) {
+    const { data } = await http.get('/teacher/notifications', { params })
+    return data
+  },
+  async markTeacherNotificationRead(notificationId) {
+    const { data } = await http.post(`/teacher/notifications/${notificationId}/read`)
+    return data
+  },
+  async markAllTeacherNotificationsRead() {
+    const { data } = await http.post('/teacher/notifications/read-all')
+    return data
+  },
   async saveTeacherRecitationAssessment(studentId, attemptId, payload, annotation) {
     const body = payload && typeof payload === 'object'
       ? payload

@@ -25,7 +25,9 @@
 
 @import '../js/styles/mutqin-labels.css';
 @import '../js/styles/mutqin-interface-motion.css';
+@import '../js/styles/mutqin-layout-stability.css';
 @import '../js/styles/mutqin-buttons.css';
+@import '../js/styles/app-toast.css';
 
 /* Global theme tokens (light/sepia/dark) — WCAG AA contrast targets */
 :root {
@@ -68,7 +70,7 @@
   --shadow-md: 0 18px 44px rgba(45, 32, 20, 0.12);
   --shadow-lg: -40px 0 120px rgba(0, 0, 0, 0.18);
   --radius: 16px;
-  --font-ui: "Avenir Next", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --font-ui: "Plus Jakarta Sans", "Plus Jakarta Sans Fallback", "Source Sans 3", "Source Sans 3 Fallback", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   --font-size-ui: 0.9375rem;
   --font-size-meta: 0.8125rem;
   --font-size-label: 0.75rem;
@@ -2590,5 +2592,6 @@ html[data-theme="dark"] .mutqin-pwa-install__btn--primary {
 }
 
 /* Teacher workspace (also loaded on /teacher via teacher-dashboard.css). */
+@import '../js/styles/mobile-pull-refresh.css';
 @import '../js/views/TeacherEvidence.css';
 @import '../js/views/TeacherDashboard.css';

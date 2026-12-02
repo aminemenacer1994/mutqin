@@ -359,26 +359,27 @@
         </div>
       </template>
     </TeacherDialog>
-    <TeacherDialog
+    <TeacherConsequentialConfirm
       class="teacher-homework-remove"
       :open="Boolean(removeItem)"
       size="sm"
-      :title="t('teacher.task_remove')"
-      :close-label="t('teacher.close')"
+      :title="t('teacher.task_remove_title')"
+      :message="t('teacher.task_remove_confirm')"
+      :confirm-label="t('teacher.task_remove')"
+      :cancel-label="t('teacher.cancel')"
+      :busy="saving"
+      :destructive="true"
+      @cancel="closeRemove"
       @close="closeRemove"
+      @confirm="confirmRemove"
     >
       <div v-if="removeItem" class="teacher-homework-remove__body">
         <p class="teacher-homework-remove__who">{{ removeItem.studentName }}</p>
         <p class="teacher-homework-remove__what">{{ removeItem.title }}</p>
         <p v-if="removeItemShowsNotStarted" class="teacher-homework-remove__note mb-0">{{ t('teacher.task_remove_not_started') }}</p>
         <p v-else-if="removeItemHasActivity" class="teacher-homework-remove__note mb-0">{{ t('teacher.task_remove_activity') }}</p>
-        <p class="mb-0">{{ t('teacher.task_remove_confirm') }}</p>
       </div>
-      <template #footer>
-        <button type="button" class="btn btn-outline-secondary" @click="closeRemove">{{ t('teacher.close') }}</button>
-        <button type="button" class="btn btn-danger" :disabled="saving" @click="confirmRemove">{{ t('teacher.task_remove') }}</button>
-      </template>
-    </TeacherDialog>
+    </TeacherConsequentialConfirm>
     <TeacherDialog
       class="teacher-homework-message"
       :open="Boolean(messageItem)"
@@ -499,6 +500,7 @@ import { countDisplayTone } from '../../scripts/teacher/statusSemantic'
 import DashIconButton from '../shared/DashIconButton.vue'
 import TeacherAssignmentSuggestion from './TeacherAssignmentSuggestion.vue'
 import TeacherDialog from './TeacherDialog.vue'
+import TeacherConsequentialConfirm from '../shared/TeacherConsequentialConfirm.vue'
 import { teacherSuggestionMixin } from '../../scripts/teacher/suggestionHost'
 import TeacherEmpty from './TeacherEmpty.vue'
 import TeacherPagination from './TeacherPagination.vue'
@@ -521,6 +523,7 @@ export default {
     TeacherAssignmentSuggestion,
     TeacherAudioFeedbackPlayer,
     TeacherDialog,
+    TeacherConsequentialConfirm,
     TeacherEmpty,
     TeacherPagination,
     TeacherRecitationPlaybackReview,
@@ -555,6 +558,7 @@ export default {
       statusFilter: ['all', 'submitted', 'progress', 'overdue', 'done'].includes(this.initialStatusFilter) ? this.initialStatusFilter : 'all',
       detailItem: null,
       removeItem: null,
+      removePending: false,
       messageItem: null,
       messageSending: false,
       messageDraft: '',
@@ -576,6 +580,11 @@ export default {
     }
   },
   watch: {
+    saving(next, previous) {
+      if (!this.removePending || !previous || next) return
+      this.removePending = false
+      if (!this.error) this.removeItem = null
+    },
     rows() {
       this.syncDetailItem()
     },
@@ -956,12 +965,14 @@ export default {
       this.removeItem = item
     },
     closeRemove() {
+      if (this.saving) return
+      this.removePending = false
       this.removeItem = null
     },
     confirmRemove() {
-      if (!this.removeItem || this.saving) return
+      if (!this.removeItem || this.saving || this.removePending) return
+      this.removePending = true
       this.$emit('remove', this.removeItem.assignment.id)
-      this.closeRemove()
     },
     onReminded(result) {
       if (result?.fresh) this.$emit('refresh')

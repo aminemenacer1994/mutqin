@@ -120,6 +120,7 @@ test('dashboard and admin boot failures use NetworkFallback and reconnect retry'
   assert.match(app, /resolveEn\('common\.status\.returnHome'\)/)
   assert.match(app, /network-status-banner/)
   assert.match(layout, /<network-status-banner>/)
+  assert.match(layout, /<app-toast-host>/)
 })
 
 test('Laravel error pages stay friendly and avoid exception dumps', () => {

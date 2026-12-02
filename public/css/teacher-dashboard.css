@@ -2229,7 +2229,7 @@ html[data-theme="dark"] .user-dashboard,
   display: grid;
   place-items: center;
   gap: 0.35rem;
-  min-height: 0;
+  min-height: var(--dash-chart-min-h, clamp(128px, 22vw, 158px));
   padding: 0.65rem 0.5rem;
   color: var(--dash-muted);
   font-size: 0.8125rem;
@@ -11638,6 +11638,11 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
 .teacher-dialog.teacher-homework-remove .teacher-homework-remove__body { display: grid; gap: 4px; }
 .teacher-dialog.teacher-homework-remove .teacher-homework-remove__what { margin-bottom: 12px; }
 .teacher-homework-remove__note { margin: 8px 0 10px; color: var(--teacher-text-soft); font-size: 14px; line-height: 1.45; }
+.teacher-consequential-confirm__lead { margin: 0 0 10px; line-height: 1.5; }
+.teacher-consequential-confirm__message { margin: 0 0 8px; line-height: 1.5; }
+.teacher-consequential-confirm__footnote { margin: 0; color: var(--teacher-text-soft); font-size: 14px; line-height: 1.45; }
+.teacher-consequential-confirm__effects { margin: 0 0 10px; padding-left: 1.2rem; color: var(--teacher-text-soft); font-size: 14px; line-height: 1.45; }
+.teacher-consequential-confirm__effects li + li { margin-top: 4px; }
 .teacher-dialog.teacher-homework-message .teacher-task-conversation__composer-foot,
 .teacher-dialog.teacher-homework-message .teacher-task-conversation__composer-actions { align-items: center; justify-content: flex-end; }
 .teacher-assignments .teacher-page-header { flex-wrap: wrap; min-width: 0; }

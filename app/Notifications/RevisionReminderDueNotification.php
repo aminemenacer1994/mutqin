@@ -34,6 +34,7 @@ class RevisionReminderDueNotification extends Notification implements ShouldQueu
     {
         return [
             'type' => 'revision_reminder_due',
+            'source_key' => 'revision-reminder:'.(int) $this->reminder->id,
             'revision_reminder_id' => (int) $this->reminder->id,
             'surah_number' => (int) ($this->payload['surah_number'] ?? $this->reminder->surah_number),
             'surah_name' => $this->payload['surah_name'] ?? null,

@@ -37,9 +37,7 @@
             @select="openView"
           />
 
-          <div class="teacher-dashboard__main dash-reveal" style="--dash-delay: 80ms">
-            <p v-if="formError && view !== 'assignments' && !assignmentFormOpen" class="alert alert-danger mb-0" role="alert">{{ formError }}</p>
-            <p v-if="formSuccess && view !== 'assignments'" class="alert alert-success mb-0" role="status">{{ formSuccess }}</p>
+          <div class="teacher-dashboard__main dash-reveal" data-mobile-ptr-root style="--dash-delay: 80ms">
             <TeacherAssignmentSuggestion
               v-if="reviewSuggestion && !suggestionPinned && !assignmentFormOpen"
               class="teacher-suggestion--page"
@@ -62,6 +60,16 @@
               @open-attention="openStudentsFromKpi('attention')"
               @create-assignment="startAssignment"
               @open-attendance="openView('attendance')"
+            />
+
+            <NotificationCentre
+              v-if="view === 'overview'"
+              audience="teacher"
+              compact
+              :limit="3"
+              @expand="openView('messages')"
+              @open="openTeacherNotice"
+              @unread-change="teacherNoticeUnread = $event"
             />
 
             <TeacherOverviewSection
@@ -112,12 +120,18 @@
 
             <TeacherAttendanceSection v-else-if="view === 'attendance'" />
 
-            <TeacherMessagesSection
-              v-else-if="view === 'messages'"
-              :students="assignmentRoster.length ? assignmentRoster : students"
-              :loading="studentsLoading"
-              :format-when="formatWhen"
-            />
+            <div v-else-if="view === 'messages'" class="teacher-stack">
+              <NotificationCentre
+                audience="teacher"
+                @open="openTeacherNotice"
+                @unread-change="teacherNoticeUnread = $event"
+              />
+              <TeacherMessagesSection
+                :students="assignmentRoster.length ? assignmentRoster : students"
+                :loading="studentsLoading"
+                :format-when="formatWhen"
+              />
+            </div>
 
             <TeacherStudentProfileSection
               v-else-if="view === 'student'"
@@ -144,8 +158,8 @@
               @set-monitor-period="setMonitorPeriod"
               @edit-task="beginEditStudentTask"
               @open-plans="openPlans"
-              @archive-student="onArchiveStudent"
-              @restore-student="onRestoreStudent"
+              :run-archive-student="onArchiveStudent"
+              :run-restore-student="onRestoreStudent"
               @prefill-recommendation="prefillRevisionRecommendation"
             />
 
@@ -235,7 +249,13 @@
 </template>
 
 <script>
-import { computed, onMounted, provide, ref } from 'vue'
+import { computed, onMounted, onUnmounted, provide, ref, watch } from 'vue'
+import { installMobileWorkspaceRefresh } from '../scripts/mobile/mobileWorkspaceRefresh'
+import {
+  runTeacherMobileRefresh,
+  syncTeacherMobileRefreshGuards,
+  teacherMobileRefreshBlocked,
+} from '../scripts/mobile/teacherMobileRefresh'
 import NetworkFallback from '../components/NetworkFallback.vue'
 import TeacherAttendanceSection from '../components/teacher/TeacherAttendanceSection.vue'
 import TeacherMessagesSection from '../components/teacher/TeacherMessagesSection.vue'
@@ -256,6 +276,7 @@ import { teacherMobileMoreNav, teacherMobilePrimaryNav } from '../scripts/teache
 import { teacherDeskCounts } from '../scripts/teacher/formatters'
 import { teacherAssignmentsNavCount } from '../scripts/teacher/taskState'
 import { useTeacherViewport } from '../scripts/teacher/viewport'
+import NotificationCentre from '../components/notifications/NotificationCentre.vue'
 
 export default {
   name: 'TeacherDashboard',
@@ -275,6 +296,7 @@ export default {
     TeacherStudentsSection,
     TeacherTaskSheet,
     TeacherWorkspaceSkeleton,
+    NotificationCentre,
   },
   props: {
     auth: { type: Object, default: () => ({}) },
@@ -283,6 +305,7 @@ export default {
     const dashboard = useTeacherDashboard(props.auth)
     const { isMobileShell, viewport: teacherViewport } = useTeacherViewport()
     provide('teacherIsMobileShell', isMobileShell)
+    const teacherNoticeUnread = ref(0)
     const deskCounts = computed(() => teacherDeskCounts(dashboard.overview.value))
     const navBadges = computed(() => {
       const badges = {
@@ -294,8 +317,33 @@ export default {
         dashboard.assignmentsSnapshotReady.value,
       )
       if (assignments > 0) badges.assignments = assignments
+      const notices = Number(teacherNoticeUnread.value || 0)
+      if (notices > 0) badges.overview = (badges.overview || 0) + notices
       return badges
     })
+    function openTeacherNotice(item) {
+      const href = String(item?.href || '').trim()
+      if (href.startsWith('/teacher')) {
+        try {
+          const url = new URL(href, window.location.origin)
+          const nextView = url.searchParams.get('view')
+          if (nextView) dashboard.openView(nextView)
+          const recipient = url.searchParams.get('assignment_recipient')
+          if (recipient && nextView === 'assignments') {
+            dashboard.assignmentEntryFilter.value = 'all'
+            dashboard.openView('assignments')
+          }
+          return
+        } catch (_) { /* fall through */ }
+      }
+      if (item?.type === 'student_submission') {
+        dashboard.openView('assignments')
+        return
+      }
+      if (String(item?.type || '').includes('message')) {
+        dashboard.openView('messages')
+      }
+    }
     const studentImportOpen = ref(false)
     const studentImportResumeId = ref(null)
     const defaultImportGroupId = computed(() => {
@@ -319,12 +367,46 @@ export default {
         await dashboard.loadAssignments()
       }
     }
+    let stopMobileRefresh = null
+
+    watch(
+      [
+        () => dashboard.assignmentFormOpen.value,
+        () => dashboard.assignmentSaving.value,
+        studentImportOpen,
+      ],
+      () => {
+        syncTeacherMobileRefreshGuards({
+          assignmentFormOpen: dashboard.assignmentFormOpen.value,
+          assignmentSaving: dashboard.assignmentSaving.value,
+          studentImportOpen: studentImportOpen.value,
+        })
+      },
+      { immediate: true },
+    )
+
     onMounted(() => {
       const params = new URLSearchParams(window.location.search)
       if (params.get('import') === '1') {
         openStudentImport()
         dashboard.openView('students')
       }
+
+      stopMobileRefresh = installMobileWorkspaceRefresh({
+        enabled: () => isMobileShell.value,
+        isBlocked: () => teacherMobileRefreshBlocked({
+          assignmentFormOpen: dashboard.assignmentFormOpen.value,
+          assignmentSaving: dashboard.assignmentSaving.value,
+          studentImportOpen: studentImportOpen.value,
+        }),
+        refresh: () => runTeacherMobileRefresh(dashboard),
+        onNativeReloadRestore: () => runTeacherMobileRefresh(dashboard),
+      })
+    })
+
+    onUnmounted(() => {
+      stopMobileRefresh?.()
+      stopMobileRefresh = null
     })
     provide('teacherSurahs', dashboard.surahs)
     provide('openTeacherStudent', dashboard.openStudent)
@@ -402,6 +484,8 @@ export default {
       onStudentImportFinished,
       onArchiveStudent,
       onRestoreStudent,
+      teacherNoticeUnread,
+      openTeacherNotice,
     }
   },
 }

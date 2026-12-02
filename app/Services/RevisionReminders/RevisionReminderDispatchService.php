@@ -68,7 +68,14 @@ final class RevisionReminderDispatchService
                 && $perUser[$userId]['in_app'] < (int) config('mutqin.revision_reminders.max_in_app_per_day', 3)
                 && $this->inAppCountToday($user) < (int) config('mutqin.revision_reminders.max_in_app_per_day', 3)
             ) {
-                $user->notify(new RevisionReminderDueNotification($reminder, $presented));
+                $sourceKey = 'revision-reminder:'.(int) $reminder->id;
+                $alreadySent = $user->notifications()
+                    ->where('type', RevisionReminderDueNotification::class)
+                    ->where('data->source_key', $sourceKey)
+                    ->exists();
+                if (! $alreadySent) {
+                    $user->notify(new RevisionReminderDueNotification($reminder, $presented));
+                }
                 $reminder->forceFill(['notified_in_app_at' => now()])->save();
                 $perUser[$userId]['in_app']++;
                 $inApp++;

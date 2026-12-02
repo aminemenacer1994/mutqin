@@ -32,7 +32,7 @@
               type="button"
               class="btn btn-primary btn-sm teacher-profile-hero__assign"
               :disabled="rosterBusy"
-              @click="openRestoreConfirm"
+              @click="confirmRestore"
             >
               <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
               {{ t('teacher.student_restore') }}
@@ -228,53 +228,21 @@
       </template>
     </TeacherDialog>
 
-    <TeacherDialog
+    <TeacherConsequentialConfirm
       :open="archiveConfirm"
       size="md"
       :title="t('teacher.student_archive_title')"
-      :close-label="t('teacher.close')"
+      :lead="t('teacher.student_archive_lead')"
+      :bullets="archiveEffectLines"
+      :footnote="t('teacher.student_archive_safe')"
+      :confirm-label="t('teacher.student_archive')"
+      :cancel-label="t('teacher.cancel')"
+      :destructive="false"
       :busy="rosterBusy"
+      @cancel="archiveConfirm = false"
       @close="archiveConfirm = false"
-    >
-      <p class="mb-2">{{ t('teacher.student_archive_lead') }}</p>
-      <ul class="teacher-student-archive-effects mb-2">
-        <li v-for="(line, index) in archiveEffectLines" :key="`archive-effect-${index}`">{{ line }}</li>
-      </ul>
-      <p class="mb-0 text-body-secondary">{{ t('teacher.student_archive_safe') }}</p>
-      <template #footer>
-        <button type="button" class="btn btn-outline-secondary" :disabled="rosterBusy" @click="archiveConfirm = false">{{ t('teacher.cancel') }}</button>
-        <button type="button" class="btn btn-primary" :disabled="rosterBusy" @click="confirmArchive">{{ t('teacher.student_archive') }}</button>
-      </template>
-    </TeacherDialog>
-
-    <TeacherDialog
-      :open="restoreConfirm"
-      size="sm"
-      :title="t('teacher.student_restore_title')"
-      :close-label="t('teacher.close')"
-      :busy="rosterBusy"
-      @close="restoreConfirm = false"
-    >
-      <p class="mb-0">{{ t('teacher.student_restore_confirm') }}</p>
-      <template #footer>
-        <button type="button" class="btn btn-outline-secondary" :disabled="rosterBusy" @click="restoreConfirm = false">{{ t('teacher.cancel') }}</button>
-        <button type="button" class="btn btn-primary" :disabled="rosterBusy" @click="confirmRestore">{{ t('teacher.student_restore') }}</button>
-      </template>
-    </TeacherDialog>
-
-    <TeacherDialog
-      :open="Boolean(reviewConfirm)"
-      size="sm"
-      :title="t('teacher.mark_reviewed')"
-      :close-label="t('teacher.close')"
-      @close="closeReviewConfirm"
-    >
-      <p class="mb-0">{{ t('teacher.mark_reviewed_confirm') }}</p>
-      <template #footer>
-        <button type="button" class="btn btn-outline-secondary" @click="closeReviewConfirm">{{ t('teacher.cancel') }}</button>
-        <button type="button" class="btn btn-primary" @click="confirmReview">{{ t('teacher.mark_reviewed') }}</button>
-      </template>
-    </TeacherDialog>
+      @confirm="confirmArchive"
+    />
   </section>
 </template>
 
@@ -284,6 +252,7 @@ import { i18nMixin } from '../../mixins/i18nMixin'
 import { learningApi } from '../../scripts/api/learning'
 import { resolveTaskLifecycle, TASK_LIFECYCLE, taskIsOverdue } from '../../scripts/teacher/taskState'
 import TeacherDialog from './TeacherDialog.vue'
+import TeacherConsequentialConfirm from '../shared/TeacherConsequentialConfirm.vue'
 import TeacherEmpty from './TeacherEmpty.vue'
 import TeacherStudentProfileAi from './profile/TeacherStudentProfileAi.vue'
 import TeacherStudentProfileAttendance from './profile/TeacherStudentProfileAttendance.vue'
@@ -294,12 +263,14 @@ import TeacherStudentProfileReports from './profile/TeacherStudentProfileReports
 import TeacherStudentProfileTasks from './profile/TeacherStudentProfileTasks.vue'
 import TeacherStudentGuardianThreads from './profile/TeacherStudentGuardianThreads.vue'
 import TeacherWorkspaceSkeleton from './TeacherWorkspaceSkeleton.vue'
+import { setMobileRefreshGuard } from '../../scripts/mobile/mobileRefreshGuards'
 
 export default {
   name: 'TeacherStudentProfileSection',
   components: {
     ProfileAvatar,
     TeacherDialog,
+    TeacherConsequentialConfirm,
     TeacherEmpty,
     TeacherStudentProfileAi,
     TeacherStudentProfileAttendance,
@@ -327,6 +298,8 @@ export default {
     formatWhen: { type: Function, required: true },
     memorisationUrl: { type: String, default: '/memorisation' },
     taskFocus: { type: Object, default: null },
+    runArchiveStudent: { type: Function, default: null },
+    runRestoreStudent: { type: Function, default: null },
   },
   emits: ['back', 'change-section', 'assign-revision', 'mark-reviewed', 'refresh', 'edit-task', 'clear-focus', 'set-monitor-period', 'open-plans', 'archive-student', 'restore-student', 'prefill-recommendation'],
   data() {
@@ -335,7 +308,6 @@ export default {
       tabsId: `teacher-profile-tabs-${uid}`,
       panelId: `teacher-profile-panel-${uid}`,
       tabPrefix: `teacher-profile-tab-${uid}`,
-      reviewConfirm: null,
       leaveConfirm: false,
       focusTaskId: null,
       messageContext: null,
@@ -346,7 +318,6 @@ export default {
       returnSection: 'overview',
       menuOpen: false,
       archiveConfirm: false,
-      restoreConfirm: false,
       rosterBusy: false,
       rosterError: '',
     }
@@ -408,8 +379,20 @@ export default {
   },
   beforeUnmount() {
     document.removeEventListener('click', this.closeMenu)
+    setMobileRefreshGuard('teacher-profile-unsent', false)
+    setMobileRefreshGuard('teacher-profile-leave-confirm', false)
   },
   watch: {
+    unsent: {
+      deep: true,
+      immediate: true,
+      handler(next) {
+        setMobileRefreshGuard('teacher-profile-unsent', Boolean(next?.tasks || next?.messages))
+      },
+    },
+    leaveConfirm(open) {
+      setMobileRefreshGuard('teacher-profile-leave-confirm', Boolean(open))
+    },
     section(next) {
       this.menuOpen = false
       if (next === 'messages') this.messageSubTab = 'student'
@@ -489,13 +472,6 @@ export default {
       this.messageReturn = false
       this.selectTab('messages')
     },
-    openReviewConfirm(payload) { this.reviewConfirm = payload },
-    closeReviewConfirm() { this.reviewConfirm = null },
-    confirmReview() {
-      if (!this.reviewConfirm) return
-      this.$emit('mark-reviewed', this.reviewConfirm)
-      this.reviewConfirm = null
-    },
     tabId(id) {
       return `${this.tabPrefix}-${id}`
     },
@@ -535,16 +511,20 @@ export default {
     openArchiveConfirm() {
       this.archiveConfirm = true
     },
-    openRestoreConfirm() {
-      this.restoreConfirm = true
-    },
     async confirmArchive() {
       const studentId = Number(this.profile?.student?.id)
       if (!studentId || this.rosterBusy) return
       this.rosterBusy = true
+      this.rosterError = ''
       try {
-        this.$emit('archive-student', studentId)
+        if (typeof this.runArchiveStudent === 'function') {
+          await this.runArchiveStudent(studentId)
+        } else {
+          this.$emit('archive-student', studentId)
+        }
         this.archiveConfirm = false
+      } catch {
+        /* Parent composable sets dashboard error state. */
       } finally {
         this.rosterBusy = false
       }
@@ -552,10 +532,16 @@ export default {
     async confirmRestore() {
       const studentId = Number(this.profile?.student?.id)
       if (!studentId || this.rosterBusy) return
+      this.menuOpen = false
       this.rosterBusy = true
       try {
-        this.$emit('restore-student', studentId)
-        this.restoreConfirm = false
+        if (typeof this.runRestoreStudent === 'function') {
+          await this.runRestoreStudent(studentId)
+        } else {
+          this.$emit('restore-student', studentId)
+        }
+      } catch {
+        /* Parent composable sets dashboard error state. */
       } finally {
         this.rosterBusy = false
       }

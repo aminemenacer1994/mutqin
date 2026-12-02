@@ -2,6 +2,8 @@ require('./bootstrap.js');
 
 import { createApp, defineAsyncComponent, h } from 'vue';
 import NetworkStatusBanner from './components/NetworkStatusBanner.vue';
+import AppToastHost from './components/shared/AppToastHost.vue';
+import { pushAppToast } from './utils/appToast';
 import ProfileAvatarSettings from './components/shared/ProfileAvatarSettings.vue';
 import { syncGlobalUserAvatars, wireGlobalUserAvatarImages } from './scripts/api/profileAvatar';
 import { setupI18n, setLocale, resolveEnMessage } from './i18n';
@@ -106,6 +108,12 @@ bindLogoutStorageCleanup();
 if (typeof window !== 'undefined') {
     window.mutqinClearSharedBrowserResidue = clearSharedMutqinBrowserResidue;
     window.mutqinOpenFeedback = openFeedbackModal;
+    window.mutqinPushToast = (message, kind = 'info', options = {}) => {
+        if (message && typeof message === 'object') {
+            return pushAppToast(message);
+        }
+        return pushAppToast({ message: String(message || ''), kind, ...options });
+    };
     installChunkLoadRecovery({
         noticeMessage: resolveEn('common.status.chunkUpdating'),
     });
@@ -456,6 +464,7 @@ async function bootstrapApp() {
 
     const componentByTag = {
         'network-status-banner': NetworkStatusBanner,
+        'app-toast-host': AppToastHost,
         'profile-avatar-settings': ProfileAvatarSettings,
         // Standalone Madani page Blade island (not the Memorisation workspace children).
         'madani-spread': MadaniSpread,

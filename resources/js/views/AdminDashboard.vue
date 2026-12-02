@@ -1588,11 +1588,6 @@
       </div>
     </Transition>
 
-    <!-- Toast -->
-    <div v-if="toastMessage" class="admin-toast" role="status" aria-live="polite">
-      {{ toastMessage }}
-    </div>
-
     <!-- Feedback detail modal (inherits admin-console theme tokens) -->
     <div
       v-if="feedbackDetail"
@@ -1921,6 +1916,7 @@ import NetworkFallback from '../components/NetworkFallback.vue'
 import WaitingListAnalytics from '../components/WaitingListAnalytics.vue'
 import RegisteredUserBroadcastEmail from '../components/RegisteredUserBroadcastEmail.vue'
 import { classifyRequestFailure, subscribeNetworkStatus } from '../utils/networkStatus'
+import { messageFromRequestError, pushAppToast } from '../utils/appToast'
 import { formatAppDate, unwrapLocale } from '../utils/i18nFormat'
 import { handleModalKeydown } from '../utils/modalFocus.js'
 import './AdminDashboard.css'
@@ -2045,8 +2041,6 @@ export default {
       confirmKind: '',
       confirmRow: null,
       confirmBusy: false,
-      toastMessage: '',
-      toastTimer: null,
       subscriptionOptions: ['none', 'trialing', 'active', 'canceled', 'past_due'],
       tierOptions: ['none', 'free', 'pro'],
     }
@@ -2413,7 +2407,6 @@ export default {
     if (this.searchTimer) clearTimeout(this.searchTimer)
     if (this.feedbackSearchTimer) clearTimeout(this.feedbackSearchTimer)
     if (this.waitingSearchTimer) clearTimeout(this.waitingSearchTimer)
-    if (this.toastTimer) clearTimeout(this.toastTimer)
     this.stopLiveSync()
     if (typeof this.unsubscribeNetwork === 'function') this.unsubscribeNetwork()
     document.removeEventListener('click', this.onDocumentClick)
@@ -2678,7 +2671,7 @@ export default {
         this.showToast(this.t('admin.feedback.deleted'))
       } catch (error) {
         this.feedbackError = error?.response?.data?.message || this.t('admin.feedback.deleteError')
-        this.showToast(this.feedbackError)
+        this.showToast(this.feedbackError, 'error')
       } finally {
         this.feedbackDeletingId = null
       }
@@ -2697,7 +2690,7 @@ export default {
         await this.refreshSnapshotQuiet()
         this.showToast(this.t('admin.feedback.bulkDeleted', { n: ids.length }))
       } catch (error) {
-        this.showToast(error?.response?.data?.message || this.t('admin.feedback.deleteError'))
+        this.showToast(error?.response?.data?.message || this.t('admin.feedback.deleteError'), 'error')
         await this.loadFeedback(this.feedbackPage)
       } finally {
         this.bulkBusy = false
@@ -2802,7 +2795,7 @@ export default {
         }
       } catch (error) {
         if (!this.waitingDetail) {
-          this.showToast(error?.response?.data?.message || this.t('admin.waiting_list.loadError'))
+          this.showToast(error?.response?.data?.message || this.t('admin.waiting_list.loadError'), 'error')
         }
       }
     },
@@ -2889,7 +2882,7 @@ export default {
       } catch (error) {
         const message = error?.response?.data?.message || this.t('admin.waiting_list.restoreError')
         this.waitingError = message
-        this.showToast(message)
+        this.showToast(message, 'error')
       } finally {
         this.waitingRestoreBusy = false
       }
@@ -2907,7 +2900,7 @@ export default {
       } catch (error) {
         const message = error?.response?.data?.message || this.t('admin.waiting_list.restoreError')
         this.waitingError = message
-        this.showToast(message)
+        this.showToast(message, 'error')
       } finally {
         this.waitingRestoreBusy = false
       }
@@ -2928,7 +2921,7 @@ export default {
         this.showToast(this.t('admin.waiting_list.deleted'))
       } catch (error) {
         this.waitingError = error?.response?.data?.message || this.t('admin.waiting_list.deleteError')
-        this.showToast(this.waitingError)
+        this.showToast(this.waitingError, 'error')
       } finally {
         this.waitingDeletingId = null
       }
@@ -2951,7 +2944,7 @@ export default {
         await this.refreshSnapshotQuiet()
         this.showToast(this.t('admin.waiting_list.bulkDeleted', { n: ids.length }))
       } catch (error) {
-        this.showToast(error?.response?.data?.message || this.t('admin.waiting_list.deleteError'))
+        this.showToast(error?.response?.data?.message || this.t('admin.waiting_list.deleteError'), 'error')
         await this.loadWaitingList(this.waitingPage)
       } finally {
         this.bulkBusy = false
@@ -3145,7 +3138,7 @@ export default {
         }
         this.showToast(this.t('admin.copied'))
       } catch (error) {
-        this.showToast(this.t('admin.form_error'))
+        this.showToast(this.t('admin.form_error'), 'error')
       }
     },
     goToPage(page) {
@@ -3154,13 +3147,17 @@ export default {
       this.usersPage = next
       this.reloadUsers()
     },
-    showToast(message) {
-      if (this.toastTimer) clearTimeout(this.toastTimer)
-      this.toastMessage = message
-      this.toastTimer = setTimeout(() => {
-        this.toastMessage = ''
-        this.toastTimer = null
-      }, 2500)
+    showToast(message, kind = 'success') {
+      const text = String(message || '').trim()
+      if (!text) return
+      pushAppToast({ message: text, kind })
+    },
+    showErrorToast(error, fallbackKey = 'admin.form_error') {
+      const message = messageFromRequestError(error, {
+        t: (key) => this.t(key),
+        fallback: this.t(fallbackKey),
+      })
+      pushAppToast({ message, kind: 'error' })
     },
     viewAsLearner() {
       this.rowMenuId = null
@@ -3197,7 +3194,7 @@ export default {
         link.click()
         URL.revokeObjectURL(url)
       } catch (error) {
-        this.showToast(this.formErrorFrom(error))
+        this.showErrorToast(error)
       }
     },
     toggleRowMenu(id, event) {
@@ -3338,7 +3335,7 @@ export default {
         await adminApi.updateUser(row.id, { password })
         this.showToast(this.t('admin.action_reset_password_done', { password }))
       } catch (error) {
-        this.showToast(this.formErrorFrom(error))
+        this.showErrorToast(error)
       }
     },
     async deactivateAccount(row) {
@@ -3352,7 +3349,7 @@ export default {
         }
         this.showToast(this.t('admin.toast_saved'))
       } catch (error) {
-        this.showToast(this.formErrorFrom(error))
+        this.showErrorToast(error)
       }
     },
     userInitials(name) {
@@ -3504,12 +3501,12 @@ export default {
         this.bulkEmailEligible = Number(preview?.eligible || 0)
         this.bulkEmailTargetIds = ids
         if (this.bulkEmailEligible < 1) {
-          this.showToast(this.t('admin.bulk_email_none_eligible'))
+          this.showToast(this.t('admin.bulk_email_none_eligible'), 'info')
           return
         }
         this.bulkEmailOpen = true
       } catch {
-        this.showToast(this.t('admin.registered_users.broadcast_send_error'))
+        this.showToast(this.t('admin.registered_users.broadcast_send_error'), 'error')
       } finally {
         this.bulkEmailBusy = false
       }
@@ -3588,7 +3585,7 @@ export default {
       if (!this.selectedIds.length) return
       const ids = this.selectedIds.filter((id) => Number(id) !== this.ownerId)
       if (!ids.length) {
-        this.showToast(this.t('admin.bulk_deactivate_self_blocked'))
+        this.showToast(this.t('admin.bulk_deactivate_self_blocked'), 'warning')
         return
       }
       if (!window.confirm(this.t('admin.bulk_deactivate_confirm', { n: ids.length }))) return
@@ -3795,7 +3792,7 @@ export default {
       if (!this.selectedIds.length) return
       const ids = this.selectedIds.filter((id) => Number(id) !== this.ownerId)
       if (!ids.length) {
-        this.showToast(this.t('admin.delete_self_blocked'))
+        this.showToast(this.t('admin.delete_self_blocked'), 'warning')
         return
       }
       if (!window.confirm(this.t('admin.bulk_delete_soft_confirm', { n: ids.length }))) return
@@ -3821,7 +3818,7 @@ export default {
       if (!this.selectedIds.length) return
       const ids = this.selectedIds.filter((id) => Number(id) !== this.ownerId)
       if (!ids.length) {
-        this.showToast(this.t('admin.delete_self_blocked'))
+        this.showToast(this.t('admin.delete_self_blocked'), 'warning')
         return
       }
       if (!window.confirm(this.t('admin.bulk_permanent_delete_confirm', { n: ids.length }))) return
@@ -3858,7 +3855,7 @@ export default {
         }
         this.showToast(this.t('admin.toast_restored'))
       } catch (error) {
-        this.showToast(this.formErrorFrom(error) || this.t('admin.drawer_load_error'))
+        this.showErrorToast(error, 'admin.drawer_load_error')
       } finally {
         this.restoringUser = false
       }

@@ -1,0 +1,194 @@
+:root {
+  --app-toast-inset-bottom: max(1.15rem, env(safe-area-inset-bottom, 0px));
+}
+
+body:has(.teacher-dashboard),
+body:has(.user-dashboard.teacher-dashboard) {
+  --app-toast-inset-bottom: calc(var(--teacher-mobile-nav-offset, 4.4rem) + 0.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+body:has(.user-dashboard:not(.teacher-dashboard)) {
+  --app-toast-inset-bottom: max(1.15rem, env(safe-area-inset-bottom, 0px));
+}
+
+.app-toast-host {
+  pointer-events: none;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10850;
+  height: 0;
+  overflow: visible;
+}
+
+.app-toast {
+  pointer-events: auto;
+  position: fixed;
+  left: 50%;
+  bottom: var(--app-toast-inset-bottom);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: max-content;
+  max-width: min(32rem, calc(100vw - 1.5rem));
+  padding: 0.58rem 0.7rem 0.58rem 0.85rem;
+  border: 1px solid var(--border-strong, rgba(78, 58, 38, 0.24));
+  border-radius: 999px;
+  background: var(--surface-strong, #fffaf3);
+  color: var(--text, #1f1a17);
+  box-shadow: 0 12px 34px rgba(31, 24, 18, 0.22);
+  font-family: var(--font-ui, "Plus Jakarta Sans", system-ui, sans-serif);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  transform: translateX(-50%);
+}
+
+.app-toast--success {
+  border-color: color-mix(in srgb, var(--success, #2d6a4f) 55%, var(--border));
+  background: color-mix(in srgb, var(--success-soft, rgba(45, 106, 79, 0.14)) 52%, var(--surface-strong, #fffaf3));
+}
+
+.app-toast--info {
+  border-color: color-mix(in srgb, var(--accent, #8b5e3c) 42%, var(--border));
+  background: color-mix(in srgb, var(--accent-light, rgba(139, 94, 60, 0.12)) 72%, var(--surface-strong, #fffaf3));
+}
+
+.app-toast--warning {
+  border-color: color-mix(in srgb, var(--warning, #9a6207) 48%, var(--border));
+  background: color-mix(in srgb, var(--warning-soft, rgba(154, 98, 7, 0.14)) 62%, var(--surface-strong, #fffaf3));
+}
+
+.app-toast--error {
+  border-color: color-mix(in srgb, var(--danger, #b55041) 55%, var(--border));
+  background: color-mix(in srgb, var(--danger-soft, rgba(181, 80, 65, 0.14)) 58%, var(--surface-strong, #fffaf3));
+}
+
+.app-toast--important {
+  box-shadow: 0 16px 42px rgba(31, 24, 18, 0.28);
+}
+
+.app-toast__icon {
+  flex: 0 0 auto;
+  font-size: 1rem;
+}
+
+.app-toast--success .app-toast__icon {
+  color: var(--success, #2d6a4f);
+}
+
+.app-toast--info .app-toast__icon {
+  color: var(--accent-strong, #765035);
+}
+
+.app-toast--warning .app-toast__icon {
+  color: var(--warning, #9a6207);
+}
+
+.app-toast--error .app-toast__icon {
+  color: var(--danger, #b55041);
+}
+
+.app-toast__message {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.app-toast__actions {
+  flex: 0 0 auto;
+}
+
+.app-toast__action {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.25rem 0.55rem;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.app-toast__action:hover,
+.app-toast__action:focus-visible {
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  outline: 2px solid var(--accent, #8b5e3c);
+  outline-offset: 1px;
+}
+
+.app-toast__dismiss {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: -0.3rem -0.1rem -0.3rem 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.app-toast__dismiss:hover,
+.app-toast__dismiss:focus-visible {
+  background: var(--accent-light, rgba(154, 103, 56, 0.12));
+  outline: 2px solid var(--accent, #8b5e3c);
+  outline-offset: 1px;
+}
+
+.app-toast-enter-active,
+.app-toast-leave-active {
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.app-toast-enter-from,
+.app-toast-leave-to {
+  opacity: 0;
+  transform: translate(-50%, 0.55rem);
+}
+
+html[data-theme="dark"] .app-toast,
+[data-theme="dark"] .app-toast {
+  border-color: var(--border-strong, rgba(232, 215, 196, 0.18));
+  background: color-mix(in srgb, var(--surface-strong, #1f1b18) 92%, #000);
+  color: var(--text, #f6f0e8);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="dark"] .app-toast--success,
+[data-theme="dark"] .app-toast--success {
+  background: color-mix(in srgb, var(--success-soft) 40%, var(--surface-strong, #1f1b18));
+}
+
+html[data-theme="dark"] .app-toast--info,
+[data-theme="dark"] .app-toast--info {
+  background: color-mix(in srgb, var(--accent-light) 45%, var(--surface-strong, #1f1b18));
+}
+
+html[data-theme="dark"] .app-toast--warning,
+[data-theme="dark"] .app-toast--warning {
+  background: color-mix(in srgb, var(--warning-soft) 40%, var(--surface-strong, #1f1b18));
+}
+
+html[data-theme="dark"] .app-toast--error,
+[data-theme="dark"] .app-toast--error {
+  background: color-mix(in srgb, var(--danger-soft) 38%, var(--surface-strong, #1f1b18));
+}
+
+@media (max-width: 767.98px) {
+  .app-toast {
+    max-width: min(32rem, calc(100vw - 1rem));
+    font-size: 0.84rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-toast-enter-active,
+  .app-toast-leave-active {
+    transition: none;
+  }
+}

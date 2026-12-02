@@ -4,6 +4,8 @@ namespace App\Services\Learning;
 
 use App\Models\User;
 use App\Notifications\LearningTaskNotification;
+use App\Notifications\RevisionReminderDueNotification;
+use App\Support\QuranMetadata;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Carbon;
 
@@ -17,8 +19,16 @@ final class StudentNoticeInboxService
         'deadline',
         'lesson',
         'teacher_feedback',
+        'assignment_update',
         'assignment_approved',
         'assignment_correction',
+        'revision_reminder_due',
+    ];
+
+    /** @var list<class-string> */
+    private const INBOX_NOTIFICATION_CLASSES = [
+        LearningTaskNotification::class,
+        RevisionReminderDueNotification::class,
     ];
 
     /**
@@ -29,7 +39,7 @@ final class StudentNoticeInboxService
         $limit = max(1, min(100, $limit));
 
         $query = $student->notifications()
-            ->where('type', LearningTaskNotification::class)
+            ->whereIn('type', self::INBOX_NOTIFICATION_CLASSES)
             ->orderByDesc('created_at')
             ->limit($limit + 1);
 
@@ -83,7 +93,7 @@ final class StudentNoticeInboxService
     {
         $marked = 0;
         $student->unreadNotifications()
-            ->where('type', LearningTaskNotification::class)
+            ->whereIn('type', self::INBOX_NOTIFICATION_CLASSES)
             ->get()
             ->each(function (DatabaseNotification $row) use (&$marked) {
                 if (! $this->isStudentNotice($row)) {
@@ -106,13 +116,16 @@ final class StudentNoticeInboxService
         }
 
         $data = is_array($row->data) ? $row->data : [];
+        $type = (string) ($data['type'] ?? '');
         $rawHref = (string) ($data['href'] ?? '');
+
+        [$title, $body] = $this->resolveCopy($type, $data);
 
         return [
             'id' => (string) $row->id,
-            'type' => (string) ($data['type'] ?? ''),
-            'title' => (string) ($data['title'] ?? ''),
-            'body' => (string) ($data['body'] ?? ''),
+            'type' => $type,
+            'title' => $title,
+            'body' => $body,
             'href' => $this->safeHref($rawHref),
             'href_valid' => $rawHref !== '' && $this->safeHref($rawHref) === $rawHref,
             'unread' => $row->read_at === null,
@@ -136,7 +149,49 @@ final class StudentNoticeInboxService
             return false;
         }
 
-        return in_array($type, self::STUDENT_TYPES, true);
+        if (! in_array($type, self::STUDENT_TYPES, true)) {
+            return false;
+        }
+
+        if ($row->type === RevisionReminderDueNotification::class) {
+            return $type === 'revision_reminder_due';
+        }
+
+        return $row->type === LearningTaskNotification::class;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{0: string, 1: string}
+     */
+    private function resolveCopy(string $type, array $data): array
+    {
+        $title = (string) ($data['title'] ?? '');
+        $body = (string) ($data['body'] ?? '');
+
+        if ($type !== 'revision_reminder_due' || ($title !== '' && $body !== '')) {
+            return [$title, $body];
+        }
+
+        $surah = (int) ($data['surah_number'] ?? 0);
+        $name = (string) ($data['surah_name'] ?? '');
+        if ($name === '' && $surah > 0) {
+            $name = (string) (QuranMetadata::name($surah) ?? 'Surah '.$surah);
+        }
+        $start = (int) ($data['ayah_start'] ?? 0);
+        $end = (int) ($data['ayah_end'] ?? 0);
+        $passage = $name !== ''
+            ? ($start > 0 && $end > 0 && $start !== $end ? $name.' · '.$start.'–'.$end : ($start > 0 ? $name.' · '.$start : $name))
+            : 'Revision';
+
+        $bucket = (string) ($data['bucket'] ?? '');
+        $reminderTitle = match ($bucket) {
+            'overdue' => 'Revision overdue',
+            'due_today' => 'Revision due today',
+            default => 'Revision reminder',
+        };
+
+        return [$reminderTitle, $passage];
     }
 
     private function safeHref(string $href): string
@@ -165,7 +220,7 @@ final class StudentNoticeInboxService
     {
         $count = 0;
         $student->unreadNotifications()
-            ->where('type', LearningTaskNotification::class)
+            ->whereIn('type', self::INBOX_NOTIFICATION_CLASSES)
             ->get()
             ->each(function (DatabaseNotification $row) use (&$count) {
                 if ($this->isStudentNotice($row)) {

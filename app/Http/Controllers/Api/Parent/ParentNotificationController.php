@@ -31,14 +31,17 @@ class ParentNotificationController extends Controller
         $parent = $this->parent($request);
         abort_unless($inbox->markRead($parent, $notification), 404);
 
-        return response()->json(['ok' => true]);
+        return response()->json(['ok' => true, 'unread_count' => $inbox->list($parent, 1)['unread_count']]);
     }
 
     public function markAllRead(Request $request, ParentNoticeInboxService $inbox): JsonResponse
     {
         $parent = $this->parent($request);
 
-        return response()->json(['marked' => $inbox->markAllRead($parent)]);
+        return response()->json([
+            'marked' => $inbox->markAllRead($parent),
+            'unread_count' => 0,
+        ]);
     }
 
     private function parent(Request $request): User

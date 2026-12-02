@@ -228,7 +228,7 @@
 
       <div v-if="panelMode === 'register' && focusDay" class="teacher-attendance__register">
         <p v-if="!registerRows.length" class="teacher-attendance__filter-empty">{{ t('teacher.attendance_filter_empty') }}</p>
-        <div v-else class="teacher-attendance__scroll teacher-attendance__roster-card">
+        <div v-else class="teacher-attendance__scroll teacher-attendance__roster-card" data-mobile-ptr-root data-mobile-scroll-pane="attendance-register">
           <header class="teacher-attendance__roster-head">
             <div>
               <strong>{{ formatDay(focusDay) }}</strong>
@@ -341,7 +341,7 @@
           {{ t('teacher.attendance_period_summary', periodSummary) }}
         </p>
         <p v-if="!filteredHistoryRows.length" class="teacher-attendance__empty">{{ t('teacher.attendance_not_marked') }}</p>
-        <div v-else class="teacher-attendance__scroll">
+        <div v-else class="teacher-attendance__scroll" data-mobile-ptr-root data-mobile-scroll-pane="attendance-history">
           <table class="teacher-attendance__table teacher-attendance__table--history">
             <thead>
               <tr>
@@ -509,6 +509,8 @@ import {
 } from '../../scripts/teacher/attendanceUndo.js'
 import { studentMatchesQuery } from '../../scripts/teacher/studentDirectory'
 import TeacherWorkspaceSkeleton from './TeacherWorkspaceSkeleton.vue'
+import { registerMobileRefreshHandler } from '../../scripts/mobile/mobileRefreshHub'
+import { setMobileRefreshGuard } from '../../scripts/mobile/mobileRefreshGuards'
 
 const ATTENDANCE_TABLE_PAGE_SIZE = 20
 
@@ -779,6 +781,12 @@ export default {
     historyStatus() { this.historyPage = 1 },
     historyFrom() { this.historyPage = 1 },
     historyTo() { this.historyPage = 1 },
+    scheduleOpen() { this.syncAttendanceRefreshGuards() },
+    noteStudent() { this.syncAttendanceRefreshGuards() },
+    monthOpen() { this.syncAttendanceRefreshGuards() },
+    noteDraft() { this.syncAttendanceRefreshGuards() },
+    lessonDate() { this.syncAttendanceRefreshGuards() },
+    lessonTitle() { this.syncAttendanceRefreshGuards() },
   },
   mounted() {
     this.focusDay = this.today
@@ -788,12 +796,25 @@ export default {
     historyStart.setDate(historyStart.getDate() - 6)
     this.historyFrom = this.dateString(historyStart)
     this.historyTo = this.today
+    this._unregisterMobileRefresh = registerMobileRefreshHandler('teacher-attendance', () => this.load())
+    this.syncAttendanceRefreshGuards()
     this.load()
   },
   beforeUnmount() {
     window.clearTimeout(this.undoTimer)
+    this._unregisterMobileRefresh?.()
+    this._unregisterMobileRefresh = null
+    setMobileRefreshGuard('teacher-attendance-form', false)
   },
   methods: {
+    syncAttendanceRefreshGuards() {
+      const noteDirty = Boolean(
+        this.noteStudent
+        && String(this.noteDraft || '').trim() !== String(this.rowNote(this.noteStudent) || '').trim(),
+      )
+      const scheduling = Boolean(this.scheduleOpen && (this.lessonDate || String(this.lessonTitle || '').trim()))
+      setMobileRefreshGuard('teacher-attendance-form', noteDirty || scheduling || this.monthOpen)
+    },
     studentInitial,
     statusLabel(status) {
       if (status === 'present') return this.t('teacher.attendance_present')

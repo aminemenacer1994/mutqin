@@ -1,0 +1,50 @@
+.mutqin-mobile-ptr {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  inset-inline: 50% auto;
+  z-index: 1060;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-inline-start: -18px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(0, calc(var(--mutqin-ptr-pull, 0px) - 28px), 0) scale(0.82);
+  transition: opacity 140ms ease, transform 160ms ease;
+}
+
+.mutqin-mobile-ptr.is-visible {
+  opacity: 1;
+}
+
+.mutqin-mobile-ptr.is-ready .mutqin-mobile-ptr__ring {
+  border-color: var(--accent, #2f6d5b);
+}
+
+.mutqin-mobile-ptr.is-refreshing {
+  opacity: 1;
+  transform: translate3d(0, 10px, 0) scale(1);
+}
+
+.mutqin-mobile-ptr__ring {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 2px solid color-mix(in srgb, var(--teacher-line, #d8dde5) 75%, transparent);
+  border-top-color: var(--accent, #2f6d5b);
+}
+
+.mutqin-mobile-ptr.is-refreshing .mutqin-mobile-ptr__ring {
+  animation: mutqin-ptr-spin 700ms linear infinite;
+}
+
+@keyframes mutqin-ptr-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mutqin-mobile-ptr.is-refreshing .mutqin-mobile-ptr__ring {
+    animation: none;
+  }
+}

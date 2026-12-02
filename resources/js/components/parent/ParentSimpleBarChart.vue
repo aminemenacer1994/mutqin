@@ -1,5 +1,10 @@
 <template>
-  <div class="parent-chart" role="img" :aria-label="ariaLabel">
+  <div
+    class="parent-chart"
+    role="img"
+    :aria-label="ariaLabel"
+    :style="{ '--parent-chart-rows': String(Math.max(normalised.length, 1)) }"
+  >
     <div v-for="bar in normalised" :key="bar.key" class="parent-chart__row">
       <div class="parent-chart__label">
         <span class="parent-chart__name">{{ bar.label }}</span>

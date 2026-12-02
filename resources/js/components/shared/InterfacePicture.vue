@@ -1,11 +1,12 @@
 <template>
-  <picture v-if="webpSrcset">
+  <picture v-if="webpSrcset" class="interface-picture">
     <source type="image/webp" :srcset="webpSrcset" :sizes="sizes">
-    <img v-bind="$attrs" :src="src" :sizes="sizes">
+    <img v-bind="$attrs" class="interface-picture__img" :src="src" :sizes="sizes">
   </picture>
   <img
     v-else
     v-bind="$attrs"
+    class="interface-picture interface-picture__img"
     :src="src"
   >
 </template>

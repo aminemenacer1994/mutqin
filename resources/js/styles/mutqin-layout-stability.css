@@ -1,0 +1,283 @@
+/**
+ * Layout stability (CLS): reserve space for avatars, media, charts, async shells,
+ * navigation chrome, and card grids. Mobile-first overrides at the end.
+ */
+
+/* ── Navigation shell ───────────────────────────────────────────────────── */
+:root {
+  --navbar-height: 76px;
+  --dash-chart-min-h: clamp(128px, 22vw, 158px);
+}
+
+@media (max-width: 767.98px) {
+  :root {
+    --navbar-height: var(--nav-h, 64px);
+    --dash-chart-min-h: clamp(140px, 32vw, 190px);
+  }
+}
+
+.app-navbar-logo {
+  flex: 0 0 auto;
+}
+
+.app-navbar-logo--full {
+  width: auto;
+  min-height: 40px;
+  max-height: 46px;
+}
+
+/* ── Font metric fallbacks (swap without reflow) ────────────────────────── */
+@font-face {
+  font-family: 'Source Serif 4 Fallback';
+  src: local('Georgia');
+  size-adjust: 97%;
+  ascent-override: 92%;
+  descent-override: 22%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans Fallback';
+  src: local('Arial');
+  size-adjust: 104%;
+  ascent-override: 93%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Source Sans 3 Fallback';
+  src: local('Arial');
+  size-adjust: 100%;
+  ascent-override: 95%;
+  descent-override: 22%;
+  line-gap-override: 0%;
+}
+
+/* ── Profile avatars (global; workspace-specific overrides remain valid) ─── */
+.mutqin-profile-avatar {
+  position: relative;
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 999px;
+  vertical-align: middle;
+  contain: layout style paint;
+  font-weight: 700;
+  line-height: 1;
+  background: color-mix(in srgb, var(--accent, #8b5e3c) 16%, #eae7e1);
+  color: var(--accent-strong, #765035);
+}
+
+.mutqin-profile-avatar--sm {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}
+
+.mutqin-profile-avatar--md {
+  width: 36px;
+  height: 36px;
+  font-size: 14px;
+}
+
+.mutqin-profile-avatar--lg {
+  width: 56px;
+  height: 56px;
+  font-size: 18px;
+}
+
+.mutqin-profile-avatar--xl {
+  width: 80px;
+  height: 80px;
+  font-size: 20px;
+}
+
+.mutqin-profile-avatar__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mutqin-profile-avatar__initials {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Intrinsic media ─────────────────────────────────────────────────────── */
+.interface-picture,
+picture.interface-picture {
+  display: block;
+  max-width: 100%;
+}
+
+/* Reserve aspect ratio for loose images only — never override framed shots. */
+img[width][height]:not(.shot):not(.interface-picture__img):not(.tutorials__thumb):not(.mutqin-profile-avatar__img) {
+  max-width: 100%;
+  height: auto;
+}
+
+.mutqin-profile-avatar__img {
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+}
+
+.device__screen .interface-picture__img,
+.device__screen .shot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: contain;
+  object-position: top center;
+}
+
+/* ── Charts (Chart.js + simple bar rows) ─────────────────────────────────── */
+.dash-chart__wrap {
+  position: relative;
+  min-height: var(--dash-chart-min-h);
+}
+
+.dash-chart__wrap > canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.dash-chart__empty {
+  min-height: var(--dash-chart-min-h);
+}
+
+.dash-chart__state {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  gap: 0.35rem;
+  padding: 0.65rem 0.5rem;
+  text-align: center;
+  font-size: 0.8125rem;
+  color: var(--dash-muted, var(--text-muted, #554c45));
+}
+
+.dash-chart__state strong {
+  color: var(--dash-ink, var(--text, #1f1a17));
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.parent-chart {
+  --parent-chart-row-h: 2.35rem;
+  min-height: calc(var(--parent-chart-rows, 1) * var(--parent-chart-row-h));
+}
+
+.parent-chart__track {
+  min-height: 10px;
+}
+
+.teacher-report__chart-wrap,
+.teacher-report__chart-empty {
+  min-height: 180px;
+}
+
+.teacher-report__chart-wrap--donut,
+.teacher-report__chart-card:has(.teacher-report__chart-wrap--donut) .teacher-report__chart-empty {
+  min-height: 200px;
+}
+
+.teacher-progress-reports__chart-wrap {
+  min-height: 128px;
+}
+
+.analytics-line-chart {
+  display: grid;
+  gap: 0.5rem;
+  min-height: calc(160px + 1.75rem);
+}
+
+.analytics-line-chart svg {
+  display: block;
+  width: 100%;
+  height: 160px;
+}
+
+.growth-chart {
+  min-height: 196px;
+}
+
+/* ── Async / skeleton parity ─────────────────────────────────────────────── */
+.teacher-workspace-skeleton__kpi,
+.teacher-metric-strip .teacher-metric {
+  min-height: 84px;
+}
+
+/* ── KPI + card grids (equal rows on small screens) ──────────────────────── */
+.teacher-metric-strip {
+  align-items: stretch;
+}
+
+.teacher-metric-strip .teacher-metric-wrap,
+.teacher-metric-strip .teacher-metric {
+  height: 100%;
+}
+
+.teacher-metric__value,
+.dash-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+/* ── Homepage marketing cards ────────────────────────────────────────────── */
+.homepage .practice-types__grid {
+  align-items: stretch;
+}
+
+.homepage .practice-types__card {
+  min-height: 9.5rem;
+}
+
+/* Auth greeting survives display-webfont swap */
+.auth-greeting {
+  min-height: 4.5rem;
+}
+
+.auth-greeting__arabic,
+.auth-greeting__kicker {
+  min-height: 1.85em;
+}
+
+/* ── Mobile-first tightening ─────────────────────────────────────────────── */
+@media (max-width: 767.98px) {
+  .teacher-metric-strip {
+    grid-auto-rows: 1fr;
+  }
+
+  .teacher-metric-strip .teacher-metric {
+    min-height: 76px;
+    align-items: flex-start;
+  }
+
+  .learner-workspace.user-dashboard .learner-home__tools {
+    grid-auto-rows: 1fr;
+  }
+
+  .learner-workspace.user-dashboard .learner-home__tool {
+    min-height: 5.75rem;
+  }
+
+  .homepage .practice-types__card {
+    min-height: 8.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .parent-chart__fill {
+    transition: none !important;
+  }
+}

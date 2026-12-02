@@ -4,7 +4,7 @@
 <div class="auth-page">
     <div class="auth-panel auth-panel--verify">
         <a class="auth-brand" href="{{ route('home') }}" aria-label="{{ __('ui.mutqin_home') }}">
-            <img src="/images/logo_main.png" alt="" class="auth-brand-img">
+            <img src="/images/logo_main.png" alt="" class="auth-brand-img" width="44" height="46" decoding="async">
             <span>Mutqin</span>
         </a>
 

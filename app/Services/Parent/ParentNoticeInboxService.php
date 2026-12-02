@@ -211,7 +211,7 @@ final class ParentNoticeInboxService
             'parent_message', 'parent_message_report', 'parent_feedback' => ParentGuardianPermission::ViewMessages->value,
             'parent_homework', 'parent_deadline', 'parent_overdue', 'parent_learning_update' => ParentGuardianPermission::ViewAssignments->value,
             'parent_weekly_summary' => ParentGuardianPermission::ViewProgress->value,
-            'parent_learning_report' => ParentGuardianPermission::ReceiveReports->value,
+            'parent_learning_report', 'parent_student_progress_report' => ParentGuardianPermission::ReceiveReports->value,
             'parent_attendance' => ParentGuardianPermission::ViewAttendance->value,
             default => $this->permissionForView($href),
         };

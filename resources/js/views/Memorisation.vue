@@ -3247,7 +3247,7 @@
             <div class="modal-context-badge">{{ sessionContextBadge }}</div>
             <h2 id="confirmModalTitle" tabindex="-1">{{ confirmModal.title }}</h2>
           </div>
-          <button class="modal-close-btn" @click="closeConfirmModal" type="button" :aria-label="t('memorisation.confirmModals.closeDialog')"><i
+          <button class="modal-close-btn" @click="closeConfirmModal" type="button" :disabled="confirmModalBusy" :aria-label="t('memorisation.confirmModals.closeDialog')"><i
               class="bi bi-x-lg" aria-hidden="true"></i></button>
         </div>
         <div class="modal-body">
@@ -3259,13 +3259,15 @@
         </div>
         <div class="modal-footer mutqin-modal-footer">
           <div class="mutqin-modal-actions mutqin-modal-actions--end">
-            <button type="button" class="mutqin-modal-btn mutqin-modal-btn--secondary" @click="closeConfirmModal">
+            <button type="button" class="mutqin-modal-btn mutqin-modal-btn--secondary" :disabled="confirmModalBusy" @click="closeConfirmModal">
               <span>{{ confirmModal.cancelLabel }}</span>
             </button>
             <button
               type="button"
               class="mutqin-modal-btn"
               :class="confirmModal.tone === 'danger' ? 'mutqin-modal-btn--destructive' : 'mutqin-modal-btn--primary'"
+              :disabled="confirmModalBusy"
+              :aria-busy="confirmModalBusy ? 'true' : undefined"
               @click="runConfirmAction"
             >
               <span>{{ confirmModal.confirmLabel }}</span>

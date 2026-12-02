@@ -1463,6 +1463,7 @@ export default {
       showAdvancedAnalytics: false,
       showAdvancedMetricsModal: false,
       showConfirmModal: false,
+      confirmModalBusy: false,
       showSessionExitModal: false,
       sessionExitEndingBusy: false,
       sessionExitAutoSave: false,
@@ -37225,21 +37226,6 @@ export default {
       this.collapseSelfCheckReviewSection({ scrollTop: true, keepSavedMarker: true })
     },
 
-    runConfirmAction() {
-      const action = this.confirmModal.action
-      const actionData = this.confirmModal.data
-      this.closeConfirmModal()
-      if (action === 'reset-session') this.performResetControls()
-      if (action === 'switch-mode') this.performToggleMode()
-      if (action === 'delete-offline' && this.pendingDeleteId) this.performDeleteOffline()
-      if (action === 'discard-continue') this.clearContinueSession()
-      if (action === 'delete-saved-session' && actionData?.sessionId)
-        this.performDeleteSavedSession(actionData.sessionId)
-      if (action === 'delete-saved-sessions' && Array.isArray(actionData?.sessionIds)) {
-        this.performDeleteSavedSessions(actionData.sessionIds)
-      }
-      if (action === 'delete-pending-recitation-check') this.performDeleteRecitationCheckAttempt(actionData?.attemptId)
-    },
 
 
 
@@ -45103,6 +45089,7 @@ export default {
     },
 
     closeConfirmModal() {
+      if (this.confirmModalBusy) return
       this.showConfirmModal = false
       this.confirmModal.action = ''
       this.confirmModal.data = null
@@ -45113,23 +45100,25 @@ export default {
     },
 
     runConfirmAction() {
+      if (this.confirmModalBusy) return
+      this.confirmModalBusy = true
       const action = this.confirmModal.action
       const actionData = this.confirmModal.data
-      this.closeConfirmModal()
-      if (action === 'reset-session') this.performResetControls()
-      if (action === 'switch-mode') this.performToggleMode()
-      if (action === 'delete-offline' && this.pendingDeleteId) this.performDeleteOffline()
-      if (action === 'discard-continue') this.clearContinueSession()
-      if (action === 'delete-saved-session' && actionData?.sessionId) this.performDeleteSavedSession(actionData.sessionId)
-      if (action === 'delete-saved-sessions' && Array.isArray(actionData?.sessionIds)) {
-        this.performDeleteSavedSessions(actionData.sessionIds)
-      }
-      if (action === 'delete-recording' && actionData?.recordingId) this.deleteRecording(actionData.recordingId)
-      if (action === 'delete-ayah-recordings' && actionData?.ayahKey) this.deleteAyahRecordings(actionData.ayahKey)
-      if (action === 'delete-pending-recitation-check') this.performDeleteRecitationCheckAttempt(actionData?.attemptId)
-      if (action === 'save-session-after-end') {
-        void this.saveCurrentSessionSilentlyAsync()
-        return
+      try {
+        if (action === 'reset-session') this.performResetControls()
+        else if (action === 'switch-mode') this.performToggleMode()
+        else if (action === 'delete-offline' && this.pendingDeleteId) this.performDeleteOffline()
+        else if (action === 'discard-continue') this.clearContinueSession()
+        else if (action === 'delete-saved-session' && actionData?.sessionId) this.performDeleteSavedSession(actionData.sessionId)
+        else if (action === 'delete-saved-sessions' && Array.isArray(actionData?.sessionIds)) {
+          this.performDeleteSavedSessions(actionData.sessionIds)
+        } else if (action === 'delete-recording' && actionData?.recordingId) this.deleteRecording(actionData.recordingId)
+        else if (action === 'delete-ayah-recordings' && actionData?.ayahKey) this.deleteAyahRecordings(actionData.ayahKey)
+        else if (action === 'delete-pending-recitation-check') this.performDeleteRecitationCheckAttempt(actionData?.attemptId)
+        else if (action === 'save-session-after-end') void this.saveCurrentSessionSilentlyAsync()
+      } finally {
+        this.confirmModalBusy = false
+        this.closeConfirmModal()
       }
     },
 

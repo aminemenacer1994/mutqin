@@ -38,7 +38,7 @@
             style="--dash-delay: 40ms"
             @select="openStudentNav"
           />
-        <div class="teacher-dashboard__main dash-reveal" style="--dash-delay: 80ms">
+        <div class="teacher-dashboard__main dash-reveal" data-mobile-ptr-root style="--dash-delay: 80ms">
 
         <div v-show="studentPane === 'home'" class="dash-pane dash-home-pane teacher-view-stage">
         <header id="dash-home" class="teacher-hero learner-home__header" tabindex="-1">
@@ -1958,18 +1958,6 @@
       @back-to-progress="closeSessionAnalysis"
     />
 
-    <Teleport to="body">
-      <Transition name="dash-toast">
-        <div v-if="toastMessage" class="dash-toast" role="status" aria-live="polite">
-          <i class="bi bi-check2-circle" aria-hidden="true"></i>
-          <span>{{ toastMessage }}</span>
-          <button type="button" :aria-label="t('common.close')" :title="t('common.close')" @click="clearToast">
-            <i class="bi bi-x-lg" aria-hidden="true"></i>
-          </button>
-        </div>
-      </Transition>
-    </Teleport>
-
     <AchievementUnlockToast
       :queue="achievementUnlockQueue"
       :kicker="t('dashboard.achievements.unlock_kicker')"
@@ -1991,6 +1979,9 @@
 
 <script>
 import { setModalScrollLock } from '../utils/modalScrollLock.js'
+import { installMobileWorkspaceRefresh } from '../scripts/mobile/mobileWorkspaceRefresh'
+import { learnerMobileRefreshBlocked, runLearnerMobileRefresh } from '../scripts/mobile/learnerMobileRefresh'
+import { readCoarseMobileShell } from '../scripts/mobile/mobilePullRefresh'
 import { defineAsyncComponent } from 'vue'
 import { learningApi } from '../scripts/api/learning'
 import NetworkFallback from '../components/NetworkFallback.vue'
@@ -2032,6 +2023,7 @@ import { buildWorkspaceAiReciteResultView } from '../scripts/workspaceAiRecite/b
 import { withStrictMadaniResultGlyphs } from '../scripts/workspaceAiRecite/strictMadaniResultView.js'
 import { loadMadaniAyahGlyphs } from '../scripts/mushaf/madaniSnippetGlyphs.js'
 import { classifyRequestFailure, subscribeNetworkStatus } from '../utils/networkStatus'
+import { pushAppToast } from '../utils/appToast'
 import { activeSessionSnapshotKey } from '../utils/mutqinStorageKeys'
 import { progressBarDisplay } from '../utils/progressDisplay'
 import { buildDashboardAiReciteStatsView } from '../scripts/dashboardAiRecite/buildStatsView'
@@ -2305,8 +2297,6 @@ export default {
       aiReciteError: false,
       aiReciteRequestId: 0,
       sessionVoiceOpen: false,
-      toastMessage: '',
-      toastTimer: null,
       achievementUnlockQueue: [],
       achievementDrawerItems: [],
       achievementDrawerTiers: [],
@@ -4093,7 +4083,7 @@ export default {
     this.loadLearnerCircle()
     if (postSessionArrival) {
       if (postSessionArrival.saveFailed) {
-        this.$nextTick(() => this.showToast(this.t('memorisation.sync.status.failed')))
+        this.$nextTick(() => this.showToast(this.t('memorisation.sync.status.failed'), 'error'))
       }
       await this.retryPendingPostSessionWrites()
       await Promise.allSettled([
@@ -4144,8 +4134,17 @@ export default {
     this.enqueueAchievementUnlocks(this.data?.achievements?.pending_unlocks)
     this.openAchievementsFromHash()
     trackAckeeEvent(ACKEE_EVENTS.PROGRESS_DASHBOARD_VIEWED)
+
+    this._disposeMobileWorkspaceRefresh = installMobileWorkspaceRefresh({
+      enabled: () => readCoarseMobileShell(),
+      isBlocked: () => learnerMobileRefreshBlocked(this),
+      refresh: () => runLearnerMobileRefresh(this),
+      onNativeReloadRestore: () => runLearnerMobileRefresh(this),
+    })
   },
   beforeUnmount() {
+    this._disposeMobileWorkspaceRefresh?.()
+    this._disposeMobileWorkspaceRefresh = null
     this.activityLayoutMedia?.removeEventListener?.('change', this.syncNarrowLayout)
     this.learnerHeaderObserver?.disconnect()
     this.supportRequestId += 1
@@ -4159,7 +4158,6 @@ export default {
       window.history.scrollRestoration = this.dashboardPreviousScrollRestoration
     }
     if (this.themeObserver) this.themeObserver.disconnect()
-    this.clearToast()
     clearTimeout(this.assignmentCompletionTimer)
     this.syncDrawerBodyLock(false)
   },
@@ -4607,7 +4605,7 @@ export default {
         await learningApi.snoozeRevisionReminder(id)
         await this.reload(true)
       } catch (err) {
-        this.showToast?.(this.t('common.tryAgain') || 'Try again')
+        this.showToast?.(this.t('common.tryAgain') || 'Try again', 'error')
       } finally {
         this.revisionSnoozingId = 0
       }
@@ -4642,7 +4640,7 @@ export default {
           }
         }
       } catch (err) {
-        this.showToast?.(this.t('common.tryAgain') || 'Try again')
+        this.showToast?.(this.t('common.tryAgain') || 'Try again', 'error')
       } finally {
         this.revisionPrefsSaving = false
       }
@@ -6228,10 +6226,10 @@ export default {
           window.location.assign(payload.href)
           return
         }
-        this.showToast(this.t('teacher.action_failed'))
+        this.showToast(this.t('teacher.action_failed'), 'error')
       } catch (error) {
         this.supportError = error?.response?.data?.message || this.t('teacher.action_failed')
-        this.showToast(this.supportError)
+        this.showToast(this.supportError, 'error')
       } finally {
         this.assignmentSavingId = 0
       }
@@ -6592,7 +6590,7 @@ export default {
           this.data = null
         }
         this.syncState = 'error'
-        if (announce) this.showToast(this.t('dashboard.load_error'))
+        if (announce) this.showToast(this.t('dashboard.load_error'), 'error')
         this.chartReady = true
       } finally {
         if (requestId === this.dashboardRequestId) {
@@ -6600,17 +6598,10 @@ export default {
         }
       }
     },
-    showToast(message) {
+    showToast(message, kind = 'success') {
       const text = String(message || '').trim()
       if (!text) return
-      if (this.toastTimer) clearTimeout(this.toastTimer)
-      this.toastMessage = text
-      this.toastTimer = setTimeout(() => this.clearToast(), 3500)
-    },
-    clearToast() {
-      if (this.toastTimer) clearTimeout(this.toastTimer)
-      this.toastTimer = null
-      this.toastMessage = ''
+      pushAppToast({ message: text, kind })
     },
     achievementName(item) {
       const id = item?.id || item

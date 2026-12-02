@@ -729,8 +729,13 @@
                 preferenceError: @json(__('profile.preference_error')),
             };
 
-            function showToast(message) {
-                if (!toastEl || !message) return;
+            function showToast(message, kind) {
+                if (!message) return;
+                if (typeof window.mutqinPushToast === 'function') {
+                    window.mutqinPushToast(message, kind || 'success');
+                    return;
+                }
+                if (!toastEl) return;
                 toastEl.textContent = message;
                 toastEl.hidden = false;
                 toastEl.classList.add('is-visible');

@@ -2227,7 +2227,7 @@ html[data-theme="dark"] .user-dashboard,
   display: grid;
   place-items: center;
   gap: 0.35rem;
-  min-height: 0;
+  min-height: var(--dash-chart-min-h, clamp(128px, 22vw, 158px));
   padding: 0.65rem 0.5rem;
   color: var(--dash-muted);
   font-size: 0.8125rem;

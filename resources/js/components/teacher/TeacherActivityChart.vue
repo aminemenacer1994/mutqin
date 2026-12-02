@@ -25,17 +25,32 @@
       </div>
     </div>
     <div class="dash-section__body">
-      <div v-if="errorMessage" class="dash-chart__empty dash-chart__empty--error" role="alert">
-        <strong>{{ errorMessage }}</strong>
-      </div>
-      <div v-else-if="loading" class="dash-chart__empty" role="status" aria-live="polite">
-        <strong>{{ t('teacher.loading') }}</strong>
-      </div>
-      <div v-else-if="isEmpty" class="dash-chart__empty">
-        <strong>{{ emptyMessage || t('teacher.activity_empty') }}</strong>
-      </div>
-      <div v-else class="dash-chart__wrap">
-        <Bar v-if="chartReady" :data="chartData" :options="chartOptions" :aria-label="title || t('teacher.activity')" role="img" />
+      <div class="dash-chart__wrap" :class="{ 'is-loading': loading }">
+        <div
+          v-if="errorMessage"
+          class="dash-chart__state dash-chart__empty--error"
+          role="alert"
+        >
+          <strong>{{ errorMessage }}</strong>
+        </div>
+        <div
+          v-else-if="loading"
+          class="dash-chart__state"
+          role="status"
+          aria-live="polite"
+        >
+          <strong>{{ t('teacher.loading') }}</strong>
+        </div>
+        <div v-else-if="isEmpty" class="dash-chart__state">
+          <strong>{{ emptyMessage || t('teacher.activity_empty') }}</strong>
+        </div>
+        <Bar
+          v-else-if="chartReady"
+          :data="chartData"
+          :options="chartOptions"
+          :aria-label="title || t('teacher.activity')"
+          role="img"
+        />
       </div>
     </div>
   </section>

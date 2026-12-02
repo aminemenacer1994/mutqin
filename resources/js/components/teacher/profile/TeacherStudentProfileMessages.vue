@@ -106,8 +106,6 @@
         ></textarea>
         <div class="teacher-direct-thread__composer-foot">
           <TeacherVoiceNoteControls ref="voice" :disabled="saving" @state-change="onVoiceChange" />
-          <p v-if="error" role="alert" class="teacher-direct-thread__status is-error">{{ error }}<span class="teacher-direct-thread__status-timer" aria-hidden="true"></span></p>
-          <p v-else-if="success" role="status" class="teacher-direct-thread__status is-success">{{ success }}<span class="teacher-direct-thread__status-timer" aria-hidden="true"></span></p>
           <div class="teacher-direct-thread__composer-actions">
             <button v-if="draft || hasVoiceNote" type="button" class="teacher-direct-thread__tool" :disabled="saving" :aria-label="t('teacher.clear_message')" :title="t('teacher.clear_message')" @click="clearComposer">
               <i class="bi bi-eraser" aria-hidden="true"></i>
@@ -134,6 +132,7 @@ import autoGrow from '../../../directives/autoGrow.js'
 import { formatLearnerDisplayDate } from '../../../utils/learnerDisplayDate.js'
 import { startVisiblePoll } from '../../../scripts/teacher/pollWhenVisible'
 import { taskIsOverdue } from '../../../scripts/teacher/taskState'
+import { messageFromRequestError, pushAppToast } from '../../../utils/appToast'
 
 const PAGE_SIZE = 40
 
@@ -309,14 +308,12 @@ export default {
       this.$emit('unsent-change', Boolean(this.draft.trim() || this.voiceState.hasRecording || this.voiceState.active))
     },
     showNotice(field, message) {
-      window.clearTimeout(this.noticeTimer)
-      this.success = field === 'success' ? message : ''
-      this.error = field === 'error' ? message : ''
-      if (!message) return
-      this.noticeTimer = window.setTimeout(() => {
-        if (field === 'success') this.success = ''
-        else this.error = ''
-      }, 4000)
+      const text = String(message || '').trim()
+      this.success = ''
+      this.error = ''
+      if (!text) return
+      const kind = field === 'success' ? 'success' : 'error'
+      pushAppToast({ kind, message: text })
     },
     persistDraft(value) {
       try {
@@ -418,7 +415,9 @@ export default {
         this.stickToBottom = true
         this.$emit('sent')
       } catch (error) {
-        if (!this.disposed && studentId === this.profile.student.id) this.showNotice('error', error?.response?.data?.message || this.t('teacher.action_failed'))
+        if (!this.disposed && studentId === this.profile.student.id) {
+          this.showNotice('error', messageFromRequestError(error, { t: this.t.bind(this) }))
+        }
       } finally {
         if (!this.disposed && studentId === this.profile.student.id) this.saving = false
       }
@@ -433,7 +432,9 @@ export default {
         await learningApi.deleteTeacherStudentMessage(studentId, message.id)
         if (!this.disposed && studentId === this.profile.student.id) this.removed.push(message.id)
       } catch (error) {
-        if (!this.disposed && studentId === this.profile.student.id) this.showNotice('error', error?.response?.data?.message || this.t('teacher.action_failed'))
+        if (!this.disposed && studentId === this.profile.student.id) {
+          this.showNotice('error', messageFromRequestError(error, { t: this.t.bind(this) }))
+        }
       } finally {
         if (!this.disposed && studentId === this.profile.student.id) this.deletingId = null
       }

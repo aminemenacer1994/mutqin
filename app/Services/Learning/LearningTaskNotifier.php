@@ -220,7 +220,7 @@ final class LearningTaskNotifier
             'type' => 'parent_feedback_seen',
             'title' => 'Guardian saw your feedback',
             'body' => $label.' marked feedback as seen. This is not agreement or approval.',
-            'href' => '/teacher',
+            'href' => '/teacher?view=messages',
             'teacher_note_id' => (int) $note->id,
             'child_user_id' => (int) $student->id,
             'parent_user_id' => (int) $parent->id,
@@ -237,7 +237,7 @@ final class LearningTaskNotifier
                 'type' => 'student_submission',
                 'title' => 'Task submitted',
                 'body' => 'A student submitted work for review.',
-                'href' => '/teacher',
+                'href' => '/teacher?view=assignments&assignment_recipient='.(int) $recipient->id,
                 'teacher_assignment_recipient_id' => (int) $recipient->id,
             ]);
         }

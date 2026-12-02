@@ -8681,6 +8681,7 @@
     <div id="app">
         <a class="skip-link" href="#mainContent">{{ __('ui.skip_main') }}</a>
         <network-status-banner></network-status-banner>
+        <app-toast-host></app-toast-host>
         <main id="mainContent" tabindex="-1">
             @yield('content')
         </main>

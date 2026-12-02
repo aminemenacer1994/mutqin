@@ -208,7 +208,7 @@
 }
 
 .homepage {
-  --hp-display: "Source Serif 4", "Iowan Old Style", Palatino, "Amiri", "Noto Naskh Arabic", Georgia, serif;
+  --hp-display: "Source Serif 4", "Source Serif 4 Fallback", "Iowan Old Style", Palatino, "Amiri", "Noto Naskh Arabic", Georgia, serif;
   --hp-text: "Nunito", "Avenir Next", "Segoe UI", "Noto Naskh Arabic", system-ui, sans-serif;
   --section-y: clamp(2.75rem, 6vw, 4.6rem);
 

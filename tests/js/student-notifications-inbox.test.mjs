@@ -3,7 +3,9 @@ import fs from 'node:fs'
 
 const dashboard = fs.readFileSync(new URL('../../resources/js/views/Dashboard.vue', import.meta.url), 'utf8')
 const api = fs.readFileSync(new URL('../../resources/js/scripts/api/learning.js', import.meta.url), 'utf8')
-const inbox = fs.readFileSync(new URL('../../resources/js/components/teacher/LearnerStudentNotifications.vue', import.meta.url), 'utf8')
+const inbox = fs.readFileSync(new URL('../../resources/js/components/notifications/NotificationCentre.vue', import.meta.url), 'utf8')
+const parentDash = fs.readFileSync(new URL('../../resources/js/views/ParentDashboard.vue', import.meta.url), 'utf8')
+const teacherDash = fs.readFileSync(new URL('../../resources/js/views/TeacherDashboard.vue', import.meta.url), 'utf8')
 
 assert.match(dashboard, /LearnerStudentNotifications/)
 assert.match(dashboard, /studentPane === 'messages'[\s\S]*LearnerStudentNotifications/, 'Messages pane includes the notifications inbox')
@@ -12,5 +14,10 @@ assert.match(dashboard, /studentNoticeUnread/)
 assert.match(api, /getStudentNotifications/)
 assert.match(api, /\/me\/notifications/)
 assert.match(inbox, /markAllStudentNotificationsRead/)
+assert.match(inbox, /audience: 'student'|'parent'|'teacher'/)
+assert.match(parentDash, /NotificationCentre/)
+assert.match(parentDash, /openParentNotice/)
+assert.match(teacherDash, /NotificationCentre/)
+assert.match(api, /getTeacherNotifications/)
 
 console.log('student-notifications-inbox.test.mjs: ok')

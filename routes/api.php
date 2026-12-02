@@ -48,6 +48,7 @@ use App\Http\Controllers\Api\Widgets\V1\WidgetSnapshotController;
 use App\Http\Controllers\Api\Teacher\TeacherClassInviteController;
 use App\Http\Controllers\Api\Teacher\TeacherDashboardController;
 use App\Http\Controllers\Api\Teacher\TeacherGuardianController;
+use App\Http\Controllers\Api\Teacher\TeacherNotificationController;
 use App\Http\Controllers\Api\Teacher\TeacherMembershipTransferController;
 use App\Http\Controllers\Api\Teacher\TeacherMushafAnnotationController;
 use App\Http\Controllers\Api\Teacher\TeacherRecitationPlaybackController;
@@ -285,6 +286,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::middleware('teacher.features')->group(function () {
             Route::prefix('teacher')->group(function () {
+                Route::get('/notifications', [TeacherNotificationController::class, 'index'])->name('api.teacher.notifications.index');
+                Route::post('/notifications/read-all', [TeacherNotificationController::class, 'markAllRead'])->name('api.teacher.notifications.read-all');
+                Route::post('/notifications/{notification}/read', [TeacherNotificationController::class, 'markRead'])->name('api.teacher.notifications.read');
                 Route::get('/overview', [TeacherDashboardController::class, 'overview'])->name('api.teacher.overview');
                 Route::post('/guidance/dismiss', [TeacherDashboardController::class, 'dismissGuidance'])->name('api.teacher.guidance.dismiss');
                 Route::get('/students', [TeacherDashboardController::class, 'students'])->name('api.teacher.students');

@@ -63,6 +63,15 @@
                 @open-settings="openView('settings')"
                 @feedback-seen-updated="patchFeedbackSeen"
               />
+              <NotificationCentre
+                v-if="view === 'overview'"
+                audience="parent"
+                compact
+                :limit="3"
+                @expand="openView('messages')"
+                @open="openParentNotice"
+                @unread-change="parentNoticeUnread = $event"
+              />
               <ParentFamilyChildren
                 v-else-if="view === 'children'"
                 :children="children"
@@ -148,17 +157,23 @@
                 :selected-id="selectedChildId"
                 @select-child="selectChild"
               />
-              <ParentFamilyMessages
-                v-else-if="view === 'messages'"
-                :children="children"
-                :feedback="visibleFeedback"
-                :selected-id="selectedChildId"
-                :parent-name="shell?.parent?.name || auth.name"
-                :shared="messagesShared"
-                @select-child="selectChild"
-                @open-learning="(id, assignmentId) => openLearning(id, assignmentId)"
-                @unread-change="messageUnread = $event"
-              />
+              <div v-else-if="view === 'messages'" class="teacher-stack">
+                <NotificationCentre
+                  audience="parent"
+                  @open="openParentNotice"
+                  @unread-change="parentNoticeUnread = $event"
+                />
+                <ParentFamilyMessages
+                  :children="children"
+                  :feedback="visibleFeedback"
+                  :selected-id="selectedChildId"
+                  :parent-name="shell?.parent?.name || auth.name"
+                  :shared="messagesShared"
+                  @select-child="selectChild"
+                  @open-learning="(id, assignmentId) => openLearning(id, assignmentId)"
+                  @unread-change="messageUnread = $event"
+                />
+              </div>
               <ParentFamilySettings
                 v-else
                 :parent-name="shell?.parent?.name || auth.name"
@@ -221,6 +236,7 @@ import ParentFamilyReports from '../components/parent/ParentFamilyReports.vue'
 import ParentFamilyMore from '../components/parent/ParentFamilyMore.vue'
 import ParentChildMessages from '../components/parent/ParentChildMessages.vue'
 import ParentChildContextBar from '../components/parent/ParentChildContextBar.vue'
+import NotificationCentre from '../components/notifications/NotificationCentre.vue'
 import {
   PARENT_NAV,
   PARENT_VIEWS,
@@ -250,6 +266,7 @@ export default {
     ParentFamilyMore,
     ParentChildMessages,
     ParentChildContextBar,
+    NotificationCentre,
   },
   mixins: [i18nMixin],
   props: {
@@ -280,6 +297,7 @@ export default {
       profileLoading: false,
       profileError: false,
       messageUnread: null,
+      parentNoticeUnread: 0,
       summaryPeriod: 'week',
       learningTruncated: false,
       focusAssignmentId: null,
@@ -373,6 +391,8 @@ export default {
       const badges = {}
       if (count > 0) badges.learning = count
       if (unread > 0) badges.messages = unread
+      const notices = Number(this.parentNoticeUnread || 0)
+      if (notices > 0) badges.overview = (badges.overview || 0) + notices
       return badges
     },
     childSelectorAllowsAll() {
@@ -524,6 +544,47 @@ export default {
     openMessages(id) {
       this.selectedChildId = id
       this.openView('messages')
+    },
+    openParentNotice(item) {
+      const href = String(item?.href || '').trim()
+      const childId = Number(item?.child_id || 0)
+      if (childId > 0) this.selectedChildId = childId
+      if (!href) {
+        if (item?.type?.includes('message')) this.openView('messages')
+        else if (item?.type?.includes('attendance')) this.openView('progress')
+        else this.openView('learning')
+        return
+      }
+      if (!href.startsWith('/parent')) {
+        window.location.assign(href)
+        return
+      }
+      try {
+        const url = new URL(href, window.location.origin)
+        const view = url.searchParams.get('view')
+        const child = Number(url.searchParams.get('child') || childId || 0)
+        if (child > 0) this.selectedChildId = child
+        const assignment = url.searchParams.get('assignment') || url.searchParams.get('assignment_recipient')
+        if (view === 'learning' || assignment) {
+          this.openLearning(child || this.selectedChildId, assignment)
+          return
+        }
+        if (view === 'messages') {
+          this.openMessages(child || null)
+          return
+        }
+        if (view === 'progress' || item?.type === 'parent_attendance') {
+          this.openProgress(child || this.selectedChildId)
+          return
+        }
+        if (view === 'reports') {
+          this.openReports(child || null)
+          return
+        }
+        if (view) this.openView(normalizeParentView(view))
+      } catch (_) {
+        window.location.assign(href)
+      }
     },
     openReports(id) {
       this.selectedChildId = id || this.selectedChildId || (this.children.length === 1 ? this.children[0].id : null)

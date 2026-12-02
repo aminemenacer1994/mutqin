@@ -62,6 +62,8 @@
     <div
       v-else
       class="teacher-messages-desk__workspace"
+      data-mobile-ptr-root
+      data-mobile-scroll-pane="teacher-messages"
       :class="{
         'is-detail-open': Boolean(activeStudent) || Boolean(activeParent),
         'teacher-messages-desk__workspace--students': activeTab === 'students',
@@ -186,6 +188,7 @@ import TeacherEmpty from './TeacherEmpty.vue'
 import TeacherSectionPane from './TeacherSectionPane.vue'
 import TeacherStudentProfileMessages from './profile/TeacherStudentProfileMessages.vue'
 import { createStudentSearchDebouncer, studentMatchesQuery } from '../../scripts/teacher/studentDirectory'
+import { registerMobileRefreshHandler } from '../../scripts/mobile/mobileRefreshHub'
 
 export default {
   name: 'TeacherMessagesSection',
@@ -266,10 +269,28 @@ export default {
   created() {
     this.studentQueryDebounced = this.studentQuery
   },
+  mounted() {
+    this._unregisterMobileRefresh = registerMobileRefreshHandler('teacher-messages', () => this.refreshMobileWorkspace())
+  },
   beforeUnmount() {
     this.studentSearchDebouncer.cancel()
+    this._unregisterMobileRefresh?.()
+    this._unregisterMobileRefresh = null
   },
   methods: {
+    async refreshMobileWorkspace() {
+      this.parentLoaded = false
+      if (this.activeTab === 'parents') {
+        await this.loadParentThreads()
+        return
+      }
+      if (Number(this.activeStudentId) > 0) {
+        const id = this.activeStudentId
+        this.activeStudentId = null
+        await this.$nextTick()
+        this.activeStudentId = id
+      }
+    },
     onStudentQueryInput() {
       this.studentSearchDebouncer.push(() => {
         this.studentQueryDebounced = this.studentQuery

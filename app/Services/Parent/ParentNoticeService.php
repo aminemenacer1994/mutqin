@@ -126,7 +126,7 @@ final class ParentNoticeService
             'type' => 'parent_message',
             'title' => 'New parent message',
             'body' => 'Open messages to read it.',
-            'href' => '/teacher',
+            'href' => '/teacher?view=messages',
             'teacher_note_id' => (int) $note->id,
         ]);
     }
@@ -137,7 +137,7 @@ final class ParentNoticeService
             'type' => 'parent_message_report',
             'title' => 'Message reported',
             'body' => 'A parent reported a message for review.',
-            'href' => '/teacher',
+            'href' => '/teacher?view=messages',
             'teacher_note_id' => (int) $note->id,
         ]);
     }
