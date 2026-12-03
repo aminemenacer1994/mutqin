@@ -99,6 +99,8 @@ php artisan test --filter=TeacherBeta
 
 **Deployment readiness:** **Conditional go** once beta Laravel Cloud env uses an isolated database, `MUTQIN_TEACHER_BETA_ENABLED=true`, `MUTQIN_PARENT_FEATURES_ENABLED=false`, and operators verify backups/logging in production dashboard.
 
+**Laravel Cloud (Option B):** Attach custom domain `beta.mutqin.ai`, set env per `docs/TEACHER_BETA_DEPLOYMENT.md`, run `php artisan mutqin:verify-teacher-beta-deploy`. Do not browse the default `*.laravel.cloud` URL for beta QA unless you also set `MUTQIN_TEACHER_BETA_HOST` to that hostname.
+
 ## Related docs
 
 - `TEACHER_OVERHAUL.md` — responsiveness (separate initiative)
