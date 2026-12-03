@@ -5,9 +5,9 @@
     <div class="auth-panel">
         <header class="auth-greeting">
             @if (\App\Support\TeacherBeta::enforced())
-                <p class="auth-beta-badge">{{ __('ui.teacher_beta_badge') }}</p>
+                <p class="auth-beta-badge" style="margin: 0 0 1.35rem;">{{ __('ui.teacher_beta_badge') }}</p>
             @endif
-            <p class="auth-greeting__arabic" lang="ar" dir="rtl">{{ __('ui.auth_login_arabic') }}</p>
+            <p class="auth-greeting__arabic" lang="ar" dir="rtl" @if (\App\Support\TeacherBeta::enforced()) style="margin-top: 0.35rem;" @endif>{{ __('ui.auth_login_arabic') }}</p>
             <h1 class="auth-heading">{{ __('ui.auth_login_heading') }}</h1>
             <p class="auth-lede">{{ \App\Support\TeacherBeta::enforced() ? __('ui.teacher_beta_login_subtitle') : __('ui.auth_login_subtitle') }}</p>
             @if (\App\Support\TeacherBeta::enforced())

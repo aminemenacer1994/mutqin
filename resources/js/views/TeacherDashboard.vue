@@ -51,6 +51,11 @@
             />
 
               <div :key="view" class="teacher-view-stage">
+            <TeacherBetaOrientation
+              v-if="view === 'overview' && teacherBeta"
+              @open="openView"
+            />
+
             <TeacherHero
               v-if="view === 'overview'"
               :first-name="firstName"
@@ -269,6 +274,7 @@ import TeacherMessagesSection from '../components/teacher/TeacherMessagesSection
 import TeacherAssignmentSuggestion from '../components/teacher/TeacherAssignmentSuggestion.vue'
 import TeacherAssignmentsSection from '../components/teacher/TeacherAssignmentsSection.vue'
 import TeacherPlansView from '../components/teacher/TeacherPlansView.vue'
+import TeacherBetaOrientation from '../components/teacher/TeacherBetaOrientation.vue'
 import TeacherHero from '../components/teacher/TeacherHero.vue'
 import TeacherNav from '../components/teacher/TeacherNav.vue'
 import TeacherOverviewSection from '../components/teacher/TeacherOverviewSection.vue'
@@ -294,6 +300,7 @@ export default {
     TeacherAssignmentSuggestion,
     TeacherAssignmentsSection,
     TeacherPlansView,
+    TeacherBetaOrientation,
     TeacherHero,
     TeacherNav,
     TeacherOverviewSection,

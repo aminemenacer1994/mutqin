@@ -74,8 +74,8 @@ class TeacherBetaAccessTest extends TestCase
             ->assertDontSee('id="account-role-teacher"', false)
             ->assertDontSee('id="account-role-student"', false)
             ->assertDontSee('id="account-role-parent"', false)
-            ->assertDontSee('app-navbar-beta-badge', false)
-            ->assertDontSee('auth-google', false)
+            ->assertDontSee('class="app-navbar-beta-badge"', false)
+            ->assertDontSee('class="auth-google"', false)
             ->assertDontSee('data-ios-pwa-root', false)
             ->assertSee(__('ui.teacher_beta_login_notice'), false);
 

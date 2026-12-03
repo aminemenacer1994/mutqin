@@ -17,12 +17,34 @@ final class TeacherBeta
 {
     public static function enabled(): bool
     {
+        if (! app()->environment('testing')) {
+            $raw = self::runtimeEnv('MUTQIN_TEACHER_BETA_ENABLED');
+            if ($raw !== null) {
+                return filter_var($raw, FILTER_VALIDATE_BOOL);
+            }
+
+            // Laravel Cloud config:cache can freeze this flag off when the
+            // build did not see the dashboard env var. A deployment whose
+            // APP_URL is the beta host is the beta app.
+            $betaHost = self::configuredHost();
+            if ($betaHost !== '' && self::applicationHost() === $betaHost) {
+                return true;
+            }
+        }
+
         return (bool) config('mutqin.teacher_beta.enabled', false);
     }
 
     public static function host(): string
     {
-        return MutqinDomains::normalizeHost((string) config('mutqin.teacher_beta.host', 'beta.mutqin.ai'));
+        if (! app()->environment('testing')) {
+            $raw = self::runtimeEnv('MUTQIN_TEACHER_BETA_HOST');
+            if ($raw !== null) {
+                return MutqinDomains::normalizeHost($raw);
+            }
+        }
+
+        return self::configuredHost();
     }
 
     public static function deniedMessage(): string
@@ -365,9 +387,33 @@ final class TeacherBeta
         );
     }
 
+    private static function configuredHost(): string
+    {
+        return MutqinDomains::normalizeHost((string) config('mutqin.teacher_beta.host', 'beta.mutqin.ai'));
+    }
+
     private static function applicationHost(): string
     {
+        if (! app()->environment('testing')) {
+            $raw = self::runtimeEnv('APP_URL');
+            if ($raw !== null) {
+                return MutqinDomains::normalizeHost((string) parse_url($raw, PHP_URL_HOST));
+            }
+        }
+
         return MutqinDomains::normalizeHost((string) parse_url((string) config('app.url'), PHP_URL_HOST));
+    }
+
+    private static function runtimeEnv(string $key): ?string
+    {
+        $value = $_ENV[$key] ?? $_SERVER[$key] ?? getenv($key);
+        if ($value === false || $value === null) {
+            return null;
+        }
+
+        $value = trim((string) $value);
+
+        return $value === '' ? null : $value;
     }
 
     private static function normaliseConfigDate(mixed $value): ?string
