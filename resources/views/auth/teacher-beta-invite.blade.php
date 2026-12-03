@@ -1,22 +1,48 @@
-@extends('layouts.app')
+@extends('layouts.teacher-beta')
 
 @section('content')
-    <main id="mainContent" class="shell auth-shell auth-shell--beta-invite" tabindex="-1">
-        <div class="auth-card">
-            <p class="auth-beta-badge">{{ __('ui.teacher_beta_badge') }}</p>
-            <h1>{{ __('ui.teacher_beta_invite_title') }}</h1>
-            <p class="auth-lede">{{ __('ui.teacher_beta_invite_lede', ['email' => $email]) }}</p>
+    <main class="beta-card">
+        <p class="beta-brand">mutqin.</p>
 
-            <form method="post" action="{{ route('teacher-beta.invite.store', ['token' => $token]) }}" class="auth-form">
+        @if ($account)
+            <p class="beta-kicker">{{ __('ui.teacher_beta_account_kicker') }}</p>
+            <h1 class="left">{{ __('ui.teacher_beta_account_title') }}</h1>
+            <p class="lede left">{{ __('ui.teacher_beta_account_lede') }}</p>
+
+            @if ($errors->any())
+                <p class="error" role="alert">{{ $errors->first() }}</p>
+            @endif
+
+            <form method="post" action="{{ route('teacher-beta.invite.store', ['token' => $token]) }}">
                 @csrf
-                <label class="auth-field" for="password">{{ __('ui.password') }}</label>
-                <input id="password" name="password" type="password" required autocomplete="new-password">
+                <label for="name">{{ __('ui.teacher_beta_account_name') }}</label>
+                <input id="name" name="name" type="text" required maxlength="120" autocomplete="name" value="{{ old('name', $name) }}" placeholder="{{ __('ui.teacher_beta_account_name_placeholder') }}">
 
-                <label class="auth-field" for="password_confirmation">{{ __('ui.confirm_password') }}</label>
-                <input id="password_confirmation" name="password_confirmation" type="password" required autocomplete="new-password">
+                <label for="email">{{ __('ui.teacher_beta_account_email') }}</label>
+                <input id="email" type="email" value="{{ $email }}" readonly>
 
-                <button type="submit" class="btn btn-primary">{{ __('ui.teacher_beta_invite_submit') }}</button>
+                <label for="password">{{ __('ui.teacher_beta_account_password') }}</label>
+                <input id="password" name="password" type="password" required autocomplete="new-password" placeholder="{{ __('ui.teacher_beta_account_password_placeholder') }}">
+
+                <label class="check" for="terms">
+                    <input id="terms" name="terms" type="checkbox" value="1" required @checked(old('terms'))>
+                    <span>{{ __('ui.teacher_beta_account_terms') }}</span>
+                </label>
+
+                <button class="btn" type="submit">{{ __('ui.teacher_beta_account_submit') }}</button>
             </form>
-        </div>
+        @else
+            <p><span class="beta-badge">{{ __('ui.teacher_beta_badge') }}</span></p>
+            <div class="beta-icon" aria-hidden="true">✉</div>
+            <h1>{{ __('ui.teacher_beta_invited_title') }}</h1>
+            <p class="lede">{{ __('ui.teacher_beta_invited_lede') }}</p>
+            <ul class="points">
+                <li>{{ __('ui.teacher_beta_invited_point_access') }}</li>
+                <li>{{ __('ui.teacher_beta_invited_point_tools') }}</li>
+                <li>{{ __('ui.teacher_beta_invited_point_shape') }}</li>
+            </ul>
+            <a class="btn" href="{{ route('teacher-beta.invite.show', ['token' => $token, 'account' => 1]) }}">{{ __('ui.teacher_beta_invited_accept') }}</a>
+            <a class="quiet" href="{{ route('login') }}">{{ __('ui.teacher_beta_invited_signin') }}</a>
+        @endif
     </main>
 @endsection

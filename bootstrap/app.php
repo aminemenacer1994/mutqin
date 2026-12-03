@@ -20,6 +20,7 @@ use App\Http\Middleware\ForwardMarketingWaitingListSignup;
 use App\Http\Middleware\LogMutqinApiRequest;
 use App\Http\Middleware\NormalizeLocalDevelopmentHost;
 use App\Http\Middleware\PreventStaleHtmlCache;
+use App\Http\Middleware\RedirectLaravelCloudToTeacherBeta;
 use App\Http\Middleware\RedirectTrailingSlash;
 use App\Http\Middleware\RedirectWwwHost;
 use App\Http\Middleware\SetLocale;
@@ -95,6 +96,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(prepend: [
             AssignRequestId::class,
+            RedirectLaravelCloudToTeacherBeta::class,
             EnforceMarketingHostPolicy::class,
             NormalizeLocalDevelopmentHost::class,
         ]);

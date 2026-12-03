@@ -26,6 +26,7 @@ class TeacherBetaInviteController extends Controller
             'token' => $token,
             'email' => $invite['email'],
             'name' => $invite['name'],
+            'account' => $request->boolean('account'),
         ]);
     }
 
@@ -34,10 +35,12 @@ class TeacherBetaInviteController extends Controller
         abort_unless(TeacherBeta::enforced($request), 404);
 
         $validated = $request->validate([
-            'password' => ['required', 'confirmed', Password::defaults()],
+            'name' => ['required', 'string', 'max:120'],
+            'password' => ['required', 'string', Password::defaults()],
+            'terms' => ['accepted'],
         ]);
 
-        $user = $invitations->claimInviteToken($token, (string) $validated['password']);
+        $user = $invitations->claimInviteToken($token, (string) $validated['password'], (string) $validated['name']);
 
         auth()->login($user);
         $invitations->markAccepted($user);

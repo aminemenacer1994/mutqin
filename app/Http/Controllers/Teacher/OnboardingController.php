@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Teacher;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Teacher\TeacherOnboardingMigration;
+use App\Support\TeacherBeta;
 use App\Support\TeacherFeatures;
 use App\Support\TeacherOnboarding;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class OnboardingController extends Controller
@@ -20,6 +22,13 @@ class OnboardingController extends Controller
         $user = $this->teacher($request);
         if (! TeacherOnboarding::isActive($user)) {
             return redirect()->route('teacher.dashboard');
+        }
+
+        if (TeacherBeta::enforced($request)) {
+            return view('teacher.beta-onboarding', [
+                'step' => $request->session()->get('teacher_beta_setup_step', 'welcome') === 'students' ? 'students' : 'welcome',
+                'greetingName' => TeacherOnboarding::greetingName($user),
+            ]);
         }
 
         $state = TeacherOnboarding::normalize($user);
@@ -41,6 +50,10 @@ class OnboardingController extends Controller
             return redirect()->route('teacher.dashboard');
         }
 
+        if (TeacherBeta::enforced($request)) {
+            return $this->updateBeta($request, $user, $migration);
+        }
+
         $state = TeacherOnboarding::normalize($user);
         $action = $request->input('action');
         if (
@@ -59,6 +72,56 @@ class OnboardingController extends Controller
         }
 
         return redirect()->route('teacher.onboarding');
+    }
+
+    private function updateBeta(Request $request, User $user, TeacherOnboardingMigration $migration): RedirectResponse
+    {
+        $action = (string) $request->input('action');
+
+        if ($action === 'beta_students') {
+            $request->session()->put('teacher_beta_setup_step', 'students');
+
+            return redirect()->route('teacher.onboarding');
+        }
+
+        if ($action === 'dismiss') {
+            TeacherOnboarding::apply($user, ['action' => 'dismiss']);
+            $request->session()->forget('teacher_beta_setup_step');
+
+            return redirect()->route('teacher.dashboard');
+        }
+
+        if ($action !== 'students') {
+            throw ValidationException::withMessages([
+                'action' => __('ui.teacher_onboarding_action_invalid'),
+            ]);
+        }
+
+        $setup = (string) $request->input('setup', 'sample');
+        if ($setup === 'sample') {
+            $migration->importNamedStudents($user, [
+                'Amina Rahman',
+                'Yusuf Ali',
+                'Maryam Hassan',
+                'Omar Farooq',
+                'Layla Noor',
+            ]);
+        } elseif ($setup === 'own') {
+            $names = preg_split('/\r\n|\r|\n/', (string) $request->input('student_names')) ?: [];
+            $names = array_values(array_filter(array_map('trim', $names)));
+            $migration->importNamedStudents($user, $names);
+        } else {
+            TeacherOnboarding::rememberMethod($user, 'import');
+            $migration->handle($user->fresh() ?? $user, $request->duplicate(['action' => 'preview']));
+        }
+
+        $request->session()->forget('teacher_beta_setup_step');
+        $fresh = $user->fresh();
+        if ($fresh instanceof User && TeacherOnboarding::isActive($fresh)) {
+            TeacherOnboarding::finish($fresh, $setup === 'import' ? 'import' : 'names');
+        }
+
+        return redirect()->route('teacher.dashboard');
     }
 
     private function teacher(Request $request): User

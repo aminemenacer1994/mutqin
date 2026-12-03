@@ -214,18 +214,23 @@ class TeacherBetaInvitationService
         ];
     }
 
-    public function claimInviteToken(string $token, string $password): User
+    public function claimInviteToken(string $token, string $password, ?string $name = null): User
     {
         $resolved = $this->resolveInviteToken($token);
         /** @var TeacherBetaInvitation $invitation */
         $invitation = $resolved['invitation'];
 
         $user = User::query()->findOrFail($invitation->user_id);
-        $user->forceFill([
+        $attributes = [
             'password' => $password,
             'password_set_at' => now(),
             'email_verified_at' => $user->email_verified_at ?? now(),
-        ])->save();
+        ];
+        $name = trim((string) $name);
+        if ($name !== '') {
+            $attributes['name'] = $name;
+        }
+        $user->forceFill($attributes)->save();
 
         $invitation->forceFill([
             'invite_token_hash' => null,

@@ -281,6 +281,26 @@ class TeacherBetaAccessTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_laravel_cloud_host_redirects_to_the_beta_domain(): void
+    {
+        $this->useBeta();
+
+        $this->get('https://betamutqinai-production-wwdqne.laravel.cloud/')
+            ->assertRedirect('https://beta.mutqin.ai/');
+    }
+
+    public function test_beta_invite_uses_the_teacher_welcome_screen(): void
+    {
+        $this->useBeta();
+        $invited = app(TeacherBetaInvitationService::class)->invite('teacher@school.test', 'Ahmed');
+
+        $this->get(route('teacher-beta.invite.show', ['token' => $invited['invite_token']]))
+            ->assertOk()
+            ->assertSee(__('ui.teacher_beta_invited_title'))
+            ->assertSee(__('ui.teacher_beta_invited_accept'))
+            ->assertDontSee(__('ui.create_account'), false);
+    }
+
     public function test_beta_robots_txt_blocks_all_crawling(): void
     {
         $this->useBeta();

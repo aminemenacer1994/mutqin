@@ -77,6 +77,20 @@ class TeacherOnboardingMigration
         ];
     }
 
+    /**
+     * @param  list<string>  $names
+     */
+    public function importNamedStudents(User $teacher, array $names): RedirectResponse
+    {
+        TeacherOnboarding::rememberMethod($teacher, 'names');
+        $request = Request::create('/', 'POST', [
+            'action' => 'confirm',
+            'student_names' => implode("\n", $names),
+        ]);
+
+        return $this->handle($teacher, $request);
+    }
+
     public function handle(User $teacher, Request $request): RedirectResponse
     {
         TeacherFeatures::abortUnlessEnabled();
