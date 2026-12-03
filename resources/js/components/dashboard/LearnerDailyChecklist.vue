@@ -39,16 +39,12 @@
       </span>
     </div>
 
-    <p v-if="checklist.isEmpty" class="teacher-meta learner-home__checklist-empty">
-      {{ t('dashboard.home_daily_checklist_clear') }}
-    </p>
-
-    <template v-else>
-      <div v-if="checklist.todo.length" class="learner-home__checklist-group">
+    <template>
+      <div v-if="visibleTodo.length" class="learner-home__checklist-group">
         <h3 class="learner-home__checklist-subhead">{{ t('dashboard.home_daily_todo') }}</h3>
         <ul class="learner-home__checklist-list list-unstyled mb-0">
           <li
-            v-for="item in checklist.todo"
+            v-for="item in visibleTodo"
             :key="item.key"
             class="learner-home__checklist-row"
             :class="`is-${item.marker}`"
@@ -65,7 +61,7 @@
               <span class="teacher-meta learner-home__checklist-meta">{{ itemMeta(item) }}</span>
             </div>
             <button
-              v-if="item.kind === 'assignment'"
+              v-if="item.kind === 'assignment' && item.marker !== 'submitted' && item.row.teacher_access !== false"
               type="button"
               class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm learner-home__checklist-open"
               :disabled="Boolean(disabledId)"
@@ -77,17 +73,17 @@
               v-else
               class="teacher-badge learner-home__status is-muted learner-home__checklist-plan"
             >
-              {{ t('dashboard.home_daily_plan_waiting') }}
+              {{ item.marker === 'submitted' ? t('teacher.learner_assignments_filter_review') : t('dashboard.home_daily_plan_waiting') }}
             </span>
           </li>
         </ul>
       </div>
 
-      <div v-if="checklist.completed.length" class="learner-home__checklist-group">
+      <div v-if="visibleCompleted.length" class="learner-home__checklist-group">
         <h3 class="learner-home__checklist-subhead">{{ t('dashboard.home_daily_completed') }}</h3>
         <ul class="learner-home__checklist-list list-unstyled mb-0">
           <li
-            v-for="item in checklist.completed"
+            v-for="item in visibleCompleted"
             :key="item.key"
             class="learner-home__checklist-row is-completed"
           >
@@ -122,11 +118,12 @@ export default {
     timeZone: { type: String, default: '' },
     disabledId: { type: [Number, String], default: null },
     show: { type: Boolean, default: true },
+    excludeAssignmentIds: { type: Array, default: () => [] },
   },
   emits: ['open-assignment', 'view-all'],
   computed: {
     visible() {
-      return this.show
+      return this.show && (this.visibleTodo.length > 0 || this.visibleCompleted.length > 0)
     },
     headingId() {
       return 'learner-home-daily-checklist'
@@ -134,6 +131,14 @@ export default {
     checklist() {
       const tz = this.timeZone || resolveViewerTimeZone()
       return buildDailyChecklist(this.assignments, this.plan, new Date(), tz)
+    },
+    visibleTodo() {
+      const excluded = new Set(this.excludeAssignmentIds.map(Number))
+      return this.checklist.todo.filter((item) => item.kind !== DAILY_CHECKLIST_KIND.ASSIGNMENT || !excluded.has(Number(item.row?.id)))
+    },
+    visibleCompleted() {
+      const excluded = new Set(this.excludeAssignmentIds.map(Number))
+      return this.checklist.completed.filter((item) => !excluded.has(Number(item.row?.id)))
     },
     progressLabel() {
       const { done, total } = this.checklist.progress

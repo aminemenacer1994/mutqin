@@ -1,4 +1,6 @@
 import { memorisationGoalHref } from '../session/sessionGoal.js'
+import { HAFS_AYAH_COUNTS_PER_SURAH } from '../mutashabihat/hafsAyahCounts.js'
+import { SURAH_NAMES } from '../engine/hifz_session_engine.js'
 
 /** Self-practice tools. Each one opens an existing memorisation deep link. */
 export const PRACTICE_SELF_TOOL_IDS = Object.freeze([
@@ -33,7 +35,40 @@ function withPracticeReturn(href, returnTab = 'home') {
     params.set('return', 'dashboard')
     params.set('return_tab', returnTab)
     params.delete('assignment_recipient')
+    params.delete('assignment')
   })
+}
+
+/** Existing Hafs counts and surah names bound the passage shortcut. */
+export const PRACTICE_SURAHS = Object.freeze(HAFS_AYAH_COUNTS_PER_SURAH.map((count, index) => Object.freeze({
+  number: index + 1,
+  name: SURAH_NAMES[index],
+  ayahCount: count,
+})))
+
+/** Build a direct personal-practice link only for a valid passage. */
+export function practicePassageHref(base, toolId, passage, { returnTab = 'practice' } = {}) {
+  const surah = Number(passage?.surah)
+  const from = Number(passage?.from)
+  const to = Number(passage?.to)
+  const maximum = PRACTICE_SURAHS[surah - 1]?.ayahCount || 0
+  if (![surah, from, to].every(Number.isInteger) || from < 1 || to < from || to > maximum) return null
+  const id = String(toolId || '').toLowerCase()
+  if (!['mushaf', 'memorise', 'revise', 'recite', 'hide'].includes(id)) return null
+  const href = practiceToolHref(base, id, { returnTab })
+  return withParams(href, (params) => {
+    ;['setup', 'weak', 'prior_assessment', 'recommendation', 'session', 'attempt', 'assignment_hiding', 'blur_intensity', 'hints_allowed', 'start_visibility']
+      .forEach(key => params.delete(key))
+    params.set('surah', String(surah))
+    params.set('from', String(from))
+    params.set('to', String(to))
+    if (id === 'recite') params.set('ai_check', '1')
+  })
+}
+
+/** Keep recommendation evidence and passage settings when returning to Practice. */
+export function practiceReturnHref(href, returnTab = 'practice') {
+  return withPracticeReturn(href, returnTab)
 }
 
 /** Canonical practice modes for the student Practice hub (spec order). */
@@ -44,7 +79,7 @@ export const STUDENT_PRACTICE_HUB_TOOL_DEFS = Object.freeze([
   { id: 'revise', icon: 'bi-arrow-repeat', labelKey: 'dashboard.practice_tool_revise', hintKey: 'dashboard.practice_tool_revise_hint' },
   { id: 'recite', icon: 'bi-mic', labelKey: 'dashboard.practice_tool_recite', hintKey: 'dashboard.practice_tool_recite_hint' },
   { id: 'hide', icon: 'bi-eye-slash', labelKey: 'dashboard.practice_tool_hide', hintKey: 'dashboard.practice_tool_hide_hint' },
-  { id: 'one', icon: 'bi-dot', labelKey: 'dashboard.practice_tool_one', hintKey: 'dashboard.practice_tool_one_hint' },
+  { id: 'one', icon: 'bi-bullseye', labelKey: 'dashboard.practice_tool_one', hintKey: 'dashboard.practice_tool_one_hint' },
   { id: 'find', icon: 'bi-search', labelKey: 'dashboard.practice_tool_find', hintKey: 'dashboard.practice_tool_find_hint' },
   { id: 'saved', icon: 'bi-bookmark', labelKey: 'dashboard.practice_tool_saved', hintKey: 'dashboard.practice_tool_saved_hint' },
 ])

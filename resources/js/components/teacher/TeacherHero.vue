@@ -27,8 +27,15 @@
         </button>
       </div>
     </div>
+    <p
+      v-if="teacherBeta && aiUsage && aiUsage.daily_limit != null"
+      class="teacher-meta teacher-hero__beta-usage"
+      role="status"
+    >
+      {{ t('ui.teacher_beta_ai_remaining', { remaining: aiUsage.daily_remaining ?? 0, limit: aiUsage.daily_limit }) }}
+    </p>
     <ConnectPrompt
-      v-if="!organisationName"
+      v-if="!organisationName && !teacherBeta"
       storage-key="mutqin_connect_prompt_teacher"
       :title="t('ui.connections_connect_title')"
       :body="t('ui.connections_prompt_teacher')"
@@ -47,10 +54,12 @@ export default {
   components: { ConnectPrompt },
   mixins: [i18nMixin, teacherViewportMixin],
   props: {
+    teacherBeta: { type: Boolean, default: false },
     firstName: { type: String, required: true },
     organisationName: { type: String, default: '' },
     studentCount: { type: Number, default: 0 },
     supportCount: { type: Number, default: 0 },
+    aiUsage: { type: Object, default: null },
   },
   emits: ['open-students', 'open-attention', 'create-assignment', 'open-attendance'],
 }

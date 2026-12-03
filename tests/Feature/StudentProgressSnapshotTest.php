@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Enums\AccountRole;
+use App\Enums\UserSessionStatus;
 use App\Enums\AssignmentStatus;
 use App\Enums\TeacherNoteKind;
 use App\Models\AiReciteAttempt;
 use App\Models\MemorisationProgress;
+use App\Models\MemorisationAssessment;
 use App\Models\MemorisationWeakSpot;
 use App\Models\Organisation;
 use App\Models\ParentStudentLink;
@@ -18,6 +20,7 @@ use App\Models\TeacherRecitationAssessment;
 use App\Models\TeacherWordCoaching;
 use App\Models\TeacherWordCoachingCorrection;
 use App\Models\User;
+use App\Models\UserSession;
 use App\Services\Teacher\StudentHifzProgressService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -31,6 +34,59 @@ class StudentProgressSnapshotTest extends TestCase
         parent::setUp();
         $this->enableTeacherFeatures();
         $this->enableParentFeatures();
+    }
+
+    public function test_custom_period_counts_only_its_records_and_distinct_revision_ayahs(): void
+    {
+        $student = User::factory()->create(['account_role' => AccountRole::Student->value]);
+        foreach ([[1, 3, '2026-03-29 12:00:00'], [2, 4, '2026-03-30 12:00:00'], [5, 5, '2026-03-31 12:00:00']] as [$start, $end, $at]) {
+            UserSession::query()->create([
+                'user_id' => $student->id,
+                'surah_number' => 113,
+                'ayah_number' => $start,
+                'status' => UserSessionStatus::Completed,
+                'memorisation_mode' => 'revision',
+                'is_onboarding_example' => false,
+                'ended_at' => $at,
+                'last_activity_at' => $at,
+                'metadata' => ['config' => ['chapterId' => 113, 'rangeStart' => $start, 'rangeEnd' => $end]],
+            ]);
+        }
+        $assessment = MemorisationAssessment::query()->create([
+            'user_id' => $student->id,
+            'surah_number' => 113,
+            'start_ayah' => 1,
+            'end_ayah' => 1,
+            'status' => MemorisationAssessment::STATUS_COMPLETED,
+            'overall_accuracy' => 80,
+            'model_version' => 'align-v1',
+            'algorithm_version' => 'words-v1',
+        ]);
+        $attempt = AiReciteAttempt::query()->create([
+            'user_id' => $student->id,
+            'memorisation_assessment_id' => $assessment->id,
+            'attempt_number' => 1,
+            'accuracy_percent' => 80,
+            'band' => 'mixed',
+            'ayah_range' => ['surah' => 113, 'from' => 1, 'to' => 1],
+        ]);
+        $attempt->forceFill(['created_at' => '2026-03-29 12:00:00', 'updated_at' => '2026-03-29 12:00:00'])->save();
+
+        $payload = $this->actingAs($student)->getJson(route('api.dashboard.progress', [
+            'window' => 'custom', 'from' => '2026-03-28', 'to' => '2026-03-30',
+        ]))->assertOk()->json();
+        $this->assertSame(3, $payload['period_days']);
+        $this->assertSame(4, $payload['overview']['practice']['revised']['value']);
+        $this->assertSame(2, $payload['overview']['practice']['revised']['session_count']);
+        $this->assertSame(1, $payload['overview']['practice']['ai_checks']['period_value']);
+        $this->assertSame(1, $payload['overview']['practice']['ai_checks']['value']);
+
+        $later = $this->actingAs($student)->getJson(route('api.dashboard.progress', [
+            'window' => 'custom', 'from' => '2026-03-31', 'to' => '2026-03-31',
+        ]))->assertOk()->json();
+        $this->assertSame(1, $later['period_days']);
+        $this->assertSame(1, $later['overview']['practice']['revised']['value']);
+        $this->assertSame(0, $later['overview']['practice']['ai_checks']['period_value']);
     }
 
     public function test_snapshot_reuses_shared_counts_and_keeps_ai_wording_separate(): void

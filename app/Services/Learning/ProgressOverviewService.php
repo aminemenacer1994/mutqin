@@ -34,7 +34,7 @@ class ProgressOverviewService
                 'memorised' => self::metric(0, 'distinct_ayahs_marked_memorised_or_mastered', null),
                 'revised' => self::metric(0, 'distinct_ayahs_in_completed_revision_sessions', $days),
                 'recited' => self::metric(0, 'distinct_ayahs_with_stored_recitation', $days),
-                'ai_checks' => self::metric(0, 'valid_completed_assessment_attempts', null),
+                'ai_checks' => self::metric(0, 'valid_scored_wording_attempts', null),
             ],
             'revisit' => [],
             'comparable' => null,
@@ -46,16 +46,20 @@ class ProgressOverviewService
      * @param  array<string, mixed>  $dailyRevision
      * @return array<string, mixed>
      */
-    public function build(User $user, int $days, array $weaknesses = [], array $dailyRevision = []): array
+    public function build(User $user, int $days, array $weaknesses = [], array $dailyRevision = [], ?Carbon $periodFrom = null, ?Carbon $periodTo = null): array
     {
-        $days = in_array($days, [7, 30], true) ? $days : 30;
-        $from = now()->subDays($days - 1)->startOfDay();
+        $days = $periodFrom && $periodTo ? max(1, $days) : (in_array($days, [7, 30], true) ? $days : 30);
+        $from = $periodFrom?->copy()->startOfDay() ?? now()->subDays($days - 1)->startOfDay();
+        $to = $periodTo?->copy()->endOfDay() ?? now()->endOfDay();
 
         $memorised = $this->memorisedCount($user);
-        $revised = $this->revisedAyahs($user, $from);
+        $revised = $this->revisedAyahs($user, $from, $to);
         $attempts = $this->validAttempts($user);
-        $recited = $this->recitedAyahs($attempts, $from);
-        $aiChecks = $this->aiCheckCounts($user, $from);
+        // Query the selected period independently: an older custom window may
+        // sit entirely behind the newest attempts used for revisit evidence.
+        $periodAttempts = $this->validAttempts($user, $from, $to);
+        $recited = $this->recitedAyahs($periodAttempts->take(self::ATTEMPT_SCAN_LIMIT), $periodAttempts->count() > self::ATTEMPT_SCAN_LIMIT);
+        $aiChecks = $this->aiCheckCounts($user, $from, $to);
         $evidence = $this->ayahEvidence($attempts);
         $revisit = $this->revisitItems($user, $weaknesses, $dailyRevision, $evidence);
 
@@ -79,7 +83,7 @@ class ProgressOverviewService
                     ]
                 ),
                 'ai_checks' => array_merge(
-                    self::metric($aiChecks['total'], 'valid_completed_assessment_attempts', null),
+                    self::metric($aiChecks['total'], 'valid_scored_wording_attempts', null),
                     ['period_value' => $aiChecks['period']]
                 ),
             ],
@@ -116,16 +120,16 @@ class ProgressOverviewService
     /**
      * @return array{distinct: int, sessions: int, capped: bool}
      */
-    private function revisedAyahs(User $user, Carbon $from): array
+    private function revisedAyahs(User $user, Carbon $from, Carbon $to): array
     {
         $query = UserSession::query()
             ->where('user_id', $user->id)
             ->where('is_onboarding_example', false)
             ->where('status', UserSessionStatus::Completed->value)
-            ->where(function ($inner) use ($from) {
-                $inner->where('ended_at', '>=', $from)
-                    ->orWhere(function ($fallback) use ($from) {
-                        $fallback->whereNull('ended_at')->where('last_activity_at', '>=', $from);
+            ->where(function ($inner) use ($from, $to) {
+                $inner->whereBetween('ended_at', [$from, $to])
+                    ->orWhere(function ($fallback) use ($from, $to) {
+                        $fallback->whereNull('ended_at')->whereBetween('last_activity_at', [$from, $to]);
                     });
             })
             ->where(function ($mode) {
@@ -204,20 +208,23 @@ class ProgressOverviewService
     /**
      * @return \Illuminate\Support\Collection<int, AiReciteAttempt>
      */
-    private function validAttempts(User $user)
+    private function validAttempts(User $user, ?Carbon $from = null, ?Carbon $to = null)
     {
-        return AiReciteAttempt::query()
+        $query = AiReciteAttempt::query()
             ->where('user_id', $user->id)
-            ->whereNotNull('memorisation_assessment_id')
-            ->validScored()
-            ->whereHas('assessment', fn ($query) => $query->validScored())
+            ->validWordingCheck();
+        if ($from && $to) {
+            $query->whereBetween('created_at', [$from, $to]);
+        }
+
+        return $query
             ->with([
                 'assessment:id,model_version,algorithm_version,status',
                 'session:id,metadata,memorisation_mode',
             ])
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->limit(self::ATTEMPT_SCAN_LIMIT)
+            ->limit(self::ATTEMPT_SCAN_LIMIT + ($from && $to ? 1 : 0))
             ->get([
                 'id',
                 'user_id',
@@ -236,15 +243,12 @@ class ProgressOverviewService
      * @param  \Illuminate\Support\Collection<int, AiReciteAttempt>  $attempts
      * @return array{distinct: int, repeats: int, capped: bool, skipped_only: int}
      */
-    private function recitedAyahs($attempts, Carbon $from): array
+    private function recitedAyahs($attempts, bool $capped): array
     {
-        $period = $attempts->filter(function (AiReciteAttempt $attempt) use ($from) {
-            return $attempt->created_at !== null && $attempt->created_at->greaterThanOrEqualTo($from);
-        });
         $distinct = [];
         $occurrences = 0;
         $skippedOnly = [];
-        foreach ($period as $attempt) {
+        foreach ($attempts as $attempt) {
             $heard = [];
             $skipped = [];
             foreach ($this->storedWords($attempt) as $word) {
@@ -274,8 +278,7 @@ class ProgressOverviewService
         return [
             'distinct' => count($distinct),
             'repeats' => max(0, $occurrences - count($distinct)),
-            'capped' => $attempts->count() >= self::ATTEMPT_SCAN_LIMIT
-                && $period->count() === $attempts->count(),
+            'capped' => $capped,
             'skipped_only' => count($skippedOnly),
         ];
     }
@@ -283,17 +286,15 @@ class ProgressOverviewService
     /**
      * @return array{total: int, period: int}
      */
-    private function aiCheckCounts(User $user, Carbon $from): array
+    private function aiCheckCounts(User $user, Carbon $from, Carbon $to): array
     {
         $query = AiReciteAttempt::query()
             ->where('user_id', $user->id)
-            ->whereNotNull('memorisation_assessment_id')
-            ->validScored()
-            ->whereHas('assessment', fn ($inner) => $inner->validScored());
+            ->validWordingCheck();
 
         return [
             'total' => (clone $query)->count(),
-            'period' => (clone $query)->where('created_at', '>=', $from)->count(),
+            'period' => (clone $query)->whereBetween('created_at', [$from, $to])->count(),
         ];
     }
 

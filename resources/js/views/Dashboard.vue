@@ -150,6 +150,7 @@
             :assignments="supportAssignments"
             :plan="homePlan"
             :time-zone="viewerTimeZone"
+            :exclude-assignment-ids="homeNextAction?.kind === 'assignment' ? [homeNextAction.row.id] : []"
             :disabled-id="assignmentSavingId"
             data-sandbox-tour="student-daily-checklist"
             @open-assignment="onDailyChecklistOpen"
@@ -228,6 +229,19 @@
             class="teacher-meta learner-home__no-assignments"
           >{{ t('dashboard.home_no_assignments_yet') }}</p>
 
+          <section v-if="homeRecentFeedback" class="teacher-pane learner-home__today" aria-labelledby="home-feedback-title">
+            <header class="teacher-pane__head learner-home__section-head">
+              <h2 id="home-feedback-title" class="teacher-pane__title">{{ t('dashboard.home_recent_feedback') }}</h2>
+            </header>
+            <div class="teacher-pane__body learner-home__priority learner-home__priority--feedback">
+              <div class="learner-home__task-copy">
+                <h3>{{ homeAttentionFeedbackTitle(homeRecentFeedback) }}</h3>
+                <p class="learner-home__feedback-preview">{{ homeAttentionFeedbackPreview(homeRecentFeedback) }}</p>
+              </div>
+              <button type="button" class="btn btn-outline-secondary btn-sm" @click="openHomeFeedback">{{ t('dashboard.home_open_feedback') }}</button>
+            </div>
+          </section>
+
           <section v-if="homeUpcomingTasks.length" class="teacher-pane learner-home__revisions" aria-labelledby="home-upcoming-title">
             <header class="teacher-pane__head learner-home__section-head">
               <h2 id="home-upcoming-title" class="teacher-pane__title">{{ t('dashboard.home_upcoming') }}</h2>
@@ -241,7 +255,7 @@
                 class="learner-home__revision-row learner-home__revision-row--link"
                 :data-assignment-id="task.id"
                 :disabled="assignmentSavingId === task.id"
-                @click="startSupportAssignment(task)"
+                @click="taskReadyToSubmit(task) ? promptSupportAssignmentCompletion(task) : startSupportAssignment(task)"
               >
                 <span class="learner-home__revision-main">
                   <strong>{{ assignmentRangeLabel(task) }}</strong>
@@ -253,6 +267,18 @@
                 <span class="teacher-badge learner-home__status" :class="`is-${assignmentTone(task)}`">{{ assignmentStatusLabel(task) }}</span>
                 <i class="bi bi-chevron-right learner-home__revision-chevron" aria-hidden="true"></i>
               </button>
+            </div>
+          </section>
+
+          <section v-if="secondaryRevisionAction" class="teacher-pane learner-home__revisions" aria-labelledby="home-revision-title">
+            <header class="teacher-pane__head learner-home__section-head">
+              <h2 id="home-revision-title" class="teacher-pane__title">{{ t('dashboard.home_needs_revision') }}</h2>
+            </header>
+            <div class="teacher-pane__body">
+              <div class="learner-home__revision-row">
+                <span class="learner-home__revision-main"><strong>{{ secondaryRevisionAction.title }}</strong></span>
+                <a class="btn btn-outline-secondary btn-sm" :href="secondaryRevisionAction.href">{{ t('dashboard.review_now') }}</a>
+              </div>
             </div>
           </section>
 
@@ -274,11 +300,14 @@
           </section>
 
           <LearnerStudentNotifications
+            ref="homeStudentNotifications"
+            hide-when-empty
             :compact="!homeNotificationsExpanded"
             :limit="3"
             @expand="homeNotificationsExpanded = true"
             @open="openStudentNotice"
             @unread-change="studentNoticeUnread = $event"
+            @changed="onStudentNotificationsChanged('home')"
           />
 
           <section class="teacher-stack learner-home__tools-pane" aria-labelledby="home-tools-title">
@@ -310,16 +339,6 @@
             </div>
           </section>
 
-          <section v-if="homeAchievementPreview" class="teacher-pane learner-home__achievement" aria-labelledby="home-achievement-title">
-            <header class="teacher-pane__head learner-home__section-head">
-              <div class="teacher-pane__titles">
-                <h2 id="home-achievement-title" class="teacher-pane__title">{{ t('dashboard.home_next_achievement') }}</h2>
-                <p class="teacher-pane__hint">{{ homeAchievementPreview }}</p>
-              </div>
-              <button type="button" class="btn btn-link dash-text-link" @click="openStudentNav('progress')">{{ t('dashboard.home_view_progress') }}</button>
-            </header>
-          </section>
-
         </div>
         </div>
 
@@ -340,7 +359,7 @@
           :failed-item="assignmentFailedItem"
           :student-first-name="learnerFirstName"
           :on-send-note="sendSupportNote"
-          :on-send-direct-message="sendDirectTeacherMessage"
+          @open-message="openCircleTeacherMessage"
           @start="startSupportAssignment"
           @complete="promptSupportAssignmentCompletion"
           @self-assess="openPostSubmissionAssessment"
@@ -348,6 +367,7 @@
           @dismiss-completion="dismissAssignmentCompletion"
           @support-thread-update="patchLearnerSupportThread"
           @open-progress="openStudentNav('progress')"
+          @open-practice="openStudentNav('practice')"
         >
           <template #learning-plan>
             <LearnerMyLearningPlan
@@ -368,44 +388,24 @@
             <button type="button" class="btn btn-outline-secondary" @click="openStudentConnectionsSettings">{{ t('ui.connections_settings_manage') }}</button>
           </div>
         </section>
-        <TeacherEmpty v-else inline class="dash-pane__empty" :message="t('dashboard.jump_learning_empty')" />
+        <TeacherEmpty v-else inline class="dash-pane__empty" :message="t('dashboard.jump_learning_empty')" :action-label="t('dashboard.home_all_practice')" @action="openStudentNav('practice')" />
         </div>
 
         <div v-show="studentPane === 'practice'" id="dash-practice" class="dash-pane teacher-view-stage" tabindex="-1">
-          <TeacherPageHeader
-            :title="t('dashboard.jump_practice')"
-            :subtitle="t('dashboard.nav_practice_hint')"
+          <StudentPracticeWorkspace
+            :t="practiceTranslator"
+            :mode-tools="practiceModeTools"
+            :hide-tool="practiceToolById('hide')"
+            :revise-tool="practiceToolById('revise')"
+            :secondary-tools="practiceSecondaryTools"
+            :continue-action="primaryContinueAction"
+            :revision-target="practiceRevisionTarget"
+            :weak-spots="practiceWeakSpots"
+            :correction="practiceTeacherCorrection"
+            :has-assigned-work="supportAssignments.length > 0"
+            @open-assignment="openProgressAssignment"
+            @open-learning="openStudentNav('learning')"
           />
-          <StudentContinueCard
-            v-if="showHomeContinue && primaryContinueAction"
-            :action="primaryContinueAction"
-            data-testid="dashboard-primary-continue"
-          />
-          <section v-for="group in studentPracticeGroups" :key="group.id" class="teacher-stack" :aria-labelledby="`practice-${group.id}-title`">
-            <header class="teacher-page-header">
-              <h2 :id="`practice-${group.id}-title`" class="teacher-pane__title">{{ group.label }}</h2>
-            </header>
-            <div class="learner-home__tools">
-              <template v-for="tool in group.tools" :key="tool.key">
-                <a
-                  v-if="!tool.locked"
-                  class="teacher-pane learner-home__tool"
-                  :href="tool.href"
-                >
-                  <i class="bi" :class="tool.icon" aria-hidden="true"></i>
-                  <strong>{{ tool.label }}</strong>
-                  <span>{{ tool.hint }}</span>
-                </a>
-                <div v-else class="teacher-pane learner-home__tool is-locked" :aria-label="tool.label">
-                  <i class="bi" :class="tool.icon" aria-hidden="true"></i>
-                  <strong>{{ tool.label }}</strong>
-                  <span>{{ tool.hint }}</span>
-                  <span class="learner-home__tool-lock">{{ t('dashboard.home_tool_locked') }}</span>
-                  <a class="btn btn-link dash-text-link learner-home__tool-upsell" :href="tool.upsellHref">{{ t('dashboard.home_tool_upgrade') }}</a>
-                </div>
-              </template>
-            </div>
-          </section>
         </div>
 
         <div v-show="studentPane === 'progress'" class="dash-pane teacher-view-stage">
@@ -507,9 +507,7 @@
                 <h3 :id="progressWeeklySummaryHeadingId" class="student-progress__subhead">{{ t('dashboard.progress_weekly_title') }}</h3>
                 <p class="teacher-meta">{{ progressWeeklyLearningSummary.periodLabel }}</p>
               </div>
-              <p v-if="progressWeeklyLearningSummary.empty" class="dash-section__hint">{{ t('dashboard.progress_weekly_empty') }}</p>
               <WorkspaceMetricGrid
-                v-else
                 class="student-progress__weekly-stats"
                 :cards="progressWeeklyLearningSummary.rows"
               />
@@ -576,7 +574,7 @@
                 {{ t('dashboard.progress_error') }}
                 <button type="button" class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" @click="reloadProgressSnapshot()">{{ t('dashboard.retry') }}</button>
               </p>
-              <p v-else-if="!progressAssignmentDue" class="dash-section__hint">{{ t('dashboard.progress_assignments_empty') }}</p>
+              <p v-else-if="progressAssignmentsEmpty" class="dash-section__hint">{{ t('dashboard.progress_assignments_empty') }}</p>
               <template v-else>
                 <WorkspaceMetricGrid class="student-progress__stats" :cards="progressAssignmentCards" />
                 <p v-if="progressAssignmentRate" class="student-progress__hint">{{ progressAssignmentRate }}</p>
@@ -1397,10 +1395,14 @@
           </p>
           <LearnerStudentNotifications
             v-if="messagingEnabled"
-            :compact="false"
-            :limit="12"
+            ref="messagesStudentNotifications"
+            hide-when-empty
+            compact
+            :limit="2"
+            @expand="homeNotificationsExpanded = true; openStudentNav('home')"
             @open="openStudentNotice"
             @unread-change="studentNoticeUnread = $event"
+            @changed="onStudentNotificationsChanged('messages')"
           />
           <LearnerStudentMessages
             v-if="messagingEnabled"
@@ -1421,7 +1423,6 @@
             ref="studentSettings"
             :name="auth.name || ''"
             :email="auth.email || ''"
-            :initial="settingsInitial"
             :teacher-section-enabled="auth.learner_teacher_section_enabled === true"
             :parent-features-enabled="auth.parent_features_enabled === true"
             :circle="activeLearnerCircle"
@@ -1433,6 +1434,7 @@
             @message="openCircleTeacherMessage"
             @learning="openStudentNav('learning')"
             @circle-updated="applyLearnerCirclePayload"
+            @profile-updated="onStudentProfileUpdated"
           />
         </div>
         </div>
@@ -1990,6 +1992,7 @@ import TeacherNav from '../components/teacher/TeacherNav.vue'
 import WorkspaceMetricGrid from '../components/shared/WorkspaceMetricGrid.vue'
 import WorkspaceFilterTabs from '../components/shared/WorkspaceFilterTabs.vue'
 import StudentContinueCard from '../components/dashboard/StudentContinueCard.vue'
+import StudentPracticeWorkspace from '../components/dashboard/StudentPracticeWorkspace.vue'
 import LearnerDailyChecklist from '../components/dashboard/LearnerDailyChecklist.vue'
 import TeacherKpiGrid from '../components/teacher/TeacherKpiGrid.vue'
 import TeacherEmpty from '../components/teacher/TeacherEmpty.vue'
@@ -2007,7 +2010,8 @@ import {
   homeNextActionItem,
   homeUpcomingAssignments,
 } from '../scripts/dashboard/studentHome.js'
-import { buildStudentPracticeTools, STUDENT_HOME_PRACTICE_TOOL_IDS } from '../scripts/dashboard/studentPractice.js'
+import { buildStudentPracticeTools, practiceReturnHref, STUDENT_HOME_PRACTICE_TOOL_IDS } from '../scripts/dashboard/studentPractice.js'
+import { assignmentInDailyChecklist } from '../scripts/dashboard/studentDailyChecklist.js'
 import { isLearnerSubmitted, isLearnerTaskApproved, learnerPrimaryActionKey, mergeFeedbackReadState, persistFeedbackRead, readFeedbackReadMap } from '../scripts/teacher/learnerDashboard.js'
 import { formatTaskDueUrgency, resolveDisplayTaskState, TASK_STATE, taskStateLabelKey } from '../scripts/teacher/taskState.js'
 import { homeworkLearnerStatusClass, homeworkStatusLabelKey, resolveHomeworkIndicator } from '../scripts/learning/homeworkStatus.js'
@@ -2076,6 +2080,7 @@ import {
   buildProgressOverviewGroups,
   filterWeakPassagesForDisplay,
   flattenProgressOverviewStats,
+  inclusiveCalendarDays,
   mapWordingPassageRows,
   progressOverviewLeadLine,
   progressSectionDeepLinks,
@@ -2209,6 +2214,7 @@ export default {
     WorkspaceFilterTabs,
     TeacherKpiGrid,
     StudentContinueCard,
+    StudentPracticeWorkspace,
     LearnerDailyChecklist,
     TeacherEmpty,
     LearnerSettingsSection,
@@ -2404,6 +2410,8 @@ export default {
           return {
             teacher_id: teacher.id,
             teacher_name: teacher.name || thread?.teacher_name,
+            class_names: thread?.class_names || [],
+            institution_name: thread?.institution_name || '',
             can_message: teacher.can_message,
             messages: thread?.messages || [],
             unread_count: thread?.unread_count,
@@ -2448,10 +2456,6 @@ export default {
         if (this.messagingEnabled) badges.messages = Number(badges.messages || 0) + notices
       }
       return badges
-    },
-    settingsInitial() {
-      const name = String(this.auth?.name || this.auth?.email || '?').trim()
-      return name.slice(0, 1).toUpperCase()
     },
     freshMemoriseHref() {
       return memorisationGoalHref(this.memorisationUrl, 'memorise')
@@ -2586,6 +2590,12 @@ export default {
     },
     homeMoreAttentionRows() {
       return homeAttentionTailRows(this.homeAttentionRows, this.homeNextAction)
+        .filter((item) => item.kind !== 'assignment' || !assignmentInDailyChecklist(item.row, new Date(), this.viewerTimeZone))
+    },
+    homeRecentFeedback() {
+      const feedback = this.homeFeedback
+      if (!feedback) return null
+      return this.homeAttentionRows.some((item) => item.kind === 'feedback') ? null : feedback
     },
     showHomeNextAction() {
       return !!this.homeNextAction
@@ -2662,13 +2672,6 @@ export default {
         toolIds: STUDENT_HOME_PRACTICE_TOOL_IDS,
       })
     },
-    studentPracticeGroups() {
-      return [
-        { id: 'core', label: this.t('dashboard.practice_group_core'), ids: ['mushaf', 'memorise', 'revise', 'recite'] },
-        { id: 'techniques', label: this.t('dashboard.practice_group_techniques'), ids: ['hide', 'listen', 'one'] },
-        { id: 'utilities', label: this.t('dashboard.practice_group_utilities'), ids: ['find', 'saved'] },
-      ].map(group => ({ ...group, tools: group.ids.map(id => this.studentPracticeTools.find(tool => tool.key === id)).filter(Boolean) }))
-    },
     studentPracticeTools() {
       return buildStudentPracticeTools({
         t: this.t.bind(this),
@@ -2677,13 +2680,52 @@ export default {
         returnTab: 'practice',
       })
     },
-    homeAchievementPreview() {
-      if (this.isNewStudentHome) return ''
-      const item = this.achievementsWidget?.next || this.achievementsWidget?.latest
-      if (!item?.id) return ''
-      const name = this.achievementName(item)
-      const progress = item.state === 'unlocked' ? '' : this.achievementProgressLabel(item)
-      return progress ? `${name} · ${progress}` : name
+    practiceTranslator() {
+      return this.t.bind(this)
+    },
+    practiceModeTools() {
+      return ['mushaf', 'memorise', 'revise', 'recite'].map(id => {
+        const tool = this.practiceToolById(id)
+        return id === 'revise' && this.practiceRevisionTarget?.href
+          ? { ...tool, href: this.practiceRevisionTarget.href }
+          : tool
+      }).filter(Boolean)
+    },
+    practiceSecondaryTools() {
+      return ['listen', 'one', 'find', 'saved'].map(id => this.practiceToolById(id)).filter(Boolean)
+    },
+    practiceWeakSpots() {
+      return this.sortMurajaahByUrgency(this.murajaahAllItems)
+        .filter(item => item?.evidence === 'word_alignment' && Number(item?.flagged_count || 0) > 0 && item?.href)
+        .slice(0, 2)
+        .map(item => ({
+          key: item.key || `${item.surah_number}:${item.ayah_number}`,
+          title: `${item.surah_name} · ${this.t('dashboard.ayah_n', { n: item.ayah_number })}`,
+          href: practiceReturnHref(item.href, 'practice'),
+        }))
+    },
+    practiceRevisionTarget() {
+      const spot = this.practiceWeakSpots[0]
+      if (spot) return spot
+      const target = this.revisionPrimaryTarget
+      return target?.href ? { ...target, href: practiceReturnHref(target.href, 'practice') } : null
+    },
+    practiceTeacherCorrection() {
+      const published = item => Array.isArray(item?.mushaf_annotations)
+        && item.mushaf_annotations.some(mark => mark?.is_published !== false && !mark?.is_draft)
+      const row = this.supportAssignments.find(item => item?.review_state === 'needs_correction' && published(item))
+        || this.supportAssignments.find(published)
+        || this.supportAssignments.find(item => item?.review_state === 'needs_correction')
+      if (!row) return null
+      const assignment = row.assignment || {}
+      return {
+        id: row.id,
+        title: this.assignmentRangeLabel(row),
+        surah: Number(assignment.surah_number || 0),
+        from: Number(assignment.ayah_start || 0),
+        to: Number(assignment.ayah_end || assignment.ayah_start || 0),
+        annotations: Array.isArray(row.mushaf_annotations) ? row.mushaf_annotations.filter(mark => mark?.is_published !== false && !mark?.is_draft) : [],
+      }
     },
     mushafReaderHref() {
       const base = String(this.memorisationUrl || '/memorisation').split('?')[0]
@@ -2848,10 +2890,10 @@ export default {
     },
     progressNumberScope() {
       if (this.progressWindow === 'week') return this.t('teacher.monitor_week')
-      if (this.progressWindow === 'custom' && this.progressSnapshot?.from && this.progressSnapshot?.to) {
+      if (this.progressWindow === 'custom' && (this.progressSnapshot?.from || this.progressCustomFrom) && (this.progressSnapshot?.to || this.progressCustomTo)) {
         return this.t('dashboard.progress_performance_period_custom', {
-          from: formatShortDate(String(this.progressSnapshot.from).slice(0, 10)),
-          to: formatShortDate(String(this.progressSnapshot.to).slice(0, 10)),
+          from: formatShortDate(String(this.progressSnapshot?.from || this.progressCustomFrom).slice(0, 10)),
+          to: formatShortDate(String(this.progressSnapshot?.to || this.progressCustomTo).slice(0, 10)),
         })
       }
       return this.t('teacher.monitor_month')
@@ -2869,14 +2911,16 @@ export default {
     },
     progressSnapshotPeriodDays() {
       const days = Number(this.progressSnapshot?.period_days)
-      if (days > 0) return days
-      return this.chartDays
+      if (Number.isFinite(days) && days > 0) return Math.round(days)
+      if (this.progressWindow === 'week') return 7
+      if (this.progressWindow === 'month') return 30
+      return inclusiveCalendarDays(this.progressCustomFrom, this.progressCustomTo) || 30
     },
     progressOverviewPeriodLabel() {
-      if (this.progressSnapshot?.window === 'custom' && this.progressSnapshot?.from && this.progressSnapshot?.to) {
+      if (this.progressWindow === 'custom' && (this.progressSnapshot?.from || this.progressCustomFrom) && (this.progressSnapshot?.to || this.progressCustomTo)) {
         return this.t('dashboard.progress_performance_period_custom', {
-          from: formatShortDate(String(this.progressSnapshot.from).slice(0, 10)),
-          to: formatShortDate(String(this.progressSnapshot.to).slice(0, 10)),
+          from: formatShortDate(String(this.progressSnapshot?.from || this.progressCustomFrom).slice(0, 10)),
+          to: formatShortDate(String(this.progressSnapshot?.to || this.progressCustomTo).slice(0, 10)),
         })
       }
       return this.progressOverviewGroups.periodLabel
@@ -2895,8 +2939,15 @@ export default {
     },
     progressPracticeMetrics() {
       const practice = this.progressSnapshot?.overview?.practice
-      if (practice && typeof practice === 'object') return { ...this.learningMetrics, ...practice }
-      return this.learningMetrics
+      if (practice && typeof practice === 'object') return practice
+      // Home's rolling window cannot stand in for an unloaded custom or
+      // calendar period. Keep the genuine all-time total if it is available.
+      return {
+        memorised: this.learningMetrics.memorised,
+        revised: { value: null, period_days: this.progressSnapshotPeriodDays },
+        recited: { value: null, period_days: this.progressSnapshotPeriodDays },
+        ai_checks: { value: this.learningMetrics.ai_checks?.value ?? null, period_value: null },
+      }
     },
     progressOverviewGroups() {
       return buildProgressOverviewGroups(this.t, this.progressPracticeMetrics, {
@@ -2908,6 +2959,8 @@ export default {
       return flattenProgressOverviewStats(this.progressOverviewGroups)
     },
     progressOverviewLead() {
+      if (this.progressSnapshotError) return this.t('dashboard.progress_error')
+      if (!this.progressSnapshot) return this.t('dashboard.progress_loading')
       return progressOverviewLeadLine(this.t, this.progressPracticeMetrics, { periodDays: this.progressSnapshotPeriodDays })
     },
     progressWeeklySummaryHeadingId() {
@@ -2960,31 +3013,36 @@ export default {
     progressAssignmentDue() {
       return Number(this.progressAssignments?.due || 0)
     },
+    progressAssignmentsEmpty() {
+      const counts = ['due', 'completed', 'submitted', 'missed'].map(key => this.progressAssignments?.[key])
+      return counts.every(value => value != null && Number(value) === 0)
+    },
     progressAssignmentCards() {
       const row = this.progressAssignments || {}
+      const value = key => row[key] == null ? '—' : Number(row[key])
       return [
         {
           key: 'due',
           label: withMetricScope(this.t('dashboard.progress_assignments_due'), this.progressNumberScope),
-          value: Number(row.due || 0),
+          value: value('due'),
           hint: this.t('dashboard.progress_assignments_due_hint'),
         },
         {
           key: 'completed',
           label: withMetricScope(this.t('dashboard.progress_assignments_completed'), this.progressNumberScope),
-          value: Number(row.completed || 0),
+          value: value('completed'),
           hint: this.t('dashboard.progress_assignments_completed_hint'),
         },
         {
           key: 'submitted',
           label: withMetricScope(this.t('dashboard.progress_assignments_submitted'), this.progressNumberScope),
-          value: Number(row.submitted || 0),
+          value: value('submitted'),
           hint: this.t('dashboard.progress_assignments_submitted_hint'),
         },
         {
           key: 'missed',
           label: withMetricScope(this.t('dashboard.progress_assignments_missed'), this.progressNumberScope),
-          value: Number(row.missed || 0),
+          value: value('missed'),
           hint: this.t('dashboard.progress_assignments_missed_hint'),
         },
       ]
@@ -4162,6 +4220,9 @@ export default {
     this.syncDrawerBodyLock(false)
   },
   methods: {
+    practiceToolById(id) {
+      return this.studentPracticeTools.find(tool => tool.key === id)
+    },
     t(key, params) {
       if (typeof this.$t === 'function') return this.$t(key, params)
       return key
@@ -4510,7 +4571,13 @@ export default {
         this.$refs.learnerTeacherSection?.openFeedbackFromPanel(item)
       })
     },
+    onStudentNotificationsChanged(source) {
+      const target = source === 'home' ? this.$refs.messagesStudentNotifications : this.$refs.homeStudentNotifications
+      target?.refreshNotifications?.()
+    },
     async openStudentNotice(item) {
+      this.$refs.homeStudentNotifications?.refreshNotifications?.()
+      this.$refs.messagesStudentNotifications?.refreshNotifications?.()
       const href = String(item?.href || '').trim()
       if (!href) return
       if (href.startsWith('/memorisation')) {
@@ -4850,6 +4917,7 @@ export default {
         return parts.join(' · ') || this.t('dashboard.activity_type_ai_check')
       }
       if (key === 'ai_check') return this.t('dashboard.activity_type_ai_check')
+      if (key === 'ai_no_result') return this.t('dashboard.activity_ai_no_result')
       if (key === 'note_body') return String(params.body || item.outcome || '')
       if (key === 'note_saved') return this.t('dashboard.activity_note_saved')
       if (key === 'assessment_completed') return this.t('dashboard.activity_outcome_assessment')
@@ -5238,6 +5306,7 @@ export default {
     },
     historyKindLabel(item) {
       const type = String(item?.type || '').toLowerCase()
+      if ((type === 'ai_check' || type === 'ai_recite') && item?.activity_status === 'no_result') return this.t('dashboard.activity_ai_recording_attempt')
       if (type === 'ai_check' || type === 'ai_recite') return this.t('dashboard.history_ai_wording_check')
       if (type === 'ayah_memorised') return this.t('dashboard.history_memorisation_recorded')
       if (type === 'assignment' || type === 'milestone') {
@@ -6167,6 +6236,11 @@ export default {
         target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       })
     },
+    onStudentProfileUpdated(account) {
+      if (!account) return
+      this.auth.name = account.name || this.auth.name
+      this.auth.email = account.email || this.auth.email
+    },
     openCircleTeacherMessage(teacherId) {
       this.openStudentNav('messages')
       this.$nextTick(() => this.openStudentTeacherThread(teacherId))
@@ -6385,9 +6459,9 @@ export default {
     patchLearnerSupportThread(payload) {
       this.support = applyAssignmentThreadUpdate(this.support, payload)
     },
-    async sendDirectTeacherMessage(teacherId, body) {
+    async sendDirectTeacherMessage(teacherId, body, clientMessageId = null) {
       if (this.auth?.learner_teacher_section_enabled !== true) return null
-      const payload = await learningApi.sendLearnerTeacherMessage(teacherId, body)
+      const payload = await learningApi.sendLearnerTeacherMessage(teacherId, body, clientMessageId)
       return payload?.message || null
     },
     showCompletedAssignments() {
@@ -6488,6 +6562,7 @@ export default {
       const requestId = ++this.progressSnapshotRequest
       this.progressSnapshotLoading = true
       this.progressSnapshotError = false
+      this.progressSnapshot = null
       try {
         const apiOptions = safeWindow === 'custom' ? { from, to } : {}
         const payload = await learningApi.getProgressSnapshot(safeWindow, apiOptions)

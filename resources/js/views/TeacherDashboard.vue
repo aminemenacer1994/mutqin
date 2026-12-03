@@ -31,6 +31,8 @@
             :badges="navBadges"
             :active-view="view"
             :show-account="true"
+            :show-beta-badge="teacherBeta"
+            :show-feedback="teacherBeta"
             :logout-url="auth.logout_url || ''"
             :csrf-token="auth.csrf_token || ''"
             style="--dash-delay: 40ms"
@@ -53,6 +55,8 @@
             <TeacherHero
               v-if="view === 'overview'"
               :first-name="firstName"
+              :teacher-beta="teacherBeta"
+              :ai-usage="auth?.ai_recite_usage || null"
               :organisation-name="overview?.teacher?.organisation?.name || ''"
               :student-count="Number(overview?.kpis?.authorised_students || 0)"
               :support-count="Number(overview?.kpis?.needs_attention || 0)"
@@ -130,11 +134,13 @@
                 :students="assignmentRoster.length ? assignmentRoster : students"
                 :loading="studentsLoading"
                 :format-when="formatWhen"
+                :teacher-beta="teacherBeta"
               />
             </div>
 
             <TeacherStudentProfileSection
               v-else-if="view === 'student'"
+              :teacher-beta="teacherBeta"
               :profile="profile"
               :section="profileSection"
               :learning-subview="profileLearningSubview"
@@ -148,7 +154,7 @@
               :session-label="sessionLabel"
               :issue-label="issueLabel"
               :format-when="formatWhen"
-              :memorisation-url="auth.memorisation_url || '/memorisation'"
+              :memorisation-url="memorisationUrl"
               @back="openView('students')"
               @change-section="onProfileSection"
               @clear-focus="profileFocus = null"
@@ -192,6 +198,7 @@
             <TeacherSettingsSection
               v-else-if="view === 'settings'"
               :teacher="overview?.teacher"
+              :teacher-beta="teacherBeta"
               :teacher-name="overview?.teacher?.name || firstName"
               :student-initial="studentInitial"
               :profile-url="profileUrl"
@@ -213,6 +220,7 @@
           :badges="navBadges"
           :active-view="view"
           :show-account="false"
+          :show-feedback="teacherBeta"
           :logout-url="auth.logout_url || ''"
           :csrf-token="auth.csrf_token || ''"
           @select="openView"
@@ -236,7 +244,7 @@
           :error="formError"
           :students="assignmentRoster.length ? assignmentRoster : students"
           :surahs="surahs"
-          :memorisation-url="auth.memorisation_url || '/memorisation'"
+          :memorisation-url="memorisationUrl"
           :entry-focus="assignmentEntryFocus"
           :suggestion-note="assignmentSuggestionNote"
           @close="closeAssignmentForm"
@@ -302,6 +310,12 @@ export default {
     auth: { type: Object, default: () => ({}) },
   },
   setup(props) {
+    const teacherBeta = computed(() => Boolean(props.auth?.teacher_beta))
+    const memorisationUrl = computed(() => {
+      const url = props.auth?.memorisation_url
+      if (typeof url === 'string' && url.trim() !== '') return url
+      return teacherBeta.value ? '' : '/memorisation'
+    })
     const dashboard = useTeacherDashboard(props.auth)
     const { isMobileShell, viewport: teacherViewport } = useTeacherViewport()
     provide('teacherIsMobileShell', isMobileShell)
@@ -467,6 +481,8 @@ export default {
     const teacherMobileMore = teacherMobileMoreNav()
     return {
       ...dashboard,
+      teacherBeta,
+      memorisationUrl,
       teacherViewport,
       isMobileShell,
       deskCounts,

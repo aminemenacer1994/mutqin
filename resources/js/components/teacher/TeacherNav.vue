@@ -1,5 +1,6 @@
 <template>
   <aside :class="shellClass" :style="navStyle">
+    <p v-if="showBetaBadge && variant === 'desktop'" class="teacher-nav__beta-badge" aria-label="Private Beta">{{ t('teacher.private_beta_badge') }}</p>
     <nav
       class="teacher-nav nav nav-pills flex-column gap-1"
       :class="[navClass, { 'teacher-nav--with-admin': hasAdminFooter }]"
@@ -42,6 +43,17 @@
         <i class="bi bi-person" aria-hidden="true"></i>
         <span class="teacher-nav__label">{{ t(settingsLabelKey) }}</span>
       </button>
+      <button
+        v-if="showFeedback && !hasAdminFooter && variant === 'desktop'"
+        type="button"
+        class="teacher-nav__link teacher-nav__feedback nav-link d-flex align-items-center gap-2 text-start"
+        :class="linkClass"
+        data-feedback-trigger="teacher-nav"
+        @click="openFeedback"
+      >
+        <i class="bi bi-chat-left-text" aria-hidden="true"></i>
+        <span class="teacher-nav__label">{{ t('ui.send_feedback') }}</span>
+      </button>
       <form
         v-if="showLogout && !hasAdminFooter && variant === 'desktop'"
         method="POST"
@@ -79,6 +91,17 @@
             <i :class="item.icon" aria-hidden="true"></i>
             <span class="teacher-nav__label">{{ navText(item) }}</span>
             <span v-if="countFor(item.id)" class="teacher-nav__badge" :title="countTitle(item.id)" :aria-label="countTitle(item.id)">{{ countFor(item.id) }}</span>
+          </button>
+          <button
+            v-if="showFeedback"
+            type="button"
+            class="teacher-nav__link teacher-nav__feedback nav-link d-flex align-items-center gap-2 text-start"
+            :class="linkClass"
+            data-feedback-trigger="teacher-nav"
+            @click="openFeedback"
+          >
+            <i class="bi bi-chat-left-text" aria-hidden="true"></i>
+            <span class="teacher-nav__label">{{ t('ui.send_feedback') }}</span>
           </button>
           <form
             v-if="showLogout"
@@ -143,6 +166,17 @@
             >
               <i class="bi bi-person" aria-hidden="true"></i>
               <span class="teacher-nav__label">{{ t(settingsLabelKey) }}</span>
+            </button>
+            <button
+              v-if="showFeedback && variant !== 'mobile'"
+              type="button"
+              class="teacher-nav__link teacher-nav__feedback nav-link d-flex align-items-center gap-2 text-start"
+              :class="linkClass"
+              data-feedback-trigger="teacher-nav"
+              @click="openFeedback"
+            >
+              <i class="bi bi-chat-left-text" aria-hidden="true"></i>
+              <span class="teacher-nav__label">{{ t('ui.send_feedback') }}</span>
             </button>
             <form
               v-if="showLogout && variant !== 'mobile'"
@@ -209,6 +243,8 @@ export default {
     adminIcon: { type: String, default: 'bi bi-sliders' },
     logoutLabelKey: { type: String, default: 'teacher.nav_logout' },
     showAccount: { type: Boolean, default: true },
+    showFeedback: { type: Boolean, default: false },
+    showBetaBadge: { type: Boolean, default: false },
     logoutUrl: { type: String, default: '' },
     csrfToken: { type: String, default: '' },
     navClass: { type: String, default: '' },
@@ -321,6 +357,12 @@ export default {
     onLogoutSubmit() {
       resetPostHogOnLogout()
       clearSharedMutqinBrowserResidue()
+    },
+    openFeedback() {
+      if (typeof window.mutqinRequestFeedback === 'function') {
+        window.mutqinRequestFeedback({ source: 'teacher-nav' })
+      }
+      if (this.variant === 'mobile') this.adminMobileOpen = false
     },
   },
 }

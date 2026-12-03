@@ -31,6 +31,39 @@ return [
     'teacher_features_enabled' => filter_var(env('MUTQIN_TEACHER_FEATURES_ENABLED', false), FILTER_VALIDATE_BOOL),
 
     /*
+     | Private teacher beta for beta.mutqin.ai only.
+     |
+     | Off unless MUTQIN_TEACHER_BETA_ENABLED=true. Enforcement also requires the
+     | request host (or APP_URL, for artisan) to match MUTQIN_TEACHER_BETA_HOST.
+     | Production mutqin.ai stays multi-role even if the flag is copied across.
+     |
+     | Beta deployment (separate database and config cache):
+     | APP_URL=https://beta.mutqin.ai
+     | MUTQIN_TEACHER_BETA_ENABLED=true
+     | MUTQIN_TEACHER_BETA_HOST=beta.mutqin.ai
+     | MUTQIN_TEACHER_FEATURES_ENABLED=true
+     | MUTQIN_PARENT_FEATURES_ENABLED=false
+     | MUTQIN_ADMIN_EMAILS=authorised operators only
+     | Invite teachers with: php artisan mutqin:invite-teacher teacher@school.test
+     */
+    'teacher_beta' => [
+        'enabled' => filter_var(env('MUTQIN_TEACHER_BETA_ENABLED', false), FILTER_VALIDATE_BOOL),
+        'host' => env('MUTQIN_TEACHER_BETA_HOST', 'beta.mutqin.ai'),
+        // Narrower than MUTQIN_ADMIN_EMAILS. Empty uses that allowlist.
+        // A beta administrator must still be on MUTQIN_ADMIN_EMAILS.
+        'admin_emails' => array_values(array_filter(array_map(
+            static fn (string $email): string => strtolower(trim($email)),
+            explode(',', (string) env('MUTQIN_TEACHER_BETA_ADMIN_EMAILS', ''))
+        ))),
+        'max_teachers' => max(1, (int) env('MUTQIN_TEACHER_BETA_MAX_TEACHERS', 50)),
+        'ai_recite_daily_limit' => max(0, (int) env('MUTQIN_TEACHER_BETA_AI_RECITE_DAILY_LIMIT', 5)),
+        'starts_at' => env('MUTQIN_TEACHER_BETA_STARTS_AT'),
+        'ends_at' => env('MUTQIN_TEACHER_BETA_ENDS_AT'),
+        'invite_link_ttl_hours' => max(1, (int) env('MUTQIN_TEACHER_BETA_INVITE_LINK_TTL_HOURS', 168)),
+        'billing_disabled' => filter_var(env('MUTQIN_TEACHER_BETA_BILLING_DISABLED', true), FILTER_VALIDATE_BOOL),
+    ],
+
+    /*
      | Optional next-assignment suggestions after a teacher approves homework.
      | Suggestions are advisory. They never create, publish, or assign homework.
      | Requires teacher features. Off unless MUTQIN_ASSIGNMENT_SUGGESTIONS_ENABLED=true.

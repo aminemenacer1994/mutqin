@@ -10,6 +10,7 @@ use App\Services\Organisations\AccountRegistrationService;
 use App\Support\AdminEmails;
 use App\Support\Analytics\Acquisition;
 use App\Support\AuthRedirect;
+use App\Support\TeacherBeta;
 use App\Support\BillingIntent;
 use App\Support\EmailVerification;
 use App\Support\Registration\RegistrationProfile;
@@ -37,7 +38,9 @@ class RegisterController extends Controller
     |
     */
 
-    use RegistersUsers;
+    use RegistersUsers {
+        register as frameworkRegister;
+    }
 
     /**
      * Create a new controller instance.
@@ -58,8 +61,21 @@ class RegisterController extends Controller
         return AuthRedirect::path($this->guard()->user(), justRegistered: true);
     }
 
+    public function register(Request $request)
+    {
+        if (TeacherBeta::enforced($request)) {
+            abort(404);
+        }
+
+        return $this->frameworkRegister($request);
+    }
+
     public function showRegistrationForm(): View
     {
+        if (TeacherBeta::enforced(request())) {
+            abort(404);
+        }
+
         BillingIntent::rememberFromRequest(request());
         Acquisition::remember(request());
 

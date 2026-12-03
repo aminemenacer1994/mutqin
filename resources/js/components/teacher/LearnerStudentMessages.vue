@@ -3,8 +3,10 @@
     class="learner-messages-workspace"
     :class="{
       'is-detail-open': Boolean(active) && isMobileViewport,
+      'is-keyboard-open': keyboardOpen,
       'is-empty-inbox': !sortedThreads.length,
     }"
+    :style="viewportHeight ? { '--learner-messages-visible-height': `${viewportHeight}px` } : undefined"
   >
     <aside class="learner-messages-inbox" :aria-label="t('dashboard.messages_teachers_title')">
       <header class="learner-messages-inbox__head">
@@ -63,6 +65,7 @@
           >
             <button
               type="button"
+              :data-teacher-id="thread.teacher_id"
               :aria-current="isActive(thread) ? 'true' : null"
               @click="openTeacher(thread)"
             >
@@ -109,7 +112,8 @@
           </button>
           <div class="learner-messages-thread-head__copy">
             <h3>{{ active.teacher_name || t('teacher.teacher') }}</h3>
-            <p>{{ t('teacher.messages') }}</p>
+            <p v-if="active.class_names?.length">{{ active.class_names.join(' · ') }}</p>
+            <p v-if="active.institution_name">{{ active.institution_name }}</p>
           </div>
         </header>
         <p v-if="threadLoadError" class="alert alert-danger learner-messages-thread-alert" role="alert">
@@ -122,6 +126,7 @@
         <p v-if="threadLoading" class="teacher-meta learner-messages-thread-alert" role="status" aria-live="polite">{{ t('teacher.loading') }}</p>
         <button v-if="threadNextBefore" type="button" class="btn btn-outline-secondary btn-sm align-self-start" :disabled="threadLoading" @click="loadActiveThread(true)">{{ t('dashboard.messages_load_older') }}</button>
         <TeacherTaskConversation
+          :key="active.teacher_id"
           ref="conversation"
           :messages="activeMessages"
           variant="learner"
@@ -136,6 +141,7 @@
           :allow-recording="false"
           :compose="active.can_message !== false"
           :on-send="sendDirectMessage"
+          :on-retry="retryDirectMessage"
           @sending-change="directSending = $event"
           @open-assignment="$emit('open-assignment', $event)"
         />
@@ -152,7 +158,7 @@ import './LearnerStudentMessages.css'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { formatLearnerDisplayDate } from '../../utils/learnerDisplayDate.js'
 import { learnerDashboardTp } from '../../scripts/teacher/learnerDashboardI18n.js'
-import { learningApi } from '../../scripts/api/learning'
+import { learningApi, createClientMessageId } from '../../scripts/api/learning'
 import { createSearchDebouncer } from '../../scripts/parent/messages'
 import {
   directThreadUnreadCount,
@@ -198,6 +204,8 @@ export default {
       stopPoll: null,
       disposed: false,
       isMobileViewport: false,
+      viewportHeight: 0,
+      keyboardOpen: false,
       media: null,
       searchDraft: '',
       searchQuery: '',
@@ -270,11 +278,6 @@ export default {
       if (value) this.startPolling()
       else this.stopPolling()
     },
-    visibleThreads(rows) {
-      if (this.active && !rows.some((row) => Number(row.teacher_id) === Number(this.active.teacher_id))) {
-        this.closeThread()
-      }
-    },
     searchDraft(value) {
       this.searchDebouncer.push(() => {
         this.searchQuery = String(value || '').trim()
@@ -286,6 +289,9 @@ export default {
       this.media = window.matchMedia(MOBILE_DETAIL_MQ)
       this.media.addEventListener('change', this.onMediaChange)
       this.onMediaChange()
+      window.visualViewport?.addEventListener('resize', this.onViewportChange)
+      window.addEventListener('resize', this.onViewportChange)
+      this.onViewportChange()
     }
     if (this.pickTeacherId) {
       const thread = this.inbox.find((row) => Number(row.teacher_id) === Number(this.pickTeacherId))
@@ -297,6 +303,8 @@ export default {
     this.stopPolling()
     this.searchDebouncer.cancel()
     this.media?.removeEventListener('change', this.onMediaChange)
+    window.visualViewport?.removeEventListener('resize', this.onViewportChange)
+    window.removeEventListener('resize', this.onViewportChange)
   },
   methods: {
     openTeacherById(teacherId) {
@@ -330,6 +338,13 @@ export default {
     },
     onMediaChange() {
       this.isMobileViewport = Boolean(this.media?.matches)
+      this.onViewportChange()
+    },
+    onViewportChange() {
+      if (typeof window === 'undefined') return
+      const visible = window.visualViewport?.height || window.innerHeight
+      this.viewportHeight = Math.round(visible)
+      this.keyboardOpen = this.isMobileViewport && visible < window.innerHeight - 120
     },
     resetInboxFilters() {
       this.unreadOnly = false
@@ -344,15 +359,15 @@ export default {
       this.$emit('threads-updated', { refreshSupport: true })
     },
     openTeacher(teacherIdOrRow) {
+      if (this.directSending) return
       const row = typeof teacherIdOrRow === 'object'
         ? teacherIdOrRow
         : this.inbox.find((item) => Number(item.teacher_id) === Number(teacherIdOrRow))
       if (!row) return
-      this.activeMessages = []
+      this.activeMessages = row.messages || []
       this.threadNextBefore = null
       this.active = row
       this.threadLoadError = ''
-      this.sentOptimistic = {}
       this.loadActiveThread()
       if (this.isMobileViewport) {
         this.$nextTick(() => this.$refs.backButton?.focus?.({ preventScroll: true }))
@@ -360,10 +375,12 @@ export default {
     },
     closeThread() {
       if (this.directSending) return
+      const teacherId = Number(this.active?.teacher_id || 0)
       this.active = null
       this.activeMessages = []
       this.threadLoadError = ''
       this.threadLoading = false
+      if (teacherId && this.isMobileViewport) this.$nextTick(() => this.$el.querySelector(`button[data-teacher-id="${teacherId}"]`)?.focus?.({ preventScroll: true }))
     },
     async loadActiveThread(older = false) {
       if (!this.active?.teacher_id) return
@@ -394,7 +411,15 @@ export default {
     reloadActiveThread() {
       this.loadActiveThread()
     },
-    async sendDirectMessage(body) {
+    setTeacherMessages(teacherId, messages) {
+      this.inbox = patchThreadRow(this.inbox, teacherId, messages)
+      if (Number(this.active?.teacher_id) === teacherId) {
+        this.activeMessages = messages
+        this.active = { ...this.active, messages }
+      }
+      this.$emit('threads-updated', { teacherId, messages })
+    },
+    async sendDirectMessage(body, _recording = null, clientMessageId = null) {
       if (!this.active?.teacher_id || typeof this.onSend !== 'function') {
         throw new Error(this.t('teacher.action_failed'))
       }
@@ -402,16 +427,37 @@ export default {
         throw new Error(this.t('dashboard.messaging_age_restricted'))
       }
       const teacherId = Number(this.active.teacher_id)
-      const message = await this.onSend(teacherId, body)
-      if (!message?.id) throw new Error(this.t('teacher.action_failed'))
-      const bucket = this.sentOptimistic[teacherId] || []
-      this.sentOptimistic = { ...this.sentOptimistic, [teacherId]: [...bucket, message] }
-      const merged = mergeThreadMessages(this.activeMessages, [message])
-      this.activeMessages = merged
-      this.inbox = patchThreadRow(this.inbox, teacherId, merged)
-      this.active = { ...this.active, messages: merged }
-      this.$emit('threads-updated', { teacherId, messages: merged })
-      return message
+      const id = clientMessageId || createClientMessageId()
+      const optimistic = {
+        id: `optimistic-${id}`, client_message_id: id, sender: 'student',
+        body, created_at: new Date().toISOString(), pending: true,
+      }
+      const current = this.inbox.find((row) => Number(row.teacher_id) === teacherId)?.messages || []
+      this.setTeacherMessages(teacherId, mergeThreadMessages(current, [optimistic]))
+      try {
+        const message = await this.onSend(teacherId, body, id)
+        if (!message?.id) throw new Error(this.t('teacher.action_failed'))
+        const bucket = this.sentOptimistic[teacherId] || []
+        this.sentOptimistic = { ...this.sentOptimistic, [teacherId]: mergeThreadMessages(bucket, [message]) }
+        const latest = this.inbox.find((row) => Number(row.teacher_id) === teacherId)?.messages || []
+        this.setTeacherMessages(teacherId, mergeThreadMessages(latest, [message]))
+        return message
+      } catch (error) {
+        const latest = this.inbox.find((row) => Number(row.teacher_id) === teacherId)?.messages || []
+        this.setTeacherMessages(teacherId, latest.map((row) => (
+          row.client_message_id === id && String(row.id).startsWith('optimistic-')
+            ? { ...row, pending: false, failed: true } : row
+        )))
+        if (error?.response?.status === 403) {
+          this.inbox = this.inbox.map((row) => Number(row.teacher_id) === teacherId ? { ...row, can_message: false } : row)
+          if (Number(this.active?.teacher_id) === teacherId) this.active = { ...this.active, can_message: false }
+        }
+        throw error
+      }
+    },
+    retryDirectMessage(message) {
+      if (!message?.failed || !message.clientMessageId) return Promise.reject(new Error(this.t('teacher.action_failed')))
+      return this.sendDirectMessage(message.body, null, message.clientMessageId)
     },
     startPolling() {
       this.stopPolling()

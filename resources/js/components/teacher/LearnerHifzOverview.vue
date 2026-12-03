@@ -18,7 +18,7 @@
     <div v-else class="teacher-hifz__summary">
       <section v-if="sabaqCount" class="teacher-hifz__summary-section">
         <header>
-          <span class="teacher-meta">{{ t('glossary.stage_new') }} · {{ t('teacher.metric_scope_all') }}</span>
+          <span class="teacher-meta">{{ t('glossary.stage_new') }}</span>
           <span v-if="sabaqCount" class="teacher-hifz__count">{{ sabaqCount }}</span>
         </header>
         <p class="teacher-hifz__quiet">{{ t('teacher.hifz_sabaq_help') }}</p>
@@ -26,7 +26,7 @@
       </section>
       <section v-if="sabqiCount" class="teacher-hifz__summary-section">
         <header>
-          <span class="teacher-meta">{{ t('glossary.stage_recent') }} · {{ t('teacher.metric_scope_all') }}</span>
+          <span class="teacher-meta">{{ t('glossary.stage_recent') }}</span>
           <span v-if="sabqiCount" class="teacher-hifz__count">{{ sabqiCount }}</span>
         </header>
         <p class="teacher-hifz__quiet">{{ t('teacher.hifz_sabqi_help') }}</p>
@@ -34,7 +34,7 @@
       </section>
       <section v-if="manzilCount" class="teacher-hifz__summary-section">
         <header>
-          <span class="teacher-meta">{{ t('glossary.stage_old') }} · {{ t('teacher.metric_scope_all') }}</span>
+          <span class="teacher-meta">{{ t('glossary.stage_old') }}</span>
           <span v-if="manzilCount" class="teacher-hifz__count">{{ manzilCount }}</span>
         </header>
         <p class="teacher-hifz__quiet">{{ t('teacher.hifz_manzil_help') }}</p>
@@ -43,7 +43,7 @@
     </div>
 
     <p v-if="validatedCount" class="teacher-hifz__quiet learner-hifz-overview__validated">
-      {{ t('dashboard.progress_validated') }}: {{ validatedCount }} · {{ t('teacher.metric_scope_all') }}
+      {{ t('dashboard.progress_validated') }}: {{ validatedCount }}
       <span class="teacher-kicker">{{ t('dashboard.progress_teacher_confirmed') }}</span>
     </p>
     <button type="button" class="btn btn-link learner-hifz-overview__more" @click="$emit('open-progress')">

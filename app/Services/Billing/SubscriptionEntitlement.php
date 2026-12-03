@@ -7,6 +7,7 @@ use App\Services\Preview\PreviewSandboxService;
 use App\Services\UserAiReciteUsageService;
 use App\Support\PreviewSandbox;
 use App\Support\PreviewSandboxEntitlement;
+use App\Support\TeacherBeta;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -241,9 +242,11 @@ class SubscriptionEntitlement
         $reason = $usage['reason'] ?: UserAiReciteUsageService::REASON_DAILY;
 
         return [
-            'message' => $this->usage->learnerMessageForReason($reason),
+            'message' => $this->usage->learnerMessageForReason($reason, $user),
             'reason' => $reason,
-            'upgrade' => $reason === UserAiReciteUsageService::REASON_DAILY && ! $this->userHasProAccess($user),
+            'upgrade' => $reason === UserAiReciteUsageService::REASON_DAILY
+                && ! $this->userHasProAccess($user)
+                && ! TeacherBeta::grantsComplimentaryEntitlements($user),
             'remaining' => $usage['remaining'],
             'limit' => $usage['limit'],
             'resets_at' => $usage['resets_at'],
@@ -253,6 +256,10 @@ class SubscriptionEntitlement
 
     private function userHasPremiumAccess(User $user): bool
     {
+        if (TeacherBeta::grantsComplimentaryEntitlements($user)) {
+            return true;
+        }
+
         $request = request();
         if ($request instanceof Request) {
             return PreviewSandboxEntitlement::hasPremiumAccess($request, $user);
@@ -263,6 +270,10 @@ class SubscriptionEntitlement
 
     private function userHasProAccess(User $user): bool
     {
+        if (TeacherBeta::grantsComplimentaryEntitlements($user)) {
+            return true;
+        }
+
         $request = request();
         if ($request instanceof Request) {
             return PreviewSandboxEntitlement::hasProAccess($request, $user);

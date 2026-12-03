@@ -117,7 +117,7 @@ class StudentHifzProgressService
     public function forLearner(User $student, string $window = 'month', ?Carbon $from = null, ?Carbon $to = null): array
     {
         if ($from !== null && $to !== null && $window === 'custom') {
-            $days = max(1, $from->diffInDays($to) + 1);
+            $days = \App\Support\CalendarDaySpan::inclusive($from, $to);
             $bounds = [
                 'window' => 'custom',
                 'days' => $days,
@@ -131,8 +131,7 @@ class StudentHifzProgressService
             $window = $bounds['window'];
         }
         $coverage = $this->coverage($student);
-        $practiceWindow = in_array($bounds['days'], [7, 30], true) ? $bounds['days'] : ($bounds['days'] <= 7 ? 7 : 30);
-        $practice = (new ProgressOverviewService)->build($student, $practiceWindow);
+        $practice = (new ProgressOverviewService)->build($student, $bounds['days'], [], [], $from, $to);
         $weakPassages = $this->confirmedWeak($student);
 
         $performance = app(StudentLearnerPerformanceService::class)->build(

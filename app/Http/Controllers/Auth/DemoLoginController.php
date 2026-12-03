@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Auth\EnsureDemoLoginAccount;
 use App\Support\AuthRedirect;
 use App\Support\DemoAccounts;
+use App\Support\TeacherBeta;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,7 +22,7 @@ class DemoLoginController extends Controller
 
     public function __invoke(Request $request, EnsureDemoLoginAccount $ensureDemoLoginAccount): RedirectResponse
     {
-        if (! DemoAccounts::routeEnabled()) {
+        if (TeacherBeta::enforced($request) || ! DemoAccounts::routeEnabled()) {
             abort(404);
         }
 

@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Auth\TeacherBetaInvitationService;
 use App\Support\AuthRedirect;
 use App\Support\BillingIntent;
 use App\Support\EmailVerification;
 use App\Support\MutqinDomains;
+use App\Support\TeacherBeta;
 use App\Services\Widgets\WidgetDeviceService;
 use App\Support\Theme;
 use App\Support\Widgets\WidgetFeatures;
@@ -54,6 +56,21 @@ class LoginController extends Controller
 
     protected function authenticated(Request $request, $user): RedirectResponse
     {
+        if ($user instanceof User && TeacherBeta::enforced($request)) {
+            $user = app(TeacherBetaInvitationService::class)->syncAfterAuthentication($user);
+            if (! TeacherBeta::allows($user)) {
+                $this->guard()->logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return redirect()
+                    ->route('login')
+                    ->withErrors(['email' => TeacherBeta::deniedMessage()]);
+            }
+
+            app(TeacherBetaInvitationService::class)->markAccepted($user);
+        }
+
         if ($user instanceof User) {
             $user->touchLastLogin();
             \App\Services\AdminDashboardService::invalidateCaches();

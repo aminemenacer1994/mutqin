@@ -9,7 +9,7 @@
     </header>
 
     <p v-if="!loading && !loadError" class="widgets-settings__notice" role="note">
-      {{ copy('widgets.page.search_notice', 'These are previews only. Widget search will not list Mutqin until the official Mutqin app is installed—not from Add to Home Screen, Add to Dock, or a bookmark.') }}
+      {{ copy('widgets.page.search_notice', 'These are in-app previews. A browser shortcut opens the website; it does not add a native widget. Native setup is available only for a connected macOS app.') }}
     </p>
 
     <p v-if="loadError" class="teacher-account__error" role="alert">{{ loadError }}</p>
@@ -201,7 +201,9 @@ const WIDGET_ICONS = {
 }
 
 const SIZE_ORDER = ['small', 'medium', 'large']
-const PLATFORMS = ['ios', 'android', 'macos', 'windows']
+// The macOS host is present in this repository. Other platform directories
+// contain widget references but no installable host application.
+const SUPPORTED_HOST_PLATFORMS = ['macos']
 
 export default {
   name: 'WidgetsShortcutsSettings',
@@ -233,7 +235,7 @@ export default {
       featureKey: '',
       featureSize: 'large',
       setupOpen: false,
-      setupPlatform: 'ios',
+      setupPlatform: 'macos',
       setupWidgetKey: '',
     }
   },
@@ -281,9 +283,9 @@ export default {
       return this.roleWidgets.filter((entry) => entry.key !== this.featured.key)
     },
     setupGuides() {
-      const fromApi = this.platformGuides.filter((guide) => PLATFORMS.includes(guide.platform))
+      const fromApi = this.platformGuides.filter((guide) => SUPPORTED_HOST_PLATFORMS.includes(guide.platform))
       if (fromApi.length) return fromApi
-      return PLATFORMS.map((platform) => ({
+      return SUPPORTED_HOST_PLATFORMS.map((platform) => ({
         platform,
         title_key: `widgets.platform.${platform}.title`,
         steps_key: `widgets.platform.${platform}.steps`,
@@ -354,6 +356,7 @@ export default {
     isInstallable(key) {
       const entry = this.catalogByKey[key]
       if (!entry || entry.kind === 'unavailable') return false
+      if (!this.devices.some((device) => SUPPORTED_HOST_PLATFORMS.includes(device.platform) && entry.platforms?.includes(device.platform))) return false
       const data = this.block(key)
       if (data && data.available === false) return false
       return true
@@ -375,7 +378,7 @@ export default {
     statusLabel(key) {
       return this.isInstallable(key)
         ? this.copy('widgets.page.app_required', 'Shows in the Mutqin app')
-        : this.copy('widgets.page.unavailable', 'Not available')
+        : this.copy('widgets.page.preview_only', 'In-app preview · native setup unavailable')
     },
     statusClass(key) {
       return this.isInstallable(key) ? 'is-app' : 'is-off'

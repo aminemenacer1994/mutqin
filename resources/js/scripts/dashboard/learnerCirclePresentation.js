@@ -10,6 +10,8 @@ export function displayClassName(name, t) {
 
 export function relationshipOrganisationKey(row) {
   if (row?.independent) return 'independent'
+  const id = Number(row?.group?.organisation_id || row?.organisation_id)
+  if (Number.isInteger(id) && id > 0) return `org-id:${id}`
   const name = String(row?.organisation_name || '').trim()
   if (name) return `org:${name.toLowerCase()}`
   return 'independent'
@@ -21,12 +23,14 @@ export function buildRelationshipGroups(circle, t) {
   const teachers = Array.isArray(circle?.teachers) ? circle.teachers : []
 
   const groups = new Map()
+  const groupKeysByClassId = new Map()
 
   const ensureGroup = (key, seed) => {
     if (!groups.has(key)) {
       groups.set(key, {
         key,
         organisationName: key === 'independent' ? null : (seed?.organisation_name || null),
+        organisationId: Number(seed?.group?.organisation_id || seed?.organisation_id) || null,
         independent: key === 'independent',
         classes: [],
         teachers: [],
@@ -38,6 +42,7 @@ export function buildRelationshipGroups(circle, t) {
   for (const membership of memberships) {
     const key = relationshipOrganisationKey(membership)
     const group = ensureGroup(key, membership)
+    if (membership.group?.id) groupKeysByClassId.set(Number(membership.group.id), key)
     group.classes.push({
       id: membership.id,
       name: displayClassName(membership.group?.name, t),
@@ -51,9 +56,16 @@ export function buildRelationshipGroups(circle, t) {
   }
 
   for (const teacher of teachers) {
-    const key = relationshipOrganisationKey(teacher)
-    const group = ensureGroup(key, teacher)
-    group.teachers.push(teacher)
+    const keys = new Set((Array.isArray(teacher.learning_areas) ? teacher.learning_areas : [])
+      .filter((area) => area.kind === 'group')
+      .map((area) => Number(String(area.key || '').replace(/^group:/, '')))
+      .map((id) => groupKeysByClassId.get(id))
+      .filter(Boolean))
+    if (!keys.size) keys.add(relationshipOrganisationKey(teacher))
+    for (const key of keys) {
+      const group = ensureGroup(key, teacher)
+      if (!group.teachers.some((row) => Number(row.id) === Number(teacher.id))) group.teachers.push(teacher)
+    }
   }
 
   const rows = Array.from(groups.values())

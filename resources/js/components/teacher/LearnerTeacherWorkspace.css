@@ -367,6 +367,9 @@
   .learner-workspace.user-dashboard #dash-my-learning .learner-teacher__workspace {
     grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr);
   }
+  .learner-workspace.user-dashboard #dash-my-learning .learner-teacher__workspace--single {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 @media (max-width: 767.98px) {
   .learner-workspace.user-dashboard #dash-my-learning .learner-teacher__intro,

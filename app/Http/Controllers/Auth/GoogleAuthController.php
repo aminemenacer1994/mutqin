@@ -7,8 +7,10 @@ use App\Models\User;
 use App\Services\AdminDashboardService;
 use App\Services\Analytics\SignupAnalytics;
 use App\Services\Auth\GoogleSignInService;
+use App\Services\Auth\TeacherBetaInvitationService;
 use App\Support\Analytics\Acquisition;
 use App\Support\AuthRedirect;
+use App\Support\TeacherBeta;
 use App\Support\GoogleOAuthRedirect;
 use App\Support\ProductionDatabaseEnv;
 use App\Support\Registration\RegistrationIntent;
@@ -143,6 +145,18 @@ class GoogleAuthController extends Controller
 
     private function completeGoogleLogin(User $user, bool $created): RedirectResponse
     {
+        if (TeacherBeta::enforced()) {
+            $invitations = app(TeacherBetaInvitationService::class);
+            $user = $invitations->syncAfterAuthentication($user);
+            if (! TeacherBeta::allows($user)) {
+                return redirect()
+                    ->route('login')
+                    ->withErrors(['google' => TeacherBeta::deniedMessage()]);
+            }
+
+            $invitations->markAccepted($user);
+        }
+
         $linkingFromProfile = (bool) request()->session()->pull('google_link_intent');
 
         $user->touchLastLogin();

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Api\Admin\FeedbackController as AdminFeedbackController;
+use App\Http\Controllers\Api\Admin\TeacherBetaController as AdminTeacherBetaController;
 use App\Http\Controllers\Api\Admin\GrowthController as AdminGrowthController;
 use App\Http\Controllers\Api\Admin\RegisteredUserBroadcastController as AdminRegisteredUserBroadcastController;
 use App\Http\Controllers\Api\Admin\WaitingListController as AdminWaitingListController;
@@ -117,6 +118,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch('/admin/feedback/{feedback}', [AdminFeedbackController::class, 'update'])->name('api.admin.feedback.update');
         Route::delete('/admin/feedback/{feedback}', [AdminFeedbackController::class, 'destroy'])->name('api.admin.feedback.destroy');
         Route::get('/admin/feedback/{feedback}/screenshot', [AdminFeedbackController::class, 'screenshot'])->name('api.admin.feedback.screenshot');
+        Route::get('/admin/teacher-beta', [AdminTeacherBetaController::class, 'show'])->name('api.admin.teacher-beta.show');
+        Route::post('/admin/teacher-beta/invitations', [AdminTeacherBetaController::class, 'store'])->name('api.admin.teacher-beta.invitations.store');
+        Route::post('/admin/teacher-beta/invitations/revoke', [AdminTeacherBetaController::class, 'revoke'])->name('api.admin.teacher-beta.invitations.revoke');
+        Route::post('/admin/teacher-beta/invitations/suspend', [AdminTeacherBetaController::class, 'suspend'])->name('api.admin.teacher-beta.invitations.suspend');
+        Route::post('/admin/teacher-beta/invitations/reactivate', [AdminTeacherBetaController::class, 'reactivate'])->name('api.admin.teacher-beta.invitations.reactivate');
+        Route::post('/admin/teacher-beta/invitations/extend', [AdminTeacherBetaController::class, 'extend'])->name('api.admin.teacher-beta.invitations.extend');
         Route::get('/admin/waiting-list', [AdminWaitingListController::class, 'index'])->name('api.admin.waiting-list.index');
         Route::post('/admin/waiting-list/restore-archived', [AdminWaitingListController::class, 'restoreArchived'])
             ->name('api.admin.waiting-list.restore-archived');
@@ -157,6 +164,11 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // Preferences remain available while waiting to verify email.
+    Route::get('/profile/account', [ProfileController::class, 'account'])->name('api.profile.account.show');
+    Route::patch('/profile/account', [ProfileController::class, 'updateAccount'])->name('api.profile.account.update');
+    Route::patch('/profile/password', [ProfileController::class, 'updatePasswordApi'])
+        ->middleware('throttle:10,1,api-profile-password')
+        ->name('api.profile.password.update');
     Route::patch('/profile/locale', [ProfileController::class, 'updateLocale'])->name('api.profile.locale');
     Route::get('/profile/theme', [ProfileController::class, 'showTheme'])->name('api.profile.theme.show');
     Route::patch('/profile/theme', [ProfileController::class, 'updateTheme'])->name('api.profile.theme');

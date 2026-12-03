@@ -6,6 +6,7 @@ use App\Models\FeatureUsageCounter;
 use App\Models\MemorisationAssessment;
 use App\Models\User;
 use App\Services\Billing\SubscriptionEntitlement;
+use App\Support\TeacherBeta;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -21,6 +22,8 @@ class UserAiReciteUsageService
     public const LEARNER_MESSAGE = 'You have reached your AI voice-check limit. Contact support if you need more checks.';
 
     public const LEARNER_DAILY_MESSAGE = 'You have reached today\'s free AI recitation assessment limit. Please try again tomorrow.';
+
+    public const TEACHER_BETA_DAILY_MESSAGE = 'You have reached today\'s private beta AI Recite limit. Try again after midnight UTC.';
 
     public function lifetimeCheckCount(User $user): int
     {
@@ -101,6 +104,12 @@ class UserAiReciteUsageService
 
     public function resolvedDailyLimit(User $user): ?int
     {
+        if (TeacherBeta::enforced() && TeacherBeta::isInvitedTeacher($user)) {
+            $limit = TeacherBeta::aiReciteDailyLimit();
+
+            return $limit > 0 ? $limit : null;
+        }
+
         if ($this->isDailyLimitExempt($user) || $user->hasProAccess()) {
             return null;
         }
@@ -126,8 +135,14 @@ class UserAiReciteUsageService
         return max(0, (int) ($user->ai_recite_bonus_checks ?? 0));
     }
 
-    public function learnerMessageForReason(?string $reason): string
+    public function learnerMessageForReason(?string $reason, ?User $user = null): string
     {
+        if ($reason === self::REASON_DAILY && $user instanceof User && TeacherBeta::enforced() && TeacherBeta::isInvitedTeacher($user)) {
+            return __('ui.teacher_beta_ai_daily_limit', [
+                'limit' => TeacherBeta::aiReciteDailyLimit(),
+            ]);
+        }
+
         return match ($reason) {
             self::REASON_DAILY => __('billing.daily_limit', [
                 'limit' => (int) config('billing.limits.free.ai_assessments_per_day', 5),

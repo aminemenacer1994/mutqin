@@ -37,6 +37,7 @@
             <span v-if="studentUnreadTotal" class="teacher-task-filter__count">{{ studentUnreadTotal }}</span>
           </button>
           <button
+            v-if="!teacherBeta"
             type="button"
             role="tab"
             class="btn btn-outline-secondary btn-sm"
@@ -198,6 +199,7 @@ export default {
     students: { type: Array, default: () => [] },
     loading: { type: Boolean, default: false },
     formatWhen: { type: Function, required: true },
+    teacherBeta: { type: Boolean, default: false },
   },
   emits: ['open-student'],
   data() {

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Support\MutqinDomains;
+use App\Support\TeacherBeta;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -40,6 +41,11 @@ class EnforceMarketingHostPolicy
         }
 
         if (! MutqinDomains::canonicalizePublicHost()) {
+            return false;
+        }
+
+        // beta.mutqin.ai stays on the beta app. Production host canonicalization is unchanged.
+        if (TeacherBeta::enforced($request)) {
             return false;
         }
 

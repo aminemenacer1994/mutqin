@@ -2818,6 +2818,9 @@ export default {
     shouldShowWelcomeBackResumeGate() {
       if (!this.isLoggedIn) return false
       if (this.shouldSuppressWelcomeBackModal()) return false
+      // A deliberate dashboard action owns the landing, including a read-only
+      // Mushaf entry with no active session yet. The resume gate must not race it.
+      if (this.dashboardEntryReturnHref || this.readDashboardEntryIntent()?.returnTo === 'dashboard') return false
       if (
         this.isLoggedIn
         && this.learningBackendEnabled()
@@ -12135,6 +12138,7 @@ export default {
         && Number(dashboardEntryIntent?.surah || 0) > 0
         && Number(dashboardEntryIntent?.from || 0) > 0
       )
+      const isExplicitDashboardEntry = dashboardEntryIntent?.returnTo === 'dashboard'
       const preferWelcomeBackOnLogin = !!(
         this.isLoggedIn
         && !needsFirstTimeOnboarding
@@ -12145,6 +12149,7 @@ export default {
         && !this.shouldSuppressWelcomeBackModal()
         && !this.shouldAutoStartWorkspaceTour()
         && !isMurajaahReviewEntry
+        && !isExplicitDashboardEntry
       )
 
       if (preferRegistrationResume && !isTenMinuteHeroEntry && !isDailyMutqinEntry) {
@@ -14777,6 +14782,41 @@ export default {
 
         if (entry.panel === 'find') {
           this.openQuranSearchModal()
+          this.markDashboardEntryIntentConsumed()
+          return true
+        }
+
+        if (
+          entry.returnTo === 'dashboard'
+          && dashboardContext.readingViewMode === 'madani_mushaf'
+          && !entry.assignmentRecipientId
+          && !entry.setup
+          && !entry.goal
+          && !entry.review
+          && !entry.aiCheck
+          && !entry.recommendationId
+        ) {
+          this._suppressEmptyWorkspaceTools = true
+          this.showTools = false
+          // The Mushaf shell needs a loaded passage. Open the learner's current
+          // passage when present, or Al-Fatihah for an empty workspace, without
+          // starting an attempt or replacing a saved session.
+          const selectedPassage = entry.surah > 0 && entry.from > 0
+          if (selectedPassage) {
+            this.chapterId = entry.surah
+            this.rangeStart = entry.from
+            this.rangeEnd = Math.max(entry.from, entry.to || entry.from)
+          }
+          if (selectedPassage || !this.hasVerses) {
+            if (!Number(this.chapterId || 0)) {
+              const initial = buildFullFatihahMushafSessionConfig()
+              this.chapterId = initial.chapterId
+              this.rangeStart = initial.rangeStart
+              this.rangeEnd = initial.rangeEnd
+            }
+            await this.loadChapter(this.currentMode)
+          }
+          this.finishDashboardMadaniEntry(entry)
           this.markDashboardEntryIntentConsumed()
           return true
         }

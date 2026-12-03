@@ -8,6 +8,7 @@ use App\Services\Billing\StripeSubscriptionSync;
 use App\Support\BillingIntent;
 use App\Support\MutqinDomains;
 use App\Support\MutqinLog;
+use App\Support\TeacherBeta;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -27,6 +28,10 @@ class BillingController extends Controller
     public function checkout(Request $request)
     {
         $user = $request->user();
+
+        if (TeacherBeta::blocksBillingFor($user)) {
+            abort(404);
+        }
 
         if (! $user) {
             $planKey = BillingIntent::normalize($request->input('plan'));

@@ -4,9 +4,12 @@
 <div class="auth-page">
     <div class="auth-panel">
         <header class="auth-greeting">
+            @if (\App\Support\TeacherBeta::enforced())
+                <p class="auth-beta-badge">{{ __('ui.teacher_beta_badge') }}</p>
+            @endif
             <p class="auth-greeting__arabic" lang="ar" dir="rtl">{{ __('ui.auth_login_arabic') }}</p>
             <h1 class="auth-heading">{{ __('ui.auth_login_heading') }}</h1>
-            <p class="auth-lede">{{ __('ui.auth_login_subtitle') }}</p>
+            <p class="auth-lede">{{ \App\Support\TeacherBeta::enforced() ? __('ui.teacher_beta_login_subtitle') : __('ui.auth_login_subtitle') }}</p>
         </header>
 
         @include('partials.ios-pwa-install')
@@ -74,7 +77,7 @@
             <button type="submit" class="btn auth-submit">{{ __('ui.login') }}</button>
         </form>
 
-        @if (Route::has('register'))
+        @if (Route::has('register') && ! \App\Support\TeacherBeta::enforced())
             <p class="auth-footer">
                 {{ __('ui.auth_new_to_mutqin') }}
                 <a class="auth-footer__register" href="{{ route('register', \App\Support\BillingIntent::routeParams(), false) }}" data-public-register="1">{{ __('ui.create_account') }}</a>

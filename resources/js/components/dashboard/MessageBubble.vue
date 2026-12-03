@@ -38,6 +38,8 @@
     </p>
     <footer class="message-bubble__foot">
       <time v-if="timeLabel" class="message-bubble__time" :datetime="message.sentAt || message.created_at">{{ timeLabel }}</time>
+      <span v-if="message.pending" class="message-bubble__receipt" role="status">{{ t('teacher.saving') }}</span>
+      <span v-else-if="message.failed" class="message-bubble__receipt" role="alert">{{ t('dashboard.messages_failed') }}</span>
       <p v-if="receiptLabel" class="message-bubble__receipt">{{ receiptLabel }}</p>
     </footer>
     <button
@@ -100,6 +102,7 @@ export default {
     },
     feedbackTypeLabel() {
       if (this.senderRole !== 'teacher') return ''
+      if (!this.message.feedbackType || this.message.feedbackType === 'message') return ''
       if (this.message.feedbackType === 'recitation_feedback') return this.t('teacher.recitation_feedback')
       if (this.message.feedbackType === 'voice_feedback') return this.t('teacher.voice_feedback')
       if (this.message.feedbackType === 'correction_request') return this.t('teacher.correction_request')

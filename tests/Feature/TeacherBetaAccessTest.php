@@ -1,0 +1,372 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\AccountRole;
+use App\Models\LearningGroup;
+use App\Models\Organisation;
+use App\Models\User;
+use App\Services\Auth\TeacherBetaInvitationService;
+use App\Services\Auth\UserRoleService;
+use App\Services\Organisations\GroupMembershipService;
+use App\Support\TeacherBeta;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\URL;
+use Tests\TestCase;
+
+class TeacherBetaAccessTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_production_host_keeps_public_registration_and_the_student_platform(): void
+    {
+        $this->useHost('https://mutqin.ai', enabled: true);
+
+        $this->get('/register')
+            ->assertOk()
+            ->assertSee(__('ui.create_account'), false);
+
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('data-public-register="1"', false);
+
+        $student = User::factory()->create([
+            'account_role' => AccountRole::Student->value,
+        ]);
+
+        $this->actingAs($student)
+            ->get('/memorisation')
+            ->assertOk();
+
+        $this->actingAs($student)
+            ->post('/platform/switch', ['platform' => 'learner'])
+            ->assertRedirect(route('memorisation'));
+    }
+
+    public function test_beta_host_stays_open_until_the_feature_flag_is_enabled(): void
+    {
+        config([
+            'mutqin.teacher_beta.enabled' => false,
+            'mutqin.teacher_beta.host' => 'beta.mutqin.ai',
+            'app.url' => 'https://beta.mutqin.ai',
+        ]);
+        URL::forceRootUrl('https://beta.mutqin.ai');
+
+        $this->assertFalse(TeacherBeta::enforced());
+
+        $this->get('/register')->assertOk();
+    }
+
+    public function test_beta_closes_registration_role_selection_and_guest_browsing(): void
+    {
+        $this->useBeta();
+
+        $this->get('/')->assertRedirect(route('login'));
+
+        $this->get('/login')
+            ->assertOk()
+            ->assertDontSee('data-public-register="1"', false)
+            ->assertDontSee('id="account-role-teacher"', false)
+            ->assertDontSee('id="account-role-student"', false)
+            ->assertDontSee('id="account-role-parent"', false);
+
+        $this->get('/register')->assertNotFound();
+        $this->post('/login/demo')->assertNotFound();
+        $this->post('/auth/google/prepare', ['account_role' => 'student'])->assertNotFound();
+
+        $this->post('/register', [
+            'name' => 'Public Student',
+            'email' => 'public.student@school.test',
+            'password' => 'secret-pass-1',
+            'password_confirmation' => 'secret-pass-1',
+            'account_role' => 'student',
+        ])->assertNotFound();
+
+        $this->assertDatabaseMissing('users', ['email' => 'public.student@school.test']);
+    }
+
+    public function test_invited_teacher_receives_a_unique_password_and_the_teacher_role(): void
+    {
+        $this->useBeta();
+        $service = app(TeacherBetaInvitationService::class);
+
+        $existing = User::factory()->create([
+            'email' => 'amina@school.test',
+            'account_role' => AccountRole::Student->value,
+        ]);
+        app(UserRoleService::class)->grant($existing, AccountRole::Parent);
+
+        $first = $service->invite('amina@school.test', 'Amina');
+        $second = $service->invite('yusuf@school.test', 'Yusuf');
+
+        $this->assertNotSame($first['password'], $second['password']);
+        $this->assertTrue(Hash::check($first['password'], $first['user']->password));
+        $this->assertTrue(Hash::check($second['password'], $second['user']->password));
+        $this->assertFalse(Hash::check($first['password'], $second['user']->password));
+        $this->assertDatabaseMissing('teacher_beta_invitations', ['email' => $first['password']]);
+
+        $amina = $first['user']->fresh();
+        $this->assertTrue($amina->isTeacher());
+        $this->assertFalse($amina->isStudent());
+        $this->assertFalse($amina->isParent());
+        $this->assertSame('teacher', $amina->preferred_platform?->value);
+
+        $rotated = $service->invite('amina@school.test', 'Amina');
+        $this->assertNotSame($first['password'], $rotated['password']);
+        $this->assertFalse(Hash::check($first['password'], $rotated['user']->password));
+        $this->assertTrue($rotated['rotated']);
+    }
+
+    public function test_invite_command_runs_only_on_the_beta_environment(): void
+    {
+        $this->useHost('https://mutqin.ai', enabled: true);
+
+        $this->artisan('mutqin:invite-teacher', ['email' => 'teacher@school.test'])
+            ->assertFailed();
+
+        $this->assertDatabaseCount('users', 0);
+
+        $this->useBeta();
+
+        $this->artisan('mutqin:invite-teacher', [
+            'email' => 'teacher@school.test',
+            '--name' => 'Teacher',
+        ])->expectsOutputToContain('Password:')->assertSuccessful();
+
+        $teacher = User::query()->where('email', 'teacher@school.test')->firstOrFail();
+        $this->assertTrue($teacher->isTeacher());
+    }
+
+    public function test_login_lands_on_the_teacher_dashboard_and_revoked_teachers_cannot_enter(): void
+    {
+        $this->useBeta();
+        $service = app(TeacherBetaInvitationService::class);
+        $invited = $service->invite('teacher@school.test', 'Teacher');
+
+        $this->post('/login', [
+            'email' => 'teacher@school.test',
+            'password' => $invited['password'],
+        ])->assertRedirect(route('teacher.onboarding'));
+
+        $this->assertNotNull($invited['invitation']->fresh()->accepted_at);
+
+        $this->actingAs($invited['user']->fresh())
+            ->get('/teacher')
+            ->assertOk();
+
+        $this->post('/sign-out');
+
+        $service->revoke('teacher@school.test');
+
+        $this->post('/login', [
+            'email' => 'teacher@school.test',
+            'password' => $invited['password'],
+        ])->assertRedirect(route('login'))
+            ->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+    }
+
+    public function test_uninvited_accounts_cannot_use_other_platforms_or_escalate(): void
+    {
+        $this->useBeta();
+        $student = User::factory()->create([
+            'email' => 'student@school.test',
+            'account_role' => AccountRole::Student->value,
+        ]);
+
+        $this->post('/login', [
+            'email' => 'student@school.test',
+            'password' => 'password',
+        ])->assertRedirect(route('login'))
+            ->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+
+        $this->actingAs($student)
+            ->get('/memorisation')
+            ->assertRedirect(route('login'));
+
+        $this->actingAs($student)
+            ->getJson('/api/me/support')
+            ->assertForbidden();
+    }
+
+    public function test_invited_teacher_is_blocked_from_student_parent_institution_and_admin_surfaces(): void
+    {
+        $this->useBeta();
+        $this->enableParentFeatures();
+
+        $invited = app(TeacherBetaInvitationService::class)->invite('teacher@school.test', 'Teacher');
+        $teacher = $invited['user']->fresh();
+        $teacher->forceFill(['is_admin' => true])->save();
+
+        $this->actingAs($teacher)->get('/memorisation')->assertNotFound();
+        $this->actingAs($teacher)->get('/dashboard')->assertNotFound();
+        $this->actingAs($teacher)->get('/hifz-examination')->assertNotFound();
+        $this->actingAs($teacher)->get('/parent')->assertNotFound();
+        $this->actingAs($teacher)->get('/onboarding/connections')->assertNotFound();
+        $this->actingAs($teacher)->get('/preview/students')->assertNotFound();
+        $this->actingAs($teacher)->get('/admin/dashboard')->assertNotFound();
+        $this->actingAs($teacher)->getJson('/api/dashboard')->assertNotFound();
+        $this->actingAs($teacher)->getJson('/api/me/assignments')->assertNotFound();
+        $this->actingAs($teacher)->getJson('/api/parent/shell')->assertNotFound();
+        $this->actingAs($teacher)->getJson('/api/admin/dashboard')->assertNotFound();
+        $this->actingAs($teacher)->getJson('/api/organisations/active/institution')->assertNotFound();
+
+        $this->actingAs($teacher)
+            ->post('/platform/switch', ['platform' => 'learner'])
+            ->assertForbidden();
+
+        $this->actingAs($teacher)
+            ->post('/platform/switch', ['platform' => 'parent'])
+            ->assertForbidden();
+
+        config(['mutqin.teacher_beta.enabled' => false]);
+
+        $this->actingAs($teacher->fresh())
+            ->getJson('/api/organisations/active/institution')
+            ->assertOk()
+            ->assertJsonPath('organisation', null);
+    }
+
+    public function test_authorised_beta_administrator_can_open_admin_but_not_other_platforms(): void
+    {
+        $this->useBeta();
+        config([
+            'mutqin.admin_emails' => ['ops@mutqin.ai', 'other-admin@mutqin.ai'],
+            'mutqin.teacher_beta.admin_emails' => ['ops@mutqin.ai'],
+        ]);
+        $this->enableParentFeatures();
+
+        $admin = User::factory()->admin()->create([
+            'email' => 'ops@mutqin.ai',
+            'email_verified_at' => now(),
+        ]);
+
+        $this->assertTrue(TeacherBeta::isBetaAdministrator($admin));
+
+        $this->actingAs($admin)->get('/admin/dashboard')->assertOk();
+        $this->actingAs($admin)->getJson('/api/admin/dashboard')->assertOk();
+        $this->actingAs($admin)->get('/memorisation')->assertNotFound();
+        $this->actingAs($admin)->get('/parent')->assertNotFound();
+        $this->actingAs($admin)->getJson('/api/organisations/active/institution')->assertNotFound();
+
+        $otherAdmin = User::factory()->admin()->create([
+            'email' => 'other-admin@mutqin.ai',
+            'email_verified_at' => now(),
+        ]);
+
+        $this->assertTrue($otherAdmin->isAdmin());
+        $this->assertFalse(TeacherBeta::isBetaAdministrator($otherAdmin));
+
+        $this->actingAs($otherAdmin)
+            ->get('/admin/dashboard')
+            ->assertRedirect(route('login'));
+    }
+
+    public function test_beta_teachers_cannot_issue_class_invite_codes(): void
+    {
+        $this->useBeta();
+        $invited = app(TeacherBetaInvitationService::class)->invite('teacher@school.test', 'Teacher');
+        $teacher = $invited['user']->fresh();
+        $organisation = Organisation::factory()->create();
+        $teacher->forceFill(['organisation_id' => $organisation->id])->save();
+        $group = LearningGroup::factory()->create(['organisation_id' => $organisation->id]);
+        app(GroupMembershipService::class)->joinAsTeacher($teacher, $group);
+
+        $this->actingAs($teacher)
+            ->postJson(route('api.teacher.groups.invitations.store', $group))
+            ->assertNotFound();
+    }
+
+    public function test_beta_robots_txt_blocks_all_crawling(): void
+    {
+        $this->useBeta();
+
+        $body = $this->get('/robots.txt')->assertOk()->getContent();
+        $this->assertStringContainsString('Disallow: /', $body);
+        $this->assertStringNotContainsString('Sitemap:', $body);
+    }
+
+    public function test_beta_teacher_guardian_message_apis_require_parent_features(): void
+    {
+        $this->useBeta();
+        $invited = app(TeacherBetaInvitationService::class)->invite('teacher@school.test', 'Teacher');
+        $teacher = $invited['user']->fresh();
+        $organisation = Organisation::factory()->create();
+        $teacher->forceFill(['organisation_id' => $organisation->id])->save();
+        $student = User::factory()->create([
+            'account_role' => AccountRole::Student->value,
+            'organisation_id' => $organisation->id,
+        ]);
+
+        $this->actingAs($teacher)
+            ->getJson(route('api.teacher.students.guardian-messages', $student))
+            ->assertNotFound();
+
+        $parent = User::factory()->create(['account_role' => AccountRole::Parent->value]);
+
+        $this->actingAs($teacher)
+            ->postJson(route('api.teacher.students.guardian-messages.store', $student), [
+                'parent_id' => $parent->id,
+                'body' => 'Hello parent',
+            ])
+            ->assertNotFound();
+    }
+
+    public function test_teachers_cannot_read_each_others_students(): void
+    {
+        $this->useBeta();
+        $service = app(TeacherBetaInvitationService::class);
+        $memberships = app(GroupMembershipService::class);
+
+        $first = $service->invite('teacher.a@school.test', 'Teacher A');
+        $second = $service->invite('teacher.b@school.test', 'Teacher B');
+
+        $organisationA = Organisation::factory()->create();
+        $organisationB = Organisation::factory()->create();
+        $teacherA = $first['user']->fresh();
+        $teacherB = $second['user']->fresh();
+        $teacherA->forceFill(['organisation_id' => $organisationA->id])->save();
+        $teacherB->forceFill(['organisation_id' => $organisationB->id])->save();
+
+        $student = User::factory()->create([
+            'account_role' => AccountRole::Student->value,
+            'organisation_id' => $organisationA->id,
+        ]);
+        $group = LearningGroup::factory()->create(['organisation_id' => $organisationA->id]);
+        $memberships->joinAsTeacher($teacherA->fresh(), $group);
+        $membership = $memberships->requestJoin($student, $group);
+        $memberships->grantAnalyticsConsent($student, $membership->fresh());
+
+        $this->actingAs($teacherA->fresh())
+            ->postJson(route('api.teacher.memberships.approve', $membership))
+            ->assertOk();
+
+        $this->actingAs($teacherA->fresh())
+            ->getJson(route('api.teacher.students.show', $student))
+            ->assertOk();
+
+        $this->actingAs($teacherB->fresh())
+            ->getJson(route('api.teacher.students.show', $student))
+            ->assertNotFound();
+    }
+
+    private function useBeta(): void
+    {
+        $this->useHost('https://beta.mutqin.ai', enabled: true);
+    }
+
+    private function useHost(string $appUrl, bool $enabled): void
+    {
+        config([
+            'mutqin.teacher_beta.enabled' => $enabled,
+            'mutqin.teacher_beta.host' => 'beta.mutqin.ai',
+            'app.url' => $appUrl,
+        ]);
+        URL::forceRootUrl($appUrl);
+        $this->enableTeacherFeatures();
+    }
+}

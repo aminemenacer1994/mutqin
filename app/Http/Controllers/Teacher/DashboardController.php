@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Teacher;
 
 use App\Http\Controllers\Controller;
+use App\Services\UserAiReciteUsageService;
 use App\Support\ParentFeatures;
+use App\Support\TeacherBeta;
 use App\Support\TeacherFeatures;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,16 +28,28 @@ class DashboardController extends Controller
             return redirect()->route($user->hasVerifiedEmail() ? 'memorisation' : 'verification.notice');
         }
 
+        $teacherBeta = TeacherBeta::enforced($request);
+        $aiUsage = $teacherBeta
+            ? app(UserAiReciteUsageService::class)->inspect($user)
+            : null;
+
         return view('teacher.dashboard', [
             'auth' => [
                 'id' => (int) $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
                 'teacher_features_enabled' => true,
+                'teacher_beta' => $teacherBeta,
+                'ai_recite_usage' => $aiUsage === null ? null : [
+                    'daily_used' => $aiUsage['daily_used'],
+                    'daily_limit' => $aiUsage['daily_limit'],
+                    'daily_remaining' => $aiUsage['daily_remaining'],
+                    'resets_at' => app(\App\Services\Billing\SubscriptionEntitlement::class)->resetsAt()->toIso8601String(),
+                ],
                 'csrf_token' => csrf_token(),
                 'api_url' => url('/api/teacher'),
-                'practice_url' => route('dashboard'),
-                'memorisation_url' => route('memorisation'),
+                'practice_url' => $teacherBeta ? null : route('dashboard'),
+                'memorisation_url' => $teacherBeta ? null : route('memorisation'),
                 'profile_url' => route('profile.show'),
                 'logout_url' => route('logout'),
             ],

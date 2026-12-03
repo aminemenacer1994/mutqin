@@ -14,6 +14,102 @@ class ProfileControllerTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_settings_account_api_returns_real_preferences_and_updates_profile(): void
+    {
+        $user = User::factory()->create([
+            'name' => 'Amina',
+            'email' => 'amina@example.com',
+            'theme' => 'dark',
+            'locale' => 'ar',
+            'practice_preferences' => ['weekly_practice_days_goal' => 3],
+        ]);
+
+        $this->actingAs($user)
+            ->getJson(route('api.profile.account.show'))
+            ->assertOk()
+            ->assertJsonPath('name', 'Amina')
+            ->assertJsonPath('locale', 'ar')
+            ->assertJsonPath('theme', 'dark')
+            ->assertJsonPath('weekly_practice_days_goal', 3);
+
+        $this->actingAs($user)
+            ->patchJson(route('api.profile.account.update'), [
+                'name' => 'Amina Yusuf',
+                'email' => 'amina@example.com',
+            ])
+            ->assertOk()
+            ->assertJsonPath('account.name', 'Amina Yusuf');
+
+        $this->assertSame('Amina Yusuf', $user->fresh()->name);
+    }
+
+    public function test_settings_account_api_keeps_verified_email_change_pending_and_validates_input(): void
+    {
+        $this->requireEmailVerification();
+        Notification::fake();
+        $user = User::factory()->create([
+            'email' => 'current@example.com',
+            'email_verified_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->patchJson(route('api.profile.account.update'), ['name' => 'Updated', 'email' => 'next@example.com'])
+            ->assertOk()
+            ->assertJsonPath('account.email', 'current@example.com')
+            ->assertJsonPath('account.pending_email', 'next@example.com');
+
+        Notification::assertSentTo($user, VerifyEmail::class);
+
+        $this->actingAs($user)
+            ->patchJson(route('api.profile.account.update'), ['name' => '', 'email' => 'bad'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['name', 'email']);
+    }
+
+    public function test_settings_password_api_requires_current_password_and_saves_valid_change(): void
+    {
+        $user = User::factory()->create([
+            'password' => Hash::make('old-secret'),
+            'password_set_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->patchJson(route('api.profile.password.update'), [
+                'current_password' => 'incorrect',
+                'password' => 'new-secret',
+                'password_confirmation' => 'new-secret',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('current_password');
+
+        $this->actingAs($user)
+            ->patchJson(route('api.profile.password.update'), [
+                'current_password' => 'old-secret',
+                'password' => 'new-secret',
+                'password_confirmation' => 'new-secret',
+            ])
+            ->assertOk();
+
+        $this->assertTrue(Hash::check('new-secret', $user->fresh()->password));
+    }
+
+    public function test_settings_locale_api_saves_supported_locale_and_rejects_unknown_one(): void
+    {
+        $user = User::factory()->create(['locale' => 'en']);
+
+        $this->actingAs($user)
+            ->patchJson(route('api.profile.locale'), ['locale' => 'ar'])
+            ->assertOk()
+            ->assertJsonPath('locale', 'ar');
+
+        $this->assertSame('ar', $user->fresh()->locale);
+
+        $this->actingAs($user)
+            ->patchJson(route('api.profile.locale'), ['locale' => 'xx'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('locale');
+    }
+
     public function test_user_can_update_name_and_email(): void
     {
         $user = User::factory()->create([
@@ -325,7 +421,7 @@ class ProfileControllerTest extends TestCase
             ->assertSee(__('profile.sign_in_methods'), false)
             ->assertSee(__('profile.connected_with_google', ['email' => $user->email]), false)
             ->assertSee(__('profile.current_plan'), false)
-            ->assertSee(__('profile.upgrade_plan'), false)
+            ->assertSee(__('profile.upgrade_to_pro'), false)
             ->assertSee(__('profile.change_password'), false)
             ->assertSee('id="currentPassword"', false)
             ->assertSee(__('profile.delete_account'), false)
@@ -352,7 +448,7 @@ class ProfileControllerTest extends TestCase
             ->assertSee('id="subscription"', false)
             ->assertDontSee('id="settings"', false)
             ->assertSee('mutqin:app-mounted', false)
-            ->assertDontSee('profile-choice-grid--pair', false)
+            ->assertSee('profile-choice-grid--pair', false)
             ->assertDontSee('data-consent-block', false)
             ->assertDontSee('data-consent-choice', false)
             ->assertDontSee(__('profile.ai_audio'), false)
@@ -477,7 +573,7 @@ class ProfileControllerTest extends TestCase
             ->assertDontSee(__('profile.open_admin_console'), false)
             ->assertSee(__('profile.connected_with_google', ['email' => $user->email]), false)
             ->assertDontSee(__('profile.danger_zone'), false)
-            ->assertSee(__('profile.upgrade_plan'), false)
+            ->assertSee(__('profile.upgrade_to_pro'), false)
             ->assertSee(__('profile.status_free'), false)
             ->assertSee(__('profile.tier_free'), false)
             ->assertDontSee('Log out of all devices', false)
@@ -498,8 +594,8 @@ class ProfileControllerTest extends TestCase
             ->assertSee(__('profile.plan_pro_monthly'), false)
             ->assertSee(__('profile.status_active'), false)
             ->assertSee(__('profile.tier_pro'), false)
-            ->assertSee(__('profile.manage_subscription'), false)
-            ->assertDontSee(__('profile.upgrade_plan'), false)
+            ->assertSee(__('billing.manage_billing'), false)
+            ->assertDontSee('billing-primary-btn profile-action-btn', false)
             ->assertDontSee(__('profile.open_admin_console'), false)
             ->assertDontSee(__('profile.org_plan'), false)
             ->assertDontSee('cus_live_pro', false);

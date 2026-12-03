@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\UserSession;
 use App\Support\QuranMetadata;
 use App\Support\RecitationAlignmentStatus;
+use App\Support\CalendarDaySpan;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -1175,6 +1176,6 @@ class AdvancedAnalyticsService
 
     private function inclusiveDays(Carbon $from, Carbon $to): int
     {
-        return (int) abs($from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay())) + 1;
+        return CalendarDaySpan::inclusive($from, $to);
     }
 }

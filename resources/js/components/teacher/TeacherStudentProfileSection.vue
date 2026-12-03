@@ -159,6 +159,7 @@
             v-if="section === 'details' && !sectionRefreshing"
             :profile="profile"
             :format-when="formatWhen"
+            :teacher-beta="teacherBeta"
           />
           <KeepAlive>
           <div v-if="section === 'messages'" key="student-messages" class="teacher-stack teacher-messages-inbox">
@@ -176,6 +177,7 @@
                 <span v-if="messageUnread" class="teacher-nav__badge">{{ messageUnread }}</span>
               </button>
               <button
+                v-if="!teacherBeta"
                 type="button"
                 role="tab"
                 class="teacher-messages-desk__tab"
@@ -202,7 +204,7 @@
               @sent="$emit('refresh')"
             />
             <TeacherStudentGuardianThreads
-              v-if="messageSubTab === 'parent' && tabProfile && tabProfile.student && tabProfile.student.id"
+              v-if="!teacherBeta && messageSubTab === 'parent' && tabProfile && tabProfile.student && tabProfile.student.id"
               :student-id="Number(tabProfile.student.id)"
               :student-name="tabProfile.student.name || ''"
               embedded-in-tabs
@@ -284,6 +286,7 @@ export default {
   },
   mixins: [i18nMixin],
   props: {
+    teacherBeta: { type: Boolean, default: false },
     profile: { type: Object, default: null },
     section: { type: String, required: true },
     learningSubview: { type: String, default: 'memorisation' },

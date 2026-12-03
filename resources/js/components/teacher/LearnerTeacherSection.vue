@@ -32,7 +32,7 @@
 
       <template v-else>
         <div class="learner-teacher__shell">
-        <div class="learner-teacher__workspace">
+        <div class="learner-teacher__workspace" :class="{ 'learner-teacher__workspace--single': !showLearningSidebar }">
         <section class="learner-teacher__block">
           <header class="learner-teacher__intro" aria-labelledby="learner-teacher-heading">
             <div class="learner-teacher__intro-top">
@@ -60,7 +60,7 @@
                   :title="learnerAttendanceHint"
                 >
                   <i class="bi bi-person-check" aria-hidden="true"></i>
-                  {{ t('teacher.learner_attendance_rate', { rate: learnerAttendance.rate_percent }) }} · {{ t('teacher.metric_scope_all') }}
+                  {{ t('teacher.learner_attendance_rate', { rate: learnerAttendance.rate_percent }) }}
                 </span>
               </div>
             </div>
@@ -114,8 +114,8 @@
                 <span class="visually-hidden">{{ t('dashboard.student_assignment_search') }}</span>
                 <input v-model="assignmentSearch" type="search" class="form-control" maxlength="120" :placeholder="t('dashboard.student_assignment_search')" @input="scheduleAssignmentSearch" />
               </label>
-              <button v-if="isMobileLayout" type="button" class="btn btn-outline-secondary" :aria-expanded="assignmentFiltersOpen" @click="assignmentFiltersOpen = true"><i class="bi bi-funnel" aria-hidden="true"></i> {{ t('common.filters') }}</button>
-              <component :is="isMobileLayout ? 'TeacherDialog' : 'div'" v-bind="isMobileLayout ? { open: assignmentFiltersOpen, title: t('common.filters'), closeLabel: t('common.close'), dirty: false, size: 'md' } : {}" class="student-assignment-filter-container" :class="{ 'user-dashboard': isMobileLayout }" @close="assignmentFiltersOpen = false">
+              <button type="button" class="btn btn-outline-secondary" :aria-expanded="assignmentFiltersOpen" @click="assignmentFiltersOpen = true"><i class="bi bi-funnel" aria-hidden="true"></i> {{ t('common.filters') }}</button>
+              <TeacherDialog :open="assignmentFiltersOpen" :title="t('common.filters')" :close-label="t('common.close')" :dirty="false" size="md" class="user-dashboard student-assignment-filter-container" @close="assignmentFiltersOpen = false">
                 <div class="student-assignment-filter-fields">
               <label>
                 <span class="visually-hidden">{{ t('dashboard.student_assignment_teacher') }}</span>
@@ -146,8 +146,8 @@
               </label>
               <button v-if="hasAssignmentFilters" type="button" class="btn btn-outline-secondary" @click="resetAssignmentFilters">{{ t('dashboard.student_assignment_reset') }}</button>
                 </div>
-                <template v-if="isMobileLayout" #footer><button type="button" class="btn btn-primary" @click="assignmentFiltersOpen = false">{{ t('common.close') }}</button></template>
-              </component>
+                <template #footer><button type="button" class="btn btn-primary" @click="assignmentFiltersOpen = false">{{ t('common.close') }}</button></template>
+              </TeacherDialog>
               <button type="button" class="btn btn-outline-secondary" :aria-label="feedbackTabAriaLabel" @click="openFeedbackDrawer">
                 <i class="bi bi-chat-left-quote" aria-hidden="true"></i>
                 {{ t('teacher.learner_feedback_open') }} <span v-if="feedbackUnreadCount">{{ feedbackUnreadCount }}</span>
@@ -163,10 +163,15 @@
               label-key="common.loading"
             />
             <div v-if="assignmentListError" class="alert alert-danger" role="alert">{{ assignmentListError }} <button type="button" class="btn btn-outline-danger btn-sm" @click="loadAssignmentPage(assignmentFailedPage)">{{ t('common.retry') }}</button></div>
-            <div v-if="!assignmentListLoading && !assignmentListError && !listItems.length && !hasAssignmentFilters && !assignmentCounts?.[activeFilter]" class="learner-teacher__empty">
-              <strong>{{ t('teacher.learner_assignments_empty_title') }}</strong>
-              <span>{{ t('teacher.learner_assignments_empty') }}</span>
-            </div>
+            <TeacherEmpty
+              v-if="!assignmentListLoading && !assignmentListError && !listItems.length && !hasAssignmentFilters && !assignmentCounts?.[activeFilter]"
+              inline
+              class="learner-teacher__empty"
+              :title="t('teacher.learner_assignments_empty_title')"
+              :description="t('teacher.learner_assignments_empty')"
+              :action-label="t('dashboard.home_all_practice')"
+              @action="$emit('open-practice')"
+            />
             <p
               v-else-if="!assignmentListLoading && !assignmentListError && listEmptyMessage"
               class="learner-teacher__uptodate"
@@ -267,9 +272,9 @@
             </div>
         </section>
 
-        <div class="learner-teacher__sidebar">
+        <div v-if="showLearningSidebar" class="learner-teacher__sidebar">
         <LearnerHifzOverview
-          v-if="hifzSummary && !hifzSummary.empty"
+          v-if="hasHifzCoverage"
           embedded
           class="learner-teacher__hifz-panel"
           :summary="hifzSummary"
@@ -281,24 +286,7 @@
           class="learner-teacher__revision-panel"
           :targets="revisionTargets"
         />
-        <LearnerWordCorrections :items="wordCorrections" />
-        <LearnerTeacherLearning
-          class="learner-teacher__feedback-panel--desktop"
-          :learning="learningForPanel"
-          :pending="!learning"
-          :mobile-collapsible="isMobileLayout"
-          @open-feedback="openFeedbackFromPanel"
-        />
-
-        <LearnerTeacherUpcoming
-          v-if="showUpcomingPanel"
-          :assignments="assignments"
-          :todo-ids="listItems.map(item => item.id)"
-          :is-complete="isTeacherApproved"
-          :mobile-collapsible="isMobileLayout"
-          @open-task="scrollToAssignment"
-          @start-task="startUpcomingTask"
-        />
+        <LearnerWordCorrections v-if="wordCorrections.length" :items="wordCorrections" />
         </div>
         </div>
         </div>
@@ -340,7 +328,7 @@
 
     <TeacherDialog
       :open="Boolean(detailItem)"
-      :title="detailItem ? rangeLabel(detailItem) : ''"
+      :title="detailItem ? (detailItem.assignment?.title || passageLabel(detailItem)) : ''"
       :close-label="t('common.close')"
       class="user-dashboard learner-assignment-modal"
       data-testid="learner-assignment-detail-modal"
@@ -350,7 +338,10 @@
       <template #default>
         <div v-if="detailItem" class="learner-assignment-modal__body">
           <dl class="learner-teacher__facts-compact">
-            <div v-if="teacherMeta(detailItem)"><dt>{{ t('teacher.teacher') }}</dt><dd>{{ teacherMeta(detailItem) }}</dd></div>
+            <div v-if="detailItem.assignment?.title"><dt>{{ t('teacher.learner_submission_range') }}</dt><dd>{{ passageLabel(detailItem) }}</dd></div>
+            <div v-if="teacherName(detailItem)"><dt>{{ t('teacher.teacher') }}</dt><dd>{{ teacherName(detailItem) }}</dd></div>
+            <div v-if="detailItem.group_name"><dt>{{ t('teacher.group_name') }}</dt><dd>{{ detailItem.group_name }}</dd></div>
+            <div v-if="detailItem.organisation_name"><dt>{{ t('ui.connections_teacher_institution') }}</dt><dd>{{ detailItem.organisation_name }}</dd></div>
             <div v-if="dueValue(detailItem)"><dt>{{ t('teacher.due') }}</dt><dd>{{ dueValue(detailItem) }}</dd></div>
             <div v-if="progressLabel(detailItem)"><dt>{{ t('teacher.learner_submission_attempts_label') }}</dt><dd>{{ progressLabel(detailItem) }}</dd></div>
           </dl>
@@ -358,7 +349,7 @@
             <h3>{{ t('teacher.assignment_status_label') }}</h3>
             <p>{{ assignmentStatusRationale(detailItem) }}</p>
           </section>
-          <section class="learner-assignment-modal__section">
+          <section v-if="instructionText(detailItem) || instructionVoice(detailItem)?.available || recitationDemoVoice(detailItem)?.available" class="learner-assignment-modal__section">
             <h3>{{ t('teacher.assignment_instructions_label') }}</h3>
             <p v-if="instructionText(detailItem)">{{ instructionText(detailItem) }}</p>
             <TeacherAudioFeedbackPlayer
@@ -378,7 +369,6 @@
               :play-label="t('teacher.assignment_recitation_demo_label')"
               :pause-label="t('teacher.pause_recording')"
             />
-            <p>{{ requirementHelp(detailItem) }}</p>
           </section>
           <section v-if="recommendedReciterLine(detailItem)" class="learner-assignment-modal__section">
             <h3>{{ t('teacher.assignment_recommended_reciter') }}</h3>
@@ -420,8 +410,7 @@
               hide-perfect-banner
             />
           </section>
-          <section v-if="showCardProgress(detailItem)" class="learner-assignment-modal__section">
-            <h3>{{ progressLabel(detailItem) }}</h3>
+          <section v-if="showProgressBar(detailItem)" class="learner-assignment-modal__section">
             <span v-if="showProgressBar(detailItem)" class="learner-teacher__progress" aria-hidden="true"><span :style="{ width: `${progressPercent(detailItem)}%` }"></span></span>
           </section>
           <section v-if="detailAttempts(detailItem).length" class="learner-assignment-modal__section">
@@ -516,61 +505,6 @@
       @messages-updated="onThreadMessagesUpdated"
     />
     </Teleport>
-
-    <DashModalRoot workspace
-      :open="Boolean(selectedDirectThread)"
-      root-class="teacher-dialog dash-student-dialog-root"
-      panel-class="dash-student-dialog dash-student-dialog--thread"
-      :labelled-by="selectedDirectThread ? `direct-thread-title-${selectedDirectThread.teacher_id}` : ''"
-      :close-on-backdrop="!directSending"
-      :close-on-escape="!directSending"
-      @close="closeDirectThread"
-    >
-      <template v-if="selectedDirectThread">
-      <header class="dash-drawer__head">
-        <div class="dash-drawer__head-main">
-          <span class="dash-drawer__head-icon" aria-hidden="true"><i class="bi bi-chat-left-text"></i></span>
-          <div class="dash-drawer__head-copy">
-            <h2 :id="`direct-thread-title-${selectedDirectThread.teacher_id}`" class="dash-drawer__title">{{ selectedDirectThread.teacher_name }}</h2>
-            <p class="dash-drawer__subtitle">{{ t('teacher.messages') }}</p>
-          </div>
-        </div>
-        <button ref="directThreadClose" type="button" class="dash-btn dash-btn--tertiary dash-btn--sm dash-drawer__close btn btn-outline-secondary btn-sm" :aria-label="t('common.back')" :title="t('common.back')" :disabled="directSending" @click="closeDirectThread">
-          <i class="bi bi-arrow-left" aria-hidden="true"></i>
-          <span>{{ t('common.back') }}</span>
-        </button>
-      </header>
-      <div v-if="confirmDirectDiscard" class="learner-task-thread-modal__discard" role="alert">
-        <p>{{ t('teacher.unsaved_changes') }}</p>
-        <button ref="directKeepEditing" type="button" class="dash-btn btn btn-outline-secondary" @click="keepDirectEditing">{{ t('teacher.keep_editing') }}</button>
-        <button type="button" class="dash-btn btn btn-outline-secondary" @click="discardDirectThread">{{ t('teacher.discard_changes') }}</button>
-      </div>
-      <div class="dash-student-dialog__body">
-          <section v-if="selectedDirectFeedback" class="learner-direct-feedback" :aria-label="t('dashboard.home_recent_feedback')">
-            <h3>{{ t('dashboard.home_recent_feedback') }}</h3>
-            <p v-if="selectedDirectFeedback.body || selectedDirectFeedback.preview" dir="auto">{{ selectedDirectFeedback.body || selectedDirectFeedback.preview }}</p>
-            <TeacherAudioFeedbackPlayer v-if="selectedDirectFeedback.audio?.available && selectedDirectFeedback.audio?.url" :src="selectedDirectFeedback.audio.url" :duration-ms="selectedDirectFeedback.audio.duration_ms" compact />
-          </section>
-          <p v-if="selectedDirectThread.can_message === false" class="teacher-meta">{{ t('dashboard.messaging_age_restricted') }}</p>
-          <TeacherTaskConversation
-            ref="directConversation"
-            :messages="selectedDirectThread.messages || []"
-            variant="learner"
-            thread-class="learner-teacher__thread"
-            viewer-role="student"
-            :peer-name="selectedDirectThread.teacher_name"
-            :composer-id="`direct-message-${selectedDirectThread.teacher_id}`"
-            :composer-placeholder="t('teacher.direct_message_prompt_student')"
-            :empty-label="t('teacher.direct_messages_empty_student')"
-            :ui-direction="directThreadDirection"
-            :allow-recording="false"
-            :compose="selectedDirectThread.can_message !== false"
-            :on-send="sendDirectMessage"
-            @sending-change="directSending = $event"
-          />
-      </div>
-      </template>
-    </DashModalRoot>
 
     <TeacherDialog :open="Boolean(selectedSubmission)" :title="selectedSubmission?.title || ''" :close-label="t('common.close')" class="user-dashboard" data-testid="learner-submission-modal" @close="closeSubmission">
       <template #pills><span v-if="selectedSubmission" class="teacher-meta">{{ submissionStateLabel(selectedSubmission) }}</span></template>
@@ -701,7 +635,6 @@ import { setModalScrollLock } from '../../utils/modalScrollLock.js'
 import DashModalRoot from '../dashboard/DashModalRoot.vue'
 import TeacherDialog from './TeacherDialog.vue'
 import { assignmentCountLabel, assignmentCountsScoredChecks, assignmentProgressLabel, learnerRecitationReviewRow } from '../../scripts/teacher/formatters'
-import { withMetricScope } from '../../scripts/teacher/homeworkMonitor'
 import {
   TASK_STATE,
   formatTaskDueUrgency,
@@ -733,7 +666,6 @@ import {
   sortFeedbackInbox,
   learnerWeeklyProgressFromAssignments,
 } from '../../scripts/teacher/learnerDashboard.js'
-import { shouldShowUpcomingPanel } from '../../scripts/teacher/learnerUpcoming.js'
 import {
   buildDueWindowGroups,
   learnerAssignmentCategoryLabel,
@@ -753,11 +685,8 @@ import {
   cardHasExpandableContent as learnerCardHasExpandableContent,
   resolveCardExpanded,
 } from '../../scripts/teacher/learnerCardExpansion.js'
-import TeacherTaskConversation from './TeacherTaskConversation.vue'
-import TeacherAudioFeedbackPlayer from './TeacherAudioFeedbackPlayer.vue'
 import LearnerTeacherLearning from './LearnerTeacherLearning.vue'
 import LearnerWordCorrections from './LearnerWordCorrections.vue'
-import LearnerTeacherUpcoming from './LearnerTeacherUpcoming.vue'
 import LearnerHifzOverview from './LearnerHifzOverview.vue'
 import LearnerRevisionTargets from './LearnerRevisionTargets.vue'
 import LearnerAttemptPlaybackModal from '@/components/shared/LearnerAttemptPlaybackModal.vue'
@@ -767,6 +696,7 @@ import PublishedMushafPassage from '../shared/PublishedMushafPassage.vue'
 import TeacherReciteEvidenceModal from './TeacherReciteEvidenceModal.vue'
 import LearnerTaskThreadPanel from './LearnerTaskThreadPanel.vue'
 import TeacherWorkspaceSkeleton from './TeacherWorkspaceSkeleton.vue'
+import TeacherEmpty from './TeacherEmpty.vue'
 import { resolveLearnerCompletionAttempt } from '../../scripts/teacher/learnerCompletionMistakes.js'
 
 const ACTIVE_STATUSES = new Set(['pending', 'in_progress', 'overdue', 'awaiting_confirmation'])
@@ -777,11 +707,8 @@ export default {
     DashIconButton,
     DashModalRoot,
     TeacherDialog,
-    TeacherTaskConversation,
-    TeacherAudioFeedbackPlayer,
     LearnerTeacherLearning,
     LearnerWordCorrections,
-    LearnerTeacherUpcoming,
     LearnerHifzOverview,
     LearnerRevisionTargets,
     LearnerCompletionMistakePanel,
@@ -790,6 +717,7 @@ export default {
     TeacherReciteEvidenceModal,
     LearnerTaskThreadPanel,
     TeacherWorkspaceSkeleton,
+    TeacherEmpty,
   },
   mixins: [i18nMixin],
   props: {
@@ -801,9 +729,8 @@ export default {
     failedItem: { type: Object, default: null },
     studentFirstName: { type: String, default: '' },
     onSendNote: { type: Function, required: true },
-    onSendDirectMessage: { type: Function, required: true },
   },
-  emits: ['start', 'complete', 'self-assess', 'view-completed', 'dismiss-completion', 'support-thread-update', 'open-progress'],
+  emits: ['start', 'complete', 'self-assess', 'view-completed', 'dismiss-completion', 'support-thread-update', 'open-progress', 'open-practice', 'open-message'],
   data() {
     return {
       activeFilter: 'todo',
@@ -811,14 +738,6 @@ export default {
       activeCategory: 'all',
       categoryOpen: false,
       assignmentFiltersOpen: false,
-      directDrafts: {},
-      directSent: {},
-      directSynced: {},
-      directError: {},
-      directSuccess: {},
-      directSaving: null,
-      directPollTimer: null,
-      directPollVersions: {},
       directDisposed: false,
       listLimit: 10,
       visibleLimit: 10,
@@ -838,10 +757,6 @@ export default {
       assignmentSearchTimer: null,
       selectedItem: null,
       threadTask: null,
-      selectedDirectThread: null,
-      selectedDirectFeedback: null,
-      directSending: false,
-      confirmDirectDiscard: false,
       selectedSubmission: null,
       recitationReviewRow: null,
       expandedMistakeDetailsId: null,
@@ -943,12 +858,8 @@ export default {
         .filter((row) => ACTIVE_STATUSES.has(row.status) || this.needsCorrection(row))
         .map((row) => row.id)
     },
-    showUpcomingPanel() {
-      return shouldShowUpcomingPanel(
-        this.assignments,
-        (row) => this.isTeacherApproved(row),
-        this.listItems.map(item => item.id),
-      )
+    showLearningSidebar() {
+      return Boolean(this.hasHifzCoverage || this.revisionTargets.length || this.wordCorrections.length)
     },
     teacherNames() {
       const fromAssignments = [...new Set(this.assignments.map((row) => row?.teacher_name).filter(Boolean))]
@@ -1026,15 +937,7 @@ export default {
       return Array.isArray(this.support?.circle?.revision_targets) ? this.support.circle.revision_targets : []
     },
     directThreads() {
-      return (this.support?.direct_threads || []).map((thread) => ({
-        ...thread,
-        messages: [...new Map([
-          ...(thread.messages || []),
-          ...(this.directSynced[thread.teacher_id] || []),
-          ...(this.directSent[thread.teacher_id] || []),
-        ].map((message) => [message.id, message])).values()]
-          .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')) || Number(a.id) - Number(b.id)),
-      }))
+      return this.support?.direct_threads || []
     },
     assignments() {
       return [...new Map([...this.assignmentDetailRows, ...(this.support?.assignments || []), ...this.assignmentRows].map(row => [row.id, row])).values()]
@@ -1042,13 +945,23 @@ export default {
     hifzSummary() {
       return this.support?.hifz_summary || null
     },
+    hasHifzCoverage() {
+      const summary = this.hifzSummary
+      const coverage = summary?.coverage || {}
+      return Boolean(summary && !summary.empty && [
+        coverage.learning_ayahs,
+        coverage.new_memorisation?.ayahs,
+        coverage.recent_revision?.ayahs,
+        coverage.older_revision?.ayahs,
+      ].some((count) => Number(count || 0) > 0))
+    },
     detailItem() {
       if (!this.detailItemId) return null
       return this.assignments.find((row) => Number(row.id) === Number(this.detailItemId)) || null
     },
     detailModalSubtitle() {
       if (!this.detailItem) return ''
-      return [this.taskTypeLabel(this.detailItem), this.teacherName(this.detailItem), this.cardStatusText(this.detailItem), this.cardMetaTail(this.detailItem).text]
+      return [this.taskTypeLabel(this.detailItem), this.cardStatusText(this.detailItem)]
         .filter(Boolean)
         .filter((value, index, list) => list.indexOf(value) === index)
         .join(' · ')
@@ -1071,7 +984,7 @@ export default {
       return present.length > 1 || this.activeCategory !== 'all'
     },
     showPlanSlot() {
-      return this.activeFilter === 'todo' && Boolean(this.support?.learning_plan)
+      return this.activeFilter === 'todo' && Boolean(this.support?.learning_plan || this.support?.circle?.learning_plans?.length)
     },
     categoryButtonLabel() {
       const active = this.categoryFilters.find((item) => item.id === this.activeCategory)
@@ -1088,21 +1001,21 @@ export default {
         revision: this.t('dashboard.activity_area_revision'),
       }
       return [
-        { id: 'all', label: this.scopedAllTime(label.all), count: counts.all },
-        { id: 'nazra', label: this.scopedAllTime(label.nazra), count: counts.nazra },
-        { id: 'hifz', label: this.scopedAllTime(label.hifz), count: counts.hifz },
-        { id: 'tajweed', label: this.scopedAllTime(label.tajweed), count: counts.tajweed },
-        { id: 'revision', label: this.scopedAllTime(label.revision), count: counts.revision },
-      ]
+        { id: 'all', label: label.all, count: counts.all },
+        { id: 'nazra', label: label.nazra, count: counts.nazra },
+        { id: 'hifz', label: label.hifz, count: counts.hifz },
+        { id: 'tajweed', label: label.tajweed, count: counts.tajweed },
+        { id: 'revision', label: label.revision, count: counts.revision },
+      ].filter((item) => item.id === 'all' || item.count > 0 || item.id === this.activeCategory)
     },
     primaryFilters() {
       const counts = this.bucketCounts
       return [
-        { id: 'todo', label: this.scopedAllTime(this.ldt('teacher.learner_assignments_filter_todo')), count: counts.todo },
-        { id: 'progress', label: this.scopedAllTime(this.ldt('teacher.learner_assignments_filter_progress')), count: counts.progress },
-        { id: 'review', label: this.scopedAllTime(this.ldt('teacher.learner_assignments_filter_review')), count: counts.review },
-        { id: 'revision', label: this.scopedAllTime(this.t('dashboard.student_assignment_revision')), count: counts.revision || 0 },
-        { id: 'completed', label: this.scopedAllTime(this.ldt('teacher.learner_assignments_filter_completed')), count: counts.completed },
+        { id: 'todo', label: this.ldt('teacher.learner_assignments_filter_todo'), count: counts.todo },
+        { id: 'progress', label: this.ldt('teacher.learner_assignments_filter_progress'), count: counts.progress },
+        { id: 'review', label: this.ldt('teacher.learner_assignments_filter_review'), count: counts.review },
+        { id: 'revision', label: this.t('dashboard.student_assignment_revision'), count: counts.revision || 0 },
+        { id: 'completed', label: this.ldt('teacher.learner_assignments_filter_completed'), count: counts.completed },
       ]
     },
     secondaryDueFilters() {
@@ -1111,10 +1024,10 @@ export default {
         category: this.activeCategory,
       })
       return [
-        { id: 'all', label: this.scopedAllTime(this.t('dashboard.student_assignment_deadlines')), count: counts.all },
+        { id: 'all', label: this.t('dashboard.student_assignment_deadlines'), count: counts.all },
         { id: 'today', label: this.t('teacher.due_today'), count: counts.today },
         { id: 'upcoming', label: this.ldt('teacher.learner_assignments_due_upcoming'), count: counts.upcoming },
-        { id: 'overdue', label: this.scopedAllTime(this.t('teacher.task_filter_overdue')), count: counts.overdue },
+        { id: 'overdue', label: this.t('teacher.task_filter_overdue'), count: counts.overdue },
       ]
     },
     filteredByStatus() {
@@ -1210,22 +1123,17 @@ export default {
         if (row) this.threadTask = row
       },
     },
-    selectedDirectThread(value) {
-      this.syncModalOpen()
-    },
   },
   beforeUnmount() {
     this.directDisposed = true
     this.assignmentRequestId += 1
     window.clearTimeout(this.assignmentSearchTimer)
     setModalScrollLock(this, false)
-    window.clearInterval(this.directPollTimer)
     if (this.mobileMedia?.removeEventListener) {
       this.mobileMedia.removeEventListener('change', this.syncMobileLayout)
     }
   },
   mounted() {
-    this.directPollTimer = window.setInterval(() => this.refreshDirectThreads(), 10000)
     this.syncDefaultFilter()
     this.loadAssignmentPage()
     if (typeof window !== 'undefined' && window.matchMedia) {
@@ -1235,9 +1143,6 @@ export default {
     }
   },
   methods: {
-    scopedAllTime(label) {
-      return withMetricScope(label, this.t('teacher.metric_scope_all'))
-    },
     scheduleAssignmentSearch() {
       window.clearTimeout(this.assignmentSearchTimer)
       // Invalidate an in-flight response immediately, before the debounce ends.
@@ -1311,21 +1216,7 @@ export default {
       this.activeFilter = this.pendingCount > 0 ? 'todo' : (this.bucketCounts.progress > 0 ? 'progress' : 'todo')
     },
     syncModalOpen() {
-      setModalScrollLock(this, Boolean(this.threadTask || this.selectedDirectThread))
-    },
-    async sendDirectMessage(body) {
-      const thread = this.selectedDirectThread
-      if (!thread) throw new Error(this.t('teacher.action_failed'))
-      this.directPollVersions = { ...(this.directPollVersions || {}), [thread.teacher_id]: Number(this.directPollVersions?.[thread.teacher_id] || 0) + 1 }
-      const message = await this.onSendDirectMessage(thread.teacher_id, body)
-      if (!message?.id) throw new Error(this.t('teacher.action_failed'))
-      if (this.directDisposed) return message
-      this.directPollVersions = { ...this.directPollVersions, [thread.teacher_id]: Number(this.directPollVersions[thread.teacher_id] || 0) + 1 }
-      this.directSent = { ...(this.directSent || {}), [thread.teacher_id]: [...new Map([...(this.directSent?.[thread.teacher_id] || []), message].map(row => [row.id, row])).values()] }
-      if (this.selectedDirectThread?.teacher_id === thread.teacher_id) {
-        this.selectedDirectThread.messages = [...new Map([...(this.selectedDirectThread.messages || []), message].map(row => [row.id, row])).values()]
-      }
-      return message
+      setModalScrollLock(this, Boolean(this.threadTask))
     },
     openTeacherThread(teacherId) {
       const thread = this.directThreads.find((row) => Number(row.teacher_id) === Number(teacherId))
@@ -1334,39 +1225,8 @@ export default {
     openDirectThreadByTeacherId(teacherId) {
       this.openTeacherThread(teacherId)
     },
-    openDirectThread(thread, feedback = null) {
-      if (this.directSending) return
-      this.confirmDirectDiscard = false
-      this.selectedDirectFeedback = feedback && !(thread.messages || []).some(message => String(message.id) === String(feedback.id)) ? feedback : null
-      this.selectedDirectThread = thread
-      this.refreshDirectThreads()
-      this.$nextTick(() => {
-        this.$refs.directConversation?.resetComposer?.()
-        this.$refs.directThreadClose?.focus({ preventScroll: true })
-      })
-    },
-    closeDirectThread() {
-      if (this.directSending) return
-      if (this.confirmDirectDiscard) { this.keepDirectEditing(); return }
-      if (this.$refs.directConversation?.hasDraft) {
-        this.confirmDirectDiscard = true
-        this.$nextTick(() => this.$refs.directKeepEditing?.focus())
-        return
-      }
-      this.selectedDirectThread = null
-    },
-    keepDirectEditing() {
-      this.confirmDirectDiscard = false
-      this.$nextTick(() => this.$refs.directConversation?.focusComposer?.())
-    },
-    discardDirectThread() {
-      if (this.directSending) return
-      this.$refs.directConversation?.clearConversationDraft?.()
-      this.confirmDirectDiscard = false
-      this.selectedDirectThread = null
-    },
-    directUnreadCount(thread) {
-      return (thread.messages || []).filter((message) => message.unread && message.sender === 'teacher').length
+    openDirectThread(thread) {
+      if (thread?.teacher_id) this.$emit('open-message', Number(thread.teacher_id))
     },
     async sendTaskMessageOptimistic(task, body, recording = null, clientMessageId = null) {
       const message = await this.onSendNote(task, body, recording, clientMessageId)
@@ -1389,25 +1249,6 @@ export default {
     },
     closeTaskThread() {
       this.threadTask = null
-    },
-    async refreshDirectThreads() {
-      if (!this.selectedDirectThread || this.directSending || (typeof document !== 'undefined' && document.hidden)) return
-      const threads = [this.selectedDirectThread]
-      await Promise.all(threads.map(async (thread) => {
-        const request = Number(this.directPollVersions[thread.teacher_id] || 0) + 1
-        this.directPollVersions = { ...this.directPollVersions, [thread.teacher_id]: request }
-        try {
-          const payload = await learningApi.getLearnerTeacherMessages(thread.teacher_id)
-          if (this.directDisposed || request !== this.directPollVersions[thread.teacher_id]) return
-          this.directSynced = { ...this.directSynced, [thread.teacher_id]: payload?.messages || [] }
-          if (this.selectedDirectThread?.teacher_id === thread.teacher_id) {
-            this.selectedDirectThread.messages = [...new Map([...(payload?.messages || []), ...(this.directSent[thread.teacher_id] || [])].map(message => [message.id, message])).values()]
-          }
-        } catch (_) { /* preserve existing messages during transient polling failures */ }
-      }))
-    },
-    directMessageWhen(message) {
-      return this.displayDate(message?.created_at)
     },
     openAssignmentDetail(row) {
       if (!row?.id) return
@@ -1464,27 +1305,6 @@ export default {
       const index = event.key === 'Home' ? 0 : event.key === 'End' ? ids.length - 1 : (ids.indexOf(id) + offset + ids.length) % ids.length
       this.setFilter(ids[index])
       this.$nextTick(() => this.$el.querySelector(`#learner-filter-${ids[index]}`)?.focus())
-    },
-    scrollToAssignment(row) {
-      if (!row) return
-      this.activeCategory = 'all'
-      const bucket = learningStatusBucket(row)
-      this.setFilter(bucket === 'review' ? 'review' : bucket)
-      this.$nextTick(() => {
-        const el = typeof document !== 'undefined'
-          ? document.getElementById(`learner-task-card-${row.id}`)
-          : null
-        el?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' })
-      })
-    },
-    startUpcomingTask(row) {
-      if (!row) return
-      if (row.href) {
-        if (typeof window !== 'undefined') window.location.assign(row.href)
-        return
-      }
-      this.scrollToAssignment(row)
-      this.$emit('start', row)
     },
     openDetails(row) {
       this.openTaskThread(row)
@@ -1627,7 +1447,6 @@ export default {
       if (this.recitationReviewRow) this.recitationReviewRow = null
       if (this.playbackRow) this.playbackRow = null
       if (this.threadTask) this.$refs.taskThreadPanel?.close?.()
-      if (this.selectedDirectThread) this.closeDirectThread()
     },
     completionResult(row) {
       return row?.completion_result || null
@@ -1837,8 +1656,8 @@ export default {
     teacherMeta(row) {
       const teacher = this.teacherName(row)
       const group = String(row?.group_name || '').trim()
-      if (teacher && group) return `${teacher} · ${group}`
-      return teacher
+      const institution = String(row?.organisation_name || '').trim()
+      return [teacher, group, institution].filter(Boolean).filter((value, index, list) => list.indexOf(value) === index).join(' · ')
     },
     assignmentStatusRationale(row) {
       if (!row) return ''
@@ -1956,14 +1775,21 @@ export default {
       if (this.isTeacherApproved(row)) return 'bi-check2-circle'
       return taskStateIcon(resolveDisplayTaskState(row))
     },
+    passageLabel(row) {
+      const assignment = row?.assignment
+      if (!assignment) return ''
+      const from = Number(assignment.ayah_start || 0)
+      const to = Number(assignment.ayah_end || from)
+      const ayahs = from ? (from === to ? String(from) : `${from}–${to}`) : ''
+      return [assignment.surah_name, ayahs].filter(Boolean).join(' · ')
+    },
     rangeLabel(row) {
       const assignment = row?.assignment
       if (!assignment) return ''
-      const passage = `${assignment.surah_name} · ${assignment.ayah_start}–${assignment.ayah_end}`
+      const passage = this.passageLabel(row)
       const custom = String(assignment.title || '').trim()
       if (!custom) return passage
-      if (custom === passage) return custom
-      return `${custom} · ${passage}`
+      return !passage || custom === passage ? custom : `${custom} · ${passage}`
     },
     kindLabel(row) {
       return this.taskTypeLabel(row)
@@ -2062,6 +1888,7 @@ export default {
         || this.taskFeedbackUnread(row) > 0 || this.taskThreadUnread(row) > 0
     },
     primaryAction(row) {
+      if (row?.teacher_access === false && !this.isTeacherApproved(row) && !this.isSubmitted(row)) return null
       if (this.isTeacherApproved(row)) {
         if (this.taskHasFeedback(row)) {
           return { label: this.t('teacher.learner_view_feedback'), icon: 'bi-chat-quote', emit: 'details' }
@@ -2081,18 +1908,12 @@ export default {
           return { label: this.t('teacher.resubmit_correction'), icon: 'bi-send-check', emit: 'complete' }
         }
         const label = this.actionLabel(row)
-        if (row?.href) {
-          return { label, icon: this.actionIcon(row), href: row.href }
-        }
         return { label, icon: this.actionIcon(row), emit: 'start' }
       }
       if (this.canConfirm(row) && !this.isSubmitted(row)) {
         return { label: this.t('teacher.mark_complete'), icon: 'bi-check2-circle', emit: 'complete' }
       }
       const label = this.actionLabel(row)
-      if (row?.href) {
-        return { label, icon: this.actionIcon(row), href: row.href }
-      }
       return { label, icon: this.actionIcon(row), emit: 'start' }
     },
     instructionPreview(row) {

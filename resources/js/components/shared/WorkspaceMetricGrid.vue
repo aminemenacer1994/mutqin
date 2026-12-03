@@ -53,10 +53,10 @@ export default {
   min-width: 0;
 }
 .workspace-metric-grid__card { align-items: start; height: 100%; }
-.workspace-metric-grid__card .teacher-metric__copy { display: grid; gap: var(--space-1); min-width: 0; }
+.workspace-metric-grid__card .teacher-metric__copy { display: grid; gap: 6px; min-width: 0; }
 .workspace-metric-grid__card .teacher-metric__value { overflow-wrap: normal; }
 .workspace-metric-grid__hint { margin: 0; }
-.workspace-metric-grid__card .teacher-badge { justify-self: start; margin-block: var(--space-1); }
+.workspace-metric-grid__card .teacher-badge { justify-self: start; margin-block: 2px; }
 .workspace-metric-grid__label-row {
   display: inline-flex;
   align-items: center;

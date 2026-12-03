@@ -32,7 +32,7 @@
 
     <TeacherStudentSuggestionPreferences v-if="student.id" :student-id="Number(student.id)" />
 
-    <TeacherStudentProfileGuardians v-if="student.id" :student-id="Number(student.id)" />
+    <TeacherStudentProfileGuardians v-if="student.id && !teacherBeta" :student-id="Number(student.id)" />
 
     <TeacherStudentProfileNotes :profile="profile" :format-when="formatWhen" />
   </div>
@@ -51,6 +51,7 @@ export default {
   props: {
     profile: { type: Object, required: true },
     formatWhen: { type: Function, required: true },
+    teacherBeta: { type: Boolean, default: false },
   },
   computed: {
     student() {

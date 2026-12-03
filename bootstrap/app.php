@@ -11,6 +11,7 @@ use App\Http\Middleware\EnsureLearnerLearningNetworkConnected;
 use App\Http\Middleware\EnsureLearnerTeacherSectionEnabled;
 use App\Http\Middleware\EnsureParentFeaturesEnabled;
 use App\Http\Middleware\EnsureSubscriptionTier;
+use App\Http\Middleware\EnsureTeacherBetaAccess;
 use App\Http\Middleware\EnsureTeacherFeaturesEnabled;
 use App\Http\Middleware\EnsureWidgetDeviceToken;
 use App\Http\Middleware\EnsureWidgetEnrollmentSession;
@@ -85,6 +86,12 @@ return Application::configure(basePath: dirname(__DIR__))
             RedirectWwwHost::class,
             RedirectTrailingSlash::class,
         ]);
+
+        $middleware->append(EnsureTeacherBetaAccess::class);
+        $middleware->appendToPriorityList(
+            AuthenticatesRequests::class,
+            EnsureTeacherBetaAccess::class,
+        );
 
         $middleware->web(prepend: [
             AssignRequestId::class,

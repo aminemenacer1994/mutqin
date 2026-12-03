@@ -2,9 +2,12 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {
   PRACTICE_SELF_TOOL_IDS,
+  PRACTICE_SURAHS,
   STUDENT_HOME_PRACTICE_TOOL_IDS,
   buildStudentPracticeTools,
+  practicePassageHref,
   practiceSessionContext,
+  practiceReturnHref,
   practiceToolHref,
 } from '../../resources/js/scripts/dashboard/studentPractice.js'
 import {
@@ -59,6 +62,44 @@ assert.equal(saved.searchParams.get('return'), 'dashboard')
 const hubMemorise = new URL(practiceToolHref(base, 'memorise', { returnTab: 'practice' }), 'https://mutqin.test')
 assert.equal(hubMemorise.searchParams.get('return_tab'), 'practice')
 
+const recommended = new URL(practiceReturnHref('/memorisation?surah=2&from=12&to=14&review=1&weak=2%3A12%3A3&attempt=7&assignment_recipient=99'), 'https://mutqin.test')
+assert.equal(recommended.searchParams.get('from'), '12')
+assert.equal(recommended.searchParams.get('to'), '14')
+assert.equal(recommended.searchParams.get('weak'), '2:12:3')
+assert.equal(recommended.searchParams.get('attempt'), '7')
+assert.equal(recommended.searchParams.get('return_tab'), 'practice')
+assert.equal(recommended.searchParams.get('assignment_recipient'), null)
+
+assert.equal(PRACTICE_SURAHS.length, 114)
+assert.equal(PRACTICE_SURAHS[0].ayahCount, 7)
+assert.equal(PRACTICE_SURAHS[113].ayahCount, 6)
+for (const [tool, goal] of [['memorise', 'memorise'], ['revise', 'revise'], ['recite', 'test'], ['hide', 'memorise']]) {
+  const direct = new URL(practicePassageHref(base, tool, { surah: 2, from: 12, to: 14 }), 'https://mutqin.test')
+  assert.equal(direct.searchParams.get('goal'), goal)
+  assert.equal(direct.searchParams.get('setup'), null)
+  assert.equal(direct.searchParams.get('surah'), '2')
+  assert.equal(direct.searchParams.get('from'), '12')
+  assert.equal(direct.searchParams.get('to'), '14')
+  assert.equal(direct.searchParams.get('return_tab'), 'practice')
+  assert.equal(direct.searchParams.get('assignment_recipient'), null)
+  assert.equal(direct.searchParams.get('ai_check'), tool === 'recite' ? '1' : null)
+  assert.equal(direct.searchParams.get('technique'), tool === 'hide' ? 'blur' : null)
+}
+assert.equal(practicePassageHref(base, 'recite', { surah: 1, from: 7, to: 8 }), null)
+assert.equal(practicePassageHref(base, 'revise', { surah: 0, from: 1, to: 1 }), null)
+const directRead = new URL(practicePassageHref(base, 'mushaf', { surah: 1, from: 1, to: 2 }), 'https://mutqin.test')
+assert.equal(directRead.searchParams.get('view'), 'madani_mushaf')
+assert.equal(directRead.searchParams.get('surah'), '1')
+assert.equal(directRead.searchParams.get('from'), '1')
+assert.equal(directRead.searchParams.get('to'), '2')
+assert.equal(directRead.searchParams.get('goal'), null)
+const chosenInsteadOfRecommendation = new URL(practicePassageHref('/memorisation?review=1&weak=2%3A12%3A3&prior_assessment=5&assignment_recipient=99', 'revise', { surah: 3, from: 1, to: 2 }), 'https://mutqin.test')
+assert.equal(chosenInsteadOfRecommendation.searchParams.get('surah'), '3')
+assert.equal(chosenInsteadOfRecommendation.searchParams.get('review'), '1')
+assert.equal(chosenInsteadOfRecommendation.searchParams.get('weak'), null)
+assert.equal(chosenInsteadOfRecommendation.searchParams.get('prior_assessment'), null)
+assert.equal(chosenInsteadOfRecommendation.searchParams.get('assignment_recipient'), null)
+
 const hubTools = buildStudentPracticeTools({
   t: (key) => key,
   base,
@@ -98,13 +139,26 @@ assert.match(navigation, /pane === 'practice'/)
 const dashboard = fs.readFileSync(new URL('../../resources/js/views/Dashboard.vue', import.meta.url), 'utf8')
 assert.match(dashboard, /studentPane === 'practice'/)
 assert.match(dashboard, /id="dash-practice"/)
+assert.match(dashboard, /<StudentPracticeWorkspace/)
+assert.match(dashboard, /practiceWeakSpots\(\)/)
+assert.match(dashboard, /openProgressAssignment/)
 assert.match(dashboard, /filterLearningAssignments/)
+
+const workspace = fs.readFileSync(new URL('../../resources/js/components/dashboard/StudentPracticeWorkspace.vue', import.meta.url), 'utf8')
+assert.match(workspace, /data-mode="tool.key"/)
+assert.match(workspace, /practice_ai_scope/)
+assert.match(workspace, /open-assignment/)
+assert.match(workspace, /<PublishedMushafPassage/)
+assert.match(workspace, /practicePassageHref\(tool\.href, tool\.key, this\.passage\)/)
 
 const memorisation = fs.readFileSync(new URL('../../resources/js/views/Memorisation.js', import.meta.url), 'utf8')
 assert.match(memorisation, /const technique = techniqueParam === 'blur' \? 'blur' : null/)
 assert.match(memorisation, /practice_tool/)
 assert.match(memorisation, /entry\.panel === 'find'/)
 assert.match(memorisation, /openQuranSearchModal\(\)/)
+assert.match(memorisation, /isExplicitDashboardEntry = dashboardEntryIntent\?\.returnTo === 'dashboard'/)
+assert.match(memorisation, /dashboardEntryReturnHref \|\| this\.readDashboardEntryIntent\(\)\?\.returnTo === 'dashboard'/)
+assert.match(memorisation, /dashboardContext\.readingViewMode === 'madani_mushaf'/)
 assert.match(memorisation, /flushSessionLifecycleForBackground/)
 assert.match(memorisation, /Speechmatics|speechmatics/i)
 

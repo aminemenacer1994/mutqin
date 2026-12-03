@@ -5,6 +5,7 @@ import {
   buildProgressOverviewGroups,
   filterWeakPassagesForDisplay,
   flattenProgressOverviewStats,
+  inclusiveCalendarDays,
   mapWordingPassageRows,
   progressMetricDisplay,
   progressOverviewLeadLine,
@@ -13,6 +14,7 @@ import {
 import {
   buildWeeklyLearningSummaryView,
   formatWeeklyPracticeDuration,
+  weeklyDurationDeltaLabel,
 } from '../../resources/js/scripts/dashboard/studentProgressWeeklySummary.js'
 import { progressWindowFromSearch, studentDashboardUrlForPane } from '../../resources/js/scripts/dashboard/studentDashboardNavigation.js'
 
@@ -29,8 +31,7 @@ const t = (key, params = {}) => {
   return key
 }
 
-test('progress metric display uses em dash for empty period values', () => {
-  assert.equal(progressMetricDisplay(0, { treatZeroAsEmpty: true }), '—')
+test('progress metric display separates missing values from real zero', () => {
   assert.equal(progressMetricDisplay(3), '3')
   assert.equal(progressMetricDisplay(null), '—')
   assert.equal(progressMetricDisplay(undefined), '—')
@@ -104,9 +105,33 @@ test('weekly summary keeps ai and teacher metrics separate', () => {
   assert.match(view.compareLine, /compare/i)
 })
 
-test('weekly practice duration stays em dash when missing', () => {
+test('weekly practice duration distinguishes missing from recorded zero', () => {
   assert.equal(formatWeeklyPracticeDuration(null, t), '—')
-  assert.equal(formatWeeklyPracticeDuration(0, t), '—')
+  assert.equal(formatWeeklyPracticeDuration(0, t), 'dashboard.progress_weekly_duration_s')
+  assert.equal(formatWeeklyPracticeDuration(-10, t), 'dashboard.progress_weekly_duration_s')
+})
+
+test('weekly summary keeps genuine zeroes and formats duration comparisons', () => {
+  const translate = (key, params = {}) => `${key}:${params.n ?? params.hours ?? params.seconds ?? params.minutes ?? ''}`
+  const view = buildWeeklyLearningSummaryView(translate, {
+    assignments: { due: 1, completed: 0 },
+    revision: { sessions_completed: 0 },
+    practice: { duration_seconds: 0, duration_sessions: 1, ai_checks: 0 },
+    attendance: { missing: true },
+    assessments: { teacher_tajweed_reviews: 0 },
+    comparison: { comparable: true, practice_duration_delta: -600 },
+  })
+  assert.equal(view.rows.find(row => row.key === 'ai_checks').value, '0')
+  assert.equal(view.rows.find(row => row.key === 'assignments_completed').value, '0')
+  assert.match(view.rows.find(row => row.key === 'practice_duration').delta, /10/)
+  assert.doesNotMatch(view.rows.find(row => row.key === 'practice_duration').delta, /600/)
+  assert.match(weeklyDurationDeltaLabel(translate, 3600), /1/)
+})
+
+test('calendar date counts stay integral across clock changes', () => {
+  assert.equal(inclusiveCalendarDays('2026-03-28', '2026-03-30'), 3)
+  assert.equal(inclusiveCalendarDays('2026-10-24', '2026-10-26'), 3)
+  assert.equal(inclusiveCalendarDays('2026-02-30', '2026-03-01'), null)
 })
 
 test('overview lead stays quiet without activity', () => {

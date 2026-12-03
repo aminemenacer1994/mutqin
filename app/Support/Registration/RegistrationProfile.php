@@ -4,6 +4,7 @@ namespace App\Support\Registration;
 
 use App\Enums\AccountRole;
 use App\Support\ParentFeatures;
+use App\Support\TeacherBeta;
 use App\Support\TeacherFeatures;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -51,7 +52,8 @@ final class RegistrationProfile
     public static function showsPurposeStepOnRegister(): bool
     {
         return count(self::allowedAccountRoles()) > 1
-            && app()->environment(['local', 'testing']);
+            && app()->environment(['local', 'testing'])
+            && ! TeacherBeta::enforced();
     }
 
     /**

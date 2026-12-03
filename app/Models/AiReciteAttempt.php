@@ -61,6 +61,15 @@ class AiReciteAttempt extends Model
             ->whereIn('band', ['strong', 'mixed', 'weak']);
     }
 
+    /** Scored wording results, including legacy attempts saved before assessments were linked. */
+    public function scopeValidWordingCheck($query)
+    {
+        return $query->validScored()->where(function ($inner) {
+            $inner->whereNull('memorisation_assessment_id')
+                ->orWhereHas('assessment', fn ($assessment) => $assessment->validScored());
+        });
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

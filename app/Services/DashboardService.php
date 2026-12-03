@@ -25,6 +25,7 @@ use App\Services\Learning\LearningHistoryComposer;
 use App\Services\Learning\ProgressOverviewService;
 use App\Services\Learning\SessionAnalysisQueryService;
 use App\Services\Memorisation\RecitationScoringThresholds;
+use App\Services\Parent\ParentLearningReportPeriods;
 use App\Services\RevisionReminders\RevisionReminderQueryService;
 use App\Support\QuranMetadata;
 use Illuminate\Database\Eloquent\Builder;
@@ -513,6 +514,10 @@ class DashboardService
                     'audio_expires_at',
                     'created_at',
                 ]);
+            $scoredIds = $attempts->isEmpty()
+                ? collect()
+                : AiReciteAttempt::query()->whereIn('id', $attempts->pluck('id'))
+                    ->validWordingCheck()->pluck('id')->flip();
             $reviewStatus = [];
             if ($attempts->isNotEmpty()) {
                 TeacherRecitationReview::query()
@@ -541,14 +546,14 @@ class DashboardService
                     ->keyBy('id');
             $audio = app(AiReciteAttemptAudioService::class);
 
-            $attempts->each(function (AiReciteAttempt $attempt) use ($events, $reviewStatus, $recipients, $audio, $user) {
+            $attempts->each(function (AiReciteAttempt $attempt) use ($events, $reviewStatus, $recipients, $audio, $user, $scoredIds) {
                 $range = is_array($attempt->ayah_range) ? $attempt->ayah_range : [];
                 $surah = (int) ($range['surah'] ?? $range['surahId'] ?? $range['surah_number'] ?? 0);
                 $from = (int) ($range['from'] ?? $range['start'] ?? $range['ayah_start'] ?? 0);
                 $to = (int) ($range['to'] ?? $range['end'] ?? $range['ayah_end'] ?? $from);
                 $band = is_string($attempt->band) ? strtolower($attempt->band) : null;
                 $accuracy = $attempt->accuracy_percent !== null ? (int) $attempt->accuracy_percent : null;
-                $hasResult = ($band !== null && $band !== '') || $accuracy !== null;
+                $hasResult = $scoredIds->has($attempt->id);
                 $recipient = $recipients->get((int) $attempt->teacher_assignment_recipient_id);
                 $assignment = $recipient?->assignment;
                 $activity = (string) ($assignment->activity ?? '');
@@ -559,7 +564,7 @@ class DashboardService
                     'type' => 'ai_check',
                     'source_id' => (int) $attempt->id,
                     'analysis_kind' => 'attempt',
-                    'has_analysis' => true,
+                    'has_analysis' => $hasResult,
                     'surah_number' => $surah ?: null,
                     'surah_name' => $surah ? QuranMetadata::name($surah) : null,
                     'ayah_start' => $from > 0 ? $from : null,
@@ -571,11 +576,11 @@ class DashboardService
                     'recipient_id' => $recipient ? (int) $recipient->id : null,
                     'assignment_id' => $assignment ? (int) $assignment->id : null,
                     'teacher_name' => $assignment?->teacher?->name ?: null,
-                    'outcome_key' => $hasResult ? 'ai_result' : 'ai_check',
-                    'outcome_params' => array_filter([
+                    'outcome_key' => $hasResult ? 'ai_result' : 'ai_no_result',
+                    'outcome_params' => $hasResult ? array_filter([
                         'band' => $band,
                         'accuracy' => $accuracy,
-                    ], fn ($value) => $value !== null && $value !== ''),
+                    ], fn ($value) => $value !== null && $value !== '') : [],
                     'occurred_at' => optional($attempt->created_at)->toIso8601String(),
                     'href' => ($surah > 0 && $from > 0)
                         ? $this->memorisationHref([
@@ -713,7 +718,7 @@ class DashboardService
         $event['ayah_end'] = isset($event['ayah_end']) ? (int) $event['ayah_end'] ?: null : null;
 
         $type = (string) ($event['type'] ?? '');
-        if (in_array($type, ['ai_check', 'ai_recite'], true)) {
+        if (in_array($type, ['ai_check', 'ai_recite'], true) && ($event['activity_status'] ?? '') !== 'no_result') {
             $event['authority'] = 'ai_word_match';
             $event['verified_mistake'] = false;
             $params = is_array($event['outcome_params'] ?? null) ? $event['outcome_params'] : [];
@@ -998,6 +1003,7 @@ class DashboardService
                 'Not a Tajweed assessment',
             ]))),
             'ai_check' => 'Word match. Not a Tajweed assessment.',
+            'ai_no_result' => 'No wording result available.',
             'note_body' => (string) ($params['body'] ?? ''),
             'note_saved' => 'Note saved',
             'assessment_completed' => 'Assessment completed',
@@ -2083,8 +2089,7 @@ class DashboardService
      */
     private function buildWeekSummary(User $user): array
     {
-        $from = now()->startOfWeek();
-        $to = now()->endOfDay();
+        [$from, $to] = app(ParentLearningReportPeriods::class)->containing('week', now());
 
         $sessionStatuses = [
             UserSessionStatus::Completed->value,
@@ -2109,8 +2114,8 @@ class DashboardService
 
         $aiChecks = AiReciteAttempt::query()
             ->where('user_id', $user->id)
-            ->where('created_at', '>=', $from)
-            ->where('created_at', '<=', $to)
+            ->validWordingCheck()
+            ->whereBetween('created_at', [$from, $to])
             ->count();
 
         $analyticsAgg = LearningAnalytic::query()

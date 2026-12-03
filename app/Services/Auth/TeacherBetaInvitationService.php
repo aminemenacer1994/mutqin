@@ -1,0 +1,306 @@
+<?php
+
+namespace App\Services\Auth;
+
+use App\Enums\AccountRole;
+use App\Enums\PlatformContext;
+use App\Models\TeacherBetaInvitation;
+use App\Models\User;
+use App\Support\AdminEmails;
+use App\Support\TeacherBeta;
+use App\Support\TeacherOnboarding;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
+
+/**
+ * Issues one unique password per invited teacher. The plaintext is returned to
+ * the operator once and is stored only as the account password hash.
+ */
+class TeacherBetaInvitationService
+{
+    public function __construct(
+        private readonly UserRoleService $roles,
+    ) {}
+
+    /**
+     * @return array{user: User, password: string, invitation: TeacherBetaInvitation, rotated: bool, invite_url: string|null, invite_token: string|null}
+     */
+    public function invite(string $email, ?string $name = null, ?User $invitedBy = null): array
+    {
+        if (! TeacherBeta::provisioningEnabled()) {
+            throw new RuntimeException('Teacher invitations are only available on the beta.mutqin.ai environment.');
+        }
+
+        $email = AdminEmails::normalize($email);
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw ValidationException::withMessages([
+                'email' => 'Enter a valid email address.',
+            ]);
+        }
+
+        $displayName = trim((string) $name);
+        if ($displayName === '') {
+            $displayName = Str::before($email, '@');
+        }
+
+        $password = Str::password(24);
+
+        $existingSlot = TeacherBetaInvitation::query()
+            ->where('email', $email)
+            ->whereNull('revoked_at')
+            ->exists();
+
+        if (! $existingSlot && ! TeacherBeta::canInviteAdditionalTeachers()) {
+            throw ValidationException::withMessages([
+                'email' => 'This beta is limited to '.TeacherBeta::maxTeachers().' invited teachers.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($email, $displayName, $password, $invitedBy) {
+            $existing = User::withTrashed()
+                ->whereRaw('LOWER(email) = ?', [$email])
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing?->trashed()) {
+                throw ValidationException::withMessages([
+                    'email' => 'That account is deleted and cannot be invited.',
+                ]);
+            }
+
+            $invitation = TeacherBetaInvitation::query()
+                ->where('email', $email)
+                ->lockForUpdate()
+                ->first();
+
+            $rotated = $invitation !== null && $invitation->revoked_at === null;
+
+            if ($existing instanceof User) {
+                $user = $existing;
+                $user->forceFill([
+                    'name' => $displayName,
+                    'password' => $password,
+                    'password_set_at' => now(),
+                    'email_verified_at' => $user->email_verified_at ?? now(),
+                ])->save();
+            } else {
+                $user = new User;
+                $user->forceFill([
+                    'name' => $displayName,
+                    'email' => $email,
+                    'password' => $password,
+                    'password_set_at' => now(),
+                    'email_verified_at' => now(),
+                    'theme' => 'light',
+                ])->save();
+            }
+
+            $user = $this->ensureTeacherRole($user);
+            TeacherOnboarding::offer($user);
+
+            $token = Str::random(48);
+            $tokenExpires = now()->addHours((int) config('mutqin.teacher_beta.invite_link_ttl_hours', 168));
+
+            $invitation ??= new TeacherBetaInvitation;
+            $invitation->forceFill([
+                'email' => $email,
+                'name' => $displayName,
+                'user_id' => $user->id,
+                'invited_by_user_id' => $invitedBy?->id,
+                'revoked_at' => null,
+                'suspended_at' => null,
+                'accepted_at' => null,
+                'invite_token_hash' => hash('sha256', $token),
+                'invite_token_expires_at' => $tokenExpires,
+            ])->save();
+
+            return [
+                'user' => $user->fresh(),
+                'password' => $password,
+                'invitation' => $invitation->fresh(),
+                'rotated' => $rotated,
+                'invite_url' => route('teacher-beta.invite.show', ['token' => $token]),
+                'invite_token' => $token,
+            ];
+        });
+    }
+
+    public function revoke(string $email): TeacherBetaInvitation
+    {
+        if (! TeacherBeta::provisioningEnabled()) {
+            throw new RuntimeException('Teacher invitations are only available on the beta.mutqin.ai environment.');
+        }
+
+        $email = AdminEmails::normalize($email);
+        $invitation = TeacherBetaInvitation::query()->where('email', $email)->first();
+
+        if (! $invitation instanceof TeacherBetaInvitation || $invitation->revoked_at !== null) {
+            throw ValidationException::withMessages([
+                'email' => 'No active invitation exists for that email.',
+            ]);
+        }
+
+        $invitation->forceFill(['revoked_at' => now()])->save();
+
+        $invitation->forceFill([
+            'invite_token_hash' => null,
+            'invite_token_expires_at' => null,
+        ])->save();
+
+        return $invitation->refresh();
+    }
+
+    public function suspend(string $email): TeacherBetaInvitation
+    {
+        return $this->transitionFlag($email, 'suspended_at', now());
+    }
+
+    public function reactivate(string $email): TeacherBetaInvitation
+    {
+        return $this->transitionFlag($email, 'suspended_at', null);
+    }
+
+    public function extendAccess(string $email, \Illuminate\Support\Carbon $until): TeacherBetaInvitation
+    {
+        if (! TeacherBeta::provisioningEnabled()) {
+            throw new RuntimeException('Teacher invitations are only available on the beta.mutqin.ai environment.');
+        }
+
+        $email = AdminEmails::normalize($email);
+        $invitation = TeacherBetaInvitation::query()->where('email', $email)->first();
+
+        if (! $invitation instanceof TeacherBetaInvitation || $invitation->isRevoked()) {
+            throw ValidationException::withMessages([
+                'email' => 'No active invitation exists for that email.',
+            ]);
+        }
+
+        $invitation->forceFill(['access_expires_at' => $until])->save();
+
+        return $invitation->refresh();
+    }
+
+    /**
+     * @return array{invitation: TeacherBetaInvitation, email: string, name: string}
+     */
+    public function resolveInviteToken(string $token): array
+    {
+        $token = trim($token);
+        if ($token === '') {
+            throw ValidationException::withMessages([
+                'token' => 'This invitation link is invalid.',
+            ]);
+        }
+
+        $invitation = TeacherBetaInvitation::query()
+            ->where('invite_token_hash', hash('sha256', $token))
+            ->first();
+
+        if (! $invitation instanceof TeacherBetaInvitation
+            || $invitation->invite_token_expires_at === null
+            || now()->greaterThan($invitation->invite_token_expires_at)
+            || ! TeacherBeta::invitationGrantsAccess($invitation)) {
+            throw ValidationException::withMessages([
+                'token' => 'This invitation link has expired or is no longer valid.',
+            ]);
+        }
+
+        return [
+            'invitation' => $invitation,
+            'email' => (string) $invitation->email,
+            'name' => (string) ($invitation->name ?? ''),
+        ];
+    }
+
+    public function claimInviteToken(string $token, string $password): User
+    {
+        $resolved = $this->resolveInviteToken($token);
+        /** @var TeacherBetaInvitation $invitation */
+        $invitation = $resolved['invitation'];
+
+        $user = User::query()->findOrFail($invitation->user_id);
+        $user->forceFill([
+            'password' => $password,
+            'password_set_at' => now(),
+            'email_verified_at' => $user->email_verified_at ?? now(),
+        ])->save();
+
+        $invitation->forceFill([
+            'invite_token_hash' => null,
+            'invite_token_expires_at' => null,
+        ])->save();
+
+        return User::query()->findOrFail($invitation->user_id);
+    }
+
+    private function transitionFlag(string $email, string $field, mixed $value): TeacherBetaInvitation
+    {
+        if (! TeacherBeta::provisioningEnabled()) {
+            throw new RuntimeException('Teacher invitations are only available on the beta.mutqin.ai environment.');
+        }
+
+        $email = AdminEmails::normalize($email);
+        $invitation = TeacherBetaInvitation::query()->where('email', $email)->first();
+
+        if (! $invitation instanceof TeacherBetaInvitation || $invitation->isRevoked()) {
+            throw ValidationException::withMessages([
+                'email' => 'No active invitation exists for that email.',
+            ]);
+        }
+
+        $invitation->forceFill([$field => $value])->save();
+
+        return $invitation->refresh();
+    }
+
+    public function syncAfterAuthentication(User $user): User
+    {
+        if (! TeacherBeta::enforced() || ! TeacherBeta::emailHasActiveInvitation((string) $user->email)) {
+            return $user;
+        }
+
+        $user->unsetRelation('accountRoles');
+        if (
+            $user->isTeacher()
+            && ! $user->isParent()
+            && ! $user->isStudent()
+            && $user->preferred_platform === PlatformContext::Teacher
+        ) {
+            return $user;
+        }
+
+        return $this->ensureTeacherRole($user);
+    }
+
+    public function markAccepted(User $user): void
+    {
+        if (! TeacherBeta::enforced()) {
+            return;
+        }
+
+        TeacherBetaInvitation::query()
+            ->where('email', AdminEmails::normalize((string) $user->email))
+            ->whereNull('revoked_at')
+            ->whereNull('accepted_at')
+            ->update([
+                'accepted_at' => now(),
+                'user_id' => $user->id,
+            ]);
+    }
+
+    public function ensureTeacherRole(User $user): User
+    {
+        $user->forceFill([
+            'account_role' => AccountRole::Teacher->value,
+            'preferred_platform' => PlatformContext::Teacher->value,
+        ])->save();
+
+        $this->roles->syncPrimaryRoleGrant($user->refresh(), AccountRole::Teacher);
+        $this->roles->revoke($user->refresh(), AccountRole::Parent);
+        $this->roles->revoke($user->refresh(), AccountRole::Student);
+
+        return $user->fresh();
+    }
+}

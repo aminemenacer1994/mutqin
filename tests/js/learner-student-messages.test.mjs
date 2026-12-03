@@ -53,6 +53,15 @@ test('mergeThreadMessages deduplicates by id and sorts chronologically', () => {
   assert.equal(merged[1].id, 2)
 })
 
+test('mergeThreadMessages replaces pending and failed retries with one saved message', () => {
+  const clientId = '74471f3d-df7c-45a7-8806-412147a59f9d'
+  const pending = { id: `optimistic-${clientId}`, client_message_id: clientId, body: 'Review done', pending: true, created_at: '2026-01-03T10:00:00Z' }
+  const failed = { ...pending, pending: false, failed: true }
+  const saved = { id: 51, client_message_id: clientId, body: 'Review done', delivery_status: 'sent', created_at: '2026-01-03T10:00:02Z' }
+  assert.deepEqual(mergeThreadMessages([pending, failed], [saved]), [saved])
+  assert.deepEqual(mergeThreadMessages([saved], [pending]), [saved])
+})
+
 test('patchThreadRow replaces messages for the matching teacher', () => {
   const next = patchThreadRow(
     [{ teacher_id: 4, messages: [] }, { teacher_id: 5, messages: [{ id: 9 }] }],

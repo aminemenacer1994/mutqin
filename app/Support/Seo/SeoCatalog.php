@@ -7,6 +7,7 @@ use App\Support\ArticlesVisibility;
 use App\Support\DonationVisibility;
 use App\Support\HowItWorksVisibility;
 use App\Support\MutqinDomains;
+use App\Support\TeacherBeta;
 use Illuminate\Http\Request;
 
 /**
@@ -142,6 +143,15 @@ final class SeoCatalog
     public static function robotsTxt(?Request $request = null): string
     {
         $request ??= request();
+
+        if (TeacherBeta::enforced($request)) {
+            return implode("\n", [
+                'User-agent: *',
+                'Disallow: /',
+                '',
+            ]);
+        }
+
         $sitemap = self::absoluteUrl('/sitemap.xml', 'marketing', $request);
 
         $lines = [

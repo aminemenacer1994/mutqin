@@ -1,5 +1,6 @@
 <template>
   <section
+    v-if="!hideWhenEmpty || loading || error || rows.length"
     class="teacher-pane learner-notifications"
     :class="{ 'learner-notifications--compact': compact }"
     :aria-label="t('dashboard.notifications_inbox_title')"
@@ -133,11 +134,13 @@ export default {
     },
     compact: { type: Boolean, default: false },
     limit: { type: Number, default: 5 },
+    hideWhenEmpty: { type: Boolean, default: false },
   },
-  emits: ['expand', 'open', 'unread-change'],
+  emits: ['expand', 'open', 'unread-change', 'changed'],
   data() {
     return {
       loading: false,
+      refreshQueued: false,
       error: false,
       markingAll: false,
       rows: [],
@@ -175,7 +178,10 @@ export default {
   },
   methods: {
     async refreshNotifications(append = false) {
-      if (this.loading) return
+      if (this.loading) {
+        if (!append) this.refreshQueued = true
+        return
+      }
       this.loading = true
       this.error = false
       try {
@@ -192,6 +198,10 @@ export default {
         this.error = true
       } finally {
         this.loading = false
+        if (this.refreshQueued) {
+          this.refreshQueued = false
+          this.refreshNotifications()
+        }
       }
     },
     async markAllRead() {
@@ -202,6 +212,7 @@ export default {
         this.rows = this.rows.map((row) => ({ ...row, unread: false, read_at: row.read_at || new Date().toISOString() }))
         this.unreadCount = 0
         this.$emit('unread-change', 0)
+        this.$emit('changed')
       } catch (_) {
         this.error = true
       } finally {
@@ -217,6 +228,7 @@ export default {
           const row = this.rows.find((r) => r.id === item.id)
           if (row) row.unread = false
           this.$emit('unread-change', this.unreadCount)
+          this.$emit('changed')
         } catch (_) { /* still navigate */ }
       }
       this.$emit('open', item)

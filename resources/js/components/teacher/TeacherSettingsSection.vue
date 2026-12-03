@@ -188,7 +188,7 @@
           <ul v-if="activeClass.requests?.length" class="teacher-account__member-list"><li v-for="request in activeClass.requests" :key="request.id"><strong>{{ request.name }}</strong><span class="teacher-account__member-actions"><button type="button" class="btn btn-outline-secondary btn-sm" :disabled="membershipActionId !== null" @click="reviewMembership(request, 'reject')">{{ t('teacher.reject') }}</button><button type="button" class="btn btn-primary btn-sm" :disabled="membershipActionId !== null" @click="reviewMembership(request, 'approve')">{{ t('teacher.approve') }}</button></span></li></ul>
           <p v-else class="teacher-account__empty">{{ t('teacher.requests_empty') }}</p>
         </section>
-        <section class="teacher-account__class-detail" :aria-label="t('ui.connections_invite_title')">
+        <section v-if="!teacherBeta" class="teacher-account__class-detail" :aria-label="t('ui.connections_invite_title')">
           <div class="teacher-account__class-detail-head"><h3>{{ t('ui.connections_invite_title') }}</h3></div>
           <button type="button" class="btn btn-primary btn-sm" :disabled="inviteBusy" @click="createInvite">{{ t('ui.connections_invite_title') }}</button>
           <p v-if="inviteCode" class="teacher-meta mb-0">{{ t('ui.connections_invite_created') }} <strong>{{ inviteCode }}</strong></p>
@@ -210,7 +210,14 @@ export default {
   name: 'TeacherSettingsSection',
   components: { ProfileAvatar, ProfileAvatarSettings, TeacherDialog },
   mixins: [i18nMixin],
-  props: { teacher: { type: Object, default: null }, teacherName: { type: String, required: true }, studentInitial: { type: Function, required: true }, profileUrl: { type: String, required: true }, groups: { type: Array, default: () => [] } },
+  props: {
+    teacher: { type: Object, default: null },
+    teacherBeta: { type: Boolean, default: false },
+    teacherName: { type: String, required: true },
+    studentInitial: { type: Function, required: true },
+    profileUrl: { type: String, required: true },
+    groups: { type: Array, default: () => [] },
+  },
   emits: ['export', 'refresh-classes'],
   data() {
     const uid = Math.random().toString(36).slice(2, 9)
@@ -240,7 +247,8 @@ export default {
   },
   computed: {
     accountTabs() {
-      return TEACHER_ACCOUNT_TABS
+      if (!this.teacherBeta) return TEACHER_ACCOUNT_TABS
+      return TEACHER_ACCOUNT_TABS.filter((tab) => tab.id !== 'connections')
     },
     classes() { return this.groups.filter((group) => group.teaches === true) },
     monitoredStudents() {
@@ -271,7 +279,7 @@ export default {
     },
   },
   mounted() {
-    this.loadOrganisationConnections()
+    if (!this.teacherBeta) this.loadOrganisationConnections()
     const section = new URL(window.location.href).searchParams.get('account_section')
     if (section && this.accountTabs.some((tab) => tab.id === section)) {
       this.selectedSection = section

@@ -198,6 +198,8 @@ class TeacherDashboardTest extends TestCase
             ->assertOk()
             ->json('direct_threads'))
             ->firstWhere('teacher_id', $teacher->id);
+        $this->assertSame(['Morning Halaqa'], $supportThread['class_names']);
+        $this->assertSame($teacher->organisation->name, $supportThread['institution_name']);
         $this->assertTrue($supportThread['messages'][0]['unread']);
 
         $studentThread = $this->actingAs($student)
@@ -220,6 +222,18 @@ class TeacherDashboardTest extends TestCase
             ->json('messages');
         $this->assertSame('read', $teacherThread[0]['delivery_status']);
         $this->actingAs($teacher)->getJson(route('api.teacher.students.messages', $hidden))->assertNotFound();
+
+        $studentMessageId = 'ae920a0d-f5b2-4426-a0c2-c97311e3508d';
+        $firstReply = $this->actingAs($student)->postJson(route('api.me.teachers.messages.store', $teacher), [
+            'body' => 'I will review it.',
+            'client_message_id' => $studentMessageId,
+        ])->assertCreated()->assertJsonPath('message.client_message_id', $studentMessageId)->json('message');
+        $retryReply = $this->actingAs($student)->postJson(route('api.me.teachers.messages.store', $teacher), [
+            'body' => 'I will review it.',
+            'client_message_id' => $studentMessageId,
+        ])->assertCreated()->json('message');
+        $this->assertSame($firstReply['id'], $retryReply['id']);
+        $this->assertSame(1, TeacherNote::query()->where('client_message_id', $studentMessageId)->count());
     }
 
     public function test_teacher_can_archive_and_restore_student_without_deleting_account(): void
@@ -396,12 +410,12 @@ class TeacherDashboardTest extends TestCase
 
     public function test_only_teachers_can_open_the_dashboard(): void
     {
-        $student = User::factory()->create(['account_role' => AccountRole::Student->value]);
+        $student = User::factory()->create(['account_role' => AccountRole::Student->value, 'email_verified_at' => now()]);
 
-        $this->actingAs($student)->get(route('teacher.dashboard'))->assertForbidden();
+        $this->actingAs($student)->get(route('teacher.dashboard'))->assertRedirect(route('memorisation'));
         $this->actingAs($student)->getJson(route('api.teacher.overview'))->assertForbidden();
 
-        $teacher = User::factory()->create(['account_role' => AccountRole::Teacher->value]);
+        $teacher = User::factory()->create(['account_role' => AccountRole::Teacher->value, 'email_verified_at' => now()]);
         $this->actingAs($teacher)->get(route('teacher.dashboard'))
             ->assertOk()
             ->assertSee('teacher-dashboard', false)
@@ -2575,6 +2589,63 @@ class TeacherDashboardTest extends TestCase
                     ],
                 ],
             ]);
+    }
+
+    public function test_learner_assignment_list_counts_due_windows_and_multiple_teacher_memberships(): void
+    {
+        [$firstTeacher, $student, $otherStudent, $group] = $this->classroom();
+        $secondTeacher = User::factory()->create([
+            'account_role' => AccountRole::Teacher->value,
+            'organisation_id' => $student->organisation_id,
+        ]);
+        OrganisationMembership::query()->create([
+            'user_id' => $secondTeacher->id,
+            'organisation_id' => $student->organisation_id,
+            'membership_role' => MembershipRole::Teacher->value,
+            'status' => MembershipStatus::Approved->value,
+            'decided_by' => $firstTeacher->id,
+            'decided_at' => now(),
+        ]);
+        GroupMembership::factory()->create([
+            'learning_group_id' => $group->id,
+            'user_id' => $secondTeacher->id,
+            'membership_role' => MembershipRole::Teacher->value,
+            'status' => MembershipStatus::Approved->value,
+        ]);
+
+        $create = function (User $teacher, int $ayah, string $due) use ($student): int {
+            return (int) $this->actingAs($teacher)->postJson(route('api.teacher.assignments.store'), [
+                'kind' => 'practice',
+                'hifz_category' => 'sabaq',
+                'student_id' => $student->id,
+                'surah_number' => 1,
+                'ayah_start' => $ayah,
+                'ayah_end' => $ayah,
+                'due_at' => $due,
+                'repetition_target' => 1,
+            ])->assertCreated()->json('recipients.0.id');
+        };
+        $todayId = $create($firstTeacher, 1, today()->toDateString());
+        $upcomingId = $create($secondTeacher, 2, today()->addDay()->toDateString());
+
+        $all = $this->actingAs($student)->getJson(route('api.me.assignments.index', ['status' => 'todo']))->assertOk()->json();
+        $this->assertSame(2, $all['counts']['todo']);
+        $this->assertSame(2, $all['total']);
+        $this->assertSame([$todayId, $upcomingId], array_column($all['assignments'], 'id'));
+        $this->assertCount(2, $all['teachers']);
+        $this->assertSame($firstTeacher->name, $all['assignments'][0]['teacher_name'] ?? null);
+        $this->assertSame($secondTeacher->name, $all['assignments'][1]['teacher_name'] ?? null);
+
+        $today = $this->actingAs($student)->getJson(route('api.me.assignments.index', ['status' => 'todo', 'due' => 'today']))->assertOk()->json();
+        $this->assertSame(1, $today['total']);
+        $this->assertSame($todayId, $today['assignments'][0]['id']);
+        $this->assertSame(2, $today['counts']['todo']);
+
+        $teacherOnly = $this->actingAs($student)->getJson(route('api.me.assignments.index', ['status' => 'todo', 'teacher_id' => $secondTeacher->id]))->assertOk()->json();
+        $this->assertSame(1, $teacherOnly['counts']['todo']);
+        $this->assertSame($upcomingId, $teacherOnly['assignments'][0]['id']);
+
+        $this->actingAs($otherStudent)->getJson(route('api.me.assignments.show', $todayId))->assertNotFound();
     }
 
     /**

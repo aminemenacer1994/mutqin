@@ -200,6 +200,7 @@ import AudioClip from '../AudioClip.vue'
 import TeacherAudioFeedbackPlayer from './TeacherAudioFeedbackPlayer.vue'
 import autoGrow from '../../directives/autoGrow.js'
 import { formatLearnerDisplayDate } from '../../utils/learnerDisplayDate.js'
+import { createClientMessageId } from '../../scripts/api/learning.js'
 import {
   chooseSupportedRecorderMimeType,
   createObjectUrlFromBlob,
@@ -268,6 +269,8 @@ export default {
       recordingState: 'idle',
       recordingError: '',
       lastSentAtMs: 0,
+      submissionClientId: null,
+      submissionBody: null,
       sendCooldownTimer: null,
       recordingLiveMessage: '',
       recordingRequestId: 0,
@@ -465,8 +468,14 @@ export default {
           durationMs: this.audioDurationMs,
           filename: `voice-note.${extensionForMimeType(this.audioBlob.type)}`,
         } : null
-        await this.onSend(body, recording)
+        if (this.submissionBody !== body || !this.submissionClientId) {
+          this.submissionClientId = createClientMessageId()
+          this.submissionBody = body
+        }
+        await this.onSend(body, recording, this.submissionClientId)
         this.draft = ''
+        this.submissionClientId = null
+        this.submissionBody = null
         if (this.taskId) saveThreadDraft(this.taskId, '')
         this.discardRecording()
         this.sent = true
@@ -486,6 +495,10 @@ export default {
       try {
         const result = await this.onRetry(message)
         if (this.draft.trim() === result?.body) this.draft = ''
+        if (!this.draft.trim()) {
+          this.submissionClientId = null
+          this.submissionBody = null
+        }
         if (this.audioBlob && this.audioBlob === result?.blob) this.discardRecording()
         this.sent = true
         this.beginCooldown()

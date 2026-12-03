@@ -2,13 +2,13 @@ import { progressMetricDisplay } from './studentProgressView.js'
 
 function asInt(value) {
   const n = Number(value)
-  return Number.isFinite(n) ? n : null
+  return Number.isFinite(n) ? Math.round(n) : null
 }
 
 export function formatWeeklyPracticeDuration(seconds, t) {
   if (seconds == null || seconds === '') return '—'
   const total = Math.max(0, Math.round(Number(seconds)))
-  if (!Number.isFinite(total) || total <= 0) return '—'
+  if (!Number.isFinite(total)) return '—'
   const hours = Math.floor(total / 3600)
   const minutes = Math.floor((total % 3600) / 60)
   if (hours > 0) {
@@ -25,6 +25,13 @@ export function weeklySummaryDeltaLabel(t, delta, { suffix = '' } = {}) {
   if (n == null || n === 0) return ''
   if (n > 0) return t('dashboard.progress_weekly_delta_up', { n: `${n}${suffix}` })
   return t('dashboard.progress_weekly_delta_down', { n: `${Math.abs(n)}${suffix}` })
+}
+
+export function weeklyDurationDeltaLabel(t, seconds) {
+  const delta = asInt(seconds)
+  if (delta == null || delta === 0) return ''
+  const duration = formatWeeklyPracticeDuration(Math.abs(delta), t)
+  return t(delta > 0 ? 'dashboard.progress_weekly_delta_up' : 'dashboard.progress_weekly_delta_down', { n: duration })
 }
 
 function provenanceBadge(t, provenance) {
@@ -63,7 +70,7 @@ export function buildWeeklyLearningSummaryView(t, summary) {
     {
       key: 'assignments_completed',
       label: t('dashboard.progress_weekly_assignments'),
-      value: progressMetricDisplay(assignments.completed, { treatZeroAsEmpty: true }),
+      value: progressMetricDisplay(assignments.completed),
       hint: Number(assignments.due || 0) > 0
         ? t('dashboard.progress_weekly_assignments_hint', {
           completed: Number(assignments.completed || 0),
@@ -76,7 +83,7 @@ export function buildWeeklyLearningSummaryView(t, summary) {
     {
       key: 'revision_sessions',
       label: t('dashboard.progress_weekly_revision'),
-      value: progressMetricDisplay(revision.sessions_completed, { treatZeroAsEmpty: true }),
+      value: progressMetricDisplay(revision.sessions_completed),
       hint: t('dashboard.progress_weekly_revision_hint'),
       delta: comparison.comparable ? weeklySummaryDeltaLabel(t, comparison.revision_sessions_delta) : '',
       provenance: 'automated',
@@ -89,7 +96,7 @@ export function buildWeeklyLearningSummaryView(t, summary) {
         ? t('dashboard.progress_weekly_practice_time_missing')
         : t('dashboard.progress_weekly_practice_time_hint', { n: Number(practice.duration_sessions || 0) }),
       delta: comparison.comparable
-        ? weeklySummaryDeltaLabel(t, comparison.practice_duration_delta, { suffix: 's' })
+        ? weeklyDurationDeltaLabel(t, comparison.practice_duration_delta)
         : '',
       provenance: 'automated',
     },
@@ -112,7 +119,7 @@ export function buildWeeklyLearningSummaryView(t, summary) {
     {
       key: 'ai_checks',
       label: t('dashboard.progress_weekly_ai_checks'),
-      value: progressMetricDisplay(practice.ai_checks, { treatZeroAsEmpty: true }),
+      value: progressMetricDisplay(practice.ai_checks),
       hint: t('dashboard.progress_weekly_ai_checks_hint'),
       delta: comparison.comparable ? weeklySummaryDeltaLabel(t, comparison.ai_checks_delta) : '',
       provenance: 'automated',
@@ -121,7 +128,7 @@ export function buildWeeklyLearningSummaryView(t, summary) {
     {
       key: 'teacher_reviews',
       label: t('dashboard.progress_weekly_teacher_reviews'),
-      value: progressMetricDisplay(assessments.teacher_tajweed_reviews, { treatZeroAsEmpty: true }),
+      value: progressMetricDisplay(assessments.teacher_tajweed_reviews),
       hint: assessments.teacher_tajweed_average != null
         ? t('dashboard.progress_weekly_teacher_reviews_avg', { avg: assessments.teacher_tajweed_average })
         : t('dashboard.progress_weekly_teacher_reviews_hint'),

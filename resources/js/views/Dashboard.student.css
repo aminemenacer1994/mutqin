@@ -19,6 +19,57 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
   gap: var(--space-4);
 }
+.learner-workspace .student-practice { display: grid; gap: var(--teacher-gap); min-width: 0; }
+.learner-workspace .student-practice > .teacher-stack { display: grid; gap: var(--space-3); }
+.learner-workspace .student-practice .teacher-meta { margin: 4px 0 0; }
+.learner-workspace .student-practice__passage { display: grid; gap: var(--space-3); padding: var(--teacher-panel-pad); }
+.learner-workspace .student-practice__passage-fields { display: grid; grid-template-columns: minmax(12rem, 2fr) repeat(2, minmax(5rem, 1fr)); gap: var(--space-3); align-items: end; }
+.learner-workspace .student-practice__passage-fields .form-label { display: grid; gap: var(--space-1); margin: 0; color: var(--teacher-text-soft); font-size: 13px; }
+.learner-workspace .student-practice__passage-fields :is(.form-select, .form-control) { width: 100%; min-height: 42px; color: var(--teacher-text); background-color: var(--teacher-surface-raised); }
+.learner-workspace .student-practice__modes,
+.learner-workspace .student-practice__tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.learner-workspace .student-practice__mode {
+  display: flex; align-items: flex-start; gap: var(--space-3); min-height: 112px;
+  padding: var(--teacher-panel-pad); color: var(--teacher-text); text-decoration: none;
+}
+.learner-workspace .student-practice__mode--recite { border-color: var(--teacher-line-strong); background: var(--teacher-accent-soft); }
+.learner-workspace .student-practice .teacher-metric__icon { display: grid; }
+.learner-workspace .student-practice__mode-copy { display: grid; gap: 3px; min-width: 0; }
+.learner-workspace .student-practice__mode-copy strong,
+.learner-workspace .student-practice__tool strong { color: var(--teacher-text); font-size: 15px; font-weight: 600; }
+.learner-workspace .student-practice__mode-copy > span,
+.learner-workspace .student-practice__mode-copy small,
+.learner-workspace .student-practice__tool small { color: var(--teacher-text-soft); font-size: 13px; line-height: 1.4; }
+.learner-workspace .student-practice__mode-copy small { margin-top: 4px; }
+.learner-workspace .student-practice__arrow { margin-inline-start: auto; color: var(--teacher-text-soft); }
+.learner-workspace .student-practice :is(a.student-practice__mode, a.student-practice__tool):hover { border-color: var(--teacher-line-strong); background: var(--teacher-surface-hover); }
+.learner-workspace .student-practice :is(a.student-practice__mode, a.student-practice__tool):focus-visible { outline: 2px solid var(--teacher-accent); outline-offset: 2px; }
+.learner-workspace .student-practice__features { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: var(--space-3); }
+.learner-workspace .student-practice__feature { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); padding: var(--teacher-panel-pad); }
+.learner-workspace .student-practice__feature-heading { display: flex; align-items: center; gap: var(--space-3); }
+.learner-workspace .student-practice__feature h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.learner-workspace .student-practice__feature p { margin: 0; color: var(--teacher-text-soft); font-size: 13px; }
+.learner-workspace .student-practice__feature p strong { color: var(--teacher-text); font-weight: 600; }
+.learner-workspace .student-practice__feature > .btn { margin-top: auto; }
+.learner-workspace .student-practice__feature .published-mushaf-passage { width: 100%; min-width: 0; }
+.learner-workspace .student-practice__evidence { display: grid; gap: 4px; width: 100%; }
+.learner-workspace .student-practice__evidence .teacher-kicker { margin: 0; }
+.learner-workspace .student-practice__evidence a { color: var(--teacher-accent-ink); font-size: 13px; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.learner-workspace .student-practice__assigned { display: flex; align-items: center; gap: var(--space-3); padding: var(--teacher-panel-pad); }
+.learner-workspace .student-practice__assigned > div { flex: 1; min-width: 0; }
+.learner-workspace .student-practice__tool { display: flex; align-items: center; gap: var(--space-3); min-width: 0; padding: 12px 16px; color: var(--teacher-text); text-decoration: none; }
+.learner-workspace .student-practice__tool > .bi:first-child { color: var(--teacher-accent-ink); }
+.learner-workspace .student-practice__tool > span { display: grid; gap: 1px; min-width: 0; }
+@media (max-width: 767.98px) {
+  .learner-workspace .student-practice__passage-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .learner-workspace .student-practice__passage-fields .form-label:first-child { grid-column: 1 / -1; }
+  .learner-workspace .student-practice__modes,
+  .learner-workspace .student-practice__tools { grid-template-columns: minmax(0, 1fr); }
+  .learner-workspace .student-practice__mode { min-height: 0; padding: 16px; }
+  .learner-workspace .student-practice__assigned { flex-wrap: wrap; }
+  .learner-workspace .student-practice__assigned > div { flex: 1 1 calc(100% - 60px); }
+  .learner-workspace .student-practice__assigned > .btn { margin-inline-start: 48px; }
+}
 @media (max-width: 767.98px) {
   .learner-workspace .student-continue { grid-template-columns: minmax(0, 1fr); }
   .learner-workspace .student-continue > .teacher-metric__icon { display: none; }
@@ -1573,11 +1624,9 @@ html[data-theme="dark"] .dash-progress-modal__close:focus-visible {
 }
 
 .learner-workspace.user-dashboard .student-progress__panel {
-  margin-top: 4px;
-  padding: 16px 18px;
-  border: 1px solid var(--teacher-line, var(--dash-border));
-  border-radius: var(--teacher-radius);
-  background: var(--teacher-surface, var(--dash-surface));
+  margin-top: 8px;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--teacher-line, var(--dash-border));
 }
 
 .learner-workspace.user-dashboard .student-progress__performance {
@@ -1602,7 +1651,19 @@ html[data-theme="dark"] .dash-progress-modal__close:focus-visible {
   font-weight: 600;
 }
 
-.learner-workspace.user-dashboard .student-progress__custom-range input { width: 100%; }
+.learner-workspace.user-dashboard .student-progress__custom-range input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 900px) {
+  .learner-workspace.user-dashboard .student-progress__custom-range {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .learner-workspace.user-dashboard .student-progress__custom-range .btn { grid-column: 1 / -1; justify-self: start; }
+}
 
 .learner-workspace.user-dashboard .student-progress__performance-focus {
   margin-top: 14px;
@@ -2122,6 +2183,17 @@ html[data-theme="dark"] .dash-progress-modal__close:focus-visible {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+@media (max-width: 767.98px) {
+  .learner-workspace .learner-home__progress-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .learner-workspace.user-dashboard .learner-home__tool {
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 2px 10px;
+    padding: 12px;
+  }
+  .learner-workspace.user-dashboard .learner-home__tool .bi { grid-row: span 2; }
+}
 
 .student-activity-filters-dialog .student-activity__filter-fields {
   display: grid;
@@ -2247,6 +2319,7 @@ html[data-theme="dark"] [data-platform-shell="student"] .dash-word.is-unassessed
   padding-block: 12px;
 }
 .learner-workspace #dash-activity .dash-filter-field { display: grid; gap: 6px; min-width: 0; margin: 0; }
+.learner-workspace #dash-activity .dash-filter-field input[type="date"] { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
 .learner-workspace #dash-activity .dash-filter-field__label { font-size: 14px; color: var(--teacher-text-soft); }
 .learner-workspace #dash-activity .student-activity__filter-badge {
   padding-inline: 6px;
@@ -2279,6 +2352,26 @@ html[data-theme="dark"] [data-platform-shell="student"] .dash-word.is-unassessed
 .learner-workspace .learner-circle__group[open] { padding-bottom: 14px; }
 .learner-workspace .learner-settings__card { align-content: start; }
 .learner-workspace .learner-settings__card .teacher-account__action { justify-self: start; width: auto; }
+
+.learner-workspace .learner-settings__card { min-width: 0; }
+.learner-workspace .learner-settings__card--profile .teacher-account__identity { padding: 0 0 16px; }
+.learner-workspace .learner-settings__form {
+  display: grid;
+  gap: 8px;
+  max-width: 520px;
+  margin-top: 16px;
+}
+.learner-workspace .learner-settings__form label { margin-top: 6px; font-weight: 600; }
+.learner-workspace .learner-settings__form .btn { justify-self: start; margin-top: 8px; }
+.learner-workspace .learner-settings__form .teacher-account__error,
+.learner-workspace .learner-settings__form .teacher-meta { margin: 0; }
+.learner-workspace .learner-settings__divider { width: 100%; height: 1px; margin: 24px 0; background: var(--teacher-line); }
+.learner-workspace .learner-settings__account-links { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-top: 20px; }
+.learner-workspace .learner-settings__toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; width: 100%; padding: 14px 0; border-bottom: 1px solid var(--teacher-line); }
+.learner-workspace .learner-settings__toggle-row strong { display: block; font-size: 14px; }
+.learner-workspace .learner-settings__toggle-row p { margin: 4px 0 0; }
+.learner-workspace .learner-settings__toggle-row .teacher-setting-toggle { flex: 0 0 auto; }
+.learner-workspace .learner-settings__status { margin: 8px 0; color: var(--teacher-accent-ink); }
 .learner-workspace .learner-learning-connections .teacher-pane__head { border-bottom: 0; }
 .learner-workspace .learner-home__stack > .learner-notifications { margin-bottom: 0; }
 .learner-workspace .learner-home__next-action-body > :is(p, time) { margin: 0; }

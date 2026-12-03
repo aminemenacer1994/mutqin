@@ -309,6 +309,10 @@ const AdminFeedback = lazyPage(
     () => import(/* webpackChunkName: "admin-feedback" */ './views/AdminFeedback.vue'),
     { feature: 'admin-feedback' }
 );
+const AdminTeacherBeta = lazyPage(
+    () => import(/* webpackChunkName: "admin-teacher-beta" */ './views/AdminTeacherBeta.vue'),
+    { feature: 'admin-teacher-beta' }
+);
 
 // The memorisation workspace is by far the heaviest component. It is only used
 // on the memorisation page, so load it as a separate async chunk to keep the
@@ -480,6 +484,7 @@ async function bootstrapApp() {
         'admin-dashboard': AdminDashboard,
         'admin-growth': AdminGrowth,
         'admin-feedback': AdminFeedback,
+        'admin-teacher-beta': AdminTeacherBeta,
         'referral-programme': ReferralProgramme,
         about: About,
         'about-us-page': AboutUsPage,

@@ -102,19 +102,26 @@ class TeacherDirectMessageService
             ->where('status', MembershipStatus::Approved->value)
             ->pluck('learning_group_id');
 
-        return User::query()->whereIn('id', GroupMembership::query()
+        $teacherMemberships = GroupMembership::query()
             ->whereIn('learning_group_id', $groupIds)
             ->where('membership_role', MembershipRole::Teacher->value)
             ->where('status', MembershipStatus::Approved->value)
-            ->pluck('user_id'))
+            ->with('learningGroup.organisation')
+            ->get(['user_id', 'learning_group_id']);
+
+        return User::query()->whereIn('id', $teacherMemberships->pluck('user_id')->unique())
             ->get(['id', 'name', 'account_role', 'organisation_id'])
             ->filter(fn (User $teacher) => $this->access->allows($teacher, $student))
-            ->map(function (User $teacher) use ($student) {
+            ->map(function (User $teacher) use ($student, $teacherMemberships) {
                 $decision = $this->messaging->decision($student, $teacher);
+                $classes = $teacherMemberships->where('user_id', $teacher->id)
+                    ->pluck('learningGroup')->filter();
 
                 return [
                     'teacher_id' => (int) $teacher->id,
                     'teacher_name' => $teacher->name,
+                    'class_names' => $classes->pluck('name')->filter()->unique()->values()->all(),
+                    'institution_name' => $classes->pluck('organisation.name')->filter()->unique()->implode(' · '),
                     'can_message' => $decision['allowed'],
                     'messaging_reason' => $decision['reason'],
                     // Loading the learning page is not the same as opening a
@@ -216,6 +223,7 @@ class TeacherDirectMessageService
 
         return [
             'id' => (int) $note->id,
+            'client_message_id' => $note->client_message_id,
             'sender' => $sender,
             'sender_name' => $sender === 'teacher' ? $note->teacher?->name : $note->student?->name,
             'body' => $note->body,

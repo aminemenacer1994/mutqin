@@ -436,6 +436,23 @@
 }
 
 @media (max-width: 767.98px) {
+  [data-platform-shell="student"] .learner-messages-workspace.is-detail-open {
+    position: fixed;
+    z-index: 1030;
+    inset-inline: 0;
+    top: var(--learner-header-height, 56px);
+    width: 100%;
+    height: calc(var(--learner-messages-visible-height, 100dvh) - var(--learner-header-height, 56px) - var(--teacher-mobile-nav-offset, 0px));
+    max-height: none;
+    padding: 0 8px 8px;
+    background: var(--teacher-surface, var(--dash-card-bg));
+    overscroll-behavior: contain;
+  }
+
+  [data-platform-shell="student"] .learner-messages-workspace.is-detail-open.is-keyboard-open {
+    height: calc(var(--learner-messages-visible-height, 100dvh) - var(--learner-header-height, 56px));
+  }
+
   [data-platform-shell="student"] .learner-messages-workspace.is-detail-open .learner-messages-inbox {
     display: none;
   }
@@ -465,12 +482,13 @@
   }
 
   [data-platform-shell="student"] .learner-messages-thread-pane {
-    min-height: calc(100dvh - 17rem - var(--teacher-mobile-nav-offset, 0px));
-    max-height: calc(100dvh - 17rem - var(--teacher-mobile-nav-offset, 0px));
+    min-height: 0;
+    max-height: none;
+    height: 100%;
   }
 
   [data-platform-shell="student"] .learner-messages-thread-pane .teacher-task-conversation.is-learner.is-compact .teacher-task-conversation__composer {
-    bottom: var(--teacher-mobile-nav-offset, 0px);
+    bottom: 0;
   }
 }
 

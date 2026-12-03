@@ -21,7 +21,7 @@
             </div>
           </div>
           <div class="teacher-beginner-tool__action">
-            <a class="btn btn-outline-secondary btn-sm" :href="progressiveHidingHref">
+            <a v-if="progressiveHidingHref" class="btn btn-outline-secondary btn-sm" :href="progressiveHidingHref">
               <i class="bi bi-play-circle" aria-hidden="true"></i>
               {{ t('teacher.progressive_hiding_launch') }}
             </a>
@@ -229,7 +229,8 @@ export default {
       }
     },
     progressiveHidingHref() {
-      const base = this.memorisationUrl || '/memorisation'
+      const base = String(this.memorisationUrl || '').trim()
+      if (base === '') return null
       try {
         const origin = typeof window === 'undefined' ? 'http://localhost' : window.location.origin
         const url = new URL(base, origin)

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {
   ACTIVITY_FILTER_DEFAULTS,
+  activityHistoryGroupLabel,
   activityFiltersFromSearch,
   activityItemDedupeKey,
   dedupeActivityItems,
@@ -34,5 +35,11 @@ const url = syncActivityFiltersUrl(
   { ...ACTIVITY_FILTER_DEFAULTS, type: 'ai_check', area: 'revision', page: 3 },
 )
 assert.equal(url, '/progress?source=teacher&tab=activity&activity_type=ai_check&activity_area=revision&activity_page=3')
+
+const originalTimezone = process.env.TZ
+process.env.TZ = 'Europe/London'
+assert.equal(activityHistoryGroupLabel('2026-03-29T09:00:00+01:00', new Date('2026-03-30T09:00:00+01:00')), 'yesterday')
+assert.equal(activityHistoryGroupLabel('2026-10-25T09:00:00+00:00', new Date('2026-10-26T09:00:00+00:00')), 'yesterday')
+process.env.TZ = originalTimezone
 
 console.log('student-activity-filters.test.mjs: ok')

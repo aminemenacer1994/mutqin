@@ -9,12 +9,36 @@ use App\Models\MemorisationProgress;
 use App\Models\MemorisationWeakSpot;
 use App\Models\User;
 use App\Models\UserSession;
+use App\Services\Learning\StudentWeeklyLearningSummaryService;
+use App\Services\Learning\ProgressOverviewService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ProgressOverviewTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_historical_recitation_window_is_not_hidden_by_newer_attempts(): void
+    {
+        $user = User::factory()->create();
+        $oldAt = now()->subDays(35);
+        $old = $this->assessment($user, 112, 1, 'completed', 90, 'align-v1');
+        $this->attempt($user, $old, 90, 'strong', [
+            ['text' => 'قُلْ', 'status' => 'correct', 'surah_number' => 112, 'ayah_number' => 1, 'ayah_word_index' => 0],
+        ], $oldAt);
+
+        for ($i = 0; $i < 201; $i++) {
+            $newer = $this->assessment($user, 112, 2, 'completed', 90, 'align-v1');
+            $this->attempt($user, $newer, 90, 'strong', [
+                ['text' => 'ٱللَّهُ', 'status' => 'correct', 'surah_number' => 112, 'ayah_number' => 2, 'ayah_word_index' => 0],
+            ], now()->subDay());
+        }
+
+        $period = app(ProgressOverviewService::class)->build($user, 1, [], [], $oldAt->copy()->startOfDay(), $oldAt->copy()->endOfDay());
+        $this->assertSame(1, $period['metrics']['recited']['value']);
+        $this->assertFalse($period['metrics']['recited']['capped']);
+        $this->assertSame(1, $period['metrics']['ai_checks']['period_value']);
+    }
 
     public function test_learning_counts_use_only_stored_evidence_for_the_owner(): void
     {
@@ -69,6 +93,14 @@ class ProgressOverviewTest extends TestCase
             ['text' => 'بِسْمِ', 'status' => 'correct', 'ayah_number' => 1, 'ayah_word_index' => 0, 'confidence' => 0.95],
             ['text' => 'ٱللَّهِ', 'status' => 'correct', 'ayah_number' => 1, 'ayah_word_index' => 1, 'recognised_word' => 'ٱللَّهِ', 'confidence' => 0.93],
         ], now()->subHour());
+        AiReciteAttempt::query()->create([
+            'user_id' => $user->id,
+            'attempt_number' => 10,
+            'accuracy_percent' => 80,
+            'band' => 'mixed',
+            'ayah_range' => ['surah' => 1, 'from' => 1, 'to' => 1],
+            'word_statuses' => [['text' => 'بِسْمِ', 'status' => 'correct', 'ayah_number' => 1, 'ayah_word_index' => 0]],
+        ]);
         $failed = $this->assessment($user, 2, 1, 'failed', null, 'align-v1');
         AiReciteAttempt::query()->create([
             'user_id' => $user->id,
@@ -110,10 +142,14 @@ class ProgressOverviewTest extends TestCase
         $this->assertNull($payload['metrics']['memorised']['percent']);
         $this->assertSame(3, $payload['metrics']['revised']['value']);
         $this->assertSame(1, $payload['metrics']['recited']['value']);
-        $this->assertSame(2, $payload['metrics']['ai_checks']['value']);
+        $this->assertSame(3, $payload['metrics']['ai_checks']['value']);
         $this->assertSame(80, $payload['comparable']['average']);
         $this->assertSame(100, $payload['comparable']['best']);
         $this->assertSame('align-v1', $payload['comparable']['model_version']);
+
+        $week = $this->actingAs($user)->getJson('/api/dashboard?days=7')->assertOk()->json('data.week_summary');
+        $this->assertSame(3, $week['ai_checks']);
+        $this->assertSame(3, app(StudentWeeklyLearningSummaryService::class)->build($user)['practice']['ai_checks']);
 
         $keys = array_column($payload['revisit'], 'key');
         $this->assertNotContains('1:1', $keys);
@@ -124,6 +160,8 @@ class ProgressOverviewTest extends TestCase
         $this->assertStringContainsString('review=1', $card['href']);
 
         $activity = $this->actingAs($user)->getJson('/api/dashboard/activity')->assertOk()->json('activity');
+        $this->assertSame(3, collect($activity)->where('type', 'ai_check')->where('activity_status', 'scored')->count());
+        $this->assertSame(1, collect($activity)->where('type', 'ai_check')->where('activity_status', 'no_result')->count());
         $revision = collect($activity)->first(fn ($event) => ($event['type'] ?? '') === 'session' && (int) ($event['surah_number'] ?? 0) === 112);
         $beginner = collect($activity)->first(fn ($event) => ($event['type'] ?? '') === 'session' && (int) ($event['surah_number'] ?? 0) === 113);
         $this->assertSame('revision', $revision['practice_kind']);

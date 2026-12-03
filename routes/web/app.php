@@ -3,6 +3,8 @@
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\FeedbackController as AdminFeedbackPageController;
+use App\Http\Controllers\Admin\TeacherBetaController as AdminTeacherBetaPageController;
+use App\Http\Controllers\Auth\TeacherBetaInviteController;
 use App\Http\Controllers\Admin\GrowthController as AdminGrowthController;
 use App\Http\Controllers\Admin\WaitingListController as AdminWaitingListController;
 use App\Http\Controllers\ArticleController;
@@ -603,7 +605,11 @@ Route::middleware(['auth', 'can:access-admin'])->prefix('admin')->name('admin.')
     Route::get('/waiting-list/export', [AdminWaitingListController::class, 'export'])->name('waiting-list.export');
     Route::delete('/waiting-list/{entry}', [AdminWaitingListController::class, 'destroy'])->name('waiting-list.destroy');
     Route::get('/feedback', [AdminFeedbackPageController::class, 'index'])->name('feedback.index');
+    Route::get('/teacher-beta', [AdminTeacherBetaPageController::class, 'index'])->name('teacher-beta.index');
 });
+
+Route::get('/invite/teacher/{token}', [TeacherBetaInviteController::class, 'show'])->name('teacher-beta.invite.show');
+Route::post('/invite/teacher/{token}', [TeacherBetaInviteController::class, 'store'])->name('teacher-beta.invite.store');
 
 Route::permanentRedirect('/home', '/')->name('home.legacy');
 

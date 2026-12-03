@@ -37,7 +37,13 @@ export function sortTeacherThreads(threads) {
 
 export function mergeThreadMessages(existing, incoming) {
   const rows = [...(Array.isArray(existing) ? existing : []), ...(Array.isArray(incoming) ? incoming : [])]
-  return [...new Map(rows.map((row) => [row.id, row])).values()].sort(
+  const merged = new Map()
+  rows.forEach((row) => {
+    const key = row.client_message_id || row.clientMessageId || `id:${row.id}`
+    const previous = merged.get(key)
+    if (!previous || (previous.pending || previous.failed) || (!row.pending && !row.failed)) merged.set(key, row)
+  })
+  return [...merged.values()].sort(
     (left, right) => String(left.created_at || '').localeCompare(String(right.created_at || '')) || Number(left.id) - Number(right.id),
   )
 }

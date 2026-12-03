@@ -57,6 +57,12 @@ final class PlatformContextResolver
      */
     public static function availableFor(User $user): array
     {
+        if (TeacherBeta::enforced()) {
+            return TeacherFeatures::enabled() && $user->isTeacher()
+                ? [PlatformContext::Teacher]
+                : [];
+        }
+
         $platforms = [PlatformContext::Learner];
 
         if (TeacherFeatures::enabled() && $user->isTeacher()) {
@@ -72,6 +78,12 @@ final class PlatformContextResolver
 
     public static function userCanUsePlatform(User $user, PlatformContext $context): bool
     {
+        if (TeacherBeta::enforced()) {
+            return $context === PlatformContext::Teacher
+                && TeacherFeatures::enabled()
+                && $user->isTeacher();
+        }
+
         return match ($context) {
             PlatformContext::Learner => true,
             PlatformContext::Teacher => TeacherFeatures::enabled() && $user->isTeacher(),
@@ -84,6 +96,16 @@ final class PlatformContextResolver
      */
     public static function routeUrls(User $user): array
     {
+        if (TeacherBeta::enforced()) {
+            return [
+                PlatformContext::Learner->value => null,
+                PlatformContext::Teacher->value => TeacherFeatures::enabled() && $user->isTeacher()
+                    ? route('teacher.dashboard')
+                    : null,
+                PlatformContext::Parent->value => null,
+            ];
+        }
+
         return [
             PlatformContext::Learner->value => route('memorisation'),
             PlatformContext::Teacher->value => TeacherFeatures::enabled() && $user->isTeacher()

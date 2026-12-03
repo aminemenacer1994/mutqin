@@ -7,6 +7,7 @@ use App\Models\LearningGroup;
 use App\Models\LearningGroupInvitation;
 use App\Models\User;
 use App\Services\Organisations\LearningGroupInvitationService;
+use App\Support\TeacherBeta;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -14,6 +15,8 @@ class TeacherClassInviteController extends Controller
 {
     public function store(Request $request, LearningGroup $group, LearningGroupInvitationService $invites): JsonResponse
     {
+        abort_unless(TeacherBeta::allowsLearnerInvitations($request), 404);
+
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
@@ -38,6 +41,8 @@ class TeacherClassInviteController extends Controller
         LearningGroupInvitation $invitation,
         LearningGroupInvitationService $invites,
     ): JsonResponse {
+        abort_unless(TeacherBeta::allowsLearnerInvitations($request), 404);
+
         $user = $request->user();
         abort_unless($user instanceof User, 401);
         $invites->revoke($user, $invitation);

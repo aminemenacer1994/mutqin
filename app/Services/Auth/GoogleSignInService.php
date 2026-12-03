@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Organisations\AccountRegistrationService;
 use App\Support\AdminEmails;
 use App\Support\Registration\RegistrationProfile;
+use App\Support\TeacherBeta;
 use App\Support\TeacherFeatures;
 use App\Support\Theme;
 use Illuminate\Support\Facades\DB;
@@ -63,7 +64,16 @@ class GoogleSignInService
             return $this->fail(self::GENERIC_FAILURE);
         }
 
-        return DB::transaction(function () use ($googleUser, $providerSubject, $email, $authenticatedUser, $registrationIntent) {
+        if (TeacherBeta::enforced() && ! TeacherBeta::emailMayAuthenticate($email)) {
+            $this->securityLog('google_oauth_teacher_beta_rejected', [
+                'provider_subject' => $providerSubject,
+                'email_hash' => $this->emailHash($email),
+            ]);
+
+            return $this->fail(TeacherBeta::deniedMessage());
+        }
+
+        $result = DB::transaction(function () use ($googleUser, $providerSubject, $email, $authenticatedUser, $registrationIntent) {
             $bySubject = User::query()
                 ->where('google_id', $providerSubject)
                 ->lockForUpdate()
@@ -121,6 +131,13 @@ class GoogleSignInService
                 $authenticatedUser
             );
         });
+
+        $user = $result['user'] ?? null;
+        if ($user instanceof User) {
+            $result['user'] = app(TeacherBetaInvitationService::class)->syncAfterAuthentication($user);
+        }
+
+        return $result;
     }
 
     /**

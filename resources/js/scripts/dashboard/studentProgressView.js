@@ -14,11 +14,27 @@ export const STUDENT_PROGRESS_SECTION_IDS = Object.freeze([
   'achievements',
 ])
 
-export function progressMetricDisplay(value, { treatZeroAsEmpty = false } = {}) {
+/** Count calendar dates rather than elapsed 24-hour blocks across DST. */
+export function inclusiveCalendarDays(from, to) {
+  const parse = value => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || '').slice(0, 10))
+    if (!match) return null
+    const day = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+    const date = new Date(day)
+    return date.getUTCFullYear() === Number(match[1])
+      && date.getUTCMonth() === Number(match[2]) - 1
+      && date.getUTCDate() === Number(match[3]) ? day : null
+  }
+  const start = parse(from)
+  const end = parse(to)
+  if (start == null || end == null || end < start) return null
+  return (end - start) / 86400000 + 1
+}
+
+export function progressMetricDisplay(value) {
   if (value == null || value === '') return '—'
   const n = Number(value)
   if (!Number.isFinite(n)) return '—'
-  if (treatZeroAsEmpty && n === 0) return '—'
   return String(n)
 }
 

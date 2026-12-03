@@ -109,8 +109,8 @@ export function activityHistoryGroupLabel(occurredAt, now = new Date()) {
   if (!occurredAt) return ''
   const date = new Date(occurredAt)
   if (Number.isNaN(date.getTime())) return ''
-  const startOf = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
-  const diffDays = Math.round((startOf(now) - startOf(date)) / 86400000)
+  const calendarDay = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
+  const diffDays = (calendarDay(now) - calendarDay(date)) / 86400000
   if (diffDays === 0) return 'today'
   if (diffDays === 1) return 'yesterday'
   return 'date'

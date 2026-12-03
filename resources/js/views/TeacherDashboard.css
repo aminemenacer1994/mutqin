@@ -234,6 +234,22 @@ html[data-theme="dark"] :is(.teacher-dashboard, .teacher-dialog) .form-select {
 }
 [data-platform-shell="teacher"] .teacher-nav__logout-form { margin: 0; }
 [data-platform-shell="teacher"] .teacher-nav__logout { width: 100%; }
+[data-platform-shell="teacher"] .teacher-nav__beta-badge {
+  margin: 0 0 10px;
+  padding: 0.22rem 0.55rem;
+  align-self: flex-start;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--teacher-accent, #8b6914) 32%, var(--teacher-line));
+  background: color-mix(in srgb, var(--teacher-accent, #8b6914) 10%, var(--teacher-surface));
+  color: color-mix(in srgb, var(--teacher-accent, #8b6914) 78%, var(--teacher-text));
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.3;
+}
+[data-platform-shell="teacher"] .teacher-nav__feedback { margin-top: 4px; }
+[data-platform-shell="teacher"] .teacher-nav-shell--desktop .teacher-nav__beta-badge { width: 100%; text-align: center; }
 [data-platform-shell="teacher"] .teacher-messages-roster { margin: 0; padding: 0; list-style: none; }
 .teacher-messages-desk__hint { margin: 0 2px 4px; color: var(--teacher-text-soft); font-size: 14px; }
 .teacher-messages-toolbar .teacher-task-filter-shell { flex: 1 1 auto; min-width: 0; }

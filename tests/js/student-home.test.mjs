@@ -78,6 +78,6 @@ assert.match(home, /learner-home__tools-pane/)
 assert.match(home, /learner-home__progress-metrics/)
 assert.match(home, /learner-home__revision-row--link/)
 assert.doesNotMatch(home, /startSession\(/)
-assert.doesNotMatch(home, /homeRecentFeedback/)
+assert.match(home, /homeRecentFeedback/)
 
 console.log('student-home.test.mjs: ok')

@@ -199,7 +199,7 @@ class StudentWeeklyLearningSummaryService
     {
         return AiReciteAttempt::query()
             ->where('user_id', $student->id)
-            ->validScored()
+            ->validWordingCheck()
             ->whereBetween('created_at', [$from, $to])
             ->count();
     }

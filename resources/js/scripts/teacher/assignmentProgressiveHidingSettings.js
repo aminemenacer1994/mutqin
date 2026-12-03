@@ -95,7 +95,9 @@ export function validateProgressiveHidingCompatibility(sessionSettings = {}) {
 export function buildTeacherHidingPreviewHref(memorisationBase, form, settings) {
   const hiding = sanitizeTeacherProgressiveHidingSettings(settings)
   if (!hiding || !assignmentSupportsProgressiveHiding(form)) return null
-  const base = String(memorisationBase || '/memorisation').replace(/\?.*$/, '')
+  const baseRaw = String(memorisationBase || '').trim()
+  if (baseRaw === '') return null
+  const base = baseRaw.replace(/\?.*$/, '')
   try {
     const url = new URL(base, typeof window !== 'undefined' ? window.location.origin : 'https://mutqin.test')
     url.searchParams.set('setup', '1')

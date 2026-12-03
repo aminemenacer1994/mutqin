@@ -63,6 +63,7 @@
     $authAwaitingVerification = $navUser !== null
         && \App\Support\EmailVerification::required()
         && ! $navUser->hasVerifiedEmail();
+    $teacherBetaEnforced = \App\Support\TeacherBeta::enforced(request());
     $mutqinBillingDisplay = [
         'currency' => config('billing.currency', 'GBP'),
         'currencySymbol' => config('billing.currency_symbol', '£'),
@@ -120,7 +121,7 @@
     {{-- This stylesheet is emitted by webpack's Vue loader, not by a Mix entry.
          It is therefore not guaranteed to be present in mix-manifest.json. --}}
     <link rel="stylesheet" href="{{ asset('css/vue-styles.css').'?v='.$vueStylesFingerprint }}">
-    @if(request()->routeIs('teacher.dashboard', 'parent.dashboard', 'parent.invitation.show', 'parent.link-code', 'dashboard', 'progress.dashboard'))
+    @if(request()->routeIs('teacher.dashboard', 'teacher.onboarding', 'parent.dashboard', 'parent.invitation.show', 'parent.link-code', 'dashboard', 'progress.dashboard'))
         @php
             $teacherStylesUrl = \App\Support\MixAssetUrl::withManifestBuild('css/teacher-dashboard.css', $mixManifestPath);
         @endphp
@@ -8309,6 +8310,37 @@
             pointer-events: none !important;
         }
 
+        .app-navbar-beta-badge {
+            display: inline-flex;
+            align-items: center;
+            align-self: center;
+            margin-inline-start: 0.35rem;
+            padding: 0.2rem 0.55rem;
+            border-radius: 999px;
+            border: 1px solid color-mix(in srgb, var(--app-nav-ink, #5c4a3a) 22%, transparent);
+            background: color-mix(in srgb, var(--app-nav-ink, #5c4a3a) 8%, transparent);
+            color: color-mix(in srgb, var(--app-nav-ink, #5c4a3a) 88%, #000);
+            font-size: 0.68rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+
+        html[data-theme="dark"] .app-navbar-beta-badge {
+            border-color: color-mix(in srgb, var(--app-nav-ink, #e8dfd6) 28%, transparent);
+            background: color-mix(in srgb, var(--app-nav-ink, #e8dfd6) 10%, transparent);
+            color: color-mix(in srgb, var(--app-nav-ink, #e8dfd6) 92%, #fff);
+        }
+
+        @media (max-width: 991.98px) {
+            .app-navbar-beta-badge {
+                font-size: 0.62rem;
+                padding: 0.16rem 0.45rem;
+            }
+        }
+
         html body .app .qpc-madani-basmallah {
             display: inline-block !important;
             font-family: "Amiri Quran", "Amiri", "Noto Naskh Arabic", "Scheherazade New", serif !important;
@@ -8320,7 +8352,7 @@
         }
     </style>
 </head>
-<body dir="{{ $appDirection }}" class="{{ \App\Support\MutqinDomains::usesEarlyAccessNav(request()) ? 'mutqin-early-access-nav ' : '' }}{{ request()->routeIs('teacher.dashboard', 'parent.dashboard', 'parent.invitation.show', 'parent.link-code') ? 'teacher-page ' : '' }}{{ request()->routeIs('home') ? 'marketing-home ' : '' }}{{ request()->routeIs('memorisation', 'memorisation.demo') ? 'memorisation-page ' : '' }}">
+<body dir="{{ $appDirection }}" class="{{ $teacherBetaEnforced ? 'mutqin-teacher-beta ' : '' }}{{ \App\Support\MutqinDomains::usesEarlyAccessNav(request()) ? 'mutqin-early-access-nav ' : '' }}{{ request()->routeIs('teacher.dashboard', 'parent.dashboard', 'parent.invitation.show', 'parent.link-code', 'teacher.onboarding') ? 'teacher-page ' : '' }}{{ request()->routeIs('home') ? 'marketing-home ' : '' }}{{ request()->routeIs('memorisation', 'memorisation.demo') ? 'memorisation-page ' : '' }}">
     @php
         $usesEarlyAccessNav = \App\Support\MutqinDomains::usesEarlyAccessNav(request());
     @endphp
@@ -8374,6 +8406,9 @@
                     class="app-navbar-logo app-navbar-logo--mark"
                 >
             </a>
+            @if ($teacherBetaEnforced)
+                <span class="app-navbar-beta-badge">{{ __('ui.teacher_beta_badge') }}</span>
+            @endif
 
             <div class="offcanvas offcanvas-end offcanvas-lg" tabindex="-1" id="primaryNavbar" aria-labelledby="primaryNavbarLabel">
                 <div class="offcanvas-header">
@@ -8407,7 +8442,7 @@
                         <div class="navbar-nav nav-links-desktop gap-2 gap-lg-3 justify-content-lg-center">
                             @auth
                             @unless ($authAwaitingVerification)
-                            @if (Auth::user()->showsAdminNavigation())
+                            @if (Auth::user()->showsAdminNavigation() && (! $teacherBetaEnforced || \App\Support\TeacherBeta::isBetaAdministrator(Auth::user())))
                             <a class="nav-link nav-link-dashboard nav-link-admin {{ request()->routeIs('admin.*') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}" data-tour="nav-admin-dashboard">
                                 <i class="bi bi-shield-check nav-link-icon" aria-hidden="true"></i>
                                 <span class="nav-link-copy"><strong>{{ __('ui.admin_dashboard') }}</strong><small class="d-lg-none">{{ __('ui.nav_admin_dashboard_sub') }}</small></span>
@@ -8421,7 +8456,7 @@
                                 <i class="bi bi-chevron-right nav-link-chevron d-lg-none" aria-hidden="true"></i>
                             </a>
                             @endif
-                            @if (\App\Support\ParentFeatures::enabled() && Auth::user()->isParent())
+                            @if (! $teacherBetaEnforced && \App\Support\ParentFeatures::enabled() && Auth::user()->isParent())
                             <a class="nav-link nav-link-dashboard {{ request()->routeIs('parent.dashboard') ? 'active' : '' }}" href="{{ route('parent.dashboard') }}" data-tour="nav-parent-dashboard">
                                 <i class="bi bi-people nav-link-icon" aria-hidden="true"></i>
                                 <span class="nav-link-copy"><strong>{{ __('ui.parent_dashboard') }}</strong><small class="d-lg-none">{{ __('parent.nav_children') }}</small></span>
@@ -8430,7 +8465,8 @@
                             @endif
                             @endunless
                             @endauth
-                            @php($globalNavUsesWorkspaceHomeLabel = request()->routeIs('dashboard', 'progress.dashboard', 'teacher.dashboard', 'parent.dashboard'))
+                            @php($globalNavUsesWorkspaceHomeLabel = ! $teacherBetaEnforced && request()->routeIs('dashboard', 'progress.dashboard', 'teacher.dashboard', 'parent.dashboard'))
+                            @unless ($teacherBetaEnforced)
                             <a class="nav-link nav-link-home {{ request()->routeIs('home') ? 'active' : '' }}" href="{{ route('home') }}">
                                 <i class="bi bi-house-door nav-link-icon" aria-hidden="true"></i>
                                 <span class="nav-link-copy"><strong data-i18n="home">{{ $globalNavUsesWorkspaceHomeLabel ? __('ui.mutqin_brand') : __('ui.home') }}</strong><small class="d-lg-none">{{ $globalNavUsesWorkspaceHomeLabel ? __('ui.nav_mutqin_site_sub') : __('ui.nav_home_sub') }}</small></span>
@@ -8441,6 +8477,7 @@
                                 <span class="nav-link-copy"><strong data-i18n="memorisation">{{ __('ui.memorisation') }}</strong><small class="d-lg-none">{{ __('ui.nav_memorisation_sub') }}</small></span>
                                 <i class="bi bi-chevron-right nav-link-chevron d-lg-none" aria-hidden="true"></i>
                             </a>
+                            @endunless
                         </div>
                     </div>
 
@@ -8448,7 +8485,9 @@
                         {{-- Mobile menu only; desktop auth links sit in navbar-quick-actions after lang/theme. --}}
                         <div class="app-auth-links app-auth-links--drawer d-flex d-lg-none flex-column align-items-stretch gap-2">
                             <a class="nav-link" href="{{ route('login') }}"><i class="bi bi-box-arrow-in-right nav-link-icon" aria-hidden="true"></i><span data-i18n="login">{{ __('ui.login') }}</span></a>
+                            @unless(\App\Support\TeacherBeta::enforced())
                             <a class="nav-link app-auth-link--register" href="{{ route('register', [], false) }}" data-public-register="1"><i class="bi bi-person-plus nav-link-icon" aria-hidden="true"></i><span data-i18n="register">{{ __('ui.register') }}</span></a>
+                            @endunless
                         </div>
                     @endguest
                     @auth
@@ -8470,6 +8509,7 @@
                                 </span>
                                 <i class="bi bi-chevron-right nav-link-chevron" aria-hidden="true"></i>
                             </a>
+                            @unless ($teacherBetaEnforced)
                             <a class="nav-link {{ request()->routeIs('referrals') ? 'active' : '' }}" href="{{ route('referrals') }}">
                                 <i class="bi bi-people nav-link-icon" aria-hidden="true"></i>
                                 <span class="nav-link-copy">
@@ -8477,6 +8517,7 @@
                                 </span>
                                 <i class="bi bi-chevron-right nav-link-chevron" aria-hidden="true"></i>
                             </a>
+                            @endunless
                             <button type="button" class="nav-link mobile-nav-feedback" data-feedback-trigger="menu">
                                 <i class="bi bi-chat-left-text nav-link-icon" aria-hidden="true"></i>
                                 <span class="nav-link-copy"><strong>{{ __('ui.send_feedback') }}</strong></span>
@@ -8563,7 +8604,9 @@
                 @guest
                     <div class="app-auth-links app-auth-links--bar d-none d-lg-flex align-items-center gap-1">
                         <a class="nav-link app-auth-link" href="{{ route('login') }}"><span data-i18n="login">{{ __('ui.login') }}</span></a>
+                        @unless(\App\Support\TeacherBeta::enforced())
                         <a class="nav-link app-auth-link app-auth-link--register" href="{{ route('register', [], false) }}" data-public-register="1"><span data-i18n="register">{{ __('ui.register') }}</span></a>
+                        @endunless
                     </div>
                 @endguest
                 </div>{{-- /.navbar-inline-tools: lang + theme sit left of login/register --}}
@@ -8584,7 +8627,7 @@
                             <i class="bi bi-chevron-down" aria-hidden="true"></i>
                         </button>
                         <ul class="dropdown-menu" id="dropdownMenu" role="menu">
-                            @if (Auth::user()->showsAdminNavigation())
+                            @if (Auth::user()->showsAdminNavigation() && (! $teacherBetaEnforced || \App\Support\TeacherBeta::isBetaAdministrator(Auth::user())))
                             <li>
                                 <a
                                     class="dropdown-item"
@@ -8596,7 +8639,7 @@
                                 </a>
                             </li>
                             @endif
-                            @if (Auth::user()->isTeacher())
+                            @if (Auth::user()->isTeacher() && ! ($teacherBetaEnforced && request()->routeIs('teacher.dashboard', 'teacher.onboarding')))
                             <li>
                                 <a
                                     class="dropdown-item"
@@ -8608,7 +8651,7 @@
                                 </a>
                             </li>
                             @endif
-                            @if (\App\Support\ParentFeatures::enabled() && Auth::user()->isParent())
+                            @if (! $teacherBetaEnforced && \App\Support\ParentFeatures::enabled() && Auth::user()->isParent())
                             <li>
                                 <a
                                     class="dropdown-item"
@@ -8631,11 +8674,13 @@
                                     <span>{{ __('ui.profile_photo') }}</span>
                                 </a>
                             </li>
+                            @unless ($teacherBetaEnforced)
                             <li>
                                 <a class="dropdown-item" href="{{ route('referrals') }}" role="menuitem">
                                     <i class="bi bi-people" aria-hidden="true"></i> <span>{{ __('ui.invite_someone') }}</span>
                                 </a>
                             </li>
+                            @endunless
                             <li>
                                 <button
                                     type="button"

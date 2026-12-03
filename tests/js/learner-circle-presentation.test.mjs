@@ -23,6 +23,7 @@ assert.equal(displayClassName(REGISTRATION_CLASS_NAME, t), 'General class')
 assert.equal(displayClassName('Beginners', t), 'Beginners')
 assert.equal(relationshipOrganisationKey({ independent: true }), 'independent')
 assert.equal(relationshipOrganisationKey({ organisation_name: 'Al-Noor' }), 'org:al-noor')
+assert.equal(relationshipOrganisationKey({ organisation_name: 'Al-Noor', group: { organisation_id: 12 } }), 'org-id:12')
 
 const groups = buildRelationshipGroups({
   memberships: [
@@ -41,6 +42,19 @@ assert.equal(groups[0].classes.length, 1)
 assert.equal(groups[0].teachers.length, 1)
 assert.equal(groups[1].independent, true)
 assert.equal(groups[1].classes[0].name, 'General class')
+
+const multiple = buildRelationshipGroups({
+  memberships: [
+    { id: 3, status: 'approved', organisation_name: 'Same Name', group: { id: 41, name: 'Class A', organisation_id: 12 } },
+    { id: 4, status: 'approved', organisation_name: 'Same Name', group: { id: 42, name: 'Class B', organisation_id: 13 } },
+  ],
+  teachers: [
+    { id: 20, name: 'Teacher', organisation_name: 'Other', learning_areas: [{ key: 'group:41', kind: 'group' }, { key: 'group:42', kind: 'group' }] },
+  ],
+}, t)
+assert.equal(multiple.length, 2, 'institutions with the same name remain separate')
+assert.deepEqual(multiple.map((group) => group.key), ['org-id:12', 'org-id:13'])
+assert.deepEqual(multiple.map((group) => group.teachers.map((teacher) => teacher.id)), [[20], [20]])
 
 assert.equal(
   learnerCircleCompactSummary({ teachers: [{ id: 1 }], memberships: [{ status: 'pending' }] }, t),

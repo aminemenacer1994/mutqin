@@ -3,6 +3,7 @@
 namespace App\Services\Performance;
 
 use App\Services\Parent\ParentLearningReportPeriods;
+use App\Support\CalendarDaySpan;
 use Illuminate\Support\Carbon;
 
 /**
@@ -72,7 +73,7 @@ final class StudentPerformancePeriod
             return $periods->previous('week', $this->from);
         }
 
-        $days = max(1, $this->from->diffInDays($this->to) + 1);
+        $days = CalendarDaySpan::inclusive($this->from, $this->to);
         $previousEnd = $this->from->copy()->subDay()->endOfDay();
         $previousStart = $previousEnd->copy()->subDays($days - 1)->startOfDay();
 

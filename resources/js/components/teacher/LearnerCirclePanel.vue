@@ -69,18 +69,9 @@
       <p v-if="error" class="alert alert-danger" role="alert">{{ error }}</p>
       <p v-if="notice" class="alert alert-success" role="status">{{ notice }}</p>
 
-      <div
-        v-if="showRelationshipHub && studentInstitution"
-        class="learner-circle__institution"
-        role="region"
-        :aria-labelledby="`${uid}-institution`"
-      >
-        <h3 :id="`${uid}-institution`" class="learner-circle__subhead teacher-pane__title">{{ t('ui.connections_student_institution_title') }}</h3>
-        <p class="teacher-meta">
-          <strong>{{ studentInstitution.name }}</strong>
-          <span v-if="studentInstitution.type" class="learner-circle__badge is-institution">{{ studentInstitution.type }}</span>
-        </p>
-      </div>
+      <p v-if="showRelationshipHub && studentInstitution && !relationshipGroups.some(isPrimaryGroup)" class="teacher-meta">
+        <strong>{{ studentInstitution.name }}</strong> · {{ t('dashboard.student_settings_primary') }}
+      </p>
 
       <template v-if="needsConsent.length && showTeacherInviteBlock">
         <h3 class="teacher-pane__title learner-circle__subhead">{{ t('ui.connections_consent_title') }}</h3>
@@ -107,10 +98,8 @@
           >
             <summary class="learner-circle__group-head">
               <h4>{{ groupOrganisationLabel(group) }}</h4>
-              <span
-                class="learner-circle__badge"
-                :class="group.independent ? 'is-muted' : 'is-institution'"
-              >{{ group.independent ? t('ui.connections_teacher_independent') : t('ui.connections_teacher_institution') }}</span>
+              <span v-if="isPrimaryGroup(group)" class="learner-circle__badge is-institution">{{ t('dashboard.student_settings_primary') }}</span>
+              <span v-else-if="!group.independent" class="teacher-meta">{{ t('dashboard.student_settings_additional') }}</span>
               <i class="bi bi-chevron-down learner-circle__group-chevron" aria-hidden="true"></i>
             </summary>
             <ul v-if="group.classes.length" class="learner-circle__list learner-circle__list--memberships">
@@ -119,7 +108,7 @@
                   <strong>{{ classRow.name }}</strong>
                   <p class="teacher-meta">
                     <span class="learner-circle__badge" :class="membershipStatusClass(classRow.membership)">{{ membershipStatusLabel(classRow.membership) }}</span>
-                    <span>{{ t('ui.connections_class_row_label') }}</span>
+                    <span v-if="classRow.membership?.consent !== 'granted' && classRow.status === 'approved'">{{ t('ui.connections_consent_title') }}</span>
                   </p>
                 </div>
                 <button
@@ -139,7 +128,7 @@
               <li v-for="teacher in group.teachers" :key="`teacher-${teacher.id}`" class="learner-circle__teacher">
                 <div class="learner-circle__copy">
                   <strong>{{ teacher.name }}</strong>
-                  <p v-if="teacherClassLine(teacher)" class="teacher-meta">{{ teacherClassLine(teacher) }}</p>
+                  <p v-if="!teacher.can_message" class="teacher-meta">{{ t('dashboard.circle_message_blocked') }}</p>
                 </div>
                 <div class="learner-circle__actions">
                   <button v-if="teacher.can_message" type="button" class="dash-btn dash-btn--ghost dash-btn--sm btn btn-outline-secondary btn-sm" @click="$emit('message', teacher.id)">
@@ -252,7 +241,7 @@
         <p
           v-if="guardiansSection && !pendingGuardians.length && !guardians.length"
           class="teacher-meta"
-        >{{ t('dashboard.circle_guardians_empty') }}</p>
+        >{{ t('dashboard.student_settings_guardian_empty') }}</p>
       </template>
 
       <p v-if="compact" class="learner-circle__compact-meta teacher-meta">{{ compactSummary }}</p>
@@ -363,6 +352,12 @@ export default {
         .map((row) => this.displayClassName(row.label))
         .filter(Boolean)
       return groups.slice(0, 2).join(', ')
+    },
+    isPrimaryGroup(group) {
+      if (group?.independent || !this.studentInstitution) return false
+      if (group.organisationId && this.studentInstitution.id) return Number(group.organisationId) === Number(this.studentInstitution.id)
+      return Boolean(this.studentInstitution.name)
+        && String(group.organisationName || '').toLocaleLowerCase() === String(this.studentInstitution.name).toLocaleLowerCase()
     },
     membershipStatusLabel(membership) {
       const status = String(membership?.status || '').toLowerCase()

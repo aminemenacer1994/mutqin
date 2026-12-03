@@ -395,6 +395,27 @@ export const learningApi = {
     return data?.settings && typeof data.settings === 'object' ? data.settings : data
   },
 
+  async getProfileAccount() {
+    const { data } = await http.get('/profile/account')
+    return data
+  },
+  async updateProfileAccount(payload) {
+    const { data } = await http.patch('/profile/account', payload)
+    return data
+  },
+  async updateProfilePassword(payload) {
+    const { data } = await http.patch('/profile/password', payload)
+    return data
+  },
+  async updateProfileLocale(locale) {
+    const { data } = await http.patch('/profile/locale', { locale })
+    return data
+  },
+  async updateProfileTheme(theme) {
+    const { data } = await http.patch('/profile/theme', { theme })
+    return data
+  },
+
   async getRevisionReminders() {
     const { data } = await withRetry(() =>
       http.get('/revision-reminders', {
@@ -420,6 +441,11 @@ export const learningApi = {
 
   async updateRevisionReminderPreferences(payload = {}) {
     const { data } = await http.patch('/revision-reminders/preferences', payload)
+    return data?.preferences && typeof data.preferences === 'object' ? data.preferences : data
+  },
+
+  async getRevisionReminderPreferences() {
+    const { data } = await http.get('/revision-reminders/preferences')
     return data?.preferences && typeof data.preferences === 'object' ? data.preferences : data
   },
 
@@ -929,12 +955,12 @@ export const learningApi = {
       threadUnreadCount: Number(data?.thread_unread_count ?? 0),
     }
   },
-  async sendLearnerTeacherMessage(teacherId, body) {
-    const { data } = await http.post(`/me/teachers/${teacherId}/messages`, { body, client_message_id: createClientMessageId() })
+  async sendLearnerTeacherMessage(teacherId, body, clientMessageId = null) {
+    const { data } = await http.post(`/me/teachers/${teacherId}/messages`, { body, client_message_id: clientMessageId || createClientMessageId() })
     return data
   },
   async getLearnerTeacherMessages(teacherId, params = {}) {
-    const { data } = await http.get(`/me/teachers/${teacherId}/messages`, { headers: { 'Cache-Control': 'no-cache' } })
+    const { data } = await http.get(`/me/teachers/${teacherId}/messages`, { params, headers: { 'Cache-Control': 'no-cache' } })
     return data
   },
   async getTeacherOverview(days = 30) {

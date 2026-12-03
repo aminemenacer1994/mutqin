@@ -26,6 +26,7 @@ use App\Services\Memorisation\LearningHistoryRetentionService;
 use App\Services\Organisations\GroupMembershipService;
 use App\Services\Organisations\StudentAccessAuthorizer;
 use App\Services\Parent\ParentTeacherConversationService;
+use App\Support\ParentFeatures;
 use App\Services\Teacher\AssignmentSuggestions\AssignmentSuggestionPreferencesService;
 use App\Services\Teacher\AssignmentSuggestions\AssignmentSuggestionService;
 use App\Services\Teacher\LearningPlanService;
@@ -217,6 +218,7 @@ class TeacherDashboardController extends Controller
 
     public function guardianMessages(Request $request, User $student, ParentTeacherConversationService $messages): JsonResponse
     {
+        ParentFeatures::abortUnlessEnabled();
         $teacher = $this->teacher($request);
         $parentId = $request->query('parent');
         if ($parentId !== null && $parentId !== '') {
@@ -238,6 +240,7 @@ class TeacherDashboardController extends Controller
 
     public function sendGuardianMessage(Request $request, User $student, ParentTeacherConversationService $messages): JsonResponse
     {
+        ParentFeatures::abortUnlessEnabled();
         $teacher = $this->teacher($request);
         $data = $request->validate([
             'parent_id' => ['required', 'integer'],

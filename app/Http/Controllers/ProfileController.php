@@ -13,6 +13,7 @@ use App\Models\UserAchievement;
 use App\Http\Requests\UpdateAiSessionSettingsRequest;
 use App\Services\Auth\AiAudioConsentService;
 use App\Services\Auth\AiSessionSettingsService;
+use App\Services\Achievements\PracticePreferences;
 use App\Services\Memorisation\LearningHistoryRetentionService;
 use App\Support\AdminEmails;
 use App\Support\EmailVerification;
@@ -65,6 +66,38 @@ class ProfileController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
+        return back()->with('profile_status', $this->saveAccount($request));
+    }
+
+    public function account(Request $request, PracticePreferences $preferences): JsonResponse
+    {
+        $user = $request->user();
+
+        return response()->json([
+            'name' => $user->name,
+            'email' => $user->email,
+            'pending_email' => $user->pending_email,
+            'email_verified' => $user->hasVerifiedEmail(),
+            'verification_required' => EmailVerification::required(),
+            'has_password' => $user->hasSetPassword(),
+            'locale' => $user->locale ?: app()->getLocale(),
+            'theme' => Theme::normalizePreference($user->theme),
+            'weekly_practice_days_goal' => $preferences->weeklyPracticeDaysGoal($user),
+        ]);
+    }
+
+    public function updateAccount(Request $request, PracticePreferences $preferences): JsonResponse
+    {
+        $status = $this->saveAccount($request);
+
+        return response()->json([
+            'status' => $status,
+            'account' => $this->account($request, $preferences)->getData(true),
+        ]);
+    }
+
+    private function saveAccount(Request $request): string
+    {
         $user = $request->user();
 
         $emailRules = [
@@ -93,7 +126,7 @@ class ProfileController extends Controller
 
         $user->forceFill(['name' => $validated['name']])->save();
 
-        return back()->with('profile_status', $this->applyEmailChange($user, $validated['email']));
+        return $this->applyEmailChange($user, $validated['email']);
     }
 
     public function destroyPendingEmail(Request $request): RedirectResponse
@@ -198,6 +231,20 @@ class ProfileController extends Controller
 
     public function updatePassword(Request $request): RedirectResponse
     {
+        $this->savePassword($request);
+
+        return back()->with('password_status', __('profile.password_updated'));
+    }
+
+    public function updatePasswordApi(Request $request): JsonResponse
+    {
+        $this->savePassword($request);
+
+        return response()->json(['status' => __('profile.password_updated')]);
+    }
+
+    private function savePassword(Request $request): void
+    {
         $user = $request->user();
         $isChange = $user->hasSetPassword();
 
@@ -222,7 +269,6 @@ class ProfileController extends Controller
             'password_set_at' => now(),
         ])->save();
 
-        return back()->with('password_status', __('profile.password_updated'));
     }
 
     /**

@@ -684,6 +684,21 @@ html[data-theme="dark"] .app-navbar-logo--dark {
   margin-bottom: 0.25rem;
 }
 
+.auth-beta-badge {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent-strong) 35%, var(--border));
+  background: color-mix(in srgb, var(--accent-strong) 10%, var(--surface));
+  color: color-mix(in srgb, var(--accent-strong) 72%, var(--text));
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .auth-greeting__arabic,
 .auth-greeting__kicker {
   margin: 0;
