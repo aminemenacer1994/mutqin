@@ -295,6 +295,63 @@ class TeacherBetaInvitationService
             ]);
     }
 
+    /**
+     * Reserve beta access for a teacher who registered on beta.mutqin.ai.
+     */
+    public function provisionSelfRegisteredTeacher(User $user): User
+    {
+        if (! TeacherBeta::enforced()) {
+            return $user;
+        }
+
+        $email = AdminEmails::normalize((string) $user->email);
+        if ($email === '') {
+            throw ValidationException::withMessages([
+                'email' => TeacherBeta::deniedMessage(),
+            ]);
+        }
+
+        $existing = TeacherBetaInvitation::query()
+            ->where('email', $email)
+            ->first();
+
+        if ($existing instanceof TeacherBetaInvitation && $existing->isRevoked()) {
+            throw ValidationException::withMessages([
+                'email' => TeacherBeta::deniedMessage(),
+            ]);
+        }
+
+        if (! $existing instanceof TeacherBetaInvitation && ! TeacherBeta::canInviteAdditionalTeachers()) {
+            throw ValidationException::withMessages([
+                'email' => 'This beta is limited to '.TeacherBeta::maxTeachers().' teachers.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($user, $email, $existing) {
+            $user = $this->ensureTeacherRole($user);
+            TeacherOnboarding::offer($user->fresh());
+
+            if (! $existing instanceof TeacherBetaInvitation) {
+                TeacherBetaInvitation::query()->create([
+                    'email' => $email,
+                    'name' => (string) $user->name,
+                    'user_id' => $user->id,
+                    'accepted_at' => now(),
+                ]);
+            } else {
+                $existing->forceFill([
+                    'user_id' => $user->id,
+                    'name' => (string) $user->name,
+                    'accepted_at' => $existing->accepted_at ?? now(),
+                    'invite_token_hash' => null,
+                    'invite_token_expires_at' => null,
+                ])->save();
+            }
+
+            return $user->fresh() ?? $user;
+        });
+    }
+
     public function ensureTeacherRole(User $user): User
     {
         $user->forceFill([

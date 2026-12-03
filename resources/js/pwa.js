@@ -155,6 +155,7 @@ function registerServiceWorker() {
 }
 
 function shouldShowInstallBanner() {
+    if (document.body.classList.contains('mutqin-teacher-beta')) return false;
     if (isRegisterPage()) return false;
     if (isPrimaryRegistrationFlow()) return false;
     if (isStandaloneDisplay()) return false;

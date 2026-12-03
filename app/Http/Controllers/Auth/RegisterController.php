@@ -10,7 +10,9 @@ use App\Services\Organisations\AccountRegistrationService;
 use App\Support\AdminEmails;
 use App\Support\Analytics\Acquisition;
 use App\Support\AuthRedirect;
+use App\Services\Auth\TeacherBetaInvitationService;
 use App\Support\TeacherBeta;
+use App\Enums\AccountRole;
 use App\Support\BillingIntent;
 use App\Support\EmailVerification;
 use App\Support\Registration\RegistrationProfile;
@@ -63,19 +65,11 @@ class RegisterController extends Controller
 
     public function register(Request $request)
     {
-        if (TeacherBeta::enforced($request)) {
-            abort(404);
-        }
-
         return $this->frameworkRegister($request);
     }
 
     public function showRegistrationForm(): View
     {
-        if (TeacherBeta::enforced(request())) {
-            abort(404);
-        }
-
         BillingIntent::rememberFromRequest(request());
         Acquisition::remember(request());
 
@@ -90,6 +84,10 @@ class RegisterController extends Controller
     protected function validator(array $data)
     {
         $data = RegistrationProfile::normalize($data);
+
+        if (TeacherBeta::enforced()) {
+            $data['account_role'] = AccountRole::Teacher->value;
+        }
 
         return Validator::make($data, [
             'name' => ['required', 'string', 'max:255'],
@@ -119,6 +117,10 @@ class RegisterController extends Controller
     {
         $data = RegistrationProfile::normalize($data);
 
+        if (TeacherBeta::enforced()) {
+            $data['account_role'] = AccountRole::Teacher->value;
+        }
+
         return DB::transaction(function () use ($data) {
             $user = User::create([
                 'name' => $data['name'],
@@ -129,6 +131,10 @@ class RegisterController extends Controller
             ]);
 
             $this->accounts->apply($user, RegistrationProfile::validated($data));
+
+            if (TeacherBeta::enforced()) {
+                $user = app(TeacherBetaInvitationService::class)->provisionSelfRegisteredTeacher($user->fresh());
+            }
 
             if (! EmailVerification::required() || EmailVerification::bypassesForDemo(
                 (string) $data['email'],

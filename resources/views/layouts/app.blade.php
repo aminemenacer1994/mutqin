@@ -8326,11 +8326,21 @@
         <style>
             body.mutqin-teacher-beta .auth-beta-badge { margin-bottom: 1.35rem !important; }
             body.mutqin-teacher-beta .auth-greeting__arabic { margin-top: 0.35rem !important; }
+            body.mutqin-teacher-beta .auth-beta-notice {
+                margin-top: 0.25rem;
+                text-align: center;
+                line-height: 1.45;
+                font-size: 0.88rem;
+            }
+            body.mutqin-teacher-beta .auth-panel { gap: 0.85rem; }
             body.mutqin-teacher-beta .mutqin-ios-pwa,
             body.mutqin-teacher-beta #mutqin-ios-pwa-modal,
+            body.mutqin-teacher-beta .mutqin-pwa-install,
             body.mutqin-teacher-beta .auth-google,
-            body.mutqin-teacher-beta .auth-divider { display: none !important; }
+            body.mutqin-teacher-beta .auth-divider,
+            body.mutqin-teacher-beta .navbar-inline-tools { display: none !important; }
             body.mutqin-teacher-beta .app-navbar .app-navbar-beta-badge { display: none !important; }
+            body.mutqin-teacher-beta .navbar-quick-actions { gap: 0.35rem; }
         </style>
     @endif
     @php
@@ -8427,9 +8437,9 @@
                             </a>
                             @endif
                             @if (Auth::user()->isTeacher())
-                            <a class="nav-link nav-link-dashboard {{ request()->routeIs('teacher.dashboard') ? 'active' : '' }}" href="{{ route('teacher.dashboard') }}" data-tour="nav-dashboard">
+                            <a class="nav-link nav-link-dashboard {{ request()->routeIs('teacher.dashboard', 'teacher.onboarding') ? 'active' : '' }}" href="{{ route('teacher.dashboard') }}" data-tour="nav-dashboard">
                                 <i class="bi bi-speedometer2 nav-link-icon" aria-hidden="true"></i>
-                                <span class="nav-link-copy"><strong>{{ __('admin.dashboard') }}</strong><small class="d-lg-none">{{ __('ui.nav_dashboard_sub') }}</small></span>
+                                <span class="nav-link-copy"><strong>{{ $teacherBetaEnforced ? __('ui.teacher_beta_workspace_nav') : __('admin.dashboard') }}</strong><small class="d-lg-none">{{ __('ui.nav_dashboard_sub') }}</small></span>
                                 <i class="bi bi-chevron-right nav-link-chevron d-lg-none" aria-hidden="true"></i>
                             </a>
                             @endif
@@ -8462,9 +8472,7 @@
                         {{-- Mobile menu only; desktop auth links sit in navbar-quick-actions after lang/theme. --}}
                         <div class="app-auth-links app-auth-links--drawer d-flex d-lg-none flex-column align-items-stretch gap-2">
                             <a class="nav-link" href="{{ route('login') }}"><i class="bi bi-box-arrow-in-right nav-link-icon" aria-hidden="true"></i><span data-i18n="login">{{ __('ui.login') }}</span></a>
-                            @unless(\App\Support\TeacherBeta::enforced())
-                            <a class="nav-link app-auth-link--register" href="{{ route('register', [], false) }}" data-public-register="1"><i class="bi bi-person-plus nav-link-icon" aria-hidden="true"></i><span data-i18n="register">{{ __('ui.register') }}</span></a>
-                            @endunless
+                            <a class="nav-link app-auth-link--register" href="{{ route('register', [], false) }}" @unless(\App\Support\TeacherBeta::enforced()) data-public-register="1" @endunless><i class="bi bi-person-plus nav-link-icon" aria-hidden="true"></i><span data-i18n="register">{{ __('ui.register') }}</span></a>
                         </div>
                     @endguest
                     @auth
@@ -8581,15 +8589,24 @@
                 @guest
                     <div class="app-auth-links app-auth-links--bar d-none d-lg-flex align-items-center gap-1">
                         <a class="nav-link app-auth-link" href="{{ route('login') }}"><span data-i18n="login">{{ __('ui.login') }}</span></a>
-                        @unless(\App\Support\TeacherBeta::enforced())
-                        <a class="nav-link app-auth-link app-auth-link--register" href="{{ route('register', [], false) }}" data-public-register="1"><span data-i18n="register">{{ __('ui.register') }}</span></a>
-                        @endunless
+                        <a class="nav-link app-auth-link app-auth-link--register" href="{{ route('register', [], false) }}" @unless(\App\Support\TeacherBeta::enforced()) data-public-register="1" @endunless><span data-i18n="register">{{ __('ui.register') }}</span></a>
                     </div>
                 @endguest
                 </div>{{-- /.navbar-inline-tools: lang + theme sit left of login/register --}}
 
                 @auth
                     @unless ($authAwaitingVerification)
+                    @if ($teacherBetaEnforced)
+                    <div class="app-auth-links app-auth-links--bar d-none d-md-flex align-items-center gap-2">
+                        @if (Auth::user()->isTeacher())
+                        <a class="nav-link app-auth-link" href="{{ route('teacher.dashboard') }}">{{ __('ui.teacher_beta_workspace_nav') }}</a>
+                        @endif
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button type="submit" class="nav-link app-auth-link" style="background:none;border:0;">{{ __('ui.logout') }}</button>
+                        </form>
+                    </div>
+                    @else
                     {{-- Desktop/tablet account menu; hidden on phone where the offcanvas owns account actions. --}}
                     <div class="dropdown d-none d-md-block" id="userDropdown">
                         <button class="btn app-user-toggle" type="button" id="dropdownToggle" aria-expanded="false" aria-haspopup="menu" aria-controls="dropdownMenu">
@@ -8680,6 +8697,7 @@
                             </li>
                         </ul>
                     </div>
+                    @endif
                     @endunless
                 @endauth
 

@@ -30,6 +30,10 @@ final class RegistrationProfile
      */
     public static function allowedAccountRoles(): array
     {
+        if (TeacherBeta::enforced()) {
+            return [AccountRole::Teacher->value];
+        }
+
         $roles = [AccountRole::Individual->value];
 
         if (TeacherFeatures::enabled()) {

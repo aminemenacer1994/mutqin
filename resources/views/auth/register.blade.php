@@ -2,9 +2,11 @@
 
 @php
     $allowedRoles = \App\Support\Registration\RegistrationProfile::allowedAccountRoles();
-    $accountRole = old('account_role', 'individual');
+    $teacherBeta = \App\Support\TeacherBeta::enforced();
+    $defaultRole = $teacherBeta ? 'teacher' : 'individual';
+    $accountRole = old('account_role', $defaultRole);
     if (! in_array($accountRole, $allowedRoles, true)) {
-        $accountRole = 'individual';
+        $accountRole = $defaultRole;
     }
     $roleCards = [
         'individual' => ['icon' => 'bi-person', 'title' => __('ui.auth_role_individual_title'), 'lede' => __('ui.auth_role_individual_lede')],
@@ -18,9 +20,16 @@
 @endphp
 
 @section('content')
-<div class="auth-page auth-page--compact">
+<div class="auth-page">
     <div class="auth-panel">
         <header class="auth-greeting">
+            @if ($teacherBeta)
+                @include('partials.auth-teacher-beta-greeting', [
+                    'arabic' => __('ui.auth_register_arabic'),
+                    'heading' => __('ui.auth_register_heading'),
+                    'lede' => __('ui.teacher_beta_register_subtitle'),
+                ])
+            @else
             <p class="auth-greeting__arabic" lang="ar" dir="rtl">{{ __('ui.auth_register_arabic') }}</p>
             <h1
                 class="auth-heading"
@@ -34,6 +43,7 @@
                 data-lede-account="{{ old('intent', request('intent')) === 'first' ? __('ui.auth_register_subtitle_first') : __('ui.auth_register_subtitle') }}"
                 data-lede-purpose="{{ __('ui.auth_purpose_subtitle') }}"
             >{{ $startOnPurpose ? __('ui.auth_purpose_subtitle') : (old('intent', request('intent')) === 'first' ? __('ui.auth_register_subtitle_first') : __('ui.auth_register_subtitle')) }}</p>
+            @endif
             @if ($showRolePicker)
                 <p class="auth-step" id="register-step" data-register-step-label>{{ __('ui.auth_register_step', ['current' => $startOnPurpose ? 2 : 1, 'total' => 2]) }}</p>
                 <div
@@ -50,6 +60,10 @@
                 </div>
             @endif
         </header>
+
+        @unless ($teacherBeta)
+            @include('partials.ios-pwa-install')
+        @endunless
 
         @error('google')
             <div class="alert alert-danger auth-alert" role="alert">{{ $message }}</div>
@@ -76,6 +90,38 @@
             <button type="submit" class="auth-implicit-submit" hidden tabindex="-1" aria-hidden="true"></button>
 
             <div data-register-step="account" @if($startOnPurpose) hidden aria-hidden="true" @endif>
+                @if ($teacherBeta)
+                    <input type="hidden" name="account_role" value="teacher">
+                @elseif ($showRolePicker)
+                    <button type="button" class="auth-google" data-register-google-continue aria-label="{{ __('ui.continue_google') }}">
+                        <span class="auth-google-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" focusable="false">
+                                <path fill="#4285f4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                                <path fill="#34a853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.24 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                                <path fill="#fbbc05" d="M5.84 14.1c-.22-.66-.35-1.36-.35-2.1s.13-1.44.35-2.1V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l3.66-2.84z"/>
+                                <path fill="#ea4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06L5.84 9.9C6.71 7.31 9.14 5.38 12 5.38z"/>
+                            </svg>
+                        </span>
+                        <span>{{ __('ui.continue_google') }}</span>
+                    </button>
+                @else
+                    <input type="hidden" name="account_role" value="individual">
+                    <button type="submit" class="auth-google" formaction="{{ route('auth.google.prepare') }}" formnovalidate data-register-google aria-label="{{ __('ui.continue_google') }}">
+                        <span class="auth-google-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" focusable="false">
+                                <path fill="#4285f4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                                <path fill="#34a853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.24 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                                <path fill="#fbbc05" d="M5.84 14.1c-.22-.66-.35-1.36-.35-2.1s.13-1.44.35-2.1V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l3.66-2.84z"/>
+                                <path fill="#ea4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06L5.84 9.9C6.71 7.31 9.14 5.38 12 5.38z"/>
+                            </svg>
+                        </span>
+                        <span>{{ __('ui.continue_google') }}</span>
+                    </button>
+                @endif
+                @unless ($teacherBeta)
+                <div class="auth-divider"><span>{{ __('ui.auth_or') }}</span></div>
+                @endunless
+
                 <div class="auth-field">
                     <label for="name" class="form-label">{{ __('ui.name') }}</label>
                     <input id="name" type="text" class="form-control @error('name') is-invalid @enderror" name="name" value="{{ old('name') }}" placeholder="{{ __('ui.placeholder_name') }}" required autocomplete="name" @if(! $startOnPurpose) autofocus @endif @if($errors->has('name')) aria-invalid="true" aria-describedby="registerNameError" @endif>
@@ -115,35 +161,12 @@
                     </div>
                 </div>
 
-                @if ($showRolePicker)
+                @if ($teacherBeta)
+                    <button type="submit" class="btn auth-submit">{{ __('ui.teacher_beta_account_submit') }}</button>
+                @elseif ($showRolePicker)
                     <button type="button" class="btn auth-submit" data-register-continue>{{ __('ui.continue_btn') }}</button>
-                    <div class="auth-divider"><span>{{ __('ui.auth_or') }}</span></div>
-                    <button type="button" class="auth-google" data-register-google-continue aria-label="{{ __('ui.continue_google') }}">
-                        <span class="auth-google-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" focusable="false">
-                                <path fill="#4285f4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                                <path fill="#34a853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.24 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                                <path fill="#fbbc05" d="M5.84 14.1c-.22-.66-.35-1.36-.35-2.1s.13-1.44.35-2.1V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l3.66-2.84z"/>
-                                <path fill="#ea4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06L5.84 9.9C6.71 7.31 9.14 5.38 12 5.38z"/>
-                            </svg>
-                        </span>
-                        <span>{{ __('ui.continue_google') }}</span>
-                    </button>
                 @else
-                    <input type="hidden" name="account_role" value="individual">
                     <button type="submit" class="btn auth-submit">{{ __('ui.create_account') }}</button>
-                    <div class="auth-divider"><span>{{ __('ui.auth_or') }}</span></div>
-                    <button type="submit" class="auth-google" formaction="{{ route('auth.google.prepare') }}" formnovalidate data-register-google aria-label="{{ __('ui.continue_google') }}">
-                        <span class="auth-google-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" focusable="false">
-                                <path fill="#4285f4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                                <path fill="#34a853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.24 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                                <path fill="#fbbc05" d="M5.84 14.1c-.22-.66-.35-1.36-.35-2.1s.13-1.44.35-2.1V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l3.66-2.84z"/>
-                                <path fill="#ea4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06L5.84 9.9C6.71 7.31 9.14 5.38 12 5.38z"/>
-                            </svg>
-                        </span>
-                        <span>{{ __('ui.continue_google') }}</span>
-                    </button>
                 @endif
             </div>
 
@@ -198,7 +221,7 @@
 
         <p class="auth-footer">
             {{ __('ui.auth_already_account') }}
-            <a href="{{ route('login', \App\Support\BillingIntent::routeParams()) }}">{{ __('ui.auth_sign_in') }}</a>
+            <a class="auth-footer__register" href="{{ route('login', \App\Support\BillingIntent::routeParams()) }}">{{ __('ui.auth_sign_in') }}</a>
         </p>
     </div>
 </div>
@@ -323,5 +346,4 @@
 })();
 </script>
 @endif
-@include('partials.auth-flow-compact')
 @endsection

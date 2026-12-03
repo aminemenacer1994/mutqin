@@ -58,7 +58,7 @@ class TeacherBetaAccessTest extends TestCase
         $this->get('/register')->assertOk();
     }
 
-    public function test_beta_closes_registration_role_selection_and_guest_browsing(): void
+    public function test_beta_allows_teacher_registration_and_limits_guest_browsing(): void
     {
         $this->useBeta();
         config([
@@ -77,21 +77,27 @@ class TeacherBetaAccessTest extends TestCase
             ->assertDontSee('class="app-navbar-beta-badge"', false)
             ->assertDontSee('class="auth-google"', false)
             ->assertDontSee('data-ios-pwa-root', false)
-            ->assertSee(__('ui.teacher_beta_login_notice'), false);
+            ->assertSee(__('ui.teacher_beta_login_notice'), false)
+            ->assertSee(__('ui.create_account'), false);
 
-        $this->get('/register')->assertNotFound();
+        $this->get('/register')
+            ->assertOk()
+            ->assertSee(__('ui.teacher_beta_register_subtitle'), false)
+            ->assertSee('name="account_role" value="teacher"', false);
+
         $this->post('/login/demo')->assertNotFound();
         $this->post('/auth/google/prepare', ['account_role' => 'student'])->assertNotFound();
 
         $this->post('/register', [
-            'name' => 'Public Student',
-            'email' => 'public.student@school.test',
+            'name' => 'Self Serve Teacher',
+            'email' => 'self.teacher@school.test',
             'password' => 'secret-pass-1',
             'password_confirmation' => 'secret-pass-1',
-            'account_role' => 'student',
-        ])->assertNotFound();
+        ])->assertRedirect(route('teacher.onboarding'));
 
-        $this->assertDatabaseMissing('users', ['email' => 'public.student@school.test']);
+        $teacher = User::query()->where('email', 'self.teacher@school.test')->firstOrFail();
+        $this->assertTrue($teacher->isTeacher());
+        $this->assertTrue(TeacherBeta::emailHasActiveInvitation('self.teacher@school.test'));
     }
 
     public function test_invited_teacher_receives_a_unique_password_and_the_teacher_role(): void

@@ -132,10 +132,6 @@ final class TeacherBeta
      */
     public static function enforced(?Request $request = null): bool
     {
-        if (! self::enabled() || self::host() === '') {
-            return false;
-        }
-
         $request ??= app()->bound('request') ? request() : null;
         $host = '';
         if ($request instanceof Request && $request->getHost() !== '') {
@@ -144,6 +140,16 @@ final class TeacherBeta
 
         if ($host === '') {
             $host = self::applicationHost();
+        }
+
+        // beta.mutqin.ai is this product's teacher beta. A cached
+        // MUTQIN_TEACHER_BETA_ENABLED=false must not bring the public site back.
+        if (! app()->environment('testing') && $host === 'beta.mutqin.ai') {
+            return true;
+        }
+
+        if (! self::enabled() || self::host() === '') {
+            return false;
         }
 
         return $host === self::host();
@@ -266,8 +272,6 @@ final class TeacherBeta
     public static function isClosedPath(Request $request): bool
     {
         return $request->is(
-            'register',
-            'register/*',
             'login/demo',
             'auth/google/prepare',
         );
@@ -278,6 +282,10 @@ final class TeacherBeta
         return $request->is(
             'invite/teacher',
             'invite/teacher/*',
+            'register',
+            'register/*',
+            'teacher',
+            'teacher/*',
             'login',
             'sign-out',
             'logout',
