@@ -3,10 +3,18 @@
 namespace App\Services\Auth;
 
 use App\Enums\AccountRole;
+use App\Enums\MembershipRole;
+use App\Enums\MembershipStatus;
+use App\Enums\OrganisationType;
 use App\Enums\PlatformContext;
+use App\Models\LearningGroup;
+use App\Models\Organisation;
+use App\Models\OrganisationMembership;
 use App\Models\TeacherBetaInvitation;
 use App\Models\User;
+use App\Services\Organisations\GroupMembershipService;
 use App\Support\AdminEmails;
+use App\Support\Registration\OrganisationName;
 use App\Support\TeacherBeta;
 use App\Support\TeacherOnboarding;
 use Illuminate\Support\Facades\DB;
@@ -346,6 +354,59 @@ class TeacherBetaInvitationService
                     'invite_token_hash' => null,
                     'invite_token_expires_at' => null,
                 ])->save();
+            }
+
+            return $this->ensurePersonalClassroom($user->fresh() ?? $user);
+        });
+    }
+
+    /**
+     * Beta teachers need one class before sample students, imports, or assignments can be saved.
+     */
+    public function ensurePersonalClassroom(User $user): User
+    {
+        if (! $user->isTeacher()) {
+            return $user;
+        }
+
+        return DB::transaction(function () use ($user) {
+            $user = $user->fresh() ?? $user;
+            if ($user->organisation_id === null) {
+                $label = 'Class '.$user->id;
+                $organisation = new Organisation;
+                $organisation->forceFill([
+                    'type' => OrganisationType::Halaqa->value,
+                    'name' => OrganisationName::display('My class'),
+                    'name_canonical' => OrganisationName::canonical($label),
+                ])->save();
+
+                $user->forceFill(['organisation_id' => $organisation->id])->save();
+
+                OrganisationMembership::query()->create([
+                    'user_id' => $user->id,
+                    'organisation_id' => $organisation->id,
+                    'membership_role' => MembershipRole::Teacher->value,
+                    'status' => MembershipStatus::Approved->value,
+                    'decided_by' => $user->id,
+                    'decided_at' => now(),
+                    'is_institution_admin' => true,
+                ]);
+            }
+
+            $user = $user->fresh() ?? $user;
+            $hasGroup = LearningGroup::query()
+                ->where('organisation_id', $user->organisation_id)
+                ->exists();
+
+            if (! $hasGroup) {
+                $group = new LearningGroup;
+                $group->forceFill([
+                    'organisation_id' => $user->organisation_id,
+                    'name' => OrganisationName::display('My students'),
+                    'name_canonical' => OrganisationName::canonical('My students'),
+                ])->save();
+
+                app(GroupMembershipService::class)->joinAsTeacher($user, $group);
             }
 
             return $user->fresh() ?? $user;

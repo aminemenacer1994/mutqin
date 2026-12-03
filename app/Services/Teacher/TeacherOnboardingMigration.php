@@ -18,8 +18,10 @@ use App\Services\Organisations\StudentImportRowValidator;
 use App\Support\LandingPreviewAccess;
 use App\Support\LandingPreviewDemo;
 use App\Support\PreviewSandbox;
+use App\Support\TeacherBeta;
 use App\Support\TeacherFeatures;
 use App\Support\TeacherOnboarding;
+use Illuminate\Support\Str;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -236,19 +238,25 @@ class TeacherOnboardingMigration
         }
 
         $group = $this->resolveGroup($teacher, $request->input('group_id'));
-        foreach ($names as $name) {
-            $validation = $this->validator->validate(['name' => $name]);
+        $practiceEmails = TeacherBeta::enforced();
+        $lines = [$practiceEmails ? 'name,email' : 'name'];
+        foreach ($names as $index => $name) {
+            $payload = ['name' => $name];
+            if ($practiceEmails) {
+                $payload['email'] = $this->practiceStudentEmail($teacher, $name, $index);
+            }
+            $validation = $this->validator->validate($payload);
             if ($validation['valid'] !== true) {
                 $message = $validation['errors'][0] ?? __('ui.teacher_onboarding_names_blocked');
                 throw ValidationException::withMessages([
                     'names' => $message,
                 ]);
             }
-        }
-
-        $lines = ['name'];
-        foreach ($names as $name) {
-            $lines[] = $name;
+            if ($practiceEmails) {
+                $lines[] = $this->csvCell($name).','.$payload['email'];
+            } else {
+                $lines[] = $name;
+            }
         }
 
         $batch = $this->batches->create($teacher, $group, null, implode("\n", $lines));
@@ -446,6 +454,21 @@ class TeacherOnboardingMigration
         }
 
         return $rows;
+    }
+
+    private function practiceStudentEmail(User $teacher, string $name, int $index): string
+    {
+        $slug = Str::slug($name);
+        if ($slug === '') {
+            $slug = 'student';
+        }
+
+        return $slug.'+'.$teacher->id.'.'.$index.'@students.beta.mutqin.test';
+    }
+
+    private function csvCell(string $value): string
+    {
+        return '"'.str_replace('"', '""', $value).'"';
     }
 
     private function resolveGroup(User $teacher, mixed $groupId): LearningGroup

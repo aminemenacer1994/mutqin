@@ -8598,9 +8598,6 @@
                     @unless ($authAwaitingVerification)
                     @if ($teacherBetaEnforced)
                     <div class="app-auth-links app-auth-links--bar d-none d-md-flex align-items-center gap-2">
-                        @if (Auth::user()->isTeacher())
-                        <a class="nav-link app-auth-link" href="{{ route('teacher.dashboard') }}">{{ __('ui.teacher_beta_workspace_nav') }}</a>
-                        @endif
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
                             <button type="submit" class="nav-link app-auth-link" style="background:none;border:0;">{{ __('ui.logout') }}</button>

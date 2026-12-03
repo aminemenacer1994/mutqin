@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Teacher;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Auth\TeacherBetaInvitationService;
 use App\Services\Teacher\TeacherOnboardingMigration;
 use App\Support\TeacherBeta;
 use App\Support\TeacherFeatures;
@@ -25,6 +26,7 @@ class OnboardingController extends Controller
         }
 
         if (TeacherBeta::enforced($request)) {
+            app(TeacherBetaInvitationService::class)->ensurePersonalClassroom($user);
             $sessionStep = (string) $request->session()->get('teacher_beta_setup_step', 'welcome');
 
             return view('teacher.beta-onboarding', [
@@ -84,6 +86,17 @@ class OnboardingController extends Controller
     {
         $action = (string) $request->input('action');
 
+        if ($action === 'beta_back') {
+            $current = (string) $request->session()->get('teacher_beta_setup_step', 'welcome');
+            if ($current === 'students') {
+                $request->session()->put('teacher_beta_setup_step', 'tour');
+            } else {
+                $request->session()->put('teacher_beta_setup_step', 'welcome');
+            }
+
+            return redirect()->route('teacher.onboarding');
+        }
+
         if ($action === 'beta_tour') {
             $request->session()->put('teacher_beta_setup_step', 'tour');
 
@@ -109,7 +122,32 @@ class OnboardingController extends Controller
             ]);
         }
 
+        app(TeacherBetaInvitationService::class)->ensurePersonalClassroom($user);
+        $user = $user->fresh() ?? $user;
+
         $setup = (string) $request->input('setup', 'sample');
+        if (! in_array($setup, ['sample', 'own', 'import'], true)) {
+            throw ValidationException::withMessages([
+                'setup' => __('ui.teacher_onboarding_action_invalid'),
+            ]);
+        }
+
+        if ($setup === 'own') {
+            $names = preg_split('/\r\n|\r|\n/', (string) $request->input('student_names')) ?: [];
+            $names = array_values(array_filter(array_map('trim', $names)));
+            if ($names === []) {
+                throw ValidationException::withMessages([
+                    'student_names' => __('ui.teacher_onboarding_names_empty'),
+                ]);
+            }
+        }
+
+        if ($setup === 'import' && ! $request->hasFile('files')) {
+            throw ValidationException::withMessages([
+                'files' => __('ui.teacher_onboarding_import_missing'),
+            ]);
+        }
+
         if ($setup === 'sample') {
             $migration->importNamedStudents($user, [
                 'Amina Rahman',

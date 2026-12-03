@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Teacher;
 
 use App\Http\Controllers\Controller;
+use App\Services\Auth\TeacherBetaInvitationService;
 use App\Services\UserAiReciteUsageService;
 use App\Support\ParentFeatures;
 use App\Support\TeacherBeta;
@@ -29,6 +30,9 @@ class DashboardController extends Controller
         }
 
         $teacherBeta = TeacherBeta::enforced($request);
+        if ($teacherBeta) {
+            $user = app(TeacherBetaInvitationService::class)->ensurePersonalClassroom($user);
+        }
         $aiUsage = $teacherBeta
             ? app(UserAiReciteUsageService::class)->inspect($user)
             : null;

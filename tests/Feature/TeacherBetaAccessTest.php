@@ -331,7 +331,8 @@ class TeacherBetaAccessTest extends TestCase
         $this->withSession(['teacher_beta_setup_step' => 'students'])
             ->get(route('teacher.onboarding'))
             ->assertOk()
-            ->assertSee(__('ui.auth_register_step', ['current' => 3, 'total' => 3]), false)
+            ->assertSee(__('ui.teacher_beta_step_students'), false)
+            ->assertSee(__('ui.teacher_beta_back'), false)
             ->assertSee(__('ui.teacher_beta_students_sample'), false);
     }
 
@@ -380,6 +381,42 @@ class TeacherBetaAccessTest extends TestCase
                 'body' => 'Hello parent',
             ])
             ->assertNotFound();
+    }
+
+    public function test_beta_sample_students_land_in_the_teacher_class(): void
+    {
+        $this->useBeta();
+        $invited = app(TeacherBetaInvitationService::class)->invite('teacher@school.test', 'Teacher');
+
+        $this->actingAs($invited['user']->fresh())
+            ->post(route('teacher.onboarding.update'), [
+                'action' => 'students',
+                'setup' => 'sample',
+            ])
+            ->assertRedirect(route('teacher.dashboard'));
+
+        $teacher = $invited['user']->fresh();
+        $this->assertNotNull($teacher->organisation_id);
+        $this->assertSame(5, \App\Models\User::query()->where('account_role', AccountRole::Student->value)->count());
+    }
+
+    public function test_self_registered_teacher_can_open_the_workspace_overview(): void
+    {
+        $this->useBeta();
+
+        $this->post('/register', [
+            'name' => 'Workspace Teacher',
+            'email' => 'workspace.teacher@school.test',
+            'password' => 'secret-pass-1',
+            'password_confirmation' => 'secret-pass-1',
+        ])->assertRedirect(route('teacher.onboarding'));
+
+        $this->post(route('teacher.onboarding.update'), ['action' => 'dismiss'])
+            ->assertRedirect(route('teacher.dashboard'));
+
+        $this->get('/teacher')->assertOk();
+
+        $this->getJson(route('api.teacher.overview'))->assertOk();
     }
 
     public function test_teachers_cannot_read_each_others_students(): void

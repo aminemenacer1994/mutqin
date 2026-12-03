@@ -14,9 +14,9 @@
             display: grid;
             place-items: center;
             padding: 24px 16px;
-            background: #141816;
-            color: #17211c;
-            font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+            background: #f6f1ea;
+            color: #1f1a17;
+            font-family: "Plus Jakarta Sans", "Source Sans 3", system-ui, sans-serif;
         }
         a { color: inherit; }
         .beta-card {
@@ -26,7 +26,7 @@
             padding: 36px 28px 28px;
             box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
         }
-        .beta-brand { margin: 0; text-align: center; color: #1f6b45; font-size: 28px; font-weight: 700; letter-spacing: -0.03em; }
+        .beta-brand { margin: 0; text-align: center; color: #6f4a2e; font-size: 28px; font-weight: 700; letter-spacing: -0.03em; }
         .beta-kicker, .beta-badge { text-align: center; color: #5d675f; }
         .beta-badge {
             display: inline-block;
@@ -39,16 +39,16 @@
         .beta-icon {
             width: 72px; height: 72px; margin: 22px auto 8px;
             display: grid; place-items: center;
-            border-radius: 999px; background: #e5f3ea; color: #1f6b45; font-size: 28px;
+            border-radius: 999px; background: #f3e7d6; color: #6f4a2e; font-size: 28px;
         }
         h1 { margin: 12px 0 8px; font-size: 32px; letter-spacing: -0.03em; text-align: center; }
         .lede { margin: 0 0 18px; text-align: center; color: #5c675f; line-height: 1.45; }
         .points { margin: 0 0 18px; padding: 16px 16px 8px; list-style: none; background: #fff; border: 1px solid #e4e1d8; border-radius: 16px; }
         .points li { margin: 0 0 12px; padding-left: 22px; position: relative; }
-        .points li:before { content: "✓"; position: absolute; left: 0; color: #1f6b45; }
+        .points li:before { content: "✓"; position: absolute; left: 0; color: #6f4a2e; }
         .btn {
             display: block; width: 100%; border: 0; border-radius: 12px;
-            background: #1f6b45; color: #fff; font: inherit; font-size: 16px;
+            background: #6f4a2e; color: #fffdfb; font: inherit; font-size: 16px;
             padding: 14px 16px; text-align: center; text-decoration: none; cursor: pointer;
         }
         .quiet { display: block; margin-top: 14px; text-align: center; color: #667067; font-size: 14px; }
@@ -63,13 +63,13 @@
         .error { margin: 0 0 12px; color: #8d2b2b; font-size: 14px; }
         .step { display: flex; justify-content: space-between; color: #667067; font-size: 13px; }
         .bar { height: 4px; margin: 8px 0 18px; background: #e4e1d8; border-radius: 999px; overflow: hidden; }
-        .bar span { display: block; height: 100%; background: #1f6b45; }
+        .bar span { display: block; height: 100%; background: #6f4a2e; }
         .feature { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 14px; text-align: left; }
         .feature strong, .feature p { display: block; margin: 0; }
         .feature p { color: #667067; font-size: 14px; }
         .choice { display: block; margin: 0 0 10px; padding: 14px; border: 1px solid #e4e1d8; border-radius: 16px; background: #fff; }
-        .choice.is-on { border-color: #1f6b45; background: #f3faf6; }
-        .choice small { display: block; color: #1f6b45; }
+        .choice.is-on { border-color: #6f4a2e; background: #f8f1e8; }
+        .choice small { display: block; color: #6f4a2e; }
         .notice { margin: 8px 0 16px; padding: 12px 14px; border-radius: 12px; background: #fbf3df; color: #6d5a28; font-size: 14px; }
         h1.left, .lede.left, .step { text-align: left; }
         h1.left { font-size: 28px; }

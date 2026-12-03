@@ -9,17 +9,7 @@
     tabindex="-1"
   >
     <div class="container user-dashboard__shell teacher-dashboard__shell">
-      <TeacherWorkspaceSkeleton v-if="loading && !overview" variant="overview" label-key="teacher.loading" />
-
-      <NetworkFallback
-        v-else-if="error && !overview"
-        class="user-dashboard__error"
-        page
-        :kind="failureKind"
-        :auto-retry-on-reconnect="false"
-        home-href="/"
-        @retry="loadOverview"
-      />
+      <TeacherWorkspaceSkeleton v-if="loading && !overview && !error" variant="overview" label-key="teacher.loading" />
 
       <template v-else>
         <div class="teacher-dashboard__layout">
@@ -51,6 +41,15 @@
             />
 
               <div :key="view" class="teacher-view-stage">
+            <NetworkFallback
+              v-if="view === 'overview' && error && !overview"
+              :kind="failureKind"
+              :description="overviewError"
+              :show-home="false"
+              :auto-retry-on-reconnect="false"
+              @retry="loadOverview"
+            />
+
             <TeacherBetaOrientation
               v-if="view === 'overview' && teacherBeta"
               @open="openView"
