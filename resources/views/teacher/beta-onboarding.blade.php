@@ -1,18 +1,39 @@
 @extends('layouts.teacher-beta')
 
 @section('content')
+    @php
+        $stepNumber = match ($betaStep) {
+            'students' => 3,
+            'tour' => 2,
+            default => 1,
+        };
+        $progress = match ($betaStep) {
+            'students' => '100%',
+            'tour' => '66%',
+            default => '33%',
+        };
+        $tourSections = [
+            ['title' => 'ui.teacher_beta_tour_overview_title', 'body' => 'ui.teacher_beta_tour_overview_body', 'icon' => '⌂'],
+            ['title' => 'ui.teacher_beta_tour_students_title', 'body' => 'ui.teacher_beta_tour_students_body', 'icon' => '☺'],
+            ['title' => 'ui.teacher_beta_tour_assignments_title', 'body' => 'ui.teacher_beta_tour_assignments_body', 'icon' => '▣'],
+            ['title' => 'ui.teacher_beta_tour_plans_title', 'body' => 'ui.teacher_beta_tour_plans_body', 'icon' => '▤'],
+            ['title' => 'ui.teacher_beta_tour_messages_title', 'body' => 'ui.teacher_beta_tour_messages_body', 'icon' => '✉'],
+            ['title' => 'ui.teacher_beta_tour_attendance_title', 'body' => 'ui.teacher_beta_tour_attendance_body', 'icon' => '✓'],
+            ['title' => 'ui.teacher_beta_tour_settings_title', 'body' => 'ui.teacher_beta_tour_settings_body', 'icon' => '⚙'],
+        ];
+    @endphp
     <main class="beta-card">
         <div class="step">
             <span>{{ __('ui.teacher_beta_setup_kicker') }}</span>
-            <span>{{ __('ui.auth_register_step', ['current' => $step === 'students' ? 2 : 1, 'total' => 2]) }}</span>
+            <span>{{ __('ui.auth_register_step', ['current' => $stepNumber, 'total' => 3]) }}</span>
         </div>
-        <div class="bar" aria-hidden="true"><span style="width: {{ $step === 'students' ? '100%' : '50%' }}"></span></div>
+        <div class="bar" aria-hidden="true"><span style="width: {{ $progress }}"></span></div>
 
         @if ($errors->any())
             <p class="error" role="alert">{{ $errors->first() }}</p>
         @endif
 
-        @if ($step === 'students')
+        @if ($betaStep === 'students')
             <h1 class="left">{{ __('ui.teacher_beta_students_title') }}</h1>
             <p class="lede left">{{ __('ui.teacher_beta_students_lede') }}</p>
             <form method="post" action="{{ route('teacher.onboarding.update') }}" enctype="multipart/form-data">
@@ -68,16 +89,37 @@
                 choices.forEach((input) => input.addEventListener('change', sync));
                 sync();
             </script>
+        @elseif ($betaStep === 'tour')
+            <h1 class="left">{{ __('ui.teacher_beta_tour_title') }}</h1>
+            <p class="lede left">{{ __('ui.teacher_beta_tour_lede') }}</p>
+            @foreach ($tourSections as $section)
+                <div class="feature">
+                    <div class="beta-icon" style="width:42px;height:42px;margin:0;font-size:18px;" aria-hidden="true">{{ $section['icon'] }}</div>
+                    <div>
+                        <strong>{{ __($section['title']) }}</strong>
+                        <p>{{ __($section['body']) }}</p>
+                    </div>
+                </div>
+            @endforeach
+            <form method="post" action="{{ route('teacher.onboarding.update') }}">
+                @csrf
+                <button class="btn" type="submit" name="action" value="beta_students">{{ __('ui.teacher_beta_tour_continue') }}</button>
+            </form>
+            <form method="post" action="{{ route('teacher.onboarding.update') }}">
+                @csrf
+                <button class="quiet" type="submit" name="action" value="dismiss" style="background:none;border:0;width:100%;">{{ __('ui.teacher_beta_setup_skip_intro') }}</button>
+            </form>
         @else
             <div class="beta-icon" aria-hidden="true">☰</div>
-            <h1>{{ $greetingName !== '' ? __('ui.teacher_onboarding_greeting', ['name' => $greetingName]) : __('ui.teacher_onboarding_greeting_plain') }}</h1>
+            <h1>{{ $greetingName !== '' ? __('ui.teacher_onboarding_greeting', ['name' => $greetingName]) : __('ui.teacher_beta_welcome_title') }}</h1>
             <p class="lede">{{ __('ui.teacher_beta_setup_welcome') }}</p>
+            <p class="notice">{{ __('ui.teacher_beta_disclaimer') }}</p>
             <div class="feature"><div class="beta-icon" style="width:42px;height:42px;margin:0;font-size:18px;">☺</div><div><strong>{{ __('ui.teacher_beta_setup_students_title') }}</strong><p>{{ __('ui.teacher_beta_setup_students_body') }}</p></div></div>
             <div class="feature"><div class="beta-icon" style="width:42px;height:42px;margin:0;font-size:18px;">▣</div><div><strong>{{ __('ui.teacher_beta_setup_teach_title') }}</strong><p>{{ __('ui.teacher_beta_setup_teach_body') }}</p></div></div>
             <div class="feature"><div class="beta-icon" style="width:42px;height:42px;margin:0;font-size:18px;">↗</div><div><strong>{{ __('ui.teacher_beta_setup_progress_title') }}</strong><p>{{ __('ui.teacher_beta_setup_progress_body') }}</p></div></div>
             <form method="post" action="{{ route('teacher.onboarding.update') }}">
                 @csrf
-                <button class="btn" type="submit" name="action" value="beta_students">{{ __('ui.teacher_beta_setup_start') }}</button>
+                <button class="btn" type="submit" name="action" value="beta_tour">{{ __('ui.teacher_beta_welcome_continue') }}</button>
             </form>
             <form method="post" action="{{ route('teacher.onboarding.update') }}">
                 @csrf

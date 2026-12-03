@@ -51,9 +51,25 @@ class AuthPageRenderTest extends TestCase
             ->assertDontSee('teacher@mutqin.test', false);
     }
 
+    public function test_login_page_hides_google_when_oauth_is_not_configured(): void
+    {
+        config([
+            'services.google.client_id' => '',
+            'services.google.client_secret' => '',
+        ]);
+
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertDontSee('auth-google', false);
+    }
+
     public function test_login_page_renders_the_dedicated_login_form(): void
     {
-        config(['app.show_demo_accounts' => true]);
+        config([
+            'app.show_demo_accounts' => true,
+            'services.google.client_id' => 'render-test.apps.googleusercontent.com',
+            'services.google.client_secret' => 'render-test-secret',
+        ]);
 
         $this->get(route('login'))
             ->assertOk()

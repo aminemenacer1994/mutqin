@@ -8310,37 +8310,6 @@
             pointer-events: none !important;
         }
 
-        .app-navbar-beta-badge {
-            display: inline-flex;
-            align-items: center;
-            align-self: center;
-            margin-inline-start: 0.35rem;
-            padding: 0.2rem 0.55rem;
-            border-radius: 999px;
-            border: 1px solid color-mix(in srgb, var(--app-nav-ink, #5c4a3a) 22%, transparent);
-            background: color-mix(in srgb, var(--app-nav-ink, #5c4a3a) 8%, transparent);
-            color: color-mix(in srgb, var(--app-nav-ink, #5c4a3a) 88%, #000);
-            font-size: 0.68rem;
-            font-weight: 600;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-            line-height: 1.2;
-            white-space: nowrap;
-        }
-
-        html[data-theme="dark"] .app-navbar-beta-badge {
-            border-color: color-mix(in srgb, var(--app-nav-ink, #e8dfd6) 28%, transparent);
-            background: color-mix(in srgb, var(--app-nav-ink, #e8dfd6) 10%, transparent);
-            color: color-mix(in srgb, var(--app-nav-ink, #e8dfd6) 92%, #fff);
-        }
-
-        @media (max-width: 991.98px) {
-            .app-navbar-beta-badge {
-                font-size: 0.62rem;
-                padding: 0.16rem 0.45rem;
-            }
-        }
-
         html body .app .qpc-madani-basmallah {
             display: inline-block !important;
             font-family: "Amiri Quran", "Amiri", "Noto Naskh Arabic", "Scheherazade New", serif !important;
@@ -8406,9 +8375,6 @@
                     class="app-navbar-logo app-navbar-logo--mark"
                 >
             </a>
-            @if ($teacherBetaEnforced)
-                <span class="app-navbar-beta-badge">{{ __('ui.teacher_beta_badge') }}</span>
-            @endif
 
             <div class="offcanvas offcanvas-end offcanvas-lg" tabindex="-1" id="primaryNavbar" aria-labelledby="primaryNavbarLabel">
                 <div class="offcanvas-header">

@@ -27,6 +27,8 @@ Set these on the **beta** app only, then **Deploy** (config is cached at deploy)
 | `MUTQIN_ADMIN_EMAILS` | Operator mailboxes (comma-separated) |
 | `MUTQIN_TEACHER_BETA_ADMIN_EMAILS` | Optional narrower admin list |
 | `GOOGLE_REDIRECT_URI` | `https://beta.mutqin.ai/auth/google/callback` (if Google login is used) |
+| `SHOW_DEMO_ACCOUNTS` | `false` (hide one-click demo on `/login`) |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Optional; omit both to hide **Continue with Google** on `/login` |
 
 Leave `MUTQIN_TEACHER_BETA_ENABLED=false` on **production** `mutqin.ai`.
 

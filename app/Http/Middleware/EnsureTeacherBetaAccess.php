@@ -69,7 +69,7 @@ class EnsureTeacherBetaAccess
             abort(404);
         }
 
-        if ($request->is('/') || $request->is('teacher/onboarding')) {
+        if ($request->is('/')) {
             return redirect()->to(AuthRedirect::to($user));
         }
 

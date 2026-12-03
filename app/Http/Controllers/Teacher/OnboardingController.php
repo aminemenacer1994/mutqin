@@ -25,8 +25,14 @@ class OnboardingController extends Controller
         }
 
         if (TeacherBeta::enforced($request)) {
+            $sessionStep = (string) $request->session()->get('teacher_beta_setup_step', 'welcome');
+
             return view('teacher.beta-onboarding', [
-                'step' => $request->session()->get('teacher_beta_setup_step', 'welcome') === 'students' ? 'students' : 'welcome',
+                'betaStep' => match ($sessionStep) {
+                    'students' => 'students',
+                    'tour' => 'tour',
+                    default => 'welcome',
+                },
                 'greetingName' => TeacherOnboarding::greetingName($user),
             ]);
         }
@@ -77,6 +83,12 @@ class OnboardingController extends Controller
     private function updateBeta(Request $request, User $user, TeacherOnboardingMigration $migration): RedirectResponse
     {
         $action = (string) $request->input('action');
+
+        if ($action === 'beta_tour') {
+            $request->session()->put('teacher_beta_setup_step', 'tour');
+
+            return redirect()->route('teacher.onboarding');
+        }
 
         if ($action === 'beta_students') {
             $request->session()->put('teacher_beta_setup_step', 'students');

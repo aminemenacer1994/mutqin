@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Auth\TeacherBetaInvitationService;
 use App\Support\AuthRedirect;
 use App\Support\BillingIntent;
+use App\Support\GoogleOAuthConfig;
 use App\Support\EmailVerification;
 use App\Support\MutqinDomains;
 use App\Support\TeacherBeta;
@@ -42,8 +43,9 @@ class LoginController extends Controller
 
         // Demo emails, passwords, and sample results are never shown on the login form.
         $demoLogin = null;
+        $googleLoginAvailable = GoogleOAuthConfig::isConfigured();
 
-        return view('auth.login', compact('demoLogin'));
+        return view('auth.login', compact('demoLogin', 'googleLoginAvailable'));
     }
 
     /**

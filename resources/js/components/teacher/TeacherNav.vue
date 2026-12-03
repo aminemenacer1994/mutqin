@@ -1,6 +1,5 @@
 <template>
   <aside :class="shellClass" :style="navStyle">
-    <p v-if="showBetaBadge && variant === 'desktop'" class="teacher-nav__beta-badge" aria-label="Private Beta">{{ t('teacher.private_beta_badge') }}</p>
     <nav
       class="teacher-nav nav nav-pills flex-column gap-1"
       :class="[navClass, { 'teacher-nav--with-admin': hasAdminFooter }]"
@@ -244,7 +243,6 @@ export default {
     logoutLabelKey: { type: String, default: 'teacher.nav_logout' },
     showAccount: { type: Boolean, default: true },
     showFeedback: { type: Boolean, default: false },
-    showBetaBadge: { type: Boolean, default: false },
     logoutUrl: { type: String, default: '' },
     csrfToken: { type: String, default: '' },
     navClass: { type: String, default: '' },

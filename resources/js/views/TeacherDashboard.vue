@@ -31,7 +31,6 @@
             :badges="navBadges"
             :active-view="view"
             :show-account="true"
-            :show-beta-badge="teacherBeta"
             :show-feedback="teacherBeta"
             :logout-url="auth.logout_url || ''"
             :csrf-token="auth.csrf_token || ''"

@@ -84,6 +84,24 @@ class VerifyTeacherBetaDeployCommand extends Command
             $this->info('Beta billing: disabled');
         }
 
+        if (filter_var(config('app.show_demo_accounts'), FILTER_VALIDATE_BOOL)) {
+            $this->error('SHOW_DEMO_ACCOUNTS is true; set SHOW_DEMO_ACCOUNTS=false on the teacher beta.');
+            $failures++;
+        } else {
+            $this->info('Demo login on /login: disabled');
+        }
+
+        if (! \App\Support\GoogleOAuthConfig::isConfigured()) {
+            $this->warn('Google OAuth is not configured (optional). Continue with Google stays hidden until GOOGLE_CLIENT_ID/SECRET are set.');
+        } else {
+            $redirect = trim((string) config('services.google.redirect'));
+            if (! str_contains($redirect, self::CANONICAL_HOST)) {
+                $this->warn('GOOGLE_REDIRECT_URI should include '.self::CANONICAL_HOST.' (got: '.$redirect.')');
+            } else {
+                $this->info('Google OAuth: configured for beta host');
+            }
+        }
+
         $this->newLine();
 
         if ($failures > 0) {

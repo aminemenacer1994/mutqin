@@ -61,6 +61,10 @@ class TeacherBetaAccessTest extends TestCase
     public function test_beta_closes_registration_role_selection_and_guest_browsing(): void
     {
         $this->useBeta();
+        config([
+            'services.google.client_id' => '',
+            'services.google.client_secret' => '',
+        ]);
 
         $this->get('/')->assertRedirect(route('login'));
 
@@ -69,7 +73,11 @@ class TeacherBetaAccessTest extends TestCase
             ->assertDontSee('data-public-register="1"', false)
             ->assertDontSee('id="account-role-teacher"', false)
             ->assertDontSee('id="account-role-student"', false)
-            ->assertDontSee('id="account-role-parent"', false);
+            ->assertDontSee('id="account-role-parent"', false)
+            ->assertDontSee('app-navbar-beta-badge', false)
+            ->assertDontSee('auth-google', false)
+            ->assertDontSee('data-ios-pwa-root', false)
+            ->assertSee(__('ui.teacher_beta_login_notice'), false);
 
         $this->get('/register')->assertNotFound();
         $this->post('/login/demo')->assertNotFound();
@@ -287,6 +295,38 @@ class TeacherBetaAccessTest extends TestCase
 
         $this->get('https://betamutqinai-production-wwdqne.laravel.cloud/')
             ->assertRedirect('https://beta.mutqin.ai/');
+    }
+
+    public function test_beta_onboarding_walks_through_preview_and_workspace_tour(): void
+    {
+        $this->useBeta();
+        $invited = app(TeacherBetaInvitationService::class)->invite('teacher@school.test', 'Teacher');
+        $teacher = $invited['user']->fresh();
+
+        $this->actingAs($teacher);
+
+        $this->get(route('teacher.onboarding'))
+            ->assertOk()
+            ->assertSee(__('ui.teacher_beta_disclaimer'), false)
+            ->assertSee(__('ui.teacher_beta_welcome_continue'), false);
+
+        $this->post(route('teacher.onboarding.update'), ['action' => 'beta_tour'])
+            ->assertRedirect(route('teacher.onboarding'));
+
+        $this->get(route('teacher.onboarding'))
+            ->assertOk()
+            ->assertSee(__('ui.teacher_beta_tour_title'), false)
+            ->assertSee(__('ui.teacher_beta_tour_assignments_title'), false);
+
+        $this->post(route('teacher.onboarding.update'), ['action' => 'beta_students'])
+            ->assertRedirect(route('teacher.onboarding'))
+            ->assertSessionHas('teacher_beta_setup_step', 'students');
+
+        $this->withSession(['teacher_beta_setup_step' => 'students'])
+            ->get(route('teacher.onboarding'))
+            ->assertOk()
+            ->assertSee(__('ui.auth_register_step', ['current' => 3, 'total' => 3]), false)
+            ->assertSee(__('ui.teacher_beta_students_sample'), false);
     }
 
     public function test_beta_invite_uses_the_teacher_welcome_screen(): void

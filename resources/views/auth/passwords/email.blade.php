@@ -37,7 +37,9 @@
         </form>
 
         <div class="auth-actions">
-            <p class="auth-footer auth-footer--meta">{{ __('ui.reset_oauth_hint') }} <a href="{{ route('auth.google.redirect') }}">{{ __('ui.continue_google') }}</a></p>
+            @if (! \App\Support\TeacherBeta::enforced() && \App\Support\GoogleOAuthConfig::isConfigured())
+                <p class="auth-footer auth-footer--meta">{{ __('ui.reset_oauth_hint') }} <a href="{{ route('auth.google.redirect') }}">{{ __('ui.continue_google') }}</a></p>
+            @endif
 
             <p class="auth-footer">
                 <a href="{{ route('login') }}">{{ __('ui.auth_sign_in') }}</a>

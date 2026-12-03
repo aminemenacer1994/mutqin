@@ -8,6 +8,7 @@
             <p class="beta-kicker">{{ __('ui.teacher_beta_account_kicker') }}</p>
             <h1 class="left">{{ __('ui.teacher_beta_account_title') }}</h1>
             <p class="lede left">{{ __('ui.teacher_beta_account_lede') }}</p>
+            <p class="notice">{{ __('ui.teacher_beta_disclaimer') }}</p>
 
             @if ($errors->any())
                 <p class="error" role="alert">{{ $errors->first() }}</p>
@@ -36,6 +37,7 @@
             <div class="beta-icon" aria-hidden="true">✉</div>
             <h1>{{ __('ui.teacher_beta_invited_title') }}</h1>
             <p class="lede">{{ __('ui.teacher_beta_invited_lede') }}</p>
+            <p class="notice">{{ __('ui.teacher_beta_disclaimer') }}</p>
             <ul class="points">
                 <li>{{ __('ui.teacher_beta_invited_point_access') }}</li>
                 <li>{{ __('ui.teacher_beta_invited_point_tools') }}</li>

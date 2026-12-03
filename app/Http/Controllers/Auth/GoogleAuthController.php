@@ -11,6 +11,7 @@ use App\Services\Auth\TeacherBetaInvitationService;
 use App\Support\Analytics\Acquisition;
 use App\Support\AuthRedirect;
 use App\Support\TeacherBeta;
+use App\Support\GoogleOAuthConfig;
 use App\Support\GoogleOAuthRedirect;
 use App\Support\ProductionDatabaseEnv;
 use App\Support\Registration\RegistrationIntent;
@@ -34,7 +35,7 @@ class GoogleAuthController extends Controller
 
     public function prepare(Request $request): RedirectResponse
     {
-        if ($error = $this->googleConfigError()) {
+        if ($error = GoogleOAuthConfig::configurationError()) {
             return redirect()
                 ->route('register')
                 ->withErrors(['google' => $error]);
@@ -63,7 +64,7 @@ class GoogleAuthController extends Controller
 
     public function redirect(): RedirectResponse
     {
-        if ($error = $this->googleConfigError() ?? $this->googleDatabaseError()) {
+        if ($error = GoogleOAuthConfig::configurationError() ?? $this->googleDatabaseError()) {
             return redirect()
                 ->route('login')
                 ->withErrors(['google' => $error]);
@@ -88,7 +89,7 @@ class GoogleAuthController extends Controller
 
     public function callback(): RedirectResponse
     {
-        if ($error = $this->googleConfigError() ?? $this->googleDatabaseError()) {
+        if ($error = GoogleOAuthConfig::configurationError() ?? $this->googleDatabaseError()) {
             return redirect()
                 ->route('login')
                 ->withErrors(['google' => $error]);
@@ -236,26 +237,10 @@ class GoogleAuthController extends Controller
     private function syncGoogleConfig(): void
     {
         config([
-            'services.google.client_id' => $this->googleClientId(),
-            'services.google.client_secret' => $this->googleClientSecret(),
+            'services.google.client_id' => GoogleOAuthConfig::clientId(),
+            'services.google.client_secret' => GoogleOAuthConfig::clientSecret(),
             'services.google.redirect' => $this->googleRedirectUrl(),
         ]);
-    }
-
-    private function googleConfigError(): ?string
-    {
-        $clientId = $this->googleClientId();
-        $clientSecret = $this->googleClientSecret();
-
-        if ($clientId === '' || $clientSecret === '') {
-            return 'Google sign-in is not configured on this server. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, then redeploy.';
-        }
-
-        if (! str_ends_with($clientId, '.apps.googleusercontent.com')) {
-            return 'GOOGLE_CLIENT_ID looks invalid. Paste the full Client ID from Google Cloud Console (ends with .apps.googleusercontent.com).';
-        }
-
-        return null;
     }
 
     private function googleDatabaseError(): ?string
@@ -296,37 +281,6 @@ class GoogleAuthController extends Controller
         }
 
         return null;
-    }
-
-    private function googleClientId(): string
-    {
-        if (app()->environment('testing')) {
-            return trim((string) config('services.google.client_id', ''));
-        }
-
-        return $this->runtimeEnv('GOOGLE_CLIENT_ID')
-            ?: trim((string) config('services.google.client_id', ''));
-    }
-
-    private function googleClientSecret(): string
-    {
-        if (app()->environment('testing')) {
-            return trim((string) config('services.google.client_secret', ''));
-        }
-
-        return $this->runtimeEnv('GOOGLE_CLIENT_SECRET')
-            ?: trim((string) config('services.google.client_secret', ''));
-    }
-
-    private function runtimeEnv(string $key): string
-    {
-        $value = $_ENV[$key] ?? $_SERVER[$key] ?? getenv($key);
-
-        if ($value === false || $value === null) {
-            return '';
-        }
-
-        return trim((string) $value);
     }
 
     private function googleRedirectUrl(): string
