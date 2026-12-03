@@ -1,7 +1,7 @@
 {
     "private": true,
     "engines": {
-        "node": ">=20 <23",
+        "node": ">=22 <27",
         "npm": ">=10"
     },
     "scripts": {
@@ -13,7 +13,8 @@
         "test:theme": "node tests/js/theme-fallback-ban.test.mjs && node tests/js/theme-chrome.test.mjs && node scripts/theme-built-css-gate.mjs",
         "lint:imports": "node scripts/verify-js-imports.mjs",
         "precommit": "npm run lint:imports",
-        "prebuild": "node scripts/verify-js-imports.mjs",
+        "prebuild": "node scripts/verify-js-imports.mjs && node scripts/patch-laravel-mix-yargs.cjs",
+        "postinstall": "node scripts/patch-laravel-mix-yargs.cjs",
         "test:attribution": "node --experimental-vm-modules tests/js/waiting-list-attribution.test.mjs && node --experimental-vm-modules tests/js/meta-pixel-funnel.test.mjs && node --experimental-vm-modules tests/js/seo-tools.test.mjs",
         "test:mutqin": "node scripts/run-js-unit-tests.mjs",
         "preview-sandbox:record": "node scripts/preview-sandbox/record-all.mjs --record",
