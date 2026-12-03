@@ -40,7 +40,7 @@ After changing these: `php artisan config:clear && php artisan config:cache`.
 
 ## Deployment order (safe)
 
-1. Build assets: `npm ci && npm run build` (creates new hashed chunks + updates `mix-manifest.json`).
+1. Build assets: `npm ci && npm run build` (creates new hashed chunks + updates `mix-manifest.json`). **Laravel Cloud:** use Node **20** (repo `.nvmrc` / `.node-version`); Node 22+ can break `laravel-mix` with a `yargs` / `require` ESM error.
 2. Deploy code + `public/js`, `public/css`, `public/mix-manifest.json`, `public/sw.js` together.
 3. Prefer atomic / release-directory deploys (Laravel Cloud, Envoyer-style): keep the **previous release directory** until the new release is the live symlink. Do **not** wipe `public/js` before the new HTML is live.
 4. Run migrations / config cache as usual (`scripts/deploy/production-release.sh` for DB safety).
