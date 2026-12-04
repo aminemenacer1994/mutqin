@@ -241,7 +241,7 @@ export function readLearnerMyLearningFilters(storage = typeof sessionStorage !==
     if (CATEGORY_FILTER_IDS.has(data.category)) out.category = data.category
     if (typeof data.search === 'string') out.search = data.search.slice(0, 120)
     if (Number(data.teacher) > 0) out.teacher = Number(data.teacher)
-    if (['priority', 'due', 'recent'].includes(data.sort)) out.sort = data.sort
+    if (['priority', 'due', 'recent', 'oldest'].includes(data.sort)) out.sort = data.sort
     return Object.keys(out).length ? out : null
   } catch {
     return null
@@ -249,7 +249,7 @@ export function readLearnerMyLearningFilters(storage = typeof sessionStorage !==
 }
 
 export function writeLearnerMyLearningFilters(
-  { status = 'todo', due = 'all', category = 'all', search = '', teacher = '', sort = 'priority' } = {},
+  { status = 'todo', due = 'all', category = 'all', search = '', teacher = '', sort = 'recent' } = {},
   storage = typeof sessionStorage !== 'undefined' ? sessionStorage : null,
 ) {
   if (!storage) return

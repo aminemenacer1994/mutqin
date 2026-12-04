@@ -457,6 +457,7 @@ class TeacherAttendanceService
         $history = (clone $query)
             ->with('learningGroup:id,name')
             ->orderByDesc('attendance_date')
+            ->orderByDesc('id')
             ->limit(max(1, min($historyLimit, 120)))
             ->get()
             ->map(fn (TeacherAttendanceRecord $record) => $this->presentHistoryRow($record))
@@ -488,6 +489,7 @@ class TeacherAttendanceService
             ->where('student_id', $student->id)
             ->with('learningGroup:id,name')
             ->orderByDesc('attendance_date')
+            ->orderByDesc('id')
             ->get();
 
         if ($records->isEmpty()) {
@@ -527,6 +529,7 @@ class TeacherAttendanceService
             ->whereIn('learning_group_id', $this->access->teacherGroupIds($teacher))
             ->with('learningGroup:id,name')
             ->orderByDesc('attendance_date')
+            ->orderByDesc('id')
             ->limit(14)
             ->get()
             ->map(fn (TeacherAttendanceRecord $record) => $this->presentHistoryRow($record))

@@ -870,7 +870,8 @@ class StudentHifzProgressService
             ->when($to, fn ($query) => $query->where('student_completed_at', '<=', $to))
             ->whereHas('assignment', fn ($query) => $query->where('teacher_id', $teacher->id))
             ->with('assignment:id,surah_number,ayah_start,ayah_end')
-            ->latest('student_completed_at')
+            ->orderByDesc('student_completed_at')
+            ->orderByDesc('id')
             ->limit(8)
             ->get()
             ->map(function (TeacherAssignmentRecipient $recipient) {
@@ -899,7 +900,8 @@ class StudentHifzProgressService
             ->where('status', TeacherRecitationReview::REVIEWED)
             ->when($from, fn ($query) => $query->where('reviewed_at', '>=', $from))
             ->when($to, fn ($query) => $query->where('reviewed_at', '<=', $to))
-            ->latest('reviewed_at')
+            ->orderByDesc('reviewed_at')
+            ->orderByDesc('id')
             ->limit(8)
             ->get(['id', 'reviewed_at'])
             ->map(fn (TeacherRecitationReview $review) => [
@@ -1161,7 +1163,8 @@ class StudentHifzProgressService
             ->where('status', TeacherRecitationReview::REVIEWED)
             ->whereBetween('reviewed_at', [$from, $to])
             ->with(['attempt', 'teacher:id,name', 'feedbackNote'])
-            ->latest('reviewed_at')
+            ->orderByDesc('reviewed_at')
+            ->orderByDesc('id')
             ->limit(8)
             ->get();
 

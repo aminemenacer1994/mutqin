@@ -45,6 +45,7 @@ final class ParentTeacherConversationService
                 ->where('parent_user_id', $parent->id)
                 ->whereIn('student_id', $studentIds)
                 ->whereIn('kind', [TeacherNoteKind::ParentMessage->value, TeacherNoteKind::TeacherMessage->value])
+                ->orderByDesc('created_at')
                 ->orderByDesc('id')
                 ->get(['id', 'teacher_id', 'student_id', 'parent_user_id', 'kind', 'body', 'read_at', 'created_at'])
                 ->groupBy(fn (TeacherNote $note) => (int) $note->teacher_id.'-'.(int) $note->student_id);
@@ -68,7 +69,9 @@ final class ParentTeacherConversationService
         }
 
         usort($conversations, function (array $left, array $right) {
-            return strcmp((string) ($right['last_at'] ?? ''), (string) ($left['last_at'] ?? ''));
+            return strcmp((string) ($right['last_at'] ?? ''), (string) ($left['last_at'] ?? ''))
+                ?: (((int) ($right['teacher_id'] ?? 0)) <=> ((int) ($left['teacher_id'] ?? 0)))
+                ?: (((int) ($right['child_id'] ?? 0)) <=> ((int) ($left['child_id'] ?? 0)));
         });
 
         return $conversations;
@@ -164,7 +167,10 @@ final class ParentTeacherConversationService
             if (! $this->teachers->allows($teacher, $student)) {
                 continue;
             }
-            $last = $this->notes($parent, $teacher, $student)->latest('id')->first();
+            $last = $this->notes($parent, $teacher, $student)
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->first();
             $unread = $this->notes($parent, $teacher, $student)
                 ->where('kind', TeacherNoteKind::ParentMessage->value)
                 ->whereNull('read_at')
@@ -179,6 +185,11 @@ final class ParentTeacherConversationService
                 'last_at' => $last?->created_at?->toIso8601String(),
             ];
         }
+
+        usort($threads, function (array $left, array $right): int {
+            return strcmp((string) ($right['last_at'] ?? ''), (string) ($left['last_at'] ?? ''))
+                ?: (((int) ($right['parent_id'] ?? 0)) <=> ((int) ($left['parent_id'] ?? 0)));
+        });
 
         return $threads;
     }
@@ -324,9 +335,18 @@ final class ParentTeacherConversationService
     {
         $query = $this->notes($parent, $teacher, $student)
             ->with(['teacher:id,name', 'student:id,name', 'parent:id,name'])
+            ->orderByDesc('created_at')
             ->orderByDesc('id');
         if ($before !== null) {
-            $query->where('id', '<', $before);
+            $cursor = $this->notes($parent, $teacher, $student)->whereKey($before)->first();
+            if ($cursor instanceof TeacherNote) {
+                $query->where(function ($boundary) use ($cursor) {
+                    $boundary->where('created_at', '<', $cursor->created_at)
+                        ->orWhere(fn ($same) => $same
+                            ->where('created_at', $cursor->created_at)
+                            ->where('id', '<', $cursor->id));
+                });
+            }
         }
 
         $rows = $query->limit(self::PAGE_SIZE + 1)->get();
@@ -334,7 +354,10 @@ final class ParentTeacherConversationService
 
         return [
             'messages' => $rows->take(self::PAGE_SIZE)
-                ->sortBy('id')
+                ->sort(function (TeacherNote $left, TeacherNote $right): int {
+                    return strcmp((string) $left->created_at, (string) $right->created_at)
+                        ?: ((int) $left->id <=> (int) $right->id);
+                })
                 ->values()
                 ->map(fn (TeacherNote $note) => $this->present($note, $viewer))
                 ->all(),

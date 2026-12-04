@@ -26,7 +26,8 @@ class ParentLearningReportReader
             $reports = ParentLearningReport::query()
                 ->where('student_user_id', $child->id)
                 ->where('cadence', $cadence)
-                ->orderByDesc('period_start')
+                ->orderByDesc('generated_at')
+                ->orderByDesc('id')
                 ->limit(12)
                 ->get()
                 ->map(fn (ParentLearningReport $report) => $this->present($parent, $child, $report))
@@ -53,7 +54,8 @@ class ParentLearningReportReader
             $latest = ParentLearningReport::query()
                 ->where('student_user_id', $child->id)
                 ->where('cadence', $cadence)
-                ->orderByDesc('period_start')
+                ->orderByDesc('generated_at')
+                ->orderByDesc('id')
                 ->first();
             $presented = $latest instanceof ParentLearningReport ? $this->present($parent, $child, $latest, false) : null;
             $family[] = [

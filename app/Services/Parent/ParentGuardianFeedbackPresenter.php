@@ -46,7 +46,8 @@ class ParentGuardianFeedbackPresenter
                 'student:id,name',
                 'assignment:id,activity,surah_number,ayah_start,ayah_end,teacher_id',
             ])
-            ->latest('id')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->limit(max($limit, 8) * 2)
             ->get();
 

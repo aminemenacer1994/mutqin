@@ -406,7 +406,7 @@ class DashboardService
                 UserSessionStatus::Paused->value,
                 UserSessionStatus::Interrupted->value,
             ])
-            ->orderByDesc('last_activity_at')
+            ->orderByRaw('COALESCE(ended_at, paused_at, last_activity_at) DESC')
             ->orderByDesc('id')
             ->limit($scan)
             ->get([
@@ -501,7 +501,8 @@ class DashboardService
         if ($type === '' || $type === 'ai_check' || $type === 'teacher_review') {
             $attempts = AiReciteAttempt::query()
                 ->where('user_id', $user->id)
-                ->latest('id')
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
                 ->limit($scan)
                 ->get([
                     'id',
@@ -596,10 +597,10 @@ class DashboardService
         if ($type === '') {
         AyahNote::query()
             ->where('user_id', $user->id)
-            ->latest('updated_at')
-            ->latest('id')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->limit($scan)
-            ->get(['id', 'surah_number', 'ayah_number', 'body', 'updated_at', 'created_at'])
+            ->get(['id', 'surah_number', 'ayah_number', 'body', 'created_at'])
             ->each(function (AyahNote $note) use ($events) {
                 $body = trim((string) preg_replace('/\s+/u', ' ', (string) $note->body));
                 $snippet = $body !== ''
@@ -615,7 +616,7 @@ class DashboardService
                     'ayah_end' => (int) $note->ayah_number ?: null,
                     'outcome_key' => $snippet !== null ? 'note_body' : 'note_saved',
                     'outcome_params' => $snippet !== null ? ['body' => $snippet] : [],
-                    'occurred_at' => optional($note->updated_at ?? $note->created_at)->toIso8601String(),
+                    'occurred_at' => optional($note->created_at)->toIso8601String(),
                     'href' => $this->memorisationHref([
                         'surah' => (int) $note->surah_number,
                         'from' => (int) $note->ayah_number,
@@ -627,12 +628,12 @@ class DashboardService
         MemorisationProgress::query()
             ->where('user_id', $user->id)
             ->whereIn('status', ['memorised', 'mastered'])
-            ->orderByDesc('completed_at')
-            ->orderByDesc('updated_at')
+            ->orderByRaw('COALESCE(completed_at, created_at) DESC')
+            ->orderByDesc('id')
             ->limit($scan)
-            ->get(['id', 'surah_number', 'ayah_number', 'status', 'completed_at', 'updated_at'])
+            ->get(['id', 'surah_number', 'ayah_number', 'status', 'completed_at', 'created_at'])
             ->each(function (MemorisationProgress $row) use ($events) {
-                $at = $row->completed_at ?? $row->updated_at;
+                $at = $row->completed_at ?? $row->created_at;
                 if (! $at) {
                     return;
                 }
@@ -665,7 +666,14 @@ class DashboardService
 
         $events = $events
             ->filter(fn ($event) => ! empty($event['occurred_at']))
-            ->sortByDesc(fn ($event) => ($event['occurred_at'] ?? '').'|'.($event['id'] ?? ''));
+            ->sort(function (array $left, array $right): int {
+                $time = strcmp((string) ($right['occurred_at'] ?? ''), (string) ($left['occurred_at'] ?? ''));
+                if ($time !== 0) {
+                    return $time;
+                }
+
+                return strcmp((string) ($right['id'] ?? ''), (string) ($left['id'] ?? ''));
+            });
 
         if ($filters['active']) {
             $events = $events
@@ -3148,7 +3156,8 @@ class DashboardService
 
         SessionRecommendation::query()
             ->where('user_id', $user->id)
-            ->latest('id')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->limit(6)
             ->get()
             ->each(function (SessionRecommendation $recommendation) use ($events) {
@@ -3175,7 +3184,8 @@ class DashboardService
 
         AyahNote::query()
             ->where('user_id', $user->id)
-            ->latest('id')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->limit(8)
             ->get()
             ->each(function (AyahNote $note) use ($events) {
@@ -3207,14 +3217,14 @@ class DashboardService
             ->whereIn('status', ['memorised', 'mastered'])
             ->where(function ($query) {
                 $query->whereNotNull('completed_at')
-                    ->orWhere('updated_at', '>=', now()->subDays(60));
+                    ->orWhere('created_at', '>=', now()->subDays(60));
             })
-            ->orderByDesc('completed_at')
-            ->orderByDesc('updated_at')
+            ->orderByRaw('COALESCE(completed_at, created_at) DESC')
+            ->orderByDesc('id')
             ->limit(8)
             ->get()
             ->each(function (MemorisationProgress $row) use ($events) {
-                $at = $row->completed_at ?? $row->updated_at;
+                $at = $row->completed_at ?? $row->created_at;
                 $events->push($this->activityEvent([
                     'id' => 'progress-'.$row->id,
                     'type' => 'ayah_memorised',
@@ -3234,7 +3244,14 @@ class DashboardService
 
         return $events
             ->filter(fn ($event) => ! empty($event['occurred_at']))
-            ->sortByDesc('occurred_at')
+            ->sort(function (array $left, array $right): int {
+                $time = strcmp((string) ($right['occurred_at'] ?? ''), (string) ($left['occurred_at'] ?? ''));
+                if ($time !== 0) {
+                    return $time;
+                }
+
+                return strcmp((string) ($right['id'] ?? ''), (string) ($left['id'] ?? ''));
+            })
             ->unique(fn ($event) => ($event['id'] ?? $event['type']).'|'.$event['occurred_at'])
             ->take(5)
             ->values()

@@ -129,6 +129,12 @@ class TeacherDirectMessageService
                     'unread_count' => $this->unreadForStudent($teacher, $student),
                     'messages' => $this->thread($teacher, $student, $student, markRead: false, limit: 1),
                 ];
+            })->sort(function (array $left, array $right): int {
+                $leftAt = $left['messages'][0]['created_at'] ?? '';
+                $rightAt = $right['messages'][0]['created_at'] ?? '';
+
+                return strcmp((string) $rightAt, (string) $leftAt)
+                    ?: (((int) ($right['teacher_id'] ?? 0)) <=> ((int) ($left['teacher_id'] ?? 0)));
             })->values()->all();
     }
 

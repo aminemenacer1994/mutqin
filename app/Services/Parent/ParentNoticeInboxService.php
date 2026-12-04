@@ -5,6 +5,7 @@ namespace App\Services\Parent;
 use App\Enums\ParentGuardianPermission;
 use App\Models\User;
 use App\Notifications\LearningTaskNotification;
+use App\Support\ChronologicalOrder;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Carbon;
 
@@ -13,6 +14,8 @@ use Illuminate\Support\Carbon;
  */
 final class ParentNoticeInboxService
 {
+    private const PARENT_TYPE_PREFIX = 'parent_%';
+
     public function __construct(
         private readonly ParentAccessAuthorizer $access,
     ) {}
@@ -27,13 +30,14 @@ final class ParentNoticeInboxService
 
         $query = $parent->notifications()
             ->where('type', LearningTaskNotification::class)
-            ->orderByDesc('created_at')
+            ->where('data->type', 'like', self::PARENT_TYPE_PREFIX)
             ->limit($limit + 1);
+        ChronologicalOrder::apply($query, 'created_at', 'id');
 
         if ($cursor !== null && $cursor !== '') {
             $anchor = $parent->notifications()->whereKey($cursor)->first();
             if ($anchor instanceof DatabaseNotification) {
-                $query->where('created_at', '<', $anchor->created_at);
+                ChronologicalOrder::after($query, $anchor->created_at, (string) $anchor->id);
             }
         }
 

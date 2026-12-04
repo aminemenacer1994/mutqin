@@ -38,7 +38,8 @@ class LearningHistoryComposer
                     ->orWhere('status', AssignmentStatus::Cancelled->value);
             })
             ->with('assignment.teacher:id,name')
-            ->latest('id')
+            ->orderByRaw('COALESCE(student_completed_at, completed_at, created_at) DESC')
+            ->orderByDesc('id')
             ->limit($limit)
             ->get();
         $assignmentIds = $assignmentRows->pluck('teacher_assignment_id')->filter()->unique()->values();
@@ -56,7 +57,9 @@ class LearningHistoryComposer
             if ($assignment === null) {
                 return;
             }
-            $at = $recipient->student_completed_at ?? $recipient->completed_at ?? $recipient->updated_at;
+            // updated_at is intentionally excluded: editing unrelated
+            // metadata must not move a historical event.
+            $at = $recipient->student_completed_at ?? $recipient->completed_at ?? $recipient->created_at;
             if ($at === null) {
                 return;
             }
@@ -106,7 +109,8 @@ class LearningHistoryComposer
             ->where('student_id', $user->id)
             ->where('kind', TeacherNoteKind::Feedback->value)
             ->with(['teacher:id,name', 'assignment:id,activity'])
-            ->latest('id')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->limit($limit)
             ->get()
             ->each(function (TeacherNote $note) use (&$events) {
@@ -139,7 +143,8 @@ class LearningHistoryComposer
         TeacherWordCoachingCorrection::query()
             ->whereHas('coaching', fn ($query) => $query->where('student_id', $user->id))
             ->with('coaching.teacher:id,name')
-            ->latest('id')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->limit($limit)
             ->get()
             ->each(function (TeacherWordCoachingCorrection $correction) use (&$events) {
@@ -174,7 +179,8 @@ class LearningHistoryComposer
             ->where('student_id', $user->id)
             ->where('review_status', TeacherWordCoaching::IMPROVED)
             ->with('teacher:id,name')
-            ->latest('id')
+            ->orderByDesc('reviewed_at')
+            ->orderByDesc('id')
             ->limit($limit)
             ->get()
             ->each(function (TeacherWordCoaching $coaching) use (&$events) {
@@ -193,14 +199,15 @@ class LearningHistoryComposer
                     'teacher_name' => $coaching->teacher?->name ?: null,
                     'outcome_key' => 'improvement',
                     'outcome_params' => [],
-                    'occurred_at' => optional($coaching->updated_at)->toIso8601String(),
+                    'occurred_at' => optional($coaching->reviewed_at ?? $coaching->created_at)->toIso8601String(),
                     'href' => null,
                 ];
             });
 
         StudentSelfAssessment::query()
             ->where('student_id', $user->id)
-            ->latest('id')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->limit($limit)
             ->get()
             ->each(function (StudentSelfAssessment $row) use (&$events) {
@@ -225,6 +232,23 @@ class LearningHistoryComposer
                 ];
             });
 
-        return $events;
+        return collect($events)
+            ->filter(fn (array $event) => ! empty($event['occurred_at']))
+            ->sort(function (array $left, array $right): int {
+                $time = strcmp((string) ($right['occurred_at'] ?? ''), (string) ($left['occurred_at'] ?? ''));
+                if ($time !== 0) {
+                    return $time;
+                }
+
+                $secondary = ((int) ($right['source_id'] ?? $right['recipient_id'] ?? $right['assignment_id'] ?? 0))
+                    <=> ((int) ($left['source_id'] ?? $left['recipient_id'] ?? $left['assignment_id'] ?? 0));
+                if ($secondary !== 0) {
+                    return $secondary;
+                }
+
+                return strcmp((string) ($right['id'] ?? ''), (string) ($left['id'] ?? ''));
+            })
+            ->values()
+            ->all();
     }
 }

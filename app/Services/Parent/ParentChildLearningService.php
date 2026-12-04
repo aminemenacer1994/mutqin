@@ -113,6 +113,8 @@ class ParentChildLearningService
         $activity = $this->normaliseActivity($filters['activity'] ?? null);
         $statusFilter = $this->normaliseStatusFilter($filters['status'] ?? null);
         $studentName = $student->name;
+        $sort = (string) ($filters['sort'] ?? 'recent');
+        $sortDirection = $sort === 'oldest' ? 'asc' : 'desc';
 
         $windowIds = $this->assignmentWindowIds((int) $student->id);
         $recipients = TeacherAssignmentRecipient::query()
@@ -131,12 +133,19 @@ class ParentChildLearningService
                 'assignment',
                 fn ($inner) => $inner->where('activity', $activity),
             ))
-            ->get()
-            ->sortBy([
+            ->orderBy(TeacherAssignment::select('created_at')->whereColumn(
+                'teacher_assignments.id',
+                'teacher_assignment_recipients.teacher_assignment_id',
+            ), $sortDirection)
+            ->orderBy('id', $sortDirection)
+            ->get();
+
+        if (! in_array($sort, ['recent', 'oldest'], true)) {
+            $recipients = $recipients->sortBy([
                 fn (TeacherAssignmentRecipient $row) => $this->isOverdue($row) ? 0 : 1,
                 fn (TeacherAssignmentRecipient $row) => $row->assignment?->due_at?->getTimestamp() ?? PHP_INT_MAX,
-            ])
-            ->values();
+            ])->values();
+        }
 
         $rows = $recipients
             ->map(fn (TeacherAssignmentRecipient $recipient) => $this->presentAssignmentRow($parent, $recipient, $studentName))
@@ -387,6 +396,7 @@ class ParentChildLearningService
         $history = (clone $query)
             ->with('learningGroup:id,name')
             ->orderByDesc('attendance_date')
+            ->orderByDesc('id')
             ->limit(60)
             ->get()
             ->map(fn (TeacherAttendanceRecord $record) => [

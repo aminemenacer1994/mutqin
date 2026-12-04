@@ -26,6 +26,7 @@ assert.doesNotMatch(template, /overview_task_status/)
 
 const css = readFileSync(new URL('../../resources/js/views/TeacherDashboard.css', import.meta.url), 'utf8')
 assert.match(css, /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/)
+assert.match(css, /\.learner-notifications__row \{[\s\S]*?display: grid;[\s\S]*?width: 100%;[\s\S]*?border: 0;/)
 assert.match(css, /@media \(max-width: 1100px\)[\s\S]*repeat\(2, minmax\(0, 1fr\)\)/)
 assert.match(css, /@media \(max-width: 720px\)[\s\S]*teacher-overview-facts__grid--quad \{ grid-template-columns: 1fr; \}/)
 assert.match(css, /teacher-insights__charts \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/)
