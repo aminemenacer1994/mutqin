@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Notifications\LearningTaskNotification;
 use App\Notifications\RevisionReminderDueNotification;
 use App\Support\QuranMetadata;
-use App\Support\ChronologicalOrder;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Carbon;
 
@@ -41,14 +40,13 @@ final class StudentNoticeInboxService
 
         $query = $student->notifications()
             ->whereIn('type', self::INBOX_NOTIFICATION_CLASSES)
-            ->whereIn('data->type', self::STUDENT_TYPES)
+            ->orderByDesc('created_at')
             ->limit($limit + 1);
-        ChronologicalOrder::apply($query, 'created_at', 'id');
 
         if ($cursor !== null && $cursor !== '') {
             $anchor = $student->notifications()->whereKey($cursor)->first();
             if ($anchor instanceof DatabaseNotification) {
-                ChronologicalOrder::after($query, $anchor->created_at, (string) $anchor->id);
+                $query->where('created_at', '<', $anchor->created_at);
             }
         }
 

@@ -1035,9 +1035,8 @@ class ParentFamilyDashboardService
             ->whereIn('status', ['absent', 'late'])
             ->whereDate('attendance_date', '>=', now()->subDays(14)->toDateString())
             ->orderByDesc('attendance_date')
-            ->orderByDesc('id')
             ->limit(6)
-            ->get(['id', 'student_id', 'attendance_date', 'status'])
+            ->get(['student_id', 'attendance_date', 'status'])
             ->map(fn (TeacherAttendanceRecord $record) => [
                 'child_id' => (int) $record->student_id,
                 'child_name' => (string) ($names->get((int) $record->student_id) ?? ''),

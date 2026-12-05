@@ -4,7 +4,6 @@ namespace App\Services\Notifications;
 
 use App\Models\User;
 use App\Notifications\LearningTaskNotification;
-use App\Support\ChronologicalOrder;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Carbon;
 
@@ -29,14 +28,13 @@ final class TeacherNoticeInboxService
 
         $query = $teacher->notifications()
             ->where('type', LearningTaskNotification::class)
-            ->whereIn('data->type', self::TEACHER_TYPES)
+            ->orderByDesc('created_at')
             ->limit($limit + 1);
-        ChronologicalOrder::apply($query, 'created_at', 'id');
 
         if ($cursor !== null && $cursor !== '') {
             $anchor = $teacher->notifications()->whereKey($cursor)->first();
             if ($anchor instanceof DatabaseNotification) {
-                ChronologicalOrder::after($query, $anchor->created_at, (string) $anchor->id);
+                $query->where('created_at', '<', $anchor->created_at);
             }
         }
 

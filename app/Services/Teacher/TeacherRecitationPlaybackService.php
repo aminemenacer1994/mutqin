@@ -861,8 +861,8 @@ class TeacherRecitationPlaybackService
                 ->validScored()
                 ->where('user_id', $student->id)
                 ->where('id', '!=', $attempt->id)
-                ->orderByDesc('created_at')
-                ->orderByDesc('id')
+                ->latest('created_at')
+                ->latest('id')
                 ->limit(12)
                 ->get();
             foreach ($rows as $row) {

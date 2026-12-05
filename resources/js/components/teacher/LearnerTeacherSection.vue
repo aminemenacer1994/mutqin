@@ -142,7 +142,6 @@
                   <option value="priority">{{ t('dashboard.student_assignment_priority') }}</option>
                   <option value="due">{{ t('dashboard.student_assignment_deadline') }}</option>
                   <option value="recent">{{ t('dashboard.student_assignment_recent') }}</option>
-                  <option value="oldest">{{ t('dashboard.student_assignment_oldest') }}</option>
                 </select>
               </label>
               <button v-if="hasAssignmentFilters" type="button" class="btn btn-outline-secondary" @click="resetAssignmentFilters">{{ t('dashboard.student_assignment_reset') }}</button>
@@ -744,7 +743,7 @@ export default {
       visibleLimit: 10,
       assignmentSearch: '',
       assignmentTeacher: '',
-      assignmentSort: 'recent',
+      assignmentSort: 'priority',
       assignmentTeachers: [],
       assignmentCounts: null,
       assignmentRows: [],
@@ -1097,7 +1096,7 @@ export default {
       return Boolean(this.assignmentNextPage)
     },
     hasAssignmentFilters() {
-      return Boolean(this.assignmentSearch || this.assignmentTeacher || this.activeCategory !== 'all' || this.activeDueFilter !== 'all' || this.assignmentSort !== 'recent')
+      return Boolean(this.assignmentSearch || this.assignmentTeacher || this.activeCategory !== 'all' || this.activeDueFilter !== 'all' || this.assignmentSort !== 'priority')
     },
   },
   watch: {
@@ -1157,7 +1156,7 @@ export default {
     resetAssignmentFilters() {
       this.assignmentSearch = ''
       this.assignmentTeacher = ''
-      this.assignmentSort = 'recent'
+      this.assignmentSort = 'priority'
       this.activeCategory = 'all'
       this.activeDueFilter = 'all'
       this.changeAssignmentFilters()
@@ -1211,7 +1210,7 @@ export default {
       if (saved) {
         this.assignmentSearch = saved.search || ''
         this.assignmentTeacher = saved.teacher || ''
-        this.assignmentSort = saved.sort || 'recent'
+        this.assignmentSort = saved.sort || 'priority'
         return
       }
       this.activeFilter = this.pendingCount > 0 ? 'todo' : (this.bucketCounts.progress > 0 ? 'progress' : 'todo')

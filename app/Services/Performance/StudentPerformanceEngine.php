@@ -336,7 +336,6 @@ class StudentPerformanceEngine
             ->whereNotNull('submitted_at')
             ->whereBetween('submitted_at', [$from, $to])
             ->orderByDesc('submitted_at')
-            ->orderByDesc('id')
             ->limit(20)
             ->get()
             ->map(function (HifzExaminationAttempt $attempt) {

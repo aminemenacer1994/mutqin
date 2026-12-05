@@ -438,8 +438,7 @@ class TeacherDashboardController extends Controller
             ->with(['recipients' => function ($query) use ($ids) {
                 $query->whereIn('student_id', $ids === [] ? [0] : $ids)->with(['student:id,name', 'latestSelfAssessment']);
             }, 'learningGroup:id,name', 'notes.teacher:id,name'])
-            // Assignment/homework recency is based on when it was assigned.
-            ->orderByDesc('created_at')
+            ->orderByDesc('due_at')
             ->orderByDesc('id')
             ->get()
             ->map(function (TeacherAssignment $assignment) use ($assignments, $teacher) {

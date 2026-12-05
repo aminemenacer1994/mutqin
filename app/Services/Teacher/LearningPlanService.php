@@ -40,8 +40,7 @@ class LearningPlanService
         $query = LearningPlan::query()
             ->where('teacher_id', $teacher->id)
             ->with(['student:id,name', 'items.assignment.recipients'])
-            ->orderByDesc('created_at')
-            ->orderByDesc('id');
+            ->latest('id');
         if ($studentId) {
             $this->assertAuthorised($teacher, $studentId);
             $query->where('student_id', $studentId);
@@ -499,8 +498,7 @@ class LearningPlanService
                     });
             })
             ->with('items')
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
+            ->latest('id')
             ->limit(40)
             ->get()
             ->map(fn (LearningPlanTemplate $template) => $this->presentTemplate($template))
@@ -740,8 +738,7 @@ class LearningPlanService
                 LearningPlanStatus::Completed->value,
             ])
             ->with(['teacher:id,name,account_role,organisation_id', 'items.assignment.recipients' => fn ($q) => $q->where('student_id', $student->id)])
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
+            ->latest('id')
             ->get()
             ->filter(function (LearningPlan $plan) use ($student) {
                 $teacher = $plan->teacher;

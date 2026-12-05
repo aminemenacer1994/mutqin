@@ -434,36 +434,6 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
 .teacher-pane__title { margin: 0; font-size: 17px; font-weight: 600; }
 .teacher-pane__hint { margin: 4px 0 0; color: var(--teacher-text-soft); font-size: 13px; }
 .teacher-pane__body { padding: 4px 16px 12px; }
-.learner-notifications { margin-bottom: var(--dash-space-5, 20px); }
-.learner-notifications__list { display: grid; gap: 0; }
-.learner-notifications__row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 12px;
-  align-items: start;
-  width: 100%;
-  margin: 0;
-  padding: 14px 4px;
-  border: 0;
-  border-top: 1px solid var(--dash-border, var(--teacher-line));
-  border-radius: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-.learner-notifications__item:first-child .learner-notifications__row { border-top: 0; }
-.learner-notifications__row strong { display: block; font-size: 15px; font-weight: 600; }
-.learner-notifications__copy { display: grid; gap: 4px; min-width: 0; }
-.learner-notifications__mark .bi { color: var(--dash-accent-strong, var(--teacher-accent-ink)); font-size: 18px; }
-.learner-notifications__unread { font-size: 12px; font-weight: 600; color: var(--dash-accent-strong, var(--teacher-accent-ink)); text-transform: none; letter-spacing: normal; }
-.learner-notifications__item.is-unread .learner-notifications__row {
-  background: color-mix(in srgb, var(--dash-accent-light, var(--teacher-accent-soft)) 55%, transparent);
-  border-radius: 8px;
-  padding-inline: 10px;
-}
-.learner-notifications__more { margin-top: 8px; }
 .teacher-attention-list { margin: 0; padding: 0; list-style: none; }
 .teacher-dashboard .teacher-attention-list__item { gap: 10px; margin: 0 -8px; padding: 10px 8px; border: 0; border-bottom: 1px solid var(--teacher-line); border-radius: 10px; background: transparent; }
 .teacher-attention-list__main { min-width: 0; color: var(--teacher-text) !important; }

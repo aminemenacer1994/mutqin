@@ -3,7 +3,6 @@
 namespace App\Services\Learning;
 
 use App\Models\TeacherAssignmentRecipient;
-use App\Models\TeacherAssignment;
 use App\Models\User;
 use App\Services\Organisations\StudentAccessAuthorizer;
 use App\Services\Teacher\MushafAnnotationService;
@@ -29,21 +28,8 @@ class StudentAssignmentListService
         $status = $filters['status'] ?? 'todo';
         // Iterate metadata in bounded chunks; only the requested page receives
         // expensive practice evidence, attempt histories and message presentation.
-        $sort = (string) ($filters['sort'] ?? 'recent');
-        $direction = $sort === 'oldest' ? 'asc' : 'desc';
-        $source = TeacherAssignmentRecipient::query()
-            ->where('student_id', $student->id)
-            ->whereHas('assignment')
-            ->with('assignment.teacher')
-            // Keep the database order intact while filtering and paginating
-            // the derived status buckets below.
-            ->orderBy(TeacherAssignment::select('created_at')->whereColumn(
-                'teacher_assignments.id',
-                'teacher_assignment_recipients.teacher_assignment_id',
-            ), $direction)
-            ->orderBy('id', $direction);
-
-        foreach ($source->lazy(200) as $recipient) {
+        foreach (TeacherAssignmentRecipient::query()->where('student_id', $student->id)
+            ->whereHas('assignment')->with('assignment.teacher')->lazyById(200) as $recipient) {
             $assignment = $recipient->assignment;
             $teacher = $assignment->teacher;
             $teacherId = (int) $assignment->teacher_id;
@@ -87,23 +73,14 @@ class StudentAssignmentListService
             $matches[] = [
                 'id' => (int) $recipient->id,
                 'due' => $due?->timestamp ?? PHP_INT_MAX,
-                'assigned' => $assignment->created_at?->timestamp ?? 0,
-                'submitted' => $recipient->student_completed_at?->timestamp ?? 0,
-                // Homework order is based on when it was assigned. Submission
-                // history has its own submitted_at ordering elsewhere.
-                'recent' => $assignment->created_at?->timestamp ?? 0,
+                'recent' => ($recipient->completed_at ?? $recipient->student_completed_at ?? $recipient->created_at)?->timestamp ?? 0,
             ];
         }
+        $sort = $filters['sort'] ?? 'priority';
         $todayTimestamp = $today->timestamp;
         usort($matches, function ($a, $b) use ($sort, $status, $todayTimestamp) {
-            if ($sort === 'recent' || $sort === 'oldest') {
-                $recentCompare = $sort === 'oldest'
-                    ? ($a['recent'] <=> $b['recent'])
-                    : ($b['recent'] <=> $a['recent']);
-
-                return $recentCompare ?: ($sort === 'oldest'
-                    ? ($a['id'] <=> $b['id'])
-                    : ($b['id'] <=> $a['id']));
+            if ($sort === 'recent' || ($sort === 'priority' && in_array($status, ['completed', 'review'], true))) {
+                return ($b['recent'] <=> $a['recent']) ?: ($b['id'] <=> $a['id']);
             }
             if ($sort === 'priority') {
                 $overdueA = ($a['due'] ?? PHP_INT_MAX) < $todayTimestamp && ($a['due'] ?? PHP_INT_MAX) !== PHP_INT_MAX;

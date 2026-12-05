@@ -351,7 +351,6 @@ class RecitationDifficultyService
         return AiReciteAttempt::query()
             ->whereIn('memorisation_assessment_id', $assessmentIds)
             ->orderByDesc('created_at')
-            ->orderByDesc('id')
             ->limit(8)
             ->get()
             ->map(fn (AiReciteAttempt $attempt) => [

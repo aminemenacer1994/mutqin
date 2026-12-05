@@ -30,7 +30,7 @@ class StudentProgressReportService
         return StudentProgressReport::query()
             ->where('student_user_id', $student->id)
             ->where('teacher_user_id', $teacher->id)
-            ->orderByRaw('COALESCE(generated_at, created_at) DESC')
+            ->orderByDesc('period_start')
             ->orderByDesc('id')
             ->limit(24)
             ->get()

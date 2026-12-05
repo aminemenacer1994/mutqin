@@ -958,8 +958,9 @@ class TeacherDashboardService
             ->where('student_id', $user->id)
             ->whereHas('assignment')
             ->with(['assignment.teacher:id,name,account_role,organisation_id,deleted_at', 'assignment.organisation:id,name', 'assignment.learningGroup:id,name', 'assignment.notes.teacher:id,name', 'latestSelfAssessment'])
-            ->orderByDesc(\App\Models\TeacherAssignment::select('created_at')->whereColumn('teacher_assignments.id', 'teacher_assignment_recipients.teacher_assignment_id'))
-            ->orderByDesc('id')
+            ->orderByRaw("CASE WHEN status IN ('pending', 'overdue', 'in_progress') THEN 0 ELSE 1 END")
+            ->orderBy(\App\Models\TeacherAssignment::select('due_at')->whereColumn('teacher_assignments.id', 'teacher_assignment_recipients.teacher_assignment_id'))
+            ->orderBy('id')
             ->limit(50)
             ->get();
 
@@ -975,8 +976,9 @@ class TeacherDashboardService
                 ->where('student_id', $user->id)
                 ->whereHas('assignment')
                 ->with(['assignment.teacher:id,name,account_role,organisation_id,deleted_at', 'assignment.organisation:id,name', 'assignment.learningGroup:id,name', 'assignment.notes.teacher:id,name', 'latestSelfAssessment'])
-                ->orderByDesc(\App\Models\TeacherAssignment::select('created_at')->whereColumn('teacher_assignments.id', 'teacher_assignment_recipients.teacher_assignment_id'))
-                ->orderByDesc('id')
+                ->orderByRaw("CASE WHEN status IN ('pending', 'overdue', 'in_progress') THEN 0 ELSE 1 END")
+                ->orderBy(\App\Models\TeacherAssignment::select('due_at')->whereColumn('teacher_assignments.id', 'teacher_assignment_recipients.teacher_assignment_id'))
+                ->orderBy('id')
                 ->limit(50)
                 ->get();
         }
@@ -1007,8 +1009,7 @@ class TeacherDashboardService
             ->whereNull('teacher_assignment_id')
             ->whereNull('parent_user_id')
             ->with('teacher:id,name')
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
+            ->latest('id')
             ->limit(20)
             ->get()
             ->map(fn (TeacherNote $note) => [
@@ -1223,10 +1224,7 @@ class TeacherDashboardService
             ];
         }
 
-        usort($submissions, function (array $a, array $b): int {
-            return strcmp((string) ($b['submitted_at'] ?? ''), (string) ($a['submitted_at'] ?? ''))
-                ?: (((int) ($b['recipient_id'] ?? 0)) <=> ((int) ($a['recipient_id'] ?? 0)));
-        });
+        usort($submissions, fn (array $a, array $b) => strcmp((string) ($b['submitted_at'] ?? ''), (string) ($a['submitted_at'] ?? '')));
 
         $taskFeedback = TeacherNote::query()
             ->where('student_id', $user->id)
@@ -1234,8 +1232,7 @@ class TeacherDashboardService
             ->whereNotNull('teacher_assignment_id')
             ->whereNull('parent_user_id')
             ->with(['teacher:id,name', 'assignment:id,surah_number,ayah_start,ayah_end'])
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
+            ->latest('id')
             ->limit(20)
             ->get();
 
@@ -1286,16 +1283,10 @@ class TeacherDashboardService
                 return $item;
             })
             ->merge($this->learnerCorrectionFeedback($assignments))
-            ->sort(function (array $left, array $right): int {
-                return strcmp((string) ($right['created_at'] ?? ''), (string) ($left['created_at'] ?? ''))
-                    ?: strcmp((string) ($right['id'] ?? ''), (string) ($left['id'] ?? ''));
-            })
+            ->sortByDesc('created_at')
             ->groupBy('conversation_key')
             ->map(function ($items) {
-                $ordered = $items->sort(function (array $left, array $right): int {
-                    return strcmp((string) ($right['created_at'] ?? ''), (string) ($left['created_at'] ?? ''))
-                        ?: strcmp((string) ($right['id'] ?? ''), (string) ($left['id'] ?? ''));
-                })->values();
+                $ordered = $items->sortByDesc('created_at')->values();
                 $latest = $ordered->first();
                 if (! is_array($latest)) {
                     return null;
@@ -1313,10 +1304,7 @@ class TeacherDashboardService
                 return $latest;
             })
             ->filter()
-            ->sort(function (array $left, array $right): int {
-                return strcmp((string) ($right['created_at'] ?? ''), (string) ($left['created_at'] ?? ''))
-                    ?: strcmp((string) ($right['id'] ?? ''), (string) ($left['id'] ?? ''));
-            })
+            ->sortByDesc('created_at')
             ->values()
             ->take(12)
             ->all();
@@ -1509,8 +1497,7 @@ class TeacherDashboardService
             ->whereNull('teacher_assignment_id')
             ->whereNull('parent_user_id')
             ->with('teacher:id,name')
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
+            ->latest('id')
             ->limit(10)
             ->get()
             ->map(function (TeacherNote $note) {
@@ -2348,8 +2335,7 @@ class TeacherDashboardService
             ->validScored()
             ->whereIn('user_id', $ids)
             ->with('user:id,name')
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
+            ->latest('created_at')
             ->limit(8)
             ->get()
             ->map(function (AiReciteAttempt $attempt) {
@@ -3876,11 +3862,7 @@ class TeacherDashboardService
             ->where('student_id', $student->id)
             ->whereHas('assignment', fn ($query) => $query->where('teacher_id', $teacher->id))
             ->with(['assignment.notes.teacher:id,name', 'latestSelfAssessment'])
-            ->orderByDesc(TeacherAssignment::select('created_at')->whereColumn(
-                'teacher_assignments.id',
-                'teacher_assignment_recipients.teacher_assignment_id',
-            ))
-            ->orderByDesc('id')
+            ->latest('id')
             ->limit(20)
             ->get()
             ->map(fn (TeacherAssignmentRecipient $recipient) => $this->assignments->presentRecipient($recipient, true, null, null, null, (int) $teacher->id))
@@ -4312,10 +4294,10 @@ class TeacherDashboardService
             }
         }
 
-        $createdA = isset($a['assignment']['created_at']) ? Carbon::parse($a['assignment']['created_at']) : null;
-        $createdB = isset($b['assignment']['created_at']) ? Carbon::parse($b['assignment']['created_at']) : null;
-        if ($createdA !== null && $createdB !== null) {
-            return $createdB->getTimestamp() <=> $createdA->getTimestamp();
+        $updatedA = isset($a['updated_at']) ? Carbon::parse($a['updated_at']) : null;
+        $updatedB = isset($b['updated_at']) ? Carbon::parse($b['updated_at']) : null;
+        if ($updatedA !== null && $updatedB !== null) {
+            return $updatedB->getTimestamp() <=> $updatedA->getTimestamp();
         }
 
         return ((int) ($b['id'] ?? 0)) <=> ((int) ($a['id'] ?? 0));

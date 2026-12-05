@@ -2631,10 +2631,10 @@ class TeacherDashboardTest extends TestCase
         $all = $this->actingAs($student)->getJson(route('api.me.assignments.index', ['status' => 'todo']))->assertOk()->json();
         $this->assertSame(2, $all['counts']['todo']);
         $this->assertSame(2, $all['total']);
-        $this->assertSame([$upcomingId, $todayId], array_column($all['assignments'], 'id'));
+        $this->assertSame([$todayId, $upcomingId], array_column($all['assignments'], 'id'));
         $this->assertCount(2, $all['teachers']);
-        $this->assertSame($secondTeacher->name, $all['assignments'][0]['teacher_name'] ?? null);
-        $this->assertSame($firstTeacher->name, $all['assignments'][1]['teacher_name'] ?? null);
+        $this->assertSame($firstTeacher->name, $all['assignments'][0]['teacher_name'] ?? null);
+        $this->assertSame($secondTeacher->name, $all['assignments'][1]['teacher_name'] ?? null);
 
         $today = $this->actingAs($student)->getJson(route('api.me.assignments.index', ['status' => 'todo', 'due' => 'today']))->assertOk()->json();
         $this->assertSame(1, $today['total']);
