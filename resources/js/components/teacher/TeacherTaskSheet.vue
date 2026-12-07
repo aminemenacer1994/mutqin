@@ -304,7 +304,12 @@ export default {
       return name ? `${name} ${this.form.ayah_start}–${this.form.ayah_end}` : ''
     },
     taskTypes() {
-      return TEACHER_TASK_TYPES.filter((type) => type.id !== 'new_memorisation' || type.id === this.form.task_type)
+      const hidden = new Set(['tajweed', 'hifz_examination'])
+      return TEACHER_TASK_TYPES.filter((type) => {
+        if (type.id === this.form.task_type) return true
+        if (hidden.has(type.id)) return false
+        return type.id !== 'new_memorisation'
+      })
     },
     selectedTaskType() {
       return TEACHER_TASK_TYPES.find((type) => type.id === this.form.task_type) || null

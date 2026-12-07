@@ -1,28 +1,5 @@
 <template>
   <div class="teacher-recite teacher-ai-workspace">
-    <section v-if="attempts.length" class="teacher-priority-card teacher-priority-card--check" :aria-label="t('teacher.ai_summary_title')">
-      <header class="teacher-priority-card__head">
-        <div class="teacher-priority-card__copy">
-          <p class="teacher-priority-card__kicker"><i class="bi bi-soundwave" aria-hidden="true"></i> {{ t('teacher.ai_summary_title') }}</p>
-          <p class="teacher-priority-card__lead">
-            <strong v-if="aiSummaryLine" class="teacher-priority-card__title">{{ aiSummaryLine }}</strong>
-            <span v-if="aiSummaryLine" class="teacher-priority-card__sep" aria-hidden="true">·</span>
-            <span class="teacher-priority-card__reason">{{ aiSummaryLead }}</span>
-          </p>
-        </div>
-        <button
-          v-if="aiSummaryStats.pending > 0"
-          type="button"
-          class="btn btn-primary btn-sm teacher-priority-card__review"
-          @click="openFirstPending"
-        >
-          <i class="bi bi-play-circle" aria-hidden="true"></i>
-          {{ aiSummaryActionLabel }}
-        </button>
-      </header>
-      <p class="teacher-priority-card__hint teacher-priority-card__hint--solo">{{ t('teacher.ai_summary_note') }}</p>
-    </section>
-
     <div v-if="showFilters" class="teacher-recite__bar">
       <div v-if="statusFilters.length" class="teacher-recite__segments" role="group" :aria-label="t('teacher.recite_status_filter')">
         <button v-for="filter in statusFilters" :key="filter.id" type="button" :class="['is-' + filter.id, { 'is-active': statusFilter === filter.id }]" :aria-pressed="statusFilter === filter.id ? 'true' : 'false'" @click="statusFilter = filter.id">
@@ -274,8 +251,8 @@ export default {
       const issueHint = !issues || !Object.values(issues).some((value) => Number(value) > 0) ? '' : this.issueLabel(issues)
       const accuracy = typeof attempt.accuracy_percent === 'number' ? attempt.accuracy_percent : null
       const score = accuracy !== null
-        ? this.t('teacher.ai_assessment_score', { n: accuracy })
-        : this.t('teacher.ai_assessment_pending')
+        ? `${this.t('teacher.ai_word_match')} ${accuracy}%`
+        : this.t('teacher.recite_not_assessed')
       const when = this.formatWhen(attempt.created_at)
       const scoreTone = { good: 'good', mid: 'warn', warn: 'danger' }[scoreBadgeTone(attempt.accuracy_percent)] || 'neutral'
       const pills = [

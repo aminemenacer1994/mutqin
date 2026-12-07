@@ -37,7 +37,7 @@
 
     <div
       :id="panelId"
-      class="card teacher-tab-panel"
+      class="teacher-tab-panel"
       :class="`is-${selectedSection}`"
       role="tabpanel"
       :aria-labelledby="tabId(selectedSection)"
@@ -68,7 +68,6 @@
             <p v-if="teacher?.organisation?.name" class="teacher-account__org"><i class="bi bi-building" aria-hidden="true"></i>{{ teacher.organisation.name }}</p>
           </div>
         </div>
-        <a class="btn btn-outline-secondary btn-sm teacher-account__action" :href="profileUrl">{{ t('teacher.manage') }}<i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
       </section>
 
       <section
@@ -94,15 +93,6 @@
           </li>
         </ul>
         <p v-else class="teacher-account__empty">{{ t('teacher.groups_empty') }}</p>
-      </section>
-
-      <section
-        v-else-if="selectedSection === 'export'"
-        class="card teacher-account teacher-account__reports"
-        :aria-labelledby="reportsHeadingId"
-      >
-        <div class="teacher-account__section-head"><span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-file-earmark-arrow-down"></i></span><div><h2 :id="reportsHeadingId">{{ t('teacher.account_export') }}</h2><p>{{ t('teacher.account_export_help') }}</p></div></div>
-        <button type="button" class="btn btn-outline-secondary btn-sm teacher-account__action" @click="$emit('export')">{{ t('teacher.account_export_action') }}<i class="bi bi-download" aria-hidden="true"></i></button>
       </section>
 
       <section
@@ -219,6 +209,11 @@ export default {
     groups: { type: Array, default: () => [] },
   },
   emits: ['export', 'refresh-classes'],
+  mounted() {
+    if (!this.accountTabs.some((tab) => tab.id === this.selectedSection)) {
+      this.selectedSection = 'profile'
+    }
+  },
   data() {
     const uid = Math.random().toString(36).slice(2, 9)
     return {

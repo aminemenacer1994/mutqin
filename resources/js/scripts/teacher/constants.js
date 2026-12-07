@@ -43,11 +43,9 @@ export function teacherMobileMoreNav() {
 
 /** Profile sections. Older links still resolve through canonicalTeacherProfileSection. */
 export const TEACHER_PROFILE_TABS = [
-  { id: 'overview', label: 'teacher.tab_overview', icon: 'bi bi-grid' },
   { id: 'tasks', label: 'teacher.tab_homework', icon: 'bi bi-clipboard-check' },
   { id: 'progress', label: 'teacher.tab_progress', icon: 'bi bi-graph-up' },
   { id: 'attendance', label: 'teacher.nav_attendance', icon: 'bi bi-calendar-check' },
-  { id: 'details', label: 'teacher.tab_details', icon: 'bi bi-person-lines-fill' },
 ]
 
 export { canonicalTeacherProfileSection, teacherProfileFetchSection } from './profileSections.js'
@@ -55,7 +53,6 @@ export { canonicalTeacherProfileSection, teacherProfileFetchSection } from './pr
 export const TEACHER_ACCOUNT_TABS = [
   { id: 'profile', label: 'teacher.tab_profile', icon: 'bi bi-person' },
   { id: 'classes', label: 'teacher.account_classes', icon: 'bi bi-people' },
-  { id: 'export', label: 'teacher.account_export', icon: 'bi bi-file-earmark-arrow-down' },
   { id: 'connections', label: 'ui.connections_my_title', icon: 'bi bi-diagram-3' },
   { id: 'photo', label: 'dashboard.settings_photo_tab', icon: 'bi bi-camera' },
 ]

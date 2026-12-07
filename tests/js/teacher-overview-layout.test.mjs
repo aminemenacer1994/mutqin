@@ -6,22 +6,14 @@ const template = source.slice(source.indexOf('<template>'), source.indexOf('<scr
 
 const kpi = template.indexOf('TeacherKpiGrid')
 const queue = template.indexOf('teacher-overview-queue')
-const priorities = template.indexOf('teacher.today_priorities')
-const columns = template.indexOf('teacher-overview-columns')
 
-assert.ok(kpi < queue && queue < priorities && priorities < columns)
+assert.ok(kpi > 0 && queue > kpi, 'Overview keeps the metric grid and the action queue')
+assert.doesNotMatch(template, /teacher\.today_priorities/)
+assert.doesNotMatch(template, /teacher-overview-columns/)
+assert.doesNotMatch(template, /NotificationCentre/)
 assert.doesNotMatch(template, /TeacherClassPerformanceSummary/)
 assert.doesNotMatch(template, /teacher-overview-trends/)
 assert.doesNotMatch(template, /<TeacherActivityChart/)
-for (const key of [
-  'today_chip_recitations',
-  'today_chip_clear_overdue',
-  'today_chip_clear_plans',
-  'today_chip_messages',
-  "open-assignments', 'submitted'",
-]) {
-  assert.match(source, new RegExp(key))
-}
 assert.doesNotMatch(template, /overview_task_status/)
 
 const css = readFileSync(new URL('../../resources/js/views/TeacherDashboard.css', import.meta.url), 'utf8')

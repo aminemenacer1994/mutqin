@@ -154,6 +154,20 @@
             />
           </div>
         </div>
+        <div v-if="focusDay" class="teacher-attendance__metrics" role="status">
+          <div class="teacher-attendance__metric-row">
+            <div v-for="chip in metricChips" :key="chip.id" class="teacher-attendance__metric" :class="chip.className">
+              <strong>{{ chip.value }}</strong>
+              <span>{{ chip.label }}</span>
+            </div>
+          </div>
+          <div class="teacher-attendance__completion">
+            <span>{{ t('teacher.attendance_register_completion', { marked: rosterCounts.marked, total: rosterCounts.total }) }}</span>
+            <div class="teacher-attendance__progress" :aria-valuenow="rosterCounts.marked" :aria-valuemin="0" :aria-valuemax="rosterCounts.total" role="progressbar">
+              <i :style="{ width: `${completionPercent}%` }"></i>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div
@@ -189,21 +203,6 @@
           <i class="bi bi-download" aria-hidden="true"></i>
           {{ t('teacher.attendance_export_csv') }}
         </button>
-      </div>
-
-      <div v-if="panelMode === 'register' && focusDay" class="teacher-attendance__metrics" role="status">
-        <div class="teacher-attendance__metric-row">
-          <div v-for="chip in metricChips" :key="chip.id" class="teacher-attendance__metric" :class="chip.className">
-            <strong>{{ chip.value }}</strong>
-            <span>{{ chip.label }}</span>
-          </div>
-        </div>
-        <div class="teacher-attendance__completion">
-          <span>{{ t('teacher.attendance_register_completion', { marked: rosterCounts.marked, total: rosterCounts.total }) }}</span>
-          <div class="teacher-attendance__progress" :aria-valuenow="rosterCounts.marked" :aria-valuemin="0" :aria-valuemax="rosterCounts.total" role="progressbar">
-            <i :style="{ width: `${completionPercent}%` }"></i>
-          </div>
-        </div>
       </div>
 
       <p

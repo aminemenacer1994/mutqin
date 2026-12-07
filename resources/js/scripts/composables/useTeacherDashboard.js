@@ -71,7 +71,7 @@ export function useTeacherDashboard(authRef) {
   const filters = ref(defaultStudentFilters())
   const searchTimer = ref(null)
   const profile = ref(null)
-  const profileSection = ref('overview')
+  const profileSection = ref('tasks')
   const monitorPeriod = ref('week')
   const profileLearningSubview = ref('recite')
   const profileLoading = ref(false)
@@ -664,7 +664,7 @@ export function useTeacherDashboard(authRef) {
     openView('plans', { keepPlanStudent: true })
   }
 
-  async function openStudent(id, section = 'overview', focus = null) {
+  async function openStudent(id, section = 'tasks', focus = null) {
     if (section === 'plan' || section === 'plans') {
       openPlans(id)
       return
@@ -675,7 +675,7 @@ export function useTeacherDashboard(authRef) {
     await loadProfile(id, section, true, { force: Boolean(profileFocus.value) })
   }
 
-  async function loadProfile(id, section = 'overview', pushHistory = false, options = {}) {
+  async function loadProfile(id, section = 'tasks', pushHistory = false, options = {}) {
     const epoch = navigationEpoch
     const requestId = ++profileRequestId
     const resolved = resolveProfileSection(section)
@@ -1161,7 +1161,7 @@ export function useTeacherDashboard(authRef) {
         if (['submitted', 'progress', 'overdue', 'done'].includes(status)) assignmentEntryFilter.value = status
       }
     }
-    profileSection.value = resolveProfileSection(urlSection === 'plan' || urlSection === 'plans' ? 'overview' : (urlSection || 'overview'))
+    profileSection.value = resolveProfileSection(urlSection === 'plan' || urlSection === 'plans' ? 'tasks' : (urlSection || 'tasks'))
     const taskId = Number(params.get('task') || 0)
     const attemptId = Number(params.get('attempt') || 0)
     const taskFilter = params.get('task_filter') || ''

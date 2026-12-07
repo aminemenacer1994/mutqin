@@ -34,7 +34,8 @@
             <i :class="isAiRecite ? 'bi bi-soundwave' : 'bi bi-bullseye'" aria-hidden="true"></i>
             <div>
               <span class="teacher-task-breakdown__progress-kicker">{{ requirementLabel }}</span>
-              <strong class="teacher-task-breakdown__progress-value">{{ progressLabel }}</strong>
+              <strong class="teacher-task-breakdown__progress-value">{{ progressPercent }}%</strong>
+              <span class="teacher-task-breakdown__progress-count">{{ progressLabel }}</span>
             </div>
           </div>
           <div
@@ -47,23 +48,10 @@
           >
             <span :style="{ width: `${progressPercent}%` }"></span>
           </div>
-          <p v-if="isAiRecite" class="teacher-task-breakdown__progress-note">{{ t('teacher.task_breakdown_ai_progress_note') }}</p>
         </article>
-
-        <details v-if="isAiRecite && requirementHelp" class="teacher-task-breakdown__help">
-          <summary>{{ t('teacher.how_checks_work') }}</summary>
-          <p>{{ requirementHelp }}</p>
-          <p class="teacher-task-breakdown__disclaimer">{{ t('teacher.playback_ai_wording_only') }}</p>
-        </details>
-        <p v-else-if="requirementHelp" class="teacher-task-breakdown__help-line">{{ requirementHelp }}</p>
-
-        <p v-if="requirementAiNote" class="teacher-task-breakdown__ai-note">
-          <i class="bi bi-info-circle" aria-hidden="true"></i>
-          <span>{{ requirementAiNote }}</span>
-        </p>
       </div>
 
-      <aside v-if="timeline.length" class="teacher-task-breakdown__aside" :aria-label="t('teacher.task_breakdown_timeline_title')">
+      <aside v-if="timeline.length" class="teacher-task-breakdown__aside">
         <h3 class="teacher-task-breakdown__aside-title">{{ t('teacher.task_breakdown_timeline_title') }}</h3>
         <ol class="teacher-task-breakdown__timeline">
           <li v-for="step in timeline" :key="step.id" :class="step.state">
@@ -81,8 +69,8 @@
       </aside>
     </div>
 
-    <section v-if="attemptLog.length" class="teacher-task-breakdown__attempts" :aria-label="t('teacher.task_attempt_log_title')">
-      <h3 class="teacher-task-breakdown__aside-title">{{ t('teacher.task_attempt_log_title') }}</h3>
+    <details v-if="attemptLog.length" class="teacher-task-breakdown__attempts">
+      <summary>{{ t('teacher.task_attempt_log_title') }}</summary>
       <ul>
         <li v-for="attempt in attemptLog" :key="attempt.key">
           <strong>{{ attempt.title }}</strong>
@@ -91,7 +79,7 @@
           <p v-if="attempt.note" class="teacher-task-breakdown__attempt-note">{{ attempt.note }}</p>
         </li>
       </ul>
-    </section>
+    </details>
   </section>
 </template>
 
@@ -105,6 +93,8 @@ import {
   assignmentRequirementLabel,
 } from '../../scripts/teacher/formatters'
 import {
+  resolveTaskLifecycle,
+  TASK_LIFECYCLE,
   teacherTaskDetailTimeline,
   teacherTaskNextStepHint,
   teacherTaskProgressPercent,
@@ -126,10 +116,19 @@ export default {
       return assignmentCountsScoredChecks(this.recipient?.assignment)
     },
     statusSummary() {
+      if (resolveTaskLifecycle(this.recipient) === TASK_LIFECYCLE.COMPLETED) return ''
       return teacherTaskStatusSummary(this.recipient, this.t.bind(this))
     },
     nextStepHint() {
-      return teacherTaskNextStepHint(this.recipient, this.t.bind(this))
+      if (resolveTaskLifecycle(this.recipient) === TASK_LIFECYCLE.COMPLETED) {
+        const at = this.recipient?.completion_evidence?.teacher_reviewed_at
+          || this.recipient?.completed_at
+          || this.recipient?.student_submitted_at
+        return at ? this.formatWhen(at) : ''
+      }
+      const hint = teacherTaskNextStepHint(this.recipient, this.t.bind(this))
+      if (!hint || hint === teacherTaskStatusSummary(this.recipient, this.t.bind(this))) return ''
+      return hint
     },
     timeline() {
       return teacherTaskDetailTimeline(this.recipient, this.t.bind(this), this.formatWhen)

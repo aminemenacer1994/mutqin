@@ -85,8 +85,8 @@ const section = fs.readFileSync(
   path.join(root, 'resources/js/components/teacher/TeacherStudentsSection.vue'),
   'utf8',
 )
-assert.match(section, /teacher-student-recent/)
-assert.match(section, /recentStudents/)
+assert.doesNotMatch(section, /teacher-student-recent/, 'Recently viewed is not shown on the student directory')
+assert.doesNotMatch(section, /recentStudents/)
 
 const css = fs.readFileSync(path.join(root, 'resources/js/views/TeacherDashboard.css'), 'utf8')
 assert.match(css, /\.teacher-student-recent__chip/)

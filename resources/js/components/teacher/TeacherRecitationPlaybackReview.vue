@@ -15,7 +15,7 @@
   >
     <template #pills>
       <span v-if="passageLabel" class="teacher-playback__crumb">{{ passageLabel }}</span>
-      <TeacherWordingMatch v-if="payload && checkerScore" class="teacher-playback__crumb" :class="scoreTone" :detail="wordingFormula">{{ t('teacher.playback_wording_score', { n: checkerScore }) }}</TeacherWordingMatch>
+      <TeacherWordingMatch v-if="payload && checkerScore" class="teacher-playback__crumb" :class="scoreTone">{{ t('teacher.playback_wording_score', { n: checkerScore }) }}</TeacherWordingMatch>
       <span v-if="payload" class="teacher-playback__crumb" :class="reviewTone">{{ reviewLabel }}</span>
     </template>
     <div class="teacher-playback">
@@ -438,7 +438,6 @@
                 <template #bar-end>
                   <span v-if="!soundEvidenceReady" class="teacher-playback__fold-state">{{ t('teacher.playback_sound_unverified') }}</span>
                 </template>
-                <p class="teacher-playback__hint">{{ t('teacher.playback_teacher_assessment_help') }}</p>
                 <p v-if="!soundEvidenceReady" class="teacher-playback__hint">{{ t('teacher.playback_sound_needs_evidence') }}</p>
                 <label v-if="!soundEvidenceReady" class="teacher-playback__heard-live">
                   <input v-model="heardLive" type="checkbox" :disabled="Boolean(saving)" @change="assessmentDirty = true">
@@ -556,16 +555,9 @@
               </TeacherPlaybackSideSection>
               </div>
 
-              <div v-show="workflowStep === 3" class="teacher-playback__step-pane">
-                <section class="teacher-playback__workflow" :aria-label="t('teacher.playback_step_finish')">
-                  <p><strong>{{ reviewStatusHeading }}</strong><template v-if="reviewedAtLabel"> · {{ reviewedAtLabel }}</template></p>
-                  <p class="teacher-playback__workflow-help">{{ t('teacher.playback_workflow_help') }}</p>
-                </section>
-              </div>
-
               <div v-if="payload" class="teacher-playback__step-nav" role="group" :aria-label="t('teacher.playback_steps_nav')">
                 <button v-if="workflowStep > 1" type="button" class="btn btn-outline-secondary btn-sm" :disabled="Boolean(saving)" @click="goToWorkflowStep(workflowStep - 1)">{{ t('teacher.playback_step_back') }}</button>
-                <button v-if="workflowStep < 3" type="button" class="btn btn-primary btn-sm" :disabled="Boolean(saving)" @click="goToWorkflowStep(workflowStep + 1)">{{ t('teacher.playback_step_next') }}</button>
+                <button v-if="workflowStep < 2" type="button" class="btn btn-primary btn-sm" :disabled="Boolean(saving)" @click="goToWorkflowStep(workflowStep + 1)">{{ t('teacher.playback_step_next') }}</button>
               </div>
             </aside>
           </div>
@@ -578,33 +570,23 @@
           <template v-if="reviewedAtLabel"><br><span>{{ reviewedAtLabel }}</span></template>
         </p>
         <div class="teacher-playback__review-actions">
-          <button type="button" class="btn btn-outline-secondary" :disabled="!hasPrevious || Boolean(saving) || moving || loading" @click="requestPrevious">
+          <button v-if="activeQueue.length > 1" type="button" class="btn btn-outline-secondary" :disabled="!hasPrevious || Boolean(saving) || moving || loading" @click="requestPrevious">
             {{ t('teacher.playback_previous') }}
           </button>
-          <button type="button" class="btn btn-outline-secondary" :disabled="!hasNext || Boolean(saving) || moving || loading" @click="requestNext">
+          <button v-if="activeQueue.length > 1" type="button" class="btn btn-outline-secondary" :disabled="!hasNext || Boolean(saving) || moving || loading" @click="requestNext">
             {{ t('teacher.playback_next') }}
           </button>
           <button
-            v-if="!reviewed && recordingRequestPrimary"
+            v-if="!reviewed && workflowStep === 2"
             type="button"
             class="btn btn-primary teacher-playback__mark"
-            :disabled="Boolean(saving) || voiceState.active || wordVoiceState.active || segmentVoiceState.active"
-            @click="requestAnotherRecording"
-          >
-            {{ t('teacher.recording_request') }}
-          </button>
-          <button
-            v-if="!reviewed"
-            type="button"
-            class="teacher-playback__mark"
-            :class="recordingRequestPrimary ? 'btn btn-outline-secondary' : 'btn btn-primary'"
             :disabled="Boolean(saving) || voiceState.active || wordVoiceState.active || segmentVoiceState.active"
             @click="completeReview"
           >
             <i class="bi" :class="saving === 'review' ? 'bi-arrow-repeat' : 'bi-check2-circle'" aria-hidden="true"></i>
             {{ saving === 'review' ? t('teacher.saving') : t('teacher.playback_complete_review') }}
           </button>
-          <span v-else class="teacher-playback__saved">{{ t('teacher.playback_follow_up') }}</span>
+          <span v-else-if="reviewed" class="teacher-playback__saved">{{ t('teacher.playback_follow_up') }}</span>
         </div>
         <div v-if="navPrompt" class="teacher-playback__nav-prompt" role="group" :aria-label="t('teacher.playback_unsaved_prompt')">
           <p>{{ t('teacher.playback_unsaved_prompt') }}</p>
@@ -781,7 +763,7 @@ export default {
       return this.activeQueue.findIndex((item) => item.attemptId === Number(this.attemptId))
     },
     queuePosition() {
-      if (!this.activeQueue.length || this.queueIndex < 0) return ''
+      if (this.activeQueue.length < 2 || this.queueIndex < 0) return ''
       return this.t('teacher.playback_queue_position', {
         n: this.queueIndex + 1,
         total: this.activeQueue.length,
@@ -1029,7 +1011,6 @@ export default {
       return [
         { id: 1, label: this.t('teacher.playback_step_check') },
         { id: 2, label: this.t('teacher.playback_step_follow_up') },
-        { id: 3, label: this.t('teacher.playback_step_finish') },
       ]
     },
     currentAyah() {
@@ -1576,7 +1557,7 @@ export default {
     },
     goToWorkflowStep(step) {
       const next = Number(step)
-      if (!Number.isInteger(next) || next < 1 || next > 3 || this.saving) return
+      if (!Number.isInteger(next) || next < 1 || next > 2 || this.saving) return
       this.workflowStep = next
       if (next === 2) {
         this.sidePanelOpen.assessment = true

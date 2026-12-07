@@ -69,16 +69,6 @@
               @open-attendance="openView('attendance')"
             />
 
-            <NotificationCentre
-              v-if="view === 'overview'"
-              audience="teacher"
-              compact
-              :limit="3"
-              @expand="openView('messages')"
-              @open="openTeacherNotice"
-              @unread-change="teacherNoticeUnread = $event"
-            />
-
             <TeacherOverviewSection
               v-if="view === 'overview' && overview"
               :overview="overview"
@@ -109,13 +99,12 @@
               :refreshing="studentsRefreshing"
               :loading-more="studentsLoadingMore"
               :format-when="formatWhen"
-              :recent-students="recentStudents"
               :directory-students="directoryStudents"
               @update:filters="updateFilters"
               @search="loadStudents(1, false, { soft: true })"
               @queue-search="queueStudentSearch"
               @page="loadStudents"
-              @open-student="(id, section) => openStudent(id, section || 'overview')"
+              @open-student="(id, section) => openStudent(id, section || 'tasks')"
               @assign-selected="beginAssignStudents"
               @assign-revision="openAssignRevision"
               @import-students="openStudentImport"
@@ -127,19 +116,13 @@
 
             <TeacherAttendanceSection v-else-if="view === 'attendance'" :refresh-key="rosterRefreshKey" />
 
-            <div v-else-if="view === 'messages'" class="teacher-stack">
-              <NotificationCentre
-                audience="teacher"
-                @open="openTeacherNotice"
-                @unread-change="teacherNoticeUnread = $event"
-              />
-              <TeacherMessagesSection
-                :students="assignmentRoster.length ? assignmentRoster : students"
-                :loading="studentsLoading"
-                :format-when="formatWhen"
-                :teacher-beta="teacherBeta"
-              />
-            </div>
+            <TeacherMessagesSection
+              v-else-if="view === 'messages'"
+              :students="assignmentRoster.length ? assignmentRoster : students"
+              :loading="studentsLoading"
+              :format-when="formatWhen"
+              :teacher-beta="teacherBeta"
+            />
 
             <TeacherStudentProfileSection
               v-else-if="view === 'student'"
@@ -288,7 +271,6 @@ import { teacherMobileMoreNav, teacherMobilePrimaryNav } from '../scripts/teache
 import { teacherDeskCounts } from '../scripts/teacher/formatters'
 import { teacherAssignmentsNavCount } from '../scripts/teacher/taskState'
 import { useTeacherViewport } from '../scripts/teacher/viewport'
-import NotificationCentre from '../components/notifications/NotificationCentre.vue'
 
 export default {
   name: 'TeacherDashboard',
@@ -309,7 +291,6 @@ export default {
     TeacherStudentsSection,
     TeacherTaskSheet,
     TeacherWorkspaceSkeleton,
-    NotificationCentre,
   },
   props: {
     auth: { type: Object, default: () => ({}) },
@@ -324,7 +305,6 @@ export default {
     const dashboard = useTeacherDashboard(props.auth)
     const { isMobileShell, viewport: teacherViewport } = useTeacherViewport()
     provide('teacherIsMobileShell', isMobileShell)
-    const teacherNoticeUnread = ref(0)
     const deskCounts = computed(() => teacherDeskCounts(dashboard.overview.value))
     const navBadges = computed(() => {
       const badges = {
@@ -336,33 +316,8 @@ export default {
         dashboard.assignmentsSnapshotReady.value,
       )
       if (assignments > 0) badges.assignments = assignments
-      const notices = Number(teacherNoticeUnread.value || 0)
-      if (notices > 0) badges.overview = (badges.overview || 0) + notices
       return badges
     })
-    function openTeacherNotice(item) {
-      const href = String(item?.href || '').trim()
-      if (href.startsWith('/teacher')) {
-        try {
-          const url = new URL(href, window.location.origin)
-          const nextView = url.searchParams.get('view')
-          if (nextView) dashboard.openView(nextView)
-          const recipient = url.searchParams.get('assignment_recipient')
-          if (recipient && nextView === 'assignments') {
-            dashboard.assignmentEntryFilter.value = 'all'
-            dashboard.openView('assignments')
-          }
-          return
-        } catch (_) { /* fall through */ }
-      }
-      if (item?.type === 'student_submission') {
-        dashboard.openView('assignments')
-        return
-      }
-      if (String(item?.type || '').includes('message')) {
-        dashboard.openView('messages')
-      }
-    }
     const studentImportOpen = ref(false)
     const studentImportResumeId = ref(null)
     const rosterRefreshKey = ref(0)
@@ -510,8 +465,6 @@ export default {
       onStudentImportFinished,
       onArchiveStudent,
       onRestoreStudent,
-      teacherNoticeUnread,
-      openTeacherNotice,
     }
   },
 }

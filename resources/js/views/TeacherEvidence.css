@@ -1022,13 +1022,13 @@ body.teacher-recite-modal-open { overflow: hidden; }
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__nav-card {
   display: grid;
-  gap: .55rem;
+  gap: 16px;
   width: 100%;
-  padding: .7rem .75rem;
+  padding: 16px 18px 14px;
   border: 1px solid var(--teacher-line);
   border-radius: 14px;
   background: var(--teacher-surface-raised);
-  box-shadow: var(--teacher-shadow);
+  box-shadow: none;
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__week {
   display: grid;
@@ -1447,7 +1447,8 @@ body.teacher-recite-modal-open { overflow: hidden; }
   max-width: 42rem;
 }
 .teacher-dashboard .teacher-attendance--desktop-shell .teacher-attendance__nav-card {
-  gap: .65rem;
+  gap: 18px;
+  padding: 18px 20px 16px;
 }
 .teacher-dashboard .teacher-attendance--desktop-shell .teacher-attendance__toolbar--register {
   display: grid;
@@ -1791,8 +1792,29 @@ html[data-theme="dark"] .teacher-dashboard {
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__toolbar--register {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
+  gap: 8px;
   grid-template-columns: none;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__toolbar--register .teacher-attendance__field {
+  min-width: 0;
+  flex: 0 1 9.5rem;
+  gap: 2px;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__toolbar--register .teacher-attendance__field--grow {
+  flex: 1 1 12rem;
+  min-width: 8rem;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__toolbar--register .form-control,
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__toolbar--register .form-select {
+  min-height: 32px;
+  padding-block: 4px;
+  font-size: 13px;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__toolbar--register .teacher-attendance__mark-all {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 13px;
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__field-label {
   font-size: 12px;
@@ -1804,7 +1826,7 @@ html[data-theme="dark"] .teacher-dashboard {
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__day-strip button {
   gap: 2px;
   min-height: 44px;
-  padding: 5px 2px;
+  padding: 6px 4px;
   border-radius: 10px;
   font-size: 11px;
   font-weight: 650;
@@ -1841,42 +1863,52 @@ html[data-theme="dark"] .teacher-dashboard {
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metrics,
 .teacher-dashboard .teacher-attendance--desktop-shell .teacher-attendance__metrics {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.85rem;
-  align-items: stretch;
-  padding: 0.85rem;
-  border-radius: 16px;
-  box-shadow: var(--teacher-shadow);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  width: 100%;
+  margin: 2px 0 0;
+  padding: 14px 2px 2px;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--teacher-line);
+  background: transparent;
+  box-shadow: none;
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metric-row {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metric,
 .teacher-dashboard .teacher-attendance--desktop-shell .teacher-attendance__metric {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 5px;
   min-width: 0;
-  padding: 10px 12px;
-  border: 1px solid var(--teacher-line);
-  border-inline-start: 3px solid var(--teacher-line);
-  border-radius: 12px;
-  background: var(--teacher-surface);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
-.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metric.is-present { border-inline-start-color: var(--att-present); background: var(--att-present-bg); }
-.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metric.is-absent { border-inline-start-color: var(--att-absent); background: var(--att-absent-bg); }
-.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metric.is-late { border-inline-start-color: var(--att-late); background: var(--att-late-bg); }
-.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metric.is-excused { border-inline-start-color: var(--att-excused); background: var(--att-excused-bg); }
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metric.is-present,
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metric.is-absent,
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metric.is-late,
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metric.is-excused {
+  border: 0;
+  background: transparent;
+}
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metric strong,
 .teacher-dashboard .teacher-attendance--desktop-shell .teacher-attendance__metric strong {
   color: var(--teacher-text);
-  font-size: 1.35rem;
+  font-size: 1rem;
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   line-height: 1.1;
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metric.is-present strong { color: var(--att-present-ink); }
@@ -1886,21 +1918,23 @@ html[data-theme="dark"] .teacher-dashboard {
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metric span,
 .teacher-dashboard .teacher-attendance--desktop-shell .teacher-attendance__metric span {
   color: var(--teacher-text-soft);
-  font-size: 12px;
-  font-weight: 650;
-  line-height: 1.25;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__completion,
 .teacher-dashboard .teacher-attendance--desktop-shell .teacher-attendance__completion {
   display: grid;
-  gap: 8px;
-  min-width: 0;
-  margin: 0;
+  flex: 1 1 12rem;
+  gap: 4px;
+  min-width: min(100%, 12rem);
+  max-width: 18rem;
+  margin: 0 0 0 auto;
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__completion > span {
-  color: var(--teacher-text);
-  font-size: 13px;
-  font-weight: 650;
+  color: var(--teacher-text-soft);
+  font-size: 12px;
+  font-weight: 600;
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__progress {
   height: 8px;

@@ -1,5 +1,9 @@
 <template>
-  <div v-if="visible" class="teacher-form-field teacher-form-field--full teacher-assignment-listening">
+  <details v-if="visible" class="teacher-form-field teacher-form-field--full teacher-assignment-listening">
+    <summary class="teacher-assignment-hiding__summary">
+      <span class="teacher-assignment-hiding__title">{{ t('teacher.assignment_listening_preferences') }}</span>
+      <span class="text-body-secondary small">{{ t('teacher.optional_short') }}</span>
+    </summary>
     <div class="teacher-assignment-listening__reciter">
       <label class="form-label" :for="`${formId}-reciter`">
         {{ t('teacher.assignment_recommended_reciter') }}
@@ -38,11 +42,7 @@
       </div>
     </div>
 
-    <details class="teacher-assignment-listening__prefs">
-      <summary class="teacher-assignment-listening__prefs-summary">
-        {{ t('teacher.assignment_listening_preferences') }}
-      </summary>
-      <div class="teacher-form-grid teacher-form-grid--listening">
+    <div class="teacher-form-grid teacher-form-grid--listening">
         <div class="teacher-form-field teacher-form-field--half">
           <label class="form-label" :for="`${formId}-speed`">{{ t('teacher.playback_speed') }}</label>
           <select
@@ -86,8 +86,7 @@
           </label>
         </div>
       </div>
-    </details>
-  </div>
+  </details>
 </template>
 
 <script>

@@ -102,56 +102,6 @@
             </div>
           </section>
 
-          <section class="teacher-progress-reports__panel teacher-progress-reports__categories">
-            <h5>{{ t('teacher.progress_reports_categories') }}</h5>
-            <div class="teacher-progress-reports__table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>{{ t('teacher.progress_reports_category') }}</th>
-                    <th>{{ t('teacher.progress_reports_tasks') }}</th>
-                    <th>{{ t('teacher.progress_reports_evidence') }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="row in categoryRows" :key="row.key">
-                    <td>{{ row.label }}</td>
-                    <td>{{ row.tasksLabel }}</td>
-                    <td class="is-muted">{{ evidenceShort(row.evidence) }}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <div v-if="active.status === 'draft' || strengths.length || targets.length" class="teacher-progress-reports__secondary">
-            <section v-if="active.status === 'draft'" class="teacher-progress-reports__panel teacher-progress-reports__notes">
-              <label :for="notesId">{{ t('teacher.progress_reports_teacher_notes') }}</label>
-              <textarea
-                :id="notesId"
-                v-model="notes"
-                class="form-control"
-                rows="4"
-                :placeholder="t('teacher.progress_reports_notes_placeholder')"
-              />
-              <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="busy" @click="saveNotes">
-                {{ t('teacher.progress_reports_save_notes') }}
-              </button>
-            </section>
-
-            <section v-if="strengths.length || targets.length" class="teacher-progress-reports__panel teacher-progress-reports__guidance">
-              <h5>{{ t('teacher.progress_reports_guidance') }}</h5>
-              <ul v-if="strengths.length">
-                <li v-for="(item, index) in strengths" :key="`s-${index}`">{{ item.label }}</li>
-              </ul>
-              <ul v-if="targets.length" class="teacher-progress-reports__targets">
-                <li v-for="(item, index) in targets" :key="`t-${index}`">{{ item.label }}</li>
-              </ul>
-            </section>
-          </div>
-
-          <p v-if="wordingLine" class="teacher-progress-reports__footnote">{{ wordingLine }}</p>
-          <p class="teacher-progress-reports__disclaimer">{{ t('teacher.progress_reports_disclaimer') }}</p>
         </div>
       </article>
     </div>
@@ -211,8 +161,8 @@ export default {
         { key: 'checks', label: this.t('teacher.scored_checks'), value: Number(summary.scored_checks || 0) },
         {
           key: 'wording',
-          label: this.t('teacher.report_average_score'),
-          value: summary.ai_word_match_average == null ? '—' : `${summary.ai_word_match_average}%`,
+          label: this.t('teacher.ai_word_match'),
+          value: this.wordingMetric(summary),
         },
         {
           key: 'tajweed',
@@ -325,6 +275,12 @@ export default {
     this.loadList()
   },
   methods: {
+    wordingMetric(summary) {
+      const checks = Number(summary?.scored_checks || 0)
+      const average = summary?.ai_word_match_average
+      if (average == null || checks < 2) return this.t('teacher.recite_not_assessed')
+      return `${average}%`
+    },
     evidenceShort(key) {
       const map = {
         teacher_verified: this.t('teacher.progress_reports_evidence_teacher'),

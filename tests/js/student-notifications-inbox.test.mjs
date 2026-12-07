@@ -17,7 +17,7 @@ assert.match(inbox, /markAllStudentNotificationsRead/)
 assert.match(inbox, /audience: 'student'|'parent'|'teacher'/)
 assert.match(parentDash, /NotificationCentre/)
 assert.match(parentDash, /openParentNotice/)
-assert.match(teacherDash, /NotificationCentre/)
+assert.doesNotMatch(teacherDash, /NotificationCentre/, 'Teacher dashboard no longer mounts the notifications panel')
 assert.match(api, /getTeacherNotifications/)
 
 console.log('student-notifications-inbox.test.mjs: ok')

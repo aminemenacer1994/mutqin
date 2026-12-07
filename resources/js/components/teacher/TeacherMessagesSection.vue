@@ -51,7 +51,7 @@
         </div>
       </div>
     </div>
-    <p class="teacher-messages-desk__hint">{{ messagesDeskHint }}</p>
+    <p v-if="activeTab === 'parents'" class="teacher-messages-desk__hint">{{ messagesDeskHint }}</p>
 
     <TeacherSectionPane v-if="loading && !students.length" flat>
       <div class="teacher-skeletons" role="status">
@@ -103,7 +103,6 @@
                 />
                 <span class="teacher-activity-list__copy">
                   <strong>{{ student.name }}</strong>
-                  <small>{{ t('teacher.messages_context') }}</small>
                 </span>
                 <span v-if="studentUnread(student)" class="teacher-pill is-flagged">{{ studentUnread(student) }}</span>
                 <i v-else class="bi bi-chevron-right teacher-activity-list__action" aria-hidden="true"></i>
@@ -142,6 +141,15 @@
       </aside>
 
       <div class="teacher-messages-desk__thread" role="tabpanel" :aria-label="threadLabel">
+          <button
+            v-if="activeStudent || activeParent"
+            type="button"
+            class="btn btn-link btn-sm teacher-messages-desk__back"
+            @click="closeThread"
+          >
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            {{ t('common.back') }}
+          </button>
           <TeacherEmpty
             v-if="activeTab === 'students' && !activeStudent"
             inline
@@ -239,6 +247,7 @@ export default {
     },
     visibleStudents() {
       const rows = [...(this.students || [])]
+      rows.sort((left, right) => this.studentActivityAt(right) - this.studentActivityAt(left))
       const q = this.studentQueryDebounced
       if (!q) return rows
       return rows.filter((row) => studentMatchesQuery(row, q))
@@ -304,8 +313,17 @@ export default {
     studentUnread(student) {
       return Math.max(0, Number(student?.unread_messages || student?.unread || 0))
     },
+    studentActivityAt(student) {
+      const stamp = student?.last_message_at || student?.last_activity_at || student?.updated_at || ''
+      const parsed = Date.parse(stamp)
+      return Number.isFinite(parsed) ? parsed : 0
+    },
     selectStudent(student) {
       this.activeStudentId = Number(student?.id) || null
+    },
+    closeThread() {
+      this.activeStudentId = null
+      this.activeParentKey = null
     },
     openParentsTab() {
       this.activeTab = 'parents'

@@ -31,12 +31,15 @@
         class="teacher-homework-stat"
         :class="[`is-${stat.tone}`, { 'is-active': statusFilter === stat.id }]"
         :aria-pressed="statusFilter === stat.id ? 'true' : 'false'"
-        @click="setStatusFilter(statusFilter === stat.id ? 'all' : stat.id)"
+        :aria-describedby="stat.id === 'overdue' && overdueOverlaps ? 'teacher-assignment-overdue-note' : undefined"
+        :data-sandbox-tour="stat.id === 'submitted' ? 'nav-assignments-review' : stat.id === 'all' ? 'nav-assignments' : null"
+        @click="setStatusFilter(stat.id)"
       >
         <span class="teacher-homework-stat__value">{{ stat.count }}</span>
         <span class="teacher-homework-stat__label">{{ stat.label }}</span>
       </button>
     </div>
+    <p v-if="overdueOverlaps" id="teacher-assignment-overdue-note" class="teacher-page-header__hint mb-0">{{ t('teacher.task_filter_overdue_overlap') }}</p>
 
     <div
       class="teacher-toolbar teacher-toolbar--filters teacher-toolbar--notion teacher-toolbar--tasks teacher-homework-toolbar d-flex flex-wrap align-items-center gap-2"
@@ -74,30 +77,14 @@
           </select>
         </label>
       </div>
-      <div class="teacher-task-filter-shell">
-        <div class="btn-group btn-group-sm teacher-task-filters flex-wrap" role="group" :aria-label="t('teacher.task_filter_label')">
-          <button
-            v-for="filter in taskFilters"
-            :key="filter.id"
-            type="button"
-            class="btn btn-outline-secondary btn-sm"
-            :class="{ 'is-active': statusFilter === filter.id }"
-            :aria-pressed="statusFilter === filter.id ? 'true' : 'false'"
-            :data-sandbox-tour="filter.id === 'submitted' ? 'nav-assignments-review' : filter.id === 'all' ? 'nav-assignments' : null"
-            @click="setStatusFilter(filter.id)"
-          >
-            {{ filter.label }}
-          </button>
-          <DashIconButton
-            v-if="hasActiveTaskFilters"
-            :label="t('teacher.clear_filters')"
-            icon="bi-x-lg"
-            button-class="btn btn-outline-secondary btn-sm teacher-task-filters__clear"
-            show-visually-hidden
-            @click="resetFilters"
-          />
-        </div>
-      </div>
+      <DashIconButton
+        v-if="hasActiveTaskFilters"
+        :label="t('teacher.clear_filters')"
+        icon="bi-x-lg"
+        button-class="btn btn-outline-secondary btn-sm teacher-task-filters__clear"
+        show-visually-hidden
+        @click="resetFilters"
+      />
       <DashIconButton
         v-if="desktopShell"
         :label="compactView ? t('teacher.switch_comfortable_view') : t('teacher.switch_compact_view')"
@@ -142,20 +129,6 @@
               <span>{{ item.statusLabel }}</span>
             </span>
             <span class="teacher-task-row__controls">
-              <DashIconButton
-                :label="messageLabel(item)"
-                icon="bi-chat-dots"
-                button-class="btn btn-sm btn-outline-secondary teacher-task-row__manage teacher-task-row__manage--icon teacher-task-row__message"
-                show-visually-hidden
-                @click="openMessages(item)"
-              />
-              <DashIconButton
-                v-if="item.taskStateDisplay === 'OVERDUE' && item.studentId"
-                :label="`${t('teacher.task_remind')}: ${item.studentName}`"
-                icon="bi-bell"
-                button-class="btn btn-sm btn-outline-secondary teacher-task-row__manage teacher-task-row__manage--icon"
-                @click="remindItem = item"
-              />
               <button type="button" class="btn btn-sm btn-primary teacher-task-row__review" :aria-label="`${rowPrimaryLabel(item)}: ${item.studentName}`" @click="runRowPrimary(item)">{{ rowPrimaryLabel(item) }}</button>
               <div v-if="item.canManage" class="teacher-plan-menu">
                 <DashIconButton
@@ -221,20 +194,6 @@
                 <td class="teacher-table__cell teacher-table__cell--actions text-end">
                   <div class="teacher-task-row__aside">
                     <span class="teacher-task-row__controls">
-                      <DashIconButton
-                        :label="messageLabel(item)"
-                        icon="bi-chat-dots"
-                        button-class="btn btn-sm btn-outline-secondary teacher-task-row__manage teacher-task-row__manage--icon teacher-task-row__message"
-                        show-visually-hidden
-                        @click="openMessages(item)"
-                      />
-                      <DashIconButton
-                        v-if="item.taskStateDisplay === 'OVERDUE' && item.studentId"
-                        :label="`${t('teacher.task_remind')}: ${item.studentName}`"
-                        icon="bi-bell"
-                        button-class="btn btn-sm btn-outline-secondary teacher-task-row__manage teacher-task-row__manage--icon"
-                        @click="remindItem = item"
-                      />
                       <button type="button" class="btn btn-sm btn-primary teacher-task-row__review" :aria-label="`${rowPrimaryLabel(item)}: ${item.studentName}`" @click="runRowPrimary(item)">{{ rowPrimaryLabel(item) }}</button>
                       <div v-if="item.canManage" class="teacher-plan-menu teacher-plan-menu--table">
                         <DashIconButton
@@ -296,24 +255,7 @@
           :badges="detailSignals"
         />
 
-        <section
-          v-if="canReviewPlayback(detailItem) || canDecide(detailItem)"
-          class="teacher-student-tasks__focus"
-          :aria-label="t('teacher.task_detail_section_review')"
-        >
-          <div class="teacher-student-tasks__focus-copy">
-            <p class="teacher-student-tasks__focus-kicker">{{ t('teacher.task_detail_section_review') }}</p>
-            <p class="teacher-student-tasks__focus-lead">{{ detailReviewLead }}</p>
-          </div>
-          <button
-            v-if="canReviewPlayback(detailItem)"
-            type="button"
-            class="btn btn-primary btn-sm"
-            @click="reviewFromDetail(detailItem)"
-          >
-            <i class="bi bi-play-circle" aria-hidden="true"></i>{{ t('teacher.playback_open') }}
-          </button>
-        </section>
+        <p v-if="canReviewPlayback(detailItem) || canDecide(detailItem)" class="teacher-student-tasks__focus-lead">{{ detailReviewLead }}</p>
 
         <TeacherAudioFeedbackPlayer
           v-if="evidenceAudio(detailItem)"
@@ -358,12 +300,6 @@
         <div class="teacher-homework-detail__actions">
           <button v-if="canReviewPlayback(detailItem)" type="button" class="btn btn-primary" @click="reviewFromDetail(detailItem)">
             <i class="bi bi-play-circle" aria-hidden="true"></i>{{ t('teacher.playback_open') }}
-          </button>
-          <button type="button" class="btn btn-outline-secondary" @click="openMessages(detailItem)">
-            <i class="bi bi-chat" aria-hidden="true"></i>{{ t('teacher.task_conversation') }}
-          </button>
-          <button v-if="detailItem.taskStateDisplay === 'OVERDUE' && detailItem.studentId" type="button" class="btn btn-outline-secondary" @click="remindFromDetail(detailItem)">
-            <i class="bi bi-bell" aria-hidden="true"></i>{{ t('teacher.task_remind') }}
           </button>
           <button v-if="detailItem.canManage" type="button" class="btn btn-outline-secondary" @click="editFromDetail(detailItem)">
             <i class="bi bi-pencil" aria-hidden="true"></i>{{ t('teacher.task_edit') }}
@@ -460,16 +396,6 @@
         />
       </template>
     </TeacherDialog>
-    <TeacherTaskReminder
-      :open="Boolean(remindItem)"
-      :student-name="remindItem?.studentName || ''"
-      :task-title="remindItem?.title || ''"
-      :due-label="remindItem?.dueText || ''"
-      :due-at="remindItem?.assignment?.due_at || ''"
-      :recipient-id="remindItem?.recipientId || null"
-      @close="remindItem = null"
-      @sent="onReminded"
-    />
     <Teleport to="body">
       <div
         v-if="taskMenuItem"
@@ -519,7 +445,6 @@ import TeacherEmpty from './TeacherEmpty.vue'
 import TeacherPagination from './TeacherPagination.vue'
 import TeacherRecitationPlaybackReview from './TeacherRecitationPlaybackReview.vue'
 import TeacherTaskConversation from './TeacherTaskConversation.vue'
-import TeacherTaskReminder from './TeacherTaskReminder.vue'
 import TeacherWorkspaceSkeleton from './TeacherWorkspaceSkeleton.vue'
 import TeacherTaskDetailBreakdown from './TeacherTaskDetailBreakdown.vue'
 import TeacherAudioFeedbackPlayer from './TeacherAudioFeedbackPlayer.vue'
@@ -542,7 +467,6 @@ export default {
     TeacherRecitationPlaybackReview,
     TeacherTaskConversation,
     TeacherTaskDetailBreakdown,
-    TeacherTaskReminder,
     TeacherWorkspaceSkeleton,
   },
   mixins: [i18nMixin, teacherViewportMixin, teacherSuggestionMixin],
@@ -568,7 +492,7 @@ export default {
       query: '',
       studentFilter: '',
       typeFilter: '',
-      statusFilter: ['all', 'submitted', 'progress', 'overdue', 'done'].includes(this.initialStatusFilter) ? this.initialStatusFilter : 'all',
+      statusFilter: ['all', 'submitted', 'overdue', 'done'].includes(this.initialStatusFilter) ? this.initialStatusFilter : 'all',
       detailItem: null,
       removeItem: null,
       removePending: false,
@@ -583,7 +507,6 @@ export default {
       reviewError: '',
       reviewSaving: false,
       playbackItem: null,
-      remindItem: null,
       compactView: false,
       taskMenuKey: null,
       taskMenuItem: null,
@@ -659,13 +582,16 @@ export default {
     },
     hasActiveTaskFilters() { return Boolean(this.query || this.studentFilter || this.typeFilter || this.statusFilter !== 'all') },
     homeworkStats() {
-      const tones = { submitted: 'warn', progress: 'neutral', overdue: 'danger', done: 'good' }
+      const tones = { submitted: 'warn', overdue: 'danger', done: 'good' }
       return this.taskFilters
-        .filter((filter) => filter.id !== 'all')
+        .filter((filter) => filter.id !== 'progress')
         .map((filter) => ({
           ...filter,
           tone: countDisplayTone(tones[filter.id] || 'neutral', filter.count, 'neutral'),
         }))
+    },
+    overdueOverlaps() {
+      return this.flatItems.some((item) => item.taskStateDisplay === TASK_STATE.OVERDUE && item.taskStateBase === TASK_STATE.WAITING_REVIEW)
     },
     studentOptions() {
       const map = new Map()
@@ -718,7 +644,6 @@ export default {
             ? formatTeacherWhen(assignment.due_at, this.localeCode, this.viewerTimezone)
             : ''
           const daysRemaining = dueUrgency.daysRemaining
-          const dueSoon = daysRemaining !== null && daysRemaining <= 3
           return {
             key: `${assignment.id}-${recipient.id}`,
             kind: assignment.kind,
@@ -745,7 +670,7 @@ export default {
             dueText: dueOn,
             dueOn,
             dueTone: daysRemaining !== null && daysRemaining < 0 ? 'danger' : (daysRemaining === 0 ? 'warn' : 'neutral'),
-            due: dueSoon ? (dueUrgency.text || dueOn) : dueOn,
+            due: dueOn,
             progress: this.progressLabel(recipient, assignment),
             completionEvidence: this.completionEvidenceLabel(recipient),
             recipientId: recipient.id,
@@ -953,10 +878,6 @@ export default {
       this.closeTaskMenu()
       this.$emit('edit', item.sourceRow)
     },
-    remindFromDetail(item) {
-      this.detailItem = null
-      this.remindItem = item
-    },
     reviewFromDetail(item) {
       this.detailItem = null
       this.openPlayback(item)
@@ -979,9 +900,6 @@ export default {
       if (!this.removeItem || this.saving || this.removePending) return
       this.removePending = true
       this.$emit('remove', this.removeItem.assignment.id)
-    },
-    onReminded(result) {
-      if (result?.fresh) this.$emit('refresh')
     },
     openPlayback(item) {
       this.playbackItem = item

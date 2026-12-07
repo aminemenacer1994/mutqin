@@ -35,16 +35,6 @@
       >
         <label
           class="teacher-field teacher-field--inline teacher-student-toolbar__field"
-          :class="{ 'is-filtered': (filters.roster || 'active') !== 'active' }"
-        >
-          <span class="visually-hidden">{{ t('teacher.student_roster_filter') }}</span>
-          <select class="form-select form-select-sm" :value="filters.roster || 'active'" @change="onFilterChange('roster', $event.target.value)">
-            <option value="active">{{ t('teacher.student_roster_active') }}</option>
-            <option value="archived">{{ t('teacher.student_roster_archived') }}</option>
-          </select>
-        </label>
-        <label
-          class="teacher-field teacher-field--inline teacher-student-toolbar__field"
           :class="{ 'is-filtered': Boolean(filters.activity) }"
         >
           <span class="visually-hidden">{{ t('teacher.activity_filter') }}</span>
@@ -100,36 +90,14 @@
         <i class="bi bi-x-circle" aria-hidden="true"></i>
         <span>{{ t('teacher.clear_filters') }}</span>
       </button>
+      <button
+        type="button"
+        class="btn btn-link btn-sm teacher-student-archive-link"
+        @click="onFilterChange('roster', viewingArchived ? 'active' : 'archived')"
+      >
+        {{ viewingArchived ? t('teacher.student_roster_active') : t('teacher.student_roster_archived') }}
+      </button>
       </div>
-    </div>
-
-    <div
-      v-if="showRecentStudents"
-      class="teacher-student-recent"
-      :aria-label="t('teacher.students_recently_viewed')"
-    >
-      <p class="teacher-student-recent__label">
-        <i class="bi bi-clock-history" aria-hidden="true"></i>
-        {{ t('teacher.students_recently_viewed') }}
-      </p>
-      <ul class="teacher-student-recent__list">
-        <li v-for="student in recentStudents" :key="student.id">
-          <button
-            type="button"
-            class="teacher-student-recent__chip"
-            :title="student.name"
-            @click="$emit('open-student', student.id)"
-          >
-            <ProfileAvatar
-              :name="student.name"
-              :avatar-url="student.avatar_url"
-              :initials="student.avatar_initials"
-              size="sm"
-            />
-            <span class="teacher-student-recent__name">{{ student.name }}</span>
-          </button>
-        </li>
-      </ul>
     </div>
 
     <TeacherWorkspaceSkeleton v-if="showBlockingLoad" variant="students" />
@@ -146,19 +114,11 @@
     </div>
     <template v-else-if="students.length || refreshing">
     <p v-if="viewingArchived" class="teacher-student-archive-hint" role="status">{{ t('teacher.students_archived_hint') }}</p>
-    <div v-if="selectedIds.length && !viewingArchived" class="teacher-priorities">
-      <p>{{ t('teacher.task_bulk_selected', { n: selectedIds.length }) }}</p>
-      <div class="teacher-priorities__actions">
-        <button type="button" class="btn btn-primary btn-sm" @click="$emit('assign-selected', selectedIds)">{{ t('teacher.task_bulk_assign') }}</button>
-        <button type="button" class="btn btn-outline-secondary btn-sm" @click="selectedIds = []">{{ t('teacher.clear') }}</button>
-      </div>
-    </div>
     <div class="teacher-students-results" :class="{ 'is-syncing': refreshing }">
     <TeacherStudentTable
       :students="students"
       :format-when="formatWhen"
       :compact="compactView"
-      :selected="selectedIds"
       :visible-columns="visibleColumns"
       :period="filters.period || 'week'"
       :archived-view="viewingArchived"
@@ -169,21 +129,9 @@
       @view-mistakes="$emit('open-student', $event, 'weak')"
       @contact-parent="$emit('open-messages')"
       @review="$emit('open-student', $event.id, 'tasks')"
-      @remind="openReminder"
       @assign="$emit('assign-revision', $event)"
-      @toggle="toggleStudent"
     />
     </div>
-    <TeacherTaskReminder
-      :open="Boolean(remindStudent)"
-      :student-name="remindStudent?.name || ''"
-      :task-title="remindStudent?.monitoring?.latest_submission?.label || t('teacher.monitor_tasks')"
-      :due-label="remindStudent?.monitoring?.latest_submission?.at ? formatWhen(remindStudent.monitoring.latest_submission.at) : ''"
-      :due-at="remindStudent?.monitoring?.latest_submission?.at || ''"
-      :recipient-id="remindRecipientId"
-      @close="remindStudent = null"
-      @sent="remindStudent = null"
-    />
     </template>
     <TeacherPagination
       :current-page="currentPage"
@@ -200,12 +148,10 @@
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
-import ProfileAvatar from '../shared/ProfileAvatar.vue'
 import TeacherStudentSearch from './TeacherStudentSearch.vue'
 import TeacherEmpty from './TeacherEmpty.vue'
 import TeacherPagination from './TeacherPagination.vue'
 import TeacherStudentTable from './TeacherStudentTable.vue'
-import TeacherTaskReminder from './TeacherTaskReminder.vue'
 import TeacherWorkspaceSkeleton from './TeacherWorkspaceSkeleton.vue'
 import DashIconButton from '../shared/DashIconButton.vue'
 import {
@@ -216,7 +162,7 @@ import {
 
 export default {
   name: 'TeacherStudentsSection',
-  components: { DashIconButton, ProfileAvatar, TeacherStudentSearch, TeacherEmpty, TeacherPagination, TeacherStudentTable, TeacherTaskReminder, TeacherWorkspaceSkeleton },
+  components: { DashIconButton, TeacherStudentSearch, TeacherEmpty, TeacherPagination, TeacherStudentTable, TeacherWorkspaceSkeleton },
   mixins: [i18nMixin, teacherViewportMixin],
   props: {
     filters: { type: Object, required: true },
@@ -227,12 +173,11 @@ export default {
     refreshing: { type: Boolean, default: false },
     loadingMore: { type: Boolean, default: false },
     formatWhen: { type: Function, required: true },
-    recentStudents: { type: Array, default: () => [] },
     directoryStudents: { type: Array, default: () => [] },
   },
   emits: ['update:filters', 'search', 'queue-search', 'page', 'open-student', 'assign-revision', 'assign-selected', 'import-students', 'open-messages', 'restore-student'],
   data() {
-    return { compactView: true, selectedIds: [], remindStudent: null, visibleColumns: loadPerformanceColumns() }
+    return { compactView: true, visibleColumns: loadPerformanceColumns() }
   },
   created() {
     const cleared = {
@@ -265,11 +210,6 @@ export default {
     },
   },
   computed: {
-    remindRecipientId() {
-      return this.remindStudent?.monitoring?.tasks?.overdue_recipient_id
-        || this.remindStudent?.attention_overdue_recipient_id
-        || null
-    },
     learningStatusOptions() {
       return LEARNING_STATUS_KEYS
     },
@@ -302,9 +242,6 @@ export default {
     pageCount() {
       return Math.max(1, Number(this.meta.last_page || 1))
     },
-    showRecentStudents() {
-      return !this.filters.q && this.recentStudents.length > 0
-    },
     showBlockingLoad() {
       return this.loading && !this.students.length && !this.refreshing
     },
@@ -331,21 +268,12 @@ export default {
       })
       this.$emit('search')
     },
-    toggleStudent(id) {
-      const key = String(id)
-      this.selectedIds = this.selectedIds.includes(key)
-        ? this.selectedIds.filter((item) => item !== key)
-        : [...this.selectedIds, key]
-    },
     onQueryChange(value) {
       this.$emit('update:filters', { ...this.filters, q: value })
     },
     onFilterChange(key, value) {
       this.$emit('update:filters', { ...this.filters, [key]: value })
       this.$emit('search')
-    },
-    openReminder(student) {
-      this.remindStudent = student
     },
     learningStatusOptionLabel(status) {
       return learningStatusLabel(status, this.t)

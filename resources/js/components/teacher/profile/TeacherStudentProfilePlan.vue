@@ -79,27 +79,26 @@
           <article v-for="plan in pagedVisiblePlans" :key="`mobile-${plan.id}`" class="teacher-plan-card" role="listitem">
             <header class="teacher-plan-card__top">
               <div class="teacher-plan-card__copy">
-                <p v-if="!studentId" class="teacher-plan-card__student">{{ plan.student?.name || studentLabel }}</p>
+                <p v-if="!studentId" class="teacher-plan-card__student-row">
+                  <span class="teacher-table__avatar" aria-hidden="true">{{ initial(plan.student?.name || studentLabel) }}</span>
+                  <span>{{ plan.student?.name || studentLabel }}</span>
+                </p>
                 <h3>{{ plan.title }}</h3>
                 <p class="teacher-plan-card__meta">
-                  <span class="teacher-plan-card__badge" :class="`is-${badge(plan).key}`">{{ badge(plan).label }}</span>
                   <span>{{ planPeriodCompact(plan) }}</span>
                 </p>
               </div>
             </header>
-            <dl class="teacher-plan-card__stats teacher-plan-card__stats--compact teacher-plan-card__stats--lean">
-              <div><dt>{{ t('teacher.learner_plan_progress') }}</dt><dd>{{ plan.progress?.completed || 0 }}<small>/ {{ plan.progress?.total || 0 }}</small></dd></div>
-              <div><dt>{{ t('teacher.learner_plan_revision_due') }}</dt><dd>{{ plan.progress?.revision_due || 0 }}</dd></div>
-            </dl>
-            <div class="teacher-plan-card__bar" role="progressbar" :aria-label="plan.title" :aria-valuenow="planPercent(plan)" aria-valuemin="0" aria-valuemax="100">
-              <span :style="planMeterStyle(plan)"></span>
-            </div>
-            <footer class="teacher-plan-card__mobile-actions">
-              <div class="teacher-plan-menu">
-                <button type="button" class="teacher-plan-menu__toggle" :aria-expanded="menuId === plan.id ? 'true' : 'false'" :aria-label="t('teacher.plan_menu')" :title="t('teacher.plan_menu')" @click.stop="togglePlanMenu(plan, $event)">
-                  <i class="bi bi-three-dots" aria-hidden="true"></i>
-                </button>
-              </div>
+            <footer class="teacher-plan-card__mobile-actions teacher-table__actions">
+              <button type="button" class="teacher-table__action" :aria-label="t('teacher.plan_view')" :title="t('teacher.plan_view')" @click="openDetail(plan)">
+                <i class="bi bi-eye" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="teacher-table__action" :aria-label="t('teacher.plan_edit')" :title="t('teacher.plan_edit')" @click="openComposer(plan)">
+                <i class="bi bi-pencil" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="teacher-table__action" :aria-label="t('teacher.plan_delete')" :title="t('teacher.plan_delete')" @click="removePlan(plan)">
+                <i class="bi bi-trash3" aria-hidden="true"></i>
+              </button>
             </footer>
           </article>
         </div>
@@ -108,59 +107,49 @@
             <colgroup v-if="!studentId">
               <col class="teacher-plan-col teacher-plan-col--student">
               <col class="teacher-plan-col teacher-plan-col--plan">
-              <col class="teacher-plan-col teacher-plan-col--status">
               <col class="teacher-plan-col teacher-plan-col--period">
-              <col class="teacher-plan-col teacher-plan-col--progress">
-              <col class="teacher-plan-col teacher-plan-col--revision">
               <col class="teacher-plan-col teacher-plan-col--actions">
             </colgroup>
             <colgroup v-else>
               <col class="teacher-plan-col teacher-plan-col--plan">
-              <col class="teacher-plan-col teacher-plan-col--status">
               <col class="teacher-plan-col teacher-plan-col--period">
-              <col class="teacher-plan-col teacher-plan-col--progress">
-              <col class="teacher-plan-col teacher-plan-col--revision">
               <col class="teacher-plan-col teacher-plan-col--actions">
             </colgroup>
             <thead>
               <tr>
                 <th v-if="!studentId" scope="col">{{ t('teacher.plan_student') }}</th>
                 <th scope="col">{{ t('teacher.plan_col_plan') }}</th>
-                <th scope="col" class="text-center">{{ t('teacher.col_status') }}</th>
                 <th scope="col" class="text-center">{{ t('teacher.plan_col_period') }}</th>
-                <th scope="col" class="text-center">{{ t('teacher.learner_plan_progress') }}</th>
-                <th scope="col" class="text-center">{{ t('teacher.learner_plan_revision_due') }}</th>
                 <th scope="col" class="text-center">{{ t('teacher.student_actions') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="plan in pagedVisiblePlans" :key="plan.id" class="teacher-table__row" :class="{ 'is-menu-open': menuId === plan.id }">
                 <td v-if="!studentId" class="teacher-table__cell teacher-table__cell--name">
-                  <span class="teacher-table__avatar" aria-hidden="true">{{ initial(plan.student?.name || studentLabel) }}</span>
-                  <span class="teacher-table__identity">
+                  <span class="teacher-table__name-block">
+                    <span class="teacher-table__avatar" aria-hidden="true">{{ initial(plan.student?.name || studentLabel) }}</span>
                     <span class="teacher-table__name">{{ plan.student?.name || studentLabel }}</span>
                   </span>
                 </td>
                 <td class="teacher-table__cell teacher-plan-table__plan">
                   <span class="teacher-plan-table__title">{{ plan.title }}</span>
                 </td>
-                <td class="teacher-table__cell text-center">
-                  <span class="teacher-plan-card__badge" :class="`is-${badge(plan).key}`">{{ badge(plan).label }}</span>
-                </td>
                 <td class="teacher-table__cell teacher-table__cell--meta teacher-plan-table__period text-center" :title="planPeriod(plan)">
                   <span class="teacher-plan-table__cadence">{{ cadenceShort(plan?.cadence) }}</span>
                   {{ planPeriodCompact(plan) }}
                 </td>
-                <td class="teacher-table__cell teacher-table__cell--num text-center">
-                  <span class="teacher-plan-table__progress">{{ plan.progress?.completed || 0 }}<span class="teacher-plan-table__total">/ {{ plan.progress?.total || 0 }}</span></span>
-                </td>
-                <td class="teacher-table__cell teacher-table__cell--num text-center" :class="{ 'is-overdue': Number(plan.progress?.revision_due || 0) > 0 }">{{ plan.progress?.revision_due || 0 }}</td>
                 <td class="teacher-table__cell teacher-table__cell--actions text-center">
-                  <div class="teacher-plan-menu teacher-plan-menu--table">
-                    <button type="button" class="teacher-plan-menu__toggle" :aria-expanded="menuId === plan.id ? 'true' : 'false'" :aria-label="t('teacher.plan_menu')" :title="t('teacher.plan_menu')" @click.stop="togglePlanMenu(plan, $event)">
-                      <i class="bi bi-three-dots" aria-hidden="true"></i>
+                  <span class="teacher-table__actions">
+                    <button type="button" class="teacher-table__action" :aria-label="t('teacher.plan_view')" :title="t('teacher.plan_view')" @click="openDetail(plan)">
+                      <i class="bi bi-eye" aria-hidden="true"></i>
                     </button>
-                  </div>
+                    <button type="button" class="teacher-table__action" :aria-label="t('teacher.plan_edit')" :title="t('teacher.plan_edit')" @click="openComposer(plan)">
+                      <i class="bi bi-pencil" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="teacher-table__action" :aria-label="t('teacher.plan_delete')" :title="t('teacher.plan_delete')" @click="removePlan(plan)">
+                      <i class="bi bi-trash3" aria-hidden="true"></i>
+                    </button>
+                  </span>
                 </td>
               </tr>
             </tbody>
@@ -240,7 +229,7 @@
         <p v-if="detailPlan.student_goal" class="teacher-plan-detail__goal"><span>{{ t('teacher.plan_goal_label') }}</span>{{ detailPlan.student_goal }}</p>
         <p v-if="detailPlan.notes" class="teacher-plan-detail__notes">{{ detailPlan.notes }}</p>
         <h3 v-if="detailPlan.items.length" class="teacher-plan-detail__activities">{{ t('teacher.plan_activities') }}</h3>
-        <div v-if="detailPlan.items.length" class="teacher-table-shell teacher-plan-items-table is-compact">
+        <div v-if="detailPlan.items.length" class="teacher-plan-items-table is-compact">
           <table class="table align-middle mb-0 teacher-table teacher-table--plan-items" :aria-label="t('teacher.plan_activities')">
             <thead>
               <tr>
@@ -334,6 +323,9 @@
           @page="detailItemsPage = $event"
         />
       </article>
+      <template #footer>
+        <button type="button" class="btn btn-primary" :disabled="busy" @click="editDetailPlan">{{ t('teacher.plan_edit') }}</button>
+      </template>
     </TeacherDialog>
 
     <TeacherDialog
@@ -349,18 +341,7 @@
     >
       <p v-if="error" class="alert alert-danger" role="alert">{{ error }}</p>
       <p v-if="stepError" class="alert alert-danger" role="alert">{{ stepError }}</p>
-      <ol class="teacher-plan-steps">
-        <li :class="{ 'is-current': step === 1, 'is-done': step > 1 }">
-          <button type="button" @click="goToStep(1)">1. {{ t('teacher.plan_step_details') }}</button>
-        </li>
-        <li :class="{ 'is-current': step === 2, 'is-done': step > 2 }">
-          <button type="button" @click="goToStep(2)">2. {{ t('teacher.plan_step_activities') }}</button>
-        </li>
-        <li :class="{ 'is-current': step === 3 }">
-          <button type="button" @click="goToStep(3)">3. {{ t('teacher.plan_step_review') }}</button>
-        </li>
-      </ol>
-      <section v-show="step === 1" class="teacher-plan-section" :aria-label="t('teacher.plan_step_details')">
+      <section class="teacher-plan-section" :aria-label="t('teacher.plan_step_details')">
       <div class="teacher-plan-modal__fields">
         <label v-if="!studentId" class="teacher-plan-modal__field teacher-plan-modal__field--wide">
           <span>{{ t('teacher.plan_student') }}</span>
@@ -402,7 +383,7 @@
       </div>
       </section>
 
-      <section v-show="step === 2" class="teacher-plan-section" :aria-label="t('teacher.plan_step_activities')">
+      <section class="teacher-plan-section" :aria-label="t('teacher.plan_step_activities')">
         <div class="teacher-plan-modal__activities-head">
           <strong>{{ t('teacher.plan_activities') }}</strong>
           <button type="button" class="btn btn-sm btn-outline-secondary" @click="addDraftItem()">{{ t('teacher.plan_add_activity') }}</button>
@@ -505,97 +486,14 @@
           <p v-if="item.open && itemError(item)" class="text-danger small mt-2 mb-0" role="alert">{{ itemError(item) }}</p>
         </article>
 
-        <details class="teacher-plan-suggestions">
-          <summary>{{ t('teacher.plan_suggestions') }}</summary>
-          <p v-if="suggestionsLoading" class="teacher-loading-inline" role="status">{{ t('teacher.loading') }}</p>
-          <p v-else-if="!groupedSuggestions.length" class="teacher-empty-line">{{ t('teacher.plan_no_suggestions') }}</p>
-          <p v-else class="teacher-plan-suggestions__help">{{ t('teacher.plan_suggestions_help') }}</p>
-          <article v-for="suggestion in groupedSuggestions" :key="suggestionKey(suggestion)">
-            <p>
-              <strong>{{ suggestion.surah_name }} · {{ suggestion.ayah_start }}<template v-if="suggestion.ayah_end !== suggestion.ayah_start">–{{ suggestion.ayah_end }}</template></strong>
-              <span>{{ suggestion.reason }}</span>
-            </p>
-            <div>
-              <button type="button" class="btn btn-sm btn-outline-secondary" @click="addSuggestion(suggestion)">{{ t('teacher.plan_add_to_plan') }}</button>
-              <button type="button" class="btn btn-sm btn-outline-secondary" @click="dismissSuggestion(suggestion)">{{ t('teacher.plan_dismiss') }}</button>
-            </div>
-          </article>
-        </details>
       </section>
 
-      <section v-show="step === 3" class="teacher-plan-section teacher-plan-review" :aria-label="t('teacher.plan_step_review')">
-        <p class="teacher-plan-review__note">{{ activationCopy }}</p>
-        <div class="teacher-table-shell teacher-plan-review__summary is-compact">
-          <table class="table align-middle mb-0 teacher-table teacher-table--plan-review">
-            <tbody>
-              <tr v-if="canActivate">
-                <th scope="row">{{ t('teacher.plan_assignments_label') }}</th>
-                <td>{{ t('teacher.plan_assignments_on_activate', { n: assignmentCount }) }}</td>
-              </tr>
-              <tr>
-                <th scope="row">{{ t('teacher.plan_title') }}</th>
-                <td>{{ form.title.trim() }}</td>
-              </tr>
-              <tr v-if="selectedStudentName">
-                <th scope="row">{{ t('teacher.plan_student') }}</th>
-                <td>{{ selectedStudentName }}</td>
-              </tr>
-              <tr>
-                <th scope="row">{{ t('teacher.plan_cadence') }}</th>
-                <td>{{ reviewSpan }}</td>
-              </tr>
-              <tr v-if="form.student_goal.trim()">
-                <th scope="row">{{ t('teacher.plan_student_goal') }}</th>
-                <td>{{ form.student_goal.trim() }}</td>
-              </tr>
-              <tr v-if="form.notes.trim()">
-                <th scope="row">{{ t('teacher.plan_notes') }}</th>
-                <td>{{ form.notes.trim() }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <h3 class="teacher-plan-review__activities-heading">{{ t('teacher.plan_activities') }}</h3>
-        <p v-if="!form.items.length" class="teacher-empty-line">{{ t('teacher.plan_review_empty') }}</p>
-        <div v-else class="teacher-table-shell teacher-plan-review__activities is-compact">
-          <table class="table align-middle mb-0 teacher-table teacher-table--plan-review-items">
-            <thead>
-              <tr>
-                <th scope="col">{{ t('teacher.plan_col_passage') }}</th>
-                <th scope="col">{{ t('teacher.plan_kind') }}</th>
-                <th scope="col">{{ t('teacher.plan_col_schedule') }}</th>
-                <th scope="col">{{ t('teacher.col_status') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="item in pagedComposerReviewItems" :key="`review-${item.key}`">
-                <td><strong>{{ passageLabel(item) }}</strong></td>
-                <td>{{ activityLabel(item) }}</td>
-                <td class="teacher-table__cell--meta">{{ scheduleLabel(item) }}</td>
-                <td><span class="teacher-plan-card__badge" :class="`is-${itemStatusKey(item)}`">{{ itemStatusLabel(item) }}</span></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <TeacherPagination
-          v-if="form.items.length"
-          :current-page="composerReviewPage"
-          :page-count="composerReviewPageCount"
-          :total="form.items.length"
-          :loading="busy"
-          summary-mode="rows"
-          @page="composerReviewPage = $event"
-        />
-      </section>
+      <p v-if="activationConflict" class="alert alert-warning mb-0" role="status">{{ activationConflict }}</p>
 
       <template #footer>
         <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="$refs.dialog.requestClose()">{{ t('teacher.cancel') }}</button>
-        <button v-if="step > 1" type="button" class="btn btn-outline-secondary" :disabled="busy" @click="goToStep(step - 1)">{{ t('teacher.plan_back_step') }}</button>
-        <button v-if="step < 3" type="button" class="btn btn-primary" :disabled="busy" @click="goNext()">{{ t('teacher.plan_next') }}</button>
-        <template v-else>
-          <button type="button" class="btn teacher-plan-dialog__draft" :class="canActivate ? 'btn-outline-secondary' : 'btn-primary'" :disabled="busy || !formValid" @click="savePlan(false)">{{ t(editingPlan && editingPlan.status !== 'draft' ? 'teacher.task_save' : 'teacher.plan_save_draft') }}</button>
-          <button v-if="canActivate" type="button" class="btn btn-primary teacher-plan-dialog__activate" :disabled="busy || !formValid || !form.items.length" @click="savePlan(true)">{{ t('teacher.plan_activate') }}</button>
-        </template>
+        <button type="button" class="btn teacher-plan-dialog__draft" :class="canActivate ? 'btn-outline-secondary' : 'btn-primary'" :disabled="busy || !formValid" @click="savePlan(false)">{{ t(editingPlan && editingPlan.status !== 'draft' ? 'teacher.task_save' : 'teacher.plan_save_draft') }}</button>
+        <button v-if="canActivate" type="button" class="btn btn-primary teacher-plan-dialog__activate" :disabled="busy || !formValid || !form.items.length || Boolean(activationConflict)" @click="savePlan(true)">{{ t('teacher.plan_activate') }}</button>
       </template>
     </TeacherDialog>
 
@@ -623,28 +521,6 @@
       </template>
     </TeacherDialog>
 
-    <Teleport to="body">
-      <div
-        v-if="menuPlan"
-        ref="planMenuList"
-        class="teacher-plan-menu__list teacher-plan-menu__list--portal teacher-plan-menu__list--actions"
-        role="menu"
-        :style="planMenuStyle"
-      >
-        <button type="button" role="menuitem" class="teacher-plan-menu__action" @click="openDetail(menuPlan)">
-          <i class="bi bi-eye" aria-hidden="true"></i>
-          <span>{{ t('teacher.plan_view') }}</span>
-        </button>
-        <button type="button" role="menuitem" class="teacher-plan-menu__action" @click="openComposer(menuPlan)">
-          <i class="bi bi-pencil" aria-hidden="true"></i>
-          <span>{{ t('teacher.plan_edit') }}</span>
-        </button>
-        <button type="button" role="menuitem" class="teacher-plan-menu__action is-danger" @click="removePlan(menuPlan)">
-          <i class="bi bi-trash3" aria-hidden="true"></i>
-          <span>{{ t('teacher.plan_delete') }}</span>
-        </button>
-      </div>
-    </Teleport>
   </div>
 </template>
 
@@ -721,7 +597,7 @@ function blankItem() {
     repetition_target: '',
     instructions: '',
     origin: 'assigned',
-    open: true,
+    open: false,
     locked: false,
     display_status: 'planned',
   }
@@ -813,6 +689,15 @@ export default {
   computed: {
     formDirty() { return this.composerOpen && this.formSignature() !== this.initialForm },
     canActivate() { return !this.editingPlan || this.editingPlan.status === 'draft' },
+    activationConflict() {
+      if (!this.canActivate) return ''
+      const studentId = String(this.form.student_id || '')
+      if (!studentId) return ''
+      const conflict = this.plans.some((plan) => String(plan.student?.id || '') === studentId
+        && plan.status === 'active'
+        && (!this.editingPlan || Number(plan.id) !== Number(this.editingPlan.id)))
+      return conflict ? this.t('teacher.plan_active_conflict') : ''
+    },
     assignmentCount() { return this.form.items.filter((item) => item.origin !== 'suggested').length },
     activationCopy() {
       if (!this.canActivate) return this.t('teacher.plan_save_explainer')
@@ -1117,6 +1002,12 @@ export default {
       }
     },
     openDetail(plan) { this.closePlanMenu(); this.detailId = plan.id },
+    editDetailPlan() {
+      const plan = this.detailPlan
+      if (!plan) return
+      this.detailId = null
+      this.openComposer(plan)
+    },
     openComposer(plan = null) {
       if (this.busy) return
       this.closePlanMenu()
@@ -1219,6 +1110,9 @@ export default {
       }
     },
     addDraftItem() {
+      this.form.items.forEach((row) => {
+        row.open = false
+      })
       const item = blankItem()
       item.due_on = this.form.ends_on || ''
       item.open = true
@@ -1239,12 +1133,15 @@ export default {
     },
     activityChoices(item) {
       const current = item?.activity
+      const hidden = new Set(['tajweed', 'examination'])
       return ACTIVITY_TYPES.filter((type) => {
+        if (type.id === current) return true
+        if (hidden.has(type.id)) return false
         if (!type.legacy) {
           if ((current === 'sabqi' || current === 'manzil') && type.id === 'revision') return false
           return true
         }
-        return type.id === current
+        return false
       })
     },
     requirementLabel(item) {
@@ -1296,7 +1193,7 @@ export default {
         weak_spot_id: suggestion.weak_spot_id,
         repetition_target: suggestion.repetition_target || '',
         instructions: '',
-        open: true,
+        open: false,
         display_status: 'planned',
       }
       const category = item.hifz_category

@@ -57,9 +57,6 @@
               <span class="teacher-badge" :class="`teacher-badge--${row.tone}`">{{ row.statusLabel }}</span>
             </div>
             <div class="teacher-student-tasks__row-actions">
-              <button v-if="row.overdue" type="button" class="btn btn-sm btn-outline-secondary" @click="remindRow = row">
-                {{ reminded[row.key] ? t('teacher.task_reminded') : t('teacher.task_remind') }}
-              </button>
               <button
                 type="button"
                 class="btn btn-sm btn-primary teacher-task-row__review"
@@ -99,23 +96,12 @@
         :meta="detailMetaFacts"
       />
 
-      <section v-if="detailFocus" class="teacher-student-tasks__focus" :aria-label="detailFocus.title">
-        <div class="teacher-student-tasks__focus-copy">
-          <p class="teacher-student-tasks__focus-kicker">{{ detailFocus.kicker }}</p>
-          <p class="teacher-student-tasks__focus-lead">{{ detailFocus.lead }}</p>
-        </div>
-        <button type="button" class="btn btn-primary btn-sm" @click="detailFocus.onClick">{{ detailFocus.action }}</button>
-      </section>
+      <p v-if="detailFocus && detailFocus.lead" class="teacher-student-tasks__focus-lead">{{ detailFocus.lead }}</p>
 
       <div v-if="selectedInstructions" class="teacher-student-tasks__instructions">
         <span>{{ t('teacher.assignment_instructions_label') }}</span>
         <p>{{ selectedInstructions }}</p>
       </div>
-      <p v-if="learningPlanLabel" class="teacher-student-tasks__plan">
-        <span>{{ learningPlanLabel }}</span>
-        <button type="button" class="btn btn-link btn-sm" @click="$emit('open-plan')">{{ t('teacher.task_open_plan') }}</button>
-      </p>
-
       <section
         v-if="selectedMemorisationSummary"
         class="teacher-student-tasks__memorisation-summary"
@@ -154,45 +140,6 @@
         >{{ t('teacher.assignment_self_assessment_assign_revision') }}</button>
       </section>
 
-      <section class="teacher-student-tasks__submissions">
-        <h4>{{ t('teacher.task_submissions') }}</h4>
-        <p v-if="!submissions.length" class="teacher-student-tasks__empty">{{ t('teacher.task_no_submission') }}</p>
-        <ul v-else>
-          <li v-for="submission in submissions" :key="submission.id">
-            <p class="teacher-student-tasks__submission-meta">
-              <strong>{{ submission.when }}</strong>
-              <template v-if="submission.score !== null">
-                <br>
-                <span class="teacher-fact" :class="submission.score >= 85 ? 'teacher-fact--good' : (submission.score >= 65 ? 'teacher-fact--warn' : 'teacher-fact--danger')">{{ submission.score }}%</span>
-              </template>
-              <template v-else-if="submission.match">
-                <br>
-                <span class="teacher-fact teacher-fact--info">{{ t('teacher.task_words_matched', submission.match) }}</span>
-              </template>
-            </p>
-            <TeacherAudioFeedbackPlayer
-              v-if="submission.audio?.available && submission.audio?.url"
-              :src="submission.audio.url"
-              :duration-ms="submission.audio.duration_ms"
-              compact
-            />
-            <p v-else class="teacher-student-tasks__empty">{{ t('teacher.task_no_recording') }}</p>
-            <button v-if="submission.attemptId && !sameReview(submission.attemptId)" type="button" class="btn btn-outline-secondary btn-sm" @click="openReview(submission.attemptId)">
-              {{ t('teacher.task_review_submission') }}
-            </button>
-          </li>
-        </ul>
-      </section>
-
-      <TeacherTaskConversation
-        v-if="selectedMessages.length"
-        id="teacher-task-feedback"
-        :messages="selectedMessages"
-        variant="teacher"
-        viewer-role="teacher"
-        :compose="false"
-      />
-
       <p v-if="actionError" class="teacher-student-tasks__alert" role="alert">{{ actionError }}</p>
       <p v-else-if="actionNotice" class="teacher-student-tasks__notice" role="status">{{ actionNotice }}</p>
       <TeacherAssignmentSuggestion
@@ -211,29 +158,12 @@
         <button type="submit" class="btn btn-primary btn-sm" :disabled="actionBusy === 'due' || !dueDraft">{{ t('teacher.task_reschedule_save') }}</button>
       </form>
 
-      <section v-if="hasDetailReviewActions" class="teacher-student-tasks__action-group teacher-student-tasks__action-group--review" :aria-label="t('teacher.task_detail_section_review')">
-        <h4 class="teacher-student-tasks__action-title">{{ t('teacher.task_detail_section_review') }}</h4>
-        <div class="teacher-student-tasks__actions">
-          <button v-if="canReviewSubmission" type="button" class="btn btn-primary btn-sm" @click="openReview(reviewAttemptId)">
-            <i class="bi bi-play-circle" aria-hidden="true"></i>{{ t('teacher.task_review_submission') }}
-          </button>
-          <button v-if="canGiveFeedback" type="button" class="btn btn-sm" :class="canReviewSubmission ? 'btn-outline-secondary' : 'btn-primary'" :aria-expanded="composing ? 'true' : 'false'" @click="toggleFeedback">{{ t('teacher.task_give_feedback') }}</button>
-          <button v-if="canViewFeedback" type="button" class="btn btn-outline-secondary btn-sm" @click="showFeedback">{{ t('teacher.task_view_feedback') }}</button>
-          <button v-if="canRequestRevision" type="button" class="btn btn-outline-secondary btn-sm" :disabled="Boolean(actionBusy)" @click="requestRevision">{{ t('teacher.task_request_revision') }}</button>
-          <button v-if="canComplete" type="button" class="btn btn-outline-secondary btn-sm" :disabled="Boolean(actionBusy)" @click="markComplete">{{ t('teacher.task_mark_complete') }}</button>
-        </div>
-      </section>
-
-      <section class="teacher-student-tasks__action-group teacher-student-tasks__action-group--manage" :aria-label="t('teacher.task_detail_section_manage')">
-        <h4 class="teacher-student-tasks__action-title">{{ t('teacher.task_detail_section_manage') }}</h4>
-        <div class="teacher-student-tasks__actions">
-          <button v-if="returnToMessages" type="button" class="btn btn-outline-secondary btn-sm" @click="backToConversation">{{ t('teacher.task_back_to_messages') }}</button>
-          <button v-if="canEdit" type="button" class="btn btn-outline-secondary btn-sm" @click="$emit('edit-task', selectedAssignment)">{{ t('teacher.task_edit') }}</button>
-          <button v-if="canEdit" type="button" class="btn btn-outline-secondary btn-sm" @click="toggleReschedule">{{ t('teacher.task_reschedule') }}</button>
-          <button type="button" class="btn btn-outline-secondary btn-sm" @click="$emit('open-messages', messageContext)">{{ t('teacher.task_message_about') }}</button>
-        </div>
-      </section>
     </article>
+      <template #footer>
+        <button v-if="detailFocus" type="button" class="btn btn-primary" @click="detailFocus.onClick">{{ detailFocus.action }}</button>
+        <button v-else-if="canComplete" type="button" class="btn btn-primary" :disabled="Boolean(actionBusy)" @click="markComplete">{{ t('teacher.task_mark_complete') }}</button>
+        <button v-else-if="canGiveFeedback" type="button" class="btn btn-primary" @click="toggleFeedback">{{ t('teacher.task_give_feedback') }}</button>
+      </template>
     </TeacherDialog>
 
     <TeacherDialog
@@ -272,17 +202,6 @@
       @reviewed="onReviewed"
     />
 
-    <TeacherTaskReminder
-      :open="Boolean(remindRow)"
-      :student-name="profile.student?.name || ''"
-      :task-title="remindRow?.title || ''"
-      :due-label="remindRow?.due || ''"
-      :due-at="remindRow?.source?.assignment?.due_at || ''"
-      :recipient-id="remindRow?.key || null"
-      @close="remindRow = null"
-      @sent="onReminded"
-    />
-
     <TeacherDialog :open="pendingTaskId !== null || pendingClose" :title="t('teacher.unsaved_changes')" size="sm" :close-label="t('teacher.close')" @close="cancelPending">
       <p>{{ t('teacher.unsaved_changes') }}</p>
       <template #footer>
@@ -317,12 +236,9 @@ import TeacherAssignmentSuggestion from '../TeacherAssignmentSuggestion.vue'
 import TeacherTaskDetailBreakdown from '../TeacherTaskDetailBreakdown.vue'
 import TeacherAudioFeedbackComposer from '../TeacherAudioFeedbackComposer.vue'
 import { teacherSuggestionMixin } from '../../../scripts/teacher/suggestionHost'
-import TeacherAudioFeedbackPlayer from '../TeacherAudioFeedbackPlayer.vue'
 import TeacherDialog from '../TeacherDialog.vue'
 import TeacherEmpty from '../TeacherEmpty.vue'
 import TeacherRecitationPlaybackReview from '../TeacherRecitationPlaybackReview.vue'
-import TeacherTaskConversation from '../TeacherTaskConversation.vue'
-import TeacherTaskReminder from '../TeacherTaskReminder.vue'
 import TeacherWorkspaceSkeleton from '../TeacherWorkspaceSkeleton.vue'
 
 export default {
@@ -330,13 +246,10 @@ export default {
   components: {
     TeacherAssignmentSuggestion,
     TeacherAudioFeedbackComposer,
-    TeacherAudioFeedbackPlayer,
     TeacherDialog,
     TeacherEmpty,
     TeacherRecitationPlaybackReview,
-    TeacherTaskConversation,
     TeacherTaskDetailBreakdown,
-    TeacherTaskReminder,
     TeacherWorkspaceSkeleton,
   },
   mixins: [i18nMixin, teacherSuggestionMixin],
@@ -366,8 +279,6 @@ export default {
       pendingTaskId: null,
       pendingClose: false,
       missingTask: false,
-      remindRow: null,
-      reminded: {},
       dueFieldId: `teacher-task-due-${Math.random().toString(36).slice(2, 8)}`,
     }
   },
@@ -736,11 +647,6 @@ export default {
       }
       if (next === null) this.selectedTaskKey = null
       else this.openTask(next)
-    },
-    onReminded(result) {
-      const key = this.remindRow?.key
-      if (key !== null && key !== undefined) this.reminded = { ...this.reminded, [key]: true }
-      if (result?.fresh) this.$emit('refresh')
     },
     rowPrimaryLabel(row) {
       if (row.primary === 'review') return this.t('teacher.playback_open')

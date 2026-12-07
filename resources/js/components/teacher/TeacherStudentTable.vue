@@ -2,9 +2,6 @@
   <div class="teacher-table-shell teacher-table-shell--students" :class="{ 'is-compact': compact }">
     <div class="teacher-student-cards" role="list" :aria-label="t('teacher.nav_students')">
       <article v-for="student in students" :key="`mobile-${student.id}`" class="teacher-student-card" :class="rowClasses(student)" role="listitem">
-        <label v-if="!archivedView" class="teacher-student-card__select">
-          <input type="checkbox" :checked="isSelected(student.id)" :aria-label="t('teacher.select_student', { name: student.name })" @change="$emit('toggle', student.id)">
-        </label>
         <div class="teacher-student-card__main">
           <ProfileAvatar
             class="teacher-table__avatar"
@@ -42,7 +39,6 @@
     <table class="table align-middle mb-0 teacher-table teacher-table--students" :aria-label="t('teacher.nav_students')">
       <thead class="table-light">
         <tr>
-          <th scope="col"><span class="visually-hidden">{{ t('teacher.select_student', { name: '' }) }}</span></th>
           <th scope="col">{{ t('teacher.col_name') }}</th>
           <th scope="col">{{ homeworkColumnLabel }}</th>
           <th scope="col">{{ openColumnLabel }}</th>
@@ -62,10 +58,6 @@
         class="teacher-table__row"
         :class="rowClasses(student)"
       >
-        <td v-if="!archivedView" class="teacher-table__cell">
-          <input type="checkbox" :checked="isSelected(student.id)" :aria-label="t('teacher.select_student', { name: student.name })" @change="$emit('toggle', student.id)">
-        </td>
-        <td v-else class="teacher-table__cell" aria-hidden="true"></td>
         <td class="teacher-table__cell teacher-table__cell--name">
           <span class="teacher-table__name-block">
             <ProfileAvatar
@@ -259,9 +251,6 @@ export default {
     rowLabel(student) {
       const concern = this.concern(student)?.label
       return [student.name, student.email, this.lastSeen(student), concern].filter(Boolean).join(', ')
-    },
-    isSelected(id) {
-      return this.selected.map(String).includes(String(id))
     },
   },
 }

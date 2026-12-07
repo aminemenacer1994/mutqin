@@ -46,11 +46,6 @@
               <i class="bi bi-journal-plus" aria-hidden="true"></i>
               {{ t('teacher.profile_assign_homework') }}
             </button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" @click="openMessages()">
-              <i class="bi bi-chat-dots" aria-hidden="true"></i>
-              {{ t('teacher.profile_message') }}
-              <span v-if="messageAttentionCount" class="teacher-nav__badge">{{ messageAttentionCount }}</span>
-            </button>
             <div class="teacher-plan-menu teacher-profile-hero__more">
               <button
                 type="button"
@@ -62,10 +57,6 @@
                 <i class="bi bi-three-dots" aria-hidden="true"></i>
               </button>
               <div v-if="menuOpen" class="teacher-plan-menu__list teacher-plan-menu__list--actions" role="menu">
-                <button type="button" class="teacher-plan-menu__action" role="menuitem" @click="downloadReport">
-                  <i class="bi bi-download" aria-hidden="true"></i>
-                  <span>{{ t('teacher.profile_download_report') }}</span>
-                </button>
                 <button v-if="!studentArchived" type="button" class="teacher-plan-menu__action is-danger" role="menuitem" :disabled="rosterBusy" @click="menuOpen = false; openArchiveConfirm()">
                   <i class="bi bi-archive" aria-hidden="true"></i>
                   <span>{{ t('teacher.student_archive') }}</span>
@@ -107,15 +98,6 @@
 
       <div :id="panelId" class="card teacher-tab-panel teacher-profile-stack" :class="`is-${section}`" role="tabpanel" :aria-labelledby="activeTabId" tabindex="0">
         <p v-if="sectionRefreshing" class="teacher-loading-inline" role="status">{{ t('teacher.loading') }}</p>
-        <TeacherStudentProfileOverview
-          v-if="section === 'overview' && !sectionRefreshing"
-          :profile="tabProfile"
-          :format-when="formatWhen"
-          @assign-revision="$emit('assign-revision', $event)"
-          @change-section="selectTab"
-          @open-plans="$emit('open-plans', $event)"
-          @prefill-recommendation="$emit('prefill-recommendation', $event)"
-        />
         <KeepAlive>
           <TeacherStudentProfileTasks
             v-if="section === 'tasks'"
@@ -125,17 +107,29 @@
             :focus-task-id="resolvedFocusTaskId"
             :initial-filter="taskFocus && taskFocus.filter ? taskFocus.filter : ''"
             :ready="!sectionRefreshing"
-            :return-to-messages="messageReturn"
             @assign-revision="$emit('assign-revision', $event)"
             @refresh="$emit('refresh')"
             @edit-task="$emit('edit-task', $event)"
-            @open-messages="openMessages"
             @open-plan="$emit('open-plans', profile.student && profile.student.id)"
-            @return-to-messages="returnToMessages"
             @unsent-change="unsent.tasks = $event"
           />
         </KeepAlive>
         <div v-if="section === 'progress' && !sectionRefreshing" class="teacher-stack">
+            <header class="teacher-student-tasks__head">
+              <div class="teacher-student-tasks__intro">
+                <h2>{{ t('teacher.tab_progress') }}</h2>
+              </div>
+              <button
+                v-if="profile.student"
+                type="button"
+                class="btn btn-outline-secondary btn-sm"
+                :aria-expanded="reportsOpen ? 'true' : 'false'"
+                @click="reportsOpen = !reportsOpen"
+              >
+                <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
+                {{ t('teacher.progress_reports_title') }}
+              </button>
+            </header>
             <TeacherStudentProfileAi
               :profile="tabProfile"
               :issue-label="issueLabel"
@@ -146,7 +140,7 @@
               @reviewed="$emit('refresh')"
             />
             <TeacherStudentProfileReports
-              v-if="profile.student"
+              v-if="reportsOpen && profile.student"
               :student-id="Number(profile.student.id)"
             />
           </div>
@@ -161,56 +155,6 @@
             :format-when="formatWhen"
             :teacher-beta="teacherBeta"
           />
-          <KeepAlive>
-          <div v-if="section === 'messages'" key="student-messages" class="teacher-stack teacher-messages-inbox">
-            <button type="button" class="btn btn-outline-secondary btn-sm" @click="selectTab(returnSection)">{{ t('teacher.profile_messages_back') }}</button>
-            <div class="teacher-messages-desk__tabs teacher-profile-messages__tabs" role="tablist" :aria-label="t('teacher.messages')">
-              <button
-                type="button"
-                role="tab"
-                class="teacher-messages-desk__tab"
-                :class="{ 'is-active': messageSubTab === 'student' }"
-                :aria-selected="messageSubTab === 'student' ? 'true' : 'false'"
-                @click="messageSubTab = 'student'"
-              >
-                {{ t('teacher.messages_tab_students') }}
-                <span v-if="messageUnread" class="teacher-nav__badge">{{ messageUnread }}</span>
-              </button>
-              <button
-                v-if="!teacherBeta"
-                type="button"
-                role="tab"
-                class="teacher-messages-desk__tab"
-                :class="{ 'is-active': messageSubTab === 'parent' }"
-                :aria-selected="messageSubTab === 'parent' ? 'true' : 'false'"
-                @click="messageSubTab = 'parent'"
-              >
-                {{ t('teacher.messages_tab_parents') }}
-              </button>
-            </div>
-            <TeacherStudentProfileMessages
-              v-show="messageSubTab === 'student'"
-              :profile="tabProfile"
-              :format-when="formatWhen"
-              :task-context="messageContext"
-              embedded-in-tabs
-              @open-task="openTask"
-              @open-tasks="selectTab('tasks')"
-              @open-recitations="selectTab('progress')"
-              @clear-context="messageContext = null"
-              @unsent-change="unsent.messages = $event"
-              @unread-change="messageUnread = $event"
-              @marked-read="$emit('refresh')"
-              @sent="$emit('refresh')"
-            />
-            <TeacherStudentGuardianThreads
-              v-if="!teacherBeta && messageSubTab === 'parent' && tabProfile && tabProfile.student && tabProfile.student.id"
-              :student-id="Number(tabProfile.student.id)"
-              :student-name="tabProfile.student.name || ''"
-              embedded-in-tabs
-            />
-          </div>
-          </KeepAlive>
       </div>
     </template>
 
@@ -251,7 +195,6 @@
 <script>
 import ProfileAvatar from '../shared/ProfileAvatar.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
-import { learningApi } from '../../scripts/api/learning'
 import { resolveTaskLifecycle, TASK_LIFECYCLE, taskIsOverdue } from '../../scripts/teacher/taskState'
 import TeacherDialog from './TeacherDialog.vue'
 import TeacherConsequentialConfirm from '../shared/TeacherConsequentialConfirm.vue'
@@ -259,11 +202,8 @@ import TeacherEmpty from './TeacherEmpty.vue'
 import TeacherStudentProfileAi from './profile/TeacherStudentProfileAi.vue'
 import TeacherStudentProfileAttendance from './profile/TeacherStudentProfileAttendance.vue'
 import TeacherStudentProfileDetails from './profile/TeacherStudentProfileDetails.vue'
-import TeacherStudentProfileMessages from './profile/TeacherStudentProfileMessages.vue'
-import TeacherStudentProfileOverview from './profile/TeacherStudentProfileOverview.vue'
 import TeacherStudentProfileReports from './profile/TeacherStudentProfileReports.vue'
 import TeacherStudentProfileTasks from './profile/TeacherStudentProfileTasks.vue'
-import TeacherStudentGuardianThreads from './profile/TeacherStudentGuardianThreads.vue'
 import TeacherWorkspaceSkeleton from './TeacherWorkspaceSkeleton.vue'
 import { setMobileRefreshGuard } from '../../scripts/mobile/mobileRefreshGuards'
 
@@ -277,11 +217,8 @@ export default {
     TeacherStudentProfileAi,
     TeacherStudentProfileAttendance,
     TeacherStudentProfileDetails,
-    TeacherStudentProfileMessages,
-    TeacherStudentProfileOverview,
     TeacherStudentProfileReports,
     TeacherStudentProfileTasks,
-    TeacherStudentGuardianThreads,
     TeacherWorkspaceSkeleton,
   },
   mixins: [i18nMixin],
@@ -313,12 +250,8 @@ export default {
       tabPrefix: `teacher-profile-tab-${uid}`,
       leaveConfirm: false,
       focusTaskId: null,
-      messageContext: null,
-      messageReturn: false,
-      unsent: { tasks: false, messages: false },
-      messageUnread: null,
-      messageSubTab: 'student',
-      returnSection: 'overview',
+      unsent: { tasks: false },
+      reportsOpen: false,
       menuOpen: false,
       archiveConfirm: false,
       rosterBusy: false,
@@ -368,14 +301,6 @@ export default {
       }
       return Number(this.profile?.meta?.assignments_needs_review || 0) + Number(this.profile?.meta?.assignments_overdue || 0)
     },
-    messageAttentionCount() {
-      if (this.messageUnread !== null) return this.messageUnread
-      const messages = this.profile?.sectionPayloads?.messages?.messages
-      if (Array.isArray(messages)) {
-        return messages.filter((message) => message?.unread && message?.sender !== 'teacher').length
-      }
-      return Number(this.profile?.meta?.unread_messages || 0)
-    },
   },
   mounted() {
     document.addEventListener('click', this.closeMenu)
@@ -390,33 +315,27 @@ export default {
       deep: true,
       immediate: true,
       handler(next) {
-        setMobileRefreshGuard('teacher-profile-unsent', Boolean(next?.tasks || next?.messages))
+        setMobileRefreshGuard('teacher-profile-unsent', Boolean(next?.tasks))
       },
     },
     leaveConfirm(open) {
       setMobileRefreshGuard('teacher-profile-leave-confirm', Boolean(open))
     },
-    section(next) {
+    section() {
       this.menuOpen = false
-      if (next === 'messages') this.messageSubTab = 'student'
       this.$nextTick(this.revealActiveTab)
     },
-    profile(next, previous) {
-      if (next?.student?.id !== previous?.student?.id) {
-        this.messageUnread = null
-        this.messageSubTab = 'student'
-      }
+    profile() {
       this.$nextTick(this.revealActiveTab)
     },
   },
   methods: {
     tabCount(id) {
       if (id === 'tasks') return this.taskAttentionCount
-      if (id === 'messages') return this.messageAttentionCount
       return 0
     },
     requestBack() {
-      if (this.unsent.tasks || this.unsent.messages) {
+      if (this.unsent.tasks) {
         this.leaveConfirm = true
         return
       }
@@ -424,7 +343,7 @@ export default {
     },
     confirmLeave() {
       this.leaveConfirm = false
-      this.unsent = { tasks: false, messages: false }
+      this.unsent = { tasks: false }
       this.$emit('back')
     },
     closeMenu() {
@@ -437,43 +356,6 @@ export default {
       const activity = this.t(`teacher.activity_${value}`)
       if (activity && activity !== `teacher.activity_${value}`) return activity
       return ''
-    },
-    async downloadReport() {
-      this.menuOpen = false
-      const studentId = Number(this.profile?.student?.id)
-      if (!studentId) return
-      try {
-        const data = await learningApi.getTeacherStudentProgressReports(studentId)
-        const reports = Array.isArray(data?.reports) ? data.reports : []
-        const ready = reports.find((row) => row.status === 'approved' || row.status === 'shared') || reports[0]
-        if (ready?.id) {
-          window.location.assign(`/api/teacher/progress-reports/${ready.id}/download`)
-          return
-        }
-      } catch {
-        /* Progress is where a report is prepared. */
-      }
-      this.selectTab('progress')
-    },
-    openMessages(context) {
-      if (this.section !== 'messages' && this.tabs.some((tab) => tab.id === this.section)) {
-        this.returnSection = this.section
-      }
-      this.messageContext = context?.title ? context : null
-      this.selectTab('messages')
-    },
-    openTask(context) {
-      const fromMessages = this.section === 'messages'
-      this.$emit('clear-focus')
-      const id = context?.recipientId || context?.assignmentId || null
-      this.focusTaskId = null
-      this.$nextTick(() => { this.focusTaskId = id })
-      this.selectTab('tasks')
-      this.messageReturn = fromMessages
-    },
-    returnToMessages() {
-      this.messageReturn = false
-      this.selectTab('messages')
     },
     tabId(id) {
       return `${this.tabPrefix}-${id}`
@@ -494,7 +376,6 @@ export default {
       this.selectTab(nextTab.id, true)
     },
     selectTab(id, focus = false) {
-      if (id !== 'tasks') this.messageReturn = false
       this.$emit('change-section', id)
       this.$nextTick(() => {
         this.revealActiveTab(id)

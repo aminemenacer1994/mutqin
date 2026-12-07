@@ -3,16 +3,13 @@
     class="teacher-messages-pane teacher-messages-pane--student"
     tone="neutral"
     flat
-    :title="embeddedInTabs ? '' : t('teacher.messages_private_title')"
-    :hint="embeddedInTabs ? '' : t('teacher.messages_private_hint')"
+    :title="embeddedInTabs ? '' : (profile.student && profile.student.name ? profile.student.name : t('teacher.messages'))"
+    hint=""
     :icon="embeddedInTabs ? '' : 'bi bi-chat-dots'"
   >
     <div class="teacher-messages-layout teacher-messages-layout--profile">
-    <section class="teacher-direct-thread teacher-direct-thread--chat teacher-direct-thread--full" :aria-label="t('teacher.messages_private_title')">
+    <section class="teacher-direct-thread teacher-direct-thread--chat teacher-direct-thread--full" :aria-label="profile.student && profile.student.name ? profile.student.name : t('teacher.messages')">
       <header class="teacher-direct-thread__head">
-        <div class="teacher-direct-thread__head-copy visually-hidden">
-          <p>{{ t('teacher.messages_private_title') }}</p>
-        </div>
         <label class="teacher-direct-thread__search">
           <span class="visually-hidden">{{ t('teacher.message_search') }}</span>
           <input v-model="search" type="search" :placeholder="t('teacher.message_search')">

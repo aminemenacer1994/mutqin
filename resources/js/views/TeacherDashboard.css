@@ -762,8 +762,16 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
 }
 .teacher-table--students th:first-child,
 .teacher-table--students td:first-child {
-  width: 2.75rem;
-  text-align: center;
+  width: min(28%, 16rem);
+  min-width: 10rem;
+  text-align: start;
+}
+.teacher-table--students .teacher-table__cell--name .teacher-table__name {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .teacher-table--students th:last-child,
 .teacher-table--students td:last-child {
@@ -1568,7 +1576,14 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
 .teacher-homework-detail__signals { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
 .teacher-homework-detail__signals li { padding: 6px 10px; border-radius: 999px; border: 1px solid var(--teacher-line); background: var(--teacher-surface); color: var(--teacher-text-soft); font-size: 12px; font-weight: 600; }
 .teacher-homework-detail__footer-groups { display: grid; gap: 12px; width: 100%; }
-.teacher-dialog.teacher-homework-detail .teacher-task-breakdown { margin-top: 0; }
+.teacher-dialog.teacher-homework-detail .modal-body { padding: 28px 32px 36px; }
+.teacher-dialog.teacher-homework-detail .teacher-task-breakdown { margin-top: 0; gap: 28px; }
+.teacher-dialog.teacher-homework-detail .teacher-task-breakdown__hero { display: grid; gap: 6px; }
+.teacher-dialog.teacher-homework-detail .teacher-task-breakdown__meta { margin-top: 4px; }
+.teacher-dialog.teacher-homework-detail .teacher-task-breakdown__layout { gap: 40px; padding-top: 12px; }
+.teacher-dialog.teacher-homework-detail .teacher-task-breakdown__help-line,
+.teacher-dialog.teacher-homework-detail .teacher-task-breakdown__ai-note { display: none; }
+.teacher-dialog.teacher-homework-detail .teacher-task-breakdown__progress-value { font-size: 22px; line-height: 1.25; }
 .teacher-dialog.teacher-homework-detail .teacher-student-tasks__focus { margin-top: 18px; }
 .teacher-dialog.teacher-homework-detail .teacher-homework-detail__instructions h3 { font-size: 15px; }
 .teacher-dialog.teacher-homework-detail .teacher-homework-detail__instructions p { font-size: 15px; line-height: 1.55; }
@@ -1585,7 +1600,11 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
 .teacher-homework-detail__instructions { display: grid; gap: 6px; padding-top: 4px; }
 .teacher-homework-detail__instructions h3 { margin: 0; font-size: 13px; font-weight: 650; }
 .teacher-homework-detail__instructions p { margin: 0; white-space: pre-wrap; line-height: 1.5; }
-.teacher-dialog.teacher-homework-detail .modal-dialog { width: min(920px, calc(100vw - 32px)); max-width: min(920px, calc(100vw - 32px)); }
+.teacher-dialog.teacher-homework-detail .modal-dialog,
+.teacher-dialog.teacher-task-detail-dialog .modal-dialog {
+  width: min(760px, calc(100vw - 48px));
+  max-width: min(760px, calc(100vw - 48px));
+}
 .teacher-homework-detail .modal-footer { justify-content: stretch; }
 .teacher-dialog .modal-footer > .teacher-homework-detail__actions { flex: 1 1 auto; width: 100%; min-width: 0; }
 .teacher-homework-detail__actions { display: flex; flex-flow: row wrap; align-items: center; gap: 8px; width: 100%; min-width: 0; overflow-x: hidden; }
@@ -2185,7 +2204,8 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
 .teacher-playback__layout { display: grid; grid-template-columns: minmax(0, 65fr) minmax(280px, 35fr); align-items: start; gap: 20px; min-width: 0; max-width: 100%; min-height: 100%; height: auto; overflow: clip; }
 .teacher-playback__main { min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 8px; height: auto; min-height: 0; overflow: visible; }
 .teacher-playback__stage { display: grid; gap: 0; }
-.teacher-playback__player { display: grid; gap: 6px; border: 1px solid var(--teacher-line); border-radius: 10px; padding: 8px 12px; background: var(--teacher-surface-soft); }
+.teacher-playback__player { display: grid; gap: 12px; border: 0; border-radius: 0; padding: 4px 0 8px; background: transparent; }
+.teacher-audio-feedback .teacher-audio-feedback-player { width: 100%; border: 0; padding: 0; background: transparent; }
 .teacher-playback__player.is-empty { border-style: solid; }
 .teacher-playback__hint--solo { display: flex; align-items: center; gap: 8px; margin: 0; padding-top: 10px; border-top: 1px solid var(--teacher-line); }
 .teacher-playback__player.is-empty .teacher-playback__hint--solo { padding-top: 0; border-top: 0; }
@@ -2914,8 +2934,9 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
 .teacher-table--plans .teacher-table__row.is-menu-open { position: relative; z-index: 2; }
 .teacher-table--plans .teacher-table__cell--actions { overflow: visible; }
 .teacher-plan-menu--table { display: inline-flex; justify-content: center; }
-.teacher-table--plans .teacher-table__cell--name,
-.teacher-table--plans .teacher-plan-table__plan { text-align: start; }
+.teacher-table--plans .teacher-table__cell--name { text-align: start; }
+.teacher-table--plans .teacher-plan-table__plan { text-align: center; }
+.teacher-table--plans .teacher-plan-table__title { margin-inline: auto; text-align: center; }
 .teacher-table--plans .teacher-table__cell--name .teacher-table__name,
 .teacher-plan-table__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .teacher-table--plans .teacher-table__cell--actions { width: auto; min-width: 7.5rem; }
@@ -3194,7 +3215,15 @@ button.teacher-overview-facts__card:hover, button.teacher-overview-facts__card:f
 .teacher-plan-dialog .modal-body { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; padding: 16px 20px 32px; scroll-padding-bottom: 24px; }
 .teacher-plan-dialog .modal-footer { position: static !important; bottom: auto !important; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex: 0 0 auto; padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); background: var(--teacher-surface, var(--surface-strong)); }
 .teacher-plan-dialog .modal-footer .btn { width: auto; flex: 0 1 auto; }
-.teacher-plan-dialog .teacher-plan-section { gap: 10px; margin-top: 0; padding-top: 0; border-top: 0; }
+.teacher-plan-dialog .teacher-plan-section { gap: 14px; margin-top: 0; padding-top: 0; border-top: 0; }
+.teacher-plan-dialog .teacher-plan-section + .teacher-plan-section { margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--teacher-line); }
+.teacher-plan-dialog .teacher-plan-modal__activities-head { margin-top: 4px; margin-bottom: 16px; }
+.teacher-plan-dialog .teacher-plan-modal__activity { gap: 10px; padding: 12px 14px; border-radius: 12px; }
+.teacher-plan-dialog .teacher-plan-modal__activity-grid { padding-top: 4px; }
+.teacher-plan-dialog .teacher-plan-items-table.is-compact { margin-top: 8px; border: 1px solid var(--teacher-line); border-radius: 12px; overflow: hidden; }
+.teacher-plan-dialog .teacher-plan-detail { display: grid; gap: 18px; }
+.teacher-plan-dialog .teacher-plan-detail__summary { padding: 16px 18px; }
+.teacher-account-page .teacher-tab-panel > .teacher-account.card { border: 1px solid var(--teacher-line); border-radius: var(--teacher-radius); box-shadow: none; }
 .teacher-plan-dialog .teacher-plan-steps { flex-wrap: wrap; margin-bottom: 16px; }
 .teacher-plan-dialog .teacher-plan-activity__summary { display: grid; gap: 2px; min-width: 0; flex: 1 1 12rem; }
 .teacher-plan-dialog .teacher-plan-activity__summary p { margin: 0; }
@@ -3210,8 +3239,6 @@ button.teacher-overview-facts__card:hover, button.teacher-overview-facts__card:f
 .teacher-plan-dialog .teacher-plan-modal__field textarea,
 .teacher-plan-dialog .teacher-plan-modal__field input,
 .teacher-plan-dialog .teacher-plan-modal__field select { min-height: 36px; }
-.teacher-plan-dialog .teacher-plan-modal__activity { gap: 10px; padding: 14px; }
-.teacher-plan-dialog .teacher-plan-modal__activities-head { margin: 0 0 8px; }
 .teacher-plan-dialog .teacher-plan-modal__activity-grid { gap: 10px; }
 .teacher-plan-dialog .teacher-plan-modal__activity-grid :is(.form-control, .form-select, .teacher-surah-select input) { min-height: 38px; width: 100%; }
 .teacher-plan-dialog .teacher-plan-modal__activity-grid .teacher-surah-select { width: 100%; }
@@ -3469,7 +3496,8 @@ button.teacher-overview-facts__card:hover, button.teacher-overview-facts__card:f
 .teacher-task-breakdown__progress-head { display: flex; align-items: flex-start; gap: 14px; }
 .teacher-task-breakdown__progress-head > .bi { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: var(--teacher-text); background: var(--teacher-surface-soft); font-size: 18px; }
 .teacher-task-breakdown__progress-kicker { display: block; color: var(--teacher-text); font-size: 13px; font-weight: 500; opacity: 0.65; }
-.teacher-task-breakdown__progress-value { display: block; margin-top: 4px; color: var(--teacher-text); font-size: 26px; font-weight: 560; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; line-height: 1.15; }
+.teacher-task-breakdown__progress-value { display: block; margin-top: 4px; color: var(--teacher-text); font-size: 28px; font-weight: 560; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; line-height: 1.1; }
+.teacher-task-breakdown__progress-count { display: block; margin-top: 4px; color: var(--teacher-text); font-size: 13px; font-weight: 500; line-height: 1.35; opacity: 0.7; }
 .teacher-task-breakdown__progress-bar { height: 6px; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--teacher-line) 90%, var(--teacher-text)); }
 .teacher-task-breakdown__progress-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--teacher-positive, #1f7a4d); }
 .teacher-task-breakdown__progress-note { margin: 0; max-width: 34rem; color: var(--teacher-text); font-size: 14px; font-weight: 400; line-height: 1.55; opacity: 0.78; }
@@ -3483,6 +3511,7 @@ button.teacher-overview-facts__card:hover, button.teacher-overview-facts__card:f
 .teacher-task-breakdown__help-line { margin: 0; max-width: 40rem; color: var(--teacher-text); font-size: 14px; font-weight: 400; line-height: 1.6; opacity: 0.8; }
 .teacher-task-breakdown__ai-note { display: flex; gap: 10px; margin: 0; color: var(--teacher-text); font-size: 14px; font-weight: 400; line-height: 1.55; }
 .teacher-task-breakdown__ai-note .bi { margin-top: 2px; }
+.teacher-task-breakdown__aside { display: grid; gap: 0; align-content: start; min-width: 0; }
 .teacher-task-breakdown__aside-title { margin: 0 0 18px; color: var(--teacher-text); font-size: 15px; font-weight: 500; letter-spacing: 0; }
 .teacher-task-breakdown__timeline { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
 .teacher-task-breakdown__timeline li { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 14px; padding-bottom: 22px; }
@@ -3565,7 +3594,23 @@ button.teacher-overview-facts__card:hover, button.teacher-overview-facts__card:f
   .teacher-dashboard .teacher-direct-thread--chat .teacher-direct-thread__send { min-height: 44px; }
 }
 
-.teacher-dialog .teacher-student-tasks__detail { display: grid; gap: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.teacher-dialog .teacher-student-tasks__detail { display: grid; gap: 22px; padding: 4px 2px 8px; border: 0; border-radius: 0; background: transparent; }
+.teacher-dialog.teacher-task-detail-dialog .modal-body { padding: 20px 22px 24px; }
+.teacher-dialog.teacher-task-detail-dialog .teacher-task-breakdown { gap: 20px; }
+.teacher-dialog.teacher-task-detail-dialog .teacher-task-breakdown__layout { padding-top: 4px; gap: 24px; }
+.teacher-dialog.teacher-task-detail-dialog .teacher-student-tasks__detail { gap: 16px; }
+.teacher-messages-desk__thread :is(.teacher-messages-pane, .teacher-messages-pane.teacher-pane--flat, .teacher-pane, .teacher-direct-thread, .teacher-direct-thread--chat) {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.teacher-messages-inbox .teacher-messages-pane.teacher-pane--flat .teacher-direct-thread,
+.teacher-messages-inbox .teacher-messages-pane.teacher-pane--flat .teacher-direct-thread--chat {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
 .teacher-dialog .teacher-student-tasks__detail-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 0 14px; border-bottom: 1px solid var(--teacher-line); }
 .teacher-dialog .teacher-student-tasks__status { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0; }
 .teacher-dialog .teacher-student-tasks__status > * + *::before { content: "·"; margin-inline: 0.45rem; color: var(--teacher-text-soft); font-weight: 400; }
@@ -3689,6 +3734,13 @@ button.teacher-overview-facts__card:hover, button.teacher-overview-facts__card:f
 }
 
 .teacher-dashboard .teacher-direct-thread--chat { border: 1px solid var(--teacher-line); border-radius: 12px; background: var(--teacher-surface); overflow: hidden; }
+.teacher-messages-desk__thread :is(.teacher-messages-pane, .teacher-messages-pane.teacher-pane--flat, .teacher-pane, .teacher-direct-thread, .teacher-direct-thread--chat),
+.teacher-messages-inbox .teacher-messages-pane.teacher-pane--flat :is(.teacher-direct-thread, .teacher-direct-thread--chat) {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
 .teacher-dashboard .teacher-attention-list__item:hover,
 .teacher-student-tasks__row:hover,
 .teacher-task-list > .list-group-item:hover,
@@ -7596,4 +7648,10 @@ html[data-theme="dark"] .teacher-setting-toggle.is-on {
     min-width: 52px !important;
     min-height: 52px !important;
   }
+}
+
+.teacher-plan-card__student-row { display: flex; align-items: center; gap: 8px; margin: 0; }
+.teacher-dashboard .teacher-messages-desk__back { display: none; }
+@media (max-width: 900px) {
+  .teacher-dashboard .teacher-messages-desk__workspace.is-detail-open .teacher-messages-desk__back { display: inline-flex; align-items: center; gap: 6px; margin: 8px 12px 0; }
 }

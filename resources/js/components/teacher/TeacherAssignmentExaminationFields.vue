@@ -1,9 +1,9 @@
 <template>
-  <div v-if="visible" class="teacher-form-field teacher-form-field--full teacher-assignment-exam-panel">
-    <header class="teacher-assignment-exam-panel__head">
-      <h3 class="teacher-assignment-exam-panel__title">{{ t('teacher.examination_panel_title') }}</h3>
-      <p class="teacher-assignment-exam-panel__summary">{{ t('teacher.examination_panel_summary') }}</p>
-    </header>
+  <details v-if="visible" open class="teacher-form-field teacher-form-field--full teacher-assignment-exam-panel">
+    <summary class="teacher-assignment-hiding__summary">
+      <span class="teacher-assignment-hiding__title">{{ t('teacher.examination_panel_title') }}</span>
+    </summary>
+    <p class="teacher-assignment-exam-panel__summary">{{ t('teacher.examination_panel_summary') }}</p>
 
     <div class="teacher-form-grid teacher-form-grid--listening teacher-assignment-exam-panel__grid">
       <section class="teacher-assignment-exam-panel__section teacher-form-field teacher-form-field--full">
@@ -171,7 +171,7 @@
         <p class="teacher-assignment-exam-panel__hint">{{ t('teacher.examination_ai_optional_help') }}</p>
       </div>
     </div>
-  </div>
+  </details>
 </template>
 
 <script>
