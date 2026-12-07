@@ -70,7 +70,7 @@ async function main() {
       await primary.evaluate(element => element.removeAttribute('aria-busy'))
     }
 
-    await page.locator('.teacher-nav-shell--desktop').getByRole('button', { name: 'My learning', exact: true }).click()
+    await page.locator('.teacher-nav-shell--desktop').getByRole('button', { name: 'Homework', exact: true }).click()
     const filter = page.locator('.learner-teacher__filter.is-active').first()
     const filterStyle = await filter.evaluate(element => ({
       background: getComputedStyle(element).backgroundColor,
@@ -89,7 +89,7 @@ async function main() {
     await page.locator('.teacher-nav-shell--desktop').getByRole('button', { name: 'Home', exact: true }).click()
     if (await feedbackAction.count()) {
       await feedbackAction.click()
-      const dialog = page.locator('.dash-student-dialog--thread, .learner-task-thread-modal')
+      const dialog = page.locator('.teacher-dialog.learner-task-thread-modal, .learner-task-thread-modal')
       await dialog.waitFor()
       const field = dialog.locator('textarea')
       const fieldStyle = await field.evaluate(element => ({

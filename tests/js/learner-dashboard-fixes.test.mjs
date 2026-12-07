@@ -12,7 +12,8 @@ const section = fs.readFileSync(
 const login = fs.readFileSync(path.join(root, 'resources/views/auth/login.blade.php'), 'utf8')
 const dashboard = fs.readFileSync(path.join(root, 'resources/js/views/Dashboard.vue'), 'utf8')
 
-assert.match(section, /learner-teacher__intro/, 'learner intro header in template')
+assert.match(section, /learner-assignments-toolbar/, 'homework list keeps its toolbar')
+assert.doesNotMatch(section, /learner-teacher__intro/, 'weekly streak strip is not on My Learning')
 assert.match(section, /learner_teacher_fallback/, 'teacher name fallback while loading')
 assert.match(section, /support-thread-update/, 'thread updates emit to parent store')
 assert.doesNotMatch(section, /this\.support\s*=\s*\{/, 'must not mutate support prop locally')

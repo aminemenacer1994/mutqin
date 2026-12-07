@@ -1,6 +1,5 @@
 <template>
   <TeacherDialog
-    v-if="shell !== 'student'"
     :open="open"
     size="xl"
     :title="modalTitle"
@@ -21,60 +20,17 @@
       @seek="seek"
     />
   </TeacherDialog>
-
-  <DashModalRoot workspace
-    v-else
-    :open="open && Boolean(row)"
-    :labelled-by="titleId"
-    root-class="dash-student-dialog-root teacher-recite-modal"
-    panel-class="dash-student-dialog dash-student-dialog--wide teacher-recite-modal__panel"
-    @close="$emit('close')"
-  >
-    <template v-if="row">
-      <header class="dash-drawer__head teacher-recite-modal__head">
-        <div class="dash-drawer__head-main">
-          <span class="dash-drawer__head-icon" aria-hidden="true"><i class="bi bi-journal-richtext"></i></span>
-          <div class="dash-drawer__head-copy">
-            <p class="teacher-recite-modal__eyebrow">{{ eyebrowLabel }}</p>
-            <h2 :id="titleId" class="dash-drawer__title">{{ modalTitle }}</h2>
-            <p v-if="row.hint" class="dash-drawer__subtitle">{{ row.hint }}</p>
-          </div>
-        </div>
-        <DashIconButton
-          :label="t('common.close')"
-          icon="bi-x-lg"
-          button-class="dash-icon-btn dash-drawer__close teacher-recite-modal__close"
-          @click="$emit('close')"
-        />
-      </header>
-      <div class="dash-student-dialog__body">
-        <TeacherReciteEvidenceContent
-          ref="content"
-          v-bind="contentProps"
-          @metadata="onMetadata"
-          @timeupdate="onTimeUpdate"
-          @play-state="playing = $event"
-          @toggle-playback="togglePlayback"
-          @seek="seek"
-        />
-      </div>
-    </template>
-  </DashModalRoot>
 </template>
 
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { buildTeacherReciteMushafView } from '../../scripts/teacher/teacherReciteMushafView'
-import DashModalRoot from '../dashboard/DashModalRoot.vue'
 import TeacherDialog from './TeacherDialog.vue'
 import TeacherReciteEvidenceContent from './TeacherReciteEvidenceContent.vue'
-import DashIconButton from '../shared/DashIconButton.vue'
-
-let modalUid = 0
 
 export default {
   name: 'TeacherReciteEvidenceModal',
-  components: { DashIconButton, DashModalRoot, TeacherDialog, TeacherReciteEvidenceContent },
+  components: { TeacherDialog, TeacherReciteEvidenceContent },
   mixins: [i18nMixin],
   props: {
     open: { type: Boolean, default: false },
@@ -84,9 +40,7 @@ export default {
   },
   emits: ['close'],
   data() {
-    modalUid += 1
     return {
-      titleId: `teacher-recite-modal-title-${modalUid}`,
       ayahs: [],
       assignedAyahs: [],
       loading: false,

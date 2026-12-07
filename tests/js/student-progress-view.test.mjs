@@ -161,10 +161,10 @@ test('progress window persists in dashboard url', () => {
     'progress',
     { progressWindow: 'custom', progressFrom: '2026-11-01', progressTo: '2026-11-15' },
   )
-  assert.match(customUrl, /window=custom/)
-  assert.match(customUrl, /from=2026-11-01/)
-  assert.match(url, /tab=progress/)
-  assert.match(url, /window=month/)
+  assert.doesNotMatch(customUrl, /window=/)
+  assert.doesNotMatch(customUrl, /from=/)
+  assert.match(url, /tab=home/)
+  assert.doesNotMatch(url, /window=/)
   assert.doesNotMatch(studentDashboardUrlForPane({ href: 'http://localhost/progress?window=week' }, 'home'), /window=/)
 })
 

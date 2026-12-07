@@ -20,7 +20,7 @@ class StudentAssignmentListService
 
     public function page(User $student, array $filters): array
     {
-        $counts = array_fill_keys(['todo', 'progress', 'review', 'revision', 'completed'], 0);
+        $counts = array_fill_keys(['todo', 'progress', 'review', 'revision', 'completed', 'all', 'actionable'], 0);
         $matches = [];
         $teachers = [];
         $permissions = [];
@@ -57,11 +57,20 @@ class StudentAssignmentListService
                 continue;
             }
             $counts[$bucket]++;
-            if ($status !== $bucket) {
+            $counts['all']++;
+            if (in_array($bucket, ['todo', 'progress', 'revision'], true)) {
+                $counts['actionable']++;
+            }
+            $matchesStatus = match ($status) {
+                'all' => true,
+                'actionable' => in_array($bucket, ['todo', 'progress', 'revision'], true),
+                default => $status === $bucket,
+            };
+            if (! $matchesStatus) {
                 continue;
             }
             $due = $assignment->due_at?->copy()->startOfDay();
-            $deadline = in_array($status, ['completed', 'review'], true) ? 'all' : ($filters['due'] ?? 'all');
+            $deadline = in_array($status, ['completed', 'review', 'all'], true) ? 'all' : ($filters['due'] ?? 'all');
             if ($deadline !== 'all' && (! $due || ! match ($deadline) {
                 'today' => $due->equalTo($today),
                 'overdue' => $due->lessThan($today),
@@ -79,7 +88,7 @@ class StudentAssignmentListService
         $sort = $filters['sort'] ?? 'priority';
         $todayTimestamp = $today->timestamp;
         usort($matches, function ($a, $b) use ($sort, $status, $todayTimestamp) {
-            if ($sort === 'recent' || ($sort === 'priority' && in_array($status, ['completed', 'review'], true))) {
+            if ($sort === 'recent' || ($sort === 'priority' && in_array($status, ['completed', 'review', 'all'], true))) {
                 return ($b['recent'] <=> $a['recent']) ?: ($b['id'] <=> $a['id']);
             }
             if ($sort === 'priority') {

@@ -33,14 +33,14 @@ async function main() {
     if (await feedbackAction.count()) {
       const savedFeedback = (await page.locator('.learner-home__feedback-preview').innerText()).trim()
       await feedbackAction.click()
-      const feedbackDialog = page.locator('.dash-student-dialog--thread, .learner-task-thread-modal')
+      const feedbackDialog = page.locator('.teacher-dialog.learner-task-thread-modal, .learner-task-thread-modal')
       await feedbackDialog.waitFor()
-      const feedbackClose = feedbackDialog.getByRole('button', { name: 'Back', exact: true }).first()
+      const feedbackClose = feedbackDialog.locator('.btn-close, button[aria-label="Close"], button[aria-label="Back"]').first()
       await feedbackClose.focus()
       await feedbackClose.press('Shift+Tab')
       assert.equal(await feedbackDialog.evaluate(el => el.contains(document.activeElement)), true, 'Feedback dialog traps reverse keyboard navigation')
       assert.ok((await feedbackDialog.innerText()).replace(/\s+/g, ' ').includes(savedFeedback.replace(/\s+/g, ' ').slice(0, 30)), 'Opening feedback displays the actual saved feedback instead of an empty unrelated conversation')
-      const isDirect = await page.locator('.dash-student-dialog--thread').count()
+      const isDirect = await page.locator('.teacher-dialog.learner-task-thread-modal, .learner-task-thread-modal').count()
       if (isDirect) {
         assert.equal(await feedbackDialog.getByRole('button', { name: 'Record voice note', exact: true }).count(), 0, 'Text-only direct endpoint does not offer unsupported voice recording')
         for (const width of [320, 375, 390, 430, 768, 1024, 1440, 1920]) {
@@ -49,8 +49,8 @@ async function main() {
             await page.evaluate(value => { document.documentElement.dataset.theme = value }, theme)
             const geometry = await feedbackDialog.evaluate(element => {
               const box = element.getBoundingClientRect()
-              const body = element.querySelector('.dash-student-dialog__body')
-              return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, overflow: body.scrollWidth - body.clientWidth }
+              const body = element.querySelector('.modal-body, .learner-task-thread-modal__body')
+              return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, overflow: body ? body.scrollWidth - body.clientWidth : 0 }
             })
             assert.ok(geometry.left >= 0 && geometry.right <= width + 1 && geometry.top >= 0 && geometry.bottom <= 901, `Direct conversation ${width}px ${theme}: viewport containment`)
             assert.ok(geometry.overflow <= 1, `Direct conversation ${width}px ${theme}: composer does not overflow`)

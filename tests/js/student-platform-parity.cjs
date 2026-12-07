@@ -7,7 +7,7 @@ const base = process.env.MUTQIN_QA_BASE || 'http://127.0.0.1:8000'
 const out = process.env.MUTQIN_QA_SHOTS || '/tmp/mutqin-phase1/after'
 const themes = ['light', 'dark']
 const widths = [1440, 768, 390, 320]
-const panes = ['home', 'learning', 'practice', 'progress', 'activity', 'messages', 'settings']
+const panes = ['home', 'learning', 'progress', 'messages', 'settings']
 const fields = ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'padding', 'borderRadius', 'borderColor', 'backgroundColor', 'backgroundImage', 'boxShadow']
 async function styles(locator) {
   return locator.evaluate((el, keys) => Object.fromEntries(keys.map(k => [k, getComputedStyle(el)[k]])), fields)
@@ -77,6 +77,8 @@ async function main() {
           assert.deepEqual(await styles(page.locator('.teacher-dashboard__shell')), reference[`${width}-${theme}`].shell, `${key}: canonical shell`)
           if (pane === 'home') {
             assert.deepEqual(await styles(page.locator('.teacher-nav__link.is-active:visible').first()), reference[`${width}-${theme}`].nav, `${key}: canonical navigation`)
+            assert.equal(await page.locator('.learner-home__tools-pane').count(), 0, `${key}: practice tools stay off Home`)
+            assert.equal(await page.locator('.learner-home__progress-metrics').count(), 0, `${key}: progress cards stay off Home`)
             const metrics = page.locator('.learner-home__progress-metrics .teacher-metric')
             if (await metrics.count()) {
               assert.deepEqual(await styles(metrics.first()), reference[`${width}-${theme}`].metric, `${key}: canonical metrics`)
@@ -96,21 +98,12 @@ async function main() {
         }
       }
     }
-    // Activity filters are available on desktop and in the shared modal on phones.
-    for (const width of [1440, 390]) {
-      await page.setViewportSize({ width, height: 1000 })
-      await page.goto(`${base}/dashboard?tab=activity`)
-      const filter = page.locator('.student-activity__open')
-      await filter.click()
-      const container = width === 390 ? page.locator('.student-activity-filters-dialog:visible') : page.locator('#dash-activity')
-      await container.locator('select').first().waitFor()
-      if (width === 390) {
-        await page.keyboard.press('Shift+Tab')
-        assert.ok(await container.evaluate(el => el.contains(document.activeElement)), 'Filter dialog traps focus')
-        await page.keyboard.press('Escape')
-        assert.ok(await filter.evaluate(el => el === document.activeElement), 'Dialog returns focus')
-      }
-    }
+    await page.setViewportSize({ width: 1440, height: 1000 })
+    await page.goto(`${base}/dashboard?tab=activity`)
+    await page.locator('#dash-activity').waitFor()
+    assert.ok(page.url().includes('tab=learning'), 'Activity alias opens My Learning')
+    assert.ok(page.url().includes('view=history'), 'Activity alias opens History')
+    assert.equal(await page.locator('.student-activity__open').count(), 0, 'History has no filter modal launcher')
     // Hold a read response to verify loading, then exercise error/retry/empty rendering.
     let releaseActivity
     const heldActivity = new Promise(resolve => { releaseActivity = resolve })
@@ -118,7 +111,7 @@ async function main() {
       await heldActivity
       await route.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"Temporary QA failure"}' })
     })
-    await page.goto(`${base}/dashboard?tab=activity`)
+    await page.goto(`${base}/dashboard?tab=learning&view=history`)
     await page.locator('#dash-activity .teacher-skeleton:visible').first().waitFor()
     releaseActivity()
     await page.locator('#dash-activity .teacher-empty[role=alert]').waitFor()
@@ -137,8 +130,8 @@ async function main() {
     await page.screenshot({ path: path.join(out, 'progress-rtl.png'), fullPage: true })
     await page.evaluate(() => { document.documentElement.dir = 'ltr'; document.documentElement.lang = 'en' })
     await page.locator('.teacher-nav-shell--mobile button').filter({ hasText: 'More' }).click()
-    await page.locator('.teacher-nav__admin-sheet').getByRole('button', { name: 'Activity', exact: true }).click()
-    assert.ok(page.url().includes('tab=activity'), 'More sheet navigates to Activity')
+    await page.locator('.teacher-nav__admin-sheet').getByRole('button', { name: 'Profile', exact: true }).click()
+    assert.ok(page.url().includes('tab=settings'), 'More sheet opens Profile')
     await page.goBack()
     await page.locator('.student-progress__window').waitFor()
     assert.ok(page.url().includes('tab=progress'), 'History restores Progress')

@@ -5,15 +5,15 @@
     :close-label="t('common.close')"
     :busy="sending"
     :dirty="false"
-    class="user-dashboard learner-task-thread-modal"
+    class="learner-task-thread-modal"
     :dir="textDirection"
     @close="close"
   >
     <template #pills><span class="teacher-meta">{{ teacherName }}</span></template>
     <div v-if="confirmVoiceDiscard" class="learner-task-thread-modal__discard" role="alert">
       <p>{{ t('teacher.unsaved_changes') }}</p>
-      <button ref="keepRecording" type="button" class="dash-btn btn btn-outline-secondary" @click="keepEditing">{{ t('teacher.keep_editing') }}</button>
-      <button type="button" class="dash-btn btn btn-outline-secondary" @click="discardAndClose">{{ t('teacher.discard_changes') }}</button>
+      <button ref="keepRecording" type="button" class="btn btn-outline-secondary btn-sm" @click="keepEditing">{{ t('teacher.keep_editing') }}</button>
+      <button type="button" class="btn btn-danger btn-sm" @click="discardAndClose">{{ t('teacher.discard_changes') }}</button>
     </div>
 
     <div class="learner-task-thread-modal__body">
@@ -24,7 +24,7 @@
           </span>
           <p>{{ correctionRequest.note }}</p>
         </div>
-        <a v-if="correctionRequest.href" class="dash-btn dash-btn--primary btn btn-primary" :href="correctionRequest.href">
+        <a v-if="correctionRequest.href" class="btn btn-primary" :href="correctionRequest.href">
           {{ t('teacher.practise_correction') }}
         </a>
       </section>

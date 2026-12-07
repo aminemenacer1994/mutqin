@@ -16,10 +16,12 @@ async function main() {
   await page.locator('.learner-teacher__filters--segmented button').first().waitFor({ state: 'visible', timeout: 30000 })
 
   const primaryTabs = await page.locator('.learner-teacher__filters--segmented button').count()
-  assert.equal(primaryTabs, 4, 'primary tabs')
+  assert.equal(primaryTabs, 4, 'homework status tabs')
+  assert.equal(await page.locator('.student-learning__tabs button').count(), 0, 'My Learning has no History tab')
+  assert.equal(await page.locator('#learner-learning-connections-heading').count(), 0, 'teachers section stays in Profile')
 
   const dueFilters = await page.locator('.learner-teacher__filters--secondary button').count()
-  assert.equal(dueFilters, 4, 'due filters')
+  assert.equal(dueFilters, 0, 'due filter row removed')
 
   const row = page.locator('.learner-teacher__task-row').first()
   if (await row.count()) {
@@ -30,16 +32,10 @@ async function main() {
     }
   }
 
-  for (const tab of ['To do', 'In progress', 'Awaiting review', 'Done']) {
+  for (const tab of ['All', 'To do', 'Submitted', 'Completed']) {
     const btn = page.locator('.learner-teacher__filters--segmented button').filter({ hasText: tab }).first()
     if (await btn.count()) await btn.click()
     await page.waitForTimeout(150)
-  }
-
-  const collapse = page.locator('#learner-learning-connections-heading')
-  if (await collapse.count()) {
-    await page.locator('button[aria-controls="learner-learning-connections-body"]').click()
-    await page.locator('#learner-learning-connections-body .learner-circle').waitFor({ state: 'visible' })
   }
 
   await browser.close()

@@ -52,7 +52,7 @@ class LearnerSupportController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 401);
         $filters = $request->validate([
-            'status' => ['sometimes', Rule::in(['todo', 'progress', 'review', 'revision', 'completed'])],
+            'status' => ['sometimes', Rule::in(['todo', 'progress', 'review', 'revision', 'completed', 'all', 'actionable'])],
             'category' => ['sometimes', Rule::in(['all', 'nazra', 'hifz', 'tajweed', 'revision'])],
             'due' => ['sometimes', Rule::in(['all', 'today', 'upcoming', 'overdue'])],
             'sort' => ['sometimes', Rule::in(['priority', 'due', 'recent'])],

@@ -470,90 +470,85 @@ html[data-theme="dark"] :is(.dash-drawer-root > .dash-drawer__backdrop, .dash-mo
   background: rgba(0, 0, 0, .68) !important;
 }
 
-.dash-drawer-root .dash-drawer__handle {
+.dash-drawer-root .dash-drawer__handle,
+.teacher-dialog.learner-utility-drawer .dash-drawer__handle {
   display: none;
 }
 
-.dash-drawer-root .dash-drawer__title {
-  font-family: var(--dash-font);
-  font-size: var(--dash-type-section, 1.125rem);
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.dash-drawer-root .dash-drawer__subtitle {
-  max-width: none;
-  font-size: 14px;
-  line-height: 1.45;
-}
-
-.dash-drawer-root .dash-drawer__count {
-  font-size: var(--dash-type-secondary, 0.875rem);
-}
-
-.dash-drawer-root .dash-drawer__list--ai-checks {
+.dash-drawer-root .dash-drawer__list--ai-checks,
+.teacher-dialog.learner-utility-drawer .dash-drawer__list--ai-checks {
   display: grid;
   gap: 8px;
 }
 
-.dash-drawer-root .dash-drawer__ai-check-card {
+.dash-drawer-root .dash-drawer__ai-check-card,
+.teacher-dialog.learner-utility-drawer .dash-drawer__ai-check-card {
   gap: 8px;
   padding: 12px;
-  border: 1px solid var(--dash-ds-line);
+  border: 1px solid var(--dash-ds-line, var(--teacher-line));
   border-radius: var(--radius-control, 8px);
-  background: var(--dash-ds-surface);
+  background: var(--dash-ds-surface, var(--teacher-panel));
   box-shadow: none;
 }
 
-.dash-drawer-root .dash-drawer__ai-check-main {
+.dash-drawer-root .dash-drawer__ai-check-main,
+.teacher-dialog.learner-utility-drawer .dash-drawer__ai-check-main {
   grid-template-columns: 52px minmax(0, 1fr) auto auto;
   gap: 10px;
   min-height: 48px;
   border-radius: var(--radius-control, 8px);
 }
 
-.dash-drawer-root .dash-drawer__ai-check-main:focus-visible {
-  outline: 2px solid var(--dash-ds-focus);
+.dash-drawer-root .dash-drawer__ai-check-main:focus-visible,
+.teacher-dialog.learner-utility-drawer .dash-drawer__ai-check-main:focus-visible {
+  outline: 2px solid var(--dash-ds-focus, var(--teacher-accent));
   outline-offset: 3px;
 }
 
-.dash-drawer-root .dash-drawer__ai-check-main.is-unavailable {
+.dash-drawer-root .dash-drawer__ai-check-main.is-unavailable,
+.teacher-dialog.learner-utility-drawer .dash-drawer__ai-check-main.is-unavailable {
   cursor: default;
 }
 
-.dash-drawer-root .dash-drawer__ai-check-main.is-unavailable .dash-drawer__ai-check-action {
-  color: var(--dash-muted);
+.dash-drawer-root .dash-drawer__ai-check-main.is-unavailable .dash-drawer__ai-check-action,
+.teacher-dialog.learner-utility-drawer .dash-drawer__ai-check-main.is-unavailable .dash-drawer__ai-check-action {
+  color: var(--dash-muted, var(--teacher-text-soft));
   white-space: normal;
 }
 
-.dash-drawer-root .dash-drawer__ai-check-score {
+.dash-drawer-root .dash-drawer__ai-check-score,
+.teacher-dialog.learner-utility-drawer .dash-drawer__ai-check-score {
   min-width: 52px;
   min-height: 44px;
   border-radius: var(--radius-control, 8px);
-  color: var(--dash-ds-accent);
-  background: var(--dash-ds-accent-soft);
+  color: var(--dash-ds-accent, var(--teacher-accent-ink));
+  background: var(--dash-ds-accent-soft, var(--teacher-accent-soft));
   font-size: var(--dash-type-card, 1rem);
   font-weight: 600;
 }
 
-.dash-drawer-root .dash-drawer__ai-check-title {
+.dash-drawer-root .dash-drawer__ai-check-title,
+.teacher-dialog.learner-utility-drawer .dash-drawer__ai-check-title {
   font-size: var(--dash-type-card, 1rem);
   line-height: 1.35;
 }
 
-.dash-drawer-root .dash-drawer__ai-check-meta {
+.dash-drawer-root .dash-drawer__ai-check-meta,
+.teacher-dialog.learner-utility-drawer .dash-drawer__ai-check-meta {
   font-size: var(--dash-type-secondary, 0.875rem);
   line-height: 1.4;
 }
 
-.dash-drawer-root .dash-drawer__ai-check-action {
-  color: var(--dash-ds-accent);
+.dash-drawer-root .dash-drawer__ai-check-action,
+.teacher-dialog.learner-utility-drawer .dash-drawer__ai-check-action {
+  color: var(--dash-ds-accent, var(--teacher-accent-ink));
   font-size: var(--dash-type-secondary, 0.875rem);
   font-weight: 600;
   white-space: nowrap;
 }
 
-.dash-drawer-root .dash-drawer__ai-check-actions {
+.dash-drawer-root .dash-drawer__ai-check-actions,
+.teacher-dialog.learner-utility-drawer .dash-drawer__ai-check-actions {
   justify-content: flex-start;
   padding-inline-start: 62px;
 }
@@ -567,25 +562,30 @@ html[data-theme="dark"] :is(.dash-drawer-root > .dash-drawer__backdrop, .dash-mo
     padding: 14px !important;
   }
 
-  .dash-drawer-root .dash-drawer__ai-check-main {
+  .dash-drawer-root .dash-drawer__ai-check-main,
+  .teacher-dialog.learner-utility-drawer .dash-drawer__ai-check-main {
     grid-template-columns: 48px minmax(0, 1fr) auto;
   }
 
-  .dash-drawer-root .dash-drawer__ai-check-score {
+  .dash-drawer-root .dash-drawer__ai-check-score,
+  .teacher-dialog.learner-utility-drawer .dash-drawer__ai-check-score {
     min-width: 48px;
   }
 
-  .dash-drawer-root .dash-drawer__ai-check-action {
+  .dash-drawer-root .dash-drawer__ai-check-action,
+  .teacher-dialog.learner-utility-drawer .dash-drawer__ai-check-action {
     grid-column: 2;
     grid-row: 2;
   }
 
-  .dash-drawer-root .dash-drawer__ai-check-go {
+  .dash-drawer-root .dash-drawer__ai-check-go,
+  .teacher-dialog.learner-utility-drawer .dash-drawer__ai-check-go {
     grid-column: 3;
     grid-row: 1 / 3;
   }
 
-  .dash-drawer-root .dash-drawer__ai-check-actions {
+  .dash-drawer-root .dash-drawer__ai-check-actions,
+  .teacher-dialog.learner-utility-drawer .dash-drawer__ai-check-actions {
     padding-inline-start: 58px;
   }
 }

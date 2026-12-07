@@ -21,7 +21,7 @@ const memory = {
   store: {},
 }
 writeLearnerMyLearningFilters({ status: 'progress', due: 'overdue', category: 'all' }, memory)
-assert.deepEqual(readLearnerMyLearningFilters(memory)?.status, 'progress')
+assert.deepEqual(readLearnerMyLearningFilters(memory)?.status, 'actionable')
 
 const weekStart = new Date('2026-03-16T12:00:00')
 const weekly = [

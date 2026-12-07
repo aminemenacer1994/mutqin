@@ -24,17 +24,17 @@ async function main() {
       assert.equal(await settings.locator('input[autocomplete=email]').count(), 1)
       assert.ok(await settings.locator('.mutqin-avatar-editor').count(), 'avatar is part of profile')
 
+      assert.equal(await settings.locator('input[autocomplete=new-password]').count(), 1, 'password stays on Profile')
+      const tabLabels = await settings.locator('.teacher-tabs__tab').allInnerTexts()
+      assert.deepEqual(tabLabels.map(label => label.trim()), ['Profile', 'Teachers & classes', 'Preferences'])
+
       for (const [section, selector] of [
+        ['profile', 'input[autocomplete=new-password]'],
         ['teachers', '.learner-settings__card--connections'],
-        ['guardians', '.learner-settings__card--guardians'],
         ['preferences', '.learner-settings__card--prefs select'],
-        ['notifications', '.learner-settings__toggle-row'],
-        ['widgets', '.widgets-settings'],
-        ['security', 'input[autocomplete=new-password]'],
       ]) {
         const tab = settings.locator('.teacher-tabs__tab').filter({ hasText: {
-          teachers: 'Teachers', guardians: 'Guardian', preferences: 'Preferences', notifications: 'Notifications',
-          widgets: 'Widgets', security: 'Security',
+          profile: 'Profile', teachers: 'Teachers', preferences: 'Preferences',
         }[section] }).first()
         await tab.click()
         await settings.locator(selector).first().waitFor({ state: 'visible' })
@@ -47,7 +47,7 @@ async function main() {
     await page.locator('.learner-settings__card--profile [role=alert]').getByText('Account temporarily unavailable').waitFor()
     await page.unroute('**/api/profile/account')
     assert.deepEqual(errors, [])
-    console.log('Student settings smoke: direct profile, avatar, connections, preferences, notifications, widgets and security passed at 1440px and 390px.')
+    console.log('Student settings smoke: profile with security, teachers, and preferences passed at 1440px and 390px.')
   } finally {
     await browser.close()
   }

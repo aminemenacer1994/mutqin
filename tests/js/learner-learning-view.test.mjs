@@ -46,6 +46,8 @@ assert.equal(counts.progress, 1)
 assert.equal(counts.review, 1)
 assert.equal(counts.completed, 1)
 assert.equal(counts.history, 2)
+assert.equal(counts.all, 6)
+assert.equal(counts.actionable, 4, 'to do includes assigned, in progress, and revision work')
 
 assert.deepEqual(
   filterLearningAssignments([{ id: 1, status: 'pending', assignment: { activity: 'nazra', due_at: '2026-03-20T00:00:00' } }], { status: 'overview', now }).map((row) => row.id),
@@ -108,7 +110,10 @@ assert.match(section, /\$emit\('start'/)
 assert.match(section, /\$emit\('complete'/)
 assert.match(section, /teacher\.view_submission/)
 assert.match(section, /readLearnerMyLearningFilters/)
-assert.match(section, /learner-assignment-modal__technical/)
+assert.match(section, /student-homework-detail__banner/)
+assert.match(section, /homeworkFamilyLabel/)
+assert.doesNotMatch(section, /learner-assignment-modal__technical/)
+assert.doesNotMatch(section, /learning_view_conversation/)
 assert.match(section, /assignmentStatusRationale/)
 assert.doesNotMatch(section, /createAssignment|submitAssignment\(/)
 
@@ -120,7 +125,7 @@ const memory = {
 writeLearnerMyLearningFilters({ status: 'review', due: 'today', category: 'hifz' }, memory)
 assert.deepEqual(readLearnerMyLearningFilters(memory), { status: 'review', due: 'today', category: 'hifz', search: '', sort: 'priority' })
 writeLearnerMyLearningFilters({ status: 'invalid', due: 'nope' }, memory)
-assert.deepEqual(readLearnerMyLearningFilters(memory), { status: 'todo', due: 'all', category: 'all', search: '', sort: 'priority' })
+assert.deepEqual(readLearnerMyLearningFilters(memory), { status: 'actionable', due: 'all', category: 'all', search: '', sort: 'priority' })
 
 const dashboard = fs.readFileSync(new URL('../../resources/js/views/Dashboard.vue', import.meta.url), 'utf8')
 assert.match(dashboard, /setFilter\('done'\)/)

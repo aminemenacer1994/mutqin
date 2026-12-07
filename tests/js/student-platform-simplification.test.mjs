@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { normaliseHomeworkStatus } from '../../resources/js/scripts/dashboard/learnerLearningView.js'
+
+const read = (path) => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8')
+const dashboard = read('resources/js/views/Dashboard.vue')
+const learning = read('resources/js/components/teacher/LearnerTeacherSection.vue')
+const messages = read('resources/js/components/teacher/LearnerStudentMessages.vue')
+const settings = read('resources/js/components/teacher/LearnerSettingsSection.vue')
+const conversation = read('resources/js/components/teacher/TeacherTaskConversation.vue')
+const home = dashboard.slice(dashboard.indexOf("studentPane === 'home'"), dashboard.indexOf("studentPane === 'learning'"))
+
+assert.doesNotMatch(home, /learner-home__tools-pane/)
+assert.doesNotMatch(home, /learner-home__progress-metrics/)
+assert.doesNotMatch(home, /home_recent_feedback/)
+assert.match(home, /homeUpcomingTasks/)
+
+assert.match(dashboard, /home_needs_revision_hint/)
+assert.match(dashboard, /secondaryRevisionAction.detail/)
+assert.doesNotMatch(dashboard, /learning_tab_history/)
+assert.doesNotMatch(dashboard, /learner_weekly_streak/)
+assert.match(dashboard, /learningSection === 'homework'/)
+assert.doesNotMatch(dashboard, /studentPane === 'activity'/)
+assert.doesNotMatch(dashboard, /<StudentPracticeWorkspace/)
+assert.match(read('resources/js/views/Memorisation.js'), /practice_tool/)
+
+assert.doesNotMatch(learning, /learner-teacher__intro/)
+assert.doesNotMatch(settings, /student_settings_weekly_goal/)
+assert.doesNotMatch(learning, /learner-feedback-modal/)
+assert.doesNotMatch(learning, /student-assignment-filter-container/)
+assert.match(learning, /learning_status_todo/)
+assert.match(learning, /learning_status_submitted/)
+assert.match(learning, /learning_status_completed/)
+assert.match(learning, /learning_awaiting_teacher/)
+assert.doesNotMatch(learning, /requestSubmissionAssessment|assignment_self_assessment_add/)
+assert.match(read('resources/js/locales/en.json'), /"jump_learning": "Homework"/)
+assert.match(learning, /data-testid="learner-assignment-detail-modal"/)
+assert.match(learning, /data-testid="learner-submission-modal"/)
+assert.match(learning, /data-testid="learner-results-modal"/)
+assert.match(learning, /independentPracticeHref/)
+assert.equal(normaliseHomeworkStatus('revision'), 'actionable')
+assert.equal(normaliseHomeworkStatus('review'), 'review')
+
+assert.match(settings, /dashboard\.jump_profile/)
+assert.match(settings, /dashboard\.profile_page_hint/)
+assert.match(settings, /settings_security_tab/)
+assert.doesNotMatch(settings, /selectedSection === 'guardians'|selectedSection === 'notifications'|selectedSection === 'widgets'|selectedSection === 'security'/)
+assert.match(messages, /show-draft-clear="false"/)
+assert.match(messages, /circle_message_blocked/)
+assert.match(conversation, /v-if="showDraftClear"/)
+
+console.log('student-platform-simplification.test.mjs: ok')

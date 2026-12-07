@@ -57,7 +57,7 @@ async function main() {
           await page.evaluate(t => {document.documentElement.dataset.theme=t},theme)
           for (const pane of role === 'student' ? panes : ['home']) {
             if (role === 'student') {
-              const labels = {home:'Home',learning:/^(My learning|Learning)/,practice:'Practice',progress:'Progress',activity:'Activity',messages:/^(Messages|Inbox|Notes)/,settings:'Settings'}
+              const labels = {home:'Home',learning:/^(Homework|My learning|Learning)/,practice:'Practice',progress:'Progress',activity:'Activity',messages:/^(Messages|Inbox|Notes)/,settings:'Settings'}
               const nav = page.locator('.teacher-nav-shell:visible')
               const button = nav.locator('button').filter({hasText:labels[pane]})
               if (await button.count()) await button.first().click()

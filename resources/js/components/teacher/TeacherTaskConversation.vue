@@ -126,11 +126,13 @@
         class="teacher-task-conversation__composer-foot teacher-task-conversation__composer-foot--learner"
       >
         <div
+          v-if="showDraftClear"
           class="teacher-task-conversation__composer-utilities"
           role="toolbar"
           :aria-label="t('teacher.learner_thread_toolbar_label')"
         >
           <DashIconButton
+            v-if="showDraftClear"
             :label="t('teacher.learner_thread_clear_draft')"
             icon="bi-eraser"
             :disabled="saving || (!draft.trim() && !audioBlob)"
@@ -241,6 +243,7 @@ export default {
     teacherNote: { type: String, default: '' },
     evidenceAudio: { type: Object, default: null },
     compose: { type: Boolean, default: true },
+    showDraftClear: { type: Boolean, default: true },
     taskId: { type: [Number, String], default: null },
     composerId: { type: String, required: true },
     composerLabel: { type: String, default: '' },

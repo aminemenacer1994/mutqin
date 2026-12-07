@@ -102,9 +102,10 @@
               <span v-else-if="!group.independent" class="teacher-meta">{{ t('dashboard.student_settings_additional') }}</span>
               <i class="bi bi-chevron-down learner-circle__group-chevron" aria-hidden="true"></i>
             </summary>
-            <ul v-if="group.classes.length" class="learner-circle__list learner-circle__list--memberships">
-              <li v-for="classRow in group.classes" :key="`class-${classRow.id}`" class="learner-circle__membership">
+            <ul v-if="group.classes.length" class="learner-circle__list learner-circle__list--memberships learner-circle__classes">
+              <li v-for="classRow in group.classes" :key="`class-${classRow.id}`" class="learner-circle__membership learner-circle__class-card">
                 <div class="learner-circle__copy">
+                  <span class="learner-circle__kicker">{{ t('dashboard.student_area_class') }}</span>
                   <strong>{{ classRow.name }}</strong>
                   <p class="teacher-meta">
                     <span class="learner-circle__badge" :class="membershipStatusClass(classRow.membership)">{{ membershipStatusLabel(classRow.membership) }}</span>
@@ -114,7 +115,7 @@
                 <button
                   v-if="classRow.canLeave"
                   type="button"
-                  class="dash-btn dash-btn--ghost dash-btn--sm btn btn-outline-secondary btn-sm"
+                  class="btn btn-outline-secondary btn-sm"
                   :disabled="busy"
                   :title="t('ui.connections_membership_leave_impact')"
                   @click="leaveMembership(classRow.id)"
@@ -124,18 +125,19 @@
                 <span v-else-if="classRow.leaveRestricted" class="teacher-fact">{{ t('ui.connections_membership_leave_blocked') }}</span>
               </li>
             </ul>
-            <ul v-if="group.teachers.length" class="learner-circle__list">
+            <ul v-if="group.teachers.length" class="learner-circle__list learner-circle__teachers">
               <li v-for="teacher in group.teachers" :key="`teacher-${teacher.id}`" class="learner-circle__teacher">
+                <span class="learner-circle__avatar" aria-hidden="true">{{ personInitials(teacher.name) }}</span>
                 <div class="learner-circle__copy">
                   <strong>{{ teacher.name }}</strong>
                   <p v-if="!teacher.can_message" class="teacher-meta">{{ t('dashboard.circle_message_blocked') }}</p>
                 </div>
                 <div class="learner-circle__actions">
-                  <button v-if="teacher.can_message" type="button" class="dash-btn dash-btn--ghost dash-btn--sm btn btn-outline-secondary btn-sm" @click="$emit('message', teacher.id)">
+                  <button v-if="teacher.can_message" type="button" class="btn btn-outline-secondary btn-sm" @click="$emit('message', teacher.id)">
                     {{ t('dashboard.circle_message') }}
                   </button>
-                  <button v-if="showLearning" type="button" class="dash-btn dash-btn--ghost dash-btn--sm btn btn-outline-secondary btn-sm" @click="$emit('learning')">
-                    {{ t('dashboard.circle_open_learning') }}
+                  <button v-if="showLearning" type="button" class="btn btn-outline-secondary btn-sm" @click="$emit('learning')">
+                    {{ t('dashboard.jump_learning') }}
                   </button>
                 </div>
               </li>
@@ -340,6 +342,11 @@ export default {
   methods: {
     displayClassName(name) {
       return displayClassName(name, (key) => this.t(key))
+    },
+    personInitials(name) {
+      const parts = String(name || '').trim().split(/\s+/).filter(Boolean)
+      if (!parts.length) return '?'
+      return parts.slice(0, 2).map((part) => part[0]).join('').toUpperCase()
     },
     guardianDisplayName(guardian) {
       if (guardian?.name_hidden) return this.t('dashboard.circle_guardian_name_hidden')

@@ -34,7 +34,7 @@ const url = syncActivityFiltersUrl(
   { href: 'https://mutqin.test/progress?source=teacher&tab=home' },
   { ...ACTIVITY_FILTER_DEFAULTS, type: 'ai_check', area: 'revision', page: 3 },
 )
-assert.equal(url, '/progress?source=teacher&tab=activity&activity_type=ai_check&activity_area=revision&activity_page=3')
+assert.equal(url, '/progress?source=teacher&tab=learning&view=history&activity_type=ai_check&activity_area=revision&activity_page=3')
 
 const originalTimezone = process.env.TZ
 process.env.TZ = 'Europe/London'

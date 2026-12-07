@@ -15,16 +15,17 @@ const en = JSON.parse(read('resources/js/locales/en.json'))
 
 assert.match(dashboard, /LearnerStudentMessages/, 'Messages pane uses the student messaging workspace')
 assert.match(dashboard, /studentDirectThreads/, 'Direct teacher threads feed the messages workspace')
-assert.match(settings, /dash-btn dash-btn--secondary dash-btn--sm teacher-account__action/, 'Settings actions use the shared dash buttons')
-assert.doesNotMatch(settings, /btn btn-outline-secondary btn-sm teacher-account__action/, 'Settings no longer uses legacy bootstrap outline buttons')
+assert.match(settings, /dashboard\.jump_profile/, 'Profile page uses the profile title')
+assert.match(settings, /btn btn-primary btn-sm/, 'Profile save uses the primary button')
 
-assert.match(learnerSection, /test-id="learner-submission-modal"/, 'Submission detail uses DashModalRoot')
+assert.match(learnerSection, /data-testid="learner-submission-modal"/, 'Submission detail uses the shared dialog')
 assert.doesNotMatch(learnerSection, /<Teleport to="body">\s*<div v-if="selectedSubmission"/, 'Submission detail no longer uses a manual dialog shell')
 assert.match(learnerSection, /openDirectThreadByTeacherId/, 'Teacher message deep links resolve on the learning section')
-assert.match(learnerSection, /learner-assignment-modal__foot/, 'Assignment detail modals expose a sticky footer row')
+assert.match(learnerSection, /#footer/, 'Assignment detail modals expose a dialog footer')
 
-assert.match(learnerCss, /\.dash-modal__foot/, 'Shared modal footers exist for sticky actions')
-assert.match(learnerCss, /dash-student-dialog--has-foot/, 'Large student dialogs reserve space for footers')
+assert.match(learnerCss, /teacher-dialog\.learner-assignment-modal/, 'Assignment modal content inherits TeacherDialog')
+assert.doesNotMatch(learnerCss, /\.user-dashboard \.dash-student-dialog-root/, 'Legacy student dialog shell overrides are gone')
+assert.doesNotMatch(learnerCss, /\.user-dashboard \.learner-playback-shell \{/, 'Playback no longer defines a fixed student shell')
 
 assert.match(messages, /learner-messages-workspace/, 'Student messages workspace markup is present')
 assert.ok(en.dashboard?.messages_teachers_title, 'Student messages copy is localised')

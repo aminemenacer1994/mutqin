@@ -196,14 +196,25 @@ html[data-theme="dark"] :is(.teacher-metric, .teacher-pane, .teacher-dashboard .
 }
 
 .teacher-dialog .modal-content {
-  border-radius: 22px;
+  border-radius: 24px;
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--workspace-accent) 7%, var(--workspace-surface)), var(--workspace-surface) 120px);
+  box-shadow:
+    0 28px 72px color-mix(in srgb, var(--text) 16%, transparent),
+    0 2px 0 color-mix(in srgb, #fff 40%, transparent);
 }
 
 .teacher-dialog .modal-header,
 .teacher-dialog .modal-footer {
   background: transparent;
+}
+
+.teacher-dialog .modal-header {
+  padding-block: 20px 16px;
+}
+
+.teacher-dialog .modal-footer {
+  gap: 12px;
 }
 
 :is(.teacher-dashboard, .teacher-dialog) :is(.form-control, .form-select, textarea, input:not([type="range"]):not([type="checkbox"])) {

@@ -19,7 +19,7 @@ const base = process.env.MUTQIN_QA_BASE || 'http://localhost:8000'
     await page.getByRole('button', { name: /login/i }).click()
     await page.waitForURL(url => url.pathname !== '/login')
     await page.goto(`${base}/progress`)
-    await page.locator('.dash-jump').getByRole('button', { name: 'My learning', exact: true }).click()
+    await page.locator('.dash-jump').getByRole('button', { name: 'Homework', exact: true }).click()
     await page.locator('#learner-filter-all').waitFor()
     const result = await page.evaluate(() => {
       const seen = new Set()
@@ -43,7 +43,7 @@ const base = process.env.MUTQIN_QA_BASE || 'http://localhost:8000'
       return { found: false, names: names.slice(0, 100) }
     })
     assert.equal(result.found, true, JSON.stringify(result))
-    const modal = page.locator('.learner-playback-shell__panel')
+    const modal = page.locator('.teacher-dialog.learner-playback-modal .modal-content, [data-testid="learner-playback-modal"] .modal-content').first()
     await modal.waitFor()
     for (const width of [390, 1440]) {
       for (const theme of ['light', 'dark']) {

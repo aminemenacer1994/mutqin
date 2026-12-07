@@ -9,12 +9,12 @@ const settings = readFileSync(new URL('../../resources/js/components/teacher/Lea
 const layout = readFileSync(new URL('../../resources/views/layouts/app.blade.php', import.meta.url), 'utf8')
 const css = readFileSync(new URL('../../resources/js/views/Dashboard.student.css', import.meta.url), 'utf8')
 
-assert.match(dashboard, /learner-learning-connections__body/, 'My Learning connections use a dedicated body wrapper')
-assert.match(learner, /LearnerRevisionTargets[\s\S]*embedded/, 'Revision targets render in embedded mode under My Teachers & Classes')
+assert.doesNotMatch(dashboard, /learner-learning-connections/, 'My Learning no longer hosts the teachers and classes section')
+assert.match(learner, /LearnerRevisionTargets[\s\S]*embedded/, 'Revision targets remain available beside assigned work')
 assert.doesNotMatch(
   dashboard,
   /learner-learning-connections__body[\s\S]*LearnerRevisionTargets/,
-  'Revision targets are not duplicated on the Home connections hub',
+  'Revision targets are not duplicated on a connections hub',
 )
 assert.match(settings, /LearnerCirclePanel[\s\S]*hub/, 'Settings owns the teachers/classes circle hub')
 assert.doesNotMatch(dashboard, /LearnerRevisionTargets,\s*\n\s*LearnerRevisionTargets,/, 'LearnerRevisionTargets is registered once in Dashboard')

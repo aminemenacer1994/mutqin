@@ -34,7 +34,7 @@
   --teacher-nav-width: 208px;
   --teacher-panel-pad: var(--space-5);
   --teacher-gap: var(--space-5);
-  --teacher-overlay: color-mix(in srgb, #17120e 52%, transparent);
+  --teacher-overlay: color-mix(in srgb, #17120e 46%, transparent);
   --dash-font: "Plus Jakarta Sans", "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
   --dash-serif: "Plus Jakarta Sans", "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
   --teacher-display: "Source Serif 4", "Amiri", "Noto Naskh Arabic", Georgia, serif;
@@ -1905,7 +1905,19 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
   }
 }
 /* A single overlay contract, including components teleported directly to body. */
-.teacher-dialog-backdrop.modal-backdrop { z-index: 1080; background: var(--teacher-overlay, rgba(23, 18, 14, .52)); opacity: 1; }
+.teacher-dialog-backdrop.modal-backdrop {
+  z-index: 1080;
+  background: var(--teacher-overlay, rgba(23, 18, 14, .46));
+  opacity: 1;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+@media (prefers-reduced-motion: reduce), (html[data-reduce-motion="1"]) {
+  .teacher-dialog-backdrop.modal-backdrop {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
 .teacher-dialog.modal { position: fixed; inset: 0; z-index: 1085; display: flex !important; align-items: center; justify-content: center; padding: 24px; overflow: hidden; }
 .teacher-dialog.modal.is-stacked { z-index: 1095; padding: 24px; pointer-events: none; }
 .teacher-dialog.modal.is-stacked .modal-dialog { pointer-events: auto; }
@@ -1914,13 +1926,13 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
 .teacher-dialog .modal-dialog.modal-xl { max-width: 1240px; }
 .teacher-dialog .modal-dialog.modal-sm { max-width: 420px; }
 .teacher-dialog .modal-dialog:not(.modal-lg):not(.modal-xl):not(.modal-sm) { max-width: 560px; }
-.teacher-dialog .modal-content { display: flex; flex-direction: column; width: 100%; max-height: 90dvh; min-height: 0; overflow: hidden; border: 1px solid var(--teacher-line); border-radius: var(--radius-dialog); background: var(--teacher-surface); color: var(--teacher-text); box-shadow: 0 16px 48px color-mix(in srgb, var(--text) 12%, transparent); pointer-events: auto; }
-.teacher-dialog .modal-header { display: flex; flex: 0 0 auto; align-items: center; gap: 16px; padding: 14px 20px !important; border-bottom: 1px solid var(--teacher-line); background: var(--teacher-surface); }
-.teacher-dialog .modal-title { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.35; }
+.teacher-dialog .modal-content { display: flex; flex-direction: column; width: 100%; max-height: 90dvh; min-height: 0; overflow: hidden; border: 1px solid var(--teacher-line); border-radius: var(--radius-dialog); background: var(--teacher-surface); color: var(--teacher-text); box-shadow: 0 24px 64px color-mix(in srgb, var(--text) 14%, transparent); pointer-events: auto; }
+.teacher-dialog .modal-header { display: flex; flex: 0 0 auto; align-items: center; gap: 16px; padding: 18px 24px 14px !important; border-bottom: 1px solid var(--teacher-line); background: var(--teacher-surface); }
+.teacher-dialog .modal-title { margin: 0; font-size: 1.15rem; font-weight: 650; line-height: 1.3; letter-spacing: -0.02em; }
 .teacher-dialog .btn-close { flex: 0 0 auto; min-width: 32px; min-height: 32px; width: 32px; height: 32px; margin: -4px -8px -4px auto; padding: 8px; border-radius: 8px; background-size: 12px; }
-.teacher-dialog .modal-body { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 20px 28px 28px; }
+.teacher-dialog .modal-body { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 22px 28px 28px; }
 .teacher-dialog .teacher-task-conversation__thread { width: 100%; margin: 0; max-height: 168px; min-height: 0; justify-content: flex-start; overflow: auto; gap: 8px; padding: 10px 12px; border: 1px solid var(--teacher-line); border-radius: 10px; background: var(--teacher-surface-soft); }
-.teacher-dialog .modal-footer { position: sticky; bottom: 0; z-index: 2; display: flex; flex: 0 0 auto; flex-wrap: wrap; justify-content: end; gap: 10px; width: 100%; min-width: 0; max-width: 100%; overflow-x: hidden; padding: 14px 28px calc(18px + env(safe-area-inset-bottom)); border-top: 1px solid var(--teacher-line); background: var(--teacher-surface); box-shadow: 0 -8px 24px color-mix(in srgb, var(--text) 4%, transparent); }
+.teacher-dialog .modal-footer { position: sticky; bottom: 0; z-index: 2; display: flex; flex: 0 0 auto; flex-wrap: wrap; justify-content: end; gap: 10px; width: 100%; min-width: 0; max-width: 100%; overflow-x: hidden; padding: 16px 28px calc(18px + env(safe-area-inset-bottom)); border-top: 1px solid var(--teacher-line); background: var(--teacher-surface); box-shadow: 0 -8px 24px color-mix(in srgb, var(--text) 4%, transparent); }
 .teacher-dialog .modal-footer > * { flex: 0 0 auto; width: auto; margin: 0; }
 .teacher-dialog .modal-footer .btn { min-width: 88px; }
 .teacher-dialog__context { font-size: 13px; color: var(--teacher-text-soft); }

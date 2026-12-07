@@ -44,11 +44,10 @@ async function main() {
 
     const visibleTabs = (await page.locator('.teacher-nav-shell--desktop .teacher-nav__link').allInnerTexts())
       .map(text => text.replace(/\s+/g, ' ').trim().toLowerCase())
-    for (const label of ['home', 'my learning', 'practice', 'progress', 'activity', 'messages', 'settings']) {
+    for (const label of ['home', 'homework', 'messages', 'profile']) {
       assert.ok(visibleTabs.some(text => text === label || text.startsWith(`${label} `)), `Missing student tab ${label}`)
     }
-    assert.ok(visibleTabs.some(text => text === 'practice'), 'Practice remains in student navigation')
-    assert.ok(visibleTabs.length === 7, `Unexpected student tabs: ${visibleTabs.join(', ')}`)
+    assert.ok(!visibleTabs.some(text => text === 'practice' || text === 'activity' || text === 'settings' || text === 'progress'), `Removed destinations stay out of navigation: ${visibleTabs.join(', ')}`)
     const desktopWorkspace = await page.evaluate(() => {
       const nav = document.querySelector('.teacher-nav-shell--desktop').getBoundingClientRect()
       const pane = document.querySelector('.dash-home-pane').getBoundingClientRect()
@@ -72,8 +71,8 @@ async function main() {
       })
     })
 
-    const labels = ['Home', 'My learning', 'Progress', 'Activity']
-    const slugs = ['home', 'learning', 'progress', 'activity']
+    const labels = ['Home', 'Homework', 'Messages']
+    const slugs = ['home', 'learning', 'messages']
     for (let index = 0; index < labels.length; index += 1) {
       await clickTabWithoutAutoScroll(page, labels[index])
       const url = new URL(page.url())
@@ -81,33 +80,26 @@ async function main() {
       assert.equal(url.searchParams.get('source'), 'navigation-test', `${labels[index]} preserves existing parameters`)
       assert.equal(await page.locator('.teacher-nav__link.is-active:visible').getAttribute('aria-current'), 'page')
     }
-    const history = page.locator('#dash-activity')
-    await history.getByText('Reading check', { exact: true }).waitFor()
-    assert.ok(await history.getByText('97% Wording match', { exact: true }).isVisible(), 'AI history describes wording only')
-    assert.ok(await history.getByText('Memorisation practice', { exact: true }).isVisible(), 'Practice is not presented as validated memorisation')
-    assert.ok(await history.getByText('Teacher feedback', { exact: true }).isVisible())
-    assert.ok(await history.getByText('Practise the first word slowly.', { exact: true }).isVisible())
-
     await clickTabWithoutAutoScroll(page, 'Home', 420)
-    await clickTabWithoutAutoScroll(page, 'Progress', 420)
+    await clickTabWithoutAutoScroll(page, 'Messages', 420)
     await page.evaluate(() => window.scrollTo(0, 640))
     await clickTabWithoutAutoScroll(page, 'Home', 640)
     const restoredHomeScroll = await page.evaluate(() => window.scrollY)
     assert.ok(Math.abs(restoredHomeScroll - 420) < 12, `Home restores its previous scroll position (${restoredHomeScroll})`)
 
-    await clickTabWithoutAutoScroll(page, 'My learning')
-    await clickTabWithoutAutoScroll(page, 'Progress')
+    await clickTabWithoutAutoScroll(page, 'Homework')
+    await clickTabWithoutAutoScroll(page, 'Messages')
     await page.evaluate(() => window.history.back())
     await page.waitForFunction(() => new URL(location.href).searchParams.get('tab') === 'learning')
-    assert.match((await page.locator('.teacher-nav__link.is-active:visible').innerText()).toLowerCase(), /my learning/)
+    assert.match((await page.locator('.teacher-nav__link.is-active:visible').innerText()).toLowerCase(), /homework/)
     await page.evaluate(() => window.history.forward())
-    await page.waitForFunction(() => new URL(location.href).searchParams.get('tab') === 'progress')
-    assert.match((await page.locator('.teacher-nav__link.is-active:visible').innerText()).toLowerCase(), /progress/)
+    await page.waitForFunction(() => new URL(location.href).searchParams.get('tab') === 'messages')
+    assert.match((await page.locator('.teacher-nav__link.is-active:visible').innerText()).toLowerCase(), /messages/)
 
     await page.reload()
     await page.locator('.teacher-nav-shell--desktop').waitFor()
-    assert.equal(new URL(page.url()).searchParams.get('tab'), 'progress', 'Reload preserves the selected tab')
-    assert.match((await page.locator('.teacher-nav__link.is-active:visible').innerText()).toLowerCase(), /progress/)
+    assert.equal(new URL(page.url()).searchParams.get('tab'), 'messages', 'Reload preserves the selected tab')
+    assert.match((await page.locator('.teacher-nav__link.is-active:visible').innerText()).toLowerCase(), /messages/)
 
     const review = page.getByRole('link', { name: /review ayah/i }).first()
     if (await review.count()) {
@@ -131,11 +123,11 @@ async function main() {
     if (await feedbackAction.count()) {
       await feedbackAction.click()
       await page.waitForFunction(() => new URL(location.href).searchParams.get('tab') === 'learning')
-      const dialog = page.locator('.learner-task-thread-modal, .dash-student-dialog--thread').first()
+      const dialog = page.locator('.teacher-dialog.learner-task-thread-modal, .learner-task-thread-modal').first()
       await dialog.waitFor()
       const conversationHeadingSize = await dialog.locator('h2').first().evaluate(element => Number.parseFloat(getComputedStyle(element).fontSize))
       assert.ok(conversationHeadingSize <= 22, 'Conversation heading uses a standard size')
-      assert.equal(await page.locator('.teacher-nav__link.is-active:visible').innerText(), 'My learning')
+      assert.equal(await page.locator('.teacher-nav__link.is-active:visible').innerText(), 'Homework')
       const back = dialog.getByRole('button', { name: /^back$/i })
       assert.equal(await back.count(), 1, 'Feedback conversation exposes a contextual Back action')
       await back.click()
@@ -143,7 +135,7 @@ async function main() {
       feedbackOpened = true
     }
 
-    await clickTabWithoutAutoScroll(page, 'My learning')
+    await clickTabWithoutAutoScroll(page, 'Homework')
     const feedbackTrigger = page.locator('.learner-teacher__feedback-tab-btn')
     let feedbackModalCases = 0
     if (await feedbackTrigger.isVisible()) {
@@ -191,7 +183,7 @@ async function main() {
       if (await conversationLink.count()) {
         await conversationLink.click()
         await feedbackModal.waitFor({ state: 'hidden' })
-        const conversation = page.locator('.learner-task-thread-modal, .dash-student-dialog--thread').first()
+        const conversation = page.locator('.teacher-dialog.learner-task-thread-modal, .learner-task-thread-modal').first()
         await conversation.waitFor()
         await page.waitForTimeout(100)
         assert.equal(await conversation.evaluate(element => element.contains(document.activeElement)), true, 'Opening a feedback conversation keeps keyboard focus in the new dialog')

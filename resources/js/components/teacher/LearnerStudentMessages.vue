@@ -9,12 +9,7 @@
     :style="viewportHeight ? { '--learner-messages-visible-height': `${viewportHeight}px` } : undefined"
   >
     <aside class="learner-messages-inbox" :aria-label="t('dashboard.messages_teachers_title')">
-      <header class="learner-messages-inbox__head">
-        <div class="learner-messages-inbox__titles">
-          <h2 class="learner-messages-inbox__title">{{ t('dashboard.messages_teachers_title') }}</h2>
-          <p class="learner-messages-inbox__hint">{{ t('dashboard.messages_teachers_hint') }}</p>
-        </div>
-      </header>
+      <h2 class="visually-hidden">{{ t('dashboard.messages_teachers_title') }}</h2>
       <div v-if="sortedThreads.length" class="learner-messages-inbox-bar">
         <label class="learner-messages-search">
           <span class="visually-hidden">{{ t('dashboard.messages_search') }}</span>
@@ -75,11 +70,6 @@
                   <strong>{{ thread.teacher_name || t('teacher.teacher') }}</strong>
                   <time v-if="threadLastAt(thread)" :datetime="threadLastAt(thread)">{{ formatWhen(threadLastAt(thread)) }}</time>
                 </span>
-                <span
-                  v-if="threadKindBadge(thread)"
-                  class="learner-messages__kind"
-                  :class="`is-${threadKindBadge(thread)}`"
-                >{{ threadKindLabel(thread) }}</span>
                 <span v-if="thread.can_message === false" class="learner-messages__blocked">{{ t('dashboard.circle_message_blocked') }}</span>
                 <span v-else-if="threadPreview(thread)" class="learner-messages__preview" dir="auto">{{ threadPreview(thread) }}</span>
                 <span v-else class="learner-messages__preview is-muted">{{ t('teacher.direct_messages_empty_student') }}</span>
@@ -113,7 +103,6 @@
           <div class="learner-messages-thread-head__copy">
             <h3>{{ active.teacher_name || t('teacher.teacher') }}</h3>
             <p v-if="active.class_names?.length">{{ active.class_names.join(' · ') }}</p>
-            <p v-if="active.institution_name">{{ active.institution_name }}</p>
           </div>
         </header>
         <p v-if="threadLoadError" class="alert alert-danger learner-messages-thread-alert" role="alert">
@@ -121,7 +110,7 @@
           <button type="button" class="btn btn-link btn-sm" @click="reloadActiveThread">{{ t('common.retry') }}</button>
         </p>
         <p v-else-if="active.can_message === false" class="learner-messages-readonly" role="status">
-          {{ t('dashboard.messaging_age_restricted') }}
+          {{ t('dashboard.circle_message_blocked') }}
         </p>
         <p v-if="threadLoading" class="teacher-meta learner-messages-thread-alert" role="status" aria-live="polite">{{ t('teacher.loading') }}</p>
         <button v-if="threadNextBefore" type="button" class="btn btn-outline-secondary btn-sm align-self-start" :disabled="threadLoading" @click="loadActiveThread(true)">{{ t('dashboard.messages_load_older') }}</button>
@@ -139,6 +128,7 @@
           :empty-label="t('teacher.direct_messages_empty_student')"
           :ui-direction="threadDirection"
           :allow-recording="false"
+          :show-draft-clear="false"
           :compose="active.can_message !== false"
           :on-send="sendDirectMessage"
           :on-retry="retryDirectMessage"

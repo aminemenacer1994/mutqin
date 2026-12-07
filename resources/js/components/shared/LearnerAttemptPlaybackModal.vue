@@ -1,31 +1,16 @@
 <template>
-  <DashModalRoot workspace
+  <TeacherDialog
     :open="open && Boolean(row)"
-    :labelled-by="titleId"
-    :root-class="playbackRootClass"
-    panel-class="dash-student-dialog dash-student-dialog--wide learner-playback-shell__panel"
-    test-id="learner-playback-modal"
+    size="lg"
+    :title="t('teacher.learner_playback_title')"
+    :eyebrow="subtitle"
+    :close-label="t('dashboard.drawer_close')"
+    class="learner-playback-modal"
+    data-testid="learner-playback-modal"
     @close="close"
   >
     <template v-if="row">
-      <header class="dash-drawer__head learner-playback-shell__head">
-        <div class="dash-drawer__head-main">
-          <span class="dash-drawer__head-icon" aria-hidden="true"><i class="bi bi-headphones"></i></span>
-          <div class="dash-drawer__head-copy">
-            <h2 :id="titleId" class="dash-drawer__title learner-playback-shell__title">{{ t('teacher.learner_playback_title') }}</h2>
-            <p class="dash-drawer__subtitle learner-playback-shell__subtitle">{{ subtitle }}</p>
-          </div>
-        </div>
-        <DashIconButton
-          ref="closeBtn"
-          :label="t('dashboard.drawer_close')"
-          icon="bi-x-lg"
-          button-class="dash-icon-btn dash-drawer__close learner-playback-shell__close"
-          @click="close"
-        />
-      </header>
-
-      <div class="dash-student-dialog__body learner-playback-shell__body">
+      <div class="learner-playback-shell__body">
         <LearnerAttemptPlaybackTrack
           ref="referenceTrack"
           track-id="reference"
@@ -72,28 +57,28 @@
         />
 
         <div class="learner-playback-shell__controls">
-          <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm learner-playback-shell__speed" @click="cycleSpeed">
+          <button type="button" class="btn btn-outline-secondary btn-sm learner-playback-shell__speed" @click="cycleSpeed">
             {{ t('teacher.learner_playback_speed') }} <strong>{{ playbackRate }}×</strong>
           </button>
           <label class="learner-playback-shell__loop" :class="{ 'is-disabled': !hasTimedMistakes }">
             <input v-model="loopAyahEnabled" type="checkbox" :disabled="!hasTimedMistakes || !playback.recordingUrl">
             <span>{{ t('teacher.learner_playback_loop_section') }}</span>
           </label>
-          <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" :disabled="!hasTimedMistakes || !playback.recordingUrl" @click="goPreviousMistake">
+          <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="!hasTimedMistakes || !playback.recordingUrl" @click="goPreviousMistake">
             {{ t('teacher.learner_playback_prev_mistake') }}
           </button>
-          <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" :disabled="!hasTimedMistakes || !playback.recordingUrl" @click="goNextMistake">
+          <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="!hasTimedMistakes || !playback.recordingUrl" @click="goNextMistake">
             {{ t('teacher.learner_playback_next_mistake') }}
           </button>
-          <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" :disabled="!hasFeedbackSegments || !playback.recordingUrl" @click="goPreviousFeedback">
+          <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="!hasFeedbackSegments || !playback.recordingUrl" @click="goPreviousFeedback">
             {{ t('teacher.learner_playback_prev_feedback') }}
           </button>
-          <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" :disabled="!hasFeedbackSegments || !playback.recordingUrl" @click="goNextFeedback">
+          <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="!hasFeedbackSegments || !playback.recordingUrl" @click="goNextFeedback">
             {{ t('teacher.learner_playback_next_feedback') }}
           </button>
           <button
             type="button"
-            class="dash-btn dash-btn--ghost dash-btn--sm"
+            class="btn btn-outline-secondary btn-sm"
             :disabled="!playback.recordingUrl || !referenceSrc"
             :class="{ 'is-active': compareActive }"
             :aria-pressed="compareActive"
@@ -128,12 +113,12 @@
         <audio ref="teacherFeedbackAudio" preload="none" class="visually-hidden" aria-hidden="true"></audio>
       </div>
     </template>
-  </DashModalRoot>
+  </TeacherDialog>
 </template>
 
 <script>
 import { i18nMixin } from '@/mixins/i18nMixin'
-import DashModalRoot from '@/components/dashboard/DashModalRoot.vue'
+import TeacherDialog from '@/components/teacher/TeacherDialog.vue'
 import { stopAllTrackPlayback } from '@/scripts/audio/attemptTrackCoordinator.js'
 import {
   cycleRememberedPlaybackSpeed,
@@ -151,11 +136,10 @@ import {
   resolvePlaybackAttempt,
 } from '@/scripts/teacher/learnerAttemptPlayback.js'
 import LearnerAttemptPlaybackTrack from '@/components/shared/LearnerAttemptPlaybackTrack.vue'
-import DashIconButton from '@/components/shared/DashIconButton.vue'
 
 export default {
   name: 'LearnerAttemptPlaybackModal',
-  components: { DashIconButton, DashModalRoot, LearnerAttemptPlaybackTrack },
+  components: { LearnerAttemptPlaybackTrack, TeacherDialog },
   mixins: [i18nMixin],
   props: {
     open: { type: Boolean, default: false },
@@ -165,7 +149,6 @@ export default {
   emits: ['close'],
   data() {
     return {
-      titleId: `learner-playback-${Math.random().toString(36).slice(2, 9)}`,
       playbackRate: getRememberedPlaybackSpeed(),
       selectedAyah: 1,
       selectedMistakeIndex: null,
@@ -179,9 +162,6 @@ export default {
     }
   },
   computed: {
-    playbackRootClass() {
-      return ['teacher-dialog', 'dash-student-dialog-root', 'learner-playback-shell', { 'is-mobile-sheet': this.isMobile }]
-    },
     playback() {
       return resolvePlaybackAttempt(this.row)
     },
@@ -452,11 +432,6 @@ export default {
 </script>
 
 <style scoped>
-.learner-playback-shell__panel.dash-student-dialog {
-  width: min(100%, 36rem);
-  max-height: min(90dvh, 44rem);
-}
-
 .learner-playback-shell__body {
   display: grid;
   gap: 1rem;

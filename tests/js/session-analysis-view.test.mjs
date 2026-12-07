@@ -24,7 +24,7 @@ assert.match(dashboard, /openAnalysisForItem\(item, 'session'\)/, 'sessions draw
 assert.match(dashboard, /openAnalysisForItem\(item, 'attempt'\)/, 'AI checks drawer loads that attempt only')
 assert.match(dashboard, /drawerMode === 'activity'[\s\S]*openAnalysisForItem\(item\)/, 'All sessions list also offers View analysis')
 assert.match(dashboard, /dash-drawer__row--analysis/, 'analysis rows use a dedicated desktop/mobile layout')
-assert.match(dashboard, /dash-btn--primary[\s\S]*dash-drawer__analysis-cta/, 'View analysis is a primary tap target')
+assert.match(dashboard, /btn btn-primary btn-sm dash-drawer__analysis-cta/, 'View analysis is a primary tap target')
 assert.match(dashboard, /getSessionAnalysis|getAiReciteAttemptAnalysis/, 'detailed analysis is fetched on click')
 assert.match(dashboard, /<SessionAnalysisModal/, 'Dashboard reuses the existing Analysis Modal')
 assert.match(dashboard, /analysis_not_recited_label/, 'Dashboard passes the unread ayah label')

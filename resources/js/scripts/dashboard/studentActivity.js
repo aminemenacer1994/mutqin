@@ -82,12 +82,14 @@ export function activityFiltersActive(filters) {
     || Boolean(f.from || f.to || f.kind)
 }
 
-export function syncActivityFiltersUrl(locationLike, filters, { pane = 'activity' } = {}) {
+export function syncActivityFiltersUrl(locationLike, filters, { pane = 'learning' } = {}) {
   const href = locationLike?.href || (typeof window !== 'undefined' ? window.location.href : '')
   if (!href) return ''
   const base = href
   const url = new URL(base, 'http://localhost')
   url.searchParams.set('tab', pane)
+  if (pane === 'learning') url.searchParams.set('view', 'history')
+  else url.searchParams.delete('view')
 
   const setOrDelete = (key, value, omitWhen) => {
     if (value === omitWhen || value === '' || value === undefined || value === null) url.searchParams.delete(key)

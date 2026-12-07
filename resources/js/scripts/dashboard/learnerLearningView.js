@@ -50,11 +50,14 @@ function hidesClosedTeacherAccess(row) {
 }
 
 export function countLearningBuckets(rows) {
-  const counts = { overview: 0, todo: 0, progress: 0, review: 0, revision: 0, closed: 0, completed: 0, history: 0 }
+  const counts = { overview: 0, todo: 0, progress: 0, review: 0, revision: 0, closed: 0, completed: 0, history: 0, all: 0, actionable: 0 }
   for (const row of rows || []) {
     if (!row?.id || hidesClosedTeacherAccess(row)) continue
+    const bucket = learningStatusBucket(row)
     counts.overview += 1
-    counts[learningStatusBucket(row)] += 1
+    counts.all += 1
+    counts[bucket] += 1
+    if (bucket === 'todo' || bucket === 'progress' || bucket === 'revision') counts.actionable += 1
     if (isLearningHistory(row)) counts.history += 1
   }
   return counts
@@ -175,6 +178,15 @@ export function filterLearningAssignments(rows, { status = 'todo', category = 'a
   const typed = category === 'all'
     ? owned
     : owned.filter((row) => learningCategory(row.assignment) === category)
+  if (status === 'all') {
+    return [...typed].sort((a, b) => historyKey(b) - historyKey(a) || Number(b.id) - Number(a.id))
+  }
+  if (status === 'actionable') {
+    return sortLearningAssignments(
+      typed.filter((row) => ['todo', 'progress', 'revision'].includes(learningStatusBucket(row))),
+      now,
+    )
+  }
   if (status === 'overview') {
     const actionable = typed.filter((row) => {
       const bucket = learningStatusBucket(row)
@@ -223,7 +235,20 @@ function historyKey(row) {
 
 export const LEARNER_MY_LEARNING_FILTER_KEY = 'mutqin-learner-my-learning-filters'
 
-const PRIMARY_FILTER_IDS = new Set(['todo', 'progress', 'review', 'revision', 'completed'])
+const PRIMARY_FILTER_IDS = new Set(['all', 'actionable', 'todo', 'progress', 'review', 'revision', 'completed'])
+const HOMEWORK_STATUS_ALIASES = Object.freeze({
+  todo: 'actionable',
+  progress: 'actionable',
+  revision: 'actionable',
+  review: 'review',
+  completed: 'completed',
+  all: 'all',
+  actionable: 'actionable',
+})
+
+export function normaliseHomeworkStatus(status) {
+  return HOMEWORK_STATUS_ALIASES[status] || 'actionable'
+}
 const DUE_FILTER_IDS = new Set(['all', 'today', 'upcoming', 'overdue'])
 const CATEGORY_FILTER_IDS = new Set(['all', 'nazra', 'hifz', 'tajweed', 'revision'])
 
@@ -236,7 +261,7 @@ export function readLearnerMyLearningFilters(storage = typeof sessionStorage !==
     const data = JSON.parse(raw)
     if (!data || typeof data !== 'object') return null
     const out = {}
-    if (PRIMARY_FILTER_IDS.has(data.status)) out.status = data.status
+    if (PRIMARY_FILTER_IDS.has(data.status)) out.status = normaliseHomeworkStatus(data.status)
     if (DUE_FILTER_IDS.has(data.due)) out.due = data.due
     if (CATEGORY_FILTER_IDS.has(data.category)) out.category = data.category
     if (typeof data.search === 'string') out.search = data.search.slice(0, 120)
@@ -249,14 +274,14 @@ export function readLearnerMyLearningFilters(storage = typeof sessionStorage !==
 }
 
 export function writeLearnerMyLearningFilters(
-  { status = 'todo', due = 'all', category = 'all', search = '', teacher = '', sort = 'priority' } = {},
+  { status = 'actionable', due = 'all', category = 'all', search = '', teacher = '', sort = 'priority' } = {},
   storage = typeof sessionStorage !== 'undefined' ? sessionStorage : null,
 ) {
   if (!storage) return
   try {
     storage.setItem(LEARNER_MY_LEARNING_FILTER_KEY, JSON.stringify({
       search: String(search).slice(0, 120), teacher, sort,
-      status: PRIMARY_FILTER_IDS.has(status) ? status : 'todo',
+      status: PRIMARY_FILTER_IDS.has(status) ? normaliseHomeworkStatus(status) : 'actionable',
       due: DUE_FILTER_IDS.has(due) ? due : 'all',
       category: CATEGORY_FILTER_IDS.has(category) ? category : 'all',
     }))

@@ -1,58 +1,42 @@
-export const STUDENT_DASHBOARD_PANES = Object.freeze(['home', 'learning', 'practice', 'progress', 'activity', 'messages', 'settings'])
+export const STUDENT_DASHBOARD_PANES = Object.freeze(['home', 'learning', 'messages', 'settings'])
 
 const PANE_SET = new Set(STUDENT_DASHBOARD_PANES)
 const CONTEXT_HASH_PANES = Object.freeze({
-  '#ai-recite-results': 'progress',
-  '#achievements': 'progress',
+  '#ai-recite-results': 'home',
+  '#achievements': 'home',
 })
 
-/** Full sidebar destinations — desktop keeps activity, messages, and settings visible. */
-export function studentNavItems({ learning = false, messaging = false } = {}) {
+const PANE_ALIASES = Object.freeze({
+  'my-learning': 'learning',
+  my_learning: 'learning',
+  activity: 'learning',
+  practice: 'home',
+  progress: 'home',
+  profile: 'settings',
+})
+
+/** Sidebar destinations. Profile and Log out are rendered by the shared account footer. */
+export function studentNavItems({ messaging = false } = {}) {
   const items = [
     { id: 'home', label: 'dashboard.jump_home', icon: 'bi bi-house' },
+    { id: 'learning', label: 'dashboard.jump_learning', mobileLabel: 'dashboard.jump_learning_mobile', icon: 'bi bi-journal-check' },
   ]
-  if (learning) {
-    items.push({ id: 'learning', label: 'dashboard.jump_learning', mobileLabel: 'dashboard.jump_learning_mobile', icon: 'bi bi-journal-check' })
-  }
-  items.push(
-    { id: 'practice', label: 'dashboard.jump_practice', mobileLabel: 'dashboard.jump_practice_mobile', icon: 'bi bi-play-circle' },
-    { id: 'progress', label: 'dashboard.jump_progress', icon: 'bi bi-graph-up' },
-    { id: 'activity', label: 'dashboard.jump_activity', icon: 'bi bi-clock-history', mobile: false },
-  )
   if (messaging) {
     items.push({ id: 'messages', label: 'dashboard.jump_messages', icon: 'bi bi-chat-left-text', mobile: false })
   }
   return items
 }
 
-/** Bottom bar primary row (under 992px) — Home, My Learning, Practise, Progress. */
-export function studentMobilePrimaryNav({ learning = false } = {}) {
+/** Bottom bar primary row (under 992px) — Home, My Learning, Progress, and Messages when allowed. */
+export function studentMobilePrimaryNav({ messaging = false } = {}) {
   const items = [
     { id: 'home', label: 'dashboard.jump_home', mobileLabel: 'dashboard.jump_home', icon: 'bi bi-house' },
-  ]
-  if (learning) {
-    items.push({
+    {
       id: 'learning',
       label: 'dashboard.jump_learning',
       mobileLabel: 'dashboard.jump_learning_mobile',
       icon: 'bi bi-journal-check',
-    })
-  }
-  items.push(
-    { id: 'practice', label: 'dashboard.jump_practice', mobileLabel: 'dashboard.jump_practice_mobile', icon: 'bi bi-play-circle' },
-    { id: 'progress', label: 'dashboard.jump_progress', icon: 'bi bi-graph-up' },
-  )
-  return items
-}
-
-/** More sheet: activity, messages, teachers, saved sessions, settings, help. */
-export function studentMobileMoreNav({
-  messaging = false,
-  teacherSection = false,
-  savedSessionsHref = '/memorisation?panel=saved',
-} = {}) {
-  const items = [
-    { id: 'activity', label: 'dashboard.jump_activity', icon: 'bi bi-clock-history' },
+    },
   ]
   if (messaging) {
     items.push({
@@ -62,6 +46,15 @@ export function studentMobileMoreNav({
       icon: 'bi bi-chat-left-text',
     })
   }
+  return items
+}
+
+/** More sheet: teachers, saved sessions, profile, help. Practice and Activity are not destinations. */
+export function studentMobileMoreNav({
+  teacherSection = false,
+  savedSessionsHref = '/memorisation?panel=saved',
+} = {}) {
+  const items = []
   if (teacherSection) {
     items.push({
       id: 'teachers',
@@ -76,7 +69,7 @@ export function studentMobileMoreNav({
       icon: 'bi bi-bookmark-heart',
       href: savedSessionsHref,
     },
-    { id: 'settings', label: 'dashboard.jump_settings', icon: 'bi bi-gear' },
+    { id: 'settings', label: 'dashboard.jump_profile', icon: 'bi bi-person' },
     { id: 'help', label: 'dashboard.more_help', icon: 'bi bi-question-circle', href: '/guides' },
   )
   return items
@@ -84,14 +77,18 @@ export function studentMobileMoreNav({
 
 export function normalizeStudentDashboardPane(value, fallback = 'home') {
   const pane = String(value || '').trim().toLowerCase()
-  if (pane === 'my-learning' || pane === 'my_learning') return 'learning'
-  if (pane === 'practice') return 'practice'
-  return PANE_SET.has(pane) ? pane : (PANE_SET.has(fallback) ? fallback : 'home')
+  const aliased = PANE_ALIASES[pane] || pane
+  return PANE_SET.has(aliased) ? aliased : (PANE_SET.has(fallback) ? fallback : 'home')
+}
+
+/** My Learning is homework. Older Activity and History links stay on that page. */
+export function studentLearningSectionFromLocation() {
+  return 'homework'
 }
 
 export function studentDashboardPaneFromLocation(locationLike, fallback = 'home') {
   if (!locationLike) return normalizeStudentDashboardPane(fallback)
-  if (String(locationLike.hash || '').toLowerCase() === '#achievements') return 'progress'
+  if (String(locationLike.hash || '').toLowerCase() === '#achievements') return 'home'
   const params = new URLSearchParams(String(locationLike.search || '').replace(/^\?/, ''))
   const queryPane = params.get('tab')
   if (queryPane) return normalizeStudentDashboardPane(queryPane, fallback)
@@ -119,12 +116,13 @@ export function progressCustomRangeFromSearch(search) {
 export function studentDashboardUrlForPane(
   locationLike,
   pane,
-  { clearContextHash = false, progressWindow = null, progressFrom = null, progressTo = null } = {},
+  { clearContextHash = false, progressWindow = null, progressFrom = null, progressTo = null, learningSection = null } = {},
 ) {
   const base = locationLike?.href || 'http://localhost/progress'
   const url = new URL(base, 'http://localhost')
   const normalized = normalizeStudentDashboardPane(pane)
   url.searchParams.set('tab', normalized)
+  url.searchParams.delete('view')
   if (normalized === 'progress' && (progressWindow === 'week' || progressWindow === 'month' || progressWindow === 'custom')) {
     url.searchParams.set('window', progressWindow)
     if (progressWindow === 'custom' && progressFrom && progressTo) {

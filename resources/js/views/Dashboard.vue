@@ -34,7 +34,7 @@
             :logout-url="auth.logout_url || ''"
             :csrf-token="auth.csrf_token || ''"
             nav-label-key="dashboard.jump_label"
-            settings-label-key="dashboard.jump_settings"
+            settings-label-key="dashboard.jump_profile"
             style="--dash-delay: 40ms"
             @select="openStudentNav"
           />
@@ -229,19 +229,6 @@
             class="teacher-meta learner-home__no-assignments"
           >{{ t('dashboard.home_no_assignments_yet') }}</p>
 
-          <section v-if="homeRecentFeedback" class="teacher-pane learner-home__today" aria-labelledby="home-feedback-title">
-            <header class="teacher-pane__head learner-home__section-head">
-              <h2 id="home-feedback-title" class="teacher-pane__title">{{ t('dashboard.home_recent_feedback') }}</h2>
-            </header>
-            <div class="teacher-pane__body learner-home__priority learner-home__priority--feedback">
-              <div class="learner-home__task-copy">
-                <h3>{{ homeAttentionFeedbackTitle(homeRecentFeedback) }}</h3>
-                <p class="learner-home__feedback-preview">{{ homeAttentionFeedbackPreview(homeRecentFeedback) }}</p>
-              </div>
-              <button type="button" class="btn btn-outline-secondary btn-sm" @click="openHomeFeedback">{{ t('dashboard.home_open_feedback') }}</button>
-            </div>
-          </section>
-
           <section v-if="homeUpcomingTasks.length" class="teacher-pane learner-home__revisions" aria-labelledby="home-upcoming-title">
             <header class="teacher-pane__head learner-home__section-head">
               <h2 id="home-upcoming-title" class="teacher-pane__title">{{ t('dashboard.home_upcoming') }}</h2>
@@ -272,31 +259,21 @@
 
           <section v-if="secondaryRevisionAction" class="teacher-pane learner-home__revisions" aria-labelledby="home-revision-title">
             <header class="teacher-pane__head learner-home__section-head">
-              <h2 id="home-revision-title" class="teacher-pane__title">{{ t('dashboard.home_needs_revision') }}</h2>
+              <div>
+                <h2 id="home-revision-title" class="teacher-pane__title">{{ t('dashboard.home_needs_revision') }}</h2>
+                <p class="teacher-meta learner-home__section-hint">{{ t('dashboard.home_needs_revision_hint') }}</p>
+              </div>
             </header>
             <div class="teacher-pane__body">
               <div class="learner-home__revision-row">
-                <span class="learner-home__revision-main"><strong>{{ secondaryRevisionAction.title }}</strong></span>
+                <span class="learner-home__revision-main">
+                  <strong>{{ secondaryRevisionAction.title }}</strong>
+                  <span v-if="secondaryRevisionAction.detail" class="learner-home__revision-meta">{{ secondaryRevisionAction.detail }}</span>
+                  <span v-if="secondaryRevisionAction.meta" class="learner-home__revision-meta">{{ secondaryRevisionAction.meta }}</span>
+                </span>
                 <a class="btn btn-outline-secondary btn-sm" :href="secondaryRevisionAction.href">{{ t('dashboard.review_now') }}</a>
               </div>
             </div>
-          </section>
-
-          <section v-if="showHomeStats" class="teacher-stack learner-home__progress" aria-labelledby="home-progress-title">
-            <header class="teacher-page-header">
-              <div class="teacher-pane__titles">
-                <h2 id="home-progress-title" class="teacher-pane__title">{{ t('dashboard.learning_title') }}</h2>
-                <p class="teacher-meta learner-home__progress-period">{{ t('dashboard.learning_period', { days: chartDays }) }}</p>
-              </div>
-              <button type="button" class="btn btn-link dash-text-link" @click="openStudentNav('progress')">{{ t('dashboard.home_view_progress') }}</button>
-            </header>
-              <TeacherKpiGrid
-                class="learner-home__progress-metrics"
-                :cards="homeStatCards"
-                :aria-label="t('dashboard.learning_title')"
-                selectable
-                @select="openStudentNav('progress')"
-              />
           </section>
 
           <LearnerStudentNotifications
@@ -310,43 +287,15 @@
             @changed="onStudentNotificationsChanged('home')"
           />
 
-          <section class="teacher-stack learner-home__tools-pane" aria-labelledby="home-tools-title">
-            <header class="teacher-page-header">
-              <div class="teacher-pane__titles">
-                <h2 id="home-tools-title" class="teacher-pane__title">{{ t('dashboard.home_tools') }}</h2>
-              </div>
-              <button type="button" class="btn btn-link dash-text-link" @click="openStudentNav('practice')">{{ t('dashboard.home_all_practice') }}</button>
-            </header>
-            <div class="learner-home__tools">
-              <template v-for="tool in homePracticeTools" :key="tool.key">
-                <a
-                  v-if="!tool.locked"
-                  class="teacher-pane learner-home__tool"
-                  :href="tool.href"
-                >
-                  <i class="bi" :class="tool.icon" aria-hidden="true"></i>
-                  <strong>{{ tool.label }}</strong>
-                  <span>{{ tool.hint }}</span>
-                </a>
-                <div v-else class="teacher-pane learner-home__tool is-locked" :aria-label="tool.label">
-                  <i class="bi" :class="tool.icon" aria-hidden="true"></i>
-                  <strong>{{ tool.label }}</strong>
-                  <span>{{ tool.hint }}</span>
-                  <span class="learner-home__tool-lock">{{ t('dashboard.home_tool_locked') }}</span>
-                  <a class="btn btn-link dash-text-link learner-home__tool-upsell" :href="tool.upsellHref">{{ t('dashboard.home_tool_upgrade') }}</a>
-                </div>
-              </template>
-            </div>
-          </section>
-
         </div>
         </div>
 
         <div v-show="studentPane === 'learning'" id="dash-welcome-heading" class="dash-pane teacher-view-stage" tabindex="-1">
         <TeacherPageHeader
           :title="t('dashboard.jump_learning')"
-          :subtitle="t('dashboard.nav_learning_hint')"
+          :subtitle="t('dashboard.learning_page_hint')"
         />
+        <div v-show="learningSection === 'homework'">
         <LearnerTeacherSection
           ref="learnerTeacherSection"
           v-if="showLearnerTeacherSection"
@@ -367,7 +316,6 @@
           @dismiss-completion="dismissAssignmentCompletion"
           @support-thread-update="patchLearnerSupportThread"
           @open-progress="openStudentNav('progress')"
-          @open-practice="openStudentNav('practice')"
         >
           <template #learning-plan>
             <LearnerMyLearningPlan
@@ -379,33 +327,8 @@
             />
           </template>
         </LearnerTeacherSection>
-        <section v-if="showLearnerTeacherSection" class="teacher-pane learner-learning-connections" aria-labelledby="learner-learning-connections-heading">
-          <div class="teacher-pane__head learner-home__section-head">
-            <div class="teacher-pane__titles">
-              <h2 id="learner-learning-connections-heading" class="teacher-pane__title">{{ t('teacher.learner_teachers_classes_title') }}</h2>
-              <p class="teacher-meta">{{ learnerConnectionsHubSummary || learnerConnectionStatus }}</p>
-            </div>
-            <button type="button" class="btn btn-outline-secondary" @click="openStudentConnectionsSettings">{{ t('ui.connections_settings_manage') }}</button>
-          </div>
-        </section>
-        <TeacherEmpty v-else inline class="dash-pane__empty" :message="t('dashboard.jump_learning_empty')" :action-label="t('dashboard.home_all_practice')" @action="openStudentNav('practice')" />
+        <TeacherEmpty v-else inline class="dash-pane__empty" :message="t('dashboard.jump_learning_empty')" />
         </div>
-
-        <div v-show="studentPane === 'practice'" id="dash-practice" class="dash-pane teacher-view-stage" tabindex="-1">
-          <StudentPracticeWorkspace
-            :t="practiceTranslator"
-            :mode-tools="practiceModeTools"
-            :hide-tool="practiceToolById('hide')"
-            :revise-tool="practiceToolById('revise')"
-            :secondary-tools="practiceSecondaryTools"
-            :continue-action="primaryContinueAction"
-            :revision-target="practiceRevisionTarget"
-            :weak-spots="practiceWeakSpots"
-            :correction="practiceTeacherCorrection"
-            :has-assigned-work="supportAssignments.length > 0"
-            @open-assignment="openProgressAssignment"
-            @open-learning="openStudentNav('learning')"
-          />
         </div>
 
         <div v-show="studentPane === 'progress'" class="dash-pane teacher-view-stage">
@@ -1161,81 +1084,22 @@
         />
         </div>
 
-        <div v-show="studentPane === 'activity'" class="dash-pane teacher-view-stage">
-        <TeacherPageHeader
-          :title="t('dashboard.jump_activity')"
-          :subtitle="t('dashboard.nav_activity_hint')"
-        />
-
-
+        <div v-show="studentPane === 'learning' && learningSection === 'history'" class="dash-pane teacher-view-stage">
         <section
           id="dash-activity"
           tabindex="-1"
           class="dash-section dash-section--flat dash-history student-activity__panel"
-          :class="{ 'is-collapsed': studentPane !== 'activity' && isSectionCollapsed('history') }"
           aria-labelledby="dash-history-heading"
         >
-          <div
-            v-if="studentPane !== 'activity'"
-            class="dash-section__head dash-section__head--compact"
-          >
-            <div class="dash-section__head-row">
-              <button
-                type="button"
-                class="btn btn-link w-100 text-start d-flex justify-content-between dash-section__collapse"
-                :aria-expanded="isSectionCollapsed('history') ? 'false' : 'true'"
-                aria-controls="dash-history-body"
-                @click="toggleSection('history')"
-              >
-                <span class="dash-section__title">
-                  <span class="dash-section__title-copy">
-                    <h2 id="dash-history-heading">{{ t('dashboard.history_title') }}</h2>
-                    <p class="dash-section__hint">{{ t('dashboard.history_hint') }}</p>
-                  </span>
-                </span>
-                <i class="bi dash-section__chevron" :class="isSectionCollapsed('history') ? 'bi-chevron-down' : 'bi-chevron-up'" aria-hidden="true"></i>
-              </button>
-            </div>
-          </div>
-          <h2 v-else id="dash-history-heading" class="visually-hidden">{{ t('dashboard.history_title') }}</h2>
-          <div v-show="studentPane === 'activity' || !isSectionCollapsed('history')" id="dash-history-body">
-          <div class="student-activity__toolbar" :class="{ 'is-expanded': activityFiltersOpen }">
+          <h2 id="dash-history-heading" class="visually-hidden">{{ t('dashboard.jump_learning') }}</h2>
+          <div id="dash-history-body">
+          <div class="student-activity__toolbar">
             <WorkspaceFilterTabs
               class="student-activity__tabs"
-              :label="t('dashboard.activity_filter_type')"
+              :label="t('dashboard.learning_history_type')"
               :items="activityPageTypes"
               :model-value="activityType"
               @update:model-value="setActivityType"
-            />
-            <button
-              type="button"
-              class="btn btn-outline-secondary student-activity__open"
-              :class="{ 'is-set': activityMoreFilterCount > 0 }"
-              :aria-expanded="activityFiltersOpen ? 'true' : 'false'"
-              @click="activityFiltersOpen = !activityFiltersOpen"
-            >
-              <i class="bi bi-funnel" aria-hidden="true"></i>
-              {{ activityFilterButtonLabel }}
-              <span v-if="activityMoreFilterCount" class="student-activity__filter-badge">{{ activityMoreFilterCount }}</span>
-            </button>
-            <button
-              v-if="activityPageFiltersActive"
-              type="button"
-              class="btn dash-btn dash-btn--tertiary dash-btn--sm btn-link btn-sm"
-              @click="clearActivityFilters"
-            >{{ t('parent.filter_reset') }}</button>
-            <StudentActivityFilters
-              v-if="activityFiltersOpen && !narrowLayout"
-              :area="activityArea"
-              :status="activityStatus"
-              :from="activityFrom"
-              :to="activityTo"
-              :area-options="activityPageAreas"
-              :status-options="activityPageStatuses"
-              @area="setActivityArea"
-              @status="setActivityStatus"
-              @from="setActivityFrom"
-              @to="setActivityTo"
             />
           </div>
           <p v-if="activityKind === 'recitation'" class="student-activity__kind">
@@ -1333,6 +1197,7 @@
                     </span>
                     <time :datetime="item.occurred_at">{{ formatHistoryClock(item.occurred_at) }}</time>
                   </div>
+                  <div v-if="(item.can_resume === true && item.resume_href) || historyAssignmentTarget(item)" class="student-activity__actions">
                   <a
                     v-if="item.can_resume === true && item.resume_href"
                     class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm"
@@ -1344,29 +1209,12 @@
                     type="button"
                     class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm"
                     @click.stop="openActivityAssignment(item)"
-                  >{{ t('dashboard.activity_open_task') }}</button>
+                  >{{ historyFeedbackAction(item) ? t('dashboard.home_open_feedback') : t('dashboard.activity_open_task') }}</button>
+                  </div>
                   </div>
                 </li>
               </ul>
             </section>
-            <div
-              v-if="studentPane !== 'activity' && historyPage === 1 && (historyHasMore || historyCanCollapse)"
-              class="dash-history__toggle-row"
-            >
-              <button
-                v-if="historyHasMore && !historyCanCollapse"
-                type="button"
-                class="btn dash-btn dash-btn--ghost dash-btn--sm dash-history__more w-100 btn-outline-secondary btn-sm"
-                :disabled="historyLoadingMore"
-                @click="expandHistory"
-              >{{ historyLoadingMore ? t('dashboard.loading') : t('dashboard.history_more') }}</button>
-              <button
-                v-else-if="historyCanCollapse"
-                type="button"
-                class="btn dash-btn dash-btn--ghost dash-btn--sm dash-history__less w-100 btn-outline-secondary btn-sm"
-                @click="collapseHistory"
-              >{{ t('dashboard.history_less') }}</button>
-            </div>
             <TeacherPagination
               :current-page="historyPage"
               :page-count="historyPage + (historyHasMore ? 1 : 0)"
@@ -1452,57 +1300,26 @@
           :logout-url="auth.logout_url || ''"
           :csrf-token="auth.csrf_token || ''"
           nav-label-key="dashboard.jump_label"
-          settings-label-key="dashboard.jump_settings"
+          settings-label-key="dashboard.jump_profile"
           @select="openStudentNav"
         />
 
       </template>
     </div>
 
-    <Teleport to="body">
-      <div v-if="drawerOpen" class="modal-backdrop fade show teacher-dialog-backdrop" @click="closeDrawer"></div>
-      <div
-        v-if="drawerOpen"
-        ref="drawerRoot"
-        class="dash-drawer-root user-dashboard teacher-dialog modal fade show d-block"
-        @mousedown.self="closeDrawer"
-        @keydown="onDrawerKeydown"
-      >
-        <div class="modal-dialog modal-dialog-centered modal-lg">
-          <aside
-            ref="drawer"
-            class="dash-drawer modal-content"
-            :class="drawerMode ? `dash-drawer--${drawerMode}` : ''"
-            tabindex="-1"
-            role="dialog"
-            aria-modal="true"
-            :aria-labelledby="drawerTitleId"
-          >
-            <div class="dash-drawer__handle" aria-hidden="true"></div>
-            <header class="dash-drawer__head modal-header">
-            <div class="dash-drawer__head-main">
-              <span v-if="drawerIcon" class="dash-drawer__head-icon" aria-hidden="true">
-                <i :class="drawerIcon"></i>
-              </span>
-              <div class="dash-drawer__head-copy">
-                <h2 :id="drawerTitleId" class="dash-drawer__title">{{ drawerTitle }}</h2>
-                <p class="dash-drawer__subtitle">{{ drawerSubtitle }}</p>
-                <p v-if="drawerCountLabel" class="dash-drawer__count">{{ drawerCountLabel }}</p>
-              </div>
-            </div>
-            <button
-              ref="drawerClose"
-              type="button"
-              class="btn btn-outline-secondary dash-drawer__close"
-              :aria-label="t('dashboard.drawer_close')"
-              :title="t('dashboard.drawer_close')"
-              @click="closeDrawer"
-            >
-              <i class="bi bi-x-lg" aria-hidden="true"></i>
-            </button>
-          </header>
-
-          <div class="dash-drawer__body modal-body">
+    <TeacherDialog
+      :open="drawerOpen"
+      :title="drawerTitle"
+      :eyebrow="drawerSubtitle"
+      :close-label="t('dashboard.drawer_close')"
+      size="lg"
+      class="learner-utility-drawer"
+      :class="drawerMode ? `learner-utility-drawer--${drawerMode}` : ''"
+      @close="closeDrawer"
+    >
+      <template v-if="drawerCountLabel" #pills>
+        <span class="teacher-meta">{{ drawerCountLabel }}</span>
+      </template>
             <div class="dash-drawer__content">
               <div
                 v-if="drawerMode === 'activity' && !drawerLoading && !drawerError"
@@ -1533,7 +1350,7 @@
                 <i class="bi bi-wifi-off"></i>
               </span>
               <p>{{ t('dashboard.drawer_load_error') }}</p>
-              <button type="button" class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" @click="retryDrawer">
+              <button type="button" class="btn btn-outline-secondary btn-sm" @click="retryDrawer">
                 {{ t('dashboard.retry') }}
               </button>
             </div>
@@ -1568,7 +1385,7 @@
                   <div v-if="canViewAnalysis(item)" class="dash-drawer__analysis-actions">
                     <button
                       type="button"
-                      class="btn dash-btn dash-btn--primary dash-btn--sm dash-drawer__analysis-cta btn-primary btn-sm"
+                      class="btn btn-primary btn-sm dash-drawer__analysis-cta"
                       :disabled="isAnalysisLoading(item)"
                       @click="openAnalysisForItem(item)"
                     >
@@ -1603,7 +1420,7 @@
                   <div v-if="canViewAnalysis(item, 'session')" class="dash-drawer__analysis-actions">
                     <button
                       type="button"
-                      class="btn dash-btn dash-btn--primary dash-btn--sm dash-drawer__analysis-cta btn-primary btn-sm"
+                      class="btn btn-primary btn-sm dash-drawer__analysis-cta"
                       :disabled="isAnalysisLoading(item, 'session')"
                       @click="openAnalysisForItem(item, 'session')"
                     >
@@ -1693,7 +1510,7 @@
                       <div class="dash-drawer__ai-check-actions">
                         <a
                           v-if="aiCheckRevisionHref(item)"
-                          class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm"
+                          class="btn btn-outline-secondary btn-sm"
                           :href="aiCheckRevisionHref(item)"
                         >
                           <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
@@ -1760,7 +1577,7 @@
                     <p class="dash-drawer__row-meta dash-drawer__murajaah-note">{{ murajaahItemHint(item) }}</p>
                   </div>
                   <div class="dash-drawer__murajaah-actions">
-                    <a class="btn dash-btn dash-btn--primary dash-btn--sm dash-drawer__murajaah-cta btn-primary btn-sm" :href="reviewNowHref(item)">
+                    <a class="btn btn-primary btn-sm dash-drawer__murajaah-cta" :href="reviewNowHref(item)">
                       {{ t('dashboard.review_now') }}
                     </a>
                   </div>
@@ -1788,32 +1605,6 @@
               </li>
             </ul>
             </div>
-          </div>
-        </aside>
-        </div>
-      </div>
-    </Teleport>
-
-    <TeacherDialog
-      :open="activityFiltersOpen && narrowLayout"
-      :title="t('dashboard.activity_filters_title')"
-      :close-label="t('common.close')"
-      size="md"
-      class="user-dashboard student-activity-filters-dialog"
-      @close="activityFiltersOpen = false"
-    >
-      <StudentActivityFilters
-        :area="activityArea"
-        :status="activityStatus"
-        :from="activityFrom"
-        :to="activityTo"
-        :area-options="activityPageAreas"
-        :status-options="activityPageStatuses"
-        @area="setActivityArea"
-        @status="setActivityStatus"
-        @from="setActivityFrom"
-        @to="setActivityTo"
-      />
     </TeacherDialog>
 
     <TeacherDialog
@@ -1824,7 +1615,7 @@
       :busy="reflectionSaving"
       :dirty="reflectionFeeling !== reflectionInitialFeeling || reflectionHelp !== reflectionInitialHelp"
       size="md"
-      class="user-dashboard learner-self-assessment"
+      class="learner-self-assessment"
       @close="closeSelfAssessment"
     >
       <template #pills><span class="teacher-meta">{{ reflectionPrompt?.title }}</span></template>
@@ -1852,7 +1643,7 @@
         <template #footer>
           <button
             type="button"
-            class="btn dash-btn dash-btn--primary btn-primary"
+            class="btn btn-primary"
             :disabled="!reflectionFeeling || reflectionSaving"
             @click="reflectionPrompt.mode === 'before' ? submitSupportAssignment(true) : saveReflection()"
           >
@@ -1861,11 +1652,11 @@
           <button
             v-if="reflectionPrompt.mode === 'before'"
             type="button"
-            class="btn dash-btn dash-btn--ghost btn-outline-secondary"
+            class="btn btn-outline-secondary"
             :disabled="reflectionSaving"
             @click="submitSupportAssignment(false)"
           >{{ t('dashboard.assignment_self_assessment_submit_without') }}</button>
-          <button v-else type="button" class="btn dash-btn dash-btn--ghost btn-outline-secondary" :disabled="reflectionSaving" @click="$refs.selfAssessmentDialog?.requestClose()">{{ t('dashboard.home_reflection_skip') }}</button>
+          <button v-else type="button" class="btn btn-outline-secondary" :disabled="reflectionSaving" @click="$refs.selfAssessmentDialog?.requestClose()">{{ t('dashboard.home_reflection_skip') }}</button>
         </template>
     </TeacherDialog>
 
@@ -1980,7 +1771,6 @@
 </template>
 
 <script>
-import { setModalScrollLock } from '../utils/modalScrollLock.js'
 import { installMobileWorkspaceRefresh } from '../scripts/mobile/mobileWorkspaceRefresh'
 import { learnerMobileRefreshBlocked, runLearnerMobileRefresh } from '../scripts/mobile/learnerMobileRefresh'
 import { readCoarseMobileShell } from '../scripts/mobile/mobilePullRefresh'
@@ -1992,14 +1782,12 @@ import TeacherNav from '../components/teacher/TeacherNav.vue'
 import WorkspaceMetricGrid from '../components/shared/WorkspaceMetricGrid.vue'
 import WorkspaceFilterTabs from '../components/shared/WorkspaceFilterTabs.vue'
 import StudentContinueCard from '../components/dashboard/StudentContinueCard.vue'
-import StudentPracticeWorkspace from '../components/dashboard/StudentPracticeWorkspace.vue'
 import LearnerDailyChecklist from '../components/dashboard/LearnerDailyChecklist.vue'
 import TeacherKpiGrid from '../components/teacher/TeacherKpiGrid.vue'
 import TeacherEmpty from '../components/teacher/TeacherEmpty.vue'
 import LearnerSettingsSection from '../components/teacher/LearnerSettingsSection.vue'
 import LearnerStudentNotifications from '../components/teacher/LearnerStudentNotifications.vue'
 import LearnerTeacherSection from '../components/teacher/LearnerTeacherSection.vue'
-import DashModalRoot from '../components/dashboard/DashModalRoot.vue'
 import TeacherDialog from '../components/teacher/TeacherDialog.vue'
 import { applyAssignmentThreadUpdate } from '../scripts/teacher/learnerTaskThread.js'
 import { latestLearnerHomeFeedback } from '../scripts/teacher/learnerHome.js'
@@ -2050,7 +1838,6 @@ import DashAiReciteAttemptCard from '../components/dashboard/DashAiReciteAttempt
 import TeacherPageHeader from '../components/teacher/TeacherPageHeader.vue'
 import TeacherPagination from '../components/teacher/TeacherPagination.vue'
 import TeacherWorkspaceSkeleton from '../components/teacher/TeacherWorkspaceSkeleton.vue'
-import StudentActivityFilters from '../components/dashboard/StudentActivityFilters.vue'
 import {
   activityActiveFilterCount,
   activityFiltersFromSearch,
@@ -2070,6 +1857,7 @@ import {
   studentDashboardHistoryState,
   studentDashboardPaneFromHistory,
   studentDashboardPaneFromLocation,
+  studentLearningSectionFromLocation,
   studentDashboardReturnHref,
   studentDashboardUrlForPane,
   progressWindowFromSearch,
@@ -2119,11 +1907,6 @@ import {
 } from '../scripts/session/postSessionDashboardFlow'
 import { trackEvent as trackAckeeEvent, ACKEE_EVENTS } from '../scripts/analytics/ackee.js'
 import { PRODUCT_EVENTS, trackProductEvent } from '../scripts/analytics/productEvents.js'
-import {
-  captureReturnFocus,
-  handleModalKeydown,
-  restoreReturnFocus,
-} from '../utils/modalFocus'
 import DashboardAchievementsWidget from '../components/achievements/DashboardAchievementsWidget.vue'
 import AchievementsPanel from '../components/achievements/AchievementsPanel.vue'
 import AchievementUnlockToast from '../components/achievements/AchievementUnlockToast.vue'
@@ -2214,7 +1997,6 @@ export default {
     WorkspaceFilterTabs,
     TeacherKpiGrid,
     StudentContinueCard,
-    StudentPracticeWorkspace,
     LearnerDailyChecklist,
     TeacherEmpty,
     LearnerSettingsSection,
@@ -2224,8 +2006,6 @@ export default {
     TeacherPageHeader,
     TeacherPagination,
     TeacherWorkspaceSkeleton,
-    StudentActivityFilters,
-    DashModalRoot,
     TeacherDialog,
     LearnerMyLearningPlan,
     DashAnimatedNumber,
@@ -2280,7 +2060,6 @@ export default {
       drawerLoading: false,
       drawerError: false,
       drawerRequestId: 0,
-      drawerReturnFocus: null,
       dashboardRequestId: 0,
       activityFilter: 'all',
       drawerAiSearch: '',
@@ -2365,6 +2144,9 @@ export default {
       studentPane: typeof window === 'undefined'
         ? 'home'
         : studentDashboardPaneFromLocation(window.location, 'home'),
+      learningSection: typeof window === 'undefined'
+        ? 'homework'
+        : studentLearningSectionFromLocation(window.location),
       paneScrollPositions: {},
       dashboardPopstateHandler: null,
       dashboardPreviousScrollRestoration: null,
@@ -2422,18 +2204,16 @@ export default {
     },
     studentNavItems() {
       return buildStudentNavItems({
-        learning: this.learnerLearningNetworkConnected,
         messaging: this.messagingEnabled,
       })
     },
     studentMobilePrimaryNav() {
       return buildStudentMobilePrimaryNav({
-        learning: this.auth?.learner_teacher_section_enabled === true,
+        messaging: this.messagingEnabled,
       })
     },
     studentMobileMoreNav() {
       return buildStudentMobileMoreNav({
-        messaging: this.messagingEnabled,
         teacherSection: this.auth?.learner_teacher_section_enabled === true,
         savedSessionsHref: this.savedSessionsHref,
       })
@@ -2629,12 +2409,6 @@ export default {
       return !this.hasMemorisationHistory
     },
     homeWelcomeContext() {
-      const streak = Number(this.data?.retention?.streak_days || 0)
-      if (streak > 0) {
-        return streak === 1
-          ? this.t('teacher.learner_weekly_streak_one')
-          : this.t('teacher.learner_weekly_streak_other', { n: streak })
-      }
       if (this.showHomeNextAction) return ''
       const urgent = this.homeAttentionRows.find((item) => item.kind === 'assignment')?.row
       if (urgent) {
@@ -3281,9 +3055,12 @@ export default {
             ? this.t('dashboard.ayah_n', { n: start })
             : this.t('dashboard.ayah_range', { start, end }))
           : ''
+        const item = this.matchingMurajaahItem(review)
         return {
           href: review.href,
           title: range ? `${review.surah_name} · ${range}` : review.surah_name,
+          detail: this.revisionDetail(item, review),
+          meta: item ? this.weakHistoryLine(item) : '',
         }
       }
       const item = this.murajaahPreview[0]
@@ -3293,6 +3070,8 @@ export default {
       return {
         href,
         title: `${item.surah_name} · ${this.t('dashboard.ayah_n', { n: item.ayah_number })}`,
+        detail: this.revisionDetail(item),
+        meta: this.weakHistoryLine(item),
       }
     },
     showOptionalReviewAside() {
@@ -4217,7 +3996,6 @@ export default {
     }
     if (this.themeObserver) this.themeObserver.disconnect()
     clearTimeout(this.assignmentCompletionTimer)
-    this.syncDrawerBodyLock(false)
   },
   methods: {
     practiceToolById(id) {
@@ -4265,7 +4043,7 @@ export default {
         this.chartDays = urlWindow === 'week' ? 7 : 30
       }
       if (pane === 'messages' && !this.messagingEnabled) pane = 'home'
-      if (pane === 'learning' && this.auth?.learner_teacher_section_enabled !== true) pane = 'home'
+      this.learningSection = studentLearningSectionFromLocation(window.location)
       this.studentPane = pane
       this.syncProgressSectionFromLocation()
       if (pane === 'progress') {
@@ -4288,6 +4066,7 @@ export default {
         studentDashboardHistoryState(window.history.state, pane, scrollY),
         '',
         studentDashboardUrlForPane(window.location, pane, {
+          learningSection: pane === 'learning' ? this.learningSection : null,
           progressWindow: pane === 'progress' ? this.progressWindow : null,
           progressFrom: pane === 'progress' && this.progressWindow === 'custom' ? this.progressCustomFrom : null,
           progressTo: pane === 'progress' && this.progressWindow === 'custom' ? this.progressCustomTo : null,
@@ -4314,6 +4093,7 @@ export default {
         studentDashboardHistoryState(window.history.state, pane, scrollY),
         '',
         studentDashboardUrlForPane(window.location, pane, {
+          learningSection: pane === 'learning' ? this.learningSection : null,
           progressWindow: pane === 'progress' ? this.progressWindow : null,
           progressFrom: pane === 'progress' && this.progressWindow === 'custom' ? this.progressCustomFrom : null,
           progressTo: pane === 'progress' && this.progressWindow === 'custom' ? this.progressCustomTo : null,
@@ -4353,9 +4133,8 @@ export default {
       if (typeof document === 'undefined') return
       const targetId = {
         home: 'dash-home',
-        learning: 'dash-welcome-heading',
+        learning: this.learningSection === 'history' ? 'dash-activity' : 'dash-welcome-heading',
         progress: this.progressActiveSection,
-        activity: 'dash-activity',
         messages: 'dash-messages',
         settings: 'dash-settings',
       }[pane]
@@ -4367,13 +4146,17 @@ export default {
     navigateDashboardPane(pane, options = {}) {
       let next = normalizeStudentDashboardPane(pane, 'home')
       if (next === 'messages' && !this.messagingEnabled) next = 'home'
-      if (next === 'learning' && this.auth?.learner_teacher_section_enabled !== true) next = 'home'
       const previous = this.studentPane
+      const previousSection = this.learningSection
+      if (next === 'learning') this.learningSection = 'homework'
+      const sectionChanged = next === 'learning' && previous === next && this.learningSection !== previousSection
       if (next === previous) {
-        if (options.focus) this.$nextTick(() => this.focusDashboardPaneHeading(next))
-        return false
+        if (!sectionChanged) {
+          if (options.focus) this.$nextTick(() => this.focusDashboardPaneHeading(next))
+          return false
+        }
       }
-      if (options.history !== 'none') this.replaceDashboardHistoryEntry(previous)
+      if (options.history !== 'none' && !sectionChanged) this.replaceDashboardHistoryEntry(previous)
       const nextScroll = Number.isFinite(Number(options.scrollY))
         ? Number(options.scrollY)
         : this.paneScrollPositions[next]
@@ -4390,7 +4173,7 @@ export default {
           this.loadProgressSnapshot(this.progressLoadWindow())
         }
       }
-      if (next === 'activity') {
+      if (next === 'learning' && this.learningSection === 'history') {
         this.loadLearningHistory()
       }
       if (next === 'settings') this.loadLearnerCircle()
@@ -4402,15 +4185,14 @@ export default {
           '',
           studentDashboardUrlForPane(window.location, next, {
             clearContextHash: options.clearContextHash !== false,
+            learningSection: next === 'learning' ? this.learningSection : null,
             progressWindow: next === 'progress' ? this.progressWindow : null,
             progressFrom: next === 'progress' && this.progressWindow === 'custom' ? this.progressCustomFrom : null,
             progressTo: next === 'progress' && this.progressWindow === 'custom' ? this.progressCustomTo : null,
           }),
         )
       }
-      // Write Activity filters only after its history entry exists. Updating
-      // the URL earlier would replace the previous pane's entry instead.
-      if (next === 'activity' && options.history !== 'none') this.syncActivityFiltersInHistory()
+      if (next === 'learning' && this.learningSection === 'history' && options.history !== 'none') this.syncActivityFiltersInHistory()
       this.$nextTick(() => {
         if (options.restoreScroll !== false) this.restoreDashboardPaneScroll(next, nextScroll)
         if (options.focus) this.focusDashboardPaneHeading(next)
@@ -4434,7 +4216,7 @@ export default {
       }
       let next = studentDashboardPaneFromHistory(event?.state, window.location, 'home')
       if (next === 'messages' && !this.messagingEnabled) next = 'home'
-      if (next === 'learning' && this.auth?.learner_teacher_section_enabled !== true) next = 'home'
+      this.learningSection = studentLearningSectionFromLocation(window.location)
       this.$refs.learnerTeacherSection?.closeNavigationOverlays?.()
       this.studentPane = next
       if (next === 'progress') {
@@ -4448,7 +4230,7 @@ export default {
           this.loadProgressSnapshot(this.progressLoadWindow())
         }
       }
-      if (next === 'activity') {
+      if (next === 'learning' && this.learningSection === 'history') {
         this.applyActivityFiltersFromLocation(window.location.search)
         this.loadLearningHistory()
       }
@@ -4474,6 +4256,31 @@ export default {
         history: 'push',
         clearContextHash: true,
       })
+    },
+    setLearningSection() {
+      const nextSection = 'homework'
+      if (this.studentPane === 'learning' && this.learningSection === nextSection) return
+      this.learningSection = nextSection
+      if (this.studentPane !== 'learning') {
+        this.navigateDashboardPane('learning', {
+          history: 'push',
+          focus: true,
+          learningSection: nextSection,
+        })
+        return
+      }
+      if (typeof window !== 'undefined' && window.history) {
+        window.history.pushState(
+          studentDashboardHistoryState(window.history.state, 'learning', this.dashboardPaneTop()),
+          '',
+          studentDashboardUrlForPane(window.location, 'learning', { learningSection: nextSection }),
+        )
+      }
+      this.$nextTick(() => this.focusDashboardPaneHeading('learning'))
+    },
+    historyFeedbackAction(item) {
+      const type = String(item?.type || '').toLowerCase()
+      return type === 'teacher_review' || type === 'teacher_feedback' || type === 'teacher_finding' || type === 'note'
     },
     syncLearnerHeaderHeight() {
       const header = document.querySelector('.app-navbar')
@@ -5093,21 +4900,13 @@ export default {
     },
     onLearningMetric(metric) {
       if (metric?.action === 'hifz') this.openDrawer('hifz')
-      if (metric?.action === 'revision') {
-        this.activityArea = 'revision'
-        this.activityType = 'all'
-        this.activityKind = ''
-        this.historyPage = 1
-        this.navigateDashboardPane('activity', { history: 'push', focus: true })
-        this.syncActivityFiltersInHistory()
-      }
-      if (metric?.action === 'recitation') {
-        this.activityKind = 'recitation'
-        this.activityType = 'all'
+      if (metric?.action === 'revision' || metric?.action === 'recitation') {
         this.activityArea = 'all'
+        this.activityStatus = 'all'
+        this.activityType = 'all'
+        this.activityKind = metric.action === 'recitation' ? 'recitation' : ''
         this.historyPage = 1
-        this.navigateDashboardPane('activity', { history: 'push', focus: true })
-        this.syncActivityFiltersInHistory()
+        this.setLearningSection()
       }
       if (metric?.action === 'ai') {
         this.$el?.querySelector('#ai-recite-results')?.scrollIntoView?.({ block: 'start' })
@@ -5124,7 +4923,7 @@ export default {
       this.historyPage = parsed.page
     },
     syncActivityFiltersInHistory() {
-      if (typeof window === 'undefined' || !window.history || this.studentPane !== 'activity') return
+      if (typeof window === 'undefined' || !window.history || this.studentPane !== 'learning' || this.learningSection !== 'history') return
       const nextUrl = syncActivityFiltersUrl(window.location, {
         type: this.activityType,
         area: this.activityArea,
@@ -5500,7 +5299,7 @@ export default {
         this.historyPageHasMore = page?.has_more === true
         this.historyNextOffset = page?.next_offset ?? null
         if (append) this.historyExpanded = true
-        if (this.studentPane === 'activity') this.syncActivityFiltersInHistory()
+        if (this.studentPane === 'learning' && this.learningSection === 'history') this.syncActivityFiltersInHistory()
       } catch (error) {
         console.error('Learning history fetch failed', error)
         if (requestId === this.historyRequest) this.historyError = true
@@ -5633,6 +5432,27 @@ export default {
       if (status === 'resolved') return this.t('dashboard.weak_history_status_resolved')
       if (status === 'active') return this.t('dashboard.weak_history_status_active')
       return ''
+    },
+    matchingMurajaahItem(review) {
+      if (!review) return null
+      const surah = Number(review.surah_number || 0)
+      const ayah = Number(review.ayah_start || review.ayah_number || 0)
+      return this.murajaahAllItems.find((item) => {
+        if (surah && Number(item.surah_number) !== surah) return false
+        if (!ayah) return true
+        const itemAyah = Number(item.ayah_number || item.ayah_start || 0)
+        return !itemAyah || itemAyah === ayah
+      }) || null
+    },
+    revisionDetail(item, review = null) {
+      if (item) {
+        const hint = this.murajaahItemHint(item)
+        if (hint) return hint
+      }
+      const strength = String(review?.strength || '').toLowerCase()
+      if (strength) return this.murajaahItemHint({ strength })
+      if (review?.phrase) return this.t('dashboard.murajaah_hint_phrase')
+      return this.t('dashboard.revisit_why_due')
     },
     murajaahItemHint(item) {
       if (!item) return ''
@@ -5836,17 +5656,12 @@ export default {
     },
     async openDrawer(mode) {
       if (!mode || mode === 'notes') return
-      if (!this.drawerOpen) this.drawerReturnFocus = captureReturnFocus()
       this.drawerMode = mode
       this.drawerItems = []
       this.drawerError = false
       this.activityFilter = 'all'
       this.drawerAiSearch = ''
       this.drawerAiBandFilter = 'all'
-      this.syncDrawerBodyLock(true)
-      this.$nextTick(() => {
-        this.$refs.drawerClose?.focus?.({ preventScroll: true })
-      })
 
       if (mode === 'murajaah') {
         this.drawerItems = this.dailyWeakAllItems
@@ -5910,10 +5725,8 @@ export default {
         if (requestId === this.drawerRequestId) this.drawerLoading = false
       }
     },
-    closeDrawer({ restoreFocus = true } = {}) {
+    closeDrawer() {
       this.drawerRequestId += 1
-      const returnFocus = this.drawerReturnFocus
-      this.drawerReturnFocus = null
       this.drawerMode = null
       this.drawerItems = []
       this.drawerLoading = false
@@ -5921,17 +5734,6 @@ export default {
       this.activityFilter = 'all'
       this.drawerAiSearch = ''
       this.drawerAiBandFilter = 'all'
-      this.syncDrawerBodyLock(false)
-      if (restoreFocus) {
-        this.$nextTick(() => restoreReturnFocus(returnFocus))
-      }
-    },
-    onDrawerKeydown(event) {
-      handleModalKeydown(event, {
-        container: this.$refs.drawer,
-        onEscape: () => this.closeDrawer(),
-        open: this.drawerOpen,
-      })
     },
     retryDrawer() {
       if (!this.drawerMode) return
@@ -5993,7 +5795,7 @@ export default {
         ? this.attemptAnalysisKey(item)
         : this.sessionAnalysisKey(item)
       this.analysisView = null
-      if (this.drawerOpen) this.closeDrawer({ restoreFocus: false })
+      if (this.drawerOpen) this.closeDrawer()
       this.analysisError = false
       this.analysisLoading = true
       this.analysisModalOpen = true
@@ -6107,9 +5909,6 @@ export default {
         return: 'dashboard',
       })
       window.location.assign(`${base}?${params.toString()}`)
-    },
-    syncDrawerBodyLock(open) {
-      setModalScrollLock(this, Boolean(open), { dashboard: true })
     },
     groupHifzProgress(rows) {
       const list = Array.isArray(rows) ? rows : []

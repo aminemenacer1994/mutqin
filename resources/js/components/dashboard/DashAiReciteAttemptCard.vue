@@ -110,26 +110,20 @@
       </div>
     </article>
 
-    <DashModalRoot workspace
+    <TeacherDialog
       :open="item.card_kind === 'attempt' && expanded"
-      root-class="teacher-dialog dash-progress-modal"
-      panel-class="dash-progress-modal__panel"
-      :labelled-by="detailId"
+      size="lg"
+      :title="title"
+      :eyebrow="percentLabel"
+      :close-label="t('common.close')"
+      class="dash-progress-modal"
+      :id="detailId"
       @close="$emit('toggle')"
     >
-      <header class="dash-progress-modal__head">
-        <div>
-          <p class="dash-progress-modal__eyebrow">{{ percentLabel }}</p>
-          <h2 :id="detailId" class="dash-progress-modal__title">{{ title }}</h2>
-          <p v-if="rangeLabel || checkedLabel" class="dash-progress-modal__meta">
-            <span v-if="rangeLabel">{{ rangeLabel }}</span>
-            <span v-if="checkedLabel">{{ checkedLabel }}</span>
-          </p>
-        </div>
-        <button type="button" class="dash-progress-modal__close" :aria-label="t('common.close')" :title="t('common.close')" @click="$emit('toggle')">
-          <i class="bi bi-x-lg" aria-hidden="true"></i>
-        </button>
-      </header>
+      <template #pills>
+        <span v-if="rangeLabel" class="teacher-meta">{{ rangeLabel }}</span>
+        <span v-if="checkedLabel" class="teacher-meta">{{ checkedLabel }}</span>
+      </template>
 
       <div class="dash-progress-modal__body">
         <p class="dash-fb-card__note">{{ t('dashboard.ai_recite.not_tajweed_note') }}</p>
@@ -141,7 +135,7 @@
         <p v-if="loading" role="status">{{ t('dashboard.loading') }}</p>
         <p v-else-if="error">
           {{ t('dashboard.ai_recite.stats_error_title') }}
-          <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" @click="$emit('retry')">
+          <button type="button" class="btn btn-outline-secondary btn-sm" @click="$emit('retry')">
             {{ t('dashboard.retry') }}
           </button>
         </p>
@@ -215,7 +209,7 @@
           <button
             v-if="hiddenMatchedCount > 0"
             type="button"
-            class="dash-btn dash-btn--ghost dash-btn--sm dash-fb-detail__show-all"
+            class="btn btn-outline-secondary btn-sm dash-fb-detail__show-all"
             @click="showAllAyahs = !showAllAyahs"
           >
             {{ showAllAyahs
@@ -230,35 +224,35 @@
         </template>
       </div>
 
-      <footer v-if="detail && !loading && !error" class="dash-progress-modal__foot">
+      <template v-if="detail && !loading && !error" #footer>
         <a
           v-if="practiceHref"
-          class="dash-btn dash-btn--primary dash-btn--sm"
+          class="btn btn-primary"
           :href="practiceHref"
         >
           {{ t('dashboard.ai_recite.practice_revise') }}
         </a>
         <a
           v-if="item.feedback?.valid !== false && item.feedback?.wording?.differences_reliable !== false"
-          class="dash-btn dash-btn--primary dash-btn--sm"
+          class="btn btn-primary"
           :href="reviewHref"
           @click="$emit('stash-review', reviewItem)"
         >
           {{ t('dashboard.ai_recite.review_passage') }}
         </a>
-        <a v-if="checkAgainHref" class="dash-btn dash-btn--ghost dash-btn--sm" :href="checkAgainHref">
+        <a v-if="checkAgainHref" class="btn btn-outline-secondary" :href="checkAgainHref">
           {{ t('dashboard.revisit_check_again') }}
         </a>
         <button
           v-if="item.has_audio"
           type="button"
-          class="dash-btn dash-btn--ghost dash-btn--sm"
+          class="btn btn-outline-secondary"
           @click="$emit('listen')"
         >
           {{ t('dashboard.ai_recite.listen') }}
         </button>
-      </footer>
-    </DashModalRoot>
+      </template>
+    </TeacherDialog>
   </li>
 </template>
 
@@ -271,11 +265,11 @@ import {
   practiceReasonKey,
   teacherReviewOf,
 } from '../../scripts/dashboardAiRecite/studentFeedback.js'
-import DashModalRoot from './DashModalRoot.vue'
+import TeacherDialog from '../teacher/TeacherDialog.vue'
 
 export default {
   name: 'DashAiReciteAttemptCard',
-  components: { DashModalRoot },
+  components: { TeacherDialog },
   props: {
     item: { type: Object, required: true },
     expanded: { type: Boolean, default: false },
