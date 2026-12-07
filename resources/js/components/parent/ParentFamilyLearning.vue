@@ -132,11 +132,9 @@
     </template>
 
     <TeacherDialog
-      class="teacher-homework-detail parent-homework-detail"
-      :class="{ 'is-studio': detailWide }"
+      class="parent-homework-detail"
       data-testid="parent-homework-detail-modal"
       :open="Boolean(active)"
-      compact
       :title="active ? detailTitle(active) : ''"
       :title-dir="active && !active.child_name ? titleDir(active) : ''"
       :size="detailWide ? 'xl' : 'lg'"
@@ -144,164 +142,103 @@
       @close="closeDetail"
     >
       <template v-if="active" #pills>
-        <span v-if="active.child_name" class="teacher-playback__crumb" :dir="titleDir(active)">{{ taskTitle(active) }}</span>
-        <span class="teacher-badge" :class="`teacher-badge--${statusTone(active.display_status)}`">
+        <span v-if="active.child_name" class="parent-homework-read__passage" :dir="titleDir(active)">{{ taskTitle(active) }}</span>
+        <span class="parent-status" :class="statusClass(active.display_status)">
           <i :class="statusIcon(active.display_status)" aria-hidden="true"></i>
           {{ statusLabel(active.display_status) }}
         </span>
-        <span v-if="categoryLabel(active)" class="teacher-dialog__context">{{ categoryLabel(active) }}</span>
+        <span v-if="categoryLabel(active)" class="parent-homework-read__category">{{ categoryLabel(active) }}</span>
       </template>
       <template v-if="active">
-        <div class="teacher-playback parent-homework-studio">
-          <div class="teacher-playback__layout" :class="{ 'is-stacked': !detailWide }">
-            <div v-if="detailWide" class="teacher-playback__main">
-              <div class="teacher-playback__mushaf">
-                <div class="teacher-playback__mushaf-body" dir="rtl">
-                  <PublishedMushafPassage
-                    part="page"
-                    :annotations="active.mushaf_annotations || []"
-                    :surah="passageSurah(active)"
-                    :ayah-from="passageFrom(active)"
-                    :ayah-to="passageTo(active)"
-                    :title="t('parent.homework_mushaf_title')"
-                  />
-                </div>
+        <div class="parent-homework-read" :class="{ 'is-stacked': !detailWide }">
+          <div v-if="detailWide" class="parent-homework-read__page" dir="rtl">
+            <PublishedMushafPassage
+              part="page"
+              :annotations="active.mushaf_annotations || []"
+              :surah="passageSurah(active)"
+              :ayah-from="passageFrom(active)"
+              :ayah-to="passageTo(active)"
+              :title="t('parent.homework_mushaf_title')"
+            />
+          </div>
+          <div class="parent-homework-read__side" :aria-label="taskTitle(active)">
+            <dl v-if="dialogFields(active).length" class="parent-homework-read__facts">
+              <div v-for="field in dialogFields(active)" :key="field.key" class="parent-homework-read__fact">
+                <dt>{{ field.label }}</dt>
+                <dd>{{ field.value }}</dd>
               </div>
-            </div>
-            <aside class="teacher-playback__side" :aria-label="taskTitle(active)">
-              <TeacherPlaybackSideSection
-                v-if="reviewedAssessment(active)"
-                v-model:open="panels.report"
-                :title="t('parent.assessment_heading')"
-                tone="wording"
-              >
-                <template v-if="reportScore(active) !== null" #bar-end>
-                  <span class="teacher-playback__score teacher-playback__score--inline">{{ reportScore(active) }}%</span>
-                </template>
-                <ParentAssessmentCard :assessment="reviewedAssessment(active)" />
-              </TeacherPlaybackSideSection>
+            </dl>
 
-              <TeacherPlaybackSideSection
-                v-if="publishedFeedback(active)"
-                v-model:open="panels.feedback"
-                :title="t('parent.teacher_feedback')"
-                tone="response"
-              >
-                <p v-if="publishedFeedback(active).body" dir="auto">{{ publishedFeedback(active).body }}</p>
-                <TeacherAudioFeedbackPlayer
-                  v-if="publishedFeedback(active).audio?.available && publishedFeedback(active).audio?.url"
-                  :src="publishedFeedback(active).audio.url"
-                  :duration-ms="publishedFeedback(active).audio.duration_ms"
-                  compact
-                />
-                <p class="teacher-playback__hint">{{ t('parent.feedback_seen_hint') }}</p>
-                <p v-if="feedbackSeen(active)" class="parent-homework-supervision-done" role="status">
-                  <i class="bi bi-check2-circle" aria-hidden="true"></i>
-                  {{ feedbackSeenLabel(active) }}
-                </p>
-              </TeacherPlaybackSideSection>
+            <section v-if="reviewedAssessment(active)" class="parent-homework-read__section">
+              <h3>
+                {{ t('parent.assessment_heading') }}
+                <span v-if="reportScore(active) !== null">{{ reportScore(active) }}%</span>
+              </h3>
+              <ParentAssessmentCard :assessment="reviewedAssessment(active)" />
+            </section>
 
-              <TeacherPlaybackSideSection
-                v-if="hasInstructions(active)"
-                v-model:open="panels.instructions"
-                :title="t('parent.instructions')"
-                tone="neutral"
-              >
-                <p v-if="active.instructions" dir="auto">{{ active.instructions }}</p>
-                <p v-if="assignmentFeedback(active)" dir="auto">{{ assignmentFeedback(active) }}</p>
-                <p v-if="termHelp(active)" class="teacher-playback__hint">{{ termHelp(active) }}</p>
-                <TeacherAudioFeedbackPlayer
-                  v-if="assignmentVoiceInstruction(active)?.available && assignmentVoiceInstruction(active)?.url"
-                  :src="assignmentVoiceInstruction(active).url"
-                  :duration-ms="assignmentVoiceInstruction(active).duration_ms"
-                  compact
-                  :play-label="t('teacher.assignment_voice_instruction_label')"
-                  :pause-label="t('teacher.pause_recording')"
-                />
-                <TeacherAudioFeedbackPlayer
-                  v-if="assignmentRecitationDemo(active)?.available && assignmentRecitationDemo(active)?.url"
-                  :src="assignmentRecitationDemo(active).url"
-                  :duration-ms="assignmentRecitationDemo(active).duration_ms"
-                  compact
-                  :play-label="t('teacher.assignment_recitation_demo_label')"
-                  :pause-label="t('teacher.pause_recording')"
-                />
-              </TeacherPlaybackSideSection>
+            <section v-if="publishedFeedback(active)" class="parent-homework-read__section">
+              <h3>{{ t('parent.teacher_feedback') }}</h3>
+              <p v-if="publishedFeedback(active).body" dir="auto">{{ publishedFeedback(active).body }}</p>
+              <TeacherAudioFeedbackPlayer
+                v-if="publishedFeedback(active).audio?.available && publishedFeedback(active).audio?.url"
+                :src="publishedFeedback(active).audio.url"
+                :duration-ms="publishedFeedback(active).audio.duration_ms"
+                compact
+              />
+            </section>
 
-              <TeacherPlaybackSideSection
-                v-if="hasMushafNotes(active)"
-                v-model:open="panels.notes"
+            <section v-if="hasInstructions(active)" class="parent-homework-read__section">
+              <h3>{{ t('parent.instructions') }}</h3>
+              <p v-if="active.instructions" dir="auto">{{ active.instructions }}</p>
+              <p v-if="assignmentFeedback(active)" dir="auto">{{ assignmentFeedback(active) }}</p>
+              <p v-if="termHelp(active)" class="parent-homework-read__note">{{ termHelp(active) }}</p>
+              <TeacherAudioFeedbackPlayer
+                v-if="assignmentVoiceInstruction(active)?.available && assignmentVoiceInstruction(active)?.url"
+                :src="assignmentVoiceInstruction(active).url"
+                :duration-ms="assignmentVoiceInstruction(active).duration_ms"
+                compact
+                :play-label="t('teacher.assignment_voice_instruction_label')"
+                :pause-label="t('teacher.pause_recording')"
+              />
+              <TeacherAudioFeedbackPlayer
+                v-if="assignmentRecitationDemo(active)?.available && assignmentRecitationDemo(active)?.url"
+                :src="assignmentRecitationDemo(active).url"
+                :duration-ms="assignmentRecitationDemo(active).duration_ms"
+                compact
+                :play-label="t('teacher.assignment_recitation_demo_label')"
+                :pause-label="t('teacher.pause_recording')"
+              />
+            </section>
+
+            <section v-if="hasMushafNotes(active)" class="parent-homework-read__section">
+              <h3>{{ t('parent.homework_mushaf_title') }}</h3>
+              <PublishedMushafPassage
+                part="notes"
+                :annotations="active.mushaf_annotations || []"
+                :surah="passageSurah(active)"
+                :ayah-from="passageFrom(active)"
+                :ayah-to="passageTo(active)"
                 :title="t('parent.homework_mushaf_title')"
-                tone="mark"
-              >
-                <PublishedMushafPassage
-                  part="notes"
-                  :annotations="active.mushaf_annotations || []"
-                  :surah="passageSurah(active)"
-                  :ayah-from="passageFrom(active)"
-                  :ayah-to="passageTo(active)"
-                  :title="t('parent.homework_mushaf_title')"
-                />
-              </TeacherPlaybackSideSection>
+              />
+            </section>
 
-              <TeacherPlaybackSideSection
-                v-if="dialogFields(active).length"
-                v-model:open="panels.details"
-                :title="`${t('parent.modal_due')} · ${t('parent.modal_teacher')}`"
-                tone="neutral"
-              >
-                <dl class="teacher-homework-detail__grid">
-                  <div v-for="field in dialogFields(active)" :key="field.key">
-                    <dt>{{ field.label }}</dt>
-                    <dd :class="field.key === 'due' ? dueToneClass(active) : ''">{{ field.value }}</dd>
+            <section v-if="historyRows(active).length" class="parent-homework-read__section">
+              <h3>{{ t('parent.homework_timeline') }}</h3>
+              <ol class="parent-homework-timeline">
+                <li v-for="(step, index) in historyRows(active)" :key="`${step.label}-${index}`">
+                  <span class="parent-homework-timeline__dot" aria-hidden="true"></span>
+                  <div>
+                    <strong>{{ step.label }}</strong>
+                    <time v-if="step.when" :datetime="step.when">{{ step.whenLabel }}</time>
                   </div>
-                </dl>
-              </TeacherPlaybackSideSection>
+                </li>
+              </ol>
+            </section>
 
-              <TeacherPlaybackSideSection
-                v-if="historyRows(active).length"
-                v-model:open="panels.progress"
-                :title="t('parent.homework_timeline')"
-                tone="revision"
-              >
-                <ol class="parent-homework-timeline">
-                  <li v-for="(step, index) in historyRows(active)" :key="`${step.label}-${index}`">
-                    <span class="parent-homework-timeline__dot" aria-hidden="true"></span>
-                    <div>
-                      <strong>{{ step.label }}</strong>
-                      <time v-if="step.when" :datetime="step.when">{{ step.whenLabel }}</time>
-                    </div>
-                  </li>
-                </ol>
-              </TeacherPlaybackSideSection>
-
-              <TeacherPlaybackSideSection
-                v-if="canAcknowledgeSupervision(active)"
-                v-model:open="panels.practice"
-                :title="t('parent.homework_supervision_title')"
-                tone="response"
-              >
-                <p class="teacher-playback__hint">{{ t('parent.homework_supervision_hint') }}</p>
-                <p v-if="supervisionAcknowledged(active)" class="parent-homework-supervision-done" role="status">
-                  <i class="bi bi-check2-circle" aria-hidden="true"></i>
-                  {{ supervisionAcknowledgedLabel(active) }}
-                </p>
-              </TeacherPlaybackSideSection>
-
-              <p v-if="!detailHasContent(active) && !detailWide" class="teacher-homework-detail__note">{{ t('parent.task_no_note') }}</p>
-            </aside>
+            <p v-if="!detailHasContent(active) && !detailWide" class="parent-homework-read__note">{{ t('parent.task_no_note') }}</p>
           </div>
         </div>
-      </template>
-      <template v-if="active && dialogPrimaryAction" #footer>
-        <button
-          type="button"
-          class="btn btn-primary"
-          :disabled="acknowledging || feedbackAcking"
-          @click="dialogPrimaryAction.handler"
-        >
-          {{ dialogPrimaryAction.label }}
-        </button>
       </template>
     </TeacherDialog>
   </section>
@@ -337,10 +274,8 @@ import ParentAssessmentCard from './ParentAssessmentCard.vue'
 import ParentChildLearningFilters from './ParentChildLearningFilters.vue'
 import TeacherDialog from '../teacher/TeacherDialog.vue'
 import TeacherEmpty from '../teacher/TeacherEmpty.vue'
-import TeacherPlaybackSideSection from '../teacher/TeacherPlaybackSideSection.vue'
 import TeacherAudioFeedbackPlayer from '../teacher/TeacherAudioFeedbackPlayer.vue'
 import NetworkFallback from '../NetworkFallback.vue'
-import { learningApi } from '../../scripts/api/learning'
 
 export default {
   name: 'ParentFamilyLearning',
@@ -351,7 +286,6 @@ export default {
     TeacherAudioFeedbackPlayer,
     TeacherDialog,
     TeacherEmpty,
-    TeacherPlaybackSideSection,
     NetworkFallback,
   },
   mixins: [i18nMixin],
@@ -378,17 +312,6 @@ export default {
         { id: 'awaiting_confirmation', label: 'parent.homework_status_awaiting_review' },
         { id: 'completed', label: 'parent.homework_completed' },
       ],
-      acknowledging: false,
-      feedbackAcking: false,
-      panels: {
-        report: true,
-        feedback: true,
-        instructions: true,
-        notes: false,
-        details: true,
-        progress: false,
-        practice: true,
-      },
     }
   },
   watch: {
@@ -400,9 +323,6 @@ export default {
     },
     focusAssignmentId() {
       this.openFocusedAssignment()
-    },
-    active(item) {
-      if (item) this.resetPanels(item)
     },
     loading(next, prev) {
       if (prev && !next) {
@@ -441,26 +361,6 @@ export default {
     detailWide() {
       return this.passageSurah(this.active) > 0 && this.passageFrom(this.active) > 0
     },
-    dialogPrimaryAction() {
-      const item = this.active
-      if (!item) return null
-      if (this.canAcknowledgeSupervision(item) && !this.supervisionAcknowledged(item)) {
-        return {
-          handler: () => this.acknowledgeSupervision(item),
-          label: this.acknowledging
-            ? this.t('parent.homework_supervision_saving')
-            : this.t('parent.homework_supervision_confirm'),
-        }
-      }
-      const published = this.publishedFeedback(item)
-      if (published?.id && !published.seen) {
-        return {
-          handler: () => this.acknowledgeFeedbackSeen(item),
-          label: this.feedbackAcking ? this.t('parent.feedback_seen_saving') : this.t('parent.feedback_mark_seen'),
-        }
-      }
-      return null
-    },
   },
   methods: {
     openFocusedAssignment() {
@@ -477,9 +377,6 @@ export default {
     },
     dialogFields(item) {
       return this.detailFields(item).filter((field) => field.key !== 'passage' && field.key !== 'activity')
-    },
-    dueToneClass() {
-      return ''
     },
     statusTone(status) {
       return homeworkStatusBadgeTone(homeworkIndicatorFromDisplayStatus(status))
@@ -505,21 +402,6 @@ export default {
     reportScore(item) {
       const value = this.reviewedAssessment(item)?.word_match_percent
       return value === null || value === undefined || value === '' ? null : value
-    },
-    resetPanels(item) {
-      const report = Boolean(this.reviewedAssessment(item))
-      const feedback = Boolean(this.publishedFeedback(item))
-      const notes = this.hasMushafNotes(item)
-      const instructions = this.hasInstructions(item)
-      this.panels = {
-        report,
-        feedback: !report && feedback,
-        notes: !report && !feedback && notes,
-        instructions: !report && !feedback && !notes && instructions,
-        details: !report && !feedback && !notes && !instructions,
-        progress: false,
-        practice: false,
-      }
     },
     openDetail(item) {
       this.active = item
@@ -597,67 +479,6 @@ export default {
     },
     statusIcon(status) {
       return homeworkDisplayStatusIcon(status)
-    },
-    canAcknowledgeSupervision(item) {
-      if (!item) return false
-      const status = item.display_status
-      if (['completed', 'cancelled', 'reassigned'].includes(status)) return false
-      return true
-    },
-    supervisionAcknowledged(item) {
-      return Boolean(item?.supervision?.acknowledged)
-    },
-    supervisionAcknowledgedLabel(item) {
-      const at = item?.supervision?.acknowledged_at
-      return at
-        ? this.t('parent.homework_supervision_done_when', { when: formatWhen(at) })
-        : this.t('parent.homework_supervision_done')
-    },
-    feedbackSeen(item) {
-      return Boolean(this.publishedFeedback(item)?.seen)
-    },
-    feedbackSeenLabel(item) {
-      const at = this.publishedFeedback(item)?.seen_at
-      return at
-        ? this.t('parent.feedback_seen_done_when', { when: formatWhen(at) })
-        : this.t('parent.feedback_seen_done')
-    },
-    async acknowledgeFeedbackSeen(item) {
-      const published = this.publishedFeedback(item)
-      if (!published?.id || !item?.child_id || this.feedbackAcking) return
-      this.feedbackAcking = true
-      try {
-        const data = await learningApi.acknowledgeParentFeedbackSeen(item.child_id, published.id)
-        const nextPublished = {
-          ...published,
-          seen: true,
-          seen_at: data?.seen_at || new Date().toISOString(),
-        }
-        const next = { ...item, published_feedback: nextPublished }
-        this.active = next
-        this.$emit('feedback-seen-updated', {
-          id: published.id,
-          child_id: item.child_id,
-          recipient_id: item.id,
-          seen_at: nextPublished.seen_at,
-        })
-      } finally {
-        this.feedbackAcking = false
-      }
-    },
-    async acknowledgeSupervision(item) {
-      if (!item?.child_id || !item?.id || this.acknowledging) return
-      this.acknowledging = true
-      try {
-        const { supervision } = await learningApi.acknowledgeParentHomeworkSupervision(item.child_id, item.id)
-        const next = { ...item, supervision: supervision || { acknowledged: true, acknowledged_at: new Date().toISOString() } }
-        this.active = next
-        this.$emit('supervision-updated', next)
-      } catch {
-        // Parent sees no change; they can retry from the same button.
-      } finally {
-        this.acknowledging = false
-      }
     },
   },
 }
