@@ -42,6 +42,10 @@ test('published passage reuses the madani page without AI flags', () => {
   assert.match(passage, /includeAiFlags: false/)
   assert.match(passage, /interaction-mode="reading"/)
   assert.match(passage, /TeacherMushafMarkingWorkspace/)
+  const workspace = readFileSync(new URL('../../resources/js/components/teacher/TeacherMushafMarkingWorkspace.vue', import.meta.url), 'utf8')
+  assert.match(workspace, /session-start-ayah/, 'passage pages keep only the assigned ayah range')
+  assert.match(workspace, /session-end-ayah/)
+  assert.match(workspace, /session-header-page-number/)
   assert.match(parent, /PublishedMushafPassage/)
   assert.match(student, /PublishedMushafPassage/)
   assert.match(student, /learner_passage_notes_title/)
@@ -76,7 +80,7 @@ test('examination shows the prompt page and hides it for mushaf_hide', () => {
   assert.match(vue, /TeacherMushafMarkingWorkspace/)
   assert.match(vue, /showsPromptMushaf/)
   assert.match(vue, /question\.mode === 'mushaf_hide'/)
-  assert.match(vue, /:ayah-to="Number\(question\.ayah\)"/)
+  assert.match(vue, /:ayah-to="Number\(question\.end_ayah \|\| question\.ayah\)"/)
 })
 
 test('a scheduled lesson marks on that lesson, not a shared live context', () => {

@@ -1,20 +1,26 @@
 <template>
   <div class="teacher-mushaf-marking" :data-interaction-mode="interactionMode">
     <p v-if="loading" class="teacher-playback__hint" role="status">{{ t('teacher.loading_quran_text') }}</p>
-  <MadaniSpread
-    v-else-if="leaf.page"
-    class="teacher-mushaf-marking__spread"
-    :page="leaf.page"
-    :font-family="leaf.fontFamily"
-    :font-url="leaf.fontUrl"
-    hide-dev-nav
-    reader-mode
-    :page-layout="pageLayout"
-    :active-ayah="activeAyahKey"
-    :annotation-overlays="annotationOverlays"
-    :mushaf-interaction-mode="interactionMode"
-    @select="onWordSelect"
-  />
+    <template v-else-if="leaves.length">
+      <MadaniSpread
+        v-for="leaf in leaves"
+        :key="leaf.pageNumber"
+        class="teacher-mushaf-marking__spread"
+        :page="leaf.page"
+        :font-family="leaf.fontFamily"
+        :font-url="leaf.fontUrl"
+        hide-dev-nav
+        reader-mode
+        page-layout="one"
+        :session-header-page-number="headerPageNumber"
+        :session-start-ayah="sessionStart"
+        :session-end-ayah="sessionEnd"
+        :active-ayah="activeAyahKey"
+        :annotation-overlays="annotationOverlays"
+        :mushaf-interaction-mode="interactionMode"
+        @select="onWordSelect"
+      />
+    </template>
     <p v-else class="teacher-playback__hint">{{ t('teacher.madani_text_unavailable') }}</p>
   </div>
 </template>
@@ -44,7 +50,7 @@ export default {
   data() {
     return {
       loading: false,
-      leaf: { page: null, fontFamily: '', fontUrl: '' },
+      leaves: [],
       loadToken: 0,
     }
   },
@@ -53,39 +59,68 @@ export default {
       if (!this.activeAyah) return ''
       return `${this.surah}:${this.activeAyah}`
     },
-    pageLayout() {
-      if (this.pageLayoutMode === 'one' || this.pageLayoutMode === 'two') return this.pageLayoutMode
-      if (typeof window !== 'undefined' && window.innerWidth < 900) return 'one'
-      return 'two'
+    headerPageNumber() {
+      return this.leaves[0]?.pageNumber || null
+    },
+    sessionStart() {
+      const surah = Number(this.surah)
+      const from = Number(this.ayahFrom)
+      if (!Number.isInteger(surah) || surah < 1 || !Number.isInteger(from) || from < 1) return ''
+      return `${surah}:${from}`
+    },
+    sessionEnd() {
+      if (!this.sessionStart) return ''
+      const from = Number(this.ayahFrom)
+      const to = Math.max(from, Number(this.ayahTo || from))
+      return `${Number(this.surah)}:${to}`
     },
   },
   watch: {
-    surah: { immediate: true, handler() { this.loadLeaf() } },
-    ayahFrom() { this.loadLeaf() },
+    surah: { immediate: true, handler() { this.loadLeaves() } },
+    ayahFrom() { this.loadLeaves() },
+    ayahTo() { this.loadLeaves() },
   },
   methods: {
-    async loadLeaf() {
+    pageNumberFor(index, verseKey) {
+      return Number(index?.[verseKey] || index?.get?.(verseKey) || 0)
+    },
+    async loadLeaves() {
       const surah = Number(this.surah)
-      const ayah = Number(this.ayahFrom)
-      if (!Number.isInteger(surah) || surah < 1 || !Number.isInteger(ayah) || ayah < 1) {
-        this.leaf = { page: null, fontFamily: '', fontUrl: '' }
+      const from = Number(this.ayahFrom)
+      const to = Math.max(from, Number(this.ayahTo || from))
+      if (!Number.isInteger(surah) || surah < 1 || !Number.isInteger(from) || from < 1) {
+        this.leaves = []
         return
       }
       const token = ++this.loadToken
       this.loading = true
       try {
         const index = await loadMushafVersePageIndex(MUSHAF_LAYOUT_MADANI_V2)
-        const verseKey = `${surah}:${ayah}`
-        const pageNumber = Number(index?.[verseKey] || index?.get?.(verseKey))
-        if (!pageNumber) {
-          this.leaf = { page: null, fontFamily: '', fontUrl: '' }
-          return
+        const pageNumbers = []
+        const seen = new Set()
+        for (let ayah = from; ayah <= to; ayah += 1) {
+          const pageNumber = this.pageNumberFor(index, `${surah}:${ayah}`)
+          if (!pageNumber || seen.has(pageNumber)) continue
+          seen.add(pageNumber)
+          pageNumbers.push(pageNumber)
         }
-        const loaded = await loadMadaniPageLeaf(pageNumber, MUSHAF_LAYOUT_MADANI_V2)
+        const loaded = []
+        for (const pageNumber of pageNumbers) {
+          const leaf = await loadMadaniPageLeaf(pageNumber, MUSHAF_LAYOUT_MADANI_V2)
+          if (token !== this.loadToken) return
+          if (leaf?.page) {
+            loaded.push({
+              pageNumber,
+              page: leaf.page,
+              fontFamily: leaf.fontFamily,
+              fontUrl: leaf.fontUrl,
+            })
+          }
+        }
         if (token !== this.loadToken) return
-        this.leaf = loaded || { page: null, fontFamily: '', fontUrl: '' }
+        this.leaves = loaded
       } catch {
-        if (token === this.loadToken) this.leaf = { page: null, fontFamily: '', fontUrl: '' }
+        if (token === this.loadToken) this.leaves = []
       } finally {
         if (token === this.loadToken) this.loading = false
       }

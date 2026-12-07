@@ -23,7 +23,7 @@
               page-layout-mode="one"
               :surah="Number(question.surah)"
               :ayah-from="Number(question.ayah)"
-              :ayah-to="Number(question.ayah)"
+              :ayah-to="Number(question.end_ayah || question.ayah)"
             />
           </div>
           <p v-if="question.answered_at" class="text-success small mb-0">{{ t('memorisation.examination.answered') }}</p>

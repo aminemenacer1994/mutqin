@@ -12401,8 +12401,8 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
 .teacher-segmented__btn { margin: 0; padding: 5px 12px; min-height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--teacher-text-soft); font-size: 12px; font-weight: 600; line-height: 1.15; cursor: pointer; }
 .teacher-segmented__btn.is-active { background: color-mix(in srgb, var(--teacher-accent, #7d563d) 14%, var(--teacher-surface)); color: var(--teacher-text); box-shadow: none; }
 .teacher-segmented__btn:focus-visible { outline: 2px solid var(--teacher-accent, var(--accent)); outline-offset: 1px; }
-.teacher-mushaf-marking { width: 100%; min-width: 0; --qpc-word-size: clamp(17px, 2.35cqi, 22px); --qpc-line-height: 1.38; --qpc-surah-title-scale: 2.6; }
-.teacher-mushaf-marking__spread :deep(.qpc-madani-surah-header) { max-height: 3.2em; }
+.teacher-mushaf-marking { display: grid; gap: 20px; width: 100%; min-width: 0; --qpc-word-size: clamp(17px, 2.35cqi, 22px); --qpc-line-height: 1.38; --qpc-surah-title-scale: 2.6; }
+.teacher-mushaf-marking__spread .qpc-madani-surah-header { max-height: 3.2em; }
 .teacher-playback__mushaf .teacher-recite-mushaf.is-lines { font-size: clamp(20px, 3cqi, 26px); line-height: 1.65; }
 .teacher-playback__mushaf .teacher-recite-mushaf.is-lines .teacher-recite-mushaf__word { font-size: clamp(20px, 3cqi, 26px); line-height: 1.65; }
 .teacher-side-panel {
@@ -12539,14 +12539,14 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
 .teacher-word-mark-card__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .teacher-word-mark-card__actions .btn-primary { flex: 1 1 auto; }
 .teacher-word-mark-card .teacher-playback__field > span { font-size: 13px; font-weight: 600; color: var(--teacher-text-soft); }
-.teacher-mushaf-marking__spread :deep(.qpc-madani-word.is-range-ayah),
-.teacher-mushaf-marking__spread :deep(.qpc-madani-word.is-range-start),
-.teacher-mushaf-marking__spread :deep(.qpc-madani-word.is-range-middle),
-.teacher-mushaf-marking__spread :deep(.qpc-madani-word.is-range-end) { background: transparent !important; box-shadow: none !important; }
-.teacher-mushaf-marking__spread :deep(.qpc-madani-word.is-ayah-active) { background: color-mix(in srgb, var(--teacher-accent, #7d563d) 10%, transparent); box-shadow: inset 0 -2px var(--teacher-accent, #7d563d); }
-.teacher-mushaf-marking__spread :deep(.qpc-madani-word.is-selected) { background: transparent; box-shadow: inset 0 -2px var(--teacher-accent, #7d563d); }
-.teacher-mushaf-marking__spread :deep(.qpc-madani-word.is-playing-ayah) { background: color-mix(in srgb, var(--teacher-accent, #7d563d) 6%, transparent); }
-.teacher-mushaf-marking__spread :deep(.qpc-madani-word--tajweed-glyph) { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+.teacher-mushaf-marking__spread .qpc-madani-word.is-range-ayah,
+.teacher-mushaf-marking__spread .qpc-madani-word.is-range-start,
+.teacher-mushaf-marking__spread .qpc-madani-word.is-range-middle,
+.teacher-mushaf-marking__spread .qpc-madani-word.is-range-end { background: transparent !important; box-shadow: none !important; }
+.teacher-mushaf-marking__spread .qpc-madani-word.is-ayah-active { background: color-mix(in srgb, var(--teacher-accent, #7d563d) 10%, transparent); box-shadow: inset 0 -2px var(--teacher-accent, #7d563d); }
+.teacher-mushaf-marking__spread .qpc-madani-word.is-selected { background: transparent; box-shadow: inset 0 -2px var(--teacher-accent, #7d563d); }
+.teacher-mushaf-marking__spread .qpc-madani-word.is-playing-ayah { background: color-mix(in srgb, var(--teacher-accent, #7d563d) 6%, transparent); }
+.teacher-mushaf-marking__spread .qpc-madani-word--tajweed-glyph { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 .teacher-recite-mushaf { container-type: inline-size; direction: rtl; text-align: right; color: var(--teacher-text); font-family: var(--quran-font, "KFGQPC Uthmanic Script HAFS", "Noto Naskh Arabic", serif); }
 .teacher-recite-mushaf__line { display: flex; flex-wrap: nowrap; flex-direction: row; justify-content: flex-start; align-items: baseline; -moz-column-gap: 0; column-gap: 0; width: 100%; margin: 0; padding: .15em 0; font-size: clamp(20px, 3.35cqi, 34px); font-weight: 400; line-height: 1.85; direction: rtl; overflow: visible; white-space: nowrap; }
 .teacher-recite-mushaf.is-lines .teacher-recite-mushaf__line { font-size: var(--mushaf-fit, clamp(20px, 3.35cqi, 34px)); }
