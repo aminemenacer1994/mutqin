@@ -2,6 +2,8 @@
 
 namespace App\Services\Achievements;
 
+use App\Models\User;
+use App\Services\Billing\EntitlementService;
 use App\Support\Achievements\AchievementId;
 
 final class AchievementCatalog
@@ -22,6 +24,7 @@ final class AchievementCatalog
                 'unit' => (string) ($row['unit'] ?? 'session'),
                 'icon' => (string) ($row['icon'] ?? 'book'),
                 'sort' => (int) ($row['sort'] ?? 100),
+                'access' => $this->accessLevel($id),
             ];
         }
 
@@ -136,6 +139,24 @@ final class AchievementCatalog
     public function weeklyGoalMax(): int
     {
         return min(7, max($this->weeklyGoalMin(), (int) config('achievements.weekly_goal_max', 7)));
+    }
+
+    /**
+     * basic: every plan. all: Premium Plus and super admin.
+     * Missing keys stay on the higher plan so a new badge is not given away.
+     */
+    public function accessLevel(string $achievementId): string
+    {
+        $access = config('achievements.definitions.'.$achievementId.'.access');
+
+        return $access === 'basic' ? 'basic' : 'all';
+    }
+
+    public function userMayEarn(User $user, string $achievementId, EntitlementService $entitlements): bool
+    {
+        $feature = $this->accessLevel($achievementId) === 'all' ? 'achievements.all' : 'achievements.basic';
+
+        return $entitlements->can($user, $feature);
     }
 
     /**

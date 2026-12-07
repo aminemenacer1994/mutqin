@@ -166,7 +166,7 @@ return [
     'status_incomplete' => 'Incompleto',
     'tier_free' => 'Gratis',
     'tier_premium' => 'Premium',
-    'tier_pro' => 'Pro',
+    'tier_pro' => 'Premium Plus',
     'status_lifetime' => 'De por vida',
     'renewal_lifetime' => 'Acceso de por vida. No se renueva',
     'lifetime' => 'De por vida',

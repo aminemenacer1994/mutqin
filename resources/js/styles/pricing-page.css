@@ -9,6 +9,11 @@
   --hp-border: color-mix(in srgb, var(--accent) 12%, var(--border));
   --hp-focus: color-mix(in srgb, var(--accent) 20%, transparent);
   --pricing-card-bg: color-mix(in srgb, var(--surface-strong) 94%, transparent);
+  /* Billing switcher active state — same green as the Premium card CTA. */
+  --pricing-switch-active-bg: linear-gradient(135deg, var(--success, #059669), color-mix(in srgb, var(--success, #059669) 72%, #064e3b));
+  --pricing-switch-active-bg-hover: linear-gradient(135deg, color-mix(in srgb, var(--success, #059669) 88%, #fff), var(--success, #059669));
+  --pricing-switch-active-ink: #ecfdf5;
+  --pricing-switch-focus: 0 0 0 3px color-mix(in srgb, var(--success, #059669) 28%, transparent);
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -156,14 +161,24 @@
 }
 
 .pricing-switch button.is-active {
-  background: var(--accent);
-  color: var(--text-on-accent, #fffaf5);
+  background: var(--pricing-switch-active-bg);
+  color: var(--pricing-switch-active-ink);
   box-shadow: none;
+}
+
+.pricing-switch button.is-active:hover {
+  background: var(--pricing-switch-active-bg-hover);
+  color: var(--pricing-switch-active-ink);
+}
+
+.pricing-switch button.is-active .pricing-switch-save {
+  color: var(--pricing-switch-active-ink);
+  opacity: 1;
 }
 
 .pricing-switch button:focus-visible {
   outline: none;
-  box-shadow: var(--ring);
+  box-shadow: var(--ring), var(--pricing-switch-focus);
 }
 
 .pricing-assurance {
@@ -261,7 +276,7 @@
   border-radius: 1rem;
   border: 1px solid var(--hp-border);
   background: var(--pricing-card-bg);
-  box-shadow: 0 10px 24px -22px color-mix(in srgb, var(--text) 22%, transparent);
+  box-shadow: none;
   overflow: hidden;
 }
 
@@ -271,28 +286,19 @@
 }
 
 .pricing-card--plus {
-  border-color: color-mix(in srgb, #0f6b4f 36%, var(--border));
-  background: linear-gradient(
-    152deg,
-    color-mix(in srgb, #0d5c45 14%, var(--surface-strong)) 0%,
-    color-mix(in srgb, var(--surface-strong) 96%, #f0fdf4) 35%,
-    color-mix(in srgb, #c4a035 7%, var(--pricing-card-bg)) 100%
-  );
-  box-shadow:
-    0 16px 32px -26px color-mix(in srgb, #064e3b 34%, transparent),
-    inset 0 1px 0 color-mix(in srgb, #fff 35%, transparent);
+  border-color: color-mix(in srgb, #0f6b4f 42%, var(--border));
+  background: var(--pricing-card-bg);
+  box-shadow: none;
 }
 
 .pricing-badge--trial {
   color: #fff;
-  background: linear-gradient(135deg, #0d5c45, #117a5c);
+  background: #0f6b4f;
   text-transform: none;
   letter-spacing: 0.01em;
-  font-size: 0.58rem;
-  font-weight: 750;
-  padding: 0.28rem 0.55rem;
-  line-height: 1.2;
-  max-width: min(10.75rem, calc(100% - 4.25rem));
+  font-size: 0.68rem;
+  font-weight: 700;
+  max-width: none;
 }
 
 .pricing-card--plus .pricing-feature-value,
@@ -302,21 +308,41 @@
 }
 
 .pricing-card--featured {
-  border-color: color-mix(in srgb, var(--success, #059669) 40%, var(--border));
-  background: linear-gradient(
-    168deg,
-    color-mix(in srgb, var(--success, #059669) 10%, var(--surface-strong)) 0%,
-    var(--pricing-card-bg) 50%
-  );
-  box-shadow: 0 14px 28px -26px color-mix(in srgb, var(--success, #059669) 30%, transparent);
+  border-color: color-mix(in srgb, var(--success, #059669) 48%, var(--border));
+  background: var(--pricing-card-bg);
+  box-shadow: none;
+}
+
+.pricing-card.is-current {
+  border-color: color-mix(in srgb, var(--accent) 46%, var(--border));
+}
+
+.pricing-card-badges {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  max-width: 100%;
+}
+
+.pricing-badge--current {
+  color: var(--text);
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, var(--text));
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  max-width: none;
 }
 
 .pricing-card-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem 0.7rem;
-  min-height: 2.65rem;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.75rem;
   min-width: 0;
 }
 
@@ -372,24 +398,35 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 1 auto;
-  margin-inline-start: auto;
-  width: max-content;
-  min-width: 0;
-  max-width: min(8.75rem, calc(100% - 4.25rem));
+  flex: 0 0 auto;
+  width: auto;
+  max-width: 100%;
   padding: 0.28rem 0.6rem;
   border-radius: 999px;
   box-sizing: border-box;
-  font-size: 0.64rem;
-  font-weight: 800;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
   text-align: center;
-  white-space: normal;
+  white-space: nowrap;
   line-height: 1.2;
-  overflow: hidden;
+  overflow: visible;
   color: #ecfdf5;
-  background: linear-gradient(135deg, var(--success, #059669), color-mix(in srgb, var(--success, #059669) 70%, #064e3b));
+  background: var(--success, #059669);
+}
+
+.pricing-badge.pricing-badge--trial {
+  color: #fff;
+  background: #0f6b4f;
+}
+
+.pricing-badge.pricing-badge--current {
+  color: var(--text);
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, var(--text));
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 .pricing-card h2.pricing-plan-name {
@@ -482,10 +519,10 @@
 
 .pricing-page .pricing-card--featured .btn--premium,
 .pricing-page .pricing-card--featured .btn--primary {
-  background: linear-gradient(135deg, var(--success, #059669), color-mix(in srgb, var(--success, #059669) 72%, #064e3b));
+  background: var(--success, #059669);
   border-color: color-mix(in srgb, var(--success, #059669) 55%, transparent);
   color: #ecfdf5;
-  box-shadow: 0 12px 24px -16px color-mix(in srgb, var(--success, #059669) 55%, transparent);
+  box-shadow: none;
 }
 
 .pricing-page .pricing-card--featured .btn--premium:hover,
@@ -653,11 +690,11 @@
   }
 
   .pricing-card--featured {
-    order: -1;
+    order: -2;
   }
 
   .pricing-card--plus {
-    order: -2;
+    order: -1;
   }
 }
 
@@ -669,32 +706,32 @@
 }
 
 .pricing-page .pricing-card--plus .btn--plus {
-  background: linear-gradient(135deg, #0b5340, #127a5c);
+  background: #0f6b4f;
   border-color: color-mix(in srgb, #0f6b4f 55%, var(--border));
   color: #f0fdf4;
-  box-shadow: 0 12px 22px -14px color-mix(in srgb, #064e3b 48%, transparent);
+  box-shadow: none;
 }
 
 .pricing-page .pricing-card--plus .btn--plus:hover {
-  background: linear-gradient(135deg, #127a5c, #0f6b4f);
+  background: #127a5c;
 }
 
 html[data-theme='dark'] .pricing-card--plus,
 .pricing-page[data-theme='dark'] .pricing-card--plus {
-  border-color: color-mix(in srgb, #34d399 28%, var(--border));
-  background: linear-gradient(
-    168deg,
-    color-mix(in srgb, #064e3b 22%, var(--surface)) 0%,
-    var(--pricing-card-bg) 55%
-  );
+  border-color: color-mix(in srgb, #34d399 42%, var(--border));
+  background: var(--pricing-card-bg);
 }
 
 html[data-theme='dark'] .pricing-card--featured,
 .pricing-page[data-theme='dark'] .pricing-card--featured {
   border-color: color-mix(in srgb, var(--success, #34d399) 48%, var(--border));
-  background:
-    radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--success, #34d399) 16%, transparent), transparent 46%),
-    color-mix(in srgb, var(--surface) 92%, var(--success, #34d399));
+  background: var(--pricing-card-bg);
+}
+
+html[data-theme='dark'] .pricing-badge--current,
+.pricing-page[data-theme='dark'] .pricing-badge--current {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--text) 35%, var(--border));
 }
 
 html[data-theme='sepia'] .pricing-card--featured,
@@ -732,8 +769,14 @@ html[data-theme='dark'] .pricing-switch button,
 
 html[data-theme='dark'] .pricing-switch button.is-active,
 .pricing-page[data-theme='dark'] .pricing-switch button.is-active {
-  background: var(--accent);
-  color: var(--text-on-accent, #fff4e6);
+  background: var(--pricing-switch-active-bg);
+  color: var(--pricing-switch-active-ink);
+}
+
+html[data-theme='dark'] .pricing-switch button.is-active:hover,
+.pricing-page[data-theme='dark'] .pricing-switch button.is-active:hover {
+  background: var(--pricing-switch-active-bg-hover);
+  color: var(--pricing-switch-active-ink);
 }
 
 html[data-theme='sepia'] .pricing-page,

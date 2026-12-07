@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class SubscriptionBillingTest extends TestCase
@@ -60,7 +61,7 @@ class SubscriptionBillingTest extends TestCase
         $this->assertTrue($entitlement->canAccessFeature($user, SubscriptionEntitlement::MEMORISATION));
         $this->assertTrue($entitlement->canAccessFeature($user, SubscriptionEntitlement::BASIC_PROGRESS));
         $this->assertTrue($entitlement->canAccessFeature($user, SubscriptionEntitlement::AI_ASSESSMENT));
-        $this->assertFalse($entitlement->canAccessFeature($user, SubscriptionEntitlement::FIND_AYAH));
+        $this->assertTrue($entitlement->canAccessFeature($user, SubscriptionEntitlement::FIND_AYAH));
         $this->assertFalse($entitlement->canAccessFeature($user, SubscriptionEntitlement::PRO_TOOLS));
         $this->assertFalse($entitlement->canAccessFeature($user, SubscriptionEntitlement::WORD_BY_WORD));
         $this->assertFalse($entitlement->canAccessFeature($user, SubscriptionEntitlement::OFFLINE_AUDIO));
@@ -73,19 +74,23 @@ class SubscriptionBillingTest extends TestCase
             ->assertJsonPath('reason', 'plan_required');
     }
 
-    public function test_find_ayah_requires_premium_access(): void
+    public function test_find_ayah_daily_allowance_follows_the_plan(): void
     {
         $user = User::factory()->create();
         $premium = User::factory()->premium()->create();
         $pro = User::factory()->pro()->create();
         $entitlement = app(SubscriptionEntitlement::class);
 
-        $this->assertFalse($entitlement->canStartFindAyah($user));
-        $this->assertFalse($entitlement->consumeFindAyah($user));
+        $this->assertTrue($entitlement->canStartFindAyah($user));
+        $this->assertTrue($entitlement->consumeFindAyah($user));
+        $this->assertSame(5, $entitlement->getRemainingUsage($user->fresh(), SubscriptionEntitlement::FIND_AYAH)['limit']);
         $this->assertTrue($entitlement->canStartFindAyah($premium));
         $this->assertTrue($entitlement->consumeFindAyah($premium));
+        $this->assertSame(10, $entitlement->getRemainingUsage($premium->fresh(), SubscriptionEntitlement::FIND_AYAH)['limit']);
         $this->assertTrue($entitlement->canStartFindAyah($pro));
         $this->assertTrue($entitlement->consumeFindAyah($pro));
+        $this->assertNull($entitlement->getRemainingUsage($pro->fresh(), SubscriptionEntitlement::FIND_AYAH)['limit']);
+        $this->assertSame(0, FeatureUsageCounter::query()->where('user_id', $pro->id)->where('feature', SubscriptionEntitlement::FIND_AYAH)->count());
     }
 
     public function test_free_users_cannot_exceed_the_daily_ai_assessment_limit(): void
@@ -259,6 +264,7 @@ class SubscriptionBillingTest extends TestCase
             'services.stripe.livemode' => false,
             'billing.verify_price_on_checkout' => true,
             'billing.plans.premium_plus_lifetime.price_id' => 'price_life',
+            'billing.plans.premium_plus_lifetime.purchasable' => true,
             'billing.plans.premium_plus_lifetime.expected_unit_amount' => 8982,
             'billing.plans.premium_plus_lifetime.price_type' => 'one_time',
         ]);
@@ -649,7 +655,7 @@ class SubscriptionBillingTest extends TestCase
         ]);
     }
 
-    private function callWebhook(array $payload, string $secret): \Illuminate\Testing\TestResponse
+    private function callWebhook(array $payload, string $secret): TestResponse
     {
         $body = json_encode($payload);
         $timestamp = time();

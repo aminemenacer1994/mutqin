@@ -77,10 +77,16 @@ class BillingCheckoutTest extends TestCase
                 && $request['metadata[user_id]'] === (string) $user->id
                 && (string) $request['subscription_data[trial_period_days]'] === '7'
                 && $request['payment_method_collection'] === 'always'
-                && $request['custom_text[submit][message]'] === __('billing.stripe_checkout_note')
+                && $request['custom_text[submit][message]'] === __('billing.trial_checkout_disclosure', [
+                    'days' => 7,
+                    'amount' => config('billing.currency_symbol', '£').config('billing.plans.premium_plus_monthly.display_amount'),
+                    'interval' => __('billing.per_month_word'),
+                ])
                 && $request['subscription_data[description]'] === __('billing.stripe_subscription_description')
                 && str_contains((string) $request['cancel_url'], '/pricing');
         });
+
+        $this->assertNotNull($user->fresh()->premium_plus_trial_used_at);
     }
 
     public function test_premium_plus_yearly_checkout_stays_closed_when_annual_billing_is_disabled(): void

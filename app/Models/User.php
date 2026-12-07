@@ -4,8 +4,11 @@ namespace App\Models;
 
 use App\Enums\AccountRole;
 use App\Enums\PlatformContext;
+use App\Enums\PlatformRole;
 use App\Notifications\ResetPassword;
 use App\Notifications\VerifyEmail;
+use App\Services\Billing\EntitlementService;
+use App\Services\Profile\ProfileAvatarService;
 use App\Support\AdminEmails;
 use App\Support\Billing\SubscriptionAccess;
 use App\Support\EmailVerification;
@@ -48,7 +51,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         }
 
         if (filled($this->avatar_upload_path)) {
-            app(\App\Services\Profile\ProfileAvatarService::class)->deleteStoredUpload($this);
+            app(ProfileAvatarService::class)->deleteStoredUpload($this);
         }
 
         $this->forceFill([
@@ -86,9 +89,13 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'stripe_price_id',
         'subscription_tier',
         'subscription_plan',
+        'subscription_scheduled_plan',
+        'subscription_scheduled_at',
         'subscription_status',
         'subscription_cancel_at_period_end',
         'subscription_trial_ends_at',
+        'subscription_trial_started_at',
+        'premium_plus_trial_used_at',
         'subscription_current_period_starts_at',
         'subscription_current_period_ends_at',
         'subscription_state_at',
@@ -108,6 +115,8 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'ai_recite_lifetime_limit',
         'ai_recite_bonus_checks',
         'complimentary_pro_until',
+        'admin_complimentary_tier',
+        'admin_complimentary_until',
         'referral_free_months_granted',
         'marketing_unsubscribed_at',
         'signup_utm_source',
@@ -134,6 +143,8 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'referral_code',
         'referred_by_user_id',
         'complimentary_pro_until',
+        'admin_complimentary_tier',
+        'admin_complimentary_until',
         'referral_free_months_granted',
     ];
 
@@ -156,6 +167,9 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'teacher_onboarding' => 'array',
             'subscription_cancel_at_period_end' => 'boolean',
             'subscription_trial_ends_at' => 'datetime',
+            'subscription_trial_started_at' => 'datetime',
+            'premium_plus_trial_used_at' => 'datetime',
+            'subscription_scheduled_at' => 'datetime',
             'subscription_current_period_starts_at' => 'datetime',
             'subscription_current_period_ends_at' => 'datetime',
             'subscription_state_at' => 'integer',
@@ -168,6 +182,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'ai_recite_lifetime_limit' => 'integer',
             'ai_recite_bonus_checks' => 'integer',
             'complimentary_pro_until' => 'datetime',
+            'admin_complimentary_until' => 'datetime',
             'referral_free_months_granted' => 'integer',
             'marketing_unsubscribed_at' => 'datetime',
             'account_role' => AccountRole::class,
@@ -317,7 +332,6 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     {
         $this->forceFill(['teacher_onboarding' => $state])->save();
     }
-
 
     public function touchLastLogin(): void
     {
@@ -489,50 +503,34 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     }
 
     /**
-     * Plan tier from Stripe/billing columns only (never the admin feature bypass).
+     * Effective plan tier from Stripe state and complimentary access.
+     * The super-admin feature bypass is not applied here.
      */
     public function billingSubscriptionTier(): string
     {
-        if (SubscriptionAccess::hasComplimentaryPro($this)) {
-            return 'pro';
-        }
-
-        if (! $this->hasPaidAccess()) {
-            return 'free';
-        }
-
-        $tier = strtolower((string) ($this->subscription_tier ?? 'free'));
-
-        return in_array($tier, ['premium', 'pro'], true) ? $tier : 'free';
+        return SubscriptionAccess::effectiveTier($this);
     }
 
     public function effectiveSubscriptionTier(): string
     {
-        if ($this->isAdmin()) {
-            return 'pro';
-        }
-
-        return $this->billingSubscriptionTier();
+        return app(EntitlementService::class)->effectiveTier($this);
     }
 
     public function hasPremiumAccess(): bool
     {
-        if (config('mutqin.unrestricted_subscription') || $this->isAdmin()) {
-            return true;
-        }
-
-        $tier = $this->effectiveSubscriptionTier();
-
-        return in_array($tier, ['premium', 'pro'], true) && $this->hasPaidAccess();
+        return app(EntitlementService::class)->hasPremiumAccess($this);
     }
 
     public function hasProAccess(): bool
     {
-        if (config('mutqin.unrestricted_subscription')) {
-            return true;
-        }
+        return app(EntitlementService::class)->hasProAccess($this);
+    }
 
-        return $this->effectiveSubscriptionTier() === 'pro';
+    public function platformRole(): PlatformRole
+    {
+        return $this->isSuperAdmin()
+            ? PlatformRole::SuperAdmin
+            : PlatformRole::Member;
     }
 
     public function isAdmin(): bool

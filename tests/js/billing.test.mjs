@@ -32,4 +32,16 @@ assert.equal(maxSavedSessionsForTier({ subscription_tier: 'free' }), 5)
 assert.equal(maxSavedSessionsForTier({ subscription_tier: 'premium', subscription_status: 'active' }), 10)
 assert.equal(maxSavedSessionsForTier({ subscription_tier: 'pro', subscription_status: 'active' }), Number.POSITIVE_INFINITY)
 
+globalThis.window = {
+  mutqinUnrestrictedSubscription: false,
+  mutqinEntitlements: {
+    tier: 'pro',
+    override: 'super_admin',
+    upgrade_prompt: false,
+    allowances: { saved_sessions: null },
+  },
+}
+
+assert.equal(maxSavedSessionsForTier({ subscription_tier: 'free', subscription_status: 'free' }), Number.POSITIVE_INFINITY)
+
 console.log('billing tests passed')

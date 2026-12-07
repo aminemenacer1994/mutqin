@@ -150,6 +150,13 @@ class DashboardService
                 ],
             ],
             'ai_recite_stats' => $this->emptyAiReciteStats(),
+            'basic_analytics' => $this->basicAnalytics(
+                $user,
+                ['points' => []],
+                ['sessions' => 0, 'active_days' => 0],
+                ProgressOverviewService::empty($chartDays),
+                $this->emptyAiReciteStats(),
+            ),
             'learning' => ProgressOverviewService::empty($chartDays),
             'journey' => $this->emptyJourney(),
             'snapshot' => [
@@ -324,6 +331,7 @@ class DashboardService
             'daily_revision' => $dailyRevision,
             'revision_reminders' => $revisionReminders,
             'ai_recite_stats' => $aiReciteStats,
+            'basic_analytics' => $this->basicAnalytics($user, $chart, $weekSummary, $learning, $aiReciteStats),
             'learning' => $learning,
             'journey' => $journey,
             'snapshot' => $snapshot,
@@ -340,6 +348,47 @@ class DashboardService
     /**
      * @return array<string, mixed>
      */
+    /**
+     * Simple progress for every plan. Wording accuracy is the AI word match, never Tajweed.
+     *
+     * @param  array<string, mixed>  $chart
+     * @param  array<string, mixed>  $weekSummary
+     * @param  array<string, mixed>  $learning
+     * @param  array<string, mixed>  $aiReciteStats
+     * @return array<string, mixed>
+     */
+    private function basicAnalytics(User $user, array $chart, array $weekSummary, array $learning, array $aiReciteStats): array
+    {
+        $todayKey = now()->toDateString();
+        $todayPoint = null;
+        foreach ($chart['points'] ?? [] as $point) {
+            if (is_array($point) && ($point['date'] ?? '') === $todayKey) {
+                $todayPoint = $point;
+                break;
+            }
+        }
+
+        $memorised = $learning['metrics']['memorised']['value'] ?? 0;
+
+        return [
+            'today_sessions' => (int) ($todayPoint['sessions_completed'] ?? 0),
+            'today_ayahs' => (int) ($todayPoint['ayahs_memorised'] ?? $todayPoint['primary'] ?? 0),
+            'total_sessions' => (int) UserSession::query()
+                ->where('user_id', $user->id)
+                ->where('is_onboarding_example', false)
+                ->whereIn('status', [
+                    UserSessionStatus::Completed->value,
+                    UserSessionStatus::EndedEarly->value,
+                ])
+                ->count(),
+            'ai_wording_accuracy' => $aiReciteStats['average_accuracy'] ?? null,
+            'weekly_sessions' => (int) ($weekSummary['sessions'] ?? 0),
+            'weekly_active_days' => (int) ($weekSummary['active_days'] ?? 0),
+            'memorised_ayahs' => is_numeric($memorised) ? (int) $memorised : 0,
+            'accuracy_basis' => 'ai_wording',
+        ];
+    }
+
     private function emptyAiReciteStats(): array
     {
         return [

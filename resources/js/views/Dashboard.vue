@@ -477,7 +477,6 @@
               </button>
 
               <div
-                v-if="canUseAdvancedAnalytics"
                 class="dash-advanced-analytics"
                 data-testid="advanced-analytics-entry"
               >
@@ -490,8 +489,8 @@
                     <i class="bi bi-bar-chart-line" aria-hidden="true"></i>
                   </span>
                   <span class="dash-advanced-analytics__copy">
-                    <strong>{{ t('dashboard.advanced_analytics.entry_cta') }}</strong>
-                    <span class="teacher-meta dash-advanced-analytics__hint">{{ t('dashboard.advanced_analytics.entry_hint') }}</span>
+                    <strong>{{ canUseAdvancedAnalytics ? t('dashboard.advanced_analytics.entry_cta') : t('dashboard.advanced_analytics.upgrade_title') }}</strong>
+                    <span class="teacher-meta dash-advanced-analytics__hint">{{ canUseAdvancedAnalytics ? t('dashboard.advanced_analytics.entry_hint') : t('dashboard.advanced_analytics.upgrade_hint') }}</span>
                   </span>
                   <i class="bi bi-arrow-right-short" aria-hidden="true"></i>
                 </button>
@@ -2092,6 +2091,7 @@ export default {
       analysisRequestId: 0,
       basicAnalyticsOpen: false,
       advancedAnalyticsOpen: false,
+      entitlementTick: 0,
       aiReciteStats: initial?.ai_recite_stats || null,
       aiReciteLoading: false,
       aiReciteError: false,
@@ -2303,6 +2303,9 @@ export default {
       return memorisationGoalHref(this.memorisationUrl, 'test')
     },
     canUseAdvancedAnalytics() {
+      void this.entitlementTick
+      const level = typeof window !== 'undefined' ? window.mutqinEntitlements?.features?.analytics : null
+      if (level) return level === 'advanced'
       return this.auth?.advanced_analytics_enabled === true
     },
     platformSwitchOptions() {
@@ -2985,22 +2988,27 @@ export default {
       ]
     },
     basicAnalyticsCards() {
-      return this.learningCards.map((card) => ({
-        key: card.key,
-        icon: card.icon,
-        title: card.label,
-        value: String(card.value ?? 0),
-        description: card.hint,
-      }))
+      const basic = this.data?.basic_analytics
+      if (!basic || basic.accuracy_basis !== 'ai_wording') {
+        return this.learningCards.map((card) => ({
+          key: card.key,
+          icon: card.icon,
+          title: card.label,
+          value: String(card.value ?? 0),
+          description: card.hint,
+        }))
+      }
+      const accuracy = basic.ai_wording_accuracy
+      return [
+        { key: 'today', icon: 'bi-sun', title: this.t('dashboard.basic_analytics.today_title'), value: String(basic.today_sessions ?? 0), description: this.t('dashboard.basic_analytics.today_hint', { ayahs: basic.today_ayahs || 0 }) },
+        { key: 'sessions', icon: 'bi-journal-check', title: this.t('dashboard.basic_analytics.sessions_title'), value: String(basic.total_sessions ?? 0), description: this.t('dashboard.basic_analytics.sessions_hint') },
+        { key: 'wording', icon: 'bi-mic', title: this.t('dashboard.basic_analytics.wording_title'), value: accuracy == null ? '—' : `${accuracy}%`, description: this.t('dashboard.basic_analytics.wording_hint') },
+        { key: 'weekly', icon: 'bi-calendar-week', title: this.t('dashboard.basic_analytics.weekly_title'), value: String(basic.weekly_sessions ?? 0), description: this.t('dashboard.basic_analytics.weekly_hint', { days: basic.weekly_active_days || 0 }) },
+        { key: 'memorised', icon: 'bi-bookmark-check', title: this.t('dashboard.basic_analytics.memorised_title'), value: String(basic.memorised_ayahs ?? 0), description: this.t('dashboard.basic_analytics.memorised_hint') },
+      ]
     },
     basicAnalyticsProgressCards() {
-      return this.weeklyAnalytics.map((card) => ({
-        key: card.key,
-        icon: card.icon || 'bi bi-activity',
-        title: card.label,
-        value: String(card.value ?? 0),
-        description: card.hint,
-      }))
+      return []
     },
     comparableSummary() {
       const summary = this.data?.learning?.comparable
@@ -3896,6 +3904,8 @@ export default {
     },
   },
   async mounted() {
+    this._onEntitlementsRefreshed = () => { this.entitlementTick += 1 }
+    window.addEventListener('mutqin:entitlements-refreshed', this._onEntitlementsRefreshed)
     this.initialiseDashboardNavigation()
     this.syncNarrowLayout()
     if (typeof window !== 'undefined' && window.matchMedia) {
@@ -3992,6 +4002,9 @@ export default {
     })
   },
   beforeUnmount() {
+    if (this._onEntitlementsRefreshed) {
+      window.removeEventListener('mutqin:entitlements-refreshed', this._onEntitlementsRefreshed)
+    }
     this.stopAssignmentLiveRefresh?.()
     this.stopAssignmentLiveRefresh = null
     this._disposeMobileWorkspaceRefresh?.()
@@ -5834,7 +5847,14 @@ export default {
       this.basicAnalyticsOpen = false
     },
     openAdvancedAnalytics() {
-      if (!this.canUseAdvancedAnalytics) return
+      if (!this.canUseAdvancedAnalytics) {
+        if (typeof window !== 'undefined' && window.mutqinEntitlements?.upgrade_prompt !== false) {
+          window.dispatchEvent(new CustomEvent('mutqin:upgrade-required', {
+            detail: { feature: 'advanced_analytics', minTier: 'premium' },
+          }))
+        }
+        return
+      }
       this.advancedAnalyticsOpen = true
     },
     closeAdvancedAnalytics() {
@@ -6544,6 +6564,9 @@ export default {
     },
     achievementStatusLabel(item) {
       if (!item) return ''
+      if (item.state === 'plan_locked' || item.detail === 'plan_locked') {
+        return this.t('dashboard.achievements.status_plan_locked')
+      }
       if (item.detail === 'path_locked' || item.path_open === false) {
         return this.t('dashboard.achievements.status_locked_path')
       }
@@ -6634,6 +6657,10 @@ export default {
     },
     achievementRequirement(item) {
       if (!item || item.state === 'unlocked' || item.state === 'in_progress') return ''
+      if (typeof window !== 'undefined' && window.mutqinEntitlements?.override === 'super_admin') return ''
+      if (item.state === 'plan_locked' || item.detail === 'plan_locked') {
+        return this.t('dashboard.achievements.plan_locked')
+      }
       if (item.detail === 'path_locked' || item.path_open === false) {
         return this.t('dashboard.achievements.path_locked')
       }

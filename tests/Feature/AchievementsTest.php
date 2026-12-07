@@ -136,7 +136,7 @@ class AchievementsTest extends TestCase
 
     public function test_ten_revision_sessions_unlock_reviser(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->pro()->create();
         $this->unlockPrecedingPath($user, AchievementId::REVISER);
 
         for ($i = 0; $i < 10; $i++) {
@@ -157,7 +157,7 @@ class AchievementsTest extends TestCase
 
     public function test_seven_distinct_days_unlock_dedicated(): void
     {
-        $user = User::factory()->create([
+        $user = User::factory()->pro()->create([
             'practice_preferences' => ['timezone' => 'UTC'],
         ]);
         $this->unlockPrecedingPath($user, AchievementId::DEDICATED);
@@ -179,7 +179,7 @@ class AchievementsTest extends TestCase
 
     public function test_weekly_goal_uses_user_configuration(): void
     {
-        $user = User::factory()->create([
+        $user = User::factory()->pro()->create([
             'practice_preferences' => [
                 'timezone' => 'UTC',
                 'weekly_practice_days_goal' => 2,
@@ -206,7 +206,7 @@ class AchievementsTest extends TestCase
 
     public function test_growing_requires_comparable_valid_assessments(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->pro()->create();
         $this->unlockPrecedingPath($user, AchievementId::GROWING);
 
         // Same passage + model + algorithm, progressive improvement.
@@ -228,7 +228,7 @@ class AchievementsTest extends TestCase
 
     public function test_activity_unlocks_later_badges_without_path_prerequisites(): void
     {
-        $user = User::factory()->create([
+        $user = User::factory()->pro()->create([
             'practice_preferences' => ['timezone' => 'UTC'],
         ]);
 
@@ -263,7 +263,7 @@ class AchievementsTest extends TestCase
 
     public function test_new_colour_achievements_unlock_from_genuine_history(): void
     {
-        $user = User::factory()->create([
+        $user = User::factory()->pro()->create([
             'practice_preferences' => ['timezone' => 'UTC'],
         ]);
 
@@ -398,6 +398,58 @@ class AchievementsTest extends TestCase
         $payload = $this->getJson('/api/achievements')->assertOk()->json();
         $pending = collect($payload['pending_unlocks'] ?? []);
         $this->assertFalse($pending->contains(fn ($item) => ($item['id'] ?? '') === AchievementId::FIRST_STEPS));
+    }
+
+    public function test_premium_plus_badges_wait_for_the_plan_and_survive_downgrade(): void
+    {
+        $user = User::factory()->create();
+
+        for ($i = 0; $i < 10; $i++) {
+            $this->completeSession($user, [
+                'ended_at' => now()->subHours(10 - $i),
+                'duration' => 35,
+                'mode' => 'revision',
+            ]);
+        }
+
+        $service = app(AchievementService::class);
+        $service->evaluateAndPresentNew($user, 'evaluation');
+
+        $this->assertDatabaseMissing('user_achievements', [
+            'user_id' => $user->id,
+            'achievement_id' => AchievementId::REVISER,
+        ]);
+
+        $locked = collect($service->fullPayload($user, false)['items'])->firstWhere('id', AchievementId::REVISER);
+        $this->assertSame('plan_locked', $locked['state']);
+        $this->assertTrue($locked['upgrade_prompt']);
+
+        $user->forceFill([
+            'subscription_tier' => 'pro',
+            'subscription_status' => 'active',
+            'subscription_plan' => 'premium_plus_monthly',
+            'subscription_current_period_ends_at' => now()->addMonth(),
+        ])->save();
+
+        $service->evaluateAndPresentNew($user->fresh(), 'evaluation');
+        $this->assertDatabaseHas('user_achievements', [
+            'user_id' => $user->id,
+            'achievement_id' => AchievementId::REVISER,
+        ]);
+
+        $user->forceFill([
+            'subscription_tier' => 'free',
+            'subscription_status' => 'canceled',
+            'subscription_current_period_ends_at' => now()->subDay(),
+        ])->save();
+
+        $preserved = collect($service->fullPayload($user->fresh(), true)['items'])->firstWhere('id', AchievementId::REVISER);
+        $this->assertSame('unlocked', $preserved['state']);
+        $this->assertTrue($preserved['preserved']);
+        $this->assertSame(1, UserAchievement::query()
+            ->where('user_id', $user->id)
+            ->where('achievement_id', AchievementId::REVISER)
+            ->count());
     }
 
     public function test_dashboard_includes_achievements_widget(): void

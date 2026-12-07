@@ -3,14 +3,14 @@
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\FeedbackController as AdminFeedbackPageController;
-use App\Http\Controllers\Admin\TeacherBetaController as AdminTeacherBetaPageController;
-use App\Http\Controllers\Auth\TeacherBetaInviteController;
 use App\Http\Controllers\Admin\GrowthController as AdminGrowthController;
+use App\Http\Controllers\Admin\TeacherBetaController as AdminTeacherBetaPageController;
 use App\Http\Controllers\Admin\WaitingListController as AdminWaitingListController;
 use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\Auth\DemoLoginController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\TeacherBetaInviteController;
 use App\Http\Controllers\AyahAudioController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\DashboardController;
@@ -28,6 +28,7 @@ use App\Http\Controllers\Parent\DashboardController as ParentDashboardPageContro
 use App\Http\Controllers\Parent\InvitationController as ParentInvitationPageController;
 use App\Http\Controllers\Parent\LinkCodeController as ParentLinkCodePageController;
 use App\Http\Controllers\PlatformSwitchController;
+use App\Http\Controllers\ProfileAvatarDeliveryController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QuranProxyController;
 use App\Http\Controllers\ReferralPageController;
@@ -42,6 +43,7 @@ use App\Http\Middleware\EnsureArticlesVisible;
 use App\Http\Middleware\EnsureDonationVisible;
 use App\Http\Middleware\EnsureHowItWorksVisible;
 use App\Models\User;
+use App\Services\Billing\EntitlementService;
 use App\Services\Billing\SubscriptionEntitlement;
 use App\Services\SpeechmaticsRateLimit;
 use App\Services\SpeechmaticsUsageCap;
@@ -263,7 +265,7 @@ Route::get('/guides/{slug}', [SeoArticleController::class, 'show'])
 
 // Profile stays auth-only so unverified users can update email / sign out.
 Route::middleware(['auth'])->group(function () {
-    Route::get('/profile/avatar/{user}', [\App\Http\Controllers\ProfileAvatarDeliveryController::class, 'show'])
+    Route::get('/profile/avatar/{user}', [ProfileAvatarDeliveryController::class, 'show'])
         ->whereNumber('user')
         ->name('profile.avatar.show');
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
@@ -431,6 +433,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         $userId = $user instanceof User ? (int) $user->id : null;
         $purpose = strtolower(trim((string) request()->input('purpose', '')));
         $isFindAyah = $purpose === 'find_ayah';
+        $assignmentId = (int) request()->input('teacher_assignment_recipient_id', 0);
+        $assignmentSurah = (int) request()->input('surah_number', 0);
+        $assignmentStart = (int) request()->input('ayah_start', 0);
+        $assignmentEnd = (int) request()->input('ayah_end', 0);
+        $assignedAi = $user instanceof User && ! $isFindAyah && $assignmentId > 0;
 
         if ($user instanceof User) {
             $entitlement = app(SubscriptionEntitlement::class);
@@ -444,17 +451,24 @@ Route::middleware(['auth', 'verified'])->group(function () {
             }
 
             if ($isFindAyah && ! $entitlement->canStartFindAyah($user)) {
+                $findAyah = $entitlement->getRemainingUsage($user, SubscriptionEntitlement::FIND_AYAH);
+                $exhausted = $findAyah['limit'] !== null && $findAyah['limit'] > 0 && ($findAyah['remaining'] ?? 0) < 1;
+
                 return response()->json([
                     'available' => false,
-                    'reason' => 'plan_required',
-                    'message' => __('billing.plan_required', ['tier' => 'pro']),
-                    'tier' => 'pro',
-                    'upgrade' => true,
+                    'reason' => $exhausted ? 'daily_limit' : 'plan_required',
+                    'message' => $exhausted
+                        ? __('billing.find_ayah_daily_limit', ['limit' => (int) ($findAyah['limit'] ?? 0)])
+                        : __('billing.plan_required', ['tier' => 'premium']),
+                    'tier' => 'premium',
+                    'upgrade' => ! app(EntitlementService::class)->overridesSubscription($user),
                     'pricing_url' => route('pricing'),
+                    'resets_at' => $findAyah['resets_at'] ?? null,
+                    'usage' => $findAyah,
                 ], 403);
             }
 
-            $lifetime = $lifetimeUsage->inspect($user);
+            $lifetime = ($isFindAyah || $assignedAi) ? ['allowed' => true] : $lifetimeUsage->inspect($user);
             if (! $lifetime['allowed']) {
                 $reason = $lifetime['reason'] ?? UserAiReciteUsageService::REASON;
 
@@ -467,7 +481,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             }
         }
 
-        return $rateLimit->runExclusiveMint($userId, function () use ($usageCap, $userId, $user, $isFindAyah) {
+        return $rateLimit->runExclusiveMint($userId, function () use ($usageCap, $userId, $user, $isFindAyah, $assignedAi, $assignmentId, $assignmentSurah, $assignmentStart, $assignmentEnd) {
             $cap = $usageCap->inspect($userId);
             if (! $cap['allowed']) {
                 return response()->json([
@@ -519,6 +533,49 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 ]);
             }
 
+            $reservationId = null;
+            $reservationOwner = $user;
+            $entitlement = app(SubscriptionEntitlement::class);
+            if ($user instanceof User && ! $isFindAyah) {
+                if ($assignedAi) {
+                    $authorised = $entitlement->authoriseAssignedAiAssessment(
+                        $user,
+                        $assignmentId,
+                        $assignmentSurah,
+                        $assignmentStart,
+                        $assignmentEnd,
+                    );
+                    $payerId = (int) ($authorised['payer_user_id'] ?? 0);
+                    if ($payerId > 0) {
+                        $reservationOwner = User::query()->find($payerId) ?? $user;
+                    }
+                } else {
+                    $authorised = $entitlement->authoriseAiAssessmentStart($user);
+                }
+                if (! ($authorised['allowed'] ?? false)) {
+                    $payload = $assignedAi
+                        ? [
+                            'message' => __('billing.assigned_ai_limit'),
+                            'reason' => (string) ($authorised['reason'] ?? 'teacher_allowance'),
+                            'upgrade' => false,
+                        ]
+                        : $entitlement->quotaPayload($user);
+
+                    return response()->json(array_merge($payload, [
+                        'available' => false,
+                        'speechmatics_status' => 429,
+                    ]), 429);
+                }
+                $reservationId = $authorised['reservation_id'] ?? null;
+            }
+
+            $releaseReservation = function () use (&$reservationId, $reservationOwner, $entitlement): void {
+                if ($reservationOwner instanceof User && is_string($reservationId) && $reservationId !== '') {
+                    $entitlement->releaseAiAssessment($reservationOwner, $reservationId);
+                    $reservationId = null;
+                }
+            };
+
             try {
                 $response = Http::withToken($apiKey)
                     ->acceptJson()
@@ -527,6 +584,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
                         'ttl' => $tokenTtl,
                     ]);
             } catch (Throwable $error) {
+                $releaseReservation();
                 ErrorReporting::reportProviderFailure('speechmatics', [
                     'feature' => 'speechmatics',
                     'status' => 0,
@@ -543,6 +601,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             }
 
             if (! $response->successful()) {
+                $releaseReservation();
                 $status = $response->status() ?: 502;
 
                 ErrorReporting::reportProviderFailure('speechmatics', [
@@ -565,6 +624,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             // leave the browser with a socket that can never authenticate.
             $accessToken = trim((string) $response->json('key_value', ''));
             if ($accessToken === '') {
+                $releaseReservation();
                 ErrorReporting::reportProviderFailure('speechmatics', [
                     'feature' => 'speechmatics',
                     'status' => $response->status() ?: 502,
@@ -582,8 +642,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
             $usageCap->recordSuccessfulMint($userId);
 
-            if ($isFindAyah && $user instanceof User) {
-                app(SubscriptionEntitlement::class)->consumeFindAyah($user);
+            if ($user instanceof User) {
+                $entitlement->noteSpeechmaticsCost($user, $isFindAyah ? SubscriptionEntitlement::FIND_AYAH : SubscriptionEntitlement::AI_ASSESSMENT);
             }
 
             return response()->json([
@@ -591,6 +651,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 'expires_in' => $tokenTtl,
                 'region' => $region['code'],
                 'websocket_host' => $region['host'],
+                'allowance_reservation_id' => $reservationId,
+                'usage' => $user instanceof User
+                    ? $entitlement->getRemainingUsage($user, $isFindAyah ? SubscriptionEntitlement::FIND_AYAH : SubscriptionEntitlement::AI_ASSESSMENT)
+                    : null,
             ]);
         });
     })

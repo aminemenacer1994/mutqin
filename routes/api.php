@@ -1,17 +1,20 @@
 <?php
 
 use App\Http\Controllers\Api\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Api\Admin\SubscriptionController as AdminSubscriptionController;
 use App\Http\Controllers\Api\Admin\FeedbackController as AdminFeedbackController;
 use App\Http\Controllers\Api\Admin\TeacherBetaController as AdminTeacherBetaController;
 use App\Http\Controllers\Api\Admin\GrowthController as AdminGrowthController;
 use App\Http\Controllers\Api\Admin\RegisteredUserBroadcastController as AdminRegisteredUserBroadcastController;
 use App\Http\Controllers\Api\Admin\WaitingListController as AdminWaitingListController;
+use App\Http\Controllers\Api\Billing\FeatureAllowanceController;
 use App\Http\Controllers\Api\ClientErrorController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\FeedbackController;
 use App\Http\Controllers\Api\Hifz\HifzExaminationController;
 use App\Http\Controllers\Api\Learning\AchievementController;
 use App\Http\Controllers\Api\Learning\AiReciteAttemptController;
+use App\Http\Controllers\Api\Billing\EntitlementController;
 use App\Http\Controllers\Api\Learning\AnalyticsController;
 use App\Http\Controllers\Api\Learning\AyahNoteController;
 use App\Http\Controllers\Api\Learning\ContinueController;
@@ -97,6 +100,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/admin/users', [AdminDashboardController::class, 'users'])->name('api.admin.users');
         Route::post('/admin/users', [AdminDashboardController::class, 'userStore'])->name('api.admin.users.store');
         Route::post('/admin/users/bulk', [AdminDashboardController::class, 'usersBulk'])->name('api.admin.users.bulk');
+        Route::get('/admin/subscriptions/overview', [AdminSubscriptionController::class, 'overview'])->name('api.admin.subscriptions.overview');
+        Route::get('/admin/users/{user}/subscription', [AdminSubscriptionController::class, 'show'])->name('api.admin.users.subscription.show');
+        Route::post('/admin/users/{user}/subscription/complimentary', [AdminSubscriptionController::class, 'grant'])->name('api.admin.users.subscription.grant');
+        Route::patch('/admin/users/{user}/subscription/complimentary', [AdminSubscriptionController::class, 'updateExpiry'])->name('api.admin.users.subscription.expiry');
+        Route::delete('/admin/users/{user}/subscription/complimentary', [AdminSubscriptionController::class, 'revoke'])->name('api.admin.users.subscription.revoke');
+        Route::post('/admin/users/{user}/subscription/allowance-reset', [AdminSubscriptionController::class, 'resetAllowance'])->name('api.admin.users.subscription.reset');
         Route::get('/admin/users/{user}', [AdminDashboardController::class, 'userShow'])->name('api.admin.users.show');
         Route::patch('/admin/users/{user}', [AdminDashboardController::class, 'userUpdate'])->name('api.admin.users.update');
         Route::delete('/admin/users/{user}', [AdminDashboardController::class, 'userDestroy'])->name('api.admin.users.destroy');
@@ -490,6 +499,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/ayah-notes/{ayahNote}', [AyahNoteController::class, 'update'])->name('api.ayah-notes.update');
         Route::delete('/ayah-notes/{ayahNote}', [AyahNoteController::class, 'destroy'])->name('api.ayah-notes.destroy');
 
+        Route::get('/entitlements', [EntitlementController::class, 'show'])->name('api.entitlements.show');
         Route::get('/analytics', [AnalyticsController::class, 'index'])->name('api.analytics.index');
         Route::post('/analytics', [AnalyticsController::class, 'store'])->name('api.analytics.store');
         Route::get('/analytics/advanced', [AnalyticsController::class, 'advanced'])
@@ -503,7 +513,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/recommendations/confidence', [RecommendationController::class, 'confidence'])->name('api.recommendations.confidence');
         Route::post('/recommendations/settings', [RecommendationController::class, 'settings'])->name('api.recommendations.settings');
         Route::post('/recommendations/ai-assessment', [RecommendationController::class, 'aiAssessment'])
-            ->middleware('plan:pro')
             ->name('api.recommendations.ai-assessment');
         Route::post('/recommendations/adaptive-assessment', [RecommendationController::class, 'adaptiveAssessment'])
             ->middleware('plan:premium')
@@ -519,6 +528,15 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/memorisation/ask-mutqin/voice-metrics', [AskMutqinCommandController::class, 'recordVoiceMetrics'])
             ->middleware('throttle:ask-mutqin-interpret')
             ->name('memorisation.ask-mutqin.voice-metrics');
+
+        Route::get('/billing/allowances', [FeatureAllowanceController::class, 'show'])
+            ->name('api.billing.allowances');
+        Route::post('/billing/find-ayah', [FeatureAllowanceController::class, 'completeFindAyah'])
+            ->middleware('throttle:30,1,api-find-ayah')
+            ->name('api.billing.find-ayah');
+        Route::post('/billing/ai-assessment/release', [FeatureAllowanceController::class, 'releaseAiAssessment'])
+            ->middleware('throttle:30,1,api-ai-assessment-release')
+            ->name('api.billing.ai-assessment.release');
 
         Route::post('/memorisation/assessments', [MemorisationDetectionController::class, 'storeAssessment'])
             ->middleware(['throttle:20,1,api-memorisation-assessments'])

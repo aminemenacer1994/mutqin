@@ -65,8 +65,10 @@ class AnalyticsController extends Controller
     {
         if (! AdvancedAnalyticsAccess::visible($request->user())) {
             return response()->json([
-                'message' => 'Advanced Analytics is not available for this account.',
-                'reason' => 'super_admin_required',
+                'message' => 'Advanced Analytics is available on Premium.',
+                'reason' => 'plan_required',
+                'feature' => 'analytics.advanced',
+                'upgrade' => true,
             ], 403);
         }
 

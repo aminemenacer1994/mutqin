@@ -1,35 +1,48 @@
 <?php
 
 $annualEnabled = filter_var(env('BILLING_ANNUAL_ENABLED', true), FILTER_VALIDATE_BOOL);
-$lifetimeEnabled = filter_var(env('BILLING_LIFETIME_ENABLED', true), FILTER_VALIDATE_BOOL);
+$lifetimeEnabled = filter_var(env('BILLING_LIFETIME_ENABLED', false), FILTER_VALIDATE_BOOL);
 
-$premiumMonthlyPence = 299;
-$premiumPlusMonthlyPence = 499;
-$yearlyDiscountPercent = 25;
-$lifetimeDiscountPercent = 50;
-$lifetimeComparedToMonths = 36;
-
-$premiumYearlyPence = (int) round($premiumMonthlyPence * 12 * (100 - $yearlyDiscountPercent) / 100);
-$premiumLifetimePence = (int) round($premiumMonthlyPence * $lifetimeComparedToMonths * (100 - $lifetimeDiscountPercent) / 100);
-$premiumPlusYearlyPence = (int) round($premiumPlusMonthlyPence * 12 * (100 - $yearlyDiscountPercent) / 100);
-$premiumPlusLifetimePence = (int) round($premiumPlusMonthlyPence * $lifetimeComparedToMonths * (100 - $lifetimeDiscountPercent) / 100);
+$catalog = require __DIR__.'/plans.php';
+$yearlyDiscountPercent = (int) $catalog['discounts']['yearly_percent'];
+$lifetimeDiscountPercent = (int) $catalog['discounts']['lifetime_percent'];
+$freeFeatures = $catalog['plans']['free']['features'];
+$premiumFeatures = array_replace($freeFeatures, $catalog['plans']['premium']['features']);
+$premiumPlusFeatures = array_replace($premiumFeatures, $catalog['plans']['premium_plus']['features']);
+$premiumMonthlyPence = (int) $catalog['plans']['premium']['prices']['month'];
+$premiumYearlyPence = (int) $catalog['plans']['premium']['prices']['year'];
+$premiumLifetimePence = (int) $catalog['plans']['premium']['prices']['lifetime'];
+$premiumPlusMonthlyPence = (int) $catalog['plans']['premium_plus']['prices']['month'];
+$premiumPlusYearlyPence = (int) $catalog['plans']['premium_plus']['prices']['year'];
+$premiumPlusLifetimePence = (int) $catalog['plans']['premium_plus']['prices']['lifetime'];
+// Premium Plus trial length is the catalog value (exactly 7 days), not an env override.
+$premiumPlusTrialDays = max(0, (int) $catalog['plans']['premium_plus']['trial_days']);
 
 return [
     'currency' => env('BILLING_CURRENCY', 'GBP'),
     'currency_symbol' => env('BILLING_CURRENCY_SYMBOL', '£'),
     'annual_billing_enabled' => $annualEnabled,
     'lifetime_billing_enabled' => $lifetimeEnabled,
+    'payment_grace_days' => max(0, (int) env('BILLING_PAYMENT_GRACE_DAYS', 0)),
+    // Estimate for the admin cost card. Not an invoice and not charged to learners.
+    'estimated_ai_check_cost_pence' => max(0, (int) env('BILLING_AI_CHECK_COST_PENCE', 2)),
     'verify_price_on_checkout' => filter_var(env('BILLING_VERIFY_PRICE_ON_CHECKOUT', true), FILTER_VALIDATE_BOOL),
+    'offline_audio_grace_days' => max(0, (int) env('MUTQIN_OFFLINE_AUDIO_GRACE_DAYS', 7)),
     'limits' => [
         'free' => [
-            'ai_assessments_per_day' => max(0, (int) env('BILLING_FREE_AI_ASSESSMENTS_PER_DAY', 5)),
-            'saved_sessions' => max(0, (int) env('BILLING_FREE_SAVED_SESSIONS', 5)),
-            'find_ayah_per_day' => 0,
+            'ai_assessments_per_day' => max(0, (int) env('BILLING_FREE_AI_ASSESSMENTS_PER_DAY', $freeFeatures['ai_checks_per_day'])),
+            'saved_sessions' => max(0, (int) env('BILLING_FREE_SAVED_SESSIONS', $freeFeatures['saved_sessions'])),
+            'find_ayah_per_day' => max(0, (int) env('BILLING_FREE_FIND_AYAH_PER_DAY', $freeFeatures['ayah_searches_per_day'])),
         ],
         'premium' => [
-            'ai_assessments_per_day' => max(0, (int) env('BILLING_PREMIUM_AI_ASSESSMENTS_PER_DAY', 20)),
-            'saved_sessions' => max(0, (int) env('BILLING_PREMIUM_SAVED_SESSIONS', 10)),
-            'find_ayah_per_day' => max(0, (int) env('BILLING_PREMIUM_FIND_AYAH_PER_DAY', 10)),
+            'ai_assessments_per_day' => max(0, (int) env('BILLING_PREMIUM_AI_ASSESSMENTS_PER_DAY', $premiumFeatures['ai_checks_per_day'])),
+            'saved_sessions' => max(0, (int) env('BILLING_PREMIUM_SAVED_SESSIONS', $premiumFeatures['saved_sessions'])),
+            'find_ayah_per_day' => max(0, (int) env('BILLING_PREMIUM_FIND_AYAH_PER_DAY', $premiumFeatures['ayah_searches_per_day'])),
+        ],
+        'pro' => [
+            'ai_assessments_per_day' => $premiumPlusFeatures['ai_checks_per_day'],
+            'saved_sessions' => $premiumPlusFeatures['saved_sessions'],
+            'find_ayah_per_day' => $premiumPlusFeatures['ayah_searches_per_day'],
         ],
     ],
     'plans' => [
@@ -132,7 +145,7 @@ return [
             'checkout_mode' => 'subscription',
             'price_type' => 'recurring',
             'price_id' => env('STRIPE_PRICE_PREMIUM_PLUS_MONTHLY'),
-            'trial_days' => max(0, (int) env('BILLING_PREMIUM_PLUS_TRIAL_DAYS', 7)),
+            'trial_days' => $premiumPlusTrialDays,
             'display_amount' => number_format($premiumPlusMonthlyPence / 100, 2, '.', ''),
             'expected_unit_amount' => $premiumPlusMonthlyPence,
             'audited_unit_amount' => $premiumPlusMonthlyPence,
@@ -147,7 +160,7 @@ return [
             'checkout_mode' => 'subscription',
             'price_type' => 'recurring',
             'price_id' => env('STRIPE_PRICE_PREMIUM_PLUS_YEARLY'),
-            'trial_days' => max(0, (int) env('BILLING_PREMIUM_PLUS_TRIAL_DAYS', 7)),
+            'trial_days' => $premiumPlusTrialDays,
             'display_amount' => number_format($premiumPlusYearlyPence / 100, 2, '.', ''),
             'display_monthly_equivalent' => number_format($premiumPlusYearlyPence / 12 / 100, 2, '.', ''),
             'annual_discount_percent' => $yearlyDiscountPercent,

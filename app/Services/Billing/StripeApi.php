@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Services\Billing;
+
+use Illuminate\Support\Facades\Http;
+
+/**
+ * Authenticated Stripe API calls. Checkout, webhooks, and plan changes share this.
+ */
+final class StripeApi
+{
+    /**
+     * @param  array<string, mixed>  $query
+     * @return array<string, mixed>
+     */
+    public function get(string $path, array $query = []): array
+    {
+        return $this->request('get', $path, $query);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  array<string, string>  $headers
+     * @return array<string, mixed>
+     */
+    public function post(string $path, array $data = [], array $headers = []): array
+    {
+        return $this->request('post', $path, $data, $headers);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  array<string, string>  $headers
+     * @return array<string, mixed>
+     */
+    private function request(string $method, string $path, array $data = [], array $headers = []): array
+    {
+        $secret = config('services.stripe.secret_key');
+        abort_unless(is_string($secret) && $secret !== '', 500, 'Stripe secret key is not configured.');
+
+        $pending = Http::asForm()
+            ->timeout(20)
+            ->withToken($secret)
+            ->acceptJson();
+
+        if ($headers !== []) {
+            $pending = $pending->withHeaders($headers);
+        }
+
+        $response = $pending->{$method}('https://api.stripe.com/v1/'.ltrim($path, '/'), $data);
+
+        if (! $response->successful()) {
+            $message = $response->json('error.message') ?? 'Stripe request failed.';
+            abort($response->status() ?: 502, $message);
+        }
+
+        return $response->json() ?? [];
+    }
+}

@@ -45,6 +45,11 @@ class MemorisationDetectionController extends Controller
         }
 
         $entitlement = app(SubscriptionEntitlement::class);
+        $reservationId = trim((string) $request->input('allowance_reservation_id', ''));
+        if ($reservationId !== '' && $entitlement->holdsAiAssessment($user, $reservationId)) {
+            return null;
+        }
+
         if (! $entitlement->canStartAiAssessment($user)) {
             return response()->json([
                 'available' => false,
@@ -129,7 +134,10 @@ class MemorisationDetectionController extends Controller
         StoreFailedMemorisationAssessmentRequest $request,
         RecitationAssessmentService $service,
     ): JsonResponse {
-        if ($blocked = $this->assertAiVoiceCheckAllowed($request)) {
+        $reservationId = trim((string) $request->input('allowance_reservation_id', ''));
+        if ($reservationId !== '') {
+            app(SubscriptionEntitlement::class)->releaseAiAssessment($request->user(), $reservationId);
+        } elseif ($blocked = $this->assertAiVoiceCheckAllowed($request)) {
             return $blocked;
         }
 

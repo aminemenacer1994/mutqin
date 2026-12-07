@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Billing\EntitlementService;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -10,7 +11,7 @@ class EnsureSubscriptionTier
 {
     /**
      * Gate premium/pro features against the authenticated user's paid tier.
-     * Admins receive Pro via User::effectiveSubscriptionTier().
+     * Super admins are granted inside EntitlementService before the plan is read.
      *
      * @param  'premium'|'pro'  $tier
      */
@@ -32,9 +33,10 @@ class EnsureSubscriptionTier
             return $next($request);
         }
 
+        $entitlements = app(EntitlementService::class);
         $allowed = match ($tier) {
-            'pro' => $user->hasProAccess(),
-            default => $user->hasPremiumAccess(),
+            'pro' => $entitlements->hasProAccess($user),
+            default => $entitlements->hasPremiumAccess($user),
         };
 
         if (! $allowed) {

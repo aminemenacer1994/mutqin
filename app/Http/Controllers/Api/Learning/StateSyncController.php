@@ -14,6 +14,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Full-fidelity state sync used by the Vue client as the live persistence
@@ -94,8 +95,10 @@ class StateSyncController extends Controller
 
         $payloadHash = hash('sha256', $encodedState);
 
+        return DB::transaction(function () use ($user, $validated, $encodedState, $localUpdatedAt, $payloadHash, $entitlement) {
         $existing = MemorisationSyncState::query()
             ->where('user_id', $user->id)
+            ->lockForUpdate()
             ->first(['id', 'state', 'payload_hash', 'state_updated_at']);
         $unchanged = $existing && $existing->payload_hash === $payloadHash;
 
@@ -194,6 +197,7 @@ class StateSyncController extends Controller
                 'payload_hash' => $payloadHash,
             ],
         ], 200, [], JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
+        });
     }
 
     /**

@@ -24,6 +24,10 @@ final class PreviewSandboxEntitlement
 
     public static function sessionTier(Request $request): ?string
     {
+        if (! $request->hasSession()) {
+            return null;
+        }
+
         $tier = $request->session()->get(self::SESSION_TIER_KEY);
         if (! is_string($tier)) {
             return null;

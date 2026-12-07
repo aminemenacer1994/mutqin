@@ -61,9 +61,20 @@
         {{ unlockLabel }}
       </p>
 
-      <p v-else-if="requirement" class="ach-card__req">
-        <i class="bi bi-lock" aria-hidden="true"></i>
-        {{ requirement }}
+      <p v-else-if="requirement && !hidePlanLock" class="ach-card__req">
+        <button
+          v-if="planLocked"
+          type="button"
+          class="ach-card__req-action"
+          @click="requestPlanUpgrade"
+        >
+          <i class="bi bi-lock" aria-hidden="true"></i>
+          {{ requirement }}
+        </button>
+        <template v-else>
+          <i class="bi bi-lock" aria-hidden="true"></i>
+          {{ requirement }}
+        </template>
       </p>
     </div>
   </article>
@@ -117,14 +128,22 @@ export default {
       if (this.item?.is_next) return 'ach-card__status--next'
       return `ach-card__status--${this.state}`
     },
+    planLocked() {
+      return this.state === 'plan_locked' || this.item?.detail === 'plan_locked'
+    },
+    hidePlanLock() {
+      return this.planLocked && typeof window !== 'undefined' && window.mutqinEntitlements?.override === 'super_admin'
+    },
     stateIcon() {
+      if (this.hidePlanLock) return ''
       if (this.state === 'unlocked') return 'bi-check-lg'
-      if (this.state === 'locked' || this.isPathLocked) return 'bi-lock'
+      if (this.state === 'locked' || this.state === 'plan_locked' || this.isPathLocked) return 'bi-lock'
       if (this.state === 'in_progress' || this.item?.is_next) return 'bi-arrow-up-right'
       return ''
     },
     isMutedIcon() {
-      return this.state === 'locked' && !this.item?.is_next
+      if (this.hidePlanLock) return false
+      return (this.state === 'locked' || this.state === 'plan_locked') && !this.item?.is_next
     },
     showHow() {
       return this.state !== 'unlocked'
@@ -177,6 +196,14 @@ export default {
       if (this.state === 'unlocked' && this.unlockLabel) parts.push(this.unlockLabel)
       if (this.state === 'locked' && this.requirement) parts.push(this.requirement)
       return parts.filter(Boolean).join('. ')
+    },
+  },
+  methods: {
+    requestPlanUpgrade() {
+      if (typeof window === 'undefined') return
+      window.dispatchEvent(new CustomEvent('mutqin:upgrade-required', {
+        detail: { feature: 'achievements', minTier: 'premium_plus' },
+      }))
     },
   },
 }

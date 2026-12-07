@@ -2,6 +2,7 @@
 const BRAND_ICONS_VERSION = '20261124b';
 const SHELL_CACHE = 'mutqin-shell-v102';
 const RUNTIME_CACHE = 'mutqin-runtime-v100';
+const OFFLINE_AUDIO_CACHE = 'mutqin-offline-audio-v1';
 
 // Precache icons/manifest only — never HTML shells (stale HTML → deleted Mix chunks).
 const icon = (path) => `${path}?v=${BRAND_ICONS_VERSION}`;
@@ -32,7 +33,7 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys => Promise.all(
       keys
-        .filter(key => ![SHELL_CACHE, RUNTIME_CACHE].includes(key))
+        .filter(key => ![SHELL_CACHE, RUNTIME_CACHE, OFFLINE_AUDIO_CACHE].includes(key))
         .map(key => caches.delete(key))
     )).then(() => self.clients.claim())
   );
@@ -138,8 +139,15 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  if (isAudio || url.host === 'cdn.islamic.network') {
-    event.respondWith(fetch(request));
+  if (isAudio || url.host === 'cdn.islamic.network' || url.pathname.startsWith('/offline-audio/')) {
+    event.respondWith((async () => {
+      try {
+        const cache = await caches.open(OFFLINE_AUDIO_CACHE);
+        const cached = await cache.match(request);
+        if (cached) return cached;
+      } catch (_) { /* playback falls through to the network */ }
+      return fetch(request);
+    })());
     return;
   }
 

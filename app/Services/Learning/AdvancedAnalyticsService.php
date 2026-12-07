@@ -6,6 +6,7 @@ use App\Enums\UserSessionStatus;
 use App\Models\AiReciteAttempt;
 use App\Models\MemorisationAssessment;
 use App\Models\MemorisationProgress;
+use App\Models\TeacherRecitationAssessment;
 use App\Models\User;
 use App\Models\UserSession;
 use App\Support\QuranMetadata;
@@ -105,6 +106,8 @@ class AdvancedAnalyticsService
             ],
             'overview' => array_merge($currentKpis, [
                 'deltas' => $this->overviewDeltas($currentKpis, $previousKpis),
+                'accuracy_basis' => 'ai_wording',
+                'teacher_assessment_count' => $this->teacherAssessmentCount($user, $from, $to),
             ]),
             'series' => [
                 'practice_activity' => $this->practiceActivitySeries($currentSessions, $from, $to, $grain),
@@ -645,6 +648,17 @@ class AdvancedAnalyticsService
     }
 
     /**
+     * Teacher reviews stay out of the AI wording average. Tajweed scores are not wording accuracy.
+     */
+    private function teacherAssessmentCount(User $user, Carbon $from, Carbon $to): int
+    {
+        return TeacherRecitationAssessment::query()
+            ->where('student_id', $user->id)
+            ->whereBetween('created_at', [$from, $to])
+            ->count();
+    }
+
+    /**
      * @param  Collection<int, AiReciteAttempt>  $attempts
      * @return list<array<string, mixed>>
      */
@@ -680,7 +694,7 @@ class AdvancedAnalyticsService
                             'uncertain' => 0,
                             'extra' => 0,
                         ],
-                        'source' => 'attempts',
+                        'source' => 'ai_wording',
                     ];
                 }
                 $buckets[$key]['accuracy_sum'] += (int) ($scored['accuracy'] ?? 0);
@@ -766,7 +780,7 @@ class AdvancedAnalyticsService
                         'uncertain' => 0,
                         'extra' => 0,
                     ],
-                    'source' => 'assessment',
+                    'source' => 'ai_memorisation',
                 ]);
                 $existing[$key] = true;
             }
@@ -790,7 +804,7 @@ class AdvancedAnalyticsService
                     'attempts' => (int) $row['attempts'],
                     'needs_practice' => (bool) ($row['needs_practice'] ?? false),
                     'classifications' => $row['classifications'],
-                    'source' => (string) ($row['source'] ?? 'attempts'),
+                    'source' => (string) ($row['source'] ?? 'ai_wording'),
                     'practise_href' => $this->practiseHref($surah, $ayah),
                 ];
             })

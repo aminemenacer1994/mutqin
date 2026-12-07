@@ -1919,6 +1919,7 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
   }
 }
 .teacher-dialog.modal { position: fixed; inset: 0; z-index: 1085; display: flex !important; align-items: center; justify-content: center; padding: 24px; overflow: hidden; }
+.teacher-dialog.modal[hidden] { display: none !important; }
 .teacher-dialog.modal.is-stacked { z-index: 1095; padding: 24px; pointer-events: none; }
 .teacher-dialog.modal.is-stacked .modal-dialog { pointer-events: auto; }
 .teacher-task-detail-dialog.teacher-dialog.is-underlay { z-index: 1083; filter: brightness(.98); }

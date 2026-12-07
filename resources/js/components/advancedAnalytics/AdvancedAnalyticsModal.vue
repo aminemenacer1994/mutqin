@@ -243,7 +243,7 @@
                         <span class="aa-attention__score" :class="`is-${item.tone}`">{{ item.accuracy_label }}</span>
                       </div>
                       <span class="aa-attention__meta">
-                        {{ [item.attempts_label, item.classifications_label, item.last_label].filter(Boolean).join(' · ') }}
+                        {{ [item.source_label, item.attempts_label, item.classifications_label, item.last_label].filter(Boolean).join(' · ') }}
                       </span>
                     </div>
                     <a

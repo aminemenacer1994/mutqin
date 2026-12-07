@@ -34,7 +34,7 @@
               @click="billingCycle = 'annual'"
             >
               <span>{{ t('homepage.pricing.yearly') }}</span>
-              <span class="pricing-switch-save">{{ t('pricingPage.annualSavings') }}</span>
+              <span class="pricing-switch-save">{{ annualSavingsLabel }}</span>
             </button>
             <button
               v-if="lifetimeEnabled"
@@ -54,16 +54,20 @@
             v-for="plan in plans"
             :key="plan.id"
             class="pricing-card"
-            :class="plan.cardClass"
+            :class="[plan.cardClass, { 'is-current': plan.isCurrent, 'is-scheduled': plan.isScheduled }]"
+            :aria-current="plan.isCurrent ? 'true' : undefined"
             data-reveal
           >
             <div class="pricing-card-top">
               <h2 class="pricing-plan-name">{{ plan.name }}</h2>
-              <span
-                v-if="plan.badge"
-                class="pricing-badge"
-                :class="plan.badgeClass"
-              >{{ plan.badge }}</span>
+              <div v-if="plan.badge || plan.isCurrent" class="pricing-card-badges">
+                <span
+                  v-if="plan.badge"
+                  class="pricing-badge"
+                  :class="plan.badgeClass"
+                >{{ plan.badge }}</span>
+                <span v-if="plan.isCurrent" class="pricing-badge pricing-badge--current">{{ plan.ctaLabel === t('pricingPage.fullAccess') ? plan.ctaLabel : t('pricingPage.currentPlan') }}</span>
+              </div>
             </div>
             <div class="pricing-price">
               <span class="pricing-price-currency">{{ currencySymbol }}</span>
@@ -75,6 +79,7 @@
               <span v-if="plan.ctaType === 'current'" class="btn btn--secondary" aria-current="true">
                 {{ plan.ctaLabel }}
               </span>
+              <span v-else-if="plan.ctaType === 'none'"></span>
               <a
                 v-else-if="plan.ctaType === 'link'"
                 :href="plan.ctaHref"
@@ -124,6 +129,8 @@
           </article>
         </div>
 
+        <p v-if="trialDisclosure" class="pricing-assurance" data-reveal>{{ trialDisclosure }}</p>
+        <p v-if="!publicCheckoutEnabled" class="pricing-assurance" data-reveal>{{ t('pricingPage.checkoutPaused') }}</p>
         <p class="pricing-assurance" data-reveal>{{ t('pricingPage.trustCancel') }} · {{ t('pricingPage.trustSecure') }}</p>
 
         <div v-if="landingPreview" class="pricing-preview-notes wrap" data-reveal>
@@ -145,8 +152,8 @@ import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getSavedTheme, setGlobalTheme } from '../utils/theme';
 import { trackEvent as trackAckeeEvent, ACKEE_EVENTS } from '../scripts/analytics/ackee.js';
-import { publicRegisterHref } from '../scripts/analytics/registerLinks.js';
 import { bindRevealObserver, mountPreviewPageEnter } from '../composables/usePreviewMotion.js';
+import { resolvePricingCta } from '../utils/subscriptionCta.js';
 
 function readBillingDisplay() {
   const billing = window.mutqinBilling || {};
@@ -161,12 +168,15 @@ function readBillingDisplay() {
     premiumPlusYearlyMonthly: String(billing.premiumPlusYearlyMonthly || '3.74'),
     premiumPlusLifetime: String(billing.premiumPlusLifetime || '89.82'),
     annualEnabled: billing.annualEnabled !== false,
-    lifetimeEnabled: billing.lifetimeEnabled !== false,
+    lifetimeEnabled: billing.lifetimeEnabled === true,
+    publicCheckoutEnabled: billing.publicCheckoutEnabled !== false,
     freeChecks: Number(billing.freeAiAssessmentsPerDay || 5),
     premiumChecks: Number(billing.premiumAiAssessmentsPerDay || 20),
     freeSaved: Number(billing.freeSavedSessions || 5),
     premiumSaved: Number(billing.premiumSavedSessions || 10),
+    freeFindAyah: Number(billing.freeFindAyahPerDay ?? 5),
     premiumFindAyah: Number(billing.premiumFindAyahPerDay || 10),
+    annualDiscountPercent: Number(billing.annualDiscountPercent || 25),
   };
 }
 
@@ -209,6 +219,8 @@ export default {
     const currencySymbol = billingDisplay.currencySymbol;
     const annualEnabled = billingDisplay.annualEnabled;
     const lifetimeEnabled = billingDisplay.lifetimeEnabled;
+    const annualDiscountPercent = billingDisplay.annualDiscountPercent;
+    const publicCheckoutEnabled = billingDisplay.publicCheckoutEnabled;
     const showBillingSwitch = annualEnabled || lifetimeEnabled;
     const billingCycle = ref(initialBillingCycle());
     const csrfToken = ref(document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '');
@@ -228,9 +240,6 @@ export default {
     const subscriptionTier = computed(() => String(window.mutqinSubscriptionTier || 'free').toLowerCase());
     const hasPaidAccess = computed(() => !!window.mutqinHasPaidAccess);
     const canManageBilling = computed(() => !!window.mutqinCanManageBilling);
-    const isCurrentPro = computed(() => isAuthenticated.value && hasPaidAccess.value && subscriptionTier.value === 'pro');
-    const isCurrentPremium = computed(() => isAuthenticated.value && hasPaidAccess.value && subscriptionTier.value === 'premium');
-    const isCurrentFree = computed(() => isAuthenticated.value && !hasPaidAccess.value);
 
     onMounted(() => {
       setGlobalTheme(getSavedTheme(), { dispatchEvent: false, persist: false });
@@ -289,6 +298,9 @@ export default {
     }
 
     function startCheckoutIfRequested() {
+      if (!publicCheckoutEnabled) {
+        return;
+      }
       const params = new URLSearchParams(window.location.search);
       if (params.get('checkout') !== '1' || !isAuthenticated.value || hasPaidAccess.value) {
         return;
@@ -330,35 +342,63 @@ export default {
       };
     }
 
-    function buildCta({ isCurrent, checkoutPlanKey, upgradeLabel, portalLabel, registerPlan, btnClass, checkoutFormId }) {
-      if (isCurrent) {
-        if (canManageBilling.value) {
-          return { ctaType: 'portal', ctaLabel: portalLabel || t('pricingPage.currentPlan'), ctaClass: btnClass };
-        }
-        return { ctaType: 'current', ctaLabel: t('pricingPage.currentPlan') };
-      }
-      if (!isAuthenticated.value) {
-        return {
-          ctaType: 'link',
-          ctaHref: `/register?plan=${registerPlan || checkoutPlanKey}`,
-          ctaLabel: upgradeLabel,
-          ctaClass: btnClass,
-        };
-      }
-      if (hasPaidAccess.value) {
-        if (canManageBilling.value) {
-          return { ctaType: 'portal', ctaLabel: t('pricingPage.manageBilling'), ctaClass: btnClass };
-        }
-        return { ctaType: 'current', ctaLabel: t('pricingPage.currentPlan') };
-      }
+    const isSuperAdmin = computed(() => {
+      if (typeof window === 'undefined') return false;
+      return window.mutqinSubscription?.super_admin === true
+        || window.mutqinEntitlements?.override === 'super_admin';
+    });
+
+    function ctaLabels() {
       return {
-        ctaType: 'checkout',
-        checkoutPlan: checkoutPlanKey,
-        checkoutFormId,
-        ctaLabel: upgradeLabel,
-        ctaClass: btnClass,
+        current: t('pricingPage.currentPlan'),
+        unlockPremium: t('pricingPage.simple.unlockPremium'),
+        unlockPlus: t('pricingPage.simple.unlockPremiumPlus'),
+        upgradePlus: t('pricingPage.upgradeToPremiumPlus'),
+        startTrial: t('pricingPage.startFreeTrial'),
+        manage: t('pricingPage.manageSubscription'),
+        downgrade: t('pricingPage.downgrade'),
+        scheduled: t('pricingPage.scheduledChange'),
+        fullAccess: t('pricingPage.fullAccess'),
+        getStartedFree: t('pricingPage.simple.getStartedFree'),
       };
     }
+
+    function buildCta({ checkoutPlanKey, btnClass, checkoutFormId, cardId }) {
+      const subscription = typeof window !== 'undefined' ? (window.mutqinSubscription || {}) : {};
+      return resolvePricingCta({
+        cardId,
+        currentTier: subscriptionTier.value,
+        authenticated: isAuthenticated.value,
+        hasPaidAccess: hasPaidAccess.value,
+        canManageBilling: canManageBilling.value,
+        publicCheckoutEnabled,
+        superAdmin: isSuperAdmin.value,
+        scheduledPlan: subscription.scheduled_plan || '',
+        trialEligible: publicCheckoutEnabled && billingCycle.value !== 'lifetime',
+        trialUsed: subscription.trial_used === true,
+        checkoutPlanKey,
+        labels: ctaLabels(),
+        checkoutFormId,
+        btnClass,
+      });
+    }
+
+    const annualSavingsLabel = computed(() => t('pricingPage.annualSavings', {
+      percent: annualDiscountPercent,
+    }));
+
+    const trialDisclosure = computed(() => {
+      if (isSuperAdmin.value || !publicCheckoutEnabled || (billingCycle.value === 'lifetime' && lifetimeEnabled)) {
+        return '';
+      }
+      const yearly = billingCycle.value === 'annual' && annualEnabled;
+      return t('pricingPage.trialChargeDisclosure', {
+        days: 7,
+        symbol: currencySymbol,
+        amount: yearly ? billingDisplay.premiumPlusYearlyTotal : billingDisplay.premiumPlusMonthly,
+        interval: yearly ? t('homepage.pricing.perYear') : t('homepage.pricing.perMonth'),
+      });
+    });
 
     const plans = computed(() => {
       const included = t('pricingPage.comparisonValues.included');
@@ -368,6 +408,7 @@ export default {
         featureRow(t('pricingPage.comparisonRows.aiChecks'), t('pricingPage.comparisonValues.perDay', { count: billingDisplay.freeChecks }), true),
         featureRow(t('pricingPage.comparisonRows.memorisationTools'), t('pricingPage.comparisonValues.essential'), true),
         featureRow(t('pricingPage.comparisonRows.savedSessions'), String(billingDisplay.freeSaved), true),
+        featureRow(t('pricingPage.comparisonRows.findAyah'), t('pricingPage.comparisonValues.perDay', { count: billingDisplay.freeFindAyah }), true),
         featureRow(t('pricingPage.comparisonRows.translation'), included, true),
         featureRow(t('pricingPage.comparisonRows.transliteration'), included, true),
         featureRow(t('pricingPage.comparisonRows.analytics'), t('pricingPage.comparisonValues.basic'), true),
@@ -394,7 +435,11 @@ export default {
 
       const premiumCheckout = checkoutPlan('premium');
       const plusCheckout = checkoutPlan('premium_plus');
-      const plusTrialEligible = billingCycle.value !== 'lifetime';
+      const subscription = typeof window !== 'undefined' ? (window.mutqinSubscription || {}) : {};
+      const plusTrialEligible = publicCheckoutEnabled
+        && billingCycle.value !== 'lifetime'
+        && !isSuperAdmin.value
+        && subscription.trial_used !== true;
 
       return [
         {
@@ -405,9 +450,8 @@ export default {
           period: t('pricingPage.freeForever'),
           features: freeFeatures,
           ...buildCta({
-            isCurrent: isCurrentFree.value,
+            cardId: 'free',
             checkoutPlanKey: 'premium_monthly',
-            upgradeLabel: t('pricingPage.simple.getStartedFree'),
             btnClass: 'btn--secondary',
           }),
         },
@@ -425,9 +469,8 @@ export default {
           }),
           features: premiumFeatures,
           ...buildCta({
-            isCurrent: isCurrentPremium.value,
+            cardId: 'premium',
             checkoutPlanKey: premiumCheckout,
-            upgradeLabel: t('pricingPage.simple.unlockPremium'),
             btnClass: 'btn--primary btn--premium',
             checkoutFormId: 'pricing-checkout-form-premium',
           }),
@@ -446,11 +489,8 @@ export default {
           }),
           features: plusFeatures,
           ...buildCta({
-            isCurrent: isCurrentPro.value,
+            cardId: 'premium_plus',
             checkoutPlanKey: plusCheckout,
-            upgradeLabel: plusTrialEligible
-              ? t('pricingPage.startFreeTrial')
-              : t('pricingPage.simple.unlockPremiumPlus'),
             btnClass: 'btn--primary btn--plus',
           }),
         },
@@ -463,7 +503,10 @@ export default {
       pageRoot,
       pricingT,
       annualEnabled,
+      annualSavingsLabel,
       lifetimeEnabled,
+      publicCheckoutEnabled,
+      trialDisclosure,
       showBillingSwitch,
       billingCycle,
       checkoutFormAction,

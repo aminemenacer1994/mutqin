@@ -5,7 +5,10 @@ namespace App\Services;
 use App\Models\FeatureUsageCounter;
 use App\Models\MemorisationAssessment;
 use App\Models\User;
+use App\Services\Billing\EntitlementService;
 use App\Services\Billing\SubscriptionEntitlement;
+use App\Services\Billing\UsageService;
+use App\Support\Billing\PlanCatalog;
 use App\Support\TeacherBeta;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -36,14 +39,14 @@ class UserAiReciteUsageService
     public function dailyCheckCount(User $user, ?Carbon $day = null): int
     {
         $period = ($day ?? Carbon::now('UTC'))->copy()->utc()->toDateString();
-        $consumed = FeatureUsageCounter::query()
+        $row = FeatureUsageCounter::query()
             ->where('user_id', $user->id)
             ->where('feature', SubscriptionEntitlement::AI_ASSESSMENT)
             ->whereDate('period_on', $period)
-            ->value('consumed');
+            ->first(['consumed', 'reserved']);
 
-        if ($consumed !== null) {
-            return (int) $consumed;
+        if ($row !== null) {
+            return (int) $row->consumed + (int) $row->reserved;
         }
 
         return $this->storedDailyAssessmentCount($user, $day);
@@ -85,6 +88,10 @@ class UserAiReciteUsageService
 
     public function resolvedLifetimeLimit(User $user): ?int
     {
+        if (app(EntitlementService::class)->overridesSubscription($user)) {
+            return null;
+        }
+
         if ($user->ai_recite_lifetime_limit !== null) {
             $value = (int) $user->ai_recite_lifetime_limit;
 
@@ -104,6 +111,10 @@ class UserAiReciteUsageService
 
     public function resolvedDailyLimit(User $user): ?int
     {
+        if (app(EntitlementService::class)->overridesSubscription($user)) {
+            return null;
+        }
+
         if (TeacherBeta::enforced() && TeacherBeta::isInvitedTeacher($user)) {
             $limit = TeacherBeta::aiReciteDailyLimit();
 
@@ -114,18 +125,20 @@ class UserAiReciteUsageService
             return null;
         }
 
+        $plans = app(PlanCatalog::class);
         if ($user->hasPremiumAccess()) {
-            $value = (int) config('billing.limits.premium.ai_assessments_per_day', 20);
+            $value = $plans->numericAllowance('premium', 'ai_assessments_per_day');
+
+            return $value === null || $value > 0 ? $value : null;
+        }
+
+        $value = $plans->numericAllowance('free', 'ai_assessments_per_day');
+        if ($value === null) {
+            $default = config('mutqin.ai_recite.default_daily_limit', 5);
+            $value = (int) $default;
 
             return $value > 0 ? $value : null;
         }
-
-        $default = config('billing.limits.free.ai_assessments_per_day');
-        if ($default === null || $default === '') {
-            $default = config('mutqin.ai_recite.default_daily_limit', 5);
-        }
-
-        $value = (int) $default;
 
         return $value > 0 ? $value : null;
     }
@@ -167,6 +180,8 @@ class UserAiReciteUsageService
      */
     public function inspect(User $user): array
     {
+        app(UsageService::class)->releaseExpiredHolds($user, SubscriptionEntitlement::AI_ASSESSMENT);
+
         $used = $this->lifetimeCheckCount($user);
         $limit = $this->resolvedLifetimeLimit($user);
         $lifetimeAllowed = $limit === null || $used < $limit;

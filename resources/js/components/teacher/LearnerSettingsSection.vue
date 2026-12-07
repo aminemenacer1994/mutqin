@@ -73,6 +73,32 @@
         />
       </section>
 
+      <section v-show="selectedSection === 'downloads'" class="card teacher-account learner-settings__card" :aria-labelledby="`${uid}-downloads`">
+        <div class="teacher-account__section-head">
+          <span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-cloud-arrow-down"></i></span>
+          <div>
+            <h2 :id="`${uid}-downloads`">{{ t('memorisation.offlineDownload.manageTitle') }}</h2>
+            <p>{{ t('memorisation.offlineDownload.manageHint') }}</p>
+          </div>
+        </div>
+        <p v-if="downloadGrace" class="teacher-meta">{{ downloadGrace }}</p>
+        <p v-if="!downloadPacks.length" class="teacher-meta">{{ t('memorisation.offlineDownload.empty') }}</p>
+        <ul v-else class="learner-downloads">
+          <li v-for="pack in downloadPacks" :key="pack.id" class="learner-downloads__row">
+            <div>
+              <strong>{{ pack.surahName }}</strong>
+              <p class="teacher-meta">{{ pack.reciterName || pack.reciter }} · {{ downloadStateLabel(pack) }} · {{ formatDownloadBytes(pack.bytes) }}</p>
+            </div>
+            <div class="learner-downloads__actions">
+              <button v-if="pack.status === 'downloading'" type="button" class="btn btn-outline-secondary btn-sm" @click="pauseDownloadPack(pack)">{{ t('common.pause') }}</button>
+              <button v-else-if="pack.status === 'failed' || pack.status === 'paused' || pack.status === 'evicted'" type="button" class="btn btn-outline-secondary btn-sm" @click="retryDownloadPack(pack)">{{ t('common.retry') }}</button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" @click="removeDownloadPack(pack)">{{ t('common.delete') }}</button>
+            </div>
+          </li>
+        </ul>
+        <OfflineAudioUpgradeModal :open="downloadUpgradeOpen" @close="downloadUpgradeOpen = false" />
+      </section>
+
       <section v-show="selectedSection === 'preferences'" class="card teacher-account learner-settings__card learner-settings__card--prefs" :aria-labelledby="`${uid}-prefs`">
         <div class="teacher-account__section-head">
           <span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-sliders"></i></span>
@@ -118,6 +144,15 @@
 
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
+import OfflineAudioUpgradeModal from '../audio/OfflineAudioUpgradeModal.vue'
+import {
+  currentDecision,
+  deletePack,
+  downloadPack,
+  formatBytes,
+  listPacks,
+  pauseDownload,
+} from '../../scripts/audio/offlineAudioLibrary.js'
 import { learnerConnectionPhase } from '../../scripts/dashboard/learnerConnection'
 import LearnerCirclePanel from './LearnerCirclePanel.vue'
 import ParentPlatformSwitch from '../parent/ParentPlatformSwitch.vue'
@@ -127,7 +162,7 @@ import { setGlobalTheme } from '../../utils/theme'
 
 export default {
   name: 'LearnerSettingsSection',
-  components: { LearnerCirclePanel, ParentPlatformSwitch, ProfileAvatarSettings },
+  components: { LearnerCirclePanel, ParentPlatformSwitch, ProfileAvatarSettings, OfflineAudioUpgradeModal },
   mixins: [i18nMixin],
   props: {
     name: { type: String, default: '' },
@@ -149,6 +184,7 @@ export default {
       account: {}, accountLoaded: false, profileDraft: { name: this.name, email: this.email }, accountSaving: false, accountError: '', accountErrors: {}, accountNotice: '',
       preferencesDraft: { locale: 'en', theme: 'light' }, preferencesSaved: { locale: 'en', theme: 'light' }, preferencesSaving: false, preferencesError: '', preferencesNotice: '',
       passwordDraft: { current_password: '', password: '', password_confirmation: '' }, passwordSaving: false, passwordError: '', passwordNotice: '',
+      downloadPacks: [], downloadDecision: null, downloadUpgradeOpen: false,
     }
   },
   mounted() {
@@ -170,10 +206,49 @@ export default {
         url.searchParams.set('settings_section', next)
         window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
       }
+      if (next === 'downloads') this.loadDownloads()
+    },
+    formatDownloadBytes(bytes) { return formatBytes(bytes) },
+    downloadStateLabel(pack) {
+      const key = `memorisation.offlineDownload.state_${pack?.status || 'idle'}`
+      const label = this.t(key)
+      return label === key ? (pack?.status || '') : label
+    },
+    async loadDownloads() {
+      this.downloadDecision = await currentDecision().catch(() => null)
+      this.downloadPacks = await listPacks().catch(() => [])
+    },
+    pauseDownloadPack(pack) {
+      pauseDownload(pack.id)
+      this.loadDownloads()
+    },
+    async retryDownloadPack(pack) {
+      const decision = await currentDecision().catch(() => null)
+      if (!decision?.download) {
+        this.downloadUpgradeOpen = true
+        return
+      }
+      try {
+        await downloadPack({
+          reciter: pack.reciter,
+          surah: pack.surah,
+          surahName: pack.surahName,
+          reciterName: pack.reciterName,
+          onProgress: () => this.loadDownloads(),
+        })
+      } catch (error) {
+        if (error?.code === 'plan_required') this.downloadUpgradeOpen = true
+      }
+      await this.loadDownloads()
+    },
+    async removeDownloadPack(pack) {
+      await deletePack(pack.id)
+      await this.loadDownloads()
     },
     selectSection(id) {
       if (!this.settingsTabs.some(tab => tab.id === id)) return
       this.selectedSection = id
+      if (id === 'downloads') this.loadDownloads()
       const url = new URL(window.location.href)
       url.searchParams.set('settings_section', id)
       window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
@@ -251,11 +326,16 @@ export default {
       return [
         { id: 'profile', label: this.t('dashboard.settings_profile_tab') },
         ...(this.teacherSectionEnabled ? [{ id: 'teachers', label: this.t('dashboard.settings_teachers_title') }] : []),
+        { id: 'downloads', label: this.t('memorisation.offlineDownload.manageTitle') },
         { id: 'preferences', label: this.t('dashboard.settings_preferences_tab') },
       ]
     },
     connectionPhase() {
       return learnerConnectionPhase(this.circle)
+    },
+    downloadGrace() {
+      if (!this.downloadDecision?.graceUntil || this.downloadDecision.download) return ''
+      return this.t('memorisation.offlineDownload.grace', { date: String(this.downloadDecision.graceUntil).slice(0, 10) })
     },
     connectionStatus() {
       const phase = this.connectionPhase
@@ -267,3 +347,12 @@ export default {
   },
 }
 </script>
+
+<style>
+.learner-downloads { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.learner-downloads__row { display: flex; justify-content: space-between; gap: 0.75rem; align-items: center; }
+.learner-downloads__actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+@media (max-width: 640px) {
+  .learner-downloads__row { flex-direction: column; align-items: flex-start; }
+}
+</style>

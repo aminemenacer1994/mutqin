@@ -49,6 +49,7 @@ class DashboardController extends Controller
             'sort' => $request->query('sort'),
             'dir' => $request->query('dir'),
             'account' => $request->query('account'),
+            'plan' => $request->query('plan'),
         ]);
 
         return response()
@@ -134,7 +135,7 @@ class DashboardController extends Controller
             unset($validated['ai_recite_lifetime_limit']);
         }
 
-        $updated = $dashboard->updateUser($model, $validated);
+        $updated = $dashboard->updateUser($model, $validated, $admin);
         $fresh = $model->fresh();
 
         return response()->json([

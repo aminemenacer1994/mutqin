@@ -57,6 +57,11 @@
             font-size: 0.84rem;
             color: var(--muted);
         }
+        .profile-subscription-subhead {
+            margin: 1rem 0 0.35rem;
+            font-size: 0.95rem;
+            font-weight: 700;
+        }
         .mutqin-profile-avatar {
             display: inline-grid;
             place-items: center;
@@ -280,20 +285,65 @@
                                     <span>{{ __('profile.renewal') }}</span>
                                     <strong>{{ $subscriptionSummary['renewal_label'] }}</strong>
                                 </div>
+                                @if (! empty($subscriptionSummary['usage']['ai_checks']))
+                                    <div class="profile-subscription-item">
+                                        <span>{{ __('profile.usage_ai') }}</span>
+                                        <strong>{{ $subscriptionSummary['usage']['ai_checks'] }}</strong>
+                                    </div>
+                                @endif
+                                @if (! empty($subscriptionSummary['usage']['saved_sessions']))
+                                    <div class="profile-subscription-item">
+                                        <span>{{ __('profile.usage_sessions') }}</span>
+                                        <strong>{{ $subscriptionSummary['usage']['saved_sessions'] }}</strong>
+                                    </div>
+                                @endif
+                                @if (! empty($subscriptionSummary['usage']['ayah_search']))
+                                    <div class="profile-subscription-item">
+                                        <span>{{ __('profile.usage_search') }}</span>
+                                        <strong>{{ $subscriptionSummary['usage']['ayah_search'] }}</strong>
+                                    </div>
+                                @endif
                             </div>
-                            <p class="profile-subscription-note">{{ __('profile.invoice_note') }}</p>
+                            @if (! empty($subscriptionSummary['trial_label']))
+                                <p class="profile-subscription-note">{{ $subscriptionSummary['trial_label'] }}</p>
+                            @endif
+                            @if ($subscriptionSummary['charge_disclosure'])
+                                <p class="profile-subscription-note">{{ $subscriptionSummary['charge_disclosure'] }}</p>
+                            @endif
+                            @unless ($subscriptionSummary['is_super_admin'])
+                                <h3 class="profile-subscription-subhead">{{ __('profile.payment_history') }}</h3>
+                                <p class="profile-subscription-note">{{ __('profile.invoice_note') }}</p>
+                                @forelse ($billingInvoices as $invoice)
+                                    <p class="profile-subscription-note">
+                                        {{ $invoice['date'] }} · {{ $invoice['amount'] }} · {{ $invoice['status_label'] }}
+                                        @if ($invoice['receipt_url'])
+                                            <a href="{{ $invoice['receipt_url'] }}" target="_blank" rel="noopener noreferrer">{{ __('profile.view_receipt') }}</a>
+                                        @endif
+                                        @if ($invoice['invoice_url'])
+                                            <a href="{{ $invoice['invoice_url'] }}" target="_blank" rel="noopener noreferrer">{{ __('profile.download_invoice') }}</a>
+                                        @endif
+                                    </p>
+                                @empty
+                                    <p class="profile-subscription-note">{{ __('profile.billing_history_placeholder') }}</p>
+                                @endforelse
+                                <div class="profile-subscription-actions">
+                                    <a class="{{ $subscriptionSummary['can_upgrade'] ? 'billing-primary-btn' : 'billing-secondary-btn' }} profile-action-btn" href="{{ route('pricing') }}">{{ __('profile.upgrade_to_pro') }}</a>
+                                    @if ($subscriptionSummary['can_manage'])
+                                        <form method="POST" action="{{ route('billing.portal') }}">
+                                            @csrf
+                                            <button type="submit" class="billing-secondary-btn profile-action-btn">{{ __('billing.manage_billing') }}</button>
+                                        </form>
+                                    @endif
+                                    @if ($subscriptionSummary['can_cancel'])
+                                        <form method="POST" action="{{ route('billing.portal') }}">
+                                            @csrf
+                                            <button type="submit" class="billing-secondary-btn profile-action-btn">{{ __('profile.cancel_subscription') }}</button>
+                                        </form>
+                                    @endif
+                                </div>
+                            @endunless
                             <div class="profile-subscription-actions">
-                                @if ($subscriptionSummary['can_upgrade'])
-                                    <a class="billing-primary-btn profile-action-btn" href="{{ route('pricing') }}">{{ __('profile.upgrade_to_pro') }}</a>
-                                @else
-                                    <span class="profile-inline-badge">{{ __('billing.current_plan') }}</span>
-                                @endif
-                                @if ($subscriptionSummary['can_manage'])
-                                    <form method="POST" action="{{ route('billing.portal') }}">
-                                        @csrf
-                                        <button type="submit" class="billing-secondary-btn profile-action-btn">{{ __('billing.manage_billing') }}</button>
-                                    </form>
-                                @endif
+                                <a class="billing-secondary-btn profile-action-btn" href="{{ route('dashboard', ['settings_section' => 'downloads']) }}">{{ __('profile.manage_downloads') }}</a>
                             </div>
                         </article>
                         <article class="profile-card profile-pane profile-card--details" data-profile-details id="personal-details">

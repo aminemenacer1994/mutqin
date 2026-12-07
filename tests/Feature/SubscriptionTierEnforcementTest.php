@@ -174,7 +174,7 @@ class SubscriptionTierEnforcementTest extends TestCase
         $this->assertNotSame(403, $response->status());
     }
 
-    public function test_free_user_cannot_submit_ai_assessment(): void
+    public function test_free_user_ai_assessment_is_not_blocked_by_a_duplicate_plan_gate(): void
     {
         $user = User::factory()->create();
 
@@ -184,7 +184,7 @@ class SubscriptionTierEnforcementTest extends TestCase
                 'accuracy' => 0.8,
                 'confidence' => 'confident',
             ])
-            ->assertForbidden();
+            ->assertStatus(422);
     }
 
     public function test_admin_user_bypasses_pro_gate(): void

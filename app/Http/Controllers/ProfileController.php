@@ -2,22 +2,25 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UpdateAiSessionSettingsRequest;
+use App\Models\MemorisationProgress;
+use App\Models\User;
+use App\Models\UserAchievement;
+use App\Services\Achievements\PracticePreferences;
+use App\Services\Auth\AiAudioConsentService;
+use App\Services\Auth\AiSessionSettingsService;
+use App\Services\Billing\BillingHistory;
+use App\Services\Billing\EntitlementService;
+use App\Services\Billing\SubscriptionEntitlement;
+use App\Services\Memorisation\LearningHistoryRetentionService;
+use App\Support\AdminEmails;
+use App\Support\EmailVerification;
+use App\Support\Theme;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
-use App\Models\MemorisationProgress;
-use App\Models\User;
-use App\Models\UserAchievement;
-use App\Http\Requests\UpdateAiSessionSettingsRequest;
-use App\Services\Auth\AiAudioConsentService;
-use App\Services\Auth\AiSessionSettingsService;
-use App\Services\Achievements\PracticePreferences;
-use App\Services\Memorisation\LearningHistoryRetentionService;
-use App\Support\AdminEmails;
-use App\Support\EmailVerification;
-use App\Support\Theme;
 
 class ProfileController extends Controller
 {
@@ -47,11 +50,14 @@ class ProfileController extends Controller
             ? (int) $prefs['weekly_practice_days_goal']
             : null;
 
+        $allowances = app(SubscriptionEntitlement::class)->allowanceSnapshot($user);
+
         return view('profile', [
             'user' => $user,
             'isAdmin' => $isAdmin,
             'planLabels' => $planLabels,
-            'subscriptionSummary' => $this->subscriptionSummary($user, $planLabels),
+            'subscriptionSummary' => $this->subscriptionSummary($user, $planLabels, $allowances),
+            'billingInvoices' => app(BillingHistory::class)->invoices($user),
             'verificationRequired' => EmailVerification::required(),
             'emailVerified' => $user->hasVerifiedEmail(),
             'supportedLocales' => ['en', 'ar', 'fr', 'id', 'tr', 'es', 'ur'],
@@ -372,12 +378,45 @@ class ProfileController extends Controller
      *     price_label: string,
      *     frequency_label: string,
      *     cancellation_label: string|null,
+     *     charge_disclosure: string|null,
      *     can_manage: bool,
-     *     can_upgrade: bool
+     *     can_upgrade: bool,
+     *     can_cancel: bool,
+     *     is_super_admin: bool,
+     *     usage: array{ai_checks: string, saved_sessions: string, ayah_search: string}
      * }
      */
-    private function subscriptionSummary(User $user, array $planLabels): array
+    private function subscriptionSummary(User $user, array $planLabels, array $allowances = []): array
     {
+        $usage = [
+            'ai_checks' => $this->usageLine($allowances['ai_assessment'] ?? [], false),
+            'saved_sessions' => $this->usageLine($allowances['saved_sessions'] ?? [], true),
+            'ayah_search' => $this->usageLine($allowances['find_ayah'] ?? [], false),
+        ];
+
+        if (app(EntitlementService::class)->overridesSubscription($user)) {
+            return [
+                'plan_label' => __('profile.super_admin_access'),
+                'status_label' => __('profile.full_access_status'),
+                'tier_label' => __('profile.super_admin_access'),
+                'renewal_label' => __('profile.renewal_not_applicable'),
+                'trial_label' => null,
+                'price_label' => __('profile.full_access_price'),
+                'frequency_label' => __('profile.not_billed'),
+                'cancellation_label' => null,
+                'charge_disclosure' => null,
+                'can_manage' => false,
+                'can_upgrade' => false,
+                'can_cancel' => false,
+                'is_super_admin' => true,
+                'usage' => [
+                    'ai_checks' => __('profile.usage_unlimited'),
+                    'saved_sessions' => __('profile.usage_unlimited'),
+                    'ayah_search' => __('profile.usage_unlimited'),
+                ],
+            ];
+        }
+
         $paid = $user->hasPaidAccess();
         $planKey = strtolower((string) ($user->subscription_plan ?: 'free'));
         $planLabel = $paid
@@ -403,19 +442,31 @@ class ProfileController extends Controller
         $renewalLabel = __('profile.renewal_free_never');
         $trialLabel = null;
         $cancellationLabel = null;
+        $plan = is_array(config('billing.plans.'.$planKey)) ? config('billing.plans.'.$planKey) : [];
         $periodEnd = $user->subscription_current_period_ends_at;
         $trialEnd = $user->subscription_trial_ends_at;
         $periodDate = $periodEnd
             ? $periodEnd->timezone(config('app.timezone'))->format('j M Y')
             : null;
 
+        $chargeDisclosure = null;
         if ($trialEnd && $status === 'trialing') {
-            $trialLabel = __('profile.trial_ends', ['date' => $trialEnd->timezone(config('app.timezone'))->format('j M Y')]);
+            $exactEnd = $trialEnd->timezone(config('app.timezone'))->format('j M Y, H:i T');
+            $trialLabel = __('profile.trial_ends', ['date' => $exactEnd]);
             $renewalLabel = $trialLabel;
+            $chargeDisclosure = __('billing.trial_renewal_disclosure', [
+                'date' => $exactEnd,
+                'amount' => isset($plan['audited_unit_amount'])
+                    ? config('billing.currency_symbol', '£').number_format(((int) $plan['audited_unit_amount']) / 100, 2, '.', '')
+                    : (string) ($plan['display_amount'] ?? ''),
+                'interval' => ($plan['interval'] ?? '') === 'year'
+                    ? __('billing.per_year_word')
+                    : __('billing.per_month_word'),
+            ]);
         } elseif ($user->subscription_cancel_at_period_end && $periodDate) {
             $cancellationLabel = __('profile.cancels_on', ['date' => $periodDate]);
             $renewalLabel = $cancellationLabel;
-        } elseif ($planKey === 'pro_lifetime' && $paid) {
+        } elseif ($paid && str_contains($planKey, 'lifetime')) {
             $renewalLabel = __('profile.renewal_lifetime');
         } elseif ($periodEnd && $paid) {
             $renewalLabel = __('profile.renewal_on', ['date' => $periodDate]);
@@ -423,8 +474,15 @@ class ProfileController extends Controller
             $renewalLabel = __('profile.renewal_not_scheduled');
         }
 
+        if (! $user->subscription_cancel_at_period_end && $user->subscription_scheduled_plan && $user->subscription_scheduled_at) {
+            $scheduledKey = strtolower((string) $user->subscription_scheduled_plan);
+            $renewalLabel = __('profile.downgrades_on', [
+                'plan' => $planLabels[$scheduledKey] ?? $scheduledKey,
+                'date' => $user->subscription_scheduled_at->timezone(config('app.timezone'))->format('j M Y, H:i T'),
+            ]);
+        }
+
         $verified = $user->hasVerifiedEmail();
-        $plan = is_array(config('billing.plans.'.$planKey)) ? config('billing.plans.'.$planKey) : [];
         $interval = (string) ($plan['interval'] ?? 'month');
         $frequencyLabel = match ($interval) {
             'year' => __('profile.yearly'),
@@ -442,6 +500,8 @@ class ProfileController extends Controller
             $priceLabel = __('profile.billed_in_stripe');
         }
 
+        $canManage = $verified && $user->hasBillableStripeCustomer();
+
         return [
             'plan_label' => $planLabel,
             'status_label' => $statusLabel,
@@ -451,9 +511,42 @@ class ProfileController extends Controller
             'price_label' => $priceLabel,
             'frequency_label' => $frequencyLabel,
             'cancellation_label' => $cancellationLabel,
-            'can_manage' => $verified && $user->hasBillableStripeCustomer(),
+            'charge_disclosure' => $chargeDisclosure,
+            'can_manage' => $canManage,
             'can_upgrade' => $verified && (! $paid || $tier !== 'pro'),
+            'can_cancel' => $canManage
+                && $paid
+                && ! $user->subscription_cancel_at_period_end
+                && ! str_contains($planKey, 'lifetime'),
+            'is_super_admin' => false,
+            'usage' => $usage,
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $meter
+     */
+    private function usageLine(array $meter, bool $capacity): string
+    {
+        if ($meter === []) {
+            return '';
+        }
+
+        if (($meter['unlimited'] ?? false) === true || ($meter['limit'] ?? null) === null) {
+            return __('profile.usage_unlimited');
+        }
+
+        if ($capacity) {
+            return __('profile.usage_capacity', [
+                'used' => (int) ($meter['used'] ?? 0),
+                'limit' => (int) $meter['limit'],
+            ]);
+        }
+
+        return __('profile.usage_remaining', [
+            'remaining' => (int) ($meter['remaining'] ?? 0),
+            'limit' => (int) $meter['limit'],
+        ]);
     }
 
     private function priceSuffix(string $interval): string

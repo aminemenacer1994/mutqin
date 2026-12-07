@@ -24,7 +24,7 @@ class AdvancedAnalyticsTest extends TestCase
             ->assertUnauthorized();
     }
 
-    public function test_advanced_analytics_is_hidden_from_regular_and_pro_users(): void
+    public function test_advanced_analytics_requires_premium_and_keeps_history_after_downgrade(): void
     {
         $learner = User::factory()->create([
             'email' => 'learner@example.com',
@@ -34,8 +34,53 @@ class AdvancedAnalyticsTest extends TestCase
         $this->actingAs($learner)
             ->getJson(route('api.analytics.advanced'))
             ->assertForbidden()
-            ->assertJsonPath('reason', 'super_admin_required');
+            ->assertJsonPath('reason', 'plan_required')
+            ->assertJsonPath('feature', 'analytics.advanced');
 
+        $premium = User::factory()->premium()->create([
+            'email' => 'premium@example.com',
+            'is_admin' => false,
+        ]);
+
+        \App\Models\LearningAnalytic::query()->create([
+            'user_id' => $premium->id,
+            'session_date' => now()->toDateString(),
+            'sessions_completed' => 2,
+            'total_minutes' => 15,
+            'ayahs_memorised' => 3,
+            'ayahs_reviewed' => 1,
+            'streak_day' => 1,
+        ]);
+
+        $this->actingAs($premium)
+            ->getJson(route('api.analytics.advanced'))
+            ->assertOk()
+            ->assertJsonPath('report.overview.accuracy_basis', 'ai_wording');
+
+        $premium->forceFill([
+            'subscription_tier' => 'free',
+            'subscription_status' => 'canceled',
+            'subscription_current_period_ends_at' => now()->subDay(),
+        ])->save();
+
+        $this->actingAs($premium->fresh())
+            ->getJson(route('api.analytics.advanced'))
+            ->assertForbidden()
+            ->assertJsonPath('reason', 'plan_required');
+
+        $this->assertDatabaseHas('learning_analytics', [
+            'user_id' => $premium->id,
+            'sessions_completed' => 2,
+        ]);
+
+        $this->actingAs($premium->fresh())
+            ->getJson(route('api.analytics.index'))
+            ->assertOk()
+            ->assertJsonPath('analytics.0.sessions_completed', 2);
+    }
+
+    public function test_premium_plus_and_super_admin_receive_advanced_analytics(): void
+    {
         $pro = User::factory()->pro()->create([
             'email' => 'pro@example.com',
             'is_admin' => false,
@@ -43,8 +88,8 @@ class AdvancedAnalyticsTest extends TestCase
 
         $this->actingAs($pro)
             ->getJson(route('api.analytics.advanced'))
-            ->assertForbidden()
-            ->assertJsonPath('reason', 'super_admin_required');
+            ->assertOk()
+            ->assertJsonPath('report.overview.accuracy_basis', 'ai_wording');
     }
 
     public function test_super_admin_receives_report_skeleton(): void

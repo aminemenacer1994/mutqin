@@ -7,6 +7,7 @@ use App\Http\Middleware\BindActivePlatform;
 use App\Http\Middleware\BlockPreviewSandboxSideEffects;
 use App\Http\Middleware\EnforceMarketingHostPolicy;
 use App\Http\Middleware\EnsureActivePreviewSandbox;
+use App\Http\Middleware\EnsureFeatureEntitlement;
 use App\Http\Middleware\EnsureLandingPreviewAccess;
 use App\Http\Middleware\EnsureLearnerLearningNetworkConnected;
 use App\Http\Middleware\EnsureLearnerTeacherSectionEnabled;
@@ -128,6 +129,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'plan' => EnsureSubscriptionTier::class,
+            'feature' => EnsureFeatureEntitlement::class,
             'teacher.features' => EnsureTeacherFeaturesEnabled::class,
             'parent.features' => EnsureParentFeaturesEnabled::class,
             'parent.platform' => EnsureParentPlatformHeader::class,

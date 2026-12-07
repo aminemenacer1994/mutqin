@@ -73,32 +73,48 @@
         && \App\Support\EmailVerification::required()
         && ! $navUser->hasVerifiedEmail();
     $teacherBetaEnforced = \App\Support\TeacherBeta::enforced(request());
+    $lifetimeBillingEnabled = (bool) config('billing.lifetime_billing_enabled');
     $mutqinBillingDisplay = [
         'currency' => config('billing.currency', 'GBP'),
         'currencySymbol' => config('billing.currency_symbol', '£'),
         'premiumMonthly' => (string) config('billing.plans.premium_monthly.display_amount', '2.99'),
         'premiumYearlyMonthly' => (string) config('billing.plans.premium_yearly.display_monthly_equivalent', '2.24'),
         'premiumYearlyTotal' => (string) config('billing.plans.premium_yearly.display_amount', '26.91'),
-        'premiumLifetime' => (string) config('billing.plans.premium_lifetime.display_amount', '53.82'),
+        'premiumLifetime' => $lifetimeBillingEnabled ? (string) config('billing.plans.premium_lifetime.display_amount', '53.82') : '',
         'premiumPlusMonthly' => (string) config('billing.plans.premium_plus_monthly.display_amount', '4.99'),
         'premiumPlusYearlyMonthly' => (string) config('billing.plans.premium_plus_yearly.display_monthly_equivalent', '3.74'),
         'premiumPlusYearlyTotal' => (string) config('billing.plans.premium_plus_yearly.display_amount', '44.91'),
-        'premiumPlusLifetime' => (string) config('billing.plans.premium_plus_lifetime.display_amount', '89.82'),
+        'premiumPlusLifetime' => $lifetimeBillingEnabled ? (string) config('billing.plans.premium_plus_lifetime.display_amount', '89.82') : '',
         'proMonthly' => (string) config('billing.plans.premium_monthly.display_amount', '2.99'),
         'proYearlyMonthly' => (string) config('billing.plans.premium_yearly.display_monthly_equivalent', '2.24'),
         'proYearlyTotal' => (string) config('billing.plans.premium_yearly.display_amount', '26.91'),
-        'proLifetime' => (string) config('billing.plans.premium_lifetime.display_amount', '53.82'),
+        'proLifetime' => $lifetimeBillingEnabled ? (string) config('billing.plans.premium_lifetime.display_amount', '53.82') : '',
         'annualDiscountPercent' => (int) config('billing.plans.premium_yearly.annual_discount_percent', 25),
-        'lifetimeDiscountPercent' => (int) config('billing.plans.premium_lifetime.lifetime_discount_percent', 50),
+        'lifetimeDiscountPercent' => $lifetimeBillingEnabled ? (int) config('billing.plans.premium_lifetime.lifetime_discount_percent', 50) : 0,
         'annualEnabled' => (bool) config('billing.annual_billing_enabled'),
-        'lifetimeEnabled' => (bool) config('billing.lifetime_billing_enabled'),
+        'lifetimeEnabled' => $lifetimeBillingEnabled,
+        'publicCheckoutEnabled' => ! \App\Support\TeacherBeta::blocksBillingFor($navUser),
         'freeAiAssessmentsPerDay' => (int) config('billing.limits.free.ai_assessments_per_day', 5),
         'premiumAiAssessmentsPerDay' => (int) config('billing.limits.premium.ai_assessments_per_day', 20),
         'premiumSavedSessions' => (int) config('billing.limits.premium.saved_sessions', 10),
         'premiumFindAyahPerDay' => (int) config('billing.limits.premium.find_ayah_per_day', 10),
         'freeSavedSessions' => (int) config('billing.limits.free.saved_sessions', 5),
-        'freeFindAyahPerDay' => (int) config('billing.limits.free.find_ayah_per_day', 0),
+        'freeFindAyahPerDay' => (int) config('billing.limits.free.find_ayah_per_day', 5),
     ];
+    $mutqinEntitlements = $navUser
+        ? app(\App\Services\Billing\EntitlementService::class)->snapshot($navUser)
+        : null;
+    $mutqinSubscription = $navUser ? [
+        'plan' => (string) ($navUser->subscription_plan ?: 'free'),
+        'status' => (string) ($navUser->subscription_status ?: 'free'),
+        'tier' => $navUser->billingSubscriptionTier(),
+        'scheduled_plan' => $navUser->subscription_scheduled_plan,
+        'scheduled_at' => $navUser->subscription_scheduled_at?->toIso8601String(),
+        'cancel_at_period_end' => (bool) $navUser->subscription_cancel_at_period_end,
+        'trial_ends_at' => $navUser->subscription_trial_ends_at?->toIso8601String(),
+        'trial_used' => $navUser->premium_plus_trial_used_at !== null,
+        'super_admin' => $navUser->isSuperAdmin(),
+    ] : null;
 @endphp
 <!doctype html>
 <html lang="{{ $appLocale }}" dir="{{ $appDirection }}" data-theme="{{ $appTheme }}">
@@ -6659,11 +6675,10 @@
 
         .profile-subscription-item {
             padding: 16px;
-            border-radius: 20px;
-            background:
-                linear-gradient(180deg, color-mix(in srgb, var(--surface-elevated) 92%, transparent), color-mix(in srgb, var(--surface-soft) 72%, var(--surface)));
-            border: 1px solid color-mix(in srgb, var(--accent) 12%, var(--border));
-            box-shadow: inset 0 1px 0 color-mix(in srgb, var(--field-bg-strong) 62%, transparent);
+            border-radius: 1rem;
+            background: var(--surface, #fff);
+            border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+            box-shadow: none;
         }
 
         .profile-subscription-item span {
@@ -7021,6 +7036,21 @@
 
         .billing-link-btn {
             margin-top: 8px;
+        }
+
+        .profile-page .profile-subscription-actions {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0.6rem;
+            width: 100%;
+            margin-top: 0.85rem;
+        }
+
+        .profile-page .profile-subscription-actions form,
+        .profile-page .profile-subscription-actions .profile-action-btn {
+            width: 100%;
+            min-width: 0;
         }
 
         .billing-plan-selected-action {
@@ -7920,8 +7950,8 @@
             .profile-page .profile-subscription-actions,
             .profile-page .profile-card-actions {
                 display: flex !important;
-                flex-direction: row !important;
-                flex-wrap: wrap;
+                flex-direction: column !important;
+                flex-wrap: nowrap;
                 gap: 8px !important;
                 width: 100%;
                 margin-top: 12px !important;
@@ -7935,9 +7965,11 @@
             }
 
             .profile-page .profile-subscription-actions > *,
-            .profile-page .profile-card-actions > * {
+            .profile-page .profile-card-actions > *,
+            .profile-page .profile-subscription-actions .profile-action-btn {
                 grid-column: auto !important;
-                width: auto;
+                width: 100%;
+                min-width: 0;
             }
 
             .profile-page .profile-mini-btn {
@@ -8461,7 +8493,9 @@
                             @endif
                             @endunless
                             @endauth
-                            @php($globalNavUsesWorkspaceHomeLabel = ! $teacherBetaEnforced && request()->routeIs('dashboard', 'progress.dashboard', 'teacher.dashboard', 'parent.dashboard'))
+                            @php
+                                $globalNavUsesWorkspaceHomeLabel = ! $teacherBetaEnforced && request()->routeIs('dashboard', 'progress.dashboard', 'teacher.dashboard', 'parent.dashboard');
+                            @endphp
                             @unless ($teacherBetaEnforced)
                             <a class="nav-link nav-link-home {{ request()->routeIs('home') ? 'active' : '' }}" href="{{ route('home') }}">
                                 <i class="bi bi-house-door nav-link-icon" aria-hidden="true"></i>
@@ -8818,6 +8852,8 @@
         window.mutqinCanManageBilling = @json($navUser !== null && $navUser->hasBillableStripeCustomer());
         window.mutqinSubscriptionTier = @json($navUser?->billingSubscriptionTier() ?? 'free');
         window.mutqinBilling = @json($mutqinBillingDisplay);
+        window.mutqinEntitlements = @json($mutqinEntitlements ?? null);
+        window.mutqinSubscription = @json($mutqinSubscription ?? null);
         window.mutqinUiLabels = {
             @foreach (array_values(array_unique(array_merge($switcherLocales, [$appLocale, 'en']))) as $uiLocale)
             {{ $uiLocale }}: @json(trans('ui', [], $uiLocale)),
@@ -15114,38 +15150,347 @@ body.session-analysis-modal-open {
   }
 </style>
 @endif
-    <div class="upgrade-modal" id="mutqin-upgrade-modal" hidden aria-hidden="true">
-        <div class="upgrade-modal__panel" role="dialog" aria-modal="true" aria-labelledby="mutqin-upgrade-title">
-            <h2 id="mutqin-upgrade-title">{{ __('billing.upgrade_limit_title') }}</h2>
-            <p>{{ __('billing.upgrade_limit_body') }}</p>
-            <div class="upgrade-modal__actions">
-                <a class="btn btn-primary" href="{{ route('pricing') }}">{{ __('billing.upgrade_now') }}</a>
-                <button type="button" class="btn btn-outline-secondary" id="mutqin-upgrade-later">{{ __('billing.upgrade_later') }}</button>
+    @if (! is_array($mutqinEntitlements ?? null) || ($mutqinEntitlements['upgrade_prompt'] ?? true) !== false)
+    @php
+        $upgradeCopy = [
+            'dismiss' => __('billing.upgrade_dismiss'),
+            'close' => __('billing.upgrade_close'),
+            'remaining' => __('billing.upgrade_usage_remaining'),
+            'used' => __('billing.upgrade_usage_used'),
+            'unlimited' => __('billing.upgrade_unlimited'),
+            'resets' => __('billing.upgrade_resets'),
+            'included' => __('billing.upgrade_included'),
+            'price' => __('billing.upgrade_price'),
+            'plans' => [
+                'premium' => __('billing.premium'),
+                'premium_plus' => __('billing.premium_plus'),
+            ],
+            'cta' => [
+                'premium' => __('billing.upgrade_cta_premium'),
+                'plus' => __('billing.upgrade_cta_plus'),
+                'trial' => __('billing.upgrade_cta_trial'),
+            ],
+            'features' => collect(__('billing.upgrade_features'))
+                ->map(fn ($row) => [
+                    'title' => is_array($row) ? ($row['title'] ?? '') : '',
+                    'body' => is_array($row) ? ($row['body'] ?? '') : '',
+                ])
+                ->all(),
+            'minTier' => [
+                'ai_recitation' => 'premium',
+                'saved_sessions' => 'premium',
+                'ayah_search' => 'premium',
+                'memorisation_tools' => 'premium',
+                'word_by_word' => 'premium',
+                'advanced_analytics' => 'premium',
+                'achievements' => 'premium_plus',
+                'offline_downloads' => 'premium_plus',
+            ],
+            'icons' => [
+                'ai_recitation' => 'bi-mic',
+                'saved_sessions' => 'bi-bookmark',
+                'ayah_search' => 'bi-search',
+                'memorisation_tools' => 'bi-layers',
+                'word_by_word' => 'bi-grid-3x2-gap',
+                'advanced_analytics' => 'bi-bar-chart-line',
+                'achievements' => 'bi-award',
+                'offline_downloads' => 'bi-cloud-arrow-down',
+            ],
+            'metered' => ['ai_recitation', 'saved_sessions', 'ayah_search'],
+            'pricingUrl' => route('pricing'),
+        ];
+    @endphp
+    <div class="modal-backdrop fade" id="mutqin-upgrade-backdrop" hidden></div>
+    <div class="modal fade mutqin-upgrade-modal" id="mutqin-upgrade-modal" hidden aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div
+                class="modal-content"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="mutqin-upgrade-title"
+                tabindex="-1"
+            >
+                <div class="modal-header align-items-start">
+                    <div class="min-w-0">
+                        <p class="mutqin-upgrade-modal__kicker" id="mutqin-upgrade-kicker"></p>
+                        <h2 id="mutqin-upgrade-title" class="modal-title h5 mb-0"></h2>
+                    </div>
+                    <button type="button" class="btn-close" id="mutqin-upgrade-close" aria-label="{{ __('billing.upgrade_close') }}"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mutqin-upgrade-modal__icon" id="mutqin-upgrade-icon" aria-hidden="true"></p>
+                    <p class="mutqin-upgrade-modal__body" id="mutqin-upgrade-body"></p>
+                    <p class="mutqin-upgrade-modal__meta" id="mutqin-upgrade-usage"></p>
+                    <p class="mutqin-upgrade-modal__meta" id="mutqin-upgrade-reset" hidden></p>
+                    <p class="mutqin-upgrade-modal__meta" id="mutqin-upgrade-plan"></p>
+                    <p class="mutqin-upgrade-modal__price" id="mutqin-upgrade-price"></p>
+                </div>
+                <div class="modal-footer">
+                    <a class="btn btn-primary" id="mutqin-upgrade-cta" href="{{ route('pricing') }}">{{ __('billing.upgrade_cta_premium') }}</a>
+                    <button type="button" class="btn btn-outline-secondary" id="mutqin-upgrade-later">{{ __('billing.upgrade_dismiss') }}</button>
+                </div>
             </div>
         </div>
     </div>
+    <style>
+        #mutqin-upgrade-backdrop[hidden],
+        .mutqin-upgrade-modal[hidden] {
+            display: none !important;
+        }
+        .mutqin-upgrade-modal.show {
+            z-index: 1085;
+        }
+        #mutqin-upgrade-backdrop.show {
+            z-index: 1080;
+        }
+        .mutqin-upgrade-modal .modal-dialog { width: min(28rem, calc(100% - 1.5rem)); margin: 1rem auto; }
+        .mutqin-upgrade-modal .modal-content {
+            background: var(--surface, #fff);
+            color: var(--text, #2b2118);
+            border: 1px solid var(--border, rgba(43, 33, 24, 0.16));
+            border-radius: 1rem;
+            box-shadow: none;
+        }
+        .mutqin-upgrade-modal__kicker {
+            margin: 0 0 0.2rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--text-muted, #6d6258);
+        }
+        .mutqin-upgrade-modal__icon { margin: 0 0 0.35rem; font-size: 1.25rem; }
+        .mutqin-upgrade-modal__body { margin: 0 0 0.75rem; }
+        .mutqin-upgrade-modal__meta,
+        .mutqin-upgrade-modal__price { margin: 0 0 0.35rem; font-size: 0.92rem; }
+        .mutqin-upgrade-modal__price { font-weight: 700; }
+        html[data-theme="dark"] .mutqin-upgrade-modal .modal-content {
+            background: var(--surface, #18181b);
+            color: var(--text, #f7efdf);
+            border-color: color-mix(in srgb, var(--border, #444) 80%, transparent);
+        }
+        .mutqin-upgrade-modal .btn:focus-visible,
+        .mutqin-upgrade-modal .btn-close:focus-visible {
+            outline: 2px solid var(--accent, #2f6662);
+            outline-offset: 2px;
+        }
+    </style>
     <script>
         (function () {
+            var copy = @json($upgradeCopy);
             var modal = document.getElementById('mutqin-upgrade-modal');
+            var backdrop = document.getElementById('mutqin-upgrade-backdrop');
+            var dialog = modal ? modal.querySelector('.modal-content') : null;
             var later = document.getElementById('mutqin-upgrade-later');
-            if (!modal || !later) return;
-            var storageKey = 'mutqin-upgrade-dismissed';
-            function today() {
-                return new Date().toISOString().slice(0, 10);
+            var closeBtn = document.getElementById('mutqin-upgrade-close');
+            var cta = document.getElementById('mutqin-upgrade-cta');
+            if (!modal || !dialog || !later || !cta) return;
+            var activeFeature = '';
+            var returnFocus = null;
+
+            function today() { return new Date().toISOString().slice(0, 10); }
+            function fill(template, values) {
+                return String(template || '').replace(/:([a-z_]+)/g, function (_, key) {
+                    return values[key] == null ? '' : String(values[key]);
+                });
             }
-            function openModal() {
-                if (document.querySelector('[data-platform-shell="parent"]')) return;
-                if (window.sessionStorage && sessionStorage.getItem(storageKey) === today()) return;
-                modal.hidden = false;
-                modal.removeAttribute('aria-hidden');
+            function dismissed(feature) {
+                try {
+                    var map = JSON.parse(sessionStorage.getItem('mutqin-upgrade-dismissed-features') || '{}');
+                    return map[feature] === today();
+                } catch (e) { return false; }
             }
-            later.addEventListener('click', function () {
+            function rememberDismiss(feature) {
+                try {
+                    var map = JSON.parse(sessionStorage.getItem('mutqin-upgrade-dismissed-features') || '{}');
+                    map[feature] = today();
+                    sessionStorage.setItem('mutqin-upgrade-dismissed-features', JSON.stringify(map));
+                } catch (e) {}
+            }
+            function resolveFeature(detail) {
+                var feature = String((detail && (detail.feature || detail.reason)) || '');
+                var aliases = {
+                    daily_limit: 'ai_recitation',
+                    ai_assessment: 'ai_recitation',
+                    ai_checks_per_day: 'ai_recitation',
+                    find_ayah: 'ayah_search',
+                    ayah_searches_per_day: 'ayah_search',
+                    'memorisation.advanced': 'memorisation_tools',
+                    'analytics.advanced': 'advanced_analytics',
+                    offline_audio: 'offline_downloads',
+                    'achievements.all': 'achievements'
+                };
+                if (detail && detail.reason === 'daily_limit' && !detail.feature) feature = 'ai_recitation';
+                feature = aliases[feature] || feature;
+                return copy.features[feature] ? feature : '';
+            }
+            function currentTier() {
+                var sub = window.mutqinSubscription || {};
+                return String(sub.tier || window.mutqinSubscriptionTier || 'free');
+            }
+            function minTierFor(feature, detail) {
+                if (detail && detail.minTier) return detail.minTier;
+                var tier = currentTier();
+                if (copy.metered.indexOf(feature) !== -1 && (tier === 'premium' || tier === 'pro')) return 'premium_plus';
+                return copy.minTier[feature] || 'premium';
+            }
+            function priceFor(tier) {
+                var billing = window.mutqinBilling || {};
+                var symbol = billing.currencySymbol || '';
+                var amount = tier === 'premium_plus' ? billing.premiumPlusMonthly : billing.premiumMonthly;
+                if (!amount) return '';
+                return fill(copy.price, { amount: symbol + amount });
+            }
+            function planKey(tier) {
+                return tier === 'premium_plus' ? 'premium_plus_monthly' : 'premium_monthly';
+            }
+            function usageFrom(detail) {
+                if (!detail) return null;
+                if (detail.usage && typeof detail.usage === 'object') return detail.usage;
+                if (detail.limit != null || detail.remaining != null || detail.used != null) {
+                    return {
+                        limit: detail.limit,
+                        remaining: detail.remaining,
+                        used: detail.used,
+                        unlimited: detail.limit == null,
+                        resets_at: detail.resets_at
+                    };
+                }
+                return null;
+            }
+            function text(id, value, hidden) {
+                var node = document.getElementById(id);
+                if (!node) return;
+                node.textContent = value || '';
+                node.hidden = hidden === true || !value;
+            }
+            function hide() {
                 modal.hidden = true;
+                modal.classList.remove('show', 'd-block');
                 modal.setAttribute('aria-hidden', 'true');
-                try { sessionStorage.setItem(storageKey, today()); } catch (e) {}
+                if (backdrop) {
+                    backdrop.hidden = true;
+                    backdrop.classList.remove('show');
+                }
+                document.removeEventListener('keydown', onKey);
+                if (returnFocus && returnFocus.focus) returnFocus.focus();
+                returnFocus = null;
+            }
+            function dismiss() {
+                if (activeFeature) rememberDismiss(activeFeature);
+                hide();
+            }
+            function focusable() {
+                return Array.prototype.slice.call(dialog.querySelectorAll('a, button')).filter(function (node) {
+                    return !node.disabled && node.offsetParent !== null;
+                });
+            }
+            function onKey(event) {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    dismiss();
+                    return;
+                }
+                if (event.key !== 'Tab') return;
+                var nodes = focusable();
+                if (!nodes.length) return;
+                var first = nodes[0];
+                var last = nodes[nodes.length - 1];
+                if (event.shiftKey && document.activeElement === first) {
+                    event.preventDefault();
+                    last.focus();
+                } else if (!event.shiftKey && document.activeElement === last) {
+                    event.preventDefault();
+                    first.focus();
+                }
+            }
+            function show(detail) {
+                var feature = resolveFeature(detail || {});
+                if (!feature) return false;
+                if (!(detail && detail.force) && dismissed(feature)) return false;
+                var spec = copy.features[feature];
+                var tier = minTierFor(feature, detail || {});
+                var planName = copy.plans[tier] || copy.plans.premium;
+                var usage = usageFrom(detail || {});
+                activeFeature = feature;
+                document.getElementById('mutqin-upgrade-kicker').textContent = planName;
+                document.getElementById('mutqin-upgrade-title').textContent = spec.title;
+                var icon = document.getElementById('mutqin-upgrade-icon');
+                icon.innerHTML = '';
+                var mark = document.createElement('i');
+                mark.className = 'bi ' + (copy.icons[feature] || 'bi-stars');
+                icon.appendChild(mark);
+                document.getElementById('mutqin-upgrade-body').textContent = spec.body;
+                if (usage && usage.unlimited) {
+                    text('mutqin-upgrade-usage', copy.unlimited, false);
+                    text('mutqin-upgrade-reset', '', true);
+                } else if (usage && usage.limit != null && usage.remaining != null) {
+                    text('mutqin-upgrade-usage', fill(copy.remaining, { remaining: usage.remaining, limit: usage.limit }), false);
+                } else if (usage && usage.limit != null && usage.used != null) {
+                    text('mutqin-upgrade-usage', fill(copy.used, { used: usage.used, limit: usage.limit }), false);
+                } else {
+                    text('mutqin-upgrade-usage', '', true);
+                }
+                if (usage && usage.resets_at) {
+                    var when = new Date(usage.resets_at);
+                    text('mutqin-upgrade-reset', Number.isNaN(when.getTime()) ? '' : fill(copy.resets, { when: when.toLocaleString() }), Number.isNaN(when.getTime()));
+                } else {
+                    text('mutqin-upgrade-reset', '', true);
+                }
+                text('mutqin-upgrade-plan', fill(copy.included, { plan: planName }), false);
+                text('mutqin-upgrade-price', priceFor(tier), false);
+                var trial = tier === 'premium_plus' && currentTier() === 'free' && !(window.mutqinSubscription && window.mutqinSubscription.trial_used);
+                cta.textContent = tier === 'premium' ? copy.cta.premium : (trial ? copy.cta.trial : copy.cta.plus);
+                cta.href = copy.pricingUrl + '?plan=' + encodeURIComponent(planKey(tier));
+                cta.onclick = function () {
+                    try { sessionStorage.setItem('mutqin-upgrade-pending', feature); } catch (e) {}
+                };
+                returnFocus = document.activeElement;
+                modal.hidden = false;
+                modal.classList.add('show', 'd-block');
+                modal.removeAttribute('aria-hidden');
+                if (backdrop) {
+                    backdrop.hidden = false;
+                    backdrop.classList.add('show');
+                }
+                document.addEventListener('keydown', onKey);
+                dialog.focus();
+                return true;
+            }
+            function onRequired(event) {
+                var detail = event && event.detail ? event.detail : {};
+                detail.opened = show(detail);
+            }
+            later.addEventListener('click', dismiss);
+            closeBtn.addEventListener('click', dismiss);
+            if (backdrop) backdrop.addEventListener('click', dismiss);
+            modal.addEventListener('mousedown', function (event) {
+                if (event.target === modal) dismiss();
             });
-            window.addEventListener('mutqin:upgrade-required', openModal);
+            window.addEventListener('mutqin:upgrade-required', onRequired);
+
+            function refreshEntitlements() {
+                if (!window.mutqinAuthCheck) return;
+                var pending = '';
+                try { pending = sessionStorage.getItem('mutqin-upgrade-pending') || ''; } catch (e) {}
+                if (!pending) return;
+                fetch('/api/entitlements', {
+                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin'
+                }).then(function (response) {
+                    return response.ok ? response.json() : null;
+                }).then(function (payload) {
+                    if (!payload) return;
+                    window.mutqinEntitlements = payload.entitlements || payload;
+                    try { sessionStorage.removeItem('mutqin-upgrade-pending'); } catch (e) {}
+                    window.dispatchEvent(new CustomEvent('mutqin:entitlements-refreshed', { detail: window.mutqinEntitlements }));
+                }).catch(function () {});
+            }
+            document.addEventListener('visibilitychange', function () {
+                if (document.visibilityState === 'visible') refreshEntitlements();
+            });
         })();
     </script>
+    @endif
 </body>
 </html>

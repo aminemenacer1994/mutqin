@@ -8,22 +8,22 @@ use App\Models\GroupMembership;
 use App\Models\LearningGroup;
 use App\Models\Organisation;
 use App\Models\ParentStudentLink;
-use App\Models\TeacherNote;
 use App\Models\StudentImportBatch;
+use App\Models\TeacherNote;
 use App\Models\TeacherPrivateNote;
 use App\Models\User;
+use App\Policies\FeatureEntitlementPolicy;
 use App\Policies\GroupMembershipPolicy;
 use App\Policies\LearningGroupPolicy;
 use App\Policies\OrganisationPolicy;
 use App\Policies\ParentStudentLinkPolicy;
 use App\Policies\StudentImportBatchPolicy;
 use App\Policies\TeacherPrivateNotePolicy;
+use App\Services\Billing\SubscriptionService;
 use App\Services\Learning\LearningTaskNotifier;
 use App\Services\Memorisation\LearningHistoryRetentionService;
 use App\Services\Organisations\StudentAccessAuthorizer;
 use App\Services\Parent\LocalParentAssistantComposer;
-use App\Services\Teacher\AssignmentSuggestions\AssignmentSuggestionEngine;
-use App\Services\Teacher\AssignmentSuggestions\RuleBasedAssignmentSuggestionEngine;
 use App\Services\Parent\ParentAccessAuthorizer;
 use App\Services\Parent\ParentAssistantComposer;
 use App\Services\Parent\ParentLearningReportCollector;
@@ -32,6 +32,8 @@ use App\Services\SpeechmaticsRateLimit;
 use App\Services\TajweedAcoustic\Contracts\PhonemeRecognitionProvider;
 use App\Services\TajweedAcoustic\Providers\HisnLabsCliPhonemeProvider;
 use App\Services\TajweedAcoustic\Providers\NullPhonemeRecognitionProvider;
+use App\Services\Teacher\AssignmentSuggestions\AssignmentSuggestionEngine;
+use App\Services\Teacher\AssignmentSuggestions\RuleBasedAssignmentSuggestionEngine;
 use App\Support\DatabaseDeploySafety;
 use App\Support\PreviewSandbox;
 use App\Support\PublicAppUrl;
@@ -73,7 +75,7 @@ class AppServiceProvider extends ServiceProvider
                 );
             }
 
-            return new NullPhonemeRecognitionProvider();
+            return new NullPhonemeRecognitionProvider;
         });
     }
 
@@ -103,6 +105,38 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define('manage-registered-user-broadcast-email', function ($user) {
             return $user instanceof User && $user->isSuperAdmin();
+        });
+
+        Gate::define('use-feature', function ($user, string $feature) {
+            return $user instanceof User
+                && app(FeatureEntitlementPolicy::class)->use($user, $feature);
+        });
+
+        User::updated(function (User $user): void {
+            if (! $user->wasChanged([
+                'is_admin',
+                'email_verified_at',
+                'account_role',
+                'subscription_tier',
+                'subscription_plan',
+                'subscription_status',
+                'subscription_cancel_at_period_end',
+                'subscription_trial_ends_at',
+                'subscription_trial_started_at',
+                'premium_plus_trial_used_at',
+                'subscription_scheduled_plan',
+                'subscription_scheduled_at',
+                'subscription_current_period_starts_at',
+                'subscription_current_period_ends_at',
+                'subscription_state_at',
+                'complimentary_pro_until',
+                'admin_complimentary_tier',
+                'admin_complimentary_until',
+            ])) {
+                return;
+            }
+
+            app(SubscriptionService::class)->invalidate($user);
         });
 
         TeacherNote::created(function (TeacherNote $note): void {

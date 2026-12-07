@@ -859,7 +859,7 @@
                     <button
                       type="button"
                       class="top-card-menu-row"
-                      :class="{ active: showWordByWord, 'is-locked': !canUseProFeatures }"
+                      :class="{ active: showWordByWord, 'is-locked': !canUseWordByWord }"
                       :aria-pressed="showWordByWord ? 'true' : 'false'"
                       @click.stop="toggleReadingOption('wbw')"
                     >
@@ -871,7 +871,7 @@
                         aria-hidden="true"
                       ></i>
                       <i
-                        v-else-if="!canUseProFeatures"
+                        v-else-if="!canUseWordByWord"
                         class="bi bi-lock check-icon"
                         aria-hidden="true"
                       ></i>
@@ -1768,6 +1768,19 @@
                   }"
                 ></div>
               </div>
+              <div v-if="hasVerses && chapterId" class="offline-surah-bar">
+                <button type="button" class="offline-surah-bar__download" @click.stop="downloadCurrentSurahAudio">
+                  <i class="bi" :class="offlinePackForCurrentSurah()?.status === 'downloaded' ? 'bi-cloud-check' : 'bi-cloud-arrow-down'" aria-hidden="true"></i>
+                  <span>{{ surahDownloadLabel() }}</span>
+                </button>
+                <span v-if="offlinePlaybackActive" class="offline-surah-bar__live">{{ t('memorisation.offlineDownload.playingSaved') }}</span>
+                <button
+                  v-if="offlinePackForCurrentSurah() && offlinePackForCurrentSurah().status !== 'downloading'"
+                  type="button"
+                  class="offline-surah-bar__remove"
+                  @click.stop="deleteCurrentSurahAudio"
+                >{{ t('common.delete') }}</button>
+              </div>
               <div v-for="verse in verses" :key="verse.key" v-show="!isVerseFoldedIntoChainingJoin(verse.key) && !isFocusHiddenAyah(verse.key)" :data-verse-key="verse.key" class="verse-card" :class="{
                 active: isVerseVisuallyActive(verse.key) || isFocusCurrentAyah(verse.key),
                 'serious-training': false,
@@ -1803,11 +1816,12 @@
                   </div>
                   <div class="verse-actions" dir="ltr">
                     <button class="verse-inline-action-btn verse-inline-download-btn" type="button"
+                      :class="`is-${offlineAyahState(verse)}`"
                       @click.stop="downloadVerseAudio(verse)"
-                      :disabled="!ensureVerseAudioUrl(verse)"
-                      :title="t('memorisation.offlineDownload.buttonHint')"
-                      :aria-label="t('memorisation.offlineDownload.buttonHint')">
-                      <i class="bi bi-download" aria-hidden="true"></i>
+                      :disabled="!ensureVerseAudioUrl(verse) && offlineAyahState(verse) === 'idle'"
+                      :title="offlineAyahLabel(verse)"
+                      :aria-label="offlineAyahLabel(verse)">
+                      <i class="bi" :class="offlineAyahIcon(verse)" aria-hidden="true"></i>
                     </button>
                     <button class="verse-inline-action-btn verse-inline-play-btn" type="button"
                       @click.stop="playAyahCardAudio(verse)"
@@ -2466,7 +2480,7 @@
                       role="switch"
                       tabindex="0"
                       class="mode-radio"
-                      :class="{ active: blurModeEnabled }"
+                      :class="{ active: blurModeEnabled, 'is-locked': !canUsePremiumTechniques }"
                       :aria-checked="blurModeEnabled ? 'true' : 'false'"
                       :aria-label="t('memorisation.a11y.useBlurMode')"
                       @click.stop="toggleBlurModeRadio"
@@ -2475,7 +2489,7 @@
                     >
                       <i
                         class="mode-radio-icon bi"
-                        :class="blurModeEnabled ? 'bi-check-circle-fill' : 'bi-circle'"
+                        :class="blurModeEnabled ? 'bi-check-circle-fill' : (canUsePremiumTechniques ? 'bi-circle' : 'bi-lock')"
                         aria-hidden="true"
                       ></i>
                     </span>
@@ -2928,6 +2942,19 @@
                   class="saved-sheet__title"
                   :class="{ 'sr-only': shouldShowOffcanvasTabs }"
                 >{{ t('memorisation.saved_sessions') }}</h3>
+                <feature-allowance
+                  :usage="savedSessionAllowance"
+                  :theme="theme"
+                  :unlimited-label="t('toasts.billingAllowance.unlimitedSessions')"
+                  :upgrade-label="t('toasts.billingAllowance.upgrade')"
+                  :manage-label="t('toasts.billingAllowance.manageSessions')"
+                  :upgrade="savedSessionsAtCapacity"
+                  :manage="savedSessionsAtCapacity"
+                  :prompt-body="t('toasts.billingAllowance.sessionsPrompt')"
+                  :later-label="t('toasts.billingAllowance.later')"
+                  @upgrade="openUpgradePricing('saved_sessions')"
+                  @manage="focusSavedSessions"
+                />
               </div>
               <div v-if="savedSessions.length > 0" class="saved-sheet__toolbar">
                 <button
@@ -5306,7 +5333,16 @@
         :aria-label="t('memorisation.quranSearch.title')"
       >
         <header class="quran-search-header">
-          <div></div>
+          <feature-allowance
+            :usage="featureAllowances && featureAllowances.find_ayah"
+            :theme="theme"
+            :unlimited-label="t('toasts.billingAllowance.unlimitedSearches')"
+            :upgrade-label="t('toasts.billingAllowance.upgrade')"
+            :upgrade="featureAllowances && featureAllowances.find_ayah && featureAllowances.find_ayah.allowed === false"
+            :prompt-body="t('toasts.billingAllowance.searchPrompt')"
+            :later-label="t('toasts.billingAllowance.later')"
+            @upgrade="openUpgradePricing('ayah_search')"
+          />
           <button class="quran-search-close pill-control" type="button" @click="closeQuranSearchModal"
             :aria-label="t('memorisation.quranSearch.close')">
             <i class="bi bi-x-lg" aria-hidden="true"></i>
@@ -5472,6 +5508,20 @@
       :close-label="t('common.close')"
       :close-aria-label="t('memorisation.a11y.closeTajweedColourGuide')"
       @close="closeTajweedColourGuide"
+    />
+
+    <feature-allowance
+      v-if="amdOpen && featureAllowances && featureAllowances.ai_assessment"
+      class="ai-check-allowance"
+      :usage="featureAllowances.ai_assessment"
+      :theme="theme"
+      :unlimited-label="t('toasts.billingAllowance.unlimitedChecks')"
+      :upgrade-label="t('toasts.billingAllowance.upgrade')"
+      :upgrade="featureAllowances.ai_assessment.allowed === false"
+      :prompt-body="t('toasts.billingAllowance.aiPrompt')"
+      :later-label="t('toasts.billingAllowance.later')"
+      floating
+      @upgrade="openUpgradePricing('ai_recitation')"
     />
 
     <AiMemorisationDetectionModal
@@ -6201,6 +6251,7 @@
     </div>
     </div>
   </div>
+    <OfflineAudioUpgradeModal :open="offlineAudioUpgradeOpen" @close="offlineAudioUpgradeOpen = false" />
 </template>
 
 <script src="./Memorisation.js"></script>
@@ -6231,6 +6282,39 @@
   border-color: var(--accent-strong, #8a5a2b) !important;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #c48a4a) 34%, transparent) !important;
   outline: none;
+}
+
+.offline-surah-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+}
+.offline-surah-bar__download,
+.offline-surah-bar__remove {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--line, rgba(138, 90, 43, 0.28));
+  background: color-mix(in srgb, var(--surface, #fff) 88%, var(--accent, #c48a4a));
+  color: var(--ink, #2b2118);
+  padding: 0.35rem 0.75rem;
+  font: inherit;
+  font-size: 0.85rem;
+}
+.offline-surah-bar__live {
+  font-size: 0.8rem;
+  color: var(--accent-strong, #8a5a2b);
+}
+.verse-inline-download-btn.is-downloaded { color: var(--success, #2f7d4a); }
+.verse-inline-download-btn.is-failed { color: var(--danger, #9b3a2f); }
+[data-theme="dark"] .offline-surah-bar__download,
+[data-theme="dark"] .offline-surah-bar__remove {
+  background: color-mix(in srgb, #18181b 88%, #d4af6e);
+  color: #f7efdf;
+  border-color: rgba(212, 175, 110, 0.4);
 }
 
 [data-theme="dark"] .top-card-icon-controls .top-card-voice-trigger.top-card-icon-control {

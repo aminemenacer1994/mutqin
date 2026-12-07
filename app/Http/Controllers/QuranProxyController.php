@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
+use App\Services\Billing\EntitlementService;
 use App\Support\ErrorReporting;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
@@ -124,11 +126,60 @@ class QuranProxyController extends Controller
             abort(502, __('ui.quran_api_proxy_failed'));
         }
 
+        $payload = $this->restrictWordByWord($request, $provider, $payload);
+        $restricted = ! empty($payload['word_by_word_restricted']);
+        unset($payload['word_by_word_restricted']);
+
         return response($payload['body'], (int) $payload['status'], [
             'Content-Type' => $payload['content_type'],
-            'Cache-Control' => 'public, max-age=86400, stale-while-revalidate=604800',
+            'Cache-Control' => $restricted
+                ? 'private, no-store'
+                : 'public, max-age=86400, stale-while-revalidate=604800',
             'X-Quran-Proxy' => $provider,
         ]);
+    }
+
+    /**
+     * Standard translation stays available. Word-level glosses are premium.
+     *
+     * @param  array{status: int, body: string, content_type: string}  $payload
+     * @return array{status: int, body: string, content_type: string, word_by_word_restricted?: bool}
+     */
+    private function restrictWordByWord(Request $request, string $provider, array $payload): array
+    {
+        $words = $request->query('words');
+        $wantsWords = $words === true || $words === 1 || $words === '1' || $words === 'true';
+        if ($provider !== 'qurancom' || ! $wantsWords) {
+            return $payload;
+        }
+
+        $user = $request->user();
+        if ($user instanceof User && app(EntitlementService::class)->can($user, 'word_by_word')) {
+            return $payload;
+        }
+
+        $decoded = json_decode($payload['body'], true);
+        if (! is_array($decoded) || ! is_array($decoded['verses'] ?? null)) {
+            return $payload;
+        }
+
+        foreach ($decoded['verses'] as &$verse) {
+            if (! is_array($verse) || ! is_array($verse['words'] ?? null)) {
+                continue;
+            }
+            foreach ($verse['words'] as &$word) {
+                if (! is_array($word)) {
+                    continue;
+                }
+                unset($word['translation'], $word['transliteration']);
+            }
+        }
+        unset($verse, $word);
+
+        $payload['body'] = json_encode($decoded, JSON_UNESCAPED_UNICODE) ?: $payload['body'];
+        $payload['word_by_word_restricted'] = true;
+
+        return $payload;
     }
 
     private function normalizePath(string $path): ?string

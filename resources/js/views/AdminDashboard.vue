@@ -108,6 +108,19 @@
           <p v-if="waitingStorageMismatchMessage" class="admin-banner admin-banner--warn" role="alert">
             {{ waitingStorageMismatchMessage }}
           </p>
+          <section class="admin-subscriptions" :aria-label="t('admin.subscription_overview')">
+            <header class="admin-subscriptions__head">
+              <h2>{{ t('admin.subscription_overview') }}</h2>
+              <p>{{ t('admin.subscription_overview_hint') }}</p>
+            </header>
+            <p v-if="subscriptionOverviewError" class="admin-empty" role="alert">{{ t('admin.subscription_overview_error') }}</p>
+            <div v-else class="admin-subscriptions__grid">
+              <article v-for="card in subscriptionCards" :key="card.key" class="admin-subscriptions__card">
+                <span>{{ card.label }}</span>
+                <strong>{{ card.value }}</strong>
+              </article>
+            </div>
+          </section>
         </header>
 
         <!-- DIRECTORY -->
@@ -185,6 +198,21 @@
                 >
               </div>
               <div class="admin-toolbar__controls">
+                <select
+                  v-model="filters.plan"
+                  class="admin-toolbar__select"
+                  :aria-label="t('admin.filter_plan')"
+                  @change="onFilterChange"
+                >
+                  <option value="">{{ t('admin.filter_plan_all') }}</option>
+                  <option value="free">{{ t('admin.tier_free') }}</option>
+                  <option value="premium">{{ t('admin.tier_premium') }}</option>
+                  <option value="pro">{{ t('admin.tier_premium_plus') }}</option>
+                  <option value="trial">{{ t('admin.sub_trialing') }}</option>
+                  <option value="complimentary">{{ t('admin.subscription_complimentary') }}</option>
+                  <option value="cancelled">{{ t('admin.sub_canceled') }}</option>
+                  <option value="past_due">{{ t('admin.sub_past_due') }}</option>
+                </select>
                 <select
                   v-model="filters.account"
                   class="admin-toolbar__select"
@@ -1125,6 +1153,90 @@
                 </div>
               </section>
 
+              <section class="admin-drawer-section" :aria-label="t('admin.subscription_section')">
+                <div class="admin-drawer-section__head">
+                  <h3 class="admin-drawer-section__title">{{ t('admin.subscription_section') }}</h3>
+                </div>
+                <p v-if="subscriptionLoading" class="admin-muted">{{ t('admin.drawer_loading') }}</p>
+                <template v-else-if="subscriptionDetail">
+                  <dl class="admin-kv-list">
+                    <div>
+                      <dt>{{ t('admin.subscription_plan') }}</dt>
+                      <dd>{{ subscriptionDetail.plan_name }}</dd>
+                    </div>
+                    <div>
+                      <dt>{{ t('admin.subscription_billing_status') }}</dt>
+                      <dd>{{ subscriptionLabel(subscriptionDetail.billing_status) }}</dd>
+                    </div>
+                    <div>
+                      <dt>{{ t('admin.subscription_paid_plan') }}</dt>
+                      <dd>{{ subscriptionDetail.paid_plan || t('admin.sub_none') }}</dd>
+                    </div>
+                    <div>
+                      <dt>{{ t('admin.subscription_complimentary') }}</dt>
+                      <dd>
+                        {{
+                          subscriptionDetail.complimentary?.active
+                            ? `${planName(subscriptionDetail.complimentary.tier)} · ${formatDateShort(subscriptionDetail.complimentary.until)}`
+                            : t('admin.sub_none')
+                        }}
+                      </dd>
+                    </div>
+                    <div v-if="subscriptionDetail.usage?.ai_checks">
+                      <dt>{{ t('admin.subscription_ai_usage') }}</dt>
+                      <dd>
+                        {{ subscriptionDetail.usage.ai_checks.used }}
+                        <template v-if="subscriptionDetail.usage.ai_checks.limit != null"> / {{ subscriptionDetail.usage.ai_checks.limit }}</template>
+                      </dd>
+                    </div>
+                  </dl>
+                  <p class="admin-muted">{{ t('admin.subscription_separate_note') }}</p>
+                  <div class="admin-subscription-form">
+                    <label class="admin-inline-field">
+                      <span class="admin-inline-field__label-text">{{ t('admin.field_subscription_tier') }}</span>
+                      <select v-model="subscriptionForm.tier">
+                        <option value="premium">{{ t('admin.tier_premium') }}</option>
+                        <option value="pro">{{ t('admin.tier_premium_plus') }}</option>
+                      </select>
+                    </label>
+                    <label class="admin-inline-field">
+                      <span class="admin-inline-field__label-text">{{ t('admin.subscription_expiry') }}</span>
+                      <input v-model="subscriptionForm.until" type="date" :min="subscriptionMinDate">
+                    </label>
+                  </div>
+                  <div v-if="subscriptionForm.pending" class="admin-subscription-confirm" role="alert">
+                    <p>{{ subscriptionConfirmText }}</p>
+                    <button type="button" class="admin-btn admin-btn--sm" :disabled="subscriptionBusy" @click="confirmSubscriptionAction">
+                      {{ t('admin.subscription_confirm') }}
+                    </button>
+                    <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="subscriptionForm.pending = ''">
+                      {{ t('admin.cancel') }}
+                    </button>
+                  </div>
+                  <div v-else class="admin-drawer__quick">
+                    <button type="button" class="admin-quick-btn" :disabled="subscriptionBusy" @click="askSubscription('grant')">
+                      {{ t('admin.subscription_grant') }}
+                    </button>
+                    <button type="button" class="admin-quick-btn" :disabled="subscriptionBusy || !subscriptionDetail.complimentary?.active" @click="askSubscription('expiry')">
+                      {{ t('admin.subscription_update_expiry') }}
+                    </button>
+                    <button type="button" class="admin-quick-btn admin-quick-btn--danger" :disabled="subscriptionBusy || !subscriptionDetail.complimentary?.tier" @click="askSubscription('revoke')">
+                      {{ t('admin.subscription_revoke') }}
+                    </button>
+                    <button type="button" class="admin-quick-btn" :disabled="subscriptionBusy" @click="askSubscription('reset')">
+                      {{ t('admin.subscription_reset') }}
+                    </button>
+                  </div>
+                  <p v-if="subscriptionError" class="admin-form__error" role="alert">{{ subscriptionError }}</p>
+                  <ul v-if="subscriptionDetail.history?.length" class="admin-session-list">
+                    <li v-for="row in subscriptionDetail.history" :key="row.id">
+                      <span>{{ subscriptionActionLabel(row.action) }}</span>
+                      <time>{{ formatDateShort(row.created_at) }}</time>
+                    </li>
+                  </ul>
+                </template>
+              </section>
+
               <section v-if="canViewUserAiReciteUsage && detail.ai_recite_usage" class="admin-drawer-section">
                 <div class="admin-drawer-section__head">
                   <h3 class="admin-drawer-section__title">{{ t('admin.ai_recite_usage_title') }}</h3>
@@ -1330,6 +1442,11 @@
                 {{ tierLabel(tier) }}
               </option>
             </select>
+          </label>
+          <label v-if="createForm.subscription_tier === 'premium' || createForm.subscription_tier === 'pro'">
+            <span>{{ t('admin.subscription_expiry') }}</span>
+            <input v-model="createForm.complimentary_until" type="date" :min="subscriptionMinDate" required>
+            <span class="admin-muted">{{ t('admin.subscription_separate_note') }}</span>
           </label>
           <label>
             <span>{{ t('admin.add_user_note') }}</span>
@@ -1931,6 +2048,7 @@ const emptyCreate = () => ({
   name: '',
   email: '',
   subscription_tier: 'none',
+  complimentary_until: '',
   note: '',
 })
 
@@ -1959,7 +2077,14 @@ export default {
       usersError: false,
       usersRequestId: 0,
       searchTimer: null,
-      filters: { q: '', activity: '', progress: '', account: 'all' },
+      filters: { q: '', activity: '', progress: '', account: 'all', plan: '' },
+      subscriptionOverview: null,
+      subscriptionOverviewError: false,
+      subscriptionDetail: null,
+      subscriptionLoading: false,
+      subscriptionBusy: false,
+      subscriptionError: '',
+      subscriptionForm: { tier: 'premium', until: '', pending: '' },
       sortKey: 'created',
       sortDir: 'desc',
       directoryTab: 'learners',
@@ -2042,7 +2167,7 @@ export default {
       confirmRow: null,
       confirmBusy: false,
       subscriptionOptions: ['none', 'trialing', 'active', 'canceled', 'past_due'],
-      tierOptions: ['none', 'free', 'pro'],
+      tierOptions: ['none', 'free', 'premium', 'pro'],
     }
   },
   computed: {
@@ -2205,11 +2330,25 @@ export default {
     activeFilterCount() {
       let count = 0
       if (this.filters.q) count += 1
+      if (this.filters.plan) count += 1
       if (this.filters.account && this.filters.account !== 'all') count += 1
       if (this.filters.activity) count += 1
       if (this.filters.progress) count += 1
       if (this.sortKey !== 'created' || this.sortDir !== 'desc') count += 1
       return count
+    },
+    subscriptionCards() {
+      return Array.isArray(this.subscriptionOverview?.cards) ? this.subscriptionOverview.cards : []
+    },
+    subscriptionMinDate() {
+      return new Date().toISOString().slice(0, 10)
+    },
+    subscriptionConfirmText() {
+      const pending = this.subscriptionForm.pending
+      if (pending === 'revoke') return this.t('admin.subscription_confirm_revoke')
+      if (pending === 'reset') return this.t('admin.subscription_confirm_reset')
+      if (pending === 'expiry') return this.t('admin.subscription_confirm_expiry')
+      return this.t('admin.subscription_confirm_grant')
     },
     selectedListRow() {
       if (!this.selectedUserId) return null
@@ -2467,7 +2606,7 @@ export default {
         this.data = sanitized
         this.failureKind = 'failure'
         this.chartDays = Number(sanitized?.meta?.chart_days) === 7 ? 7 : 30
-        await this.reloadUsers()
+        await Promise.all([this.reloadUsers(), this.loadSubscriptionOverview()])
         if (this.directoryTab === 'feedback') await this.loadFeedback(1)
         if (this.directoryTab === 'waiting') await this.loadWaitingList(1)
       } catch (error) {
@@ -2489,7 +2628,7 @@ export default {
           this.data = sanitized
           this.chartDays = Number(sanitized?.meta?.chart_days) === 7 ? 7 : 30
         }
-        await this.reloadUsers()
+        await Promise.all([this.reloadUsers(), this.loadSubscriptionOverview()])
         if (this.directoryTab === 'feedback') await this.loadFeedback(this.feedbackPage)
         if (this.directoryTab === 'waiting') {
           await this.loadWaitingList(this.waitingPage)
@@ -2987,7 +3126,7 @@ export default {
       this.reloadUsers()
     },
     clearFilters() {
-      this.filters = { q: '', activity: '', progress: '', account: 'all' }
+      this.filters = { q: '', activity: '', progress: '', account: 'all', plan: '' }
       this.sortKey = 'created'
       this.sortDir = 'desc'
       this.usersPage = 1
@@ -3172,6 +3311,7 @@ export default {
           activity: this.filters.activity,
           progress: this.filters.progress,
           account: this.filters.account,
+          plan: this.filters.plan,
           sort: this.sortKey,
           dir: this.sortDir,
         })
@@ -3375,19 +3515,23 @@ export default {
     tierLabel(tier) {
       const key = String(tier || 'none').toLowerCase()
       if (key === 'free') return this.t('admin.tier_free')
-      if (key === 'pro') return this.t('admin.tier_pro')
+      if (key === 'premium') return this.t('admin.tier_premium')
+      if (key === 'pro' || key === 'premium_plus') return this.t('admin.tier_premium_plus')
       return this.t('admin.sub_none')
+    },
+    planName(tier) {
+      return this.tierLabel(tier === 'pro' ? 'pro' : tier)
     },
     subscriptionBadgeLabel(row) {
       if (!row) return this.t('admin.sub_none')
       const status = String(row.subscription_status || '').toLowerCase()
       const tier = String(row.subscription_tier || '').toLowerCase()
-      if (status === 'active' || status === 'trialing' || status === 'pro' || tier === 'pro') {
-        return this.t('admin.tier_pro')
-      }
-      if (status === 'free' || tier === 'free') return this.t('admin.tier_free')
+      if (tier === 'pro' || tier === 'premium_plus') return this.t('admin.tier_premium_plus')
+      if (tier === 'premium') return this.t('admin.tier_premium')
+      if (status === 'trialing') return this.t('admin.sub_trialing')
       if (status === 'canceled') return this.t('admin.sub_canceled')
       if (status === 'past_due') return this.t('admin.sub_past_due')
+      if (status === 'free' || tier === 'free') return this.t('admin.tier_free')
       return this.t('admin.sub_none')
     },
     generateTempPassword() {
@@ -3417,6 +3561,7 @@ export default {
           activity: this.filters.activity,
           progress: this.filters.progress,
           account: this.filters.account,
+          plan: this.filters.plan,
           sort: this.sortKey,
           dir: this.sortDir,
         })
@@ -3626,8 +3771,11 @@ export default {
       if (!num) return
       this.selectedUserId = num
       this.formError = ''
+      this.subscriptionError = ''
+      this.subscriptionForm.pending = ''
       this.drawerOpen = true
       this.loadDetail(num)
+      this.loadSubscription(num)
     },
     closeDrawer() {
       this.drawerOpen = false
@@ -3882,16 +4030,23 @@ export default {
       this.createError = ''
       const password = this.generateTempPassword()
       const tier = String(this.createForm.subscription_tier || 'none').toLowerCase()
-      const subscriptionStatus = tier === 'pro' ? 'active' : 'none'
-      const subscriptionTier = tier === 'pro' ? 'pro' : (tier === 'free' ? 'free' : 'none')
+      const subscriptionTier = tier === 'free' ? 'free' : 'none'
       try {
         const created = await adminApi.createUser({
           name: this.createForm.name,
           email: this.createForm.email,
-          subscription_status: subscriptionStatus,
+          subscription_status: 'none',
           subscription_tier: subscriptionTier,
           password,
         })
+        if (created?.id && (tier === 'premium' || tier === 'pro')) {
+          const until = this.createForm.complimentary_until || this.subscriptionMinDate
+          await adminApi.grantComplimentary(created.id, {
+            tier: tier === 'pro' ? 'pro' : 'premium',
+            until: `${until}T23:59:59Z`,
+            confirmed: true,
+          })
+        }
         this.createOpen = false
         this.usersPage = 1
         await this.reloadUsers()
@@ -3907,6 +4062,83 @@ export default {
       } finally {
         this.createSaving = false
       }
+    },
+    async loadSubscriptionOverview() {
+      try {
+        this.subscriptionOverview = await adminApi.getSubscriptionOverview()
+        this.subscriptionOverviewError = false
+      } catch (error) {
+        this.subscriptionOverviewError = true
+      }
+    },
+    async loadSubscription(id) {
+      this.subscriptionLoading = true
+      this.subscriptionError = ''
+      try {
+        const subscription = await adminApi.getUserSubscription(id)
+        if (Number(this.selectedUserId) !== Number(id)) return
+        this.subscriptionDetail = subscription
+        if (subscription?.complimentary?.until) {
+          this.subscriptionForm.until = String(subscription.complimentary.until).slice(0, 10)
+        } else if (!this.subscriptionForm.until) {
+          this.subscriptionForm.until = this.subscriptionMinDate
+        }
+      } catch (error) {
+        if (Number(this.selectedUserId) === Number(id)) this.subscriptionError = this.t('admin.subscription_load_error')
+      } finally {
+        if (Number(this.selectedUserId) === Number(id)) this.subscriptionLoading = false
+      }
+    },
+    askSubscription(action) {
+      this.subscriptionError = ''
+      this.subscriptionForm.pending = action
+    },
+    async confirmSubscriptionAction() {
+      const id = this.selectedUserId
+      const pending = this.subscriptionForm.pending
+      if (!id || !pending) return
+      this.subscriptionBusy = true
+      this.subscriptionError = ''
+      try {
+        let subscription = null
+        if (pending === 'grant') {
+          subscription = await adminApi.grantComplimentary(id, {
+            tier: this.subscriptionForm.tier,
+            until: `${this.subscriptionForm.until || this.subscriptionMinDate}T23:59:59Z`,
+            confirmed: true,
+          })
+        } else if (pending === 'expiry') {
+          subscription = await adminApi.updateComplimentaryExpiry(id, {
+            until: `${this.subscriptionForm.until || this.subscriptionMinDate}T23:59:59Z`,
+            confirmed: true,
+          })
+        } else if (pending === 'revoke') {
+          subscription = await adminApi.revokeComplimentary(id, { confirmed: true })
+        } else if (pending === 'reset') {
+          subscription = await adminApi.resetAllowance(id, {
+            features: ['ai_assessment', 'find_ayah', 'assigned_ai_assessment'],
+            confirmed: true,
+          })
+        }
+        this.subscriptionDetail = subscription
+        this.subscriptionForm.pending = ''
+        await this.loadSubscriptionOverview()
+      } catch (error) {
+        this.subscriptionError = this.formErrorFrom(error)
+      } finally {
+        this.subscriptionBusy = false
+      }
+    },
+    subscriptionActionLabel(action) {
+      const key = {
+        grant_complimentary: 'subscription_grant',
+        update_complimentary_expiry: 'subscription_update_expiry',
+        revoke_complimentary: 'subscription_revoke',
+        reset_allowance: 'subscription_reset',
+        billing_status_change: 'subscription_billing_change',
+        billing_column_change: 'subscription_billing_change',
+      }[action]
+      return key ? this.t(`admin.${key}`) : action
     },
     jumpToUser(userId) {
       if (!userId) return
@@ -3932,7 +4164,9 @@ export default {
         past_due: 'sub_past_due',
         none: 'sub_none',
         free: 'tier_free',
-        pro: 'tier_pro',
+        pro: 'tier_premium_plus',
+        premium: 'tier_premium',
+        premium_plus: 'tier_premium_plus',
       }
       const i18nKey = map[String(key || '').toLowerCase()] || null
       return i18nKey ? this.t(`admin.${i18nKey}`) : String(key || 'none')

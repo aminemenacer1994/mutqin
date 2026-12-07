@@ -82,7 +82,30 @@ export function premiumSavedSessionsLimit() {
   return Number.isFinite(configured) && configured >= 0 ? configured : 10
 }
 
+function serverAllowance(key, auth = {}) {
+  if (typeof window === 'undefined' || !window.mutqinEntitlements) {
+    return undefined
+  }
+
+  const snapshot = window.mutqinEntitlements
+  const allowances = snapshot.allowances
+  if (!allowances || !Object.prototype.hasOwnProperty.call(allowances, key)) {
+    return undefined
+  }
+
+  if (snapshot.override !== 'super_admin' && resolveSubscriptionTier(auth) !== String(snapshot.tier || 'free')) {
+    return undefined
+  }
+
+  return allowances[key]
+}
+
 export function maxSavedSessionsForTier(auth = {}) {
+  const allowance = serverAllowance('saved_sessions', auth)
+  if (allowance !== undefined) {
+    return allowance === null ? Number.POSITIVE_INFINITY : allowance
+  }
+
   if (isUnrestricted()) {
     return Number.POSITIVE_INFINITY
   }

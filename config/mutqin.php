@@ -64,6 +64,15 @@ return [
     ],
 
     /*
+     | Daily AI checks for teacher-assigned recitation. Charged to the teacher,
+     | or to the institution catalog plan when one is configured. This is not
+     | the learner's personal allowance.
+     */
+    'assigned_ai' => [
+        'checks_per_day' => max(0, (int) env('MUTQIN_ASSIGNED_AI_CHECKS_PER_DAY', 20)),
+    ],
+
+    /*
      | Optional next-assignment suggestions after a teacher approves homework.
      | Suggestions are advisory. They never create, publish, or assign homework.
      | Requires teacher features. Off unless MUTQIN_ASSIGNMENT_SUGGESTIONS_ENABLED=true.

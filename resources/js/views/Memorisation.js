@@ -574,6 +574,18 @@ import { scoreRetention } from '../scripts/composables/useRetentionZones'
 import { updateAyahProgress } from '../scripts/engine/spaced_repetition_memory'
 import { WordSyncEngine } from '../scripts/audioSync'
 import AppStatus from '../components/AppStatus.vue'
+import FeatureAllowance from '../components/billing/FeatureAllowance.vue'
+import OfflineAudioUpgradeModal from '../components/audio/OfflineAudioUpgradeModal.vue'
+import {
+  deletePack,
+  downloadPack,
+  formatBytes,
+  listPacks,
+  packId,
+  pauseDownload,
+  savedAyahStatus,
+  surahAyahCount as offlineSurahAyahCount,
+} from '../scripts/audio/offlineAudioLibrary.js'
 import HifzPlanCreatorModal from '../components/HifzPlanCreatorModal.vue'
 import {
   buildMutashabihatCompareView,
@@ -979,6 +991,8 @@ export default {
     TajweedColourGuideModal,
     AppStatus,
     ViewportConfetti,
+    OfflineAudioUpgradeModal,
+    FeatureAllowance,
   },
   props: {
     auth: { type: Object, default: () => ({ check: false, id: null }) },
@@ -1002,6 +1016,8 @@ export default {
       showContinueSession: false,
       showSelectSession: false,
       savedSessions: [], // Make sure this exists
+      aiAllowanceReservationId: '',
+      featureAllowances: null,
       continueSessionPayload: null, // Make sure this exists
       hasContinueSession: false,
       startingFreshSessionSelection: false,
@@ -1651,6 +1667,10 @@ export default {
       chapters: [],
       currentChapter: null,
       offlineSurahs: [],
+      offlineAudioPacks: {},
+      offlineAudioUpgradeOpen: false,
+      entitlementTick: 0,
+      offlinePlaybackActive: false,
       reciters: [{ id: DEFAULT_ALQURAN_RECITER, name: 'Mishari Rashid al-Afasy', supportsWordHighlighting: true }],
       reciterCatalogRevision: 0,
       savedSessions: [],
@@ -2953,10 +2973,49 @@ export default {
       return AI_TEST_MODALS_ENABLED === true
     },
     canUsePremiumTechniques() {
+      void this.entitlementTick
+      const features = typeof window !== 'undefined' ? window.mutqinEntitlements?.features : null
+      if (features && Object.prototype.hasOwnProperty.call(features, 'memorisation')) {
+        return features.memorisation === 'advanced'
+      }
+      return hasPremiumAccess(this.auth)
+    },
+    canUseWordByWord() {
+      void this.entitlementTick
+      const features = typeof window !== 'undefined' ? window.mutqinEntitlements?.features : null
+      if (features && Object.prototype.hasOwnProperty.call(features, 'word_by_word')) {
+        return features.word_by_word === true
+      }
       return hasPremiumAccess(this.auth)
     },
     canUseProFeatures() {
       return hasProAccess(this.auth)
+    },
+    personalSavedSessionCount() {
+      return (this.savedSessions || []).filter((row) => !this.isTeacherAssignmentSession(row)).length
+    },
+    savedSessionsAtCapacity() {
+      const max = this.maxSavedSessionsAllowed
+      return Number.isFinite(max) && this.personalSavedSessionCount >= max
+    },
+    savedSessionAllowance() {
+      const max = this.maxSavedSessionsAllowed
+      const used = this.personalSavedSessionCount
+      const unlimited = !Number.isFinite(max)
+      return {
+        limit: unlimited ? null : max,
+        used,
+        remaining: unlimited ? null : Math.max(0, max - used),
+        unlimited,
+        allowed: unlimited || used < max,
+        resets_at: null,
+      }
+    },
+    savedSessionCapacityLabel() {
+      const max = this.maxSavedSessionsAllowed
+      const used = this.personalSavedSessionCount
+      if (!Number.isFinite(max)) return this.t('toasts.billingAllowance.unlimitedSessions')
+      return this.t('toasts.billingAllowance.sessionCapacity', { used, max })
     },
     maxSavedSessionsAllowed() {
       return maxSavedSessionsForTier(this.auth)
@@ -11768,6 +11827,13 @@ export default {
 
   async mounted() {
     this.restoreProgressReturn()
+    this._onEntitlementsRefreshed = () => {
+      this.entitlementTick += 1
+      void this.refreshFeatureAllowances()
+      this.showBanner(this.t('toasts.billingAllowance.resumed'), 'success', 4000)
+    }
+    window.addEventListener('mutqin:entitlements-refreshed', this._onEntitlementsRefreshed)
+    void this.refreshFeatureAllowances()
     this.migrateLegacyReadingViewMode()
     this.syncWorkspaceIsMobileViewport()
     let clearBootstrapWatchdog = null
@@ -12338,6 +12404,9 @@ export default {
   },
 
   beforeUnmount() {
+    if (this._onEntitlementsRefreshed) {
+      window.removeEventListener('mutqin:entitlements-refreshed', this._onEntitlementsRefreshed)
+    }
     this.unbindStaleScrollLockRelease()
     if (this._workspaceReciteRetryTimer) {
       window.clearTimeout(this._workspaceReciteRetryTimer)
@@ -16198,9 +16267,33 @@ export default {
       const query = this.normalizeQuranSearchText(this.quranSearchQuery)
       const words = query.split(/\s+/).filter(Boolean)
       if (words.length < 3) {
-        this.quranSearchResults = []
         this.quranSearchError = 'Please enter at least 3 words before searching.'
         return
+      }
+      const idempotencyKey = `text-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+      try {
+        const allowance = await learningApi.submitFindAyahSearch(idempotencyKey, this.quranSearchVoiceActive ? 'voice' : 'text')
+        if (allowance?.usage) {
+          this.featureAllowances = { ...(this.featureAllowances || {}), find_ayah: allowance.usage }
+        }
+        if (allowance?.allowed === false) {
+          this.quranSearchError = allowance.message || this.t('toasts.billingAllowance.findAyahExhausted')
+          this.presentUpgradePrompt('ayah_search', { usage: allowance.usage, minTier: this.meterUpgradeTier() })
+          return
+        }
+      } catch (error) {
+        const status = Number(error?.response?.status || 0)
+        const usage = error?.response?.data?.usage
+        if (usage) this.featureAllowances = { ...(this.featureAllowances || {}), find_ayah: usage }
+        if (status === 401 || status === 419) {
+          /* Guest reading can still search the local index. */
+        } else {
+          this.quranSearchError = error?.response?.data?.message || this.t('toasts.billingAllowance.findAyahExhausted')
+          if (status === 429) {
+            this.presentUpgradePrompt('ayah_search', { usage, minTier: this.meterUpgradeTier() })
+          }
+          return
+        }
       }
       await this.ensureQuranSearchIndex()
       if (this.quranSearchError) return
@@ -16937,6 +17030,7 @@ export default {
         name,
         archived: !!archived,
         autoSaved: !!autoSaved,
+        assignmentRecipientId: Number(this.teacherAssignmentRecipientId || 0) || null,
         status,
         completedAt,
         sessionStartedAt: Number(this.sessionStartedAt || 0) || null,
@@ -17055,25 +17149,10 @@ export default {
         if (!silent && this.tab === 'saved') this.focusSavedSessionSectionForSession(merged)
         return { session: merged, reason: null }
       }
-      if (Number.isFinite(max) && this.savedSessions.length >= max) {
-        if (!replaceOldestWhenFull) {
-          return { session: null, reason: 'limit' }
-        }
-        // Auto-save must always persist progress: drop the oldest auto-saved
-        // bookmark first, otherwise the oldest bookmark of any kind.
-        let dropIdx = this.savedSessions.map((row, idx) => (row?.autoSaved ? idx : -1)).filter((idx) => idx >= 0).pop()
-        if (dropIdx == null || dropIdx < 0) {
-          dropIdx = this.savedSessions.length - 1
-        }
-        if (dropIdx >= 0) {
-          const next = [...this.savedSessions]
-          next.splice(dropIdx, 1)
-          this.savedSessions = next
-        }
+      if (!this.isTeacherAssignmentSession(normalized) && Number.isFinite(max) && this.personalSavedSessionCount >= max) {
+        return { session: null, reason: 'limit' }
       }
       this.savedSessions.unshift(normalized)
-      const hardCap = Number.isFinite(max) ? max : 20
-      if (this.savedSessions.length > hardCap) this.savedSessions = this.savedSessions.slice(0, hardCap)
       if (!this.selectedStatsSessionId && this.savedSessions[0]?.id) this.selectedStatsSessionId = this.savedSessions[0].id
       this.persistSavedSessions()
       if (!silent && this.tab === 'saved') this.focusSavedSessionSectionForSession(normalized)
@@ -17279,13 +17358,7 @@ export default {
       const { session, reason } = this.addSavedSession(record, { replaceOldestWhenFull: true })
       if (!session) {
         if (reason === 'limit') {
-          this.showBanner(
-            this.t('toasts.sessionSaveLimitReached', { max: this.maxSavedSessionsAllowed })
-              || `Saved session limit reached (${this.maxSavedSessionsAllowed}). Delete one to save another.`,
-            'warning',
-            8000,
-            this.sessionSaveLimitUpgradeAction()
-          )
+          this.presentSavedSessionLimit()
         } else {
           this.showBanner(
             this.t('toasts.sessionSaveFailed') || 'Could not save this session. Try again.',
@@ -17312,15 +17385,14 @@ export default {
           this._pendingPostEndSaveRecord = null
           const { session, reason } = this.addSavedSession(pending, { replaceOldestWhenFull: true })
           if (!session) {
-            this.showBanner(
-              reason === 'limit'
-                ? (this.t('toasts.sessionSaveLimitReached', { max: this.maxSavedSessionsAllowed })
-                  || `Saved session limit reached (${this.maxSavedSessionsAllowed}). Delete one to save another.`)
-                : (this.t('toasts.sessionSaveFailed') || 'Could not save this session. Try again.'),
-              reason === 'limit' ? 'warning' : 'danger',
-              reason === 'limit' ? 8000 : 4200,
-              reason === 'limit' ? this.sessionSaveLimitUpgradeAction() : null
-            )
+            if (reason === 'limit') this.presentSavedSessionLimit()
+            else {
+              this.showBanner(
+                this.t('toasts.sessionSaveFailed') || 'Could not save this session. Try again.',
+                'danger',
+                4200
+              )
+            }
             return null
           }
           this.postSessionAutoSaved = true
@@ -17397,6 +17469,7 @@ export default {
         replaceOldestWhenFull: false,
       })
       if (!session) {
+        if (reason === 'limit') this.presentSavedSessionLimit()
         this.nameError = reason === 'limit'
           ? (this.t('toasts.sessionSaveLimitReached', { max: this.maxSavedSessionsAllowed })
             || `Saved session limit reached (${this.maxSavedSessionsAllowed}).`)
@@ -17929,6 +18002,84 @@ export default {
       return {
         key: 'open-pricing',
         label: this.t('pricingPage.upgradeToPro'),
+      }
+    },
+
+    isTeacherAssignmentSession(row) {
+      const markers = [
+        row?.assignmentRecipientId,
+        row?.teacherAssignmentRecipientId,
+        row?.teacher_assignment_recipient_id,
+        row?.config?.assignmentRecipientId,
+      ]
+      return markers.some((value) => Number(value || 0) > 0)
+    },
+
+    async refreshFeatureAllowances() {
+      if (!this.auth?.id && !this.isLoggedIn) return
+      try {
+        const data = await learningApi.fetchFeatureAllowances()
+        if (data && typeof data === 'object') this.featureAllowances = data
+      } catch {
+        /* Allowance display is advisory; the server still enforces the limit. */
+      }
+    },
+
+    subscriptionPromptsHidden() {
+      if (typeof window === 'undefined') return false
+      return window.mutqinEntitlements?.override === 'super_admin'
+        || window.mutqinEntitlements?.upgrade_prompt === false
+    },
+    meterUpgradeTier() {
+      const tier = String(window.mutqinSubscription?.tier || window.mutqinSubscriptionTier || 'free')
+      return tier === 'premium' || tier === 'pro' ? 'premium_plus' : 'premium'
+    },
+    presentUpgradePrompt(feature, extra = {}) {
+      if (typeof window === 'undefined' || this.subscriptionPromptsHidden()) return false
+      const detail = { feature, force: extra.force === true, ...extra }
+      window.dispatchEvent(new CustomEvent('mutqin:upgrade-required', { detail }))
+      return detail.opened === true
+    },
+    presentSavedSessionLimit() {
+      const opened = this.presentUpgradePrompt('saved_sessions', {
+        usage: this.savedSessionAllowance,
+        minTier: this.meterUpgradeTier(),
+      })
+      if (opened) return
+      this.showBanner(
+        this.t('toasts.sessionSaveLimitReached', { max: this.maxSavedSessionsAllowed })
+          || `Saved session limit reached (${this.maxSavedSessionsAllowed}).`,
+        'warning',
+        5000
+      )
+    },
+    openUpgradePricing(feature = 'ai_recitation') {
+      trackAckeeEvent(ACKEE_EVENTS.UPGRADE_CLICKED)
+      const usage = feature === 'saved_sessions'
+        ? this.savedSessionAllowance
+        : (this.featureAllowances && (feature === 'ayah_search' ? this.featureAllowances.find_ayah : this.featureAllowances.ai_assessment))
+      const opened = this.presentUpgradePrompt(feature, { usage, minTier: this.meterUpgradeTier(), force: true })
+      if (!opened && !this.subscriptionPromptsHidden()) {
+        window.location.assign(this.auth?.pricing_url || '/pricing')
+      }
+    },
+
+    focusSavedSessions() {
+      this.tab = 'saved'
+      this.showTools = true
+    },
+
+    async releaseAiAllowanceReservation(reservationId = this.aiAllowanceReservationId) {
+      const id = String(reservationId || '').trim()
+      if (!id) return
+      if (id === this.aiAllowanceReservationId) this.aiAllowanceReservationId = ''
+      try {
+        const data = await learningApi.releaseAiAssessmentReservation(id)
+        if (data?.usage && this.featureAllowances) {
+          this.featureAllowances = { ...this.featureAllowances, ai_assessment: data.usage }
+        }
+      } catch {
+        /* The hold expires on its own if the release request fails. */
       }
     },
 
@@ -18793,15 +18944,14 @@ export default {
         { replaceOldestWhenFull: true },
       )
       if (!session) {
-        this.showBanner(
-          reason === 'limit'
-            ? (this.t('toasts.sessionSaveLimitReached', { max: this.maxSavedSessionsAllowed })
-              || `Saved session limit reached (${this.maxSavedSessionsAllowed}).`)
-            : (this.t('toasts.sessionSaveFailed') || 'Could not save this session. Try again.'),
-          reason === 'limit' ? 'warning' : 'danger',
-          reason === 'limit' ? 8000 : 3600,
-          reason === 'limit' ? this.sessionSaveLimitUpgradeAction() : null
-        )
+        if (reason === 'limit') this.presentSavedSessionLimit()
+        else {
+          this.showBanner(
+            this.t('toasts.sessionSaveFailed') || 'Could not save this session. Try again.',
+            'danger',
+            3600
+          )
+        }
         return
       }
       this.showBanner(this.t('toasts.sessionSaved2'), 'success', 1500)
@@ -27583,9 +27733,31 @@ export default {
         }, 250)
       }
     },
-    playAyahCardAudio(verse) {
+    async playAyahCardAudio(verse) {
       if (!verse) return
-      const audioUrl = this.resolveAyahAudioUrl(verse)
+      const { surahNumber, ayahNumber } = this.resolveVerseKeyParts(verse)
+      const reuseLocal = this._offlinePlaybackKey === verse.key && this._offlinePlaybackUrl
+      let saved = { saved: !!reuseLocal, playback: !!reuseLocal, url: reuseLocal || '' }
+      if (!reuseLocal) {
+        try {
+          saved = await savedAyahStatus(this.reciterId, surahNumber, ayahNumber)
+        } catch (_) { /* online audio still plays */ }
+        if (this._offlinePlaybackUrl && this._offlinePlaybackUrl !== saved.url) {
+          try { URL.revokeObjectURL(this._offlinePlaybackUrl) } catch (_) {}
+          this._offlinePlaybackUrl = ''
+        }
+      }
+      if (saved.saved && !saved.playback && typeof navigator !== 'undefined' && navigator.onLine === false) {
+        this.offlinePlaybackActive = false
+        this.offlineAudioUpgradeOpen = true
+        return
+      }
+      if (saved.url) {
+        this._offlinePlaybackUrl = saved.url
+        this._offlinePlaybackKey = verse.key
+      }
+      this.offlinePlaybackActive = !!saved.url
+      const audioUrl = saved.url || this.resolveAyahAudioUrl(verse)
       if (!audioUrl) {
         this.showBanner(this.t('toasts.audioNotAvailableForVerse', { number: verse?.number || '' }).trim(), 'info', 2000)
         return
@@ -29996,6 +30168,9 @@ export default {
       }
     },
     closeAmdModal(options = {}) {
+      if (!this._amdAssessmentSubmitInFlight && this.aiAllowanceReservationId) {
+        void this.releaseAiAllowanceReservation()
+      }
       const entrySource = this.amdEntrySource
       const returnToSavedReview = entrySource === 'saved-session-review' || !!this.savedSessionReviewMode
       const returnToCompletion = options.returnToCompletion !== false
@@ -30412,6 +30587,7 @@ export default {
           : (this.amdPreviousAssessmentId || undefined),
         tajweed_practice_check: tajweedPracticeCheck || undefined,
         idempotency_key: idempotencyKey,
+        allowance_reservation_id: this.aiAllowanceReservationId || undefined,
       }
       if (this.amdEntrySource === 'workspace-ai-recite'
         || this.amdEntrySource === 'test-with-ai') {
@@ -30429,7 +30605,10 @@ export default {
 
       try {
         const data = await memorisationDetectionApi.createAssessment(payload)
+        this.aiAllowanceReservationId = ''
+        void this.refreshFeatureAllowances()
         if (data?.invalid_attempt || data?.assessment?.status === 'failed') {
+          if (this._workspaceReciteRetryPayload) delete this._workspaceReciteRetryPayload.allowance_reservation_id
           const attemptClass = data.attempt_class
             || data.assessment?.attempt_class
             || RECITATION_ATTEMPT_CLASS.UNUSABLE_AUDIO
@@ -33181,7 +33360,14 @@ export default {
       this.warnIfLocalAppOriginMismatch()
       // Ensure Sanctum XSRF cookie exists before the first POST (meta alone can be stale).
       await this.refreshCsrfCookie()
-      const postToken = () => axios.post('/memorisation/transcription-token', null, {
+      const assignmentId = Number(this.teacherAssignmentRecipientId || 0)
+      const tokenBody = assignmentId > 0 ? {
+        teacher_assignment_recipient_id: assignmentId,
+        surah_number: Number(this.chapterId || this.currentChapter?.id || 0) || undefined,
+        ayah_start: Number(this.rangeStart || 0) || undefined,
+        ayah_end: Number(this.rangeEnd || this.rangeStart || 0) || undefined,
+      } : null
+      const postToken = () => axios.post('/memorisation/transcription-token', tokenBody, {
         withCredentials: true,
         headers: this.buildCsrfRequestHeaders(),
       })
@@ -33205,6 +33391,16 @@ export default {
             data: payload
           }
           throw unavailableError
+        }
+
+        const reservationId = String(payload?.allowance_reservation_id || '').trim()
+        const previousReservation = String(this.aiAllowanceReservationId || '').trim()
+        if (previousReservation && previousReservation !== reservationId) {
+          void this.releaseAiAllowanceReservation(previousReservation)
+        }
+        this.aiAllowanceReservationId = reservationId
+        if (payload?.usage) {
+          this.featureAllowances = { ...(this.featureAllowances || {}), ai_assessment: payload.usage }
         }
 
         return {
@@ -46219,6 +46415,61 @@ export default {
       } catch (e) {
         this.offlineSurahs = []
       }
+      this.refreshOfflineAudioPacks()
+    },
+    async refreshOfflineAudioPacks() {
+      const packs = await listPacks().catch(() => [])
+      const next = {}
+      packs.forEach((pack) => { if (pack?.id) next[pack.id] = pack })
+      this.offlineAudioPacks = next
+    },
+    offlinePackForCurrentSurah() {
+      const id = packId(this.reciterId, this.chapterId)
+      return this.offlineAudioPacks?.[id] || null
+    },
+    offlineAyahState(verse) {
+      const pack = this.offlinePackForCurrentSurah()
+      const { ayahNumber } = this.resolveVerseKeyParts(verse)
+      if (!pack) return 'idle'
+      if (pack.status === 'failed') return 'failed'
+      if (pack.status === 'downloading') return 'downloading'
+      if (pack.status === 'paused') return 'paused'
+      if (pack.status === 'downloaded' || pack.status === 'partial') return 'downloaded'
+      if (pack.completed && ayahNumber && pack.completed >= ayahNumber) return 'downloaded'
+      return 'idle'
+    },
+    offlineAyahIcon(verse) {
+      const state = this.offlineAyahState(verse)
+      if (state === 'downloaded') return 'bi-check-lg'
+      if (state === 'downloading') return 'bi-arrow-repeat'
+      if (state === 'failed') return 'bi-exclamation-lg'
+      if (state === 'paused') return 'bi-pause-fill'
+      return 'bi-download'
+    },
+    offlineAyahLabel(verse) {
+      const state = this.offlineAyahState(verse)
+      if (state === 'downloaded') return this.t('memorisation.offlineDownload.downloaded')
+      if (state === 'downloading') return this.t('memorisation.offlineDownload.downloading')
+      if (state === 'failed') return this.t('memorisation.offlineDownload.failed')
+      if (state === 'paused') return this.t('memorisation.offlineDownload.paused')
+      return this.t('memorisation.offlineDownload.buttonHint')
+    },
+    surahDownloadLabel() {
+      const pack = this.offlinePackForCurrentSurah()
+      if (!pack) return this.t('memorisation.offlineDownload.surah')
+      if (pack.status === 'downloading') {
+        return this.t('memorisation.offlineDownload.progress', {
+          done: pack.completed || 0,
+          total: pack.total || 0,
+          size: formatBytes(pack.bytes || 0),
+        })
+      }
+      if (pack.status === 'downloaded') {
+        return this.t('memorisation.offlineDownload.saved', { size: formatBytes(pack.bytes || 0) })
+      }
+      if (pack.status === 'paused') return this.t('memorisation.offlineDownload.resume')
+      if (pack.status === 'failed' || pack.status === 'evicted') return this.t('memorisation.offlineDownload.retry')
+      return this.t('memorisation.offlineDownload.surah')
     },
 
     loadOfflineSurah(entry) {
@@ -46351,34 +46602,61 @@ export default {
     },
 
     async downloadVerseAudio(verse) {
-      if (!this.requireProFeatureAccess()) return
-      const attempts = this.buildAyahAudioDownloadAttempts(verse)
-      if (!attempts.length) {
-        this.showBanner(this.t('memorisation.offlineDownload.unavailable'), 'info', 5000, null, { important: true })
+      const { surahNumber, ayahNumber } = this.resolveVerseKeyParts(verse)
+      await this.startOfflineAudioDownload({ surah: surahNumber, ayahs: ayahNumber ? [ayahNumber] : null })
+    },
+    async downloadCurrentSurahAudio() {
+      const pack = this.offlinePackForCurrentSurah()
+      if (pack?.status === 'downloading') {
+        pauseDownload(pack.id)
+        await this.refreshOfflineAudioPacks()
         return
       }
-
-      const { ayahNumber } = this.resolveVerseKeyParts(verse)
-      let lastError = null
-      for (const attempt of attempts) {
-        try {
-          const blob = await this.fetchAyahAudioBlob(attempt.url)
-          this.triggerBrowserFileDownload(blob, attempt.filename)
-          this.showBanner(this.t('memorisation.offlineDownload.success', { number: ayahNumber || verse?.number }), 'success', 6000, null, { important: true })
-          if (!this.readScopedStorageValue('offlineDownloadHintSeen', 'mutqin.offlineDownloadHintSeen', false)) {
-            this.writeScopedStorageValue('offlineDownloadHintSeen', 'mutqin.offlineDownloadHintSeen', true)
-            window.setTimeout(() => {
-              this.showBanner(this.t('memorisation.offlineDownload.hint'), 'info', 9000, null, { important: true })
-            }, 700)
-          }
-          return
-        } catch (error) {
-          lastError = error
-        }
+      await this.startOfflineAudioDownload({ surah: this.chapterId })
+    },
+    async deleteCurrentSurahAudio() {
+      const pack = this.offlinePackForCurrentSurah()
+      if (!pack?.id) return
+      await deletePack(pack.id)
+      await this.refreshOfflineAudioPacks()
+      this.showBanner(this.t('memorisation.offlineDownload.removed'), 'info', 2500, null, { important: true })
+    },
+    async startOfflineAudioDownload({ surah, ayahs = null } = {}) {
+      const chapter = Number(surah || this.chapterId || 0)
+      if (!chapter || offlineSurahAyahCount(chapter) < 1) {
+        this.showBanner(this.t('memorisation.offlineDownload.unavailable'), 'info', 4000, null, { important: true })
+        return
       }
-
-      console.error('Verse download failed:', lastError)
-      this.showBanner(this.t('memorisation.offlineDownload.failed'), 'error', 9000, null, { important: true })
+      const features = (typeof window !== 'undefined' && window.mutqinEntitlements?.features) || {}
+      if (features.offline_audio !== true && !this.canUseProFeatures) {
+        this.offlineAudioUpgradeOpen = true
+        return
+      }
+      try {
+        await downloadPack({
+          reciter: this.reciterId,
+          surah: chapter,
+          surahName: this.currentChapter?.name_simple || '',
+          reciterName: this.reciters?.find((item) => item.id === this.reciterId)?.name || '',
+          ayahs,
+          onProgress: (pack) => {
+            this.offlineAudioPacks = { ...this.offlineAudioPacks, [pack.id]: pack }
+          },
+        })
+        if (!ayahs) {
+          this.showBanner(this.t('memorisation.offlineDownload.surahSaved'), 'success', 3000, null, { important: true })
+        }
+      } catch (error) {
+        if (error?.code === 'plan_required') {
+          this.offlineAudioUpgradeOpen = true
+          return
+        }
+        if (error?.code === 'storage_full') {
+          this.showBanner(this.t('memorisation.offlineDownload.storage'), 'error', 6000, null, { important: true })
+          return
+        }
+        this.showBanner(this.t('memorisation.offlineDownload.failed'), 'error', 5000, null, { important: true })
+      }
     },
 
     resolveVerseKeyParts(verse) {
@@ -48655,10 +48933,29 @@ export default {
 
     enforceSubscriptionFeatureLimits() {
       let changed = false
+      if (this.canUsePremiumTechniques && this._keptAdvanced) {
+        this.chainingEnabled = !!this._keptAdvanced.chainingEnabled
+        this.chainingMethod = this._keptAdvanced.chainingMethod || ''
+        this.anchorModeEnabled = !!this._keptAdvanced.anchorModeEnabled
+        this.blurModeEnabled = !!this._keptAdvanced.blurModeEnabled
+        this.blurIntensity = this._keptAdvanced.blurIntensity
+        this._keptAdvanced = null
+        changed = true
+      }
       if (!this.canUsePremiumTechniques) {
+        if (!this._keptAdvanced) {
+          this._keptAdvanced = {
+            chainingEnabled: !!this.chainingEnabled,
+            chainingMethod: this.chainingMethod || '',
+            anchorModeEnabled: !!this.anchorModeEnabled,
+            blurModeEnabled: !!this.blurModeEnabled,
+            blurIntensity: this.blurIntensity,
+          }
+        }
         const stripChaining = !!(this.chainingEnabled || this.chainingMethod)
         const stripAnchor = !!this.anchorModeEnabled
-        if (stripChaining || stripAnchor) {
+        const stripBlur = !!this.blurModeEnabled
+        if (stripChaining || stripAnchor || stripBlur) {
           this._techniqueConflictSilenced = true
           if (stripChaining) {
             this.chainingEnabled = false
@@ -48671,15 +48968,26 @@ export default {
             this.clearAnchorHighlights?.()
             changed = true
           }
+          if (stripBlur) {
+            this.blurModeEnabled = false
+            changed = true
+          }
           this._techniqueConflictSilenced = false
         }
       }
-      // Keep the preference stored, but hide meanings until Pro is restored.
-      if (!this.canUseProFeatures && this.showWordByWord) {
-        this.showWordByWord = false
-        this.clearMushafAyahHtmlCache?.()
-        this.clearDisplayArabicCache?.()
+      if (this.canUseWordByWord && this._keptWordByWord != null) {
+        this.showWordByWord = !!this._keptWordByWord
+        this._keptWordByWord = null
         changed = true
+      }
+      if (!this.canUseWordByWord) {
+        if (this._keptWordByWord == null) this._keptWordByWord = !!this.showWordByWord
+        if (this.showWordByWord) {
+          this.showWordByWord = false
+          this.clearMushafAyahHtmlCache?.()
+          this.clearDisplayArabicCache?.()
+          changed = true
+        }
       }
       if (changed) {
         this.syncSettingsDraft?.()
@@ -48687,16 +48995,19 @@ export default {
       }
     },
     promptPremiumTechniqueUpgrade() {
-      this.showBanner(
-        this.t('toasts.premiumTechniqueRequired'),
-        'info',
-        5000,
-        { key: 'open-pricing', label: this.t('pricingPage.upgradeToPro') }
-      )
+      const opened = this.presentUpgradePrompt('memorisation_tools', { minTier: 'premium' })
+      if (opened) return
+      this.showBanner(this.t('toasts.premiumTechniqueRequired'), 'info', 4000)
     },
     requirePremiumTechniqueAccess() {
       if (this.canUsePremiumTechniques) return true
       this.promptPremiumTechniqueUpgrade()
+      return false
+    },
+    requireWordByWordAccess() {
+      if (this.canUseWordByWord) return true
+      const opened = this.presentUpgradePrompt('word_by_word', { minTier: 'premium' })
+      if (!opened) this.showBanner(this.t('toasts.billingAllowance.wordByWord'), 'info', 4000)
       return false
     },
     requireProFeatureAccess() {
@@ -48751,6 +49062,7 @@ export default {
     },
     toggleBlurModeRadio() {
       if (this.teacherAssignmentHidingLock) return
+      if (!this.blurModeEnabled && !this.requirePremiumTechniqueAccess()) return
       this.blurModeEnabled = !this.blurModeEnabled
       this.syncPracticeToolSectionOpen('blur_mode', this.blurModeEnabled)
       this.persistUiState()
@@ -49804,7 +50116,7 @@ export default {
         this.showTransliteration = !this.showTransliteration
         nextState = this.showTransliteration
       } else if (kind === 'wbw') {
-        if (!this.showWordByWord && !this.requireProFeatureAccess()) return
+        if (!this.showWordByWord && !this.requireWordByWordAccess()) return
         this.showWordByWord = !this.showWordByWord
         nextState = this.showWordByWord
         if (nextState && this.fadingVerseEnabled) {
@@ -49832,7 +50144,7 @@ export default {
       if (kind === 'translation') this.showTranslation = nextState
       else if (kind === 'transliteration') this.showTransliteration = nextState
       else if (kind === 'wbw') {
-        if (nextState && !this.requireProFeatureAccess()) return
+        if (nextState && !this.requireWordByWordAccess()) return
         this.showWordByWord = nextState
         if (nextState && this.fadingVerseEnabled) this.fadingVerseEnabled = false
         this.clearMushafAyahHtmlCache()
@@ -50207,8 +50519,9 @@ export default {
       this._tajweedDefaultRevision = TAJWEED_DEFAULT_REVISION
       this._translationDefaultRevision = TRANSLATION_DEFAULT_REVISION
       try {
+        const keptAdvanced = this._keptAdvanced
         const nextUiState = {
-          anchorModeEnabled: this.anchorModeEnabled,
+          anchorModeEnabled: keptAdvanced ? !!keptAdvanced.anchorModeEnabled : this.anchorModeEnabled,
           anchorCount: this.anchorCount,
           userWordHighlights: normaliseWordHighlightMap(this.userWordHighlights),
           showTools: this.showTools,
@@ -50219,7 +50532,7 @@ export default {
           showTranslation: this.showTranslation,
           translationDefaultRevision: TRANSLATION_DEFAULT_REVISION,
           showTransliteration: this.showTransliteration,
-          showWordByWord: this.showWordByWord,
+          showWordByWord: this._keptWordByWord != null ? !!this._keptWordByWord : this.showWordByWord,
           wordByWordAudioEnabled: this.wordByWordAudioEnabled,
 	          aiRecitationStrictProgression: this.aiRecitationStrictProgression,
 	          aiRecitationPersistMistakes: this.aiRecitationPersistMistakes,
@@ -50234,8 +50547,8 @@ export default {
         mushafBorder: this.mushafBorder,
         mushafUiSkin: this.mushafUiSkin,
           focusModeEnabled: this.focusModeEnabled,
-          blurModeEnabled: this.blurModeEnabled,
-          blurIntensity: this.blurIntensity,
+          blurModeEnabled: keptAdvanced ? !!keptAdvanced.blurModeEnabled : this.blurModeEnabled,
+          blurIntensity: keptAdvanced ? keptAdvanced.blurIntensity : this.blurIntensity,
           talqinModeEnabled: !!this.talqinModeEnabled,
           sessionStartGoal: normaliseSessionGoal(this.sessionStartGoal),
           defaultFontSize: this.defaultFontSize,
@@ -50244,8 +50557,8 @@ export default {
             mushaf: Number(this.layoutFontSizes?.mushaf || 160),
             madani_mushaf: Number(this.layoutFontSizes?.madani_mushaf || 195),
           },
-          chainingEnabled: this.chainingEnabled,
-          chainingMethod: this.chainingMethod,
+          chainingEnabled: keptAdvanced ? !!keptAdvanced.chainingEnabled : this.chainingEnabled,
+          chainingMethod: keptAdvanced ? (keptAdvanced.chainingMethod || '') : this.chainingMethod,
           chainingRepetitions: this.chainingRepetitions,
           repetitionsPerStep: this.repetitionsPerStep,
           selectedLoopCount: this.selectedLoopCount,

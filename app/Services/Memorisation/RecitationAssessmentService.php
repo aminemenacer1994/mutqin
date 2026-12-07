@@ -66,6 +66,7 @@ class RecitationAssessmentService
         }
         $classification = RecitationAttemptClassifier::classifyPayload($payload);
         if (! RecitationAttemptClassifier::affectsScoring($classification)) {
+            $this->releaseAllowanceReservation($user, $payload);
             $assessment = $this->recordFailed(
                 $user,
                 $payload,
@@ -106,6 +107,7 @@ class RecitationAssessmentService
         $lifecycle = $this->resolveAlignmentLifecycle($payload);
         // Persist path is final scoring only — provisional live must not write mastery.
         if ($lifecycle === 'live') {
+            $this->releaseAllowanceReservation($user, $payload);
             $assessment = $this->recordFailed(
                 $user,
                 array_merge($payload, [
@@ -192,7 +194,18 @@ class RecitationAssessmentService
             $lifecycle,
             $recommendationPlanEnabled,
         ) {
-            if (! app(SubscriptionEntitlement::class)->consumeAiAssessment($user)) {
+            $reservationId = $this->allowanceReservationId($payload);
+            $entitlement = app(SubscriptionEntitlement::class);
+            $assignedId = (int) ($payload['teacher_assignment_recipient_id'] ?? 0);
+            if ($reservationId !== null) {
+                if (! $entitlement->settleAiAssessment($user, $reservationId)) {
+                    throw new AiAssessmentQuotaExceeded();
+                }
+            } elseif ($assignedId > 0) {
+                if (! $entitlement->consumeAssignedAiAssessment($user, $payload)) {
+                    throw new AiAssessmentQuotaExceeded();
+                }
+            } elseif (! $entitlement->consumeAiAssessment($user)) {
                 throw new AiAssessmentQuotaExceeded();
             }
 
@@ -397,6 +410,29 @@ class RecitationAssessmentService
         }
 
         return $result;
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function allowanceReservationId(array $payload): ?string
+    {
+        $id = trim((string) ($payload['allowance_reservation_id'] ?? ''));
+
+        return $id !== '' ? $id : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function releaseAllowanceReservation(User $user, array $payload): void
+    {
+        $id = $this->allowanceReservationId($payload);
+        if ($id === null) {
+            return;
+        }
+
+        app(SubscriptionEntitlement::class)->releaseAiAssessment($user, $id);
     }
 
     /**

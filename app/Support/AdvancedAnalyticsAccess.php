@@ -3,9 +3,11 @@
 namespace App\Support;
 
 use App\Models\User;
+use App\Services\Billing\EntitlementService;
 
 /**
- * Advanced Analytics is temporarily limited to the platform super admin.
+ * Advanced analytics follows the subscription catalog (Premium and above).
+ * Super admins are granted inside EntitlementService before the plan is read.
  */
 final class AdvancedAnalyticsAccess
 {
@@ -17,7 +19,6 @@ final class AdvancedAnalyticsAccess
             return false;
         }
 
-        return $user->isSuperAdmin()
-            && AdminEmails::normalize($user->email) === self::ALLOWED_EMAIL;
+        return app(EntitlementService::class)->can($user, 'analytics.advanced');
     }
 }

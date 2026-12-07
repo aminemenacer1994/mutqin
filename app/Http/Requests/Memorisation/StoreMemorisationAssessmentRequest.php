@@ -91,6 +91,7 @@ class StoreMemorisationAssessmentRequest extends FormRequest
             'session_recommendation_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'previous_assessment_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'idempotency_key' => ['sometimes', 'nullable', 'string', 'max:64'],
+            'allowance_reservation_id' => ['sometimes', 'nullable', 'uuid'],
             'practice_mode' => ['sometimes', 'nullable', 'string', 'max:32'],
             'mistake_handling_mode' => ['sometimes', 'nullable', 'string', 'max:40'],
             'words_visible_percent' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100'],

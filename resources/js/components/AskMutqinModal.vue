@@ -388,6 +388,7 @@ import {
   ASK_MUTQIN_MATCH_LIST_INITIAL,
 } from '../scripts/askMutqin/index.js'
 import { getEditionReference } from '../scripts/quran/editions.js'
+import learningApi from '../scripts/api/learning.js'
 import { classifyMicrophoneAccessError, resolveMicrophoneHelp } from '../scripts/audio/recordingResilience.js'
 import { SessionAudioPlayer, SESSION_AUDIO_STATES } from '../scripts/audio/sessionAudioPlayer.js'
 import { orderAyahAudioCandidateUrls, resolveGlobalAyahNumber } from '../scripts/audio/sessionReciter.js'
@@ -918,6 +919,22 @@ export default {
       // This entry point is intentionally stricter than the low-level matcher:
       // the user must recite at least three words before we reveal a result.
       if (wordTotal < ASK_MUTQIN_MIN_WORDS) return
+      const idempotencyKey = `voice-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+      try {
+        const allowance = await learningApi.submitFindAyahSearch(idempotencyKey, 'voice')
+        if (allowance?.allowed === false) {
+          this.errorMessage = allowance.message || ''
+          this.state = ASK_MUTQIN_STATES.INTRO
+          return
+        }
+      } catch (error) {
+        const status = Number(error?.response?.status || 0)
+        if (status !== 401 && status !== 419) {
+          this.errorMessage = error?.response?.data?.message || ''
+          this.state = ASK_MUTQIN_STATES.INTRO
+          return
+        }
+      }
       // Stop the microphone and flush the final audio before showing the
       // matching spinner. This keeps the UI from implying that recording is
       // still active while the local index is being searched.

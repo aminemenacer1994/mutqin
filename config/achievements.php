@@ -5,7 +5,8 @@
  *
  * Stable IDs are storage keys; display names live in locale files.
  * Tiers organise badges (Beginner / Intermediate / Advanced) but do not gate unlocking.
- * Each achievement unlocks independently from its own activity criteria.
+ * Plan access does: basic milestones are on every plan, and the rest require Premium Plus.
+ * Earned badges are kept after a downgrade. Each achievement unlocks from its own activity.
  */
 return [
     'min_meaningful_duration_seconds' => max(0, (int) env('MUTQIN_ACHIEVEMENT_MIN_DURATION', 20)),
@@ -54,6 +55,7 @@ return [
     'definitions' => [
         'first_steps' => [
             'id' => 'first_steps',
+            'access' => 'basic',
             'tier' => 'beginner',
             'category' => 'practice',
             'unit' => 'session',
@@ -62,6 +64,7 @@ return [
         ],
         'checker' => [
             'id' => 'checker',
+            'access' => 'basic',
             'tier' => 'beginner',
             'category' => 'assessment',
             'unit' => 'check',
@@ -70,6 +73,7 @@ return [
         ],
         'consistent' => [
             'id' => 'consistent',
+            'access' => 'basic',
             'tier' => 'beginner',
             'category' => 'consistency',
             'unit' => 'streak',
@@ -78,6 +82,7 @@ return [
         ],
         'memoriser' => [
             'id' => 'memoriser',
+            'access' => 'all',
             'tier' => 'intermediate',
             'category' => 'practice',
             'unit' => 'session',
@@ -86,6 +91,7 @@ return [
         ],
         'explorer' => [
             'id' => 'explorer',
+            'access' => 'basic',
             'tier' => 'intermediate',
             'category' => 'practice',
             'unit' => 'surah',
@@ -94,6 +100,7 @@ return [
         ],
         'dedicated' => [
             'id' => 'dedicated',
+            'access' => 'all',
             'tier' => 'intermediate',
             'category' => 'consistency',
             'unit' => 'day',
@@ -102,6 +109,7 @@ return [
         ],
         'reviser' => [
             'id' => 'reviser',
+            'access' => 'all',
             'tier' => 'advanced',
             'category' => 'revision',
             'unit' => 'revision',
@@ -110,6 +118,7 @@ return [
         ],
         'growing' => [
             'id' => 'growing',
+            'access' => 'all',
             'tier' => 'advanced',
             'category' => 'improvement',
             'unit' => 'improvement',
@@ -118,6 +127,7 @@ return [
         ],
         'focused' => [
             'id' => 'focused',
+            'access' => 'all',
             'tier' => 'advanced',
             'category' => 'goal',
             'unit' => 'week',
@@ -126,6 +136,7 @@ return [
         ],
         'steadfast' => [
             'id' => 'steadfast',
+            'access' => 'all',
             'tier' => 'advanced',
             'category' => 'consistency',
             'unit' => 'day',

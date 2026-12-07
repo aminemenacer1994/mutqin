@@ -176,9 +176,14 @@ function buildOverviewCards(overview, t) {
       value: overview?.ai_accuracy == null
         ? t('dashboard.advanced_analytics.value_unavailable')
         : t('dashboard.advanced_analytics.percent_value', { n: asNumber(overview.ai_accuracy) }),
-      description: t('dashboard.advanced_analytics.kpi_ai_accuracy_hint', {
-        n: asNumber(overview?.ai_checks),
-      }),
+      description: [
+        t('dashboard.advanced_analytics.kpi_ai_accuracy_hint', {
+          n: asNumber(overview?.ai_checks),
+        }),
+        asNumber(overview?.teacher_assessment_count) > 0
+          ? t('dashboard.advanced_analytics.teacher_reviews_separate', { n: asNumber(overview.teacher_assessment_count) })
+          : '',
+      ].filter(Boolean).join(' '),
       delta: formatDelta(deltas.ai_accuracy, { points: true }, t),
       deltaTone: asNumber(deltas.ai_accuracy) > 0 ? 'positive' : 'warning',
     },
@@ -387,6 +392,7 @@ function buildAttentionRows(items, t) {
       tone: accuracy == null ? 'neutral' : (accuracy >= 90 ? 'strong' : (accuracy >= 75 ? 'mixed' : 'weak')),
       attempts: asNumber(item.attempts),
       attempts_label: t('dashboard.advanced_analytics.attempts_n', { n: asNumber(item.attempts) }),
+      source_label: t(`dashboard.advanced_analytics.source_${item.source || 'ai_wording'}`),
       classifications_label: classificationSummary(item.classifications, t),
       last_at: item.last_attempted_at || item.detected_at || null,
       last_label: item.last_attempted_at || item.detected_at

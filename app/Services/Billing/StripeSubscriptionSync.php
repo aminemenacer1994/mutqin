@@ -27,6 +27,7 @@ class StripeSubscriptionSync
             return false;
         }
 
+        // Active items only. pending_update is the unpaid upgrade and must not grant the new tier.
         $priceId = $this->priceId($subscription);
         $planKey = $this->planKeyForPrice($priceId)
             ?? $this->knownPlanKey($subscription['metadata']['plan'] ?? null)
@@ -59,7 +60,9 @@ class StripeSubscriptionSync
             $customerId = $customerId['id'] ?? null;
         }
 
-        $user->forceFill([
+        $trialStart = $this->timestamp($subscription['trial_start'] ?? null);
+        $trialEnd = $this->timestamp($subscription['trial_end'] ?? null);
+        $fill = [
             'stripe_customer_id' => $customerId ?: $user->stripe_customer_id,
             'stripe_subscription_id' => $subscription['id'] ?? $user->stripe_subscription_id,
             'stripe_price_id' => $priceId ?: $user->stripe_price_id,
@@ -67,11 +70,27 @@ class StripeSubscriptionSync
             'subscription_tier' => $tier,
             'subscription_status' => $status,
             'subscription_cancel_at_period_end' => $cancelAtPeriodEnd,
-            'subscription_trial_ends_at' => $this->timestamp($subscription['trial_end'] ?? null),
+            'subscription_trial_ends_at' => $trialEnd ?? $user->subscription_trial_ends_at,
             'subscription_current_period_starts_at' => $periodStart,
             'subscription_current_period_ends_at' => $periodEnd,
             'subscription_state_at' => $stateAt > 0 ? $stateAt : $user->subscription_state_at,
-        ])->save();
+        ];
+
+        if ($trialStart !== null && $user->subscription_trial_started_at === null) {
+            $fill['subscription_trial_started_at'] = $trialStart;
+        }
+
+        if (($trialStart !== null || $trialEnd !== null) && $user->premium_plus_trial_used_at === null) {
+            $fill['premium_plus_trial_used_at'] = $trialStart ?? now();
+        }
+
+        $scheduled = strtolower((string) $user->subscription_scheduled_plan);
+        if ($scheduled !== '' && $scheduled === strtolower((string) $planKey)) {
+            $fill['subscription_scheduled_plan'] = null;
+            $fill['subscription_scheduled_at'] = null;
+        }
+
+        $user->forceFill($fill)->save();
 
         if ($tier === 'pro') {
             app(ReferralService::class)->recordProConversionIfEligible($user->fresh() ?? $user);
@@ -112,7 +131,7 @@ class StripeSubscriptionSync
             'subscription_tier' => $tier,
             'subscription_status' => 'lifetime',
             'subscription_cancel_at_period_end' => false,
-            'subscription_trial_ends_at' => null,
+            'subscription_trial_ends_at' => $user->subscription_trial_ends_at,
             'subscription_current_period_starts_at' => now(),
             'subscription_current_period_ends_at' => null,
             'subscription_state_at' => $stateAt,
@@ -134,8 +153,13 @@ class StripeSubscriptionSync
 
     private function isLifetimeUser(User $user): bool
     {
-        return strtolower((string) $user->subscription_status) === 'lifetime'
-            && strtolower((string) $user->subscription_plan) === 'pro_lifetime';
+        if (strtolower((string) $user->subscription_status) !== 'lifetime') {
+            return false;
+        }
+
+        $plan = strtolower((string) $user->subscription_plan);
+
+        return $plan === '' || str_contains($plan, 'lifetime');
     }
 
     /**

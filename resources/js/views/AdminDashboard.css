@@ -4410,3 +4410,47 @@ html[data-theme="dark"] .admin-feedback-status[data-status="resolved"] {
     max-width: min(28rem, calc(100vw - 1.5rem));
   }
 }
+
+.admin-subscriptions {
+  margin-top: 1.25rem;
+}
+.admin-subscriptions__head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.admin-subscriptions__head p,
+.admin-subscription-confirm p {
+  margin: 0.35rem 0 0.75rem;
+  color: var(--dash-muted);
+}
+.admin-subscriptions__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: 0.75rem;
+}
+.admin-subscriptions__card {
+  min-width: 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--dash-line);
+  border-radius: var(--dash-radius-sm);
+  background: var(--dash-card);
+}
+.admin-subscriptions__card span {
+  display: block;
+  color: var(--dash-muted);
+}
+.admin-subscriptions__card strong {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
+.admin-subscription-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+}
+.admin-subscription-confirm {
+  margin-top: 0.75rem;
+}

@@ -12,6 +12,7 @@ class FeatureUsageCounter extends Model
         'feature',
         'period_on',
         'consumed',
+        'reserved',
     ];
 
     protected function casts(): array
@@ -19,6 +20,7 @@ class FeatureUsageCounter extends Model
         return [
             'period_on' => 'date',
             'consumed' => 'integer',
+            'reserved' => 'integer',
         ];
     }
 

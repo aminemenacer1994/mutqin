@@ -115,7 +115,8 @@ class AdminDashboardService
      *   sessions?: string|null,
      *   sort?: string|null,
      *   dir?: string|null,
-     *   account?: string|null
+     *   account?: string|null,
+     *   plan?: string|null
      * }  $filters
      * @return array{users: list<array<string, mixed>>, total: int, page: int, per_page: int, total_pages: int}
      */
@@ -138,6 +139,13 @@ class AdminDashboardService
 
         if (! in_array($status, ['none', 'trialing', 'active', 'canceled', 'past_due', 'free'], true)) {
             $status = '';
+        }
+        $plan = strtolower(trim((string) ($filters['plan'] ?? '')));
+        if ($plan === 'premium_plus') {
+            $plan = 'pro';
+        }
+        if (! in_array($plan, ['', 'free', 'premium', 'pro', 'trial', 'complimentary', 'cancelled', 'canceled', 'past_due'], true)) {
+            $plan = '';
         }
         if ($activity === 'inactive') {
             $activity = 'inactive_30d';
@@ -196,6 +204,8 @@ class AdminDashboardService
                 $query->where('subscription_status', $status);
             }
         }
+
+        $this->applyPlanFilter($query, $plan);
 
         if ($activity === 'today') {
             $query->where(function ($outer) {
@@ -365,14 +375,24 @@ class AdminDashboardService
 
         if ($action === 'update_status') {
             $status = $this->normalizeSubscriptionStatus($subscriptionStatus ?? 'none');
-            $updated = User::query()
-                ->whereIn('id', $ids->all())
-                ->update(['subscription_status' => $status]);
+            $updated = 0;
+            $subscriptions = app(AdminSubscriptionService::class);
+            foreach (User::query()->whereIn('id', $ids->all())->get() as $user) {
+                $before = (string) ($user->subscription_status ?? '');
+                if ($before === $status) {
+                    continue;
+                }
+                $user->forceFill(['subscription_status' => $status])->save();
+                $subscriptions->record($actor, $user, 'billing_status_change', [
+                    'subscription_status' => ['from' => $before, 'to' => $status],
+                ], request()->ip());
+                $updated++;
+            }
 
             self::invalidateCaches();
 
             return [
-                'updated' => (int) $updated,
+                'updated' => $updated,
                 'deleted' => 0,
                 'skipped' => 0,
             ];
@@ -455,8 +475,10 @@ class AdminDashboardService
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    public function updateUser(User $user, array $data): array
+    public function updateUser(User $user, array $data, ?User $actor = null): array
     {
+        $beforeStatus = (string) ($user->subscription_status ?? '');
+        $beforeTier = (string) ($user->subscription_tier ?? '');
         $payload = [];
 
         if (array_key_exists('name', $data)) {
@@ -485,6 +507,14 @@ class AdminDashboardService
 
         if ($payload !== []) {
             $user->fill($payload)->save();
+            $statusChanged = (string) ($user->subscription_status ?? '') !== $beforeStatus;
+            $tierChanged = (string) ($user->subscription_tier ?? '') !== $beforeTier;
+            if ($actor instanceof User && ($statusChanged || $tierChanged)) {
+                app(AdminSubscriptionService::class)->record($actor, $user, 'billing_column_change', [
+                    'subscription_status' => ['from' => $beforeStatus, 'to' => $user->subscription_status],
+                    'subscription_tier' => ['from' => $beforeTier, 'to' => $user->subscription_tier],
+                ], request()->ip());
+            }
             self::invalidateCaches();
         }
 
@@ -1783,10 +1813,73 @@ class AdminDashboardService
 
     private function normalizeSubscriptionTier(mixed $tier): string
     {
-        $value = strtolower(trim((string) $tier));
+        $value = strtolower(str_replace([' ', '-'], '_', trim((string) $tier)));
 
-        return in_array($value, ['none', 'free', 'pro'], true)
-            ? $value
-            : 'none';
+        return match ($value) {
+            'free' => 'free',
+            'premium' => 'premium',
+            'pro', 'premium_plus', 'plus' => 'pro',
+            default => 'none',
+        };
+    }
+
+    private function applyPlanFilter($query, string $plan): void
+    {
+        if ($plan === '') {
+            return;
+        }
+
+        $now = now();
+        if ($plan === 'complimentary') {
+            $query->where(function ($inner) use ($now) {
+                $inner->where('admin_complimentary_until', '>', $now)
+                    ->orWhere('complimentary_pro_until', '>', $now);
+            });
+
+            return;
+        }
+        if ($plan === 'trial') {
+            $query->where('subscription_status', 'trialing')
+                ->where(function ($inner) use ($now) {
+                    $inner->whereNull('subscription_trial_ends_at')
+                        ->orWhere('subscription_trial_ends_at', '>', $now);
+                });
+
+            return;
+        }
+        if ($plan === 'cancelled' || $plan === 'canceled') {
+            $query->whereIn('subscription_status', ['canceled', 'cancelled']);
+
+            return;
+        }
+        if ($plan === 'past_due') {
+            $query->where('subscription_status', 'past_due');
+
+            return;
+        }
+        if ($plan === 'premium' || $plan === 'pro') {
+            $query->where('subscription_tier', $plan)
+                ->whereIn('subscription_status', ['active', 'trialing', 'lifetime', 'past_due'])
+                ->where(function ($inner) use ($now) {
+                    $inner->whereNull('subscription_current_period_ends_at')
+                        ->orWhere('subscription_current_period_ends_at', '>', $now);
+                });
+
+            return;
+        }
+
+        $query->where(function ($inner) {
+            $inner->whereNull('subscription_tier')
+                ->orWhereIn('subscription_tier', ['', 'none', 'free']);
+        })->where(function ($inner) {
+            $inner->whereNull('subscription_status')
+                ->orWhereIn('subscription_status', ['', 'none', 'free']);
+        })->where(function ($inner) use ($now) {
+            $inner->whereNull('admin_complimentary_until')
+                ->orWhere('admin_complimentary_until', '<=', $now);
+        })->where(function ($inner) use ($now) {
+            $inner->whereNull('complimentary_pro_until')
+                ->orWhere('complimentary_pro_until', '<=', $now);
+        });
     }
 }

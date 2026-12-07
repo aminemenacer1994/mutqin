@@ -53,6 +53,10 @@ class BillingController extends Controller
         }
 
         if ($this->hasOpenPaidPlan($user)) {
+            if ($this->shouldChangeExistingPlan($user, $planKey)) {
+                return $this->changeExistingPlan($user, $planKey);
+            }
+
             if ($user->hasBillableStripeCustomer()) {
                 return $this->portal($request);
             }
@@ -102,7 +106,9 @@ class BillingController extends Controller
             $checkoutData['customer'] = $this->ensureStripeCustomer($user);
             $checkoutData['client_reference_id'] = (string) $user->id;
             $checkoutData['metadata[user_id]'] = (string) $user->id;
-            $checkoutData['custom_text[submit][message]'] = __('billing.stripe_checkout_note');
+            $checkoutData['custom_text[submit][message]'] = $offerTrial
+                ? $this->trialDisclosure($plan, $trialDays)
+                : __('billing.stripe_checkout_note');
             if ($isLifetime) {
                 $checkoutData['payment_intent_data[metadata][plan]'] = $planKey;
                 $checkoutData['payment_intent_data[metadata][user_id]'] = (string) $user->id;
@@ -113,7 +119,7 @@ class BillingController extends Controller
             }
 
             $session = $this->stripePost('checkout/sessions', $checkoutData, [
-                'Idempotency-Key' => 'mutqin-checkout-'.$user->id.'-'.$planKey.'-'.now('UTC')->format('YmdHi'),
+                'Idempotency-Key' => 'mutqin-checkout-'.$user->id.'-'.$planKey.'-'.($offerTrial ? 'trial' : 'paid').'-'.now('UTC')->format('YmdHi'),
             ]);
         } catch (\Throwable $e) {
             MutqinLog::warning('billing.checkout.failed', [
@@ -132,6 +138,10 @@ class BillingController extends Controller
 
         BillingIntent::forget();
 
+        if ($offerTrial && $user->premium_plus_trial_used_at === null) {
+            $user->forceFill(['premium_plus_trial_used_at' => now()])->save();
+        }
+
         return redirect()->away($session['url']);
     }
 
@@ -146,9 +156,8 @@ class BillingController extends Controller
                 $session = $this->stripeGet("checkout/sessions/$sessionId");
                 $ownsSession = ($session['client_reference_id'] ?? null) === (string) $user->id
                     || ($session['metadata']['user_id'] ?? null) === (string) $user->id;
-                if ($ownsSession) {
-                    if (app(StripeSubscriptionSync::class)->isLifetimeCheckout($session)
-                        && ($session['payment_status'] ?? '') === 'paid') {
+                if ($ownsSession && $this->checkoutSessionConfirmed($session)) {
+                    if (app(StripeSubscriptionSync::class)->isLifetimeCheckout($session)) {
                         app(StripeSubscriptionSync::class)->applyLifetime($user, $session, time());
                     } else {
                         $this->syncSubscriptionFromStripe((string) ($session['subscription'] ?? ''));
@@ -473,6 +482,14 @@ class BillingController extends Controller
 
     private function userEligibleForPlanTrial(User $user): bool
     {
+        if ($user->isSuperAdmin()) {
+            return false;
+        }
+
+        if ($user->premium_plus_trial_used_at !== null || $user->subscription_trial_started_at !== null) {
+            return false;
+        }
+
         if ($user->subscription_trial_ends_at !== null) {
             return false;
         }
@@ -482,6 +499,67 @@ class BillingController extends Controller
         }
 
         return true;
+    }
+
+    /**
+     * A checkout return URL is not payment confirmation. Stripe must report a completed, paid session.
+     *
+     * @param  array<string, mixed>  $session
+     */
+    private function checkoutSessionConfirmed(array $session): bool
+    {
+        return ($session['status'] ?? '') === 'complete'
+            && in_array((string) ($session['payment_status'] ?? ''), ['paid', 'no_payment_required'], true);
+    }
+
+    /**
+     * @param  array<string, mixed>  $plan
+     */
+    private function trialDisclosure(array $plan, int $trialDays): string
+    {
+        $interval = ($plan['interval'] ?? '') === 'year'
+            ? __('billing.per_year_word')
+            : __('billing.per_month_word');
+
+        return __('billing.trial_checkout_disclosure', [
+            'days' => $trialDays,
+            'amount' => config('billing.currency_symbol', '£').($plan['display_amount'] ?? ''),
+            'interval' => $interval,
+        ]);
+    }
+
+    private function shouldChangeExistingPlan(User $user, string $planKey): bool
+    {
+        if ($this->hasLifetimeAccess($user) || blank($user->stripe_subscription_id)) {
+            return false;
+        }
+
+        $status = strtolower((string) $user->subscription_status);
+        if (! in_array($status, ['active', 'trialing'], true)) {
+            return false;
+        }
+
+        if (strtolower((string) $user->subscription_plan) === $planKey) {
+            return false;
+        }
+
+        $target = config("billing.plans.$planKey");
+        if (! is_array($target) || empty($target['purchasable']) || empty($target['price_id'])) {
+            return false;
+        }
+
+        return ($target['checkout_mode'] ?? 'subscription') === 'subscription';
+    }
+
+    private function changeExistingPlan(User $user, string $planKey): \Illuminate\Http\RedirectResponse
+    {
+        $result = app(\App\Services\Billing\SubscriptionPlanChange::class)->change($user, $planKey);
+        $target = route('profile.show').'#subscription';
+
+        return redirect()->to($target)->with(
+            $result['ok'] ? 'billing_status' : 'billing_error',
+            __($result['message'])
+        );
     }
 
     private function assertConfiguredPrice(string $planKey, string $priceId): void

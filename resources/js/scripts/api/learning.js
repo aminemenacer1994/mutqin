@@ -773,6 +773,23 @@ export const learningApi = {
     const { data } = await http.post('/memorisation/assessments', payload)
     return data
   },
+  async fetchFeatureAllowances() {
+    const { data } = await http.get('/billing/allowances')
+    return data
+  },
+  async submitFindAyahSearch(idempotencyKey, source) {
+    const { data } = await http.post('/billing/find-ayah', {
+      idempotency_key: idempotencyKey,
+      source,
+    })
+    return data
+  },
+  async releaseAiAssessmentReservation(reservationId) {
+    const { data } = await http.post('/billing/ai-assessment/release', {
+      allowance_reservation_id: reservationId,
+    })
+    return data
+  },
   async recordFailedMemorisationAssessment(payload) {
     const { data } = await http.post('/memorisation/assessments/failed', payload)
     return data

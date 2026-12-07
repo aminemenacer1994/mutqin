@@ -211,6 +211,7 @@ export const adminApi = {
     sort = 'created',
     dir = 'desc',
     account = 'all',
+    plan = '',
   } = {}) {
     const { data } = await withRetry(() =>
       http.get('/admin/users', {
@@ -226,6 +227,7 @@ export const adminApi = {
           sort: sort || undefined,
           dir: dir || undefined,
           account: account || undefined,
+          plan: plan || undefined,
         },
       })
     )
@@ -256,6 +258,36 @@ export const adminApi = {
   async updateUser(id, payload) {
     const { data } = await http.patch(`/admin/users/${id}`, payload)
     return data && typeof data === 'object' ? data : null
+  },
+
+  async getSubscriptionOverview() {
+    const { data } = await withRetry(() => http.get('/admin/subscriptions/overview'))
+    return data && typeof data === 'object' ? data : null
+  },
+
+  async getUserSubscription(id) {
+    const { data } = await withRetry(() => http.get(`/admin/users/${id}/subscription`))
+    return data?.subscription || null
+  },
+
+  async grantComplimentary(id, payload) {
+    const { data } = await http.post(`/admin/users/${id}/subscription/complimentary`, payload)
+    return data?.subscription || null
+  },
+
+  async updateComplimentaryExpiry(id, payload) {
+    const { data } = await http.patch(`/admin/users/${id}/subscription/complimentary`, payload)
+    return data?.subscription || null
+  },
+
+  async revokeComplimentary(id, payload) {
+    const { data } = await http.delete(`/admin/users/${id}/subscription/complimentary`, { data: payload })
+    return data?.subscription || null
+  },
+
+  async resetAllowance(id, payload) {
+    const { data } = await http.post(`/admin/users/${id}/subscription/allowance-reset`, payload)
+    return data?.subscription || null
   },
 
   async deleteUser(id) {

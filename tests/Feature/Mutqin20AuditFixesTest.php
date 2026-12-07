@@ -100,7 +100,7 @@ class Mutqin20AuditFixesTest extends TestCase
         }
     }
 
-    public function test_find_ayah_token_mint_consumes_premium_daily_quota(): void
+    public function test_find_ayah_submitted_search_consumes_the_shared_daily_quota(): void
     {
         config([
             'mutqin.unrestricted_subscription' => false,
@@ -126,6 +126,24 @@ class Mutqin20AuditFixesTest extends TestCase
             ->postJson(route('memorisation.transcription-token'), ['purpose' => 'find_ayah'])
             ->assertOk()
             ->assertJsonPath('access_token', 'rt-test-token');
+
+        $this->assertTrue($entitlement->canStartFindAyah($user->fresh()));
+
+        $this->actingAs($user)
+            ->postJson(route('api.billing.find-ayah'), [
+                'idempotency_key' => 'search-1',
+                'source' => 'voice',
+            ])
+            ->assertOk()
+            ->assertJsonPath('allowed', true);
+
+        $this->actingAs($user)
+            ->postJson(route('api.billing.find-ayah'), [
+                'idempotency_key' => 'search-1',
+                'source' => 'text',
+            ])
+            ->assertOk()
+            ->assertJsonPath('duplicate', true);
 
         $this->assertFalse($entitlement->canStartFindAyah($user->fresh()));
 

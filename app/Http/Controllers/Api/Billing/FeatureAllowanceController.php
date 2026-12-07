@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Http\Controllers\Api\Billing;
+
+use App\Http\Controllers\Controller;
+use App\Services\Billing\SubscriptionEntitlement;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class FeatureAllowanceController extends Controller
+{
+    public function show(Request $request, SubscriptionEntitlement $entitlement): JsonResponse
+    {
+        return response()->json($entitlement->allowanceSnapshot($request->user()));
+    }
+
+    public function completeFindAyah(Request $request, SubscriptionEntitlement $entitlement): JsonResponse
+    {
+        $data = $request->validate([
+            'idempotency_key' => ['required', 'string', 'max:80'],
+            'source' => ['required', 'string', 'in:text,voice'],
+        ]);
+
+        $result = $entitlement->consumeSubmittedFindAyah(
+            $request->user(),
+            (string) $data['idempotency_key'],
+        );
+
+        return response()->json([
+            'allowed' => $result['allowed'],
+            'duplicate' => $result['duplicate'],
+            'source' => $data['source'],
+            'usage' => $result['usage'],
+            'upgrade' => ! $result['allowed'],
+            'pricing_url' => route('pricing'),
+            'message' => $result['allowed']
+                ? null
+                : __('billing.find_ayah_daily_limit', ['limit' => $result['usage']['limit'] ?? 0]),
+        ], $result['allowed'] ? 200 : 429);
+    }
+
+    public function releaseAiAssessment(Request $request, SubscriptionEntitlement $entitlement): JsonResponse
+    {
+        $data = $request->validate([
+            'allowance_reservation_id' => ['required', 'uuid'],
+        ]);
+
+        $released = $entitlement->releaseAiAssessment($request->user(), (string) $data['allowance_reservation_id']);
+        if (! $released) {
+            $entitlement->releaseAssignedAiAssessment($request->user(), (string) $data['allowance_reservation_id']);
+        }
+
+        return response()->json([
+            'released' => true,
+            'usage' => $entitlement->getRemainingUsage($request->user(), SubscriptionEntitlement::AI_ASSESSMENT),
+        ]);
+    }
+}

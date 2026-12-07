@@ -5,6 +5,7 @@ namespace App\Services\Achievements;
 use App\Models\User;
 use App\Models\UserAchievement;
 use App\Services\Analytics\ProductEventRecorder;
+use App\Services\Billing\EntitlementService;
 use App\Support\Achievements\AchievementId;
 use App\Support\Analytics\ProductEventName;
 use Illuminate\Support\Carbon;
@@ -22,6 +23,7 @@ final class AchievementService
         private readonly AchievementEvaluator $evaluator,
         private readonly PracticePreferences $preferences,
         private readonly ProductEventRecorder $events,
+        private readonly EntitlementService $entitlements,
     ) {}
 
     /**
@@ -84,7 +86,10 @@ final class AchievementService
             $id = $definition['id'];
             $earnedRow = $earned->get($id);
             $progress = is_array($progressMap[$id] ?? null) ? $progressMap[$id] : [];
-            $items[] = $this->mergePresentation($definition, $progress, $earnedRow, $earnedIds);
+            $items[] = $this->applyPlanAccess(
+                $user,
+                $this->mergePresentation($definition, $progress, $earnedRow, $earnedIds)
+            );
         }
 
         $next = $this->pickNextBadge($items);
@@ -311,12 +316,49 @@ final class AchievementService
             $earnedIds[] = $achievementId;
         }
 
-        return $this->mergePresentation(
+        return $this->applyPlanAccess($user, $this->mergePresentation(
             $definition,
             is_array($progress) ? $progress : [],
             $earned,
             $earnedIds,
-        );
+        ));
+    }
+
+    /**
+     * Keep badges already earned. Block new Premium Plus badges without deleting history.
+     *
+     * @param  array<string, mixed>  $item
+     * @return array<string, mixed>
+     */
+    private function applyPlanAccess(User $user, array $item): array
+    {
+        $id = (string) ($item['id'] ?? '');
+        $allowed = $id !== '' && $this->catalog->userMayEarn($user, $id, $this->entitlements);
+        $item['plan_access'] = $id !== '' ? $this->catalog->accessLevel($id) : 'all';
+        $awarded = ! empty($item['unlocked_at']);
+
+        if ($awarded) {
+            $item['state'] = 'unlocked';
+            $item['preserved'] = ! $allowed;
+
+            return $item;
+        }
+
+        if ($allowed) {
+            $item['preserved'] = false;
+            $item['upgrade_prompt'] = false;
+
+            return $item;
+        }
+
+        $item['state'] = 'plan_locked';
+        $item['detail'] = 'plan_locked';
+        $item['upgrade_prompt'] = true;
+        $item['preserved'] = false;
+        $item['is_next'] = false;
+        $item['percent'] = null;
+
+        return $item;
     }
 
     /**
@@ -398,7 +440,7 @@ final class AchievementService
                 if (($item['id'] ?? '') !== $id) {
                     continue;
                 }
-                if (($item['state'] ?? '') === 'unlocked') {
+                if (in_array($item['state'] ?? '', ['unlocked', 'plan_locked'], true)) {
                     continue;
                 }
 

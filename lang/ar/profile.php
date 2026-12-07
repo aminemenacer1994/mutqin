@@ -166,7 +166,7 @@ return [
     'status_incomplete' => 'غير مكتمل',
     'tier_free' => 'مجاني',
     'tier_premium' => 'بريميوم',
-    'tier_pro' => 'برو',
+    'tier_pro' => 'Premium Plus',
     'status_lifetime' => 'مدى الحياة',
     'renewal_lifetime' => 'وصول مدى الحياة. لا يتجدد',
     'lifetime' => 'مدى الحياة',

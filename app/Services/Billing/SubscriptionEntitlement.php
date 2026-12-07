@@ -2,15 +2,22 @@
 
 namespace App\Services\Billing;
 
+use App\Enums\AssignmentKind;
+use App\Models\FeatureAllowanceReservation;
+use App\Models\MemorisationSyncState;
+use App\Models\TeacherAssignmentRecipient;
 use App\Models\User;
 use App\Services\Preview\PreviewSandboxService;
+use App\Services\Teacher\TeacherAssignmentService;
 use App\Services\UserAiReciteUsageService;
+use App\Support\Billing\PlanCatalog;
+use App\Support\MemorisationEngineState;
 use App\Support\PreviewSandbox;
 use App\Support\PreviewSandboxEntitlement;
 use App\Support\TeacherBeta;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Single place for Free / Premium / Premium Plus access and daily quotas.
@@ -39,7 +46,14 @@ class SubscriptionEntitlement
 
     public const FIND_AYAH = 'find_ayah';
 
-    public function __construct(private readonly UserAiReciteUsageService $usage) {}
+    public const ASSIGNED_AI_ASSESSMENT = 'assigned_ai_assessment';
+
+    public function __construct(
+        private readonly UserAiReciteUsageService $usage,
+        private readonly UsageService $counters,
+        private readonly EntitlementService $entitlements,
+        private readonly PlanCatalog $plans,
+    ) {}
 
     public function getEffectivePlan(User $user): string
     {
@@ -67,12 +81,8 @@ class SubscriptionEntitlement
 
     public function canStartFindAyah(User $user): bool
     {
-        if ($this->userHasProAccess($user)) {
+        if ($this->entitlements->overridesSubscription($user)) {
             return true;
-        }
-
-        if (! $this->userHasPremiumAccess($user)) {
-            return false;
         }
 
         $limit = $this->findAyahDailyLimit($user);
@@ -82,7 +92,7 @@ class SubscriptionEntitlement
 
     public function freeSavedSessionsLimit(): int
     {
-        return max(0, (int) config('billing.limits.free.saved_sessions', 5));
+        return $this->plans->numericAllowance('free', 'saved_sessions') ?? 0;
     }
 
     public function savedSessionsLimit(User $user): ?int
@@ -92,7 +102,7 @@ class SubscriptionEntitlement
         }
 
         if ($this->userHasPremiumAccess($user)) {
-            return max(0, (int) config('billing.limits.premium.saved_sessions', 10));
+            return $this->plans->numericAllowance('premium', 'saved_sessions') ?? 0;
         }
 
         return $this->freeSavedSessionsLimit();
@@ -123,8 +133,8 @@ class SubscriptionEntitlement
     public function getRemainingUsage(User $user, string $feature): array
     {
         if ($feature === self::FIND_AYAH) {
-            $limit = $this->userHasProAccess($user) ? null : ($this->userHasPremiumAccess($user) ? $this->findAyahDailyLimit($user) : 0);
-            $used = $this->userHasPremiumAccess($user) ? $this->findAyahUsedToday($user) : 0;
+            $limit = $this->findAyahDailyLimit($user);
+            $used = $this->findAyahUsedToday($user);
             $remaining = $limit === null ? null : max(0, $limit - $used);
 
             return [
@@ -167,13 +177,15 @@ class SubscriptionEntitlement
 
     public function checkAndConsumeUsage(User $user, string $feature): bool
     {
+        if ($this->entitlements->overridesSubscription($user)) {
+            $this->counters->recordProviderUsage($user, $feature);
+
+            return true;
+        }
+
         if ($feature === self::FIND_AYAH) {
             if ($this->userHasProAccess($user)) {
                 return true;
-            }
-
-            if (! $this->userHasPremiumAccess($user)) {
-                return false;
             }
 
             $limit = $this->findAyahDailyLimit($user);
@@ -181,7 +193,7 @@ class SubscriptionEntitlement
                 return true;
             }
 
-            return $this->incrementDaily($user, self::FIND_AYAH, $limit);
+            return $this->counters->tryConsume($user, self::FIND_AYAH, $limit);
         }
 
         if ($feature !== self::AI_ASSESSMENT) {
@@ -215,7 +227,7 @@ class SubscriptionEntitlement
             return $this->usage->consumeBonusCheck($user);
         }
 
-        return $this->incrementDaily($user, $feature, $limit);
+        return $this->counters->tryConsume($user, $feature, $limit);
     }
 
     public function consumeFindAyah(User $user): bool
@@ -246,12 +258,251 @@ class SubscriptionEntitlement
             'reason' => $reason,
             'upgrade' => $reason === UserAiReciteUsageService::REASON_DAILY
                 && ! $this->userHasProAccess($user)
+                && ! $this->entitlements->overridesSubscription($user)
                 && ! TeacherBeta::grantsComplimentaryEntitlements($user),
             'remaining' => $usage['remaining'],
             'limit' => $usage['limit'],
             'resets_at' => $usage['resets_at'],
             'pricing_url' => route('pricing'),
         ];
+    }
+
+    /**
+     * Hold a daily AI check before Speechmatics starts. Unlimited plans are
+     * authorised without a hold. A held id is settled on success or released
+     * on failure so an authorised attempt is not interrupted later.
+     *
+     * @return array{allowed: bool, reservation_id: string|null}
+     */
+    public function authoriseAiAssessmentStart(User $user): array
+    {
+        if (PreviewSandbox::resolveSession(request()) !== null) {
+            return ['allowed' => true, 'reservation_id' => null];
+        }
+
+        $snapshot = $this->usage->inspect($user);
+        if (! ($snapshot['allowed'] ?? false)) {
+            return ['allowed' => false, 'reservation_id' => null];
+        }
+
+        $limit = $snapshot['daily_limit'];
+        if ($limit === null) {
+            return ['allowed' => true, 'reservation_id' => null];
+        }
+
+        if (($snapshot['within_normal_limits'] ?? false) && (int) $snapshot['daily_used'] < (int) $limit) {
+            $id = $this->counters->tryReserve($user, self::AI_ASSESSMENT, (int) $limit, true);
+            if (is_string($id)) {
+                return ['allowed' => true, 'reservation_id' => $id];
+            }
+        }
+
+        if ($this->usage->consumeBonusCheck($user)) {
+            $id = $this->counters->tryReserve($user, self::AI_ASSESSMENT, null, false);
+            if (is_string($id)) {
+                return ['allowed' => true, 'reservation_id' => $id];
+            }
+            $this->usage->grantBonusChecks($user, 1);
+        }
+
+        return ['allowed' => false, 'reservation_id' => null];
+    }
+
+    public function holdsAiAssessment(User $user, string $reservationId): bool
+    {
+        return $this->counters->holdsReservation($user, $reservationId);
+    }
+
+    public function releaseAiAssessment(User $user, string $reservationId): bool
+    {
+        return $this->counters->releaseReservation($user, $reservationId);
+    }
+
+    /**
+     * Teacher-assigned recitation uses the teacher or institution allowance.
+     * A missing or forged task link does not fall back to the learner's personal meter.
+     *
+     * @return array{allowed: bool, reservation_id: string|null, reason: string|null, payer_user_id: int|null}
+     */
+    public function authoriseAssignedAiAssessment(User $student, int $recipientId, int $surah, int $ayahStart, int $ayahEnd): array
+    {
+        $resolved = $this->assignedTeacher($student, $recipientId, $surah, $ayahStart, $ayahEnd);
+        if ($resolved === null) {
+            return ['allowed' => false, 'reservation_id' => null, 'reason' => 'assignment_unavailable', 'payer_user_id' => null];
+        }
+
+        [$teacher, $recipient] = $resolved;
+        $limit = $this->assignedAiDailyLimit($recipient);
+        if ($limit === null) {
+            return ['allowed' => true, 'reservation_id' => null, 'reason' => null, 'payer_user_id' => (int) $teacher->id];
+        }
+        if ($limit < 1) {
+            return ['allowed' => false, 'reservation_id' => null, 'reason' => 'teacher_allowance', 'payer_user_id' => (int) $teacher->id];
+        }
+
+        $id = $this->counters->tryReserve($teacher, self::ASSIGNED_AI_ASSESSMENT, $limit, true);
+        if (! is_string($id)) {
+            return ['allowed' => false, 'reservation_id' => null, 'reason' => 'teacher_allowance', 'payer_user_id' => (int) $teacher->id];
+        }
+
+        return ['allowed' => true, 'reservation_id' => $id, 'reason' => null, 'payer_user_id' => (int) $teacher->id];
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    public function consumeAssignedAiAssessment(User $student, array $payload): bool
+    {
+        $resolved = $this->assignedTeacher(
+            $student,
+            (int) ($payload['teacher_assignment_recipient_id'] ?? 0),
+            (int) ($payload['surah_number'] ?? 0),
+            (int) ($payload['start_ayah'] ?? $payload['ayah_start'] ?? 0),
+            (int) ($payload['end_ayah'] ?? $payload['ayah_end'] ?? 0),
+        );
+        if ($resolved === null) {
+            return false;
+        }
+
+        [$teacher, $recipient] = $resolved;
+        $limit = $this->assignedAiDailyLimit($recipient);
+        if ($limit === null) {
+            return true;
+        }
+
+        return $this->counters->tryConsume($teacher, self::ASSIGNED_AI_ASSESSMENT, $limit);
+    }
+
+    public function settleAiAssessment(User $user, string $reservationId): bool
+    {
+        if ($this->counters->settleReservation($user, $reservationId)) {
+            return true;
+        }
+
+        $row = FeatureAllowanceReservation::query()
+            ->where('public_id', $reservationId)
+            ->where('feature', self::ASSIGNED_AI_ASSESSMENT)
+            ->first();
+        if ($row === null || ! $this->studentCanUseTeacherHold($user, (int) $row->user_id)) {
+            return false;
+        }
+
+        $teacher = User::query()->find($row->user_id);
+
+        return $teacher instanceof User && $this->counters->settleReservation($teacher, $reservationId);
+    }
+
+    public function releaseAssignedAiAssessment(User $student, string $reservationId): bool
+    {
+        $row = FeatureAllowanceReservation::query()
+            ->where('public_id', $reservationId)
+            ->where('feature', self::ASSIGNED_AI_ASSESSMENT)
+            ->first();
+        if ($row === null || ! $this->studentCanUseTeacherHold($student, (int) $row->user_id)) {
+            return false;
+        }
+
+        $teacher = User::query()->find($row->user_id);
+
+        return $teacher instanceof User && $this->counters->releaseReservation($teacher, $reservationId);
+    }
+
+    public function noteSpeechmaticsCost(User $user, string $feature): void
+    {
+        $this->counters->recordProviderUsage($user, $feature);
+    }
+
+    /**
+     * @return array{allowed: bool, duplicate: bool, usage: array<string, mixed>}
+     */
+    public function consumeSubmittedFindAyah(User $user, string $idempotencyKey): array
+    {
+        $idempotencyKey = substr(preg_replace('/[^a-zA-Z0-9:_-]/', '', $idempotencyKey) ?? '', 0, 80);
+        $usage = $this->getRemainingUsage($user, self::FIND_AYAH);
+        if ($idempotencyKey === '') {
+            return ['allowed' => false, 'duplicate' => false, 'usage' => $usage];
+        }
+
+        $cacheKey = 'find_ayah_submit:'.$user->id.':'.$idempotencyKey;
+        if (! Cache::add($cacheKey, 1, $this->resetsAt())) {
+            return [
+                'allowed' => true,
+                'duplicate' => true,
+                'usage' => $this->getRemainingUsage($user, self::FIND_AYAH),
+            ];
+        }
+
+        if (! $this->consumeFindAyah($user)) {
+            Cache::forget($cacheKey);
+
+            return [
+                'allowed' => false,
+                'duplicate' => false,
+                'usage' => $this->getRemainingUsage($user, self::FIND_AYAH),
+            ];
+        }
+
+        return [
+            'allowed' => true,
+            'duplicate' => false,
+            'usage' => $this->getRemainingUsage($user, self::FIND_AYAH),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function allowanceSnapshot(User $user): array
+    {
+        $ai = $this->getRemainingUsage($user, self::AI_ASSESSMENT);
+        $find = $this->getRemainingUsage($user, self::FIND_AYAH);
+        $savedLimit = $this->savedSessionsLimit($user);
+        $savedUsed = $this->personalSavedSessionCount($user);
+
+        return [
+            'ai_assessment' => $this->presentMeter($ai),
+            'find_ayah' => $this->presentMeter($find),
+            'saved_sessions' => [
+                'limit' => $savedLimit,
+                'used' => $savedUsed,
+                'remaining' => $savedLimit === null ? null : max(0, $savedLimit - $savedUsed),
+                'unlimited' => $savedLimit === null,
+                'allowed' => $savedLimit === null || $savedUsed < $savedLimit,
+                'resets_at' => null,
+            ],
+            'word_by_word' => $this->entitlements->can($user, self::WORD_BY_WORD),
+            'memorisation_advanced' => $this->entitlements->can($user, 'memorisation.advanced'),
+            'resets_at' => $this->resetsAt()->toIso8601String(),
+        ];
+    }
+
+    /**
+     * @param  array{limit: int|null, used: int, remaining: int|null, resets_at: string, allowed: bool, reason: string|null}  $usage
+     * @return array<string, mixed>
+     */
+    private function presentMeter(array $usage): array
+    {
+        return [
+            'limit' => $usage['limit'],
+            'used' => $usage['used'],
+            'remaining' => $usage['remaining'],
+            'unlimited' => $usage['limit'] === null,
+            'allowed' => $usage['allowed'],
+            'resets_at' => $usage['resets_at'],
+            'reason' => $usage['reason'],
+        ];
+    }
+
+    private function personalSavedSessionCount(User $user): int
+    {
+        $record = MemorisationSyncState::query()->where('user_id', $user->id)->first(['state']);
+        if (! is_string($record?->state) || $record->state === '') {
+            return 0;
+        }
+
+        $state = json_decode($record->state, true);
+
+        return MemorisationEngineState::countSavedSessions(is_array($state) ? $state : null);
     }
 
     private function userHasPremiumAccess(User $user): bool
@@ -265,7 +516,7 @@ class SubscriptionEntitlement
             return PreviewSandboxEntitlement::hasPremiumAccess($request, $user);
         }
 
-        return $user->hasPremiumAccess();
+        return $this->entitlements->hasPremiumAccess($user);
     }
 
     private function userHasProAccess(User $user): bool
@@ -279,7 +530,7 @@ class SubscriptionEntitlement
             return PreviewSandboxEntitlement::hasProAccess($request, $user);
         }
 
-        return $user->hasProAccess();
+        return $this->entitlements->hasProAccess($user);
     }
 
     /**
@@ -313,49 +564,69 @@ class SubscriptionEntitlement
 
     private function findAyahDailyLimit(User $user): ?int
     {
-        if ($this->userHasProAccess($user)) {
+        if ($this->entitlements->overridesSubscription($user) || $this->userHasProAccess($user)) {
             return null;
         }
 
-        if ($this->userHasPremiumAccess($user)) {
-            $value = (int) config('billing.limits.premium.find_ayah_per_day', 10);
+        $tier = $this->userHasPremiumAccess($user) ? 'premium' : 'free';
+        $value = $this->plans->numericAllowance($tier, 'find_ayah_per_day');
 
-            return $value > 0 ? $value : null;
+        if ($value === null) {
+            return null;
         }
 
-        return 0;
+        return $value > 0 ? $value : 0;
     }
 
     private function findAyahUsedToday(User $user): int
     {
-        $period = Carbon::now('UTC')->toDateString();
-
-        return (int) (DB::table('feature_usage_counters')
-            ->where('user_id', $user->id)
-            ->where('feature', self::FIND_AYAH)
-            ->where('period_on', $period)
-            ->value('consumed') ?? 0);
+        return $this->counters->consumedToday($user, self::FIND_AYAH);
     }
 
-    private function incrementDaily(User $user, string $feature, int $limit): bool
+    /**
+     * @return array{0: User, 1: TeacherAssignmentRecipient}|null
+     */
+    private function assignedTeacher(User $student, int $recipientId, int $surah, int $ayahStart, int $ayahEnd): ?array
     {
-        $period = Carbon::now('UTC')->toDateString();
-        $now = now();
-
-        DB::table('feature_usage_counters')->insertOrIgnore([
-            'user_id' => $user->id,
-            'feature' => $feature,
-            'period_on' => $period,
-            'consumed' => 0,
-            'created_at' => $now,
-            'updated_at' => $now,
-        ]);
-
-        $updated = DB::update(
-            'update feature_usage_counters set consumed = consumed + 1, updated_at = ? where user_id = ? and feature = ? and period_on = ? and consumed < ?',
-            [$now, $user->id, $feature, $period, $limit]
+        $recipient = app(TeacherAssignmentService::class)->linkedRecipientForActivity(
+            $student,
+            $recipientId,
+            AssignmentKind::AiRecite,
+            $surah,
+            $ayahStart,
+            $ayahEnd,
         );
+        $teacher = $recipient?->assignment?->teacher;
+        if ($recipient === null || ! $teacher instanceof User) {
+            return null;
+        }
 
-        return $updated === 1;
+        return [$teacher, $recipient];
+    }
+
+    private function assignedAiDailyLimit(TeacherAssignmentRecipient $recipient): ?int
+    {
+        $assignment = $recipient->assignment;
+        $audience = $assignment !== null && $assignment->organisation_id ? 'institution' : 'teacher';
+        $override = config('plans.audiences.'.$audience.'.plan');
+        if (is_string($override) && $override !== '' && is_array(config('plans.plans.'.$override))) {
+            $value = $this->plans->resolvedFeatures($override)['ai_checks_per_day'] ?? null;
+
+            return $value === null ? null : max(0, (int) $value);
+        }
+
+        return max(0, (int) config('mutqin.assigned_ai.checks_per_day', 20));
+    }
+
+    private function studentCanUseTeacherHold(User $student, int $teacherId): bool
+    {
+        if ($teacherId < 1) {
+            return false;
+        }
+
+        return TeacherAssignmentRecipient::query()
+            ->where('student_id', $student->id)
+            ->whereHas('assignment', fn ($query) => $query->where('teacher_id', $teacherId))
+            ->exists();
     }
 }

@@ -5,6 +5,7 @@ namespace App\Services\Achievements;
 use App\Models\User;
 use App\Models\UserAchievement;
 use App\Models\UserSession;
+use App\Services\Billing\EntitlementService;
 use App\Support\Achievements\AchievementId;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -20,6 +21,7 @@ final class AchievementEvaluator
         private readonly AchievementCatalog $catalog,
         private readonly PracticeEvidenceService $evidence,
         private readonly PracticePreferences $preferences,
+        private readonly EntitlementService $entitlements,
     ) {}
 
     /**
@@ -42,6 +44,10 @@ final class AchievementEvaluator
         // Award independently from activity criteria — categories are organisational only.
         foreach ($this->catalog->pathIds() as $achievementId) {
             if (isset($earnedSet[$achievementId])) {
+                continue;
+            }
+
+            if (! $this->catalog->userMayEarn($user, $achievementId, $this->entitlements)) {
                 continue;
             }
 
