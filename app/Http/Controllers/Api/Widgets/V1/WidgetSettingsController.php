@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\Api\Widgets\V1;
 
+use App\Enums\PlatformContext;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Widgets\UpdateWidgetPreferencesRequest;
+use App\Models\User;
 use App\Services\Widgets\WidgetCatalogService;
 use App\Services\Widgets\WidgetPreferencesService;
 use App\Services\Widgets\WidgetSnapshotService;
+use App\Support\PlatformContextResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -50,7 +53,15 @@ class WidgetSettingsController extends Controller
             $studentId = null;
         }
 
-        $payload = $snapshots->build($user, $only, $groupId, $studentId);
+        $platform = $this->previewPlatform($request);
+        if ($platform !== null && $only !== null) {
+            $only = array_values(array_filter(
+                $only,
+                fn (string $key): bool => $snapshots->widgetPlatform($key) === $platform,
+            ));
+        }
+
+        $payload = $snapshots->build($user, $only, $groupId, $studentId, $platform);
         $generatedAt = Carbon::parse((string) ($payload['generated_at'] ?? now()->toIso8601String()));
         $ttl = (int) ($payload['ttl_seconds'] ?? config('widgets.cache_ttl_seconds', 120));
 
@@ -59,5 +70,32 @@ class WidgetSettingsController extends Controller
             'preview' => true,
             'client_hints' => $preferences->clientHints($user, $generatedAt, $ttl),
         ]);
+    }
+
+    /**
+     * Parent and teacher previews stay on the workspace that is open.
+     * An explicit platform query wins. Otherwise a session set by opening
+     * that workspace is used. Device snapshots without a workspace stay mixed
+     * only on the native snapshot route.
+     */
+    private function previewPlatform(Request $request): ?PlatformContext
+    {
+        $user = $request->user();
+        if (! $user instanceof User) {
+            return null;
+        }
+
+        $requested = PlatformContext::tryFrom(strtolower(trim((string) $request->query('platform', ''))));
+        if ($requested !== null) {
+            abort_unless(PlatformContextResolver::userCanUsePlatform($user, $requested), 403);
+
+            return $requested;
+        }
+
+        if ($request->hasSession() && $request->session()->has(PlatformContextResolver::SESSION_KEY)) {
+            return PlatformContextResolver::current($request);
+        }
+
+        return null;
     }
 }

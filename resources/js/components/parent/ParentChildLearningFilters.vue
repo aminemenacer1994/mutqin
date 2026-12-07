@@ -12,7 +12,7 @@
         <option v-for="item in activities" :key="item" :value="item">{{ activityName(t, item) }}</option>
       </select>
     </label>
-    <label class="parent-report-field">
+    <label v-if="!hideStatus" class="parent-report-field">
       <span class="parent-report-field__label">{{ t('parent.filter_status') }}</span>
       <select
         class="parent-report-select"
@@ -63,6 +63,7 @@ export default {
     from: { type: String, default: '' },
     to: { type: String, default: '' },
     expanded: { type: Boolean, default: true },
+    hideStatus: { type: Boolean, default: false },
   },
   emits: ['activity', 'status', 'from', 'to'],
   data() {

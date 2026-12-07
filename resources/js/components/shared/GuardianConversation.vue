@@ -40,42 +40,43 @@
         <p>{{ t('parent.loading') }}</p>
       </div>
       <div v-else-if="!messages.length && !error" class="teacher-direct-thread__empty">
-        <span aria-hidden="true"><i class="bi bi-chat-dots"></i></span>
+        <span aria-hidden="true"><i class="bi" :class="viewer === 'parent' ? 'bi-chat-left-text' : 'bi-chat-dots'"></i></span>
         <p>{{ t('parent.messages_start') }}</p>
       </div>
       <p v-else-if="search.trim() && !visibleMessages.length" class="teacher-direct-thread__empty">{{ searchEmptyLabel }}</p>
       <template v-for="(message, index) in visibleMessages" :key="message.id">
         <p v-if="startsDay(index)" class="teacher-direct-thread__day">{{ dayLabel(message.created_at) }}</p>
         <article class="teacher-direct-thread__bubble" :class="bubbleClass(message, index)">
-          <header v-if="!isGrouped(index)" class="teacher-direct-thread__bubble-head">
+          <header v-if="viewer !== 'parent' && !isGrouped(index)" class="teacher-direct-thread__bubble-head">
             <strong>{{ senderLabel(message) }}</strong>
           </header>
           <p v-if="message.body" class="teacher-direct-thread__bubble-text" dir="auto">{{ message.body }}</p>
           <footer class="teacher-direct-thread__bubble-foot">
             <span class="teacher-direct-thread__bubble-meta">
               <time :datetime="message.created_at">{{ formatMessageWhen(message.created_at) }}</time>
-              <small v-if="message.sender === viewer">{{ message.state === 'read' ? t('parent.messages_read') : t('parent.messages_sent') }}</small>
+              <small v-if="message.pending">{{ t('teacher.saving') }}</small>
+              <small v-else-if="message.failed">{{ t('parent.messages_failed') }}</small>
+              <small v-else-if="viewer !== 'parent' && message.sender === viewer">{{ message.state === 'read' ? t('parent.messages_read') : t('parent.messages_sent') }}</small>
             </span>
+            <button
+              v-if="viewer === 'parent' && message.failed"
+              type="button"
+              class="teacher-direct-thread__tool"
+              :aria-label="t('common.retry')"
+              @click="$emit('retry', message)"
+            >
+              <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+            </button>
             <span v-if="message.reported" class="teacher-pill is-flagged">{{ t('parent.messages_reported') }}</span>
             <small v-if="viewer === 'teacher' && message.report_reason">{{ message.report_reason }}</small>
-            <div
-              v-if="viewer === 'parent' && message.sender !== 'parent' && !message.reported"
-              class="teacher-direct-thread__bubble-menu"
+            <button
+              v-if="viewer === 'parent' && message.sender !== 'parent' && !message.reported && reportingId !== message.id"
+              type="button"
+              class="teacher-direct-thread__report-link"
+              @click="openReport(message)"
             >
-              <button
-                type="button"
-                class="teacher-direct-thread__tool teacher-direct-thread__menu"
-                :aria-expanded="menuOpenId === message.id ? 'true' : 'false'"
-                :aria-label="t('parent.messages_more_actions')"
-                :title="t('parent.messages_more_actions')"
-                @click.stop="toggleMenu(message.id)"
-              >
-                <i class="bi bi-three-dots" aria-hidden="true"></i>
-              </button>
-              <div v-if="menuOpenId === message.id" class="teacher-direct-thread__menu-panel" role="menu">
-                <button type="button" role="menuitem" @click="openReport(message)">{{ t('parent.messages_report_flag') }}</button>
-              </div>
-            </div>
+              {{ t('parent.messages_report_flag') }}
+            </button>
           </footer>
           <form v-if="reportingId === message.id" class="teacher-direct-thread__report-form" @submit.prevent="submitReport(message)">
             <label class="visually-hidden" :for="`report-${message.id}`">{{ t('parent.messages_report_reason') }}</label>
@@ -106,7 +107,7 @@
       <div class="teacher-direct-thread__composer-foot">
         <p v-if="error" role="alert" class="teacher-direct-thread__status is-error">{{ error }}</p>
         <div class="teacher-direct-thread__composer-actions">
-          <button type="button" v-if="draft.trim()" class="teacher-direct-thread__tool" :disabled="sending" :aria-label="t('teacher.clear_message')" :title="t('teacher.clear_message')" @click="draft = ''">
+          <button type="button" v-if="viewer !== 'parent' && draft.trim()" class="teacher-direct-thread__tool" :disabled="sending" :aria-label="t('teacher.clear_message')" :title="t('teacher.clear_message')" @click="draft = ''">
             <i class="bi bi-eraser" aria-hidden="true"></i>
           </button>
           <button type="submit" class="btn btn-primary btn-sm teacher-direct-thread__send" :disabled="sending || loading || !draft.trim()" :aria-label="t('parent.messages_send')">
@@ -150,7 +151,7 @@ export default {
     readOnly: { type: Boolean, default: false },
     readOnlyLabel: { type: String, default: '' },
   },
-  emits: ['send', 'report', 'load-earlier', 'back', 'open-learning'],
+  emits: ['send', 'report', 'retry', 'load-earlier', 'back', 'open-learning'],
   data() {
     composerSeq += 1
     return {
@@ -264,7 +265,13 @@ export default {
       const own = message.sender === this.viewer
       return [
         own ? 'is-own' : 'is-student',
-        { 'is-grouped': this.isGrouped(index), 'is-unread': message.unread, 'is-tight-gap': this.isGrouped(index) },
+        {
+          'is-grouped': this.isGrouped(index),
+          'is-unread': message.unread,
+          'is-tight-gap': this.isGrouped(index),
+          'is-failed': Boolean(message.failed),
+          'is-pending': Boolean(message.pending),
+        },
       ]
     },
     dayKey(value) {
@@ -280,6 +287,9 @@ export default {
     formatMessageWhen(value) {
       const date = new Date(value)
       if (Number.isNaN(date.getTime())) return ''
+      if (this.viewer === 'parent') {
+        return date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+      }
       return date.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
     },
     scrollThread() {

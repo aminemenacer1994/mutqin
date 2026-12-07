@@ -264,6 +264,11 @@
           compact
         />
 
+        <section v-if="detailItem.instructions" class="teacher-homework-detail__instructions">
+          <h3>{{ t('teacher.assignment_instructions_label') }}</h3>
+          <p>{{ detailItem.instructions }}</p>
+        </section>
+
         <div v-if="canDecide(detailItem)" class="teacher-homework-review">
           <label class="teacher-homework-review__label" :for="`teacher-correction-note-detail-${detailItem.recipientId}`">{{ t('teacher.correction_feedback_label') }}</label>
           <textarea
@@ -290,11 +295,6 @@
           @edit="openReviewedSuggestion('edit')"
           @dismiss="dismissVisibleSuggestion"
         />
-
-        <section v-if="detailItem.instructions" class="teacher-homework-detail__instructions">
-          <h3>{{ t('teacher.assignment_instructions_label') }}</h3>
-          <p>{{ detailItem.instructions }}</p>
-        </section>
       </template>
       <template v-if="detailItem" #footer>
         <div class="teacher-homework-detail__actions">

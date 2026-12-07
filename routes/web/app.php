@@ -303,6 +303,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/parent/settings', [ParentDashboardPageController::class, 'index'])
         ->middleware('parent.features')
         ->name('parent.settings');
+    Route::get('/parent/profile', [ParentDashboardPageController::class, 'index'])
+        ->middleware('parent.features')
+        ->name('parent.profile');
     Route::get('/parent/children', [ParentDashboardPageController::class, 'index'])
         ->middleware('parent.features')
         ->name('parent.children');

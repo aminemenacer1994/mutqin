@@ -32,7 +32,7 @@ export function progressPeriodHomeworkBars(t, completion) {
       label: t('parent.reports_chart_open'),
       value: open,
       display: String(open),
-      tone: 'neutral',
+      tone: 'progress',
     },
     {
       key: 'missed',

@@ -14,6 +14,8 @@ import {
   todayHomeworkRows,
   upcomingHomeworkRows,
   weeklyProgressCards,
+  recentHomeworkRows,
+  homeworkOverviewCounts,
 } from '../../resources/js/scripts/parent/homeDashboard.js'
 import { mapTeacherProgressReportForParent } from '../../resources/js/scripts/parent/reportsView.js'
 
@@ -212,4 +214,23 @@ test('teacher-approved progress reports map for parent reports UI', () => {
   assert.equal(mapped.kind, 'teacher_approved')
   assert.equal(mapped.assignments.completed, 3)
   assert.equal(mapped.attendance.counts.present, 3)
+})
+
+test('recent homework and overview counts stay newest-first and mutually exclusive', () => {
+  const rows = recentHomeworkRows([
+    { id: 1, due_at: '2026-01-02T00:00:00Z' },
+    { id: 3, due_at: '2026-01-08T00:00:00Z' },
+    { id: 2, due_at: '2026-01-05T00:00:00Z' },
+  ])
+  assert.deepEqual(rows.map((row) => row.id), [3, 2, 1])
+
+  const counts = homeworkOverviewCounts([
+    { monitoring: { tasks: { completed: 2, outstanding: 5, overdue: 1, awaiting_review: 1 } } },
+    { monitoring: { tasks: null } },
+  ])
+  assert.equal(counts.shared, true)
+  assert.equal(counts.completed, 2)
+  assert.equal(counts.awaiting, 1)
+  assert.equal(counts.overdue, 1)
+  assert.equal(counts.open, 3)
 })

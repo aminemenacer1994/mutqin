@@ -4,8 +4,11 @@ import {
   contextFeedbackForThread,
   conversationKey,
   createSearchDebouncer,
+  earlierCursor,
   filterConversations,
   matchContextFeedback,
+  mergeServerThread,
+  sortConversations,
 } from '../../resources/js/scripts/parent/messages.js'
 import { formatConversationWhen } from '../../resources/js/scripts/parent/dashboard.js'
 
@@ -50,6 +53,28 @@ test('matchContextFeedback only links feedback for the active thread', () => {
   const active = { child_id: 10, teacher_id: 1, teacher_name: 'Umar', child_name: 'Aisha' }
   assert.deepEqual(matchContextFeedback(feedback, active), feedback[0])
   assert.equal(matchContextFeedback(feedback, { child_id: 10, teacher_id: 99 }), null)
+})
+
+test('sortConversations puts the newest activity first and quiet threads last', () => {
+  const rows = sortConversations([
+    { teacher_id: 1, last_at: '2026-01-01T00:00:00Z' },
+    { teacher_id: 2, last_at: null },
+    { teacher_id: 3, last_at: '2026-06-01T00:00:00Z' },
+  ])
+  assert.deepEqual(rows.map((row) => row.teacher_id), [3, 1, 2])
+})
+
+test('mergeServerThread keeps a failed send and stays oldest to newest', () => {
+  const local = [
+    { id: 1, created_at: '2026-01-01T00:00:00Z', body: 'older' },
+    { id: 'optimistic-abc', client_message_id: 'abc', created_at: '2026-01-03T00:00:00Z', pending: false, failed: true, body: 'retry me' },
+  ]
+  const server = [
+    { id: 2, client_message_id: 'def', created_at: '2026-01-02T00:00:00Z', body: 'stored' },
+  ]
+  const merged = mergeServerThread(local, server)
+  assert.deepEqual(merged.map((row) => row.body), ['stored', 'retry me'])
+  assert.equal(earlierCursor(merged), 2)
 })
 
 test('formatConversationWhen shows time for today and date otherwise', () => {

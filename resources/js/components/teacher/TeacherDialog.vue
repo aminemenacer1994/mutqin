@@ -6,7 +6,8 @@
         ref="root"
         v-bind="$attrs"
         class="modal fade show d-block teacher-dialog"
-        :class="{ 'is-compact': compact, 'has-footer': hasFooter, 'is-stacked': stacked }"
+        :class="{ 'is-compact': compact, 'has-footer': hasFooter, 'is-stacked': stacked, 'is-keyboard': Boolean(keyboardFrame) }"
+        :style="keyboardFrame"
         role="dialog"
         aria-modal="true"
         :aria-labelledby="titleId"
@@ -93,6 +94,7 @@ export default {
       inputSnapshot: new Map(),
       draftChanged: false,
       discardReturnFocus: null,
+      keyboardFrame: null,
     }
   },
   computed: {
@@ -124,6 +126,7 @@ export default {
             if (root && !root.contains(document.activeElement)) root.focus({ preventScroll: true })
           })
         }
+        this.syncDialogViewport()
         setModalScrollLock(this, value)
         if (!value && this.returnFocusEl) {
           const target = this.returnFocusEl
@@ -133,7 +136,14 @@ export default {
       },
     },
   },
+  mounted() {
+    this.onDialogViewport = () => this.syncDialogViewport()
+    window.visualViewport?.addEventListener('resize', this.onDialogViewport)
+    window.visualViewport?.addEventListener('scroll', this.onDialogViewport)
+  },
   beforeUnmount() {
+    window.visualViewport?.removeEventListener('resize', this.onDialogViewport)
+    window.visualViewport?.removeEventListener('scroll', this.onDialogViewport)
     setModalScrollLock(this, false)
     restoreReturnFocus(this.returnFocusEl)
   },
@@ -170,6 +180,22 @@ export default {
     },
     onBackdrop() {
       if (this.closeOnBackdrop) this.requestClose()
+    },
+    syncDialogViewport() {
+      if (typeof window === 'undefined' || !this.open) {
+        this.keyboardFrame = null
+        return
+      }
+      const narrow = window.matchMedia?.('(max-width: 767.98px)').matches
+      const viewport = window.visualViewport
+      if (!narrow || !viewport || window.innerHeight - viewport.height < 120) {
+        this.keyboardFrame = null
+        return
+      }
+      this.keyboardFrame = {
+        '--teacher-dialog-vvt': `${Math.round(viewport.offsetTop)}px`,
+        '--teacher-dialog-vvh': `${Math.round(viewport.height)}px`,
+      }
     },
     onKeydown(event) {
       handleModalKeydown(event, {

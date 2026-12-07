@@ -322,11 +322,16 @@ export default {
       this.loading = true
       this.loadError = ''
       try {
+        const role = this.activeRole
+        const widgetKeys = (ROLE_WIDGETS[role] || []).join(',')
         const [catalog, prefs, devices, preview] = await Promise.all([
           widgetsApi.catalog(),
           widgetsApi.preferences(),
           widgetsApi.listDevices().catch(() => []),
-          widgetsApi.preview().catch(() => null),
+          widgetsApi.preview({
+            platform: role,
+            widgets: widgetKeys,
+          }).catch(() => null),
         ])
         this.catalogEntries = Array.isArray(catalog?.widgets) ? catalog.widgets : []
         this.platformGuides = Array.isArray(catalog?.platform_guides) ? catalog.platform_guides : []

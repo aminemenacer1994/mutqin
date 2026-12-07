@@ -28,7 +28,7 @@ assert.match(component, /parent_teacher_updates/, 'parent updates widget')
 assert.doesNotMatch(component, /clients\//, 'no repository paths in the settings UI')
 assert.doesNotMatch(component, /WidgetKit|Glance|WorkManager/, 'no developer widget terms in the settings UI')
 assert.doesNotMatch(learner, /WidgetsShortcutsSettings/, 'student profile no longer hosts widgets')
-assert.match(parent, /WidgetsShortcutsSettings role="parent"/, 'parent settings pass the parent role')
+assert.doesNotMatch(parent, /WidgetsShortcutsSettings/, 'parent profile no longer hosts widgets')
 assert.doesNotMatch(learner, /selectedSection === 'widgets'/, 'student profile has no widgets tab')
 assert.doesNotMatch(read('../../resources/js/scripts/teacher/constants.js'), /id: 'widgets'/, 'teacher account has no widgets tab')
 

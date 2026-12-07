@@ -160,6 +160,12 @@ export function teacherReviewedAssessments(assessments, limit = 3) {
         row.source === 'teacher_reviewed'
         && (row.teacher_note || row.word_match_percent != null || row.teacher_score != null),
     )
+    .sort((a, b) => {
+      const aTime = Date.parse(a.reviewed_at || a.created_at || a.at || '') || 0
+      const bTime = Date.parse(b.reviewed_at || b.created_at || b.at || '') || 0
+      if (aTime !== bTime) return bTime - aTime
+      return Number(b.attempt_id || 0) - Number(a.attempt_id || 0)
+    })
     .slice(0, limit)
 }
 

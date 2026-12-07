@@ -3,6 +3,7 @@
 use App\Http\Controllers\WaitingListController;
 use App\Http\Middleware\ApplySeoRobotsHeader;
 use App\Http\Middleware\AssignRequestId;
+use App\Http\Middleware\BindActivePlatform;
 use App\Http\Middleware\BlockPreviewSandboxSideEffects;
 use App\Http\Middleware\EnforceMarketingHostPolicy;
 use App\Http\Middleware\EnsureActivePreviewSandbox;
@@ -10,6 +11,7 @@ use App\Http\Middleware\EnsureLandingPreviewAccess;
 use App\Http\Middleware\EnsureLearnerLearningNetworkConnected;
 use App\Http\Middleware\EnsureLearnerTeacherSectionEnabled;
 use App\Http\Middleware\EnsureParentFeaturesEnabled;
+use App\Http\Middleware\EnsureParentPlatformHeader;
 use App\Http\Middleware\EnsureSubscriptionTier;
 use App\Http\Middleware\EnsureTeacherBetaAccess;
 use App\Http\Middleware\EnsureTeacherFeaturesEnabled;
@@ -102,6 +104,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->web(append: [
+            BindActivePlatform::class,
             SetLocale::class,
             PreventStaleHtmlCache::class,
             ApplySeoRobotsHeader::class,
@@ -127,6 +130,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'plan' => EnsureSubscriptionTier::class,
             'teacher.features' => EnsureTeacherFeaturesEnabled::class,
             'parent.features' => EnsureParentFeaturesEnabled::class,
+            'parent.platform' => EnsureParentPlatformHeader::class,
             'learner.teacher.section' => EnsureLearnerTeacherSectionEnabled::class,
             'learner.learning.network' => EnsureLearnerLearningNetworkConnected::class,
             'landing.preview' => EnsureLandingPreviewAccess::class,

@@ -267,6 +267,7 @@ import TeacherStudentsSection from '../components/teacher/TeacherStudentsSection
 import TeacherWorkspaceSkeleton from '../components/teacher/TeacherWorkspaceSkeleton.vue'
 import TeacherTaskSheet from '../components/teacher/TeacherTaskSheet.vue'
 import { useTeacherDashboard } from '../scripts/composables/useTeacherDashboard'
+import { startVisiblePoll } from '../scripts/teacher/pollWhenVisible'
 import { teacherMobileMoreNav, teacherMobilePrimaryNav } from '../scripts/teacher/constants'
 import { teacherDeskCounts } from '../scripts/teacher/formatters'
 import { teacherAssignmentsNavCount } from '../scripts/teacher/taskState'
@@ -346,6 +347,7 @@ export default {
       }
     }
     let stopMobileRefresh = null
+    let stopLiveRefresh = null
 
     watch(
       [
@@ -380,11 +382,30 @@ export default {
         refresh: () => runTeacherMobileRefresh(dashboard),
         onNativeReloadRestore: () => runTeacherMobileRefresh(dashboard),
       })
+      stopLiveRefresh = startVisiblePoll(() => {
+        if (teacherMobileRefreshBlocked({
+          assignmentFormOpen: dashboard.assignmentFormOpen.value,
+          assignmentSaving: dashboard.assignmentSaving.value,
+          studentImportOpen: studentImportOpen.value,
+        })) return
+        const current = dashboard.view.value
+        if (current === 'assignments') {
+          dashboard.loadAssignments({ quiet: true })
+          dashboard.loadOverview({ quiet: true })
+        } else if (current === 'overview') {
+          dashboard.loadOverview({ quiet: true })
+        } else if (current === 'student') {
+          const studentId = dashboard.profile.value?.student?.id
+          if (studentId) dashboard.loadProfile(studentId, dashboard.profileSection.value || 'tasks', false, { quiet: true })
+        }
+      }, 15000)
     })
 
     onUnmounted(() => {
       stopMobileRefresh?.()
       stopMobileRefresh = null
+      stopLiveRefresh?.()
+      stopLiveRefresh = null
     })
     provide('teacherSurahs', dashboard.surahs)
     provide('openTeacherStudent', dashboard.openStudent)

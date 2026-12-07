@@ -267,7 +267,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::middleware('parent.features')->group(function () {
             Route::post('/me/guardians/{link}/approve', [LearnerGuardianController::class, 'approve'])->name('api.me.guardians.approve');
             Route::post('/me/guardians/{link}/reject', [LearnerGuardianController::class, 'reject'])->name('api.me.guardians.reject');
-            Route::prefix('parent')->group(function () {
+            Route::prefix('parent')->middleware('parent.platform')->group(function () {
                 Route::post('/assistant', [ParentAssistantController::class, 'ask'])->middleware('throttle:10,1,api-parent-assistant')->name('api.parent.assistant');
                 Route::get('/reports', [ParentReportController::class, 'index'])->name('api.parent.reports.index');
                 Route::get('/reports/{report}', [ParentReportController::class, 'show'])->whereNumber('report')->name('api.parent.reports.show');

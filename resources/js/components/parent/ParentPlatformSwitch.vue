@@ -8,7 +8,7 @@
       </div>
     </header>
     <div :class="embedded ? '' : 'teacher-pane__body'">
-      <form method="POST" :action="switchUrl" class="parent-platform-switch__form">
+      <form method="POST" :action="switchUrl" class="parent-platform-switch__form" @submit="onSwitch">
         <input type="hidden" name="_token" :value="csrfToken" />
         <button
           v-for="platform in platforms"
@@ -28,6 +28,7 @@
 
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
+import { leaveForPlatform } from '../../scripts/platform/roleSession'
 
 export default {
   name: 'ParentPlatformSwitch',
@@ -39,6 +40,9 @@ export default {
     embedded: { type: Boolean, default: false },
   },
   methods: {
+    onSwitch(event) {
+      leaveForPlatform(event.submitter?.value || '')
+    },
     iconFor(id) {
       if (id === 'teacher') return 'bi bi-mortarboard'
       if (id === 'parent') return 'bi bi-people'

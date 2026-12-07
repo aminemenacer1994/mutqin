@@ -120,6 +120,7 @@ export function useTeacherDashboard(authRef) {
   let studentRequestId = 0
   let navigationEpoch = 0
   let overviewRequestId = 0
+  let assignmentRequestId = 0
   const navCache = createResourceCache()
 
   const teacherUserId = computed(() => Number(authRef?.id) || 0)
@@ -293,19 +294,24 @@ export function useTeacherDashboard(authRef) {
     loadTeacherGroups()
   }
 
-  async function loadOverview() {
+  async function loadOverview(options = {}) {
+    const quiet = options.quiet === true
     const requestId = ++overviewRequestId
-    loading.value = !overview.value
-    overviewRefreshing.value = true
-    overviewError.value = ''
-    error.value = false
+    if (!quiet) {
+      loading.value = !overview.value
+      overviewRefreshing.value = true
+      overviewError.value = ''
+      error.value = false
+    }
     try {
       const payload = await learningApi.getTeacherOverview(chartDays.value)
       if (requestId !== overviewRequestId) return
       overview.value = payload
       await loadAttentionPreview()
+      if (quiet) overviewError.value = ''
     } catch (err) {
       if (requestId !== overviewRequestId) return
+      if (quiet && overview.value) return
       error.value = !overview.value
       failureKind.value = classifyRequestFailure(err)
       overviewError.value = teacherErrorMessage(err, t)
@@ -626,17 +632,23 @@ export function useTeacherDashboard(authRef) {
     return loadStudents(Number(studentMeta.value.current_page || 1) + 1, true)
   }
 
-  async function loadAssignments() {
-    assignmentsLoading.value = true
+  async function loadAssignments(options = {}) {
+    const quiet = options.quiet === true
+    const requestId = ++assignmentRequestId
+    if (!quiet) assignmentsLoading.value = true
     try {
       const payload = await learningApi.getTeacherAssignments()
+      if (requestId !== assignmentRequestId) return
       assignmentRows.value = payload.data || []
       assignmentsSnapshotReady.value = true
       navCache.touch('assignments')
     } catch (err) {
-      formError.value = teacherErrorMessage(err, t)
+      if (requestId !== assignmentRequestId) return
+      if (!quiet || assignmentRows.value.length === 0) {
+        formError.value = teacherErrorMessage(err, t)
+      }
     } finally {
-      assignmentsLoading.value = false
+      if (requestId === assignmentRequestId) assignmentsLoading.value = false
     }
   }
 
@@ -680,9 +692,11 @@ export function useTeacherDashboard(authRef) {
     const requestId = ++profileRequestId
     const resolved = resolveProfileSection(section)
     const studentKey = String(id)
+    const quiet = options.quiet === true
     const sameStudent = profile.value?.student?.id === Number(id)
     const cached = profileSectionPayloads.value[studentKey]?.[resolved]
-    if (sameStudent && cached && !options.force) {
+    if (quiet && (!sameStudent || !profile.value)) return
+    if (sameStudent && cached && !options.force && !quiet) {
       profileSection.value = resolved
       profile.value = {
         ...profile.value,
@@ -695,12 +709,12 @@ export function useTeacherDashboard(authRef) {
       syncUrl(pushHistory)
       return
     }
-    profileLoading.value = !sameStudent
+    profileLoading.value = quiet ? false : !sameStudent
     profileSection.value = resolved
     if (!sameStudent) {
       profileSectionPayloads.value = {}
     }
-    formError.value = ''
+    if (!quiet) formError.value = ''
     try {
       const period = options.period === 'month' || options.period === 'week' ? options.period : monitorPeriod.value
       monitorPeriod.value = period
@@ -720,10 +734,14 @@ export function useTeacherDashboard(authRef) {
         sectionPayloads: payloads,
       }
       view.value = 'student'
-      recordRecentStudentView(profile.value?.student)
-      syncUrl(pushHistory)
+      if (!quiet) {
+        recordRecentStudentView(profile.value?.student)
+        syncUrl(pushHistory)
+      }
+      if (quiet) formError.value = ''
     } catch (err) {
       if (requestId !== profileRequestId || epoch !== navigationEpoch) return
+      if (quiet && profile.value) return
       if (!sameStudent) profile.value = null
       else {
         profileSection.value = profile.value.section

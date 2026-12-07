@@ -48,21 +48,13 @@
                 <i class="bi bi-journal-check" aria-hidden="true"></i>
               </button>
               <button
-                type="button"
-                class="parent-children-table__action"
-                :aria-label="t('parent.home_progress')"
-                @click.stop="$emit('open-progress', child.id)"
-              >
-                <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
-              </button>
-              <button
                 v-if="child.permissions?.messages"
                 type="button"
                 class="parent-children-table__action"
                 :aria-label="t('parent.home_message')"
                 @click.stop="$emit('open-messages', child.id)"
               >
-                <i class="bi bi-chat-heart" aria-hidden="true"></i>
+                <i class="bi bi-chat-left-text" aria-hidden="true"></i>
               </button>
             </div>
           </td>

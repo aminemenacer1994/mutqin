@@ -66,3 +66,57 @@ export function contextFeedbackForThread(feedback, active, messages = []) {
 export function conversationKey(row) {
   return `${row.teacher_id}-${row.child_id}`
 }
+
+export function sortConversations(conversations) {
+  return [...(Array.isArray(conversations) ? conversations : [])].sort((left, right) => {
+    const recent = Date.parse(right?.last_at || '') || 0
+    const older = Date.parse(left?.last_at || '') || 0
+    return recent - older
+  })
+}
+
+function messageTime(message) {
+  const time = Date.parse(message?.created_at || '')
+  return Number.isFinite(time) ? time : 0
+}
+
+export function compareThreadMessages(left, right) {
+  const delta = messageTime(left) - messageTime(right)
+  if (delta !== 0) return delta
+  return String(left?.id ?? '').localeCompare(String(right?.id ?? ''))
+}
+
+export function earlierCursor(messages) {
+  const ids = (Array.isArray(messages) ? messages : [])
+    .map((row) => Number(row?.id))
+    .filter((id) => Number.isFinite(id) && id > 0)
+  if (!ids.length) return null
+  return Math.min(...ids)
+}
+
+/** Keep unsent parent bubbles when a poll returns the stored thread. */
+export function mergeServerThread(local, server) {
+  const remote = Array.isArray(server) ? server : []
+  const remoteKeys = new Set(remote.map((row) => String(row?.client_message_id || '')).filter(Boolean))
+  const remoteIds = new Set(remote.map((row) => String(row?.id ?? '')))
+  const pending = (Array.isArray(local) ? local : []).filter((row) => {
+    if (!row?.pending && !row?.failed) return false
+    const clientId = String(row.client_message_id || '')
+    if (clientId && remoteKeys.has(clientId)) return false
+    return !remoteIds.has(String(row.id ?? ''))
+  })
+  return [...remote, ...pending].sort(compareThreadMessages)
+}
+
+export function optimisticParentMessage(body, clientMessageId) {
+  return {
+    id: `optimistic-${clientMessageId}`,
+    client_message_id: clientMessageId,
+    sender: 'parent',
+    body,
+    state: 'sent',
+    created_at: new Date().toISOString(),
+    pending: true,
+    failed: false,
+  }
+}

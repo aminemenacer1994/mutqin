@@ -656,6 +656,9 @@ class TeacherAssignmentService
                 'target' => (int) $progress['target'],
                 'submitted_at' => $completedAt->toIso8601String(),
                 'kind' => $resubmittingAfterCorrection ? 'correction' : 'initial',
+                'correction_note' => $resubmittingAfterCorrection
+                    ? $this->nullableText($evidence['correction_note'] ?? null)
+                    : null,
             ];
             unset(
                 $evidence['correction_requested_at'],
@@ -719,9 +722,12 @@ class TeacherAssignmentService
                 ]);
             }
 
+            $approvedAt = now();
+            $evidence = is_array($locked->completion_evidence) ? $locked->completion_evidence : [];
             $locked->forceFill([
                 'status' => AssignmentStatus::Completed->value,
-                'completed_at' => now(),
+                'completed_at' => $approvedAt,
+                'completion_evidence' => $this->appendReviewRecord($evidence, 'approved', null, $approvedAt->toIso8601String()),
             ])->save();
 
             $this->syncLearningPlanAfterApproval($assignment);
@@ -857,11 +863,19 @@ class TeacherAssignmentService
 
             // Keep a persisted baseline. A correction is a new piece of work, not a
             // second click against the original submission's sessions/checks.
+            $requestedAt = now()->toIso8601String();
+            $noteText = $note !== null ? trim($note) : '';
             $evidence['correction_activity_baseline'] = (int) $this->progressForRecipient($locked)['activity_count'];
-            $evidence['correction_requested_at'] = now()->toIso8601String();
-            if ($note !== null && trim($note) !== '') {
-                $evidence['correction_note'] = trim($note);
+            $evidence['correction_requested_at'] = $requestedAt;
+            if ($noteText !== '') {
+                $evidence['correction_note'] = $noteText;
             }
+            $evidence = $this->appendReviewRecord(
+                $evidence,
+                'correction',
+                $noteText !== '' ? $noteText : null,
+                $requestedAt,
+            );
 
             $locked->forceFill([
                 'status' => AssignmentStatus::InProgress->value,
@@ -1945,6 +1959,29 @@ class TeacherAssignmentService
     private function displayStatus(TeacherAssignmentRecipient $recipient, ?TeacherAssignment $assignment): string
     {
         return $this->lifecycleStatus($recipient);
+    }
+
+    /**
+     * Approval and correction decisions stay on the recipient after the current
+     * workflow flags are cleared, so a later resubmission does not erase them.
+     *
+     * @param  array<string, mixed>  $evidence
+     * @return array<string, mixed>
+     */
+    private function appendReviewRecord(array $evidence, string $kind, ?string $note, string $at): array
+    {
+        $records = is_array($evidence['reviews'] ?? null) ? $evidence['reviews'] : [];
+        $records[] = [
+            'kind' => $kind,
+            'note' => $note,
+            'at' => $at,
+        ];
+        $evidence['reviews'] = array_values(array_filter(
+            $records,
+            static fn (mixed $record): bool => is_array($record),
+        ));
+
+        return $evidence;
     }
 
     public function reviewState(TeacherAssignmentRecipient $recipient): ?string

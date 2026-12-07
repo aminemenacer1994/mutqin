@@ -86,10 +86,8 @@
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
 import {
-  assignmentAttemptHelp,
   assignmentCountsScoredChecks,
   assignmentProgressLabel,
-  assignmentRequirementAiNote,
   assignmentRequirementLabel,
 } from '../../scripts/teacher/formatters'
 import {
@@ -143,12 +141,6 @@ export default {
     requirementLabel() {
       if (this.isAiRecite) return this.t('teacher.task_breakdown_checks_label')
       return assignmentRequirementLabel(this.recipient?.assignment || {}, this.t.bind(this))
-    },
-    requirementHelp() {
-      return assignmentAttemptHelp(this.recipient, this.t.bind(this))
-    },
-    requirementAiNote() {
-      return assignmentRequirementAiNote(this.recipient, this.t.bind(this))
     },
     attemptLog() {
       const attempts = Array.isArray(this.recipient?.attempts) ? this.recipient.attempts : []

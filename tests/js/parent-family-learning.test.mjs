@@ -31,13 +31,13 @@ test('resetLearningFilters returns a fresh copy', () => {
   assert.equal(DEFAULT_LEARNING_FILTERS.status, 'all')
 })
 
-test('sortLearningRows prioritises overdue then nearest deadlines', () => {
+test('sortLearningRows lists newest deadlines first', () => {
   const sorted = sortLearningRows([
     { id: 1, display_status: 'in_progress', assignment: { due_at: '2026-12-01T12:00:00Z' } },
     { id: 2, display_status: 'overdue', assignment: { due_at: '2026-10-01T12:00:00Z' } },
     { id: 3, display_status: 'in_progress', assignment: { due_at: '2026-11-01T12:00:00Z' } },
   ])
-  assert.deepEqual(sorted.map((row) => row.id), [2, 3, 1])
+  assert.deepEqual(sorted.map((row) => row.id), [1, 3, 2])
 })
 
 test('isLearningRowOverdue follows display_status', () => {

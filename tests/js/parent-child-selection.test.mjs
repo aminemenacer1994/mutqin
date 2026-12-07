@@ -14,16 +14,18 @@ const children = [
   { id: 7, name: 'Sara', avatar_url: '/a.png', avatar_initials: 'S' },
 ]
 
-test('parentShowsChildSelector covers homework, attendance, feedback, and progress views', () => {
+test('parentShowsChildSelector covers home, homework, reports, and messages', () => {
   assert.equal(parentShowsChildSelector('overview'), true)
   assert.equal(parentShowsChildSelector('learning'), true)
-  assert.equal(parentShowsChildSelector('progress'), true)
+  assert.equal(parentShowsChildSelector('reports'), true)
   assert.equal(parentShowsChildSelector('messages'), true)
+  assert.equal(parentShowsChildSelector('progress'), false)
   assert.equal(parentShowsChildSelector('settings'), false)
 })
 
-test('progress requires a specific child in the shell selector', () => {
+test('home, homework, and messages can show every child', () => {
   assert.equal(parentChildSelectorAllowsAll('overview'), true)
+  assert.equal(parentChildSelectorAllowsAll('learning'), true)
   assert.equal(parentChildSelectorAllowsAll('messages'), true)
   assert.equal(parentChildSelectorAllowsAll('progress'), false)
 })

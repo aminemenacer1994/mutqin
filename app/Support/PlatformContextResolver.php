@@ -44,11 +44,57 @@ final class PlatformContextResolver
         $user = $request->user();
         abort_unless($user instanceof User && self::userCanUsePlatform($user, $context), 403);
 
-        $request->session()->put(self::SESSION_KEY, $context->value);
+        self::remember($request, $context);
 
         if ($user->preferred_platform !== $context) {
             $user->forceFill(['preferred_platform' => $context->value])->save();
         }
+    }
+
+    /**
+     * Record the workspace the user actually opened.
+     * Direct URLs and refreshes update the session only. Preferred platform
+     * stays on the explicit switch so a practice visit does not change login.
+     */
+    public static function remember(Request $request, PlatformContext $context): void
+    {
+        $user = $request->user();
+        if (! $user instanceof User || ! self::userCanUsePlatform($user, $context)) {
+            return;
+        }
+
+        if ($request->hasSession()) {
+            $request->session()->put(self::SESSION_KEY, $context->value);
+        }
+    }
+
+    /**
+     * Workspace declared by the current HTML route, if this request is one.
+     */
+    public static function declaredByRequest(Request $request): ?PlatformContext
+    {
+        if ($request->routeIs(
+            'parent.dashboard',
+            'parent.settings',
+            'parent.profile',
+            'parent.children',
+            'parent.invitation.show',
+            'parent.link-code',
+            'guardian.children.messages',
+        ) || $request->is('parent', 'parent/*', 'guardian', 'guardian/*')) {
+            return PlatformContext::Parent;
+        }
+
+        if ($request->routeIs('teacher.dashboard', 'teacher.onboarding', 'teacher.tutorial.revise-surah')
+            || $request->is('teacher', 'teacher/*')) {
+            return PlatformContext::Teacher;
+        }
+
+        if ($request->routeIs('dashboard', 'progress.dashboard', 'memorisation')) {
+            return PlatformContext::Learner;
+        }
+
+        return null;
     }
 
 

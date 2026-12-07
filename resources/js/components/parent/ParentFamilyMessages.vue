@@ -1,10 +1,12 @@
 <template>
-  <section class="parent-home parent-messages teacher-stack">
+  <section
+    class="parent-home parent-messages teacher-stack"
+    :class="{ 'is-thread-open': Boolean(active) && isMobileViewport }"
+  >
     <header class="teacher-page-header">
       <div>
         <p class="teacher-kicker">{{ t('parent.workspace_label') }}</p>
         <h1 class="teacher-page-header__title">{{ t('parent.nav_messages') }}</h1>
-        <p class="teacher-page-header__hint">{{ t('parent.messages_hint') }}</p>
       </div>
     </header>
     <TeacherEmpty
@@ -32,61 +34,17 @@
           :class="{
             'is-detail-open': Boolean(active) && isMobileViewport,
             'is-empty-inbox': !conversations.length,
+            'is-keyboard-open': keyboardOpen,
           }"
+          :style="workspaceStyle"
         >
           <aside class="parent-messages-inbox" :aria-label="t('parent.nav_messages')">
-            <div v-if="conversations.length" class="parent-messages-inbox-bar">
-              <label class="parent-messages-search">
-                <span class="visually-hidden">{{ t('parent.messages_search') }}</span>
-                <i class="bi bi-search" aria-hidden="true"></i>
-                <input
-                  v-model="searchDraft"
-                  type="search"
-                  :placeholder="t('parent.messages_search')"
-                  autocomplete="off"
-                >
-              </label>
-              <div
-                v-if="unreadTotal"
-                class="parent-pills parent-messages-pills"
-                role="group"
-                :aria-label="t('parent.messages_unread_filter', { n: unreadTotal })"
-              >
-                <button
-                  type="button"
-                  :class="{ 'is-active': unreadOnly }"
-                  :aria-pressed="unreadOnly ? 'true' : 'false'"
-                  @click="toggleUnreadFilter"
-                >
-                  {{ t('parent.messages_unread_filter', { n: unreadTotal }) }}
-                </button>
-                <button
-                  v-if="unreadOnly"
-                  type="button"
-                  class="parent-messages-pills__clear"
-                  @click="resetInboxFilters"
-                >
-                  {{ t('parent.messages_clear_filters') }}
-                </button>
-              </div>
-            </div>
             <TeacherEmpty
               v-if="!conversations.length"
               icon="bi bi-chat"
               :title="t('parent.messages_empty_title')"
               :description="t('parent.messages_empty')"
             />
-            <div v-else-if="!visibleConversations.length" class="parent-messages-inbox-empty">
-              <TeacherEmpty
-                inline
-                variant="no-results"
-                icon="bi bi-funnel"
-                :title="t('parent.messages_search_empty')"
-                :description="t('parent.messages_search_empty_desc')"
-                :action-label="inboxFiltersActive ? t('parent.messages_clear_filters') : ''"
-                @action="resetInboxFilters"
-              />
-            </div>
             <ul v-else class="parent-messages-list">
               <li
                 v-for="row in visibleConversations"
@@ -95,6 +53,7 @@
               >
                 <button
                   type="button"
+                  :data-conversation-key="conversationKey(row)"
                   :aria-current="isActive(row) ? 'true' : null"
                   @click="openConversation(row)"
                 >
@@ -121,7 +80,8 @@
               :messages="thread"
               viewer="parent"
               :viewer-display-name="parentName"
-              :header-line="activeHeaderLine"
+              :title="active.teacher_name || t('parent.teacher_fallback')"
+              :subtitle="children.length > 1 ? active.child_name : ''"
               :sending="sending"
               :loading="threadLoading"
               :reporting="reporting"
@@ -129,13 +89,12 @@
               :sent-token="sentToken"
               :has-earlier="hasEarlier"
               :show-back="isMobileViewport"
-              :context-feedback="contextFeedback"
               :read-only="threadReadOnly"
               @send="send"
+              @retry="retry"
               @report="report"
               @load-earlier="loadEarlier"
               @back="closeConversation"
-              @open-learning="$emit('open-learning', $event)"
             />
             <div v-else-if="!isMobileViewport" class="parent-messages-thread-empty">
               <TeacherEmpty inline icon="bi bi-chat-left-text" :message="t('parent.messages_pick')" />
@@ -149,19 +108,26 @@
 
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
-import { learningApi } from '../../scripts/api/learning'
+import { createClientMessageId, learningApi } from '../../scripts/api/learning'
 import { formatConversationWhen, initial } from '../../scripts/parent/dashboard'
-import { contextFeedbackForThread, conversationKey, createSearchDebouncer, filterConversations } from '../../scripts/parent/messages'
+import {
+  conversationKey,
+  earlierCursor,
+  filterConversations,
+  mergeServerThread,
+  optimisticParentMessage,
+  sortConversations,
+} from '../../scripts/parent/messages'
+import { startVisiblePoll } from '../../scripts/teacher/pollWhenVisible'
 import GuardianConversation from '../shared/GuardianConversation.vue'
 import NetworkFallback from '../NetworkFallback.vue'
 import TeacherEmpty from '../teacher/TeacherEmpty.vue'
-import TeacherSectionPane from '../teacher/TeacherSectionPane.vue'
 
 const MOBILE_DETAIL_MQ = '(max-width: 767.98px)'
 
 export default {
   name: 'ParentFamilyMessages',
-  components: { GuardianConversation, NetworkFallback, TeacherEmpty, TeacherSectionPane },
+  components: { GuardianConversation, NetworkFallback, TeacherEmpty },
   mixins: [i18nMixin],
   props: {
     children: { type: Array, default: () => [] },
@@ -184,38 +150,27 @@ export default {
       loadError: false,
       sendError: '',
       sentToken: 0,
-      searchDraft: '',
-      searchQuery: '',
-      unreadOnly: false,
       threadReadOnly: false,
       isMobileViewport: false,
+      viewportHeight: 0,
+      headerOffset: 0,
+      keyboardOpen: false,
       media: null,
-      searchDebouncer: createSearchDebouncer(),
+      stopPoll: null,
     }
   },
   computed: {
     visibleConversations() {
-      return filterConversations(this.conversations, {
-        selectedId: this.selectedId,
-        query: this.searchQuery,
-        unreadOnly: this.unreadOnly,
-      })
+      return sortConversations(filterConversations(this.conversations, { selectedId: this.selectedId }))
     },
     unreadTotal() {
       return this.conversations.reduce((sum, row) => sum + Number(row.unread || 0), 0)
     },
-    contextFeedback() {
-      return contextFeedbackForThread(this.feedback, this.active, this.thread)
-    },
-    inboxFiltersActive() {
-      return Boolean(this.searchDraft.trim() || this.searchQuery.trim() || this.unreadOnly || this.selectedId)
-    },
-    activeHeaderLine() {
-      if (!this.active) return ''
-      return this.t('parent.messages_header_line', {
-        teacher: this.active.teacher_name || this.t('parent.teacher_fallback'),
-        child: this.active.child_name,
-      })
+    workspaceStyle() {
+      const style = {}
+      if (this.viewportHeight) style['--parent-messages-visible-height'] = `${this.viewportHeight}px`
+      if (this.headerOffset) style['--parent-messages-header-offset'] = `${this.headerOffset}px`
+      return Object.keys(style).length ? style : undefined
     },
   },
   watch: {
@@ -227,7 +182,10 @@ export default {
     shared: {
       immediate: true,
       handler(value) {
-        if (value) this.loadInbox()
+        if (value) {
+          this.loadInbox()
+          this.startPolling()
+        } else this.stopPolling()
       },
     },
     visibleConversations(rows) {
@@ -235,22 +193,21 @@ export default {
         this.closeConversation()
       }
     },
-    searchDraft(value) {
-      this.searchDebouncer.push(() => {
-        this.searchQuery = String(value || '').trim()
-      })
-    },
   },
   mounted() {
     if (typeof window !== 'undefined' && window.matchMedia) {
       this.media = window.matchMedia(MOBILE_DETAIL_MQ)
       this.media.addEventListener('change', this.onMediaChange)
+      window.visualViewport?.addEventListener('resize', this.onViewportChange)
+      window.addEventListener('resize', this.onViewportChange)
       this.onMediaChange()
     }
   },
   beforeUnmount() {
-    this.searchDebouncer.cancel()
+    this.stopPolling()
     this.media?.removeEventListener('change', this.onMediaChange)
+    window.visualViewport?.removeEventListener('resize', this.onViewportChange)
+    window.removeEventListener('resize', this.onViewportChange)
   },
   methods: {
     initial,
@@ -258,46 +215,73 @@ export default {
     conversationKey,
     onMediaChange() {
       this.isMobileViewport = Boolean(this.media?.matches)
+      this.onViewportChange()
+    },
+    onViewportChange() {
+      if (typeof window === 'undefined') return
+      const viewport = window.visualViewport
+      const visible = viewport?.height || window.innerHeight
+      const header = document.querySelector('.app-navbar')
+      const headerBottom = header ? header.getBoundingClientRect().bottom : 0
+      this.headerOffset = Math.max(0, Math.round(headerBottom - (viewport?.offsetTop || 0)))
+      this.viewportHeight = Math.round(visible)
+      this.keyboardOpen = this.isMobileViewport && visible < window.innerHeight - 120
     },
     isActive(row) {
       return this.active && this.active.teacher_id === row.teacher_id && this.active.child_id === row.child_id
     },
-    resetInboxFilters() {
-      this.unreadOnly = false
-      this.searchDraft = ''
-      this.searchQuery = ''
-    },
-    toggleUnreadFilter() {
-      this.unreadOnly = !this.unreadOnly
-    },
     closeConversation() {
+      const key = this.active ? this.conversationKey(this.active) : ''
       this.active = null
       this.thread = []
       this.hasEarlier = false
       this.sendError = ''
       this.threadLoading = false
       this.threadReadOnly = false
+      if (key && this.isMobileViewport) {
+        this.$nextTick(() => this.$el.querySelector(`[data-conversation-key="${key}"]`)?.focus?.({ preventScroll: true }))
+      }
     },
-    async loadInbox() {
-      this.loading = this.conversations.length === 0
-      this.loadError = false
+    focusThreadBack() {
+      if (!this.isMobileViewport) return
+      this.$nextTick(() => this.$el.querySelector('.parent-messages-back')?.focus?.({ preventScroll: true }))
+    },
+    startPolling() {
+      this.stopPolling()
+      this.stopPoll = startVisiblePoll(() => {
+        if (this.sending || this.threadLoading) return
+        this.loadInbox({ silent: true })
+        if (this.active) this.refreshThread()
+      }, 10000)
+    },
+    stopPolling() {
+      this.stopPoll?.()
+      this.stopPoll = null
+    },
+    async loadInbox({ silent = false } = {}) {
+      if (!silent) {
+        this.loading = this.conversations.length === 0
+        this.loadError = false
+      }
       try {
         const data = await learningApi.getParentMessages()
-        this.conversations = Array.isArray(data.conversations) ? data.conversations : []
+        this.conversations = sortConversations(Array.isArray(data.conversations) ? data.conversations : [])
         this.$emit('unread-change', this.unreadTotal)
-        if (!this.active && !this.isMobileViewport && this.visibleConversations.length === 1) {
+        if (!this.active && !silent && !this.isMobileViewport && this.visibleConversations.length === 1) {
           this.openConversation(this.visibleConversations[0])
         } else if (this.active) {
           const refreshed = this.conversations.find((row) => this.isActive(row))
-          if (refreshed) this.active = refreshed
-          else this.closeConversation()
+          if (refreshed) this.active = { ...refreshed, unread: 0 }
+          else if (!silent) this.closeConversation()
         }
       } catch {
-        this.loadError = true
-        this.conversations = []
-        this.closeConversation()
+        if (!silent) {
+          this.loadError = true
+          this.conversations = []
+          this.closeConversation()
+        }
       } finally {
-        this.loading = false
+        if (!silent) this.loading = false
       }
     },
     async openConversation(row) {
@@ -307,54 +291,102 @@ export default {
       this.hasEarlier = false
       this.threadReadOnly = false
       this.threadLoading = true
+      this.focusThreadBack()
       try {
         const data = await learningApi.getParentMessageThread(row.teacher_id, row.child_id)
         this.thread = Array.isArray(data.messages) ? data.messages : []
         this.hasEarlier = Boolean(data.has_earlier)
         row.unread = 0
         this.$emit('unread-change', this.unreadTotal)
-      } catch {
+      } catch (error) {
         this.sendError = this.t('parent.messages_thread_failed')
         this.thread = []
-        this.threadReadOnly = true
+        this.threadReadOnly = error?.response?.status === 404
       } finally {
         this.threadLoading = false
       }
     },
-    async loadEarlier() {
-      if (!this.active || !this.thread.length) return
+    async refreshThread() {
+      if (!this.active || this.sending) return
       try {
-        const data = await learningApi.getParentMessageThread(this.active.teacher_id, this.active.child_id, this.thread[0].id)
+        const data = await learningApi.getParentMessageThread(this.active.teacher_id, this.active.child_id)
+        this.thread = mergeServerThread(this.thread, Array.isArray(data.messages) ? data.messages : [])
+        this.hasEarlier = Boolean(data.has_earlier)
+      } catch (error) {
+        if (error?.response?.status === 404) {
+          this.threadReadOnly = true
+          this.sendError = this.t('parent.permission_messages')
+        }
+      }
+    },
+    async loadEarlier() {
+      if (!this.active) return
+      const cursor = earlierCursor(this.thread)
+      if (!cursor) return
+      try {
+        const data = await learningApi.getParentMessageThread(this.active.teacher_id, this.active.child_id, cursor)
         const older = Array.isArray(data.messages) ? data.messages : []
-        const seen = new Set(this.thread.map((row) => row.id))
-        this.thread = [...older.filter((row) => !seen.has(row.id)), ...this.thread]
+        const stored = this.thread.filter((row) => !row.pending && !row.failed)
+        this.thread = mergeServerThread(this.thread, [...older, ...stored])
         this.hasEarlier = Boolean(data.has_earlier)
       } catch {
         this.sendError = this.t('parent.messages_failed')
       }
     },
-    async send(body) {
+    noteActivity(body) {
+      const lastAt = new Date().toISOString()
+      if (this.active) {
+        this.active.preview = body
+        this.active.last_at = lastAt
+      }
+      this.conversations = sortConversations(this.conversations.map((row) => (
+        this.isActive(row) ? { ...row, preview: body, last_at: lastAt } : row
+      )))
+    },
+    async deliver(body, clientMessageId) {
       if (!this.active || this.threadReadOnly) return
       this.sending = true
       this.sendError = ''
+      const teacherId = this.active.teacher_id
+      const childId = this.active.child_id
       try {
-        const data = await learningApi.sendParentMessage(this.active.teacher_id, this.active.child_id, body)
-        if (data.message) this.thread = [...this.thread, data.message]
-        this.sentToken += 1
-        this.active.preview = body
-        this.active.last_at = data.message?.created_at || this.active.last_at
-        const inboxRow = this.conversations.find((row) => this.isActive(row))
-        if (inboxRow) {
-          inboxRow.preview = body
-          inboxRow.last_at = this.active.last_at
+        const data = await learningApi.sendParentMessage(teacherId, childId, body, clientMessageId)
+        const delivered = data.message || optimisticParentMessage(body, clientMessageId)
+        this.thread = mergeServerThread(
+          this.thread.filter((row) => row.client_message_id !== clientMessageId),
+          [...this.thread.filter((row) => !row.pending && !row.failed && row.client_message_id !== clientMessageId), delivered],
+        )
+        this.noteActivity(body)
+      } catch (error) {
+        if (error?.response?.status === 404) {
+          this.threadReadOnly = true
+          this.sendError = this.t('parent.permission_messages')
+          this.thread = this.thread.filter((row) => row.client_message_id !== clientMessageId)
+          await this.loadInbox({ silent: true })
+          return
         }
-      } catch {
+        this.thread = this.thread.map((row) => (
+          row.client_message_id === clientMessageId ? { ...row, pending: false, failed: true } : row
+        ))
         this.sendError = this.t('parent.messages_failed')
-        this.threadReadOnly = true
-        await this.loadInbox()
       } finally {
         this.sending = false
       }
+    },
+    async send(body) {
+      if (!this.active || this.threadReadOnly || this.sending) return
+      const clientMessageId = createClientMessageId()
+      this.thread = mergeServerThread(this.thread, [...this.thread.filter((row) => !row.pending && !row.failed), optimisticParentMessage(body, clientMessageId)])
+      this.sentToken += 1
+      this.noteActivity(body)
+      await this.deliver(body, clientMessageId)
+    },
+    retry(message) {
+      if (!message?.failed || !message.client_message_id) return
+      this.thread = this.thread.map((row) => (
+        row.client_message_id === message.client_message_id ? { ...row, pending: true, failed: false } : row
+      ))
+      this.deliver(message.body, message.client_message_id)
     },
     async report({ message, reason }) {
       this.reporting = true

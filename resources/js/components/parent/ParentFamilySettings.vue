@@ -1,23 +1,29 @@
 <template>
-  <section class="parent-home teacher-account-page teacher-stack parent-settings">
-    <header class="teacher-page-header">
+  <section class="teacher-account-page teacher-stack teacher-profile learner-workspace learner-settings parent-settings">
+    <header class="teacher-page-header learner-settings__header">
       <div>
         <p class="teacher-kicker">{{ t('parent.workspace_label') }}</p>
-        <h1 class="teacher-page-header__title">{{ t('parent.nav_settings') }}</h1>
-        <p class="teacher-page-header__hint">{{ t('parent.settings_body') }}</p>
+        <h1 class="teacher-page-header__title">{{ t('parent.nav_profile') }}</h1>
+        <p class="teacher-page-header__hint">{{ t('parent.profile_page_hint') }}</p>
       </div>
     </header>
 
     <p v-if="notice" class="parent-settings__flash alert alert-success mb-0" role="status">{{ notice }}</p>
     <p v-if="error" class="parent-settings__flash alert alert-danger mb-0" role="alert">{{ error }}</p>
 
-    <nav class="parent-section-tabs" :aria-label="t('parent.nav_settings')">
-      <button v-for="item in settingsSections" :key="item.id" type="button"
+    <nav class="nav nav-tabs teacher-tabs teacher-tabs--scroll" :aria-label="t('parent.nav_profile')">
+      <button
+        v-for="item in settingsSections"
+        :key="item.id"
+        type="button"
+        class="nav-link teacher-tabs__tab"
         :class="{ 'is-active': settingsSection === item.id }"
         :aria-pressed="settingsSection === item.id"
         :aria-controls="`${uid}-panel-${item.id}`"
-        @click="settingsSection = item.id">
-        <i :class="item.icon" aria-hidden="true"></i>{{ t(item.label) }}
+        @click="settingsSection = item.id"
+      >
+        <i :class="item.icon" aria-hidden="true"></i>
+        <span>{{ t(item.label) }}</span>
       </button>
     </nav>
 
@@ -32,15 +38,18 @@
           </div>
         </div>
 
-        <form class="parent-settings__form" novalidate @submit.prevent="saveProfile">
+        <ProfileAvatarSettings :display-name="profileDraft.name || parentName" :heading-id="`${uid}-photo`" />
+
+        <form class="parent-settings__form learner-settings__form" novalidate @submit.prevent="saveProfile">
           <div class="parent-settings__field">
             <label class="parent-settings__label" :for="nameFieldId">{{ t('parent.settings_name_label') }}</label>
             <input
               :id="nameFieldId"
               v-model="profileDraft.name"
               type="text"
-              class="parent-settings__input"
+              class="form-control"
               maxlength="255"
+              autocomplete="name"
               required
               :disabled="savingProfile"
               :aria-invalid="profileNameError ? 'true' : 'false'"
@@ -62,13 +71,43 @@
           </div>
 
           <div class="parent-settings__actions">
-            <a class="btn btn-outline-secondary btn-sm" :href="passwordUrl">{{ t('parent.settings_security') }}</a>
-            <button type="submit" class="btn btn-primary btn-sm" :disabled="savingProfile || !profileDirty || !profileDraft.name.trim()">
+            <button type="submit" class="btn btn-primary" :disabled="savingProfile || !profileDirty || !profileDraft.name.trim()">
               {{ savingProfile ? t('parent.settings_saving') : t('parent.settings_save_profile') }}
             </button>
           </div>
           <p v-if="profileNotice" class="parent-settings__notice alert alert-success mb-0" role="status">{{ profileNotice }}</p>
           <p v-if="profileSaveError" class="parent-settings__error" role="alert">{{ profileSaveError }}</p>
+        </form>
+
+        <div class="learner-settings__divider"></div>
+        <h3 class="learner-settings__subhead">{{ t('dashboard.settings_security_tab') }}</h3>
+        <form class="parent-settings__form learner-settings__form" novalidate @submit.prevent="savePassword">
+          <div v-if="accountHasPassword" class="parent-settings__field">
+            <label class="parent-settings__label" :for="`${uid}-current-password`">{{ t('dashboard.student_settings_current_password') }}</label>
+            <input :id="`${uid}-current-password`" v-model="passwordDraft.current_password" class="form-control" type="password" autocomplete="current-password" required :disabled="passwordSaving">
+          </div>
+          <div class="parent-settings__field">
+            <label class="parent-settings__label" :for="`${uid}-new-password`">{{ t('dashboard.student_settings_new_password') }}</label>
+            <input :id="`${uid}-new-password`" v-model="passwordDraft.password" class="form-control" type="password" autocomplete="new-password" minlength="8" required :disabled="passwordSaving">
+          </div>
+          <div class="parent-settings__field">
+            <label class="parent-settings__label" :for="`${uid}-confirm-password`">{{ t('dashboard.student_settings_confirm_password') }}</label>
+            <input :id="`${uid}-confirm-password`" v-model="passwordDraft.password_confirmation" class="form-control" type="password" autocomplete="new-password" minlength="8" required :disabled="passwordSaving">
+          </div>
+          <p v-if="passwordError" class="parent-settings__error" role="alert">{{ passwordError }}</p>
+          <p v-if="passwordNotice" class="parent-settings__notice alert alert-success mb-0" role="status">{{ passwordNotice }}</p>
+          <button type="submit" class="btn btn-primary" :disabled="passwordSaving || !passwordDraft.password || passwordDraft.password !== passwordDraft.password_confirmation">
+            {{ passwordSaving ? t('parent.settings_saving') : t('dashboard.student_settings_update_password') }}
+          </button>
+        </form>
+
+        <div class="learner-settings__divider"></div>
+        <form method="POST" :action="logoutUrl" class="parent-settings__form">
+          <input type="hidden" name="_token" :value="csrfToken">
+          <button type="submit" class="btn btn-outline-secondary">
+            <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+            {{ t('parent.profile_sign_out') }}
+          </button>
         </form>
       </section>
 
@@ -108,7 +147,7 @@
               <input
                 :id="inviteFieldId"
                 :value="inviteToken"
-                class="parent-settings__input"
+                class="form-control"
                 :disabled="acting"
                 :aria-invalid="inviteTokenError ? 'true' : 'false'"
                 :aria-describedby="inviteTokenError ? inviteErrorId : inviteHelpId"
@@ -132,90 +171,14 @@
         </details>
       </section>
 
-      <!-- 3. Notifications -->
-      <section v-show="settingsSection === 'notifications'" :id="`${uid}-panel-notifications`" class="card teacher-account parent-settings__card" :aria-labelledby="noticeHeadingId">
-        <div class="teacher-account__section-head">
-          <span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-bell"></i></span>
-          <div>
-            <h2 :id="noticeHeadingId">{{ t('parent.notice_title') }}</h2>
-            <p>{{ t('parent.notice_hint') }}</p>
-          </div>
-        </div>
-
-        <form class="parent-settings__form" @submit.prevent="savePreferences">
-          <template v-for="group in notificationGroups" :key="group.id">
-            <fieldset
-              v-if="!group.collapsible"
-              class="parent-settings__group"
-            >
-              <legend class="parent-settings__group-title">{{ t(group.titleKey) }}</legend>
-              <p class="parent-settings__help">{{ t(group.hintKey) }}</p>
-              <ul class="parent-settings__pref-list">
-                <li v-for="key in group.keys" :key="key">
-                  <div class="parent-settings__pref">
-                    <div class="parent-settings__pref-copy">
-                      <span class="parent-settings__pref-label" :id="`${uid}-notice-${key}-label`">{{ t(`parent.notice_${key}`) }}</span>
-                      <span class="parent-settings__help">{{ t(`parent.notice_${key}_help`) }}</span>
-                    </div>
-                    <TeacherSettingToggle
-                      :id="`${uid}-notice-${key}`"
-                      v-model="preferences[key]"
-                      :disabled="savingPreferences"
-                      :aria-label="t(`parent.notice_${key}`)"
-                    />
-                  </div>
-                </li>
-              </ul>
-            </fieldset>
-            <details v-else class="parent-settings__details parent-settings__details--group">
-              <summary>{{ t(group.titleKey) }}</summary>
-              <p class="parent-settings__help">{{ t(group.hintKey) }}</p>
-              <ul class="parent-settings__pref-list">
-                <li v-for="key in group.keys" :key="key">
-                  <div class="parent-settings__pref">
-                    <div class="parent-settings__pref-copy">
-                      <span class="parent-settings__pref-label" :id="`${uid}-notice-${key}-label`">{{ t(`parent.notice_${key}`) }}</span>
-                      <span class="parent-settings__help">{{ t(`parent.notice_${key}_help`) }}</span>
-                    </div>
-                    <TeacherSettingToggle
-                      :id="`${uid}-notice-${key}`"
-                      v-model="preferences[key]"
-                      :disabled="savingPreferences"
-                      :aria-label="t(`parent.notice_${key}`)"
-                    />
-                  </div>
-                </li>
-              </ul>
-            </details>
-          </template>
-
-          <button type="submit" class="btn btn-primary btn-sm teacher-account__action" :disabled="savingPreferences || !preferencesDirty">
-            {{ savingPreferences ? t('parent.settings_saving') : t('parent.notice_save') }}
-          </button>
-        </form>
-        <p v-if="preferenceNotice" class="parent-settings__notice alert alert-success mb-0" role="status">{{ preferenceNotice }}</p>
-        <p v-if="preferenceError" class="parent-settings__error" role="alert">{{ preferenceError }}</p>
-      </section>
-
-      <!-- 4. Workspace & Preferences -->
+      <!-- Appearance & language -->
       <section v-show="settingsSection === 'workspace'" :id="`${uid}-panel-workspace`" class="card teacher-account parent-settings__card" :aria-labelledby="workspaceHeadingId">
         <div class="teacher-account__section-head">
           <span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-sliders"></i></span>
           <div>
-            <h2 :id="workspaceHeadingId">{{ t('parent.settings_workspace_title') }}</h2>
+            <h2 :id="workspaceHeadingId">{{ t('parent.profile_preferences') }}</h2>
             <p>{{ t('parent.settings_workspace_hint') }}</p>
           </div>
-        </div>
-
-        <div v-if="switchablePlatforms.length && switchUrl" class="parent-settings__field">
-          <span class="parent-settings__label">{{ t('parent.platform_switch_title') }}</span>
-          <p class="parent-settings__help">{{ t('parent.platform_switch_hint') }}</p>
-          <ParentPlatformSwitch
-            embedded
-            :platforms="switchablePlatforms"
-            :switch-url="switchUrl"
-            :csrf-token="csrfToken"
-          />
         </div>
 
         <div class="parent-settings__field">
@@ -224,41 +187,32 @@
           <select
             :id="localeFieldId"
             v-model="workspaceDraft.locale"
-            class="parent-settings__input parent-settings__select"
+            class="form-select"
             :disabled="savingWorkspace"
           >
             <option v-for="code in localeOptions" :key="code" :value="code">{{ localeLabel(code) }}</option>
           </select>
         </div>
 
-        <fieldset class="parent-settings__field parent-settings__theme">
-          <legend class="parent-settings__label">{{ t('parent.settings_theme_label') }}</legend>
+        <div class="parent-settings__field">
+          <label class="parent-settings__label" :for="`${uid}-theme`">{{ t('parent.settings_theme_label') }}</label>
           <p class="parent-settings__help">{{ t('parent.settings_theme_help') }}</p>
-          <div class="parent-settings__theme-pills" role="group" :aria-label="t('parent.settings_theme_label')">
-            <button
-              v-for="mode in themeModes"
-              :key="mode.id"
-              type="button"
-              class="btn btn-sm"
-              :class="workspaceDraft.theme === mode.id ? 'btn-primary' : 'btn-outline-secondary'"
-              :disabled="savingWorkspace"
-              @click="setThemeChoice(mode.id)"
-            >
-              <i :class="mode.icon" aria-hidden="true"></i>
-              {{ t(`parent.settings_theme_${mode.id}`) }}
-            </button>
-          </div>
-        </fieldset>
+          <select
+            :id="`${uid}-theme`"
+            class="form-select"
+            :value="workspaceDraft.theme"
+            :disabled="savingWorkspace"
+            @change="setThemeChoice($event.target.value)"
+          >
+            <option v-for="mode in themeModes" :key="mode.id" :value="mode.id">{{ t(`parent.settings_theme_${mode.id}`) }}</option>
+          </select>
+        </div>
 
         <button type="button" class="btn btn-primary btn-sm teacher-account__action" :disabled="savingWorkspace || !workspaceDirty" @click="saveWorkspacePrefs">
           {{ savingWorkspace ? t('parent.settings_saving') : t('parent.settings_save_workspace') }}
         </button>
         <p v-if="workspaceNotice" class="parent-settings__notice alert alert-success mb-0" role="status">{{ workspaceNotice }}</p>
         <p v-if="workspaceError" class="parent-settings__error" role="alert">{{ workspaceError }}</p>
-      </section>
-
-      <section v-show="settingsSection === 'widgets'" :id="`${uid}-panel-widgets`" class="card teacher-account parent-settings__card">
-        <WidgetsShortcutsSettings role="parent" />
       </section>
     </div>
   </section>
@@ -270,15 +224,13 @@ import { i18nMixin } from '../../mixins/i18nMixin'
 import { setLocale } from '../../i18n'
 import { learningApi } from '../../scripts/api/learning'
 import { THEME_MODES, getSavedTheme, setGlobalTheme } from '../../utils/theme'
-import TeacherSettingToggle from '../teacher/TeacherSettingToggle.vue'
-import ParentPlatformSwitch from './ParentPlatformSwitch.vue'
-import WidgetsShortcutsSettings from '../widgets/WidgetsShortcutsSettings.vue'
+import ProfileAvatarSettings from '../shared/ProfileAvatarSettings.vue'
 
 const LOCALE_OPTIONS = ['en', 'ar', 'fr', 'id', 'tr', 'es', 'ur']
 
 export default {
   name: 'ParentFamilySettings',
-  components: { TeacherSettingToggle, ParentPlatformSwitch, WidgetsShortcutsSettings },
+  components: { ProfileAvatarSettings },
   mixins: [i18nMixin],
   props: {
     parentName: { type: String, default: '' },
@@ -292,9 +244,8 @@ export default {
     acting: { type: Boolean, default: false },
     notice: { type: String, default: '' },
     error: { type: String, default: '' },
-    platforms: { type: Array, default: () => [] },
-    switchUrl: { type: String, default: '' },
     csrfToken: { type: String, default: '' },
+    logoutUrl: { type: String, default: '/sign-out' },
     locale: { type: String, default: 'en' },
     theme: { type: String, default: '' },
   },
@@ -307,9 +258,7 @@ export default {
       settingsSections: [
         { id: 'profile', label: 'parent.settings_account_title', icon: 'bi bi-person' },
         { id: 'children', label: 'parent.nav_children', icon: 'bi bi-people' },
-        { id: 'notifications', label: 'parent.notice_title', icon: 'bi bi-bell' },
-        { id: 'workspace', label: 'parent.settings_workspace_title', icon: 'bi bi-sliders' },
-        { id: 'widgets', label: 'widgets.settings.tab', icon: 'bi bi-grid-3x3-gap' },
+        { id: 'workspace', label: 'parent.profile_preferences', icon: 'bi bi-sliders' },
       ],
       profileHeadingId: `${uid}-profile`,
       childrenHeadingId: `${uid}-children`,
@@ -329,7 +278,12 @@ export default {
       profileSaveError: '',
       profileNameError: '',
       inviteTokenError: '',
-      preferenceKeys: ['homework', 'deadlines', 'feedback', 'messages', 'updates', 'weekly_summary', 'reports'],
+      accountHasPassword: true,
+      passwordDraft: { current_password: '', password: '', password_confirmation: '' },
+      passwordSaving: false,
+      passwordError: '',
+      passwordNotice: '',
+      preferenceKeys: ['homework', 'deadlines', 'feedback', 'messages', 'updates', 'weekly_summary', 'reports', 'attendance'],
       preferences: {
         homework: true,
         deadlines: true,
@@ -338,6 +292,7 @@ export default {
         updates: true,
         weekly_summary: false,
         reports: false,
+        attendance: true,
       },
       preferencesBaseline: null,
       savingPreferences: false,
@@ -376,10 +331,6 @@ export default {
     }
   },
   computed: {
-    passwordUrl() {
-      const base = this.profileUrl || '/profile'
-      return `${base.replace(/#.*$/, '')}#password`
-    },
     profileDirty() {
       return this.profileDraft.name.trim() !== this.profileBaseline.name.trim()
     },
@@ -399,9 +350,6 @@ export default {
       const token = String(this.inviteToken || '').trim()
       if (token.length < 16 || token.length > 80) return false
       return /^[A-Za-z0-9_-]+$/.test(token)
-    },
-    switchablePlatforms() {
-      return this.platforms.filter((platform) => platform?.id && platform.id !== 'parent')
     },
     approvedConnectionLinks() {
       return (this.connectionLinks || []).filter((link) => {
@@ -430,6 +378,7 @@ export default {
     this.workspaceDraft = { locale: initialLocale, theme: initialTheme }
     this.workspaceBaseline = { ...this.workspaceDraft }
     this.loadPreferences()
+    this.loadAccountSecurity()
   },
   methods: {
     localeLabel(code) {
@@ -495,6 +444,31 @@ export default {
         this.profileSaveError = this.profileNameError || err?.response?.data?.message || this.t('parent.settings_profile_failed')
       } finally {
         this.savingProfile = false
+      }
+    },
+    async loadAccountSecurity() {
+      try {
+        const account = await learningApi.getProfileAccount()
+        this.accountHasPassword = Boolean(account?.has_password)
+      } catch {
+        this.accountHasPassword = true
+      }
+    },
+    async savePassword() {
+      if (this.passwordSaving || !this.passwordDraft.password || this.passwordDraft.password !== this.passwordDraft.password_confirmation) return
+      this.passwordSaving = true
+      this.passwordError = ''
+      this.passwordNotice = ''
+      try {
+        const result = await learningApi.updateProfilePassword(this.passwordDraft)
+        this.passwordNotice = result?.status || this.t('parent.settings_profile_saved')
+        this.passwordDraft = { current_password: '', password: '', password_confirmation: '' }
+        this.accountHasPassword = true
+      } catch (error) {
+        const errors = error?.response?.data?.errors || {}
+        this.passwordError = Object.values(errors).flat()[0] || error?.response?.data?.message || this.t('parent.settings_profile_failed')
+      } finally {
+        this.passwordSaving = false
       }
     },
     async loadPreferences() {

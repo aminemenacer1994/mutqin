@@ -16,6 +16,7 @@ use App\Models\MemorisationPracticePlan;
 use App\Models\MemorisationWeakSpot;
 use App\Models\Organisation;
 use App\Models\OrganisationMembership;
+use App\Models\ParentStudentLink;
 use App\Models\TeacherAssignment;
 use App\Models\TeacherAssignmentRecipient;
 use App\Models\TeacherAttendanceRecord;
@@ -1378,6 +1379,152 @@ class TeacherDashboardTest extends TestCase
         $this->actingAs($teacher)
             ->postJson(route('api.teacher.assignment-recipients.correction', $recipientId))
             ->assertStatus(422);
+    }
+
+    public function test_homework_review_workflow_keeps_approval_with_the_teacher_and_preserves_history(): void
+    {
+        $this->enableParentFeatures();
+        [$teacher, $student] = $this->classroom();
+        $parent = User::factory()->create(['account_role' => AccountRole::Parent->value]);
+        ParentStudentLink::factory()->approved()->create([
+            'parent_user_id' => $parent->id,
+            'student_user_id' => $student->id,
+        ]);
+        $otherTeacher = User::factory()->create([
+            'account_role' => AccountRole::Teacher->value,
+            'organisation_id' => $teacher->organisation_id,
+        ]);
+
+        $created = $this->actingAs($teacher)->postJson(route('api.teacher.assignments.store'), [
+            'kind' => 'ai_recite',
+            'hifz_category' => 'sabaq',
+            'feedback' => 'Recite slowly from the start.',
+            'student_id' => $student->id,
+            'surah_number' => 1,
+            'ayah_start' => 1,
+            'ayah_end' => 3,
+            'repetition_target' => 1,
+            'due_at' => today()->addDays(7)->toDateString(),
+        ])->assertCreated()->json();
+        $recipientId = $created['recipients'][0]['id'];
+        $this->actingAs($student)->postJson(route('api.me.assignments.start', $recipientId))->assertOk();
+
+        AiReciteAttempt::query()->create([
+            'user_id' => $student->id,
+            'teacher_assignment_recipient_id' => $recipientId,
+            'attempt_number' => 1,
+            'accuracy_percent' => 91,
+            'band' => 'strong',
+            'ayah_range' => ['surah' => 1, 'from' => 1, 'to' => 3],
+        ]);
+
+        $beforeSubmit = $this->actingAs($teacher)
+            ->getJson(route('api.teacher.assignments'))
+            ->assertOk()
+            ->json('data.0.recipients.0');
+        $this->assertNotSame(AssignmentStatus::Completed->value, $beforeSubmit['status']);
+        $this->assertNotSame('approved', $beforeSubmit['review_state']);
+        $this->assertSame('Recite slowly from the start.', $beforeSubmit['assignment']['feedback']);
+
+        $this->actingAs($student)
+            ->postJson(route('api.teacher.assignment-recipients.approve', $recipientId))
+            ->assertForbidden();
+        $this->actingAs($parent)
+            ->postJson(route('api.teacher.assignment-recipients.approve', $recipientId))
+            ->assertForbidden();
+        $this->actingAs($otherTeacher)
+            ->postJson(route('api.teacher.assignment-recipients.approve', $recipientId))
+            ->assertNotFound();
+
+        $this->actingAs($student)
+            ->postJson(route('api.me.assignments.complete', $recipientId))
+            ->assertOk()
+            ->assertJsonPath('assignments.0.status', AssignmentStatus::AwaitingConfirmation->value)
+            ->assertJsonPath('assignments.0.review_state', 'submitted');
+        $this->actingAs($student)
+            ->postJson(route('api.me.assignments.complete', $recipientId))
+            ->assertOk()
+            ->assertJsonPath('assignments.0.review_state', 'submitted');
+
+        $this->actingAs($parent)
+            ->postJson(route('api.parent.children.assignments.supervision', [$student, $recipientId]))
+            ->assertOk()
+            ->assertJsonPath('read_only', true);
+        $this->assertSame(
+            AssignmentStatus::AwaitingConfirmation,
+            TeacherAssignmentRecipient::query()->findOrFail($recipientId)->status,
+        );
+
+        cache()->flush();
+        $this->actingAs($teacher)
+            ->getJson(route('api.teacher.overview'))
+            ->assertOk()
+            ->assertJsonPath('snapshot.submissions_awaiting_review', 1);
+
+        $this->actingAs($teacher)
+            ->postJson(route('api.teacher.assignment-recipients.correction', $recipientId), [
+                'note' => 'Repeat ayah 2.',
+            ])
+            ->assertOk()
+            ->assertJsonPath('recipient.review_state', 'needs_correction')
+            ->assertJsonPath('recipient.assignment.feedback', 'Recite slowly from the start.');
+        $this->actingAs($teacher)
+            ->postJson(route('api.teacher.assignment-recipients.correction', $recipientId), [
+                'note' => 'A second click must not replace the first note.',
+            ])
+            ->assertOk();
+
+        $duringRevision = TeacherAssignmentRecipient::query()->findOrFail($recipientId);
+        $this->assertSame('needs_correction', app(\App\Services\Teacher\TeacherAssignmentService::class)->reviewState($duringRevision));
+        $this->assertCount(1, $duringRevision->completion_evidence['reviews']);
+        $this->assertSame('Repeat ayah 2.', $duringRevision->completion_evidence['reviews'][0]['note']);
+
+        AiReciteAttempt::query()->create([
+            'user_id' => $student->id,
+            'teacher_assignment_recipient_id' => $recipientId,
+            'attempt_number' => 2,
+            'accuracy_percent' => 96,
+            'band' => 'strong',
+            'ayah_range' => ['surah' => 1, 'from' => 1, 'to' => 3],
+        ]);
+        $this->actingAs($student)
+            ->postJson(route('api.me.assignments.complete', $recipientId))
+            ->assertOk()
+            ->assertJsonPath('assignments.0.workflow_state', 'correction_resubmitted')
+            ->assertJsonPath('assignments.0.assignment.feedback', 'Recite slowly from the start.');
+
+        $resubmitted = TeacherAssignmentRecipient::query()->findOrFail($recipientId);
+        $this->assertSame('Repeat ayah 2.', $resubmitted->completion_evidence['reviews'][0]['note']);
+        $this->assertSame('Repeat ayah 2.', $resubmitted->completion_evidence['submissions'][1]['correction_note']);
+        $this->assertArrayNotHasKey('correction_note', $resubmitted->completion_evidence);
+
+        $this->actingAs($teacher)
+            ->postJson(route('api.teacher.assignment-recipients.approve', $recipientId))
+            ->assertOk()
+            ->assertJsonPath('recipient.review_state', 'approved')
+            ->assertJsonPath('recipient.assignment.feedback', 'Recite slowly from the start.');
+        $this->actingAs($teacher)
+            ->postJson(route('api.teacher.assignment-recipients.approve', $recipientId))
+            ->assertOk();
+
+        $approved = TeacherAssignmentRecipient::query()->findOrFail($recipientId);
+        $approvedReviews = collect($approved->completion_evidence['reviews']);
+        $this->assertCount(1, $approvedReviews->where('kind', 'approved'));
+        $this->assertSame('Repeat ayah 2.', $approvedReviews->firstWhere('kind', 'correction')['note']);
+        $this->assertSame(AssignmentStatus::Completed->value, $approved->status instanceof AssignmentStatus ? $approved->status->value : (string) $approved->status);
+
+        cache()->flush();
+        $this->actingAs($teacher)
+            ->getJson(route('api.teacher.overview'))
+            ->assertOk()
+            ->assertJsonPath('snapshot.submissions_awaiting_review', 0)
+            ->assertJsonPath('assignments.completed', 1);
+
+        $this->actingAs($parent)
+            ->getJson(route('api.parent.children.assignments', $student))
+            ->assertOk()
+            ->assertJsonPath('assignments.0.display_status', 'completed')
+            ->assertJsonPath('read_only', true);
     }
 
     public function test_student_and_teacher_can_exchange_messages_on_the_assigned_task(): void

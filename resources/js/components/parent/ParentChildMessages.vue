@@ -61,7 +61,8 @@
         :messages="thread"
         viewer="parent"
         :viewer-display-name="parentName"
-        :header-line="headerLine"
+        :title="active.teacher_name || t('parent.teacher_fallback')"
+        :subtitle="active.child_name || child?.name || ''"
         :sending="sending"
         :loading="threadLoading"
         :reporting="reporting"
@@ -69,13 +70,12 @@
         :sent-token="sentToken"
         :has-earlier="hasEarlier"
         show-back
-        :context-feedback="contextFeedback"
         :read-only="threadReadOnly"
         @send="send"
+        @retry="retry"
         @report="report"
         @load-earlier="loadEarlier"
         @back="handleThreadBack"
-        @open-learning="$emit('open-learning', $event)"
       />
     </template>
   </section>
@@ -83,9 +83,10 @@
 
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
-import { learningApi } from '../../scripts/api/learning'
+import { createClientMessageId, learningApi } from '../../scripts/api/learning'
 import { initial } from '../../scripts/parent/dashboard'
-import { contextFeedbackForThread, conversationKey } from '../../scripts/parent/messages'
+import { conversationKey, earlierCursor, mergeServerThread, optimisticParentMessage, sortConversations } from '../../scripts/parent/messages'
+import { startVisiblePoll } from '../../scripts/teacher/pollWhenVisible'
 import NetworkFallback from '../NetworkFallback.vue'
 import GuardianConversation from '../shared/GuardianConversation.vue'
 import TeacherEmpty from '../teacher/TeacherEmpty.vue'
@@ -118,6 +119,7 @@ export default {
       sentToken: 0,
       threadReadOnly: false,
       pendingAutoOpen: false,
+      stopPoll: null,
     }
   },
   computed: {
@@ -126,17 +128,7 @@ export default {
     },
     childConversations() {
       if (!this.childId) return []
-      return this.conversations.filter((row) => row.child_id === this.childId)
-    },
-    contextFeedback() {
-      return contextFeedbackForThread(this.feedback, this.active, this.thread)
-    },
-    headerLine() {
-      if (!this.active) return ''
-      return this.t('parent.messages_header_line', {
-        teacher: this.active.teacher_name || this.t('parent.teacher_fallback'),
-        child: this.active.child_name || this.child?.name || '',
-      })
+      return sortConversations(this.conversations.filter((row) => row.child_id === this.childId))
     },
   },
   watch: {
@@ -150,9 +142,15 @@ export default {
     shared: {
       immediate: true,
       handler(value) {
-        if (value) this.loadInbox()
+        if (value) {
+          this.loadInbox()
+          this.startPolling()
+        } else this.stopPolling()
       },
     },
+  },
+  beforeUnmount() {
+    this.stopPolling()
   },
   methods: {
     initial,
@@ -185,19 +183,46 @@ export default {
         this.openConversation(rows[0])
       }
     },
-    async loadInbox() {
-      this.loading = this.conversations.length === 0
-      this.loadError = false
+    startPolling() {
+      this.stopPolling()
+      this.stopPoll = startVisiblePoll(() => {
+        if (!this.sending && !this.threadLoading) {
+          this.loadInbox({ silent: true })
+          if (this.active) this.refreshThread()
+        }
+      }, 10000)
+    },
+    stopPolling() {
+      this.stopPoll?.()
+      this.stopPoll = null
+    },
+    async loadInbox({ silent = false } = {}) {
+      if (!silent) {
+        this.loading = this.conversations.length === 0
+        this.loadError = false
+      }
       try {
         const data = await learningApi.getParentMessages()
-        this.conversations = Array.isArray(data.conversations) ? data.conversations : []
+        this.conversations = sortConversations(Array.isArray(data.conversations) ? data.conversations : [])
         this.$emit('unread-change', this.unreadTotal())
-        this.maybeAutoOpen()
+        if (!silent) this.maybeAutoOpen()
       } catch {
-        this.loadError = true
-        this.conversations = []
+        if (!silent) {
+          this.loadError = true
+          this.conversations = []
+        }
       } finally {
-        this.loading = false
+        if (!silent) this.loading = false
+      }
+    },
+    async refreshThread() {
+      if (!this.active || this.sending) return
+      try {
+        const data = await learningApi.getParentMessageThread(this.active.teacher_id, this.active.child_id)
+        this.thread = mergeServerThread(this.thread, Array.isArray(data.messages) ? data.messages : [])
+        this.hasEarlier = Boolean(data.has_earlier)
+      } catch (error) {
+        if (error?.response?.status === 404) this.threadReadOnly = true
       }
     },
     async openConversation(row) {
@@ -222,34 +247,58 @@ export default {
       }
     },
     async loadEarlier() {
-      if (!this.active || !this.thread.length) return
+      if (!this.active) return
+      const cursor = earlierCursor(this.thread)
+      if (!cursor) return
       try {
-        const data = await learningApi.getParentMessageThread(this.active.teacher_id, this.active.child_id, this.thread[0].id)
+        const data = await learningApi.getParentMessageThread(this.active.teacher_id, this.active.child_id, cursor)
         const older = Array.isArray(data.messages) ? data.messages : []
-        const seen = new Set(this.thread.map((row) => row.id))
-        this.thread = [...older.filter((row) => !seen.has(row.id)), ...this.thread]
+        const stored = this.thread.filter((row) => !row.pending && !row.failed)
+        this.thread = mergeServerThread(this.thread, [...older, ...stored])
         this.hasEarlier = Boolean(data.has_earlier)
       } catch {
         this.sendError = this.t('parent.messages_failed')
       }
     },
-    async send(body) {
+    async deliver(body, clientMessageId) {
       if (!this.active || this.threadReadOnly) return
       this.sending = true
       this.sendError = ''
       try {
-        const data = await learningApi.sendParentMessage(this.active.teacher_id, this.active.child_id, body)
-        if (data.message) this.thread = [...this.thread, data.message]
-        this.sentToken += 1
-        this.active.preview = body
-        this.active.last_at = data.message?.created_at || this.active.last_at
-      } catch {
+        const data = await learningApi.sendParentMessage(this.active.teacher_id, this.active.child_id, body, clientMessageId)
+        const delivered = data.message || optimisticParentMessage(body, clientMessageId)
+        this.thread = mergeServerThread(
+          this.thread.filter((row) => row.client_message_id !== clientMessageId),
+          [...this.thread.filter((row) => !row.pending && !row.failed && row.client_message_id !== clientMessageId), delivered],
+        )
+      } catch (error) {
+        if (error?.response?.status === 404) {
+          this.threadReadOnly = true
+          this.sendError = this.t('parent.permission_messages')
+          this.thread = this.thread.filter((row) => row.client_message_id !== clientMessageId)
+          return
+        }
+        this.thread = this.thread.map((row) => (
+          row.client_message_id === clientMessageId ? { ...row, pending: false, failed: true } : row
+        ))
         this.sendError = this.t('parent.messages_failed')
-        this.threadReadOnly = true
-        await this.loadInbox()
       } finally {
         this.sending = false
       }
+    },
+    async send(body) {
+      if (!this.active || this.threadReadOnly || this.sending) return
+      const clientMessageId = createClientMessageId()
+      this.thread = mergeServerThread(this.thread, [...this.thread.filter((row) => !row.pending && !row.failed), optimisticParentMessage(body, clientMessageId)])
+      this.sentToken += 1
+      await this.deliver(body, clientMessageId)
+    },
+    retry(message) {
+      if (!message?.failed || !message.client_message_id) return
+      this.thread = this.thread.map((row) => (
+        row.client_message_id === message.client_message_id ? { ...row, pending: true, failed: false } : row
+      ))
+      this.deliver(message.body, message.client_message_id)
     },
     async report({ message, reason }) {
       this.reporting = true

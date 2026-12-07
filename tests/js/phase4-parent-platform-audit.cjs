@@ -17,16 +17,16 @@ const viewports = [
 
 const parentNav = [
   { id: 'overview', pattern: /home/i },
-  { id: 'progress', pattern: /progress/i },
+  { id: 'learning', pattern: /homework/i },
   { id: 'messages', pattern: /messages/i },
-  { id: 'more', pattern: /more/i },
+  { id: 'profile', pattern: /profile/i },
 ]
 
 const parentMoreDestinations = [
   { id: 'children', pattern: /children/i },
   { id: 'learning', pattern: /homework|learning/i },
   { id: 'reports', pattern: /reports/i },
-  { id: 'settings', pattern: /settings/i },
+  { id: 'profile', pattern: /profile/i },
 ]
 
 async function login(page, email, pass = password) {

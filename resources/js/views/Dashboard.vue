@@ -1798,6 +1798,7 @@ import LearnerStudentNotifications from '../components/teacher/LearnerStudentNot
 import LearnerTeacherSection from '../components/teacher/LearnerTeacherSection.vue'
 import TeacherDialog from '../components/teacher/TeacherDialog.vue'
 import { applyAssignmentThreadUpdate } from '../scripts/teacher/learnerTaskThread.js'
+import { startVisiblePoll } from '../scripts/teacher/pollWhenVisible'
 import { latestLearnerHomeFeedback } from '../scripts/teacher/learnerHome.js'
 import {
   buildHomeAttentionRows,
@@ -3944,10 +3945,13 @@ export default {
     this.visibilityHandler = () => {
       if (document.visibilityState === 'visible') {
         this.refreshActiveSessionSnapshot()
-        this.loadLearnerSupport()
+        this.loadLearnerSupport({ quiet: true })
         this.fetchDashboard(this.chartDays, { quiet: true })
       }
     }
+    this.stopAssignmentLiveRefresh = startVisiblePoll(() => {
+      this.loadLearnerSupport({ quiet: true })
+    }, 15000)
     // Focus often fires with visibilitychange; TTL inside fetchDashboard
     // dedupes the double-hit without dropping intentional refreshes.
     this.focusHandler = () => {
@@ -3988,6 +3992,8 @@ export default {
     })
   },
   beforeUnmount() {
+    this.stopAssignmentLiveRefresh?.()
+    this.stopAssignmentLiveRefresh = null
     this._disposeMobileWorkspaceRefresh?.()
     this._disposeMobileWorkspaceRefresh = null
     this.activityLayoutMedia?.removeEventListener?.('change', this.syncNarrowLayout)
@@ -5991,12 +5997,13 @@ export default {
 
       if (tasks.length) await Promise.allSettled(tasks)
     },
-    async loadLearnerSupport() {
+    async loadLearnerSupport(options = {}) {
+      const quiet = options.quiet === true
       if (this.assignmentSavingId) return
       if (this.auth?.learner_teacher_section_enabled !== true) return
       if (!this.auth?.learner_learning_network_connected) return
       const requestId = ++this.supportRequestId
-      this.supportLoading = true
+      if (!(quiet && this.support)) this.supportLoading = true
       try {
         const payload = await learningApi.getLearnerSupport()
         if (requestId !== this.supportRequestId) return
@@ -6005,6 +6012,7 @@ export default {
         this.$nextTick(() => this.openLinkedLearnerRecord())
       } catch (error) {
         if (requestId !== this.supportRequestId) return
+        if (quiet && this.support) return
         this.support = this.support || { assignments: [], feedback: [] }
         this.supportError = error?.response?.data?.message || this.t('teacher.learner_assignments_load_failed')
       } finally {

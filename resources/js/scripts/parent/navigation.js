@@ -2,10 +2,9 @@ export const PARENT_PRIMARY_VIEWS = Object.freeze([
   'overview',
   'children',
   'learning',
-  'progress',
   'reports',
   'messages',
-  'settings',
+  'profile',
 ])
 
 export const PARENT_DETAIL_VIEWS = Object.freeze(['child', 'child-messages', 'more'])
@@ -20,22 +19,43 @@ export const PARENT_NAV = [
   { id: 'overview', label: 'parent.nav_home', icon: 'bi bi-house' },
   { id: 'children', label: 'parent.nav_children', shortLabel: 'parent.nav_children_short', icon: 'bi bi-people' },
   { id: 'learning', label: 'parent.nav_learning', shortLabel: 'parent.nav_learning_short', icon: 'bi bi-journal-check' },
-  { id: 'progress', label: 'parent.nav_progress', icon: 'bi bi-graph-up-arrow' },
-  { id: 'reports', label: 'parent.nav_reports', shortLabel: 'parent.nav_reports_short', icon: 'bi bi-calendar2-heart', mobile: false },
-  { id: 'messages', label: 'parent.nav_messages', icon: 'bi bi-chat-heart' },
-  { id: 'settings', label: 'parent.nav_settings', icon: 'bi bi-gear' },
+  { id: 'reports', label: 'parent.nav_reports', shortLabel: 'parent.nav_reports_short', icon: 'bi bi-file-earmark-text', mobile: false },
+  { id: 'messages', label: 'parent.nav_messages', icon: 'bi bi-chat-left-text' },
+  { id: 'profile', label: 'parent.nav_profile', icon: 'bi bi-person' },
 ]
+
+/** Phone bottom bar: Home, Homework, Messages, Profile. Children and reports stay in the desktop menu. */
+export const PARENT_MOBILE_NAV = Object.freeze([
+  { id: 'overview', label: 'parent.nav_home', icon: 'bi bi-house' },
+  { id: 'learning', label: 'parent.nav_learning', icon: 'bi bi-journal-check' },
+  { id: 'messages', label: 'parent.nav_messages', icon: 'bi bi-chat-left-text' },
+  { id: 'profile', label: 'parent.nav_profile', icon: 'bi bi-person' },
+])
+
+export const PARENT_SIDEBAR_COLLAPSED_KEY = 'mutqin.parent.sidebarCollapsed'
 
 export function parentNavActiveView(view) {
   const id = String(view || '').trim()
   if (id === 'child' || id === 'child-messages') return 'children'
   if (id === 'more') return 'children'
+  if (id === 'settings' || id === 'profile') return 'profile'
   return PARENT_PRIMARY_VIEWS.includes(id) ? id : 'overview'
+}
+
+/** Bottom bar: Home, Homework, Messages, and Profile. */
+export function parentMobileNavActiveView(view) {
+  const id = String(view || '').trim()
+  if (id === 'learning') return 'learning'
+  if (id === 'messages' || id === 'child-messages') return 'messages'
+  if (id === 'settings' || id === 'profile') return 'profile'
+  return 'overview'
 }
 
 export function normalizeParentView(value, fallback = 'overview') {
   const view = String(value || '').trim()
   if (view === 'more') return 'children'
+  if (view === 'settings') return 'profile'
+  if (view === 'progress') return 'overview'
   return PARENT_VIEWS.includes(view) ? view : fallback
 }
 

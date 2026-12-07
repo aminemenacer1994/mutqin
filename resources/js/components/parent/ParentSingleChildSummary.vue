@@ -49,7 +49,7 @@
       <ul class="teacher-activity-list">
         <li v-for="row in recentActivity" :key="row.id">
           <button type="button" @click="$emit('open-progress', child.id)">
-            <span class="teacher-activity-list__avatar" aria-hidden="true"><i class="bi bi-graph-up-arrow"></i></span>
+            <span class="teacher-activity-list__avatar" aria-hidden="true"><i class="bi bi-file-earmark-text"></i></span>
             <span class="teacher-activity-list__copy">
               <strong>{{ activityLine(row) }}</strong>
               <small>{{ formatWhen(row.at) }}</small>

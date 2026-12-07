@@ -61,14 +61,14 @@ export default {
           id: 'reports',
           label: 'parent.nav_reports',
           hint: 'parent.more_reports_hint',
-          icon: 'bi bi-calendar2-heart',
+          icon: 'bi bi-file-earmark-text',
           badge: '',
         },
         {
-          id: 'settings',
-          label: 'parent.nav_settings',
+          id: 'profile',
+          label: 'parent.nav_profile',
           hint: 'parent.more_settings_hint',
-          icon: 'bi bi-gear',
+          icon: 'bi bi-person',
           badge: '',
         },
       ]

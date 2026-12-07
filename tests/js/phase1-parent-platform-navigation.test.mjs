@@ -11,9 +11,11 @@ const overview = readFileSync(new URL('../../resources/js/components/parent/Pare
 assert.match(nav, /id: 'overview'/, 'Parent nav includes Home')
 assert.match(nav, /id: 'children'/, 'Parent nav includes My Children')
 assert.match(nav, /id: 'learning'/, 'Parent nav includes Homework')
-assert.match(nav, /id: 'progress'/, 'Parent nav includes Progress')
+assert.doesNotMatch(nav, /id: 'progress'/, 'Parent nav no longer includes Progress')
 assert.match(nav, /id: 'messages'/, 'Parent nav includes Messages')
-assert.match(nav, /id: 'settings'/, 'Parent nav includes Settings')
+assert.match(nav, /id: 'profile'/, 'Parent nav includes Profile')
+assert.match(nav, /parent\.nav_profile/, 'Profile replaces Settings in parent navigation')
+assert.match(nav, /view === 'settings'\) return 'profile'|id === 'settings'\) return 'profile'/, 'Settings URLs still open Profile')
 assert.doesNotMatch(nav, /id: 'more'[\s\S]*label: 'parent.nav_more'/, 'More hub is not a primary nav destination')
 
 assert.match(nav, /parentNavActiveView/, 'Parent nav active state maps child detail views')
@@ -30,11 +32,29 @@ assert.match(dashboard, /parentShowsChildSelector/, 'Child selector appears on r
 
 const homeHero = overview.match(/parent-home-hero[\s\S]*?<\/header>/)?.[0] || ''
 assert.doesNotMatch(homeHero, /parent-hub-actions/, 'Home hero does not duplicate sidebar destinations')
+assert.doesNotMatch(overview, /home_snapshot_title/, 'Home no longer shows Today and this week')
+assert.doesNotMatch(overview, /home_attention_title/, 'Home no longer shows Needs your attention')
+assert.doesNotMatch(overview, /overview_activity/, 'Home no longer duplicates recent learning')
+assert.match(overview, /overview_homework/, 'Home keeps the homework overview')
+assert.doesNotMatch(overview, /monitor_attendance/, 'Home no longer shows attendance')
+assert.doesNotMatch(overview, /home_recent_homework/, 'Home no longer shows recent homework')
+assert.doesNotMatch(overview, /overview_feedback/, 'Home no longer shows teacher feedback')
+const homeView = dashboard.match(/view === 'overview'[\s\S]*?v-else-if="view === 'children'/)?.[0] || ''
+assert.ok(homeView.length > 0, 'Home view block is present')
+assert.doesNotMatch(homeView, /NotificationCentre/, 'Home no longer mounts the notifications inbox')
+const messagesView = dashboard.match(/<ParentFamilyMessages[\s\S]*?view === 'messages'[\s\S]*?\/>/)?.[0] || ''
+assert.ok(messagesView.length > 0, 'Messages view is present')
+assert.doesNotMatch(messagesView, /NotificationCentre/, 'Messages no longer mount the notifications inbox')
 
 assert.match(progress, /progress_section_attendance/, 'Progress surfaces attendance contextually')
-assert.match(progress, /progress_current_learning/, 'Progress surfaces current learning')
+assert.match(progress, /progress_summary_title/, 'Progress surfaces overall progress')
 assert.match(progress, /progress_section_homework/, 'Progress surfaces homework in period')
-assert.match(progress, /progress_weak/, 'Progress surfaces teacher-confirmed weak areas')
+assert.match(progress, /progress_week/, 'Progress keeps the weekly and monthly window')
+assert.match(progress, /progress_section_achievements/, 'Progress surfaces teacher-approved achievements')
+assert.match(progress, /progress_open_report/, 'Progress keeps the report download entry')
+assert.doesNotMatch(progress, /progress_current_learning/, 'Progress no longer surfaces current learning')
+assert.doesNotMatch(progress, /progress_section_memorisation/, 'Progress no longer surfaces memorisation and revision')
+assert.doesNotMatch(progress, /progress_weak/, 'Progress no longer surfaces recurring difficulties')
 assert.doesNotMatch(progress, /parent-progress-links/, 'Progress does not repeat bottom quick links')
 assert.doesNotMatch(progress, /ParentChildFilter/, 'Progress does not duplicate shell child selector')
 

@@ -66,5 +66,22 @@ assert.equal(
   'is-done',
 )
 
+const preservedRevision = teacherTaskDetailTimeline({
+  status: 'awaiting_confirmation',
+  review_state: 'submitted',
+  student_submitted_at: '2026-02-02T12:00:00Z',
+  assignment: { created_at: '2026-01-01T12:00:00Z', due_at: nextWeek },
+  completion_evidence: {
+    reviews: [
+      { kind: 'correction', note: 'Repeat ayah 3', at: '2026-02-01T12:00:00Z' },
+      { kind: 'approved', note: null, at: '2026-02-03T12:00:00Z' },
+    ],
+  },
+}, t, formatWhen)
+const revisionStep = preservedRevision.find((step) => step.id === 'revision-0')
+assert.equal(revisionStep?.detail, 'Repeat ayah 3')
+assert.equal(revisionStep?.state, 'is-done')
+assert.equal(revisionStep?.when, '2026-02-01')
+
 
 console.log('teacher-task-lifecycle.test.mjs: ok')

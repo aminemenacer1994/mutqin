@@ -3,9 +3,11 @@
     v-if="featuresEnabled"
     class="user-dashboard teacher-dashboard"
     data-platform-shell="parent"
+    :data-parent-nav="navCompact ? 'compact' : 'expanded'"
+    :data-keyboard="keyboardOpen ? 'open' : 'closed'"
     tabindex="-1"
   >
-    <div class="container user-dashboard__shell teacher-dashboard__shell">
+    <div class="container-fluid user-dashboard__shell teacher-dashboard__shell">
       <div v-if="loading && !shell" class="teacher-skeletons" role="status" aria-live="polite">
         <div v-for="n in 4" :key="n" class="teacher-skeleton"></div>
         <span class="visually-hidden">{{ t('parent.loading') }}</span>
@@ -22,17 +24,33 @@
 
       <template v-else>
         <div class="teacher-dashboard__layout">
-          <TeacherNav
-            variant="desktop"
-            :items="PARENT_NAV"
-            :badges="navBadges"
-            :active-view="navView"
-            :show-account="false"
-            nav-label-key="parent.nav_label"
-            settings-label-key="parent.nav_settings"
-            style="--dash-delay: 40ms"
-            @select="openPrimaryView"
-          />
+          <div id="parent-sidebar-nav" class="parent-sidebar">
+            <button
+              v-if="navIsTablet"
+              type="button"
+              class="parent-nav-collapse"
+              :aria-expanded="navCompact ? 'false' : 'true'"
+              aria-controls="parent-sidebar-nav"
+              :aria-label="t(navCompact ? 'parent.nav_expand' : 'parent.nav_collapse')"
+              @click="toggleNavCompact"
+            >
+              <i :class="navCompact ? 'bi bi-layout-sidebar' : 'bi bi-layout-sidebar-inset'" aria-hidden="true"></i>
+            </button>
+            <TeacherNav
+              variant="desktop"
+              :items="PARENT_NAV"
+              :badges="navBadges"
+              :active-view="navView"
+              :show-account="false"
+              neutral-counts
+              count-label-key="parent.nav_badge"
+              storage-key="mutqin.parent.moreNavExpanded"
+              nav-label-key="parent.nav_label"
+              settings-label-key="parent.nav_profile"
+              style="--dash-delay: 40ms"
+              @select="openPrimaryView"
+            />
+          </div>
 
           <div class="teacher-dashboard__main dash-reveal" style="--dash-delay: 80ms">
             <ParentChildContextBar
@@ -47,30 +65,12 @@
                 v-if="view === 'overview'"
                 :first-name="firstName"
                 :children="children"
-                :homework="visibleHomework"
-                :feedback="visibleFeedback"
-                :activity="visibleActivity"
-                :message-unread="familyUnread"
-                :attendance-alerts="visibleAttendanceAlerts"
                 :selected-child-id="selectedChildId"
-                :period="summaryPeriod"
-                @set-period="setSummaryPeriod"
                 @open-child="openChild"
                 @open-children="openView('children')"
                 @open-learning="(id, assignmentId) => openLearning(id, assignmentId)"
                 @open-messages="openMessages"
-                @open-progress="(id, attemptId) => openProgress(id, attemptId)"
                 @open-settings="openView('settings')"
-                @feedback-seen-updated="patchFeedbackSeen"
-              />
-              <NotificationCentre
-                v-if="view === 'overview'"
-                audience="parent"
-                compact
-                :limit="3"
-                @expand="openView('messages')"
-                @open="openParentNotice"
-                @unread-change="parentNoticeUnread = $event"
               />
               <ParentFamilyChildren
                 v-else-if="view === 'children'"
@@ -128,7 +128,6 @@
                 :children="children"
                 :selected-id="selectedChildId"
                 :child-id="progressChildId"
-                :learning="activeChildLearning"
                 :shared="progressShared"
                 :payload="progressPayload"
                 :window="progressWindow"
@@ -157,13 +156,8 @@
                 :selected-id="selectedChildId"
                 @select-child="selectChild"
               />
-              <div v-else-if="view === 'messages'" class="teacher-stack">
-                <NotificationCentre
-                  audience="parent"
-                  @open="openParentNotice"
-                  @unread-change="parentNoticeUnread = $event"
-                />
-                <ParentFamilyMessages
+              <ParentFamilyMessages
+                v-else-if="view === 'messages'"
                   :children="children"
                   :feedback="visibleFeedback"
                   :selected-id="selectedChildId"
@@ -172,10 +166,10 @@
                   @select-child="selectChild"
                   @open-learning="(id, assignmentId) => openLearning(id, assignmentId)"
                   @unread-change="messageUnread = $event"
-                />
-              </div>
+              />
               <ParentFamilySettings
-                v-else
+                v-else-if="view === 'profile'"
+                :logout-url="auth.logout_url || '/sign-out'"
                 :parent-name="shell?.parent?.name || auth.name"
                 :email="shell?.parent?.email || auth.email"
                 :email-verified="auth.email_verified !== false"
@@ -190,8 +184,6 @@
                 :acting="acting"
                 :notice="actionNotice"
                 :error="actionError"
-                :platforms="platformForms"
-                :switch-url="auth.platform_switch_url || ''"
                 @open-children="openView('children')"
                 @accept-invite="acceptInvite"
                 @reject-invite="rejectInvite"
@@ -205,14 +197,15 @@
 
         <TeacherNav
           variant="mobile"
-          :items="PARENT_NAV.filter(item => ['overview', 'learning', 'progress', 'messages'].includes(item.id))"
-          :admin-items="PARENT_NAV.filter(item => ['children', 'reports', 'settings'].includes(item.id))"
-          admin-label-key="parent.nav_more"
+          :items="PARENT_MOBILE_NAV"
           :badges="navBadges"
-          :active-view="navView"
+          :active-view="mobileNavView"
           :show-account="false"
+          neutral-counts
+          count-label-key="parent.nav_badge"
+          storage-key="mutqin.parent.moreNavExpanded"
           nav-label-key="parent.nav_label"
-          settings-label-key="parent.nav_settings"
+          settings-label-key="parent.nav_profile"
           @select="openPrimaryView"
         />
       </template>
@@ -222,6 +215,8 @@
 
 <script>
 import axios from 'axios'
+import { leaveForPlatform } from '../scripts/platform/roleSession'
+import { startVisiblePoll } from '../scripts/teacher/pollWhenVisible'
 import { resetLearningFilters, sortLearningRows } from '../scripts/parent/familyLearning'
 import TeacherNav from '../components/teacher/TeacherNav.vue'
 import NetworkFallback from '../components/NetworkFallback.vue'
@@ -236,12 +231,14 @@ import ParentFamilyReports from '../components/parent/ParentFamilyReports.vue'
 import ParentFamilyMore from '../components/parent/ParentFamilyMore.vue'
 import ParentChildMessages from '../components/parent/ParentChildMessages.vue'
 import ParentChildContextBar from '../components/parent/ParentChildContextBar.vue'
-import NotificationCentre from '../components/notifications/NotificationCentre.vue'
 import {
+  PARENT_MOBILE_NAV,
   PARENT_NAV,
+  PARENT_SIDEBAR_COLLAPSED_KEY,
   PARENT_VIEWS,
   normalizeParentView,
   parentChildSelectorAllowsAll,
+  parentMobileNavActiveView,
   parentNavActiveView,
   parentShowsChildSelector,
   readStoredParentChildId,
@@ -266,7 +263,6 @@ export default {
     ParentFamilyMore,
     ParentChildMessages,
     ParentChildContextBar,
-    NotificationCentre,
   },
   mixins: [i18nMixin],
   props: {
@@ -275,7 +271,11 @@ export default {
   data() {
     return {
       PARENT_NAV,
+      PARENT_MOBILE_NAV,
       view: 'overview',
+      navCompact: false,
+      navIsTablet: false,
+      keyboardOpen: false,
       selectedChildId: null,
       loading: true,
       error: false,
@@ -297,7 +297,6 @@ export default {
       profileLoading: false,
       profileError: false,
       messageUnread: null,
-      parentNoticeUnread: 0,
       summaryPeriod: 'week',
       learningTruncated: false,
       focusAssignmentId: null,
@@ -347,11 +346,6 @@ export default {
       if (!this.selectedChildId) return rows
       return rows.filter((row) => row.child_id === this.selectedChildId)
     },
-    visibleAttendanceAlerts() {
-      const rows = Array.isArray(this.shell?.attendance_alerts) ? this.shell.attendance_alerts : []
-      if (!this.selectedChildId) return rows
-      return rows.filter((row) => row.child_id === this.selectedChildId)
-    },
     visibleSummary() {
       const summary = this.shell?.summary || {}
       if (!this.selectedChildId) return summary
@@ -376,11 +370,6 @@ export default {
       if (this.selectedChildId) return Boolean(this.visibleChildren[0]?.permissions?.messages)
       return Boolean(this.shell?.summary?.messages_shared)
     },
-    familyUnread() {
-      return this.messageUnread === null
-        ? Number(this.shell?.summary?.message_unread || 0)
-        : this.messageUnread
-    },
     navBadges() {
       const count = this.selectedChildId
         ? Number(this.visibleSummary.needs_attention || 0)
@@ -391,8 +380,6 @@ export default {
       const badges = {}
       if (count > 0) badges.learning = count
       if (unread > 0) badges.messages = unread
-      const notices = Number(this.parentNoticeUnread || 0)
-      if (notices > 0) badges.overview = (badges.overview || 0) + notices
       return badges
     },
     childSelectorAllowsAll() {
@@ -404,17 +391,9 @@ export default {
     parentUserId() {
       return Number(this.shell?.parent?.id || this.auth?.id || 0)
     },
-    activeChildLearning() {
-      const id = this.progressChildId
-      if (!id) return null
-      return this.children.find((child) => child.id === id)?.learning || null
-    },
     attendanceShared() {
       const child = this.progressChildId ? this.children.find((row) => row.id === this.progressChildId) : null
       return Boolean(child?.permissions?.attendance)
-    },
-    platformForms() {
-      return Array.isArray(this.auth?.available_platforms) ? this.auth.available_platforms : []
     },
     progressShared() {
       const child = this.selectedChildId ? this.visibleChildren[0] : null
@@ -429,6 +408,9 @@ export default {
     },
     navView() {
       return parentNavActiveView(this.view)
+    },
+    mobileNavView() {
+      return parentMobileNavActiveView(this.view)
     },
   },
   watch: {
@@ -463,8 +445,8 @@ export default {
     if (pathMatch) {
       this.selectedChildId = Number(pathMatch[1])
       this.view = 'child-messages'
-    } else if (/\/parent\/settings\/?$/.test(window.location.pathname)) {
-      this.view = 'settings'
+    } else if (/\/parent\/(?:settings|profile)\/?$/.test(window.location.pathname)) {
+      this.view = 'profile'
     } else if (/\/parent\/children\/?$/.test(window.location.pathname)) {
       this.view = 'children'
     } else {
@@ -481,8 +463,81 @@ export default {
     this.loadShell().then(() => {
       this.ensureChildSelection()
     })
+    this.bindParentShell()
+    this.stopLiveRefresh = startVisiblePoll(() => {
+      if (this.acting) return
+      this.loadShell({ quiet: true })
+    }, 15000)
+  },
+  beforeUnmount() {
+    this.stopLiveRefresh?.()
+    this.stopLiveRefresh = null
+    this.unbindParentShell()
   },
   methods: {
+    bindParentShell() {
+      leaveForPlatform('parent')
+      this._parentAxiosId = axios.interceptors.request.use((config) => {
+        const url = String(config.url || '')
+        const apiUrl = String(this.auth?.api_url || '')
+        if ((apiUrl && url.startsWith(apiUrl)) || url.includes('/api/parent')) {
+          config.headers = config.headers || {}
+          config.headers['X-Mutqin-Platform'] = 'parent'
+        }
+        return config
+      })
+      this.syncNavLayout()
+      if (typeof window.matchMedia === 'function') {
+        this._navMedia = window.matchMedia('(min-width: 768px) and (max-width: 1199.98px)')
+        this._onNavMedia = () => this.syncNavLayout()
+        this._navMedia.addEventListener?.('change', this._onNavMedia)
+      }
+      const viewport = window.visualViewport
+      if (viewport && this.$el?.style) {
+        this._onKeyboard = () => {
+          const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
+          this.$el.style.setProperty('--parent-keyboard-inset', `${Math.round(inset)}px`)
+          this.keyboardOpen = inset > 80
+        }
+        viewport.addEventListener('resize', this._onKeyboard)
+        viewport.addEventListener('scroll', this._onKeyboard)
+        this._onKeyboard()
+      }
+    },
+    unbindParentShell() {
+      if (this._parentAxiosId != null) {
+        axios.interceptors.request.eject(this._parentAxiosId)
+        this._parentAxiosId = null
+      }
+      this._navMedia?.removeEventListener?.('change', this._onNavMedia)
+      const viewport = window.visualViewport
+      if (viewport && this._onKeyboard) {
+        viewport.removeEventListener('resize', this._onKeyboard)
+        viewport.removeEventListener('scroll', this._onKeyboard)
+      }
+    },
+    syncNavLayout() {
+      const tablet = this._navMedia ? this._navMedia.matches : false
+      this.navIsTablet = tablet
+      this.navCompact = tablet ? this.readNavCollapsed() : false
+    },
+    readNavCollapsed() {
+      try {
+        const value = window.localStorage.getItem(PARENT_SIDEBAR_COLLAPSED_KEY)
+        if (value === '0' || value === 'false') return false
+        return true
+      } catch {
+        return true
+      }
+    },
+    toggleNavCompact() {
+      this.navCompact = !this.navCompact
+      try {
+        window.localStorage.setItem(PARENT_SIDEBAR_COLLAPSED_KEY, this.navCompact ? '1' : '0')
+      } catch {
+        /* Storage is optional. */
+      }
+    },
     openPrimaryView(id) {
       this.openView(id)
     },
@@ -533,13 +588,8 @@ export default {
       this.persistChildSelection()
       if (alreadyLearning) this.loadLearningDetail()
     },
-    openProgress(id, attemptId = null) {
-      this.selectedChildId = id || this.selectedChildId || (this.children.length === 1 ? this.children[0].id : null)
-      this.progressFocusAttemptId = attemptId ? Number(attemptId) : null
-      const alreadyProgress = this.view === 'progress'
-      this.openView('progress')
-      this.persistChildSelection()
-      if (alreadyProgress && this.progressFocusAttemptId) this.reloadProgressAndAttendance()
+    openProgress(id) {
+      this.openReports(id)
     },
     openMessages(id) {
       this.selectedChildId = id
@@ -551,7 +601,7 @@ export default {
       if (childId > 0) this.selectedChildId = childId
       if (!href) {
         if (item?.type?.includes('message')) this.openView('messages')
-        else if (item?.type?.includes('attendance')) this.openView('progress')
+        else if (item?.type?.includes('attendance')) this.openReports(childId || this.selectedChildId)
         else this.openView('learning')
         return
       }
@@ -574,7 +624,7 @@ export default {
           return
         }
         if (view === 'progress' || item?.type === 'parent_attendance') {
-          this.openProgress(child || this.selectedChildId)
+          this.openReports(child || this.selectedChildId)
           return
         }
         if (view === 'reports') {
@@ -610,8 +660,9 @@ export default {
       const ids = this.detailChildIds
       if (!ids.length || this.view !== 'learning') return
       const force = options.force === true
+      const quiet = options.quiet === true
       const cacheKey = this.learningDetailCacheKey()
-      if (!force) {
+      if (!force && !quiet) {
         const cached = this.detailNavCache.read(cacheKey)
         if (cached) {
           this.learningRows = cached.rows
@@ -620,8 +671,9 @@ export default {
         }
       }
       const requestId = ++this.learningRequestId
-      this.learningLoading = true
-      this.learningError = false
+      const hasRows = this.learningRows.length > 0
+      if (!(quiet && hasRows)) this.learningLoading = true
+      if (!quiet) this.learningError = false
       const params = {
         activity: this.learningFilters.activity || undefined,
         status: this.learningFilters.status,
@@ -644,6 +696,7 @@ export default {
         const truncated = chunks.some((chunk) => chunk.truncated)
         this.learningRows = rows
         this.learningTruncated = truncated
+        this.learningError = false
         this.detailNavCache.write(cacheKey, { rows, truncated })
         if (this.focusAssignmentId) {
           const match = this.learningRows.find((row) => Number(row.id) === Number(this.focusAssignmentId))
@@ -651,6 +704,7 @@ export default {
         }
       } catch {
         if (requestId !== this.learningRequestId) return
+        if (quiet && hasRows) return
         this.learningError = true
         this.learningRows = []
       } finally {
@@ -731,8 +785,9 @@ export default {
       const id = this.progressChildId
       if (!id || this.view !== 'progress') return
       const force = options.force === true
+      const quiet = options.quiet === true
       const cacheKey = this.detailNavCache.stableKey(['progress', id, this.progressWindow])
-      if (!force) {
+      if (!force && !quiet) {
         const cached = this.detailNavCache.read(cacheKey)
         if (cached) {
           this.progressPayload = cached
@@ -741,8 +796,9 @@ export default {
         }
       }
       const requestId = ++this.progressRequestId
-      this.progressLoading = true
-      this.progressError = false
+      const hasPayload = Boolean(this.progressPayload)
+      if (!(quiet && hasPayload)) this.progressLoading = true
+      if (!quiet) this.progressError = false
       try {
         const { data } = await axios.get(`${this.auth.api_url}/children/${id}/progress`, {
           params: { window: this.progressWindow },
@@ -750,10 +806,12 @@ export default {
         })
         if (requestId !== this.progressRequestId) return
         this.progressPayload = data
+        this.progressError = false
         this.detailNavCache.write(cacheKey, data)
-        if (this.attendanceShared) this.loadAttendanceDetail()
+        if (this.attendanceShared && !quiet) this.loadAttendanceDetail()
       } catch {
         if (requestId !== this.progressRequestId) return
+        if (quiet && hasPayload) return
         this.progressError = true
         this.progressPayload = null
       } finally {
@@ -764,8 +822,9 @@ export default {
       const id = this.selectedChildId
       if (!id || this.view !== 'child') return
       const force = options.force === true
+      const quiet = options.quiet === true
       const cacheKey = this.detailNavCache.stableKey(['profile', id])
-      if (!force) {
+      if (!force && !quiet) {
         const cached = this.detailNavCache.read(cacheKey)
         if (cached) {
           this.childProfile = cached
@@ -773,17 +832,20 @@ export default {
         }
       }
       const requestId = ++this.profileRequestId
-      this.profileLoading = true
-      this.profileError = false
+      const hasProfile = Boolean(this.childProfile)
+      if (!(quiet && hasProfile)) this.profileLoading = true
+      if (!quiet) this.profileError = false
       try {
         const { data } = await axios.get(`${this.auth.api_url}/children/${id}/profile`, {
           headers: { Accept: 'application/json' },
         })
         if (requestId !== this.profileRequestId) return
         this.childProfile = data
+        this.profileError = false
         this.detailNavCache.write(cacheKey, data)
       } catch {
         if (requestId !== this.profileRequestId) return
+        if (quiet && hasProfile) return
         this.profileError = true
         this.childProfile = null
       } finally {
@@ -796,8 +858,10 @@ export default {
         window.history.replaceState({}, '', path)
         return
       }
-      if (this.view === 'settings') {
-        window.history.replaceState({}, '', '/parent/settings')
+      if (this.view === 'profile' || this.view === 'settings') {
+        const path = window.location.pathname
+        const keepSettings = /\/parent\/settings\/?$/.test(path)
+        window.history.replaceState({}, '', keepSettings ? '/parent/settings' : '/parent/profile')
         return
       }
       if (this.view === 'children' && !this.selectedChildId) {
@@ -846,14 +910,12 @@ export default {
         this.acting = false
       }
     },
-    setSummaryPeriod(period) {
-      if (period === this.summaryPeriod) return
-      this.summaryPeriod = period === 'month' ? 'month' : 'week'
-      this.loadShell()
-    },
-    async loadShell() {
-      this.loading = this.shell === null
-      this.error = false
+    async loadShell(options = {}) {
+      const quiet = options.quiet === true
+      if (!quiet) {
+        this.loading = this.shell === null
+        this.error = false
+      }
       try {
         const { data } = await axios.get(`${this.auth.api_url}/shell`, {
           headers: { Accept: 'application/json' },
@@ -861,13 +923,14 @@ export default {
         })
         this.detailNavCache?.invalidate()
         this.shell = data
+        this.error = false
         this.messageUnread = null
         this.ensureChildSelection()
-        if (this.view === 'learning') this.loadLearningDetail()
-        if (this.view === 'progress') this.reloadProgressAndAttendance()
-        if (this.view === 'child') this.loadChildProfile()
+        if (this.view === 'learning') this.loadLearningDetail({ force: true, quiet })
+        if (this.view === 'progress') this.loadProgressDetail({ force: true, quiet })
+        if (this.view === 'child') this.loadChildProfile({ force: true, quiet })
       } catch {
-        this.error = true
+        if (!quiet || !this.shell) this.error = true
       } finally {
         this.loading = false
       }

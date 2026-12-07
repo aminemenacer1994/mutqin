@@ -43,10 +43,13 @@ export function isLearningRowOverdue(row) {
 
 export function sortLearningRows(rows = []) {
   return [...rows].sort((a, b) => {
-    const overdueA = isLearningRowOverdue(a) ? 0 : 1
-    const overdueB = isLearningRowOverdue(b) ? 0 : 1
-    if (overdueA !== overdueB) return overdueA - overdueB
-    return dueTimestamp(a) - dueTimestamp(b)
+    const aTime = dueTimestamp(a)
+    const bTime = dueTimestamp(b)
+    const aMissing = !Number.isFinite(aTime)
+    const bMissing = !Number.isFinite(bTime)
+    if (aMissing !== bMissing) return aMissing ? 1 : -1
+    if (aTime !== bTime) return bTime - aTime
+    return Number(b?.id || 0) - Number(a?.id || 0)
   })
 }
 
@@ -69,6 +72,34 @@ export function homeworkRowIndicator(row) {
 
 export function homeworkRowStatusLabelKey(row) {
   return homeworkStatusLabelKey(resolveHomeworkIndicator(row))
+}
+
+/**
+ * Parent-facing homework state. Needs revision stays distinct from in progress
+ * without changing the learner indicator map.
+ */
+export function parentHomeworkPresentation(t, row) {
+  const raw = String(row?.display_status || (row?.overdue ? 'overdue' : row?.status) || 'pending')
+  if (raw === 'needs_correction' || raw === 'needs_revision' || row?.review_state === 'needs_correction') {
+    return {
+      className: 'is-revision',
+      label: t('parent.homework_status_needs_revision'),
+      icon: 'bi bi-arrow-repeat',
+    }
+  }
+  const indicator = resolveHomeworkIndicator({ ...row, display_status: raw === 'overdue' ? 'overdue' : (row?.display_status || row?.status) })
+  if (indicator === 'submitted') {
+    return {
+      className: 'is-submitted',
+      label: t('parent.homework_status_awaiting_review'),
+      icon: 'bi bi-hourglass-split',
+    }
+  }
+  return {
+    className: homeworkParentStatusClass(indicator),
+    label: t(homeworkStatusLabelKey(indicator)),
+    icon: homeworkStatusIcon(indicator),
+  }
 }
 
 export function passageTitleDirection(text) {

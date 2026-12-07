@@ -89,7 +89,8 @@ html[data-theme] [data-platform-shell="parent"] .parent-pills {
   gap: 4px;
 }
 html[data-theme] [data-platform-shell="parent"] .parent-pills button {
-  min-height: 36px;
+  min-height: 44px;
+  min-width: 44px;
   padding: 8px 16px;
   border-radius: 8px;
   font-size: 13px;
@@ -278,6 +279,15 @@ html[data-theme] [data-platform-shell="parent"] .parent-report-support__body { d
 html[data-theme] [data-platform-shell="parent"] .parent-report-support__body > .parent-panel { padding: 0 0 20px; border: 0; border-bottom: 1px solid var(--teacher-line); border-radius: 0; }
 /* One settings panel at a time, with compact labels and normal-size actions. */
 html[data-theme] [data-platform-shell="parent"] .parent-settings__grid { display: block; }
+html[data-theme] [data-platform-shell="parent"] .parent-settings :is(.form-control, .form-select) {
+  min-height: 42px;
+  color: var(--teacher-text);
+  background-color: var(--teacher-surface);
+  border-color: var(--teacher-line);
+}
+html[data-theme] [data-platform-shell="parent"] .parent-settings .learner-settings__form {
+  max-width: 520px;
+}
 html[data-theme] [data-platform-shell="parent"] .parent-settings__card { display: grid; gap: 20px; align-content: start; }
 html[data-theme] [data-platform-shell="parent"] .parent-settings__card > :is(form, .parent-settings__field, .parent-settings__theme) { width: 100%; max-width: 720px; }
 html[data-theme] [data-platform-shell="parent"] .parent-settings__field { gap: 6px; }
@@ -287,6 +297,7 @@ html[data-theme] [data-platform-shell="parent"] .parent-settings__card .teacher-
 html[data-theme] [data-platform-shell="parent"] .parent-settings__card .teacher-account__section-head h2 { font-size: 18px; }
 html[data-theme] [data-platform-shell="parent"] .parent-settings__card .teacher-account__section-head p { font-size: 13px; }
 html[data-theme] [data-platform-shell="parent"] .parent-settings__card .teacher-account__action { width: auto; justify-self: start; }
+html[data-theme] [data-platform-shell="parent"] .parent-settings :is(.btn, .teacher-tabs__tab, .parent-settings__theme-pills button) { min-height: 44px; }
 html[data-theme] [data-platform-shell="parent"] .parent-settings__form > button { justify-self: start; }
 html[data-theme] [data-platform-shell="parent"] .parent-settings__details summary { list-style: revert; }
 /* Messages use two adjacent panes, not a card nested inside another card. */
@@ -331,7 +342,15 @@ html[data-theme] [data-platform-shell="parent"] .parent-progress-lifetime li {
 }
 html[data-theme] [data-platform-shell="parent"] .parent-progress-lifetime strong { font-size: 26px; }
 html[data-theme] [data-platform-shell="parent"] .parent-messages-workspace {
-  --parent-messages-pane-height: max(400px, calc(100dvh - 244px));
+  --parent-messages-pane-height: max(360px, calc(100dvh - 328px));
+}
+@media (max-width: 767.98px) {
+  [data-platform-shell="parent"] .parent-messages.is-thread-open > .teacher-page-header {
+    display: none;
+  }
+  html[data-theme] [data-platform-shell="parent"] .parent-messages.is-thread-open .parent-messages-workspace {
+    --parent-messages-pane-height: max(280px, calc(100dvh - 148px));
+  }
 }
 html[data-theme] [data-platform-shell="parent"] .parent-messages-search input { min-height: 24px; padding: 0; }
 @media (max-width: 991.98px) {
@@ -365,14 +384,22 @@ html[data-theme] [data-platform-shell="parent"] .parent-messages-search input { 
     color: var(--teacher-accent-ink);
   }
 }
-@media (max-width: 991.98px) {
-  html[data-theme] [data-platform-shell="parent"] .teacher-nav-shell--mobile .teacher-nav__link { padding-inline: 2px; }
+@media (max-width: 767.98px) {
+  html[data-theme] [data-platform-shell="parent"] .teacher-nav-shell--mobile .teacher-nav__link {
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 2px;
+  }
   html[data-theme] [data-platform-shell="parent"] .teacher-nav-shell--mobile .teacher-nav__label {
     max-width: 100%;
-    overflow: visible;
-    text-overflow: clip;
+    overflow: hidden;
+    text-overflow: unset;
     font-size: 11px;
-    white-space: nowrap;
+    line-height: 1.15;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
   }
 }
 @media (max-width: 575.98px) {
@@ -391,4 +418,308 @@ html[data-theme] [data-platform-shell="parent"] .parent-messages-search input { 
   }
   html[data-theme] [data-platform-shell="parent"] .teacher-activity-list > li > button > .bi-chevron-right { grid-column: 3; grid-row: 1 / 3; }
   html[data-theme] [data-platform-shell="parent"] .teacher-activity-list__avatar { grid-column: 1; grid-row: 1 / 3; }
+}
+
+/* Parent shell: fluid from 320px through ultra-wide, with its own navigation.
+   Teacher and student shells keep the shared 992px bottom bar. */
+[data-platform-shell="parent"].teacher-dashboard {
+  font-size: clamp(14px, 0.15vw + 13.6px, 17px);
+}
+[data-platform-shell="parent"] :is(p, h1, h2, h3, h4, li, small, .teacher-nav__label, .parent-settings__help, .teacher-page-header__hint) {
+  overflow-wrap: anywhere;
+}
+[data-platform-shell="parent"] .teacher-page-header__title,
+[data-platform-shell="parent"] .teacher-hero__title {
+  font-size: clamp(22px, 1.1vw + 16px, 34px);
+}
+[data-platform-shell="parent"].teacher-dashboard .teacher-dashboard__shell.container-fluid {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  padding-left: max(12px, env(safe-area-inset-left));
+  padding-right: max(12px, env(safe-area-inset-right));
+}
+[data-platform-shell="parent"] .parent-sidebar {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  align-content: start;
+}
+[data-platform-shell="parent"] .parent-nav-collapse {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--teacher-line);
+  border-radius: 10px;
+  background: var(--teacher-surface);
+  color: var(--teacher-text);
+}
+[data-platform-shell="parent"] :is(.btn, .btn-sm, .parent-child-select__trigger, .parent-nav-collapse) {
+  min-height: 44px;
+}
+@media (min-width: 768px) {
+  [data-platform-shell="parent"].teacher-dashboard .teacher-dashboard__shell.container-fluid {
+    padding-left: max(20px, env(safe-area-inset-left));
+    padding-right: max(20px, env(safe-area-inset-right));
+  }
+}
+@media (min-width: 768px) and (max-width: 1199.98px) {
+  [data-platform-shell="parent"] .teacher-dashboard__layout {
+    display: grid;
+    grid-template-columns: var(--teacher-nav-width) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+  [data-platform-shell="parent"] .teacher-nav-shell--desktop { display: block; }
+  [data-platform-shell="parent"] .teacher-nav-shell--mobile { display: none; }
+  [data-platform-shell="parent"].user-dashboard.teacher-dashboard {
+    padding-bottom: 32px !important;
+  }
+  [data-platform-shell="parent"] .parent-nav-collapse { display: inline-flex; }
+  [data-platform-shell="parent"][data-parent-nav="expanded"] { --teacher-nav-width: 208px; }
+  [data-platform-shell="parent"][data-parent-nav="compact"] { --teacher-nav-width: 76px; }
+  [data-platform-shell="parent"][data-parent-nav="compact"] .teacher-nav-shell--desktop .teacher-nav__link {
+    position: relative;
+    justify-content: center;
+    padding-inline: 0;
+  }
+  [data-platform-shell="parent"][data-parent-nav="compact"] .teacher-nav-shell--desktop .teacher-nav__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  [data-platform-shell="parent"][data-parent-nav="compact"] .teacher-nav-shell--desktop .teacher-nav__badge {
+    position: absolute;
+    top: 6px;
+    inset-inline-end: 6px;
+  }
+}
+@media (min-width: 1200px) {
+  [data-platform-shell="parent"].teacher-dashboard { --teacher-nav-width: 208px; }
+  [data-platform-shell="parent"].teacher-dashboard .teacher-dashboard__shell.container-fluid {
+    padding-left: max(32px, env(safe-area-inset-left));
+    padding-right: max(32px, env(safe-area-inset-right));
+  }
+}
+@media (max-width: 767.98px) {
+  [data-platform-shell="parent"].teacher-dashboard {
+    --teacher-mobile-nav-offset: calc(4.75rem + env(safe-area-inset-bottom));
+  }
+  [data-platform-shell="parent"] .parent-stats,
+  [data-platform-shell="parent"] .parent-progress-lifetime {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  }
+  [data-platform-shell="parent"][data-keyboard="open"] .teacher-nav-shell--mobile {
+    display: none;
+  }
+  [data-platform-shell="parent"][data-keyboard="open"].user-dashboard.teacher-dashboard {
+    padding-bottom: max(12px, env(safe-area-inset-bottom)) !important;
+  }
+}
+@media (max-width: 359.98px) {
+  html[data-theme] [data-platform-shell="parent"] .parent-stats,
+  html[data-theme] [data-platform-shell="parent"] .parent-progress-lifetime,
+  html[data-theme] [data-platform-shell="parent"] .parent-section-tabs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 1600px) {
+  [data-platform-shell="parent"] .parent-home-columns,
+  [data-platform-shell="parent"] .parent-progress-sections {
+    gap: clamp(20px, 1.2vw, 32px);
+  }
+}
+
+/* Group 4: keep the parent shell inside the viewport and give the simplified home a grid. */
+[data-platform-shell="parent"].teacher-dashboard {
+  overflow-x: clip;
+}
+[data-platform-shell="parent"] :is(.teacher-dashboard__main, .teacher-view-stage, .parent-home, .parent-messages-layout) {
+  min-width: 0;
+  max-width: 100%;
+}
+[data-platform-shell="parent"] .parent-home-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+[data-platform-shell="parent"] .parent-home-summary__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr));
+  gap: 12px;
+  margin: 0;
+}
+[data-platform-shell="parent"] .parent-home-summary__stat {
+  min-width: 0;
+}
+[data-platform-shell="parent"] .parent-home-summary__stat dt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+[data-platform-shell="parent"] .parent-home-summary__stat dd {
+  margin: 4px 0 0;
+  font-size: clamp(20px, 2vw, 28px);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+[data-platform-shell="parent"] .parent-home-attendance {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-platform-shell="parent"] .parent-home-attendance li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+html[data-theme] [data-platform-shell="parent"] :is(.parent-pills button, .parent-messages-search, .parent-section-tabs button, .teacher-direct-thread__send) {
+  min-height: 44px;
+}
+html[data-theme] [data-platform-shell="parent"] .parent-homework-detail__summary {
+  background: var(--teacher-surface-soft);
+  color: var(--teacher-text-soft);
+}
+[data-platform-shell="parent"] .modal-dialog {
+  width: min(720px, calc(100vw - 24px));
+  max-width: min(720px, calc(100vw - 24px));
+  margin-inline: auto;
+}
+[data-platform-shell="parent"] .parent-child-select__menu {
+  max-width: min(320px, calc(100vw - 24px));
+  overflow-x: hidden;
+}
+@media (max-width: 767.98px) {
+  [data-platform-shell="parent"] .parent-home-summary,
+  [data-platform-shell="parent"] .parent-progress-sections {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-platform-shell="parent"] .parent-messages .teacher-direct-thread__composer {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    background: var(--teacher-surface);
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  [data-platform-shell="parent"][data-keyboard="open"] .parent-messages .teacher-direct-thread__composer {
+    padding-bottom: 8px;
+  }
+}
+@media (max-width: 419.98px) {
+  [data-platform-shell="parent"] .parent-home-summary__stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+[dir="rtl"] [data-platform-shell="parent"] :is(.parent-messages, .parent-child-messages) .teacher-direct-thread__bubble.is-own {
+  align-self: start;
+}
+[dir="rtl"] [data-platform-shell="parent"] :is(.parent-messages, .parent-child-messages) .teacher-direct-thread__bubble.is-student {
+  align-self: end;
+}
+[dir="rtl"] [data-platform-shell="parent"] :is(.bi-chevron-right, .bi-arrow-right) {
+  transform: scaleX(-1);
+}
+
+[data-platform-shell="parent"] .parent-home-section-foot {
+  margin-top: 16px;
+}
+
+[data-platform-shell="parent"] .parent-homework-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+[data-platform-shell="parent"] .parent-homework-status__pill {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid var(--teacher-line);
+  border-radius: 999px;
+  background: var(--teacher-surface);
+  color: var(--teacher-text);
+  font-size: 13px;
+  font-weight: 650;
+}
+[data-platform-shell="parent"] .parent-homework-status__pill.is-active {
+  border-color: transparent;
+  background: var(--teacher-accent-soft);
+  color: var(--teacher-accent-ink);
+}
+[data-platform-shell="parent"] .parent-homework-toolbar {
+  align-items: center;
+}
+[data-platform-shell="parent"] .parent-homework-toolbar__toggle {
+  display: inline-flex;
+}
+[data-platform-shell="parent"] .parent-homework-toolbar__filters {
+  display: none;
+  flex-basis: 100%;
+}
+[data-platform-shell="parent"] .parent-homework-toolbar.is-expanded .parent-homework-toolbar__filters {
+  display: flex;
+}
+[data-platform-shell="parent"] .parent-homework-card__hit {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+[data-platform-shell="parent"] .parent-homework-card__go {
+  color: var(--teacher-text-soft);
+  font-size: 14px;
+}
+@media (max-width: 720px) {
+  [data-platform-shell="parent"] .parent-homework-card__hit {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  [data-platform-shell="parent"] .parent-homework-card__go {
+    display: none;
+  }
+}
+
+[data-platform-shell="parent"] :is(.parent-messages, .parent-child-messages) .teacher-direct-thread__bubble-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+[data-platform-shell="parent"] :is(.parent-messages, .parent-child-messages) .teacher-direct-thread__bubble-foot {
+  margin-top: 6px;
+  justify-content: flex-end;
+  gap: 10px;
+}
+[data-platform-shell="parent"] .teacher-direct-thread__report-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+[data-platform-shell="parent"] .teacher-direct-thread__report-link:focus-visible {
+  outline: 2px solid var(--teacher-accent);
+  outline-offset: 2px;
+}
+
+[data-platform-shell="parent"] .parent-settings__grid {
+  max-width: 720px;
+}
+[data-platform-shell="parent"] .parent-settings .learner-settings__form + .learner-settings__divider {
+  margin-top: 8px;
 }

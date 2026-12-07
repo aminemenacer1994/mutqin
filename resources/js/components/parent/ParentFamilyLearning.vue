@@ -4,11 +4,29 @@
       <div>
         <p class="teacher-kicker">{{ t('parent.workspace_label') }}</p>
         <h1 class="teacher-page-header__title">{{ t('parent.nav_learning') }}</h1>
-        <p class="teacher-page-header__hint">{{ t('parent.learning_detail_hint') }}</p>
       </div>
     </header>
 
-    <div v-if="children.length" class="parent-filters parent-homework-toolbar" :class="{ 'is-expanded': filtersOpen }">
+    <div
+      v-if="children.length && shared"
+      class="parent-homework-status"
+      role="group"
+      :aria-label="t('parent.filter_status')"
+    >
+      <button
+        v-for="item in statusFilters"
+        :key="item.id"
+        type="button"
+        class="parent-homework-status__pill"
+        :class="{ 'is-active': filters.status === item.id }"
+        :aria-pressed="filters.status === item.id ? 'true' : 'false'"
+        @click="updateFilter('status', item.id)"
+      >
+        {{ t(item.label) }}
+      </button>
+    </div>
+
+    <div v-if="children.length && shared" class="parent-filters parent-homework-toolbar" :class="{ 'is-expanded': filtersOpen }">
       <button
         type="button"
         class="parent-homework-toolbar__toggle"
@@ -24,6 +42,7 @@
         :from="filters.from"
         :to="filters.to"
         :expanded="filtersOpen"
+        hide-status
         @activity="updateFilter('activity', $event)"
         @status="updateFilter('status', $event)"
         @from="updateFilter('from', $event)"
@@ -94,22 +113,15 @@
                     :aria-label="viewLabel(item)"
                     @click="openDetail(item)"
                   >
-                    <span class="parent-task__icon" aria-hidden="true"><i :class="activityIcon(item.assignment?.activity)"></i></span>
                     <span class="parent-homework-card__body">
                       <strong class="parent-homework-card__title" :dir="titleDir(item)">{{ taskTitle(item) }}</strong>
                       <small class="parent-homework-card__meta">{{ cardMeta(item) }}</small>
-                      <span class="parent-homework-card__badges">
-                        <span v-if="categoryLabel(item)" class="parent-status is-quiet">{{ categoryLabel(item) }}</span>
-                        <span class="parent-status" :class="statusClass(item.display_status)">
-                          <i :class="statusIcon(item.display_status)" aria-hidden="true"></i>
-                          {{ statusLabel(item.display_status) }}
-                        </span>
-                      </span>
                     </span>
-                    <span class="parent-homework-card__cta">
-                      {{ t('parent.homework_view_details') }}
-                      <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                    <span class="parent-status" :class="statusClass(item.display_status)">
+                      <i :class="statusIcon(item.display_status)" aria-hidden="true"></i>
+                      {{ statusLabel(item.display_status) }}
                     </span>
+                    <i class="bi bi-chevron-right parent-homework-card__go" aria-hidden="true"></i>
                   </button>
                 </article>
               </li>
@@ -297,7 +309,7 @@
 
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
-import { activityIcon, activityName, formatWhen, passageLabel } from '../../scripts/parent/dashboard'
+import { activityName, formatWhen, passageLabel } from '../../scripts/parent/dashboard'
 import {
   hasLearningFiltersActive,
   assignmentRecitationDemo,
@@ -359,6 +371,13 @@ export default {
     return {
       active: null,
       filtersOpen: false,
+      statusFilters: [
+        { id: 'all', label: 'parent.filter_all_statuses' },
+        { id: 'pending', label: 'parent.homework_pending' },
+        { id: 'overdue', label: 'parent.homework_overdue' },
+        { id: 'awaiting_confirmation', label: 'parent.homework_status_awaiting_review' },
+        { id: 'completed', label: 'parent.homework_completed' },
+      ],
       acknowledging: false,
       feedbackAcking: false,
       panels: {
@@ -531,7 +550,6 @@ export default {
         }
       })
     },
-    activityIcon,
     onChildChange(event) {
       const value = Number(event.target.value || 0)
       this.$emit('select-child', value > 0 ? value : null)

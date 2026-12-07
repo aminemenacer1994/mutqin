@@ -288,7 +288,47 @@ export function upcomingHomeworkRows(homework = [], limit = 5, now = new Date())
 }
 
 export function latestFeedbackRows(feedback = [], limit = 3) {
-  return (feedback || []).slice(0, limit)
+  return [...(feedback || [])]
+    .sort((a, b) => {
+      const aTime = Date.parse(a?.at || '') || 0
+      const bTime = Date.parse(b?.at || '') || 0
+      if (aTime !== bTime) return bTime - aTime
+      return Number(b?.id || 0) - Number(a?.id || 0)
+    })
+    .slice(0, limit)
+}
+
+/** Open homework, newest deadline first. */
+export function recentHomeworkRows(homework = [], limit = 5) {
+  return [...(homework || [])]
+    .sort((a, b) => {
+      const aTime = Date.parse(a?.due_at || a?.at || '') || 0
+      const bTime = Date.parse(b?.due_at || b?.at || '') || 0
+      if (aTime !== bTime) return bTime - aTime
+      return Number(b?.id || 0) - Number(a?.id || 0)
+    })
+    .slice(0, limit)
+}
+
+/**
+ * Mutually exclusive homework counts from the guardian monitoring snapshot.
+ * Open excludes tasks already counted as overdue or awaiting review.
+ */
+export function homeworkOverviewCounts(children = []) {
+  const totals = { completed: 0, awaiting: 0, overdue: 0, open: 0, shared: false }
+  ;(children || []).forEach((child) => {
+    const tasks = child?.monitoring?.tasks
+    if (!tasks) return
+    totals.shared = true
+    const awaiting = Number(tasks.awaiting_review || 0)
+    const overdue = Number(tasks.overdue || 0)
+    const outstanding = Number(tasks.outstanding || 0)
+    totals.completed += Number(tasks.completed || 0)
+    totals.awaiting += awaiting
+    totals.overdue += overdue
+    totals.open += Math.max(0, outstanding - awaiting - overdue)
+  })
+  return totals
 }
 
 export function childHomeworkPill(t, child, homework = [], now = new Date()) {

@@ -54,6 +54,15 @@
     $supportedDocumentLocales = ['en', 'ar', 'fr', 'id', 'tr', 'es', 'ur'];
     $activeLocaleOption = $appLocaleOptions[$appLocale] ?? ['flag' => '🇬🇧', 'label' => strtoupper($appLocale)];
     $navUser = auth()->user();
+    $onParentWorkspace = request()->routeIs(
+        'parent.dashboard',
+        'parent.settings',
+        'parent.profile',
+        'parent.children',
+        'parent.invitation.show',
+        'parent.link-code',
+        'guardian.children.messages',
+    );
     $navAvatarPayload = $navUser ? \App\Support\ProfileAvatar::payload($navUser) : null;
     $navAvatarUrl = $navAvatarPayload['avatar_url'] ?? null;
     $navAvatarSrcset = $navAvatarPayload['avatar_srcset'] ?? null;
@@ -121,7 +130,7 @@
     {{-- This stylesheet is emitted by webpack's Vue loader, not by a Mix entry.
          It is therefore not guaranteed to be present in mix-manifest.json. --}}
     <link rel="stylesheet" href="{{ asset('css/vue-styles.css').'?v='.$vueStylesFingerprint }}">
-    @if(request()->routeIs('teacher.dashboard', 'teacher.onboarding', 'parent.dashboard', 'parent.invitation.show', 'parent.link-code', 'dashboard', 'progress.dashboard'))
+    @if($onParentWorkspace || request()->routeIs('teacher.dashboard', 'teacher.onboarding', 'dashboard', 'progress.dashboard'))
         @php
             $teacherStylesUrl = \App\Support\MixAssetUrl::withManifestBuild('css/teacher-dashboard.css', $mixManifestPath);
         @endphp
@@ -8321,7 +8330,7 @@
         }
     </style>
 </head>
-<body dir="{{ $appDirection }}" class="{{ $teacherBetaEnforced ? 'mutqin-teacher-beta ' : '' }}{{ \App\Support\MutqinDomains::usesEarlyAccessNav(request()) ? 'mutqin-early-access-nav ' : '' }}{{ request()->routeIs('teacher.dashboard', 'parent.dashboard', 'parent.invitation.show', 'parent.link-code', 'teacher.onboarding') ? 'teacher-page ' : '' }}{{ request()->routeIs('home') ? 'marketing-home ' : '' }}{{ request()->routeIs('memorisation', 'memorisation.demo') ? 'memorisation-page ' : '' }}">
+<body dir="{{ $appDirection }}" class="{{ $teacherBetaEnforced ? 'mutqin-teacher-beta ' : '' }}{{ \App\Support\MutqinDomains::usesEarlyAccessNav(request()) ? 'mutqin-early-access-nav ' : '' }}{{ request()->routeIs('teacher.dashboard', 'teacher.onboarding') ? 'teacher-page ' : '' }}{{ $onParentWorkspace ? 'parent-page ' : '' }}{{ request()->routeIs('home') ? 'marketing-home ' : '' }}{{ request()->routeIs('memorisation', 'memorisation.demo') ? 'memorisation-page ' : '' }}">
     @if ($teacherBetaEnforced)
         <style>
             body.mutqin-teacher-beta .auth-beta-badge { margin-bottom: 1.35rem !important; }
@@ -8436,7 +8445,7 @@
                                 <i class="bi bi-chevron-right nav-link-chevron d-lg-none" aria-hidden="true"></i>
                             </a>
                             @endif
-                            @if (Auth::user()->isTeacher())
+                            @if (Auth::user()->isTeacher() && ! $onParentWorkspace)
                             <a class="nav-link nav-link-dashboard {{ request()->routeIs('teacher.dashboard', 'teacher.onboarding') ? 'active' : '' }}" href="{{ route('teacher.dashboard') }}" data-tour="nav-dashboard">
                                 <i class="bi bi-speedometer2 nav-link-icon" aria-hidden="true"></i>
                                 <span class="nav-link-copy"><strong>{{ $teacherBetaEnforced ? __('ui.teacher_beta_workspace_nav') : __('admin.dashboard') }}</strong><small class="d-lg-none">{{ __('ui.nav_dashboard_sub') }}</small></span>
@@ -8630,7 +8639,7 @@
                                 </a>
                             </li>
                             @endif
-                            @if (Auth::user()->isTeacher() && ! ($teacherBetaEnforced && request()->routeIs('teacher.dashboard', 'teacher.onboarding')))
+                            @if (Auth::user()->isTeacher() && ! $onParentWorkspace && ! ($teacherBetaEnforced && request()->routeIs('teacher.dashboard', 'teacher.onboarding')))
                             <li>
                                 <a
                                     class="dropdown-item"

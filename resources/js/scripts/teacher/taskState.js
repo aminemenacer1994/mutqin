@@ -480,7 +480,23 @@ export function teacherTaskDetailTimeline(row, t, formatWhen) {
     state: timelineStepState(handedIn, submittedCurrent),
   })
 
-  if (lifecycle === TASK_LIFECYCLE.REVISION_REQUESTED) {
+  const correctionReviews = (Array.isArray(row.completion_evidence?.reviews) ? row.completion_evidence.reviews : [])
+    .filter((item) => item && typeof item === 'object' && item.kind === 'correction')
+  if (correctionReviews.length) {
+    correctionReviews.forEach((review, index) => {
+      const note = String(review.note || '').trim()
+      const current = lifecycle === TASK_LIFECYCLE.REVISION_REQUESTED && index === correctionReviews.length - 1
+      steps.push({
+        id: `revision-${index}`,
+        icon: 'bi-arrow-counterclockwise',
+        label: t('teacher.task_step_revision'),
+        detail: note || t('teacher.task_detail_status_revision'),
+        when: review.at ? formatWhen(review.at) : '',
+        iso: review.at || '',
+        state: current ? 'is-current' : 'is-done',
+      })
+    })
+  } else if (lifecycle === TASK_LIFECYCLE.REVISION_REQUESTED) {
     const note = String(row.completion_evidence?.correction_note || '').trim()
     steps.push({
       id: 'revision',

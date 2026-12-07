@@ -20,8 +20,12 @@ const views = [
 
 for (const name of views) {
   const source = read(`resources/js/components/parent/${name}`)
-  assert.match(source, /teacher-page-header/, `${name} uses shared page header`)
-  assert.match(source, /teacher-page-header__title/, `${name} exposes a single page title`)
+  if (name === 'ParentFamilyOverview.vue') {
+    assert.match(source, /teacher-hero__title/, 'Home uses a greeting hero')
+  } else {
+    assert.match(source, /teacher-page-header/, `${name} uses shared page header`)
+    assert.match(source, /teacher-page-header__title/, `${name} exposes a single page title`)
+  }
   assert.match(source, /teacher-stack/, `${name} uses teacher stack spacing`)
 }
 

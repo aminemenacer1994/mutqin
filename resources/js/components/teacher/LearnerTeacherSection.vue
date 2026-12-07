@@ -244,7 +244,7 @@
           <p v-if="detailPhase(detailItem) === 'submitted'" class="student-homework-detail__note">
             {{ assignmentStatusRationale(detailItem) || t('dashboard.learning_teacher_will_review') }}
           </p>
-          <section v-if="detailPhase(detailItem) !== 'submitted' && (instructionText(detailItem) || instructionVoice(detailItem)?.available || recitationDemoVoice(detailItem)?.available)" class="learner-assignment-modal__section">
+          <section v-if="instructionText(detailItem) || instructionVoice(detailItem)?.available || recitationDemoVoice(detailItem)?.available" class="learner-assignment-modal__section">
             <h3>{{ t('teacher.assignment_instructions_label') }}</h3>
             <p v-if="instructionText(detailItem)">{{ instructionText(detailItem) }}</p>
             <TeacherAudioFeedbackPlayer
@@ -282,6 +282,14 @@
           <section v-if="correctionNote(detailItem)" class="learner-assignment-modal__section">
             <h3>{{ t('teacher.correction_feedback') }}</h3>
             <p>{{ correctionNote(detailItem) }}</p>
+          </section>
+          <section v-if="archivedCorrectionNotes(detailItem).length" class="learner-assignment-modal__section">
+            <h3>{{ t('teacher.task_step_revision') }}</h3>
+            <ul class="list-unstyled mb-0">
+              <li v-for="(entry, index) in archivedCorrectionNotes(detailItem)" :key="`${entry.at}-${index}`">
+                <p class="mb-1">{{ entry.note }}</p>
+              </li>
+            </ul>
           </section>
           <section v-if="needsCorrection(detailItem) && completionLink(detailItem)?.opensMistakeDetails" class="learner-assignment-modal__section">
             <h3>{{ t('teacher.correction_words_to_practise') }}</h3>
@@ -1651,6 +1659,14 @@ export default {
       const note = row?.completion_evidence?.correction_note
       if (typeof note === 'string' && note.trim()) return note.trim()
       return this.t('teacher.learner_correction_default')
+    },
+    archivedCorrectionNotes(row) {
+      const reviews = Array.isArray(row?.completion_evidence?.reviews) ? row.completion_evidence.reviews : []
+      const notes = reviews
+        .filter((item) => item?.kind === 'correction' && String(item?.note || '').trim())
+        .map((item) => ({ at: item.at || '', note: String(item.note).trim() }))
+      if (this.needsCorrection(row) && notes.length) notes.pop()
+      return notes.reverse()
     },
     closeDetails() {
       this.closeTaskThread()

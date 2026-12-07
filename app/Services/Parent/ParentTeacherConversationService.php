@@ -231,6 +231,7 @@ final class ParentTeacherConversationService
             'child_id' => (int) $note->student_id,
             'child_name' => $note->student?->name,
             'body' => $note->body,
+            'client_message_id' => $note->client_message_id,
             'state' => $note->read_at ? 'read' : 'sent',
             'unread' => $note->read_at === null && ! $own,
             'reported' => $note->reported_at !== null,

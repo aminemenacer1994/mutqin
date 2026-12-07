@@ -30,24 +30,30 @@ class WidgetSnapshotService
      * @param  list<string>|null  $only
      * @return array<string, mixed>
      */
-    public function build(User $user, ?array $only = null, ?int $learningGroupId = null, ?int $studentId = null): array
-    {
+    public function build(
+        User $user,
+        ?array $only = null,
+        ?int $learningGroupId = null,
+        ?int $studentId = null,
+        ?PlatformContext $platform = null,
+    ): array {
         $ttl = (int) config('widgets.cache_ttl_seconds', 120);
         $scopeKey = $learningGroupId !== null && $learningGroupId > 0 ? 'g'.$learningGroupId : 'gall';
         if ($studentId !== null && $studentId > 0) {
             $scopeKey .= '.s'.$studentId;
         }
         $cacheKey = sprintf(
-            'widgets.snapshot.v1.%d.%s.%s',
+            'widgets.snapshot.v2.%d.%s.%s.%s',
             (int) $user->id,
+            $platform?->value ?? 'all',
             md5(json_encode($only ?? ['all'])),
             $scopeKey,
         );
 
-        return Cache::remember($cacheKey, $ttl, function () use ($user, $only, $learningGroupId, $studentId) {
+        return Cache::remember($cacheKey, $ttl, function () use ($user, $only, $learningGroupId, $studentId, $platform) {
             $generatedAt = now();
             $widgets = [];
-            $available = $this->availableWidgets($user);
+            $available = $this->widgetsForPlatform($this->availableWidgets($user), $platform);
 
             foreach ($available as $key) {
                 if ($only !== null && $only !== [] && ! in_array($key, $only, true)) {
@@ -117,6 +123,35 @@ class WidgetSnapshotService
         }
 
         return $widgets;
+    }
+
+    /**
+     * @param  list<string>  $widgets
+     * @return list<string>
+     */
+    public function widgetsForPlatform(array $widgets, ?PlatformContext $platform): array
+    {
+        if ($platform === null) {
+            return $widgets;
+        }
+
+        return array_values(array_filter(
+            $widgets,
+            fn (string $key): bool => $this->widgetPlatform($key) === $platform,
+        ));
+    }
+
+    public function widgetPlatform(string $key): PlatformContext
+    {
+        if (str_starts_with($key, 'teacher_')) {
+            return PlatformContext::Teacher;
+        }
+
+        if (str_starts_with($key, 'parent_')) {
+            return PlatformContext::Parent;
+        }
+
+        return PlatformContext::Learner;
     }
 
     /**

@@ -1134,8 +1134,11 @@ export const learningApi = {
     })
     return data
   },
-  async sendParentMessage(teacherId, studentId, body) {
-    const { data } = await http.post(`/parent/messages/${teacherId}/${studentId}`, { body })
+  async sendParentMessage(teacherId, studentId, body, clientMessageId = null) {
+    const { data } = await http.post(`/parent/messages/${teacherId}/${studentId}`, {
+      body,
+      client_message_id: clientMessageId || createClientMessageId(),
+    })
     return data
   },
   async reportParentMessage(messageId, reason) {

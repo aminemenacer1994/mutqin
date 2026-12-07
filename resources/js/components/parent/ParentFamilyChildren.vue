@@ -28,7 +28,7 @@
           <i class="bi bi-chat-heart" aria-hidden="true"></i>{{ t('parent.home_empty_action_messages') }}
         </button>
         <button type="button" @click="$emit('open-settings')">
-          <i class="bi bi-gear" aria-hidden="true"></i>{{ t('parent.home_empty_action_settings') }}
+          <i class="bi bi-person" aria-hidden="true"></i>{{ t('parent.nav_profile') }}
         </button>
       </div>
     </section>

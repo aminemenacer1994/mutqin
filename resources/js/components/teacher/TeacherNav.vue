@@ -202,26 +202,6 @@ import { clearSharedMutqinBrowserResidue } from '../../utils/mutqinStorageKeys'
 import { resetPostHogOnLogout } from '../../scripts/analytics/posthog'
 import { handleModalKeydown } from '../../utils/modalFocus.js'
 
-const ADMIN_EXPANDED_KEY = 'mutqin.teacher.adminNavExpanded'
-
-function readAdminExpanded() {
-  try {
-    const value = localStorage.getItem(ADMIN_EXPANDED_KEY)
-    if (value === '0' || value === 'false') return false
-    return true
-  } catch {
-    return true
-  }
-}
-
-function persistAdminExpanded(value) {
-  try {
-    localStorage.setItem(ADMIN_EXPANDED_KEY, value ? '1' : '0')
-  } catch {
-    /* storage unavailable */
-  }
-}
-
 export default {
   name: 'TeacherNav',
   mixins: [i18nMixin],
@@ -247,11 +227,14 @@ export default {
     csrfToken: { type: String, default: '' },
     navClass: { type: String, default: '' },
     linkClass: { type: String, default: '' },
+    storageKey: { type: String, default: 'mutqin.teacher.adminNavExpanded' },
+    neutralCounts: { type: Boolean, default: false },
+    countLabelKey: { type: String, default: 'teacher.nav_count' },
   },
   emits: ['select'],
   data() {
     return {
-      adminExpanded: readAdminExpanded(),
+      adminExpanded: this.readStoredExpanded(),
       adminMobileOpen: false,
     }
   },
@@ -297,7 +280,7 @@ export default {
       handler(view) {
         if (this.adminItems.some((item) => item.id === view)) {
           this.adminExpanded = true
-          persistAdminExpanded(true)
+          this.persistStoredExpanded(true)
         }
       },
     },
@@ -332,6 +315,7 @@ export default {
     },
     countTitle(id) {
       const n = this.countFor(id)
+      if (this.neutralCounts) return this.t(this.countLabelKey, { n, count: n })
       if (id === 'assignments' && n) return this.t('teacher.nav_count', { n })
       if (id === 'messages' && n) return this.t('teacher.today_chip_messages_label', { count: n })
       return this.t('teacher.nav_count', { n })
@@ -346,7 +330,23 @@ export default {
         return
       }
       this.adminExpanded = !this.adminExpanded
-      persistAdminExpanded(this.adminExpanded)
+      this.persistStoredExpanded(this.adminExpanded)
+    },
+    readStoredExpanded() {
+      try {
+        const value = localStorage.getItem(this.storageKey)
+        if (value === '0' || value === 'false') return false
+        return true
+      } catch {
+        return true
+      }
+    },
+    persistStoredExpanded(value) {
+      try {
+        localStorage.setItem(this.storageKey, value ? '1' : '0')
+      } catch {
+        /* storage unavailable */
+      }
     },
     selectAdmin(id) {
       this.$emit('select', id)
