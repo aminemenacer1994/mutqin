@@ -229,7 +229,7 @@
             class="teacher-meta learner-home__no-assignments"
           >{{ t('dashboard.home_no_assignments_yet') }}</p>
 
-          <section v-if="homeUpcomingTasks.length" class="teacher-pane learner-home__revisions" aria-labelledby="home-upcoming-title">
+          <section v-if="homeUpcomingTasks.length" class="teacher-pane learner-home__upcoming" aria-labelledby="home-upcoming-title">
             <header class="teacher-pane__head learner-home__section-head">
               <h2 id="home-upcoming-title" class="teacher-pane__title">{{ t('dashboard.home_upcoming') }}</h2>
               <button type="button" class="btn btn-link dash-text-link" @click="openDashPane({ pane: 'learning' })">{{ t('dashboard.home_all_tasks') }}</button>
@@ -245,19 +245,27 @@
                 @click="taskReadyToSubmit(task) ? promptSupportAssignmentCompletion(task) : startSupportAssignment(task)"
               >
                 <span class="learner-home__revision-main">
-                  <strong>{{ assignmentRangeLabel(task) }}</strong>
+                  <strong class="learner-home__revision-title">{{ assignmentRangeLabel(task) }}</strong>
                   <span class="learner-home__revision-meta">
-                    <span v-if="assignmentDue(task).text" class="learner-home__due" :class="`is-${assignmentDue(task).tone}`">{{ assignmentDue(task).text }}</span>
-                    <span class="learner-home__revision-type">{{ assignmentNextActionMeta(task) }}</span>
+                    <span class="learner-teacher__family" :class="`is-${homeAssignmentFamily(task)}`">
+                      {{ homeAssignmentFamilyLabel(task) }}
+                    </span>
+                    <span v-if="assignmentTeacherLabel(task)" class="learner-home__revision-teacher">{{ assignmentTeacherLabel(task) }}</span>
+                    <span v-if="homeAssignmentStageLabel(task)" class="learner-home__revision-stage">{{ homeAssignmentStageLabel(task) }}</span>
                   </span>
                 </span>
+                <span
+                  v-if="assignmentDue(task).text"
+                  class="learner-home__due"
+                  :class="assignmentDue(task).tone ? `is-${assignmentDue(task).tone}` : ''"
+                >{{ assignmentDue(task).text }}</span>
                 <span class="teacher-badge learner-home__status" :class="`is-${assignmentTone(task)}`">{{ assignmentStatusLabel(task) }}</span>
                 <i class="bi bi-chevron-right learner-home__revision-chevron" aria-hidden="true"></i>
               </button>
             </div>
           </section>
 
-          <section v-if="secondaryRevisionAction" class="teacher-pane learner-home__revisions" aria-labelledby="home-revision-title">
+          <section v-if="secondaryRevisionAction" class="teacher-pane learner-home__needs-revision" aria-labelledby="home-revision-title">
             <header class="teacher-pane__head learner-home__section-head">
               <div>
                 <h2 id="home-revision-title" class="teacher-pane__title">{{ t('dashboard.home_needs_revision') }}</h2>
@@ -265,12 +273,12 @@
               </div>
             </header>
             <div class="teacher-pane__body">
-              <div class="learner-home__revision-row">
-                <span class="learner-home__revision-main">
-                  <strong>{{ secondaryRevisionAction.title }}</strong>
-                  <span v-if="secondaryRevisionAction.detail" class="learner-home__revision-meta">{{ secondaryRevisionAction.detail }}</span>
-                  <span v-if="secondaryRevisionAction.meta" class="learner-home__revision-meta">{{ secondaryRevisionAction.meta }}</span>
-                </span>
+              <div class="learner-home__revision-row learner-home__needs-revision-row">
+                <div class="learner-home__revision-main">
+                  <strong class="learner-home__revision-title">{{ secondaryRevisionAction.title }}</strong>
+                  <p v-if="secondaryRevisionAction.detail" class="learner-home__revision-detail">{{ secondaryRevisionAction.detail }}</p>
+                  <p v-if="secondaryRevisionAction.meta" class="teacher-meta learner-home__revision-support">{{ secondaryRevisionAction.meta }}</p>
+                </div>
                 <a class="btn btn-outline-secondary btn-sm" :href="secondaryRevisionAction.href">{{ t('dashboard.review_now') }}</a>
               </div>
             </div>
@@ -1895,7 +1903,13 @@ import { formatShortDate, todayIso } from '../scripts/advancedAnalytics/dateRang
 import ParentSimpleBarChart from '../components/parent/ParentSimpleBarChart.vue'
 import { dailyMutqinHref, memorisationGoalHref } from '../scripts/session/sessionGoal'
 import { feedbackPracticeHref as revisionHrefFromFeedback, practiceRevisionHref } from '../scripts/dashboardAiRecite/studentFeedback.js'
-import { learnerAssignmentCategoryLabel, filterLearningAssignments } from '../scripts/dashboard/learnerLearningView.js'
+import {
+  learnerAssignmentCategoryLabel,
+  learnerHomeworkFamily,
+  learnerHomeworkFamilyLabel,
+  filterLearningAssignments,
+} from '../scripts/dashboard/learnerLearningView.js'
+import { hifzStageTerm } from '../scripts/mutqin/productGlossary.js'
 import { recitationAccuracyBand } from '../scripts/engine/recitationThresholds.js'
 import {
   clearAiAssessmentRetry,
@@ -2410,18 +2424,12 @@ export default {
     },
     homeWelcomeContext() {
       if (this.showHomeNextAction) return ''
-      const urgent = this.homeAttentionRows.find((item) => item.kind === 'assignment')?.row
-      if (urgent) {
-        const due = this.assignmentDue(urgent)
-        if (due?.text) return this.t('dashboard.home_welcome_next_due', { label: due.text })
-        return this.t('dashboard.home_welcome_next_due', { label: this.assignmentRangeLabel(urgent) })
-      }
-      const upcoming = this.homeUpcomingTasks[0]
-      if (upcoming) {
-        const due = this.assignmentDue(upcoming)
-        if (due?.text) return this.t('dashboard.home_welcome_next_due', { label: due.text })
-      }
-      return ''
+      const row = this.homeAttentionRows.find((item) => item.kind === 'assignment')?.row
+        || this.homeUpcomingTasks[0]
+      if (!row) return ''
+      const title = this.assignmentRangeLabel(row)
+      const due = this.assignmentDue(row)?.text
+      return this.t('dashboard.home_welcome_next_due', { label: due ? `${title} · ${due}` : title })
     },
     homeStatCards() {
       return this.learningCards
@@ -4305,6 +4313,18 @@ export default {
     assignmentNextActionMeta(task) {
       const parts = [this.assignmentTypeLabel(task), this.assignmentTeacherLabel(task)].filter(Boolean)
       return parts.join(' · ')
+    },
+    homeAssignmentFamily(task) {
+      return learnerHomeworkFamily(task)
+    },
+    homeAssignmentFamilyLabel(task) {
+      return learnerHomeworkFamilyLabel(this.homeAssignmentFamily(task), this.t.bind(this))
+    },
+    homeAssignmentStageLabel(task) {
+      const activity = task?.assignment?.activity
+      if (!['hifz', 'revision'].includes(activity)) return ''
+      const stage = hifzStageTerm(this.t.bind(this), task?.assignment?.hifz_category)
+      return stage || ''
     },
     assignmentUpcomingMeta(task) {
       const parts = [this.assignmentTypeLabel(task), this.assignmentTeacherLabel(task)].filter(Boolean)

@@ -27,6 +27,22 @@ export function learnerAssignmentCategoryLabel(assignment, t) {
   return stage && ['hifz', 'revision'].includes(activity) ? `${label} · ${stage}` : label
 }
 
+export function learnerHomeworkFamily(row) {
+  const assignment = row?.assignment
+  if (!assignment) return 'memorisation'
+  const type = resolveTeacherTaskType(assignment.kind, assignment.hifz_category, assignment.activity)
+  if (type === 'recitation_check' || type === 'tajweed') return 'recitation'
+  return 'memorisation'
+}
+
+export function learnerHomeworkFamilyIcon(family) {
+  return family === 'recitation' ? 'bi bi-mic' : 'bi bi-journal-bookmark'
+}
+
+export function learnerHomeworkFamilyLabel(family, t) {
+  return family === 'recitation' ? t('dashboard.student_type_recitation') : t('dashboard.activity_area_hifz')
+}
+
 /** Workflow bucket. Overdue is a sort priority inside To do, not a separate status. */
 export function learningStatusBucket(row) {
   const base = resolveBaseTaskState(row)

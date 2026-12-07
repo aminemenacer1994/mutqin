@@ -210,7 +210,6 @@
       :open="Boolean(detailItem)"
       :title="detailItem ? passageLabel(detailItem) : ''"
       :close-label="t('common.close')"
-      size="xl"
       class="learner-assignment-modal"
       data-testid="learner-assignment-detail-modal"
       @close="closeAssignmentDetail"
@@ -377,7 +376,7 @@
     />
     </Teleport>
 
-    <TeacherDialog :open="Boolean(selectedSubmission)" :title="selectedSubmission?.title || ''" :close-label="t('common.close')" size="xl" class="learner-submission-modal" data-testid="learner-submission-modal" @close="closeSubmission">
+    <TeacherDialog :open="Boolean(selectedSubmission)" :title="selectedSubmission?.title || ''" :close-label="t('common.close')" class="learner-submission-modal" data-testid="learner-submission-modal" @close="closeSubmission">
       <template #default>
         <div v-if="selectedSubmission" class="learner-teacher__submission-detail student-homework-detail">
           <div class="student-homework-detail__banner" :class="`is-${submissionBanner(selectedSubmission).family}`">
@@ -433,7 +432,6 @@
       :open="Boolean(mistakeDrawerRow)"
       :title="t('teacher.learner_view_results')"
       :close-label="t('common.close')"
-      size="xl"
       class="learner-results-modal"
       data-testid="learner-results-modal"
       @close="closeMistakeDrawer"

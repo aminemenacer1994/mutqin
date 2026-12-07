@@ -159,6 +159,8 @@ html[data-theme] .learner-workspace .dash-jump__link.is-active {
 .learner-workspace .learner-home__today,
 .learner-workspace .learner-home__checklist,
 .learner-workspace .learner-home__feedback,
+.learner-workspace .learner-home__upcoming,
+.learner-workspace .learner-home__needs-revision,
 .learner-workspace .learner-home__revisions,
 .learner-workspace .dash-continue-card,
 .learner-workspace .dash-section {
@@ -166,15 +168,15 @@ html[data-theme] .learner-workspace .dash-jump__link.is-active {
   box-shadow: var(--teacher-shadow, var(--dash-shadow-sm));
 }
 
-html[data-theme="light"] :is(.teacher-metric, .teacher-pane, .teacher-dashboard .teacher-nav, .learner-home__today, .learner-home__checklist, .learner-home__feedback, .learner-home__revisions) {
+html[data-theme="light"] :is(.teacher-metric, .teacher-pane, .teacher-dashboard .teacher-nav, .learner-home__today, .learner-home__checklist, .learner-home__feedback, .learner-home__upcoming, .learner-home__needs-revision, .learner-home__revisions) {
   background: linear-gradient(180deg, #ffffff 0%, #fbf7f2 100%);
 }
 
-html[data-theme="sepia"] :is(.teacher-metric, .teacher-pane, .teacher-dashboard .teacher-nav, .learner-home__today, .learner-home__checklist, .learner-home__feedback, .learner-home__revisions) {
+html[data-theme="sepia"] :is(.teacher-metric, .teacher-pane, .teacher-dashboard .teacher-nav, .learner-home__today, .learner-home__checklist, .learner-home__feedback, .learner-home__upcoming, .learner-home__needs-revision, .learner-home__revisions) {
   background: linear-gradient(180deg, #fffaf3 0%, #f8f1e6 100%);
 }
 
-html[data-theme="dark"] :is(.teacher-metric, .teacher-pane, .teacher-dashboard .teacher-nav, .learner-home__today, .learner-home__checklist, .learner-home__feedback, .learner-home__revisions) {
+html[data-theme="dark"] :is(.teacher-metric, .teacher-pane, .teacher-dashboard .teacher-nav, .learner-home__today, .learner-home__checklist, .learner-home__feedback, .learner-home__upcoming, .learner-home__needs-revision, .learner-home__revisions) {
   background: linear-gradient(180deg, #241c18 0%, #1a1512 100%);
 }
 
@@ -716,6 +718,8 @@ html[data-theme] :is(.teacher-dashboard, .learner-workspace) :focus-visible {
 
   .learner-home__today .dash-btn,
   .learner-home__feedback .dash-btn,
+  .learner-home__upcoming .dash-btn,
+  .learner-home__needs-revision .dash-btn,
   .learner-home__revisions .dash-btn {
     width: 100%;
   }

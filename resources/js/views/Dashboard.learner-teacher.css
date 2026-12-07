@@ -4236,13 +4236,6 @@ body.teacher-recite-modal-open { overflow: hidden; }
   line-height: 1.4;
 }
 
-.teacher-dialog.learner-assignment-modal .modal-dialog,
-.teacher-dialog.learner-submission-modal .modal-dialog,
-.teacher-dialog.learner-results-modal .modal-dialog {
-  width: min(72rem, calc(100vw - 2rem));
-  max-width: min(72rem, calc(100vw - 2rem));
-}
-
 .teacher-dialog.learner-assignment-modal .modal-title,
 .teacher-dialog.learner-submission-modal .modal-title,
 .teacher-dialog.learner-results-modal .modal-title {
