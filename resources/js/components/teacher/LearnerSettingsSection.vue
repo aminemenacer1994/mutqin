@@ -2,16 +2,26 @@
   <section class="teacher-stack learner-settings" aria-labelledby="learner-settings-heading">
     <header class="teacher-page-header learner-settings__header">
       <div>
-        <h1 id="learner-settings-heading" class="teacher-page-header__title">{{ t('dashboard.jump_profile') }}</h1>
-        <p class="teacher-page-header__hint">{{ t('dashboard.profile_page_hint') }}</p>
+        <h1 id="learner-settings-heading" class="teacher-page-header__title">{{ settingsHeading }}</h1>
+        <p class="teacher-page-header__hint">{{ settingsHint }}</p>
       </div>
     </header>
 
-    <nav class="nav nav-tabs teacher-tabs teacher-tabs--scroll" :aria-label="t('dashboard.jump_profile')">
-      <button v-for="tab in settingsTabs" :key="tab.id" type="button" class="nav-link teacher-tabs__tab" :class="{ 'is-active': selectedSection === tab.id }" :aria-pressed="selectedSection === tab.id" @click="selectSection(tab.id)">{{ tab.label }}</button>
+    <nav v-if="!focused" class="learner-settings__tabs" role="tablist" :aria-label="t('dashboard.jump_profile')">
+      <button
+        v-for="tab in settingsTabs"
+        :key="tab.id"
+        type="button"
+        class="learner-settings__tab"
+        role="tab"
+        :class="{ 'is-active': selectedSection === tab.id }"
+        :aria-selected="selectedSection === tab.id ? 'true' : 'false'"
+        @click="selectSection(tab.id)"
+      >{{ tab.label }}</button>
     </nav>
-    <div class="teacher-account__grid learner-settings__grid">
-      <section v-show="selectedSection === 'profile'" class="card teacher-account learner-settings__card learner-settings__card--profile" :aria-labelledby="`${uid}-profile`">
+    <div class="learner-settings__panels">
+      <div v-show="selectedSection === 'profile'" class="learner-settings__panel">
+      <section class="card teacher-account learner-settings__card learner-settings__card--profile" :aria-labelledby="`${uid}-profile`">
         <h2 :id="`${uid}-profile`" class="visually-hidden">{{ t('dashboard.settings_profile_tab') }}</h2>
         <ProfileAvatarSettings :display-name="account.name || name" :heading-id="`${uid}-photo`" />
         <p v-if="accountError" class="teacher-account__error" role="alert">{{ accountError }}</p>
@@ -27,8 +37,15 @@
           <p v-if="accountNotice" class="learner-settings__status" role="status">{{ accountNotice }}</p>
           <button type="submit" class="btn btn-primary btn-sm" :disabled="accountSaving || !profileChanged || !profileDraft.name || !profileDraft.email">{{ accountSaving ? t('teacher.saving') : t('dashboard.student_settings_save_profile') }}</button>
         </form>
-        <div class="learner-settings__divider"></div>
-        <h3 class="learner-settings__subhead">{{ t('dashboard.settings_security_tab') }}</h3>
+      </section>
+      <section class="card teacher-account learner-settings__card learner-settings__card--security" :aria-labelledby="`${uid}-security`">
+        <div class="teacher-account__section-head">
+          <span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-shield-lock"></i></span>
+          <div>
+            <h2 :id="`${uid}-security`">{{ t('dashboard.settings_security_tab') }}</h2>
+            <p>{{ t('dashboard.student_settings_security_hint') }}</p>
+          </div>
+        </div>
         <form v-if="accountLoaded" class="learner-settings__form" @submit.prevent="savePassword">
           <template v-if="account.has_password"><label :for="`${uid}-current-password`">{{ t('dashboard.student_settings_current_password') }}</label><input :id="`${uid}-current-password`" v-model="passwordDraft.current_password" type="password" class="form-control" autocomplete="current-password" required :disabled="passwordSaving"></template>
           <label :for="`${uid}-new-password`">{{ t('dashboard.student_settings_new_password') }}</label><input :id="`${uid}-new-password`" v-model="passwordDraft.password" type="password" class="form-control" autocomplete="new-password" minlength="8" required :disabled="passwordSaving">
@@ -38,11 +55,23 @@
           <button type="submit" class="btn btn-primary btn-sm" :disabled="passwordSaving || !passwordDraft.password || passwordDraft.password !== passwordDraft.password_confirmation">{{ passwordSaving ? t('teacher.saving') : t('dashboard.student_settings_update_password') }}</button>
         </form>
         <div class="learner-settings__account-links">
-          <a href="/profile#subscription" class="dash-text-link">{{ t('dashboard.student_settings_subscription') }}</a>
+          <button type="button" class="btn btn-link dash-text-link" @click="selectSection('plan')">{{ t('dashboard.student_settings_subscription') }}</button>
           <a v-if="account.pending_email" href="/profile#personal-details" class="dash-text-link">{{ t('dashboard.student_settings_email_actions') }}</a>
           <a href="/profile#sign-in-methods" class="dash-text-link">{{ t('dashboard.student_settings_sign_in') }}</a>
           <a href="/profile#delete-account" class="dash-text-link">{{ t('dashboard.student_settings_delete_account') }}</a>
         </div>
+      </section>
+      </div>
+
+      <section v-show="selectedSection === 'plan'" class="card teacher-account learner-settings__card learner-settings__card--plan" :aria-labelledby="`${uid}-plan`">
+        <div class="teacher-account__section-head" :class="{ 'visually-hidden': focused }">
+          <span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-credit-card"></i></span>
+          <div>
+            <h2 :id="`${uid}-plan`">{{ t('nav.subscription') }}</h2>
+            <p>{{ t('dashboard.student_settings_plan_hint') }}</p>
+          </div>
+        </div>
+        <ProfilePlanPicker :csrf-token="csrfToken" />
       </section>
 
       <section
@@ -74,7 +103,7 @@
       </section>
 
       <section v-show="selectedSection === 'downloads'" class="card teacher-account learner-settings__card" :aria-labelledby="`${uid}-downloads`">
-        <div class="teacher-account__section-head">
+        <div class="teacher-account__section-head" :class="{ 'visually-hidden': focused }">
           <span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-cloud-arrow-down"></i></span>
           <div>
             <h2 :id="`${uid}-downloads`">{{ t('memorisation.offlineDownload.manageTitle') }}</h2>
@@ -100,7 +129,7 @@
       </section>
 
       <section v-show="selectedSection === 'preferences'" class="card teacher-account learner-settings__card learner-settings__card--prefs" :aria-labelledby="`${uid}-prefs`">
-        <div class="teacher-account__section-head">
+        <div class="teacher-account__section-head" :class="{ 'visually-hidden': focused }">
           <span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-sliders"></i></span>
           <div>
             <h2 :id="`${uid}-prefs`">{{ t('dashboard.settings_preferences_tab') }}</h2>
@@ -157,12 +186,14 @@ import { learnerConnectionPhase } from '../../scripts/dashboard/learnerConnectio
 import LearnerCirclePanel from './LearnerCirclePanel.vue'
 import ParentPlatformSwitch from '../parent/ParentPlatformSwitch.vue'
 import ProfileAvatarSettings from '../shared/ProfileAvatarSettings.vue'
+import ProfilePlanPicker from '../account/ProfilePlanPicker.vue'
 import { learningApi } from '../../scripts/api/learning'
 import { setGlobalTheme } from '../../utils/theme'
+import './learner-settings.css'
 
 export default {
   name: 'LearnerSettingsSection',
-  components: { LearnerCirclePanel, ParentPlatformSwitch, ProfileAvatarSettings, OfflineAudioUpgradeModal },
+  components: { LearnerCirclePanel, ParentPlatformSwitch, ProfileAvatarSettings, ProfilePlanPicker, OfflineAudioUpgradeModal },
   mixins: [i18nMixin],
   props: {
     name: { type: String, default: '' },
@@ -175,8 +206,12 @@ export default {
     platformSwitchOptions: { type: Array, default: () => [] },
     platformSwitchUrl: { type: String, default: '' },
     csrfToken: { type: String, default: '' },
+    focus: { type: String, default: '' },
   },
-  emits: ['message', 'learning', 'circle-updated', 'profile-updated'],
+  emits: ['message', 'learning', 'circle-updated', 'profile-updated', 'open-section'],
+  watch: {
+    focus() { this.syncLocation() },
+  },
   data() {
     return {
       selectedSection: 'profile',
@@ -196,7 +231,12 @@ export default {
   methods: {
     errorMessage(error) { return Object.values(error?.response?.data?.errors || {}).flat().find(Boolean) || error?.response?.data?.message || this.t('teacher.action_failed') },
     syncLocation() {
-      const aliases = { security: 'profile', photo: 'profile', guardians: 'profile', notifications: 'profile', widgets: 'profile' }
+      if (this.focused) {
+        this.selectedSection = this.focus
+        if (this.focus === 'downloads') this.loadDownloads()
+        return
+      }
+      const aliases = { security: 'profile', photo: 'profile', guardians: 'profile', notifications: 'profile', widgets: 'profile', subscription: 'plan', billing: 'plan' }
       const url = new URL(window.location.href)
       const requested = url.searchParams.get('settings_section')
       const id = aliases[requested] || requested
@@ -246,6 +286,10 @@ export default {
       await this.loadDownloads()
     },
     selectSection(id) {
+      if (this.focused) {
+        if (id !== this.focus) this.$emit('open-section', id)
+        return
+      }
       if (!this.settingsTabs.some(tab => tab.id === id)) return
       this.selectedSection = id
       if (id === 'downloads') this.loadDownloads()
@@ -322,9 +366,25 @@ export default {
       { id: 'sepia', label: this.t('parent.settings_theme_sepia') },
       { id: 'dark', label: this.t('parent.settings_theme_dark') },
     ] },
+    focused() {
+      return ['profile', 'plan', 'downloads', 'preferences'].includes(this.focus)
+    },
+    settingsHeading() {
+      if (this.focus === 'plan') return this.t('nav.subscription')
+      if (this.focus === 'downloads') return this.t('memorisation.offlineDownload.manageTitle')
+      if (this.focus === 'preferences') return this.t('dashboard.settings_preferences_tab')
+      return this.t('dashboard.jump_profile')
+    },
+    settingsHint() {
+      if (this.focus === 'plan') return this.t('dashboard.student_settings_plan_hint')
+      if (this.focus === 'downloads') return this.t('memorisation.offlineDownload.manageHint')
+      if (this.focus === 'preferences') return this.t('dashboard.settings_preferences_hint')
+      return this.t('dashboard.profile_page_hint')
+    },
     settingsTabs() {
       return [
         { id: 'profile', label: this.t('dashboard.settings_profile_tab') },
+        { id: 'plan', label: this.t('nav.subscription') },
         ...(this.teacherSectionEnabled ? [{ id: 'teachers', label: this.t('dashboard.settings_teachers_title') }] : []),
         { id: 'downloads', label: this.t('memorisation.offlineDownload.manageTitle') },
         { id: 'preferences', label: this.t('dashboard.settings_preferences_tab') },

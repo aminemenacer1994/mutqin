@@ -9,6 +9,7 @@ use App\Support\ParentFeatures;
 use App\Support\SessionVoiceAccess;
 use App\Services\Learning\LearnerConnectionGate;
 use App\Support\TeacherFeatures;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -19,9 +20,17 @@ class DashboardController extends Controller
         $this->middleware('auth');
     }
 
-    public function index(Request $request, DashboardService $dashboard): Response
+    public function index(Request $request, DashboardService $dashboard): Response|RedirectResponse
     {
         $user = $request->user();
+        $studentPlatform = $request->routeIs('dashboard') && $user->isStudent();
+
+        if (! $studentPlatform && $request->routeIs('dashboard')) {
+            $tab = strtolower((string) $request->query('tab', ''));
+            if (in_array($tab, ['home', 'learning', 'messages', 'settings'], true)) {
+                return redirect()->route('progress.dashboard');
+            }
+        }
 
         try {
             $data = $dashboard->build($user, 30);
@@ -57,7 +66,8 @@ class DashboardController extends Controller
                         )
                         : [],
                     'teacher_features_enabled' => TeacherFeatures::enabled(),
-                    'learner_teacher_section_enabled' => TeacherFeatures::learnerSectionEnabled(),
+                    'student_platform' => $studentPlatform,
+                    'learner_teacher_section_enabled' => $studentPlatform && TeacherFeatures::learnerSectionEnabled(),
                     'learner_learning_network_connected' => app(LearnerConnectionGate::class)->connected($user),
                     'account_role' => TeacherFeatures::enabled() ? $user->account_role?->value : null,
                     'teacher_dashboard_url' => TeacherFeatures::enabled() && $user->isTeacher()

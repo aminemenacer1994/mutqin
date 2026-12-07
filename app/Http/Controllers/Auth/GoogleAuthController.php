@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\AdminDashboardService;
 use App\Services\Analytics\SignupAnalytics;
 use App\Services\Auth\GoogleSignInService;
+use App\Services\Auth\SuperAdminProvisioner;
 use App\Services\Auth\TeacherBetaInvitationService;
 use App\Support\Analytics\Acquisition;
 use App\Support\AuthRedirect;
@@ -160,6 +161,8 @@ class GoogleAuthController extends Controller
 
         $linkingFromProfile = (bool) request()->session()->pull('google_link_intent');
 
+        app(SuperAdminProvisioner::class)->provisionExisting();
+        $user->refresh();
         $user->touchLastLogin();
         AdminDashboardService::invalidateCaches();
 

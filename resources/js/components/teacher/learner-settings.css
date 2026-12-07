@@ -1,0 +1,295 @@
+.learner-settings {
+  display: grid;
+  gap: 18px;
+  width: min(100%, 980px);
+}
+
+.learner-settings__tabs {
+  display: flex;
+  gap: 4px 18px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--teacher-line, var(--dash-border));
+  scrollbar-width: thin;
+}
+
+.learner-settings__tab {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 10px 0 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--teacher-text-soft, var(--dash-muted));
+  font: inherit;
+  font-weight: 650;
+  line-height: 1.3;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.learner-settings__tab:hover,
+.learner-settings__tab:focus {
+  background: transparent;
+  color: var(--teacher-text, var(--dash-ink));
+}
+
+.learner-settings__tab.is-active {
+  color: var(--teacher-text, var(--dash-ink));
+  border-bottom-color: var(--teacher-accent, var(--accent));
+}
+
+.learner-settings__tab:focus-visible {
+  outline: 2px solid var(--teacher-accent, var(--accent));
+  outline-offset: 2px;
+}
+
+.learner-settings__panels {
+  display: grid;
+  gap: 16px;
+}
+
+.learner-settings__panel {
+  display: grid;
+  gap: 16px;
+}
+
+.learner-workspace .learner-settings__card,
+.learner-settings__card {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  margin: 0;
+  padding: 22px 24px;
+  border: 1px solid var(--teacher-line, var(--dash-border));
+  border-radius: 16px;
+  background: var(--teacher-surface, #fff);
+  box-shadow: none;
+}
+
+.learner-settings__form {
+  display: grid;
+  gap: 8px;
+  max-width: 36rem;
+}
+
+.learner-settings__form label {
+  margin-top: 8px;
+  font-weight: 650;
+}
+
+.learner-settings__form .form-control,
+.learner-settings__form .form-select {
+  width: 100%;
+  max-width: 36rem;
+}
+
+.learner-settings__form .btn,
+.profile-plan__card .btn,
+.profile-plan__card form {
+  justify-self: start;
+  width: auto;
+  margin-top: 8px;
+}
+
+.learner-settings__subhead {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+.learner-settings__account-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0;
+}
+
+.profile-plan {
+  display: grid;
+  gap: 16px;
+}
+
+.profile-plan__current {
+  display: grid;
+  gap: 2px;
+}
+
+.profile-plan__current span,
+.profile-plan__hint,
+.profile-plan__note {
+  margin: 0;
+  color: var(--teacher-text-soft, var(--dash-muted));
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.profile-plan__current strong {
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+
+.profile-plan__switch {
+  display: inline-flex;
+  gap: 2px;
+  width: max-content;
+  max-width: 100%;
+  padding: 3px;
+  border: 1px solid var(--teacher-line, var(--dash-border));
+  border-radius: 999px;
+  background: var(--teacher-surface-soft, var(--surface));
+}
+
+.profile-plan__switch button {
+  margin: 0;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--teacher-text-soft, var(--dash-muted));
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.profile-plan__switch button.is-active {
+  background: var(--teacher-surface, #fff);
+  color: var(--teacher-text, var(--dash-ink));
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--text, #17120e) 8%, transparent);
+}
+
+.profile-plan__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.profile-plan__card {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--teacher-line, var(--dash-border));
+  border-radius: 14px;
+  background: var(--teacher-surface-soft, var(--surface));
+}
+
+.profile-plan__card.is-current {
+  border-color: var(--teacher-accent, var(--accent));
+  background: var(--teacher-surface, #fff);
+}
+
+.profile-plan__card header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.profile-plan__card h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.profile-plan__badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--teacher-accent, var(--accent)) 14%, transparent);
+  color: var(--teacher-accent-ink, var(--accent-strong));
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.profile-plan__price {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+}
+
+.profile-plan__price span {
+  font-size: 1.6rem;
+  font-weight: 650;
+  line-height: 1;
+}
+
+.profile-plan__price small {
+  color: var(--teacher-text-soft, var(--dash-muted));
+  font-size: 13px;
+}
+
+.profile-plan__card ul {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.profile-plan__card li {
+  color: var(--teacher-text, var(--dash-ink));
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.profile-plan__card li::before {
+  content: "· ";
+  color: var(--teacher-text-soft, var(--dash-muted));
+}
+
+@media (max-width: 800px) {
+  .profile-plan__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .learner-settings__card {
+    padding: 18px 16px;
+  }
+
+  .learner-settings__form {
+    max-width: none;
+  }
+
+  .learner-settings__form .form-control,
+  .learner-settings__card--prefs select {
+    min-height: 44px;
+    width: 100%;
+  }
+
+  .learner-settings__form .btn,
+  .profile-plan__card .btn,
+  .profile-plan__card form {
+    width: 100%;
+  }
+
+  .learner-settings__form .btn,
+  .profile-plan__card .btn {
+    min-height: 44px;
+  }
+
+  .profile-plan__switch {
+    display: flex;
+    width: 100%;
+  }
+
+  .profile-plan__switch button {
+    flex: 1 1 0;
+    min-height: 40px;
+  }
+
+  .learner-settings__account-links {
+    display: grid;
+    gap: 4px;
+  }
+
+  .learner-settings__account-links .dash-text-link,
+  .learner-settings__account-links .btn {
+    justify-content: flex-start;
+    min-height: 44px;
+    text-align: start;
+  }
+}

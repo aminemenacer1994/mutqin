@@ -7709,99 +7709,12 @@ export default {
     isFirstRunFlowActive() {
       return !!(this.learningBackendEnabled() && this.requiresFirstTimeOnboarding)
     },
-    showDailyMutqinEntryCard() {
-      return !!(
-        this.learningBackendEnabled()
-        && !this.isFirstRunFlowActive
-        && !this.showReturningContinueCard
-        && this.shouldShowWorkspaceEmptyState
-      )
-    },
     showReturningContinueCard() {
       return !!(
         this.shouldShowWorkspaceEmptyState
         && !this.isFirstRunFlowActive
         && this.canResumePreviousSession
       )
-    },
-    returningAfterQuietSpell() {
-      if (!this.hasMeaningfulLearningProgress) return false
-      const retention = this.learnerRetention || {}
-      if (retention.streak_broken && retention.streak_has_history) return true
-      const last = Date.parse(retention.last_activity_at || '')
-      if (!Number.isFinite(last)) return false
-      return (Date.now() - last) > (3 * 24 * 60 * 60 * 1000)
-    },
-    nextPracticePreview() {
-      const preview = this.firstRunPracticePreview
-      const settingsLine = preview.settingsLine
-      const kicker = this.returningAfterQuietSpell
-        ? (this.t('memorisation.firstRun.returnKicker') || 'Welcome back')
-        : (this.t('memorisation.firstRun.nextSittingKicker') || 'Your next sitting')
-      const row = this.journeyContinue
-      const remembered = Number(row?.remembered_count)
-      const total = Number(row?.range_ayah_count)
-      const stillLearning = Number.isFinite(remembered)
-        && Number.isFinite(total)
-        && total > 0
-        && remembered < total
-      const review = this.journeyReview
-      if (stillLearning && row?.surah_name) {
-        const place = this.t('memorisation.firstRun.resumeSummary', {
-          surah: row.surah_name,
-          covered: remembered,
-          total,
-        }) || `${row.surah_name} · ${remembered}/${total} ayahs completed`
-        return {
-          kind: 'continue',
-          kicker,
-          title: this.t('memorisation.firstRun.continueTitle') || 'Carry on with this set',
-          lead: this.t('memorisation.firstRun.continueMemorising') || 'Continue memorising',
-          body: this.t('memorisation.firstRun.continueBody', { place, settings: settingsLine })
-            || `You were in the middle of this set. ${place}. Continue there, with ${settingsLine}. You do not need to choose a new surah.`,
-          rangeLine: place,
-          settingsLine,
-        }
-      }
-      if (review?.surah_name || ((this.journeyHasStarted || this.hasMeaningfulLearningProgress) && row?.surah_name)) {
-        const source = review?.surah_name ? review : row
-        const start = Number(source.ayah_start || source.ayah_number || 1)
-        const end = Math.max(start, Number(source.ayah_end || start))
-        const place = this.t('memorisation.firstRun.heroRange', {
-          surah: source.surah_name,
-          start,
-          end,
-        })
-        return {
-          kind: 'revise',
-          kicker,
-          title: this.t('memorisation.firstRun.reviseTitle') || 'Keep this set firm',
-          lead: this.t('memorisation.firstRun.reviseLearnt') || 'Revise what you learnt',
-          body: this.t('memorisation.firstRun.reviseBody', { place, settings: settingsLine })
-            || `You have already worked through this set. ${place}. A short revision will keep it firm, with ${settingsLine}.`,
-          rangeLine: place,
-          settingsLine,
-        }
-      }
-      return {
-        kind: 'start',
-        kicker: this.hasMeaningfulLearningProgress ? kicker : (this.t('memorisation.firstRun.cardKicker') || 'Your first sitting'),
-        title: this.hasMeaningfulLearningProgress
-          ? (this.t('memorisation.firstRun.returnStartTitle') || 'A short set is ready')
-          : (this.t('memorisation.firstRun.heroTitle') || 'Start with Al-Fatihah'),
-        lead: this.t('memorisation.firstRun.heroCta') || 'Start practising',
-        body: this.hasMeaningfulLearningProgress
-          ? (this.t('memorisation.firstRun.returnStartBody', {
-            range: preview.rangeLine,
-            settings: settingsLine,
-          }) || `You can begin straight away. ${preview.rangeLine}. ${settingsLine}. Listen, then repeat. You can pause whenever you like.`)
-          : (this.t('memorisation.firstRun.guideBody', {
-            range: preview.rangeLine,
-            settings: settingsLine,
-          }) || `You will hear ${preview.rangeLine}. ${settingsLine}. Listen, then repeat each ayah when it is your turn.`),
-        rangeLine: preview.rangeLine,
-        settingsLine,
-      }
     },
     dailyMutqinGuideVisible() {
       return !!(this.dailyMutqinActive && !this.dailyMutqinCollapsed && !this.showPostSessionModal)
@@ -38684,42 +38597,6 @@ export default {
       this.dailyMutqinCollapsed = false
       this.dailyMutqinStep = 'listen'
       this.dailyMutqinSuggestedSeconds = DAILY_MUTQIN_SUGGESTED_SECONDS
-    },
-    startDailyMutqinFromEmptyState() {
-      const kind = this.nextPracticePreview?.kind || 'start'
-      if (kind === 'revise') {
-        const review = this.journeyReview
-        const row = review?.surah_name ? review : this.journeyContinue
-        const surah = Number(row?.surah_number || 0)
-        const from = Number(row?.ayah_start || row?.ayah_number || 0)
-        const to = Number(row?.ayah_end || from || 0)
-        if (surah > 0 && from > 0) {
-          void this.activateDailyMutqinFromEntry({
-            surah,
-            from,
-            to: to || from,
-            goal: 'revise',
-            review: true,
-          })
-          return
-        }
-      }
-      if (kind === 'continue') {
-        const row = this.journeyContinue
-        const surah = Number(row?.surah_number || 0)
-        const from = Number(row?.ayah_start || 0)
-        const to = Number(row?.ayah_end || from || 0)
-        if (surah > 0 && from > 0) {
-          void this.activateDailyMutqinFromEntry({
-            surah,
-            from,
-            to: to || from,
-            goal: 'memorise',
-          })
-          return
-        }
-      }
-      void this.activateDailyMutqinFromEntry({ journey: 'daily' })
     },
     applyDailyMutqinSessionConfig(options = {}) {
       const { openSetup = false, silent = true, overrides = {} } = options

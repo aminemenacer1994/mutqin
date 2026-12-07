@@ -1302,31 +1302,6 @@
                 </button>
               </div>
               <div
-                v-else-if="showDailyMutqinEntryCard"
-                class="workspace-empty-card workspace-empty-card--choice workspace-empty-card--plans workspace-empty-card--next workspace-empty-card--daily-mutqin"
-                data-testid="daily-mutqin-entry"
-              >
-                <header class="plan-choice-head plan-choice-head--progress">
-                  <h2>{{ nextPracticePreview.title }}</h2>
-                  <p class="plan-choice-head__intro">{{ nextPracticePreview.body }}</p>
-                </header>
-                <button
-                  type="button"
-                  class="plan-choice plan-choice--primary"
-                  data-testid="daily-mutqin-start"
-                  :aria-label="`${nextPracticePreview.lead}. ${nextPracticePreview.body}`"
-                  @click="startDailyMutqinFromEmptyState"
-                >
-                  <span class="plan-choice__icon" aria-hidden="true"><i class="bi bi-book-half"></i></span>
-                  <span class="plan-choice__copy">
-                    <strong>{{ nextPracticePreview.lead }}</strong>
-                    <span class="plan-choice__desc plan-choice__desc--long">{{ nextPracticePreview.body }}</span>
-                    <span class="plan-choice__desc plan-choice__desc--short">{{ nextPracticePreview.lead }}</span>
-                  </span>
-                  <span class="plan-choice__go" aria-hidden="true"><i class="bi bi-chevron-right"></i></span>
-                </button>
-              </div>
-              <div
                 class="workspace-empty-card workspace-empty-card--choice workspace-empty-card--plans"
                 :class="{ 'workspace-empty-card--first-run': isFirstRunFlowActive }"
               >

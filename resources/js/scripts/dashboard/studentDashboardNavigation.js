@@ -1,5 +1,21 @@
 export const STUDENT_DASHBOARD_PANES = Object.freeze(['home', 'learning', 'messages', 'settings'])
 
+/** Individual accounts use the student shell with these destinations only. */
+export const INDIVIDUAL_DASHBOARD_PANES = Object.freeze(['home', 'profile', 'subscription', 'downloads', 'preferences'])
+
+const INDIVIDUAL_PANE_SET = new Set(INDIVIDUAL_DASHBOARD_PANES)
+const INDIVIDUAL_PANE_ALIASES = Object.freeze({
+  settings: 'profile',
+  security: 'profile',
+  photo: 'profile',
+  progress: 'home',
+  learning: 'home',
+  messages: 'home',
+  practice: 'home',
+  plan: 'subscription',
+  billing: 'subscription',
+})
+
 const PANE_SET = new Set(STUDENT_DASHBOARD_PANES)
 const CONTEXT_HASH_PANES = Object.freeze({
   '#ai-recite-results': 'home',
@@ -25,6 +41,17 @@ export function studentNavItems({ messaging = false } = {}) {
     items.push({ id: 'messages', label: 'dashboard.jump_messages', icon: 'bi bi-chat-left-text', mobile: false })
   }
   return items
+}
+
+/** Individual sidebar: Home, Profile, Subscription, Downloads, Preferences. Log out is the nav footer. */
+export function individualNavItems() {
+  return [
+    { id: 'home', label: 'dashboard.jump_home', icon: 'bi bi-house' },
+    { id: 'profile', label: 'dashboard.jump_profile', icon: 'bi bi-person' },
+    { id: 'subscription', label: 'nav.subscription', mobileLabel: 'dashboard.individual_nav_plan_short', icon: 'bi bi-credit-card' },
+    { id: 'downloads', label: 'memorisation.offlineDownload.manageTitle', mobileLabel: 'dashboard.individual_nav_downloads_short', icon: 'bi bi-cloud-arrow-down' },
+    { id: 'preferences', label: 'dashboard.settings_preferences_tab', mobileLabel: 'dashboard.individual_nav_preferences_short', icon: 'bi bi-sliders' },
+  ]
 }
 
 /** Bottom bar primary row (under 992px) — Home, My Learning, Progress, and Messages when allowed. */
@@ -73,6 +100,33 @@ export function studentMobileMoreNav({
     { id: 'help', label: 'dashboard.more_help', icon: 'bi bi-question-circle', href: '/guides' },
   )
   return items
+}
+
+export function normalizeIndividualDashboardPane(value, fallback = 'home') {
+  const pane = String(value || '').trim().toLowerCase()
+  const aliased = INDIVIDUAL_PANE_ALIASES[pane] || pane
+  return INDIVIDUAL_PANE_SET.has(aliased) ? aliased : (INDIVIDUAL_PANE_SET.has(fallback) ? fallback : 'home')
+}
+
+export function individualDashboardPaneFromLocation(locationLike, fallback = 'home') {
+  if (!locationLike) return normalizeIndividualDashboardPane(fallback)
+  const params = new URLSearchParams(String(locationLike.search || '').replace(/^\?/, ''))
+  const queryPane = params.get('tab') || params.get('settings_section')
+  if (queryPane) return normalizeIndividualDashboardPane(queryPane, fallback)
+  return normalizeIndividualDashboardPane(fallback)
+}
+
+export function individualDashboardUrlForPane(locationLike, pane) {
+  const base = locationLike?.href || 'http://localhost/progress'
+  const url = new URL(base, 'http://localhost')
+  url.searchParams.set('tab', normalizeIndividualDashboardPane(pane))
+  url.searchParams.delete('view')
+  url.searchParams.delete('window')
+  url.searchParams.delete('from')
+  url.searchParams.delete('to')
+  url.searchParams.delete('settings_section')
+  if (CONTEXT_HASH_PANES[url.hash.toLowerCase()]) url.hash = ''
+  return `${url.pathname}${url.search}${url.hash}`
 }
 
 export function normalizeStudentDashboardPane(value, fallback = 'home') {
@@ -147,10 +201,11 @@ export function studentDashboardReturnHref(base, pane) {
   return `${url.pathname}${url.search}${url.hash}`
 }
 
-export function studentDashboardHistoryState(currentState, pane, scrollY = 0) {
+export function studentDashboardHistoryState(currentState, pane, scrollY = 0, normalize = normalizeStudentDashboardPane) {
+  const normalizePane = typeof normalize === 'function' ? normalize : normalizeStudentDashboardPane
   return {
     ...(currentState && typeof currentState === 'object' ? currentState : {}),
-    studentDashboardPane: normalizeStudentDashboardPane(pane),
+    studentDashboardPane: normalizePane(pane),
     studentDashboardScrollY: Math.max(0, Number(scrollY) || 0),
   }
 }

@@ -564,8 +564,9 @@ class SubscriptionBillingTest extends TestCase
         $this->actingAs($user)
             ->get(route('profile.show'))
             ->assertOk()
-            ->assertSee(__('profile.price_free'), false)
-            ->assertSee(__('profile.upgrade_to_pro'), false);
+            ->assertSee(__('profile.free_forever'), false)
+            ->assertSee(__('profile.view_plans'), false)
+            ->assertDontSee(__('profile.price_free'), false);
     }
 
     public function test_premium_entitlement_is_preserved_and_not_offered_for_checkout(): void

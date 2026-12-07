@@ -54,10 +54,11 @@
         <span class="teacher-nav__label">{{ t('ui.send_feedback') }}</span>
       </button>
       <form
-        v-if="showLogout && !hasAdminFooter && variant === 'desktop'"
+        v-if="showLogout && !hasAdminFooter"
         method="POST"
         :action="logoutUrl"
         class="teacher-nav__logout-form"
+        :class="{ 'teacher-nav__logout-form--bar': variant === 'mobile' }"
         @submit="onLogoutSubmit"
       >
         <input type="hidden" name="_token" :value="csrfToken" />
@@ -271,6 +272,7 @@ export default {
       let count = this.visibleItems.length
       if (this.hasAdminFooter) count += 1
       else if (this.showAccount) count += 1
+      if (this.showLogout && !this.hasAdminFooter) count += 1
       return { '--teacher-nav-count': String(count) }
     },
   },

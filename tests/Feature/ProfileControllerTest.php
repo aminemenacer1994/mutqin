@@ -421,7 +421,7 @@ class ProfileControllerTest extends TestCase
             ->assertSee(__('profile.sign_in_methods'), false)
             ->assertSee(__('profile.connected_with_google', ['email' => $user->email]), false)
             ->assertSee(__('profile.current_plan'), false)
-            ->assertSee(__('profile.upgrade_to_pro'), false)
+            ->assertSee(__('profile.view_plans'), false)
             ->assertSee(__('profile.change_password'), false)
             ->assertSee('id="currentPassword"', false)
             ->assertSee(__('profile.delete_account'), false)

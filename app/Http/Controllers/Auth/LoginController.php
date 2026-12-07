@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Auth\SuperAdminProvisioner;
 use App\Services\Auth\TeacherBetaInvitationService;
 use App\Support\AuthRedirect;
 use App\Support\BillingIntent;
@@ -74,6 +75,8 @@ class LoginController extends Controller
         }
 
         if ($user instanceof User) {
+            app(SuperAdminProvisioner::class)->provisionExisting();
+            $user->refresh();
             $user->touchLastLogin();
             \App\Services\AdminDashboardService::invalidateCaches();
 

@@ -1,0 +1,243 @@
+.individual-progress__bar {
+  display: grid;
+  gap: 8px;
+  position: sticky;
+  top: calc(var(--learner-header-height, 56px) + 8px);
+  z-index: 6;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--teacher-line, var(--dash-border));
+  background: var(--teacher-bg, var(--bg));
+}
+
+.individual-progress__bar-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.individual-progress__tabs {
+  display: flex;
+  gap: 18px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.individual-progress__tab {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 8px 0 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--teacher-text-soft, var(--dash-muted));
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.individual-progress__tab.is-active {
+  color: var(--teacher-text, var(--dash-ink));
+  border-bottom-color: var(--teacher-accent, var(--accent));
+}
+
+.individual-progress__tab:focus-visible,
+.individual-progress__stat:focus-visible,
+.individual-progress__report:focus-visible {
+  outline: 2px solid var(--teacher-accent, var(--accent));
+  outline-offset: 2px;
+}
+
+.individual-progress__note,
+.individual-progress__lead,
+.individual-progress__status,
+.individual-progress__empty p {
+  margin: 0;
+}
+
+.individual-progress__lead {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.individual-progress__note {
+  color: var(--teacher-text-soft, var(--dash-muted));
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.individual-progress__panel,
+.individual-progress__block,
+.individual-progress__stack,
+.individual-progress__empty {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.individual-progress__empty {
+  justify-items: start;
+}
+
+.individual-progress__empty .btn,
+.individual-progress__next .btn,
+.individual-progress__panel > .btn {
+  width: auto;
+}
+
+.individual-progress__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.individual-progress__stats,
+.individual-progress__reports {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.individual-progress__stats--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.individual-progress__reports {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.individual-progress__stat,
+.individual-progress__report {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  width: 100%;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--teacher-line, var(--dash-border));
+  border-radius: 14px;
+  background: var(--teacher-surface, var(--dash-card-bg));
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+button.individual-progress__stat,
+.individual-progress__report {
+  cursor: pointer;
+}
+
+button.individual-progress__stat:hover,
+.individual-progress__report:hover {
+  background: var(--teacher-surface-hover, var(--teacher-surface));
+}
+
+.individual-progress__stat-value {
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.individual-progress__stat-label,
+.individual-progress__stat-note {
+  color: var(--teacher-text-soft, var(--dash-muted));
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.individual-progress__report {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.individual-progress__report strong,
+.individual-progress__report span {
+  display: block;
+}
+
+.individual-progress__report span span {
+  margin-top: 2px;
+  color: var(--teacher-text-soft, var(--dash-muted));
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.individual-progress__subhead {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.individual-progress__list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--teacher-line, var(--dash-border));
+  border-radius: 14px;
+  background: var(--teacher-surface, var(--dash-card-bg));
+}
+
+.individual-progress__list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 16px;
+}
+
+.individual-progress__list li + li {
+  border-top: 1px solid var(--teacher-line, var(--dash-border));
+}
+
+.individual-progress__list li > span {
+  color: var(--teacher-text-soft, var(--dash-muted));
+  font-size: 13px;
+}
+
+.individual-progress__list .btn {
+  margin-inline-start: auto;
+}
+
+.individual-progress__range {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 12rem)) auto;
+  gap: 10px 12px;
+  align-items: end;
+}
+
+.individual-progress__range label {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.individual-progress__range input {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .individual-progress__stats,
+  .individual-progress__stats--three {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .individual-progress__stats,
+  .individual-progress__stats--three,
+  .individual-progress__reports,
+  .individual-progress__range {
+    grid-template-columns: 1fr;
+  }
+}

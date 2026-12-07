@@ -1,5 +1,5 @@
 <template>
-  <main id="mainContent" class="user-dashboard learner-workspace teacher-dashboard" data-platform-shell="student" :style="{ '--learner-header-height': `${learnerHeaderHeight}px` }" tabindex="-1">
+  <main id="mainContent" class="user-dashboard learner-workspace teacher-dashboard" :class="{ 'is-individual-experience': !studentPlatform }" data-platform-shell="student" :style="{ '--learner-header-height': `${learnerHeaderHeight}px` }" tabindex="-1">
     <div class="container user-dashboard__shell teacher-dashboard__shell">
       <TeacherWorkspaceSkeleton v-if="loading && !data" variant="learner-home" label-key="dashboard.loading" />
 
@@ -25,12 +25,13 @@
       />
 
       <template v-else>
-        <div class="teacher-dashboard__layout">
+        <div class="teacher-dashboard__layout" :class="{ 'is-individual-experience': !studentPlatform }">
           <TeacherNav
             variant="desktop"
             :items="studentNavItems"
             :badges="navBadges"
             :active-view="studentPane"
+            :show-account="studentPlatform"
             :logout-url="auth.logout_url || ''"
             :csrf-token="auth.csrf_token || ''"
             nav-label-key="dashboard.jump_label"
@@ -143,6 +144,11 @@
             :data-kind="primaryContinueAction.kind"
             data-testid="dashboard-primary-continue"
             data-sandbox-tour="student-practice"
+          />
+          <StudentContinueCard
+            v-else-if="!studentPlatform"
+            :action="individualStartAction"
+            data-testid="individual-home-start"
           />
 
           <LearnerDailyChecklist
@@ -298,7 +304,7 @@
         </div>
         </div>
 
-        <div v-show="studentPane === 'learning'" id="dash-welcome-heading" class="dash-pane teacher-view-stage" tabindex="-1">
+        <div v-if="studentPlatform" v-show="studentPane === 'learning'" id="dash-welcome-heading" class="dash-pane teacher-view-stage" tabindex="-1">
         <TeacherPageHeader
           :title="t('dashboard.jump_learning')"
           :subtitle="t('dashboard.learning_page_hint')"
@@ -339,7 +345,7 @@
         </div>
         </div>
 
-        <div v-show="studentPane === 'progress'" class="dash-pane teacher-view-stage">
+        <div v-if="studentPlatform" v-show="studentPane === 'progress'" class="dash-pane teacher-view-stage">
         <TeacherPageHeader
           :title="t('dashboard.jump_progress')"
           :subtitle="t('dashboard.nav_progress_hint')"
@@ -1091,7 +1097,7 @@
         />
         </div>
 
-        <div v-show="studentPane === 'learning' && learningSection === 'history'" class="dash-pane teacher-view-stage">
+        <div v-if="studentPlatform" v-show="studentPane === 'learning' && learningSection === 'history'" class="dash-pane teacher-view-stage">
         <section
           id="dash-activity"
           tabindex="-1"
@@ -1238,7 +1244,7 @@
 
         </div>
 
-        <div v-show="studentPane === 'messages'" id="dash-messages" class="dash-pane teacher-view-stage" tabindex="-1">
+        <div v-if="studentPlatform" v-show="studentPane === 'messages'" id="dash-messages" class="dash-pane teacher-view-stage" tabindex="-1">
           <TeacherPageHeader
             :title="t('dashboard.jump_messages')"
             :subtitle="t('dashboard.nav_messages_hint')"
@@ -1273,9 +1279,10 @@
           <TeacherEmpty v-else inline class="dash-pane__empty" :message="t('dashboard.jump_learning_empty')" />
         </div>
 
-        <div v-show="studentPane === 'settings'" id="dash-settings" class="dash-pane teacher-view-stage teacher-account-page" tabindex="-1">
+        <div v-if="showLearnerSettings" id="dash-settings" class="dash-pane teacher-view-stage teacher-account-page" tabindex="-1">
           <LearnerSettingsSection
             ref="studentSettings"
+            :focus="learnerSettingsFocus"
             :name="auth.name || ''"
             :email="auth.email || ''"
             :teacher-section-enabled="auth.learner_teacher_section_enabled === true"
@@ -1290,6 +1297,7 @@
             @learning="openStudentNav('learning')"
             @circle-updated="applyLearnerCirclePayload"
             @profile-updated="onStudentProfileUpdated"
+            @open-section="openIndividualSettingsSection"
           />
         </div>
         </div>
@@ -1859,9 +1867,13 @@ import { learnerConnectionPhase, learnerHasLearningNetwork } from '../scripts/da
 import { learnerCircleCompactSummary } from '../scripts/dashboard/learnerCirclePresentation'
 import {
   studentNavItems as buildStudentNavItems,
+  individualNavItems as buildIndividualNavItems,
   studentMobilePrimaryNav as buildStudentMobilePrimaryNav,
   studentMobileMoreNav as buildStudentMobileMoreNav,
   normalizeStudentDashboardPane,
+  normalizeIndividualDashboardPane,
+  individualDashboardPaneFromLocation,
+  individualDashboardUrlForPane,
   studentDashboardHistoryState,
   studentDashboardPaneFromHistory,
   studentDashboardPaneFromLocation,
@@ -2158,7 +2170,9 @@ export default {
       progressActiveSection: 'dash-progress',
       studentPane: typeof window === 'undefined'
         ? 'home'
-        : studentDashboardPaneFromLocation(window.location, 'home'),
+        : (this.auth?.student_platform === true
+          ? studentDashboardPaneFromLocation(window.location, 'home')
+          : individualDashboardPaneFromLocation(window.location, 'home')),
       learningSection: typeof window === 'undefined'
         ? 'homework'
         : studentLearningSectionFromLocation(window.location),
@@ -2180,6 +2194,9 @@ export default {
     },
     memorisationUrl() {
       return this.auth?.memorisation_url || '/memorisation'
+    },
+    studentPlatform() {
+      return this.auth?.student_platform === true
     },
     learnerLearningNetworkConnected() {
       return learnerHasLearningNetwork({
@@ -2218,20 +2235,45 @@ export default {
       return rows.filter((row) => row?.teacher_id)
     },
     studentNavItems() {
+      if (!this.studentPlatform) return buildIndividualNavItems()
       return buildStudentNavItems({
         messaging: this.messagingEnabled,
       })
     },
     studentMobilePrimaryNav() {
+      if (!this.studentPlatform) return buildIndividualNavItems()
       return buildStudentMobilePrimaryNav({
         messaging: this.messagingEnabled,
       })
     },
     studentMobileMoreNav() {
+      if (!this.studentPlatform) return []
       return buildStudentMobileMoreNav({
         teacherSection: this.auth?.learner_teacher_section_enabled === true,
         savedSessionsHref: this.savedSessionsHref,
       })
+    },
+    showLearnerSettings() {
+      if (this.studentPlatform) return this.studentPane === 'settings'
+      return ['profile', 'subscription', 'downloads', 'preferences'].includes(this.studentPane)
+    },
+    learnerSettingsFocus() {
+      if (this.studentPlatform) return ''
+      if (this.studentPane === 'subscription') return 'plan'
+      if (this.studentPane === 'downloads') return 'downloads'
+      if (this.studentPane === 'preferences') return 'preferences'
+      return 'profile'
+    },
+    individualStartAction() {
+      return {
+        kind: 'start',
+        href: this.memorisationUrl,
+        label: this.t('dashboard.home_your_practice'),
+        title: this.t('dashboard.hero_section_hint'),
+        cta: this.t('dashboard.cta_start'),
+        icon: 'bi bi-book',
+        ariaLabel: this.t('dashboard.hero_section_hint'),
+      }
     },
     navBadges() {
       void this.feedbackReadVersion
@@ -4055,9 +4097,29 @@ export default {
       this.selectProgressSection(ids[index])
       this.$nextTick(() => document.getElementById(`tab-${ids[index]}`)?.focus())
     },
+    dashboardPaneNormalize(pane, fallback = 'home') {
+      return this.studentPlatform
+        ? normalizeStudentDashboardPane(pane, fallback)
+        : normalizeIndividualDashboardPane(pane, fallback)
+    },
+    dashboardHistoryState(pane, scrollY = 0) {
+      return studentDashboardHistoryState(
+        typeof window === 'undefined' ? null : window.history.state,
+        pane,
+        scrollY,
+        this.studentPlatform ? normalizeStudentDashboardPane : normalizeIndividualDashboardPane,
+      )
+    },
+    dashboardUrlForPane(pane, options = {}) {
+      if (typeof window === 'undefined') return ''
+      if (!this.studentPlatform) return individualDashboardUrlForPane(window.location, pane)
+      return studentDashboardUrlForPane(window.location, pane, options)
+    },
     initialiseDashboardNavigation() {
       if (typeof window === 'undefined' || !window.history) return
-      let pane = studentDashboardPaneFromLocation(window.location, this.studentPane)
+      let pane = this.studentPlatform
+        ? studentDashboardPaneFromLocation(window.location, this.studentPane)
+        : individualDashboardPaneFromLocation(window.location, this.studentPane)
       const urlWindow = progressWindowFromSearch(window.location.search)
       if (urlWindow === 'custom') {
         const range = progressCustomRangeFromSearch(window.location.search)
@@ -4090,9 +4152,9 @@ export default {
       this.dashboardPreviousScrollRestoration = window.history.scrollRestoration
       window.history.scrollRestoration = 'manual'
       window.history.replaceState(
-        studentDashboardHistoryState(window.history.state, pane, scrollY),
+        this.dashboardHistoryState(pane, scrollY),
         '',
-        studentDashboardUrlForPane(window.location, pane, {
+        this.dashboardUrlForPane(pane, {
           learningSection: pane === 'learning' ? this.learningSection : null,
           progressWindow: pane === 'progress' ? this.progressWindow : null,
           progressFrom: pane === 'progress' && this.progressWindow === 'custom' ? this.progressCustomFrom : null,
@@ -4110,16 +4172,16 @@ export default {
     rememberDashboardPaneScroll(pane = this.studentPane) {
       if (typeof window === 'undefined') return 0
       const scrollY = Math.max(0, Number(window.scrollY || 0))
-      this.paneScrollPositions = { ...this.paneScrollPositions, [normalizeStudentDashboardPane(pane)]: scrollY }
+      this.paneScrollPositions = { ...this.paneScrollPositions, [this.dashboardPaneNormalize(pane)]: scrollY }
       return scrollY
     },
     replaceDashboardHistoryEntry(pane = this.studentPane) {
       if (typeof window === 'undefined' || !window.history) return
       const scrollY = this.rememberDashboardPaneScroll(pane)
       window.history.replaceState(
-        studentDashboardHistoryState(window.history.state, pane, scrollY),
+        this.dashboardHistoryState(pane, scrollY),
         '',
-        studentDashboardUrlForPane(window.location, pane, {
+        this.dashboardUrlForPane(pane, {
           learningSection: pane === 'learning' ? this.learningSection : null,
           progressWindow: pane === 'progress' ? this.progressWindow : null,
           progressFrom: pane === 'progress' && this.progressWindow === 'custom' ? this.progressCustomFrom : null,
@@ -4164,6 +4226,10 @@ export default {
         progress: this.progressActiveSection,
         messages: 'dash-messages',
         settings: 'dash-settings',
+        profile: 'dash-settings',
+        subscription: 'dash-settings',
+        downloads: 'dash-settings',
+        preferences: 'dash-settings',
       }[pane]
       const target = targetId ? document.getElementById(targetId) : null
       if (!target) return
@@ -4171,7 +4237,7 @@ export default {
       target.focus({ preventScroll: true })
     },
     navigateDashboardPane(pane, options = {}) {
-      let next = normalizeStudentDashboardPane(pane, 'home')
+      let next = this.dashboardPaneNormalize(pane, 'home')
       if (next === 'messages' && !this.messagingEnabled) next = 'home'
       const previous = this.studentPane
       const previousSection = this.learningSection
@@ -4208,9 +4274,9 @@ export default {
         const method = options.history === 'replace' ? 'replaceState' : 'pushState'
         const stateScroll = Number.isFinite(Number(nextScroll)) ? Number(nextScroll) : this.dashboardPaneTop()
         window.history[method](
-          studentDashboardHistoryState(window.history.state, next, stateScroll),
+          this.dashboardHistoryState(next, stateScroll),
           '',
-          studentDashboardUrlForPane(window.location, next, {
+          this.dashboardUrlForPane(next, {
             clearContextHash: options.clearContextHash !== false,
             learningSection: next === 'learning' ? this.learningSection : null,
             progressWindow: next === 'progress' ? this.progressWindow : null,
@@ -4241,7 +4307,11 @@ export default {
         this.progressPeriodWindow = urlWindow
         this.chartDays = urlWindow === 'week' ? 7 : 30
       }
-      let next = studentDashboardPaneFromHistory(event?.state, window.location, 'home')
+      let next = this.studentPlatform
+        ? studentDashboardPaneFromHistory(event?.state, window.location, 'home')
+        : (event?.state?.studentDashboardPane
+          ? normalizeIndividualDashboardPane(event.state.studentDashboardPane, 'home')
+          : individualDashboardPaneFromLocation(window.location, 'home'))
       if (next === 'messages' && !this.messagingEnabled) next = 'home'
       this.learningSection = studentLearningSectionFromLocation(window.location)
       this.$refs.learnerTeacherSection?.closeNavigationOverlays?.()
@@ -4276,6 +4346,10 @@ export default {
         return
       }
       this.openDashPane({ pane: id })
+    },
+    openIndividualSettingsSection(id) {
+      const pane = id === 'plan' || id === 'billing' ? 'subscription' : id
+      this.openStudentNav(pane)
     },
     openDashPane(item) {
       this.navigateDashboardPane(item?.pane || 'home', {
@@ -4936,6 +5010,16 @@ export default {
     },
     onProgressOverviewMetric(metric) {
       this.onLearningMetric(metric)
+    },
+    openIndividualProgressStat(card) {
+      const action = card?.action
+      if (action === 'hifz' || action === 'revision') {
+        this.selectProgressSection('progress-memorisation')
+        return
+      }
+      if (action === 'recitation' || action === 'ai') {
+        this.selectProgressSection('progress-recitation')
+      }
     },
     onLearningMetric(metric) {
       if (metric?.action === 'hifz') this.openDrawer('hifz')

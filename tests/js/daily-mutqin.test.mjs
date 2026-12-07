@@ -126,7 +126,7 @@ function sliceMethod(source, name) {
 
 {
   assert.match(memorisationVue, /data-testid="daily-mutqin-guide"/)
-  assert.match(memorisationVue, /data-testid="daily-mutqin-entry"/)
+  assert.doesNotMatch(memorisationVue, /data-testid="daily-mutqin-entry"/)
   assert.match(memorisationVue, /dailyMutqinBeginnerCue/)
   assert.doesNotMatch(memorisationVue, /daily-mutqin-primary/)
   assert.doesNotMatch(memorisationVue, /daily-mutqin-skip/)

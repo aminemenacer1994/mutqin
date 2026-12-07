@@ -470,6 +470,10 @@ async function bootstrapApp() {
         'network-status-banner': NetworkStatusBanner,
         'app-toast-host': AppToastHost,
         'profile-avatar-settings': ProfileAvatarSettings,
+        'individual-offline-downloads': defineAsyncComponent(() => import(
+            /* webpackChunkName: "individual-offline-downloads" */
+            './components/account/IndividualOfflineDownloads.vue'
+        )),
         // Standalone Madani page Blade island (not the Memorisation workspace children).
         'madani-spread': MadaniSpread,
         homepage: Homepage,

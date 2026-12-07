@@ -1,7 +1,7 @@
 {{--
-  Apple PWA install guide (login + register) — iPhone, iPad, and Mac.
-  Hidden by default; resources/js/pwa.js reveals it for Apple devices
-  (or ?ios_install=1) and selects Safari / Chrome / Edge / Firefox steps.
+  Apple PWA install guide markup (login + register).
+  The Install Mutqin trigger is not shown. resources/js/pwa.js still
+  selects Safari / Chrome / Edge / Firefox steps if the dialog is opened.
 --}}
 @php
     $installBrowsers = [
@@ -11,24 +11,6 @@
         'firefox' => __('ui.pwa_install_browser_firefox'),
     ];
 @endphp
-<div
-    id="mutqin-ios-pwa"
-    class="mutqin-ios-pwa"
-    hidden
-    data-ios-pwa-root
->
-    <button
-        type="button"
-        class="mutqin-ios-pwa__trigger"
-        data-ios-pwa-open
-        aria-haspopup="dialog"
-        aria-controls="mutqin-ios-pwa-dialog"
-    >
-        <i class="bi bi-download" aria-hidden="true"></i>
-        <span>{{ __('ui.pwa_install_mutqin') }}</span>
-    </button>
-</div>
-
 <div
     id="mutqin-ios-pwa-modal"
     class="modal-overlay mutqin-modal-overlay mutqin-ios-pwa__overlay"

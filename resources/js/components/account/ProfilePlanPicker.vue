@@ -1,0 +1,229 @@
+<template>
+  <div class="profile-plan">
+    <div v-if="superAdmin" class="profile-plan__current">
+      <span>{{ t('pricingPage.currentPlan') }}</span>
+      <strong>{{ t('pricingPage.fullAccess') }}</strong>
+    </div>
+    <div v-else class="profile-plan__current">
+      <span>{{ t('pricingPage.currentPlan') }}</span>
+      <strong>{{ currentPlanName }}</strong>
+    </div>
+
+    <div v-if="showBillingSwitch" class="profile-plan__switch" role="group" :aria-label="t('pricingPage.billingToggleLabel')">
+      <button type="button" :class="{ 'is-active': billingCycle === 'monthly' }" :aria-pressed="billingCycle === 'monthly' ? 'true' : 'false'" @click="billingCycle = 'monthly'">{{ t('homepage.pricing.monthly') }}</button>
+      <button v-if="annualEnabled" type="button" :class="{ 'is-active': billingCycle === 'annual' }" :aria-pressed="billingCycle === 'annual' ? 'true' : 'false'" @click="billingCycle = 'annual'">{{ t('homepage.pricing.yearly') }}</button>
+      <button v-if="lifetimeEnabled" type="button" :class="{ 'is-active': billingCycle === 'lifetime' }" :aria-pressed="billingCycle === 'lifetime' ? 'true' : 'false'" @click="billingCycle = 'lifetime'">{{ t('homepage.pricing.lifetime') }}</button>
+    </div>
+
+    <div class="profile-plan__grid">
+      <article v-for="plan in plans" :key="plan.id" class="profile-plan__card" :class="{ 'is-current': plan.isCurrent }">
+        <header>
+          <h3>{{ plan.name }}</h3>
+          <span v-if="plan.isCurrent" class="profile-plan__badge">{{ t('pricingPage.currentPlan') }}</span>
+        </header>
+        <p class="profile-plan__price">
+          <span>{{ currencySymbol }}{{ plan.amount }}</span>
+          <small v-if="plan.period">{{ plan.period }}</small>
+        </p>
+        <p v-if="plan.priceHint" class="profile-plan__hint">{{ plan.priceHint }}</p>
+        <ul>
+          <li v-for="(feature, index) in plan.features" :key="`${plan.id}-${index}`">{{ feature }}</li>
+        </ul>
+        <span v-if="plan.ctaType === 'current'" class="btn btn-outline-secondary btn-sm" aria-current="true">{{ plan.ctaLabel }}</span>
+        <form v-else-if="plan.ctaType === 'portal'" method="POST" action="/billing/portal" @submit="onSubmit">
+          <input type="hidden" name="_token" :value="token">
+          <button type="submit" class="btn btn-primary btn-sm" :disabled="busy">{{ busy ? t('pricingPage.submitting') : plan.ctaLabel }}</button>
+        </form>
+        <form v-else-if="plan.ctaType === 'checkout'" method="POST" action="/checkout" @submit="onSubmit">
+          <input type="hidden" name="_token" :value="token">
+          <input type="hidden" name="plan" :value="plan.checkoutPlan">
+          <button type="submit" class="btn btn-primary btn-sm" :disabled="busy">{{ busy ? t('pricingPage.submitting') : plan.ctaLabel }}</button>
+        </form>
+      </article>
+    </div>
+    <p v-if="trialDisclosure" class="profile-plan__note">{{ trialDisclosure }}</p>
+    <p class="profile-plan__note">{{ t('pricingPage.trustCancel') }}</p>
+  </div>
+</template>
+
+<script>
+import { i18nMixin } from '../../mixins/i18nMixin'
+import { resolvePricingCta } from '../../utils/subscriptionCta'
+
+function billingDisplay() {
+  const billing = typeof window === 'undefined' ? {} : (window.mutqinBilling || {})
+  return {
+    currencySymbol: billing.currencySymbol || '£',
+    premiumMonthly: String(billing.premiumMonthly || billing.proMonthly || '2.99'),
+    premiumYearlyTotal: String(billing.premiumYearlyTotal || billing.proYearlyTotal || '26.91'),
+    premiumYearlyMonthly: String(billing.premiumYearlyMonthly || billing.proYearlyMonthly || '2.24'),
+    premiumLifetime: String(billing.premiumLifetime || billing.proLifetime || '53.82'),
+    premiumPlusMonthly: String(billing.premiumPlusMonthly || '4.99'),
+    premiumPlusYearlyTotal: String(billing.premiumPlusYearlyTotal || '44.91'),
+    premiumPlusYearlyMonthly: String(billing.premiumPlusYearlyMonthly || '3.74'),
+    premiumPlusLifetime: String(billing.premiumPlusLifetime || '89.82'),
+    annualEnabled: billing.annualEnabled !== false,
+    lifetimeEnabled: billing.lifetimeEnabled === true,
+    publicCheckoutEnabled: billing.publicCheckoutEnabled !== false,
+    freeChecks: Number(billing.freeAiAssessmentsPerDay || 5),
+    premiumChecks: Number(billing.premiumAiAssessmentsPerDay || 20),
+    annualDiscountPercent: Number(billing.annualDiscountPercent || 25),
+  }
+}
+
+export default {
+  name: 'ProfilePlanPicker',
+  mixins: [i18nMixin],
+  props: {
+    csrfToken: { type: String, default: '' },
+  },
+  data() {
+    const billing = billingDisplay()
+    return {
+      billing,
+      billingCycle: 'monthly',
+      busy: false,
+    }
+  },
+  computed: {
+    token() {
+      if (this.csrfToken) return this.csrfToken
+      if (typeof document === 'undefined') return ''
+      return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+    },
+    annualEnabled() { return this.billing.annualEnabled },
+    lifetimeEnabled() { return this.billing.lifetimeEnabled },
+    showBillingSwitch() { return this.annualEnabled || this.lifetimeEnabled },
+    currencySymbol() { return this.billing.currencySymbol },
+    subscription() {
+      return typeof window === 'undefined' ? {} : (window.mutqinSubscription || {})
+    },
+    superAdmin() {
+      return this.subscription.super_admin === true
+        || (typeof window !== 'undefined' && window.mutqinEntitlements?.override === 'super_admin')
+    },
+    currentTier() {
+      return String((typeof window !== 'undefined' && window.mutqinSubscriptionTier) || 'free').toLowerCase()
+    },
+    currentPlanName() {
+      if (this.currentTier === 'pro' || this.currentTier === 'premium_plus') return this.t('pricingPage.premiumPlus')
+      if (this.currentTier === 'premium') return this.t('pricingPage.premium')
+      return this.t('homepage.free')
+    },
+    trialDisclosure() {
+      if (this.superAdmin || !this.billing.publicCheckoutEnabled || this.billingCycle === 'lifetime') return ''
+      const yearly = this.billingCycle === 'annual' && this.annualEnabled
+      return this.t('pricingPage.trialChargeDisclosure', {
+        days: 7,
+        symbol: this.currencySymbol,
+        amount: yearly ? this.billing.premiumPlusYearlyTotal : this.billing.premiumPlusMonthly,
+        interval: yearly ? this.t('homepage.pricing.perYear') : this.t('homepage.pricing.perMonth'),
+      })
+    },
+    plans() {
+      const billing = this.billing
+      const price = (amounts) => {
+        if (this.billingCycle === 'annual' && this.annualEnabled) {
+          return {
+            amount: amounts.yearlyTotal,
+            period: this.t('homepage.pricing.perYear'),
+            priceHint: this.t('pricingPage.yearlyEquivalent', { symbol: this.currencySymbol, amount: amounts.yearlyMonthly }),
+          }
+        }
+        if (this.billingCycle === 'lifetime' && this.lifetimeEnabled) {
+          return { amount: amounts.lifetime, period: this.t('homepage.pricing.once'), priceHint: this.t('pricingPage.billedOnce') }
+        }
+        return { amount: amounts.monthly, period: this.t('homepage.pricing.perMonth'), priceHint: '' }
+      }
+      const checkoutKey = (prefix) => {
+        if (this.billingCycle === 'annual' && this.annualEnabled) return `${prefix}_yearly`
+        if (this.billingCycle === 'lifetime' && this.lifetimeEnabled) return `${prefix}_lifetime`
+        return `${prefix}_monthly`
+      }
+      const labels = {
+        current: this.t('pricingPage.currentPlan'),
+        unlockPremium: this.t('pricingPage.simple.unlockPremium'),
+        unlockPlus: this.t('pricingPage.simple.unlockPremiumPlus'),
+        upgradePlus: this.t('pricingPage.upgradeToPremiumPlus'),
+        startTrial: this.t('pricingPage.startFreeTrial'),
+        manage: this.t('pricingPage.manageSubscription'),
+        downgrade: this.t('pricingPage.downgrade'),
+        scheduled: this.t('pricingPage.scheduledChange'),
+        fullAccess: this.t('pricingPage.fullAccess'),
+        getStartedFree: this.t('pricingPage.simple.getStartedFree'),
+      }
+      const cta = (cardId, checkoutPlanKey) => resolvePricingCta({
+        cardId,
+        currentTier: this.currentTier,
+        authenticated: true,
+        hasPaidAccess: typeof window !== 'undefined' && !!window.mutqinHasPaidAccess,
+        canManageBilling: typeof window !== 'undefined' && !!window.mutqinCanManageBilling,
+        publicCheckoutEnabled: billing.publicCheckoutEnabled,
+        superAdmin: this.superAdmin,
+        scheduledPlan: this.subscription.scheduled_plan || '',
+        trialEligible: billing.publicCheckoutEnabled && this.billingCycle !== 'lifetime',
+        trialUsed: this.subscription.trial_used === true,
+        checkoutPlanKey,
+        labels,
+      })
+      const perDay = (count) => this.t('pricingPage.comparisonValues.perDay', { count })
+      return [
+        {
+          id: 'free',
+          name: this.t('homepage.free'),
+          amount: '0',
+          period: this.t('pricingPage.freeForever'),
+          priceHint: '',
+          features: [
+            perDay(billing.freeChecks),
+            this.t('pricingPage.comparisonRows.memorisationTools'),
+            this.t('pricingPage.comparisonRows.translation'),
+          ],
+          ...cta('free', 'premium_monthly'),
+        },
+        {
+          id: 'premium',
+          name: this.t('pricingPage.premium'),
+          ...price({
+            monthly: billing.premiumMonthly,
+            yearlyTotal: billing.premiumYearlyTotal,
+            yearlyMonthly: billing.premiumYearlyMonthly,
+            lifetime: billing.premiumLifetime,
+          }),
+          features: [
+            perDay(billing.premiumChecks),
+            this.t('pricingPage.comparisonRows.analytics'),
+            this.t('pricingPage.comparisonRows.wordByWord'),
+          ],
+          ...cta('premium', checkoutKey('premium')),
+        },
+        {
+          id: 'premium_plus',
+          name: this.t('pricingPage.premiumPlus'),
+          ...price({
+            monthly: billing.premiumPlusMonthly,
+            yearlyTotal: billing.premiumPlusYearlyTotal,
+            yearlyMonthly: billing.premiumPlusYearlyMonthly,
+            lifetime: billing.premiumPlusLifetime,
+          }),
+          features: [
+            this.t('pricingPage.comparisonValues.unlimited'),
+            this.t('pricingPage.comparisonRows.offlineAudio'),
+            this.t('pricingPage.comparisonRows.achievements'),
+          ],
+          ...cta('premium_plus', checkoutKey('premium_plus')),
+        },
+      ]
+    },
+  },
+  methods: {
+    onSubmit(event) {
+      if (this.busy) {
+        event.preventDefault()
+        return
+      }
+      this.busy = true
+    },
+  },
+}
+</script>

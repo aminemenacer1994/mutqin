@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AccountRole;
 use App\Http\Requests\UpdateAiSessionSettingsRequest;
 use App\Models\MemorisationProgress;
 use App\Models\User;
@@ -9,12 +10,15 @@ use App\Models\UserAchievement;
 use App\Services\Achievements\PracticePreferences;
 use App\Services\Auth\AiAudioConsentService;
 use App\Services\Auth\AiSessionSettingsService;
+use App\Services\Auth\SuperAdminProvisioner;
 use App\Services\Billing\BillingHistory;
 use App\Services\Billing\EntitlementService;
 use App\Services\Billing\SubscriptionEntitlement;
 use App\Services\Memorisation\LearningHistoryRetentionService;
 use App\Support\AdminEmails;
 use App\Support\EmailVerification;
+use App\Support\ParentFeatures;
+use App\Support\TeacherFeatures;
 use App\Support\Theme;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -26,7 +30,9 @@ class ProfileController extends Controller
 {
     public function show(Request $request)
     {
-        $user = $request->user();
+        app(SuperAdminProvisioner::class)->provisionExisting();
+        $user = $request->user()->fresh() ?? $request->user();
+        $user->loadMissing('accountRoles');
         $isAdmin = $user->isAdmin();
         $planLabels = $this->planLabels();
 
@@ -51,12 +57,18 @@ class ProfileController extends Controller
             : null;
 
         $allowances = app(SubscriptionEntitlement::class)->allowanceSnapshot($user);
+        $entitlementSnapshot = app(EntitlementService::class)->snapshot($user);
 
         return view('profile', [
             'user' => $user,
             'isAdmin' => $isAdmin,
+            'accountRoleLabels' => $this->accountRoleLabels($user),
+            'canOpenStudentPlatform' => $user->isStudent(),
+            'canOpenTeacherPlatform' => TeacherFeatures::enabled() && $user->isTeacher(),
+            'canOpenParentPlatform' => ParentFeatures::enabled() && $user->isParent(),
+            'offlineDownloadsEligible' => (bool) ($entitlementSnapshot['offline_audio_playback'] ?? false),
             'planLabels' => $planLabels,
-            'subscriptionSummary' => $this->subscriptionSummary($user, $planLabels, $allowances),
+            'subscriptionSummary' => $this->subscriptionSummary($user, $planLabels, $allowances, $entitlementSnapshot),
             'billingInvoices' => app(BillingHistory::class)->invoices($user),
             'verificationRequired' => EmailVerification::required(),
             'emailVerified' => $user->hasVerifiedEmail(),
@@ -383,37 +395,56 @@ class ProfileController extends Controller
      *     can_upgrade: bool,
      *     can_cancel: bool,
      *     is_super_admin: bool,
-     *     usage: array{ai_checks: string, saved_sessions: string, ayah_search: string}
+     *     plan_action: string|null,
+     *     show_price: bool,
+     *     usage: array{ai_checks: string, saved_sessions: string, ayah_search: string},
+     *     meters: array<string, array<string, mixed>>,
+     *     unlocked_features: list<string>
      * }
      */
-    private function subscriptionSummary(User $user, array $planLabels, array $allowances = []): array
+    private function subscriptionSummary(User $user, array $planLabels, array $allowances = [], array $entitlementSnapshot = []): array
     {
         $usage = [
             'ai_checks' => $this->usageLine($allowances['ai_assessment'] ?? [], false),
             'saved_sessions' => $this->usageLine($allowances['saved_sessions'] ?? [], true),
             'ayah_search' => $this->usageLine($allowances['find_ayah'] ?? [], false),
         ];
+        $meters = [
+            'ai_checks' => $this->usageMeter($allowances['ai_assessment'] ?? [], false),
+            'saved_sessions' => $this->usageMeter($allowances['saved_sessions'] ?? [], true),
+            'ayah_search' => $this->usageMeter($allowances['find_ayah'] ?? [], false),
+        ];
 
         if (app(EntitlementService::class)->overridesSubscription($user)) {
+            $unlimited = [
+                'ai_checks' => __('profile.usage_unlimited'),
+                'saved_sessions' => __('profile.usage_unlimited'),
+                'ayah_search' => __('profile.usage_unlimited'),
+            ];
+
             return [
                 'plan_label' => __('profile.super_admin_access'),
                 'status_label' => __('profile.full_access_status'),
-                'tier_label' => __('profile.super_admin_access'),
-                'renewal_label' => __('profile.renewal_not_applicable'),
+                'tier_label' => __('profile.role_super_admin'),
+                'renewal_label' => __('profile.no_subscription_required'),
                 'trial_label' => null,
-                'price_label' => __('profile.full_access_price'),
-                'frequency_label' => __('profile.not_billed'),
+                'price_label' => __('profile.full_access_status'),
+                'frequency_label' => '',
                 'cancellation_label' => null,
                 'charge_disclosure' => null,
                 'can_manage' => false,
                 'can_upgrade' => false,
                 'can_cancel' => false,
                 'is_super_admin' => true,
-                'usage' => [
-                    'ai_checks' => __('profile.usage_unlimited'),
-                    'saved_sessions' => __('profile.usage_unlimited'),
-                    'ayah_search' => __('profile.usage_unlimited'),
+                'plan_action' => null,
+                'show_price' => false,
+                'usage' => $unlimited,
+                'meters' => [
+                    'ai_checks' => $this->unlimitedMeter(),
+                    'saved_sessions' => $this->unlimitedMeter(),
+                    'ayah_search' => $this->unlimitedMeter(),
                 ],
+                'unlocked_features' => $this->unlockedFeatureLines($entitlementSnapshot),
             ];
         }
 
@@ -490,8 +521,11 @@ class ProfileController extends Controller
             default => __('profile.monthly'),
         };
         if (! $paid) {
-            $priceLabel = __('profile.price_free');
-            $frequencyLabel = __('profile.monthly');
+            $planLabel = __('profile.plan_free');
+            $priceLabel = __('profile.free_forever');
+            $frequencyLabel = '';
+            $renewalLabel = __('profile.free_forever');
+            $statusLabel = __('profile.free_forever');
         } elseif (isset($plan['audited_unit_amount'])) {
             $priceLabel = config('billing.currency_symbol', '£').number_format(((int) $plan['audited_unit_amount']) / 100, 2, '.', '').$this->priceSuffix($interval);
         } elseif (filled($plan['display_amount'] ?? null)) {
@@ -519,7 +553,128 @@ class ProfileController extends Controller
                 && ! $user->subscription_cancel_at_period_end
                 && ! str_contains($planKey, 'lifetime'),
             'is_super_admin' => false,
+            'plan_action' => $verified && ! $paid
+                ? 'view_plans'
+                : (($verified && $tier !== 'pro') ? 'change_plan' : null),
+            'show_price' => $paid,
             'usage' => $usage,
+            'meters' => $meters,
+            'unlocked_features' => [],
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function accountRoleLabels(User $user): array
+    {
+        $labels = [];
+        $primary = $user->account_role;
+
+        if ($primary === null || $primary === AccountRole::Individual) {
+            $labels[] = __('profile.role_individual');
+        }
+
+        if ($user->isStudent()) {
+            $labels[] = __('profile.role_student');
+        }
+
+        if ($user->isTeacher()) {
+            $labels[] = __('profile.role_teacher');
+        }
+
+        if ($user->isParent()) {
+            $labels[] = __('profile.role_parent');
+        }
+
+        if ($user->isSuperAdmin()) {
+            $labels[] = __('profile.role_super_admin');
+        }
+
+        return array_values(array_unique($labels));
+    }
+
+    /**
+     * @param  array<string, mixed>  $snapshot
+     * @return list<string>
+     */
+    private function unlockedFeatureLines(array $snapshot): array
+    {
+        $features = is_array($snapshot['features'] ?? null) ? $snapshot['features'] : [];
+        $lines = [
+            __('profile.all_features_unlocked'),
+            __('profile.no_subscription_required'),
+        ];
+
+        $memorisation = (string) ($features['memorisation'] ?? '');
+        if ($memorisation !== '') {
+            $lines[] = __('profile.feature_memorisation_all');
+        }
+
+        $analytics = (string) ($features['analytics'] ?? '');
+        if ($analytics !== '') {
+            $lines[] = __('profile.feature_analytics_all');
+        }
+
+        $achievements = (string) ($features['achievements'] ?? '');
+        if ($achievements !== '') {
+            $lines[] = __('profile.feature_achievements_all');
+        }
+
+        if (($features['word_by_word'] ?? false) === true) {
+            $lines[] = __('profile.feature_word_by_word');
+        }
+
+        if (($features['offline_audio'] ?? false) === true || ($snapshot['offline_audio_playback'] ?? false) === true) {
+            $lines[] = __('profile.feature_offline_audio');
+        }
+
+        return $lines;
+    }
+
+    /**
+     * @return array{unlimited: bool, used: int, limit: int|null, percent: int, daily: bool}
+     */
+    private function unlimitedMeter(): array
+    {
+        return [
+            'unlimited' => true,
+            'used' => 0,
+            'limit' => null,
+            'percent' => 0,
+            'daily' => false,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $meter
+     * @return array{unlimited: bool, used: int, limit: int|null, percent: int, daily: bool}
+     */
+    private function usageMeter(array $meter, bool $capacity): array
+    {
+        if ($meter === []) {
+            return [
+                'unlimited' => false,
+                'used' => 0,
+                'limit' => 0,
+                'percent' => 0,
+                'daily' => ! $capacity,
+            ];
+        }
+
+        $limit = array_key_exists('limit', $meter) ? $meter['limit'] : null;
+        $unlimited = $limit === null || ($meter['unlimited'] ?? false) === true;
+        $used = (int) ($meter['used'] ?? 0);
+        $percent = ! $unlimited && is_numeric($limit) && (int) $limit > 0
+            ? min(100, (int) round(($used / (int) $limit) * 100))
+            : 0;
+
+        return [
+            'unlimited' => $unlimited,
+            'used' => $used,
+            'limit' => $unlimited ? null : (int) $limit,
+            'percent' => $percent,
+            'daily' => ! $capacity,
         ];
     }
 

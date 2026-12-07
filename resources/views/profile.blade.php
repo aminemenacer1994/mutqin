@@ -117,6 +117,45 @@
         }
         .profile-hero-photo-link:hover { text-decoration: underline; }
         body.mutqin-avatar-crop-open { overflow: hidden; }
+        .profile-page {
+            --accent: var(--success, #2d6a4f);
+            --accent-strong: var(--success-strong, #245a42);
+            --accent-light: var(--success-soft, rgba(45, 106, 79, 0.14));
+            --text-on-accent: #fff;
+        }
+        html[data-theme="dark"] .profile-page { --text-on-accent: #10241a; }
+        .profile-page .profile-stage { width: min(100%, 46rem); }
+        .profile-page .profile-avatar--initials,
+        .profile-page .mutqin-profile-avatar__initials { background: var(--accent) !important; color: var(--text-on-accent) !important; }
+        .profile-page .profile-role-line { margin: 0.15rem 0 0; color: var(--text-muted); font-size: 0.82rem; }
+        .profile-page .profile-role-switch { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+        .profile-page .profile-role-switch .profile-mini-btn { width: auto; }
+        .profile-tabs { display: flex; gap: 0.25rem; overflow-x: auto; border-bottom: 1px solid var(--border); }
+        .profile-tab { appearance: none; background: transparent; border: 0; border-bottom: 2px solid transparent; color: var(--text-muted); font: inherit; font-size: 0.92rem; font-weight: 650; padding: 0.7rem 0.85rem; cursor: pointer; white-space: nowrap; }
+        .profile-tab.is-selected, .profile-tab[aria-selected="true"] { color: var(--accent-strong); border-bottom-color: var(--accent); }
+        .profile-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .profile-page .profile-panel[hidden] { display: none !important; }
+        .profile-achievements-compact__row, .profile-security-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+        .profile-achievements-compact h2, .profile-security-row h2 { margin: 0; font-size: 1rem; }
+        .profile-achievements-compact p, .profile-security-row p { margin: 0.2rem 0 0; color: var(--text-muted); font-size: 0.86rem; }
+        .profile-plan-summary span { display: block; color: var(--text-muted); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+        .profile-plan-summary strong { display: block; margin-top: 0.2rem; font-size: 1.25rem; }
+        .profile-plan-summary p { margin: 0.2rem 0 0; }
+        .profile-plan-summary__note { color: var(--text-muted); font-size: 0.86rem; }
+        .profile-usage { display: grid; gap: 0.75rem; margin-top: 1rem; }
+        .profile-usage__meta { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.9rem; }
+        .profile-usage__track { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--border) 70%, transparent); overflow: hidden; margin-top: 0.35rem; }
+        .profile-usage__track span { display: block; height: 100%; background: var(--accent); }
+        .profile-feature-list { margin: 0.8rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.35rem; }
+        .profile-feature-list li { font-size: 0.9rem; }
+        .profile-page .profile-subscription-actions { display: flex !important; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; grid-template-columns: none !important; }
+        .profile-page .profile-subscription-actions .profile-action-btn,
+        .profile-page .profile-subscription-actions form { width: auto !important; grid-column: auto !important; }
+        .profile-page .billing-primary-btn { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); }
+        .profile-page .profile-choice.is-selected { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); }
+        @media (max-width: 640px) {
+            .profile-achievements-compact__row, .profile-security-row { align-items: flex-start; flex-direction: column; }
+        }
     </style>
     @php
         $isAdmin = $isAdmin ?? $user->isAdmin();
@@ -143,590 +182,8 @@
     @endphp
 
     <section class="container-fluid shell profile-page" v-pre>
-        <div class="profile-stage">
-            <div class="profile-hero-card">
-                <div class="profile-hero-copy">
-                    <span class="profile-kicker">{{ $isAdmin ? __('profile.kicker_admin') : __('profile.kicker') }}</span>
-                    <div class="profile-hero-identity">
-                        @if ($avatarUrl)
-                            <img
-                                class="profile-avatar"
-                                src="{{ $avatarUrl }}"
-                                alt=""
-                                width="44"
-                                height="44"
-                                data-profile-avatar-img
-                                data-avatar-kind="{{ $avatarKind }}"
-                            >
-                            <span class="profile-avatar profile-avatar--initials" aria-hidden="true" data-profile-avatar-fallback hidden>{{ $initials }}</span>
-                        @else
-                            <span class="profile-avatar profile-avatar--initials" aria-hidden="true">{{ $initials }}</span>
-                        @endif
-                        <div>
-                            <h1 class="profile-hero-name">{{ $user->name }}</h1>
-                            <p class="profile-hero-email">{{ $user->email }}</p>
-                            <a class="profile-hero-photo-link" href="{{ $isAdmin ? '#profile-photo' : $profilePhotoSettingsUrl }}">
-                                <i class="bi bi-camera" aria-hidden="true"></i>{{ __('profile.avatar_edit_link') }}
-                            </a>
-                        </div>
-                    </div>
-                    <p>{{ $isAdmin ? __('profile.hero_desc_admin') : __('profile.hero_desc') }}</p>
-                    <div class="profile-hero-prefs">
-                        <span class="profile-inline-badge">{{ __('profile.appearance') }}: {{ __('profile.'.$themeMode['label_key']) }}</span>
-                        <span class="profile-inline-badge">{{ __('profile.language') }}: {{ strtoupper($localeCode) }}</span>
-                        @if (! $isAdmin && $memorisedAyahCount > 0)
-                            <span class="profile-inline-badge">{{ __('profile.progress_memorised', ['count' => $memorisedAyahCount]) }}</span>
-                        @endif
-                        @if (! $isAdmin && ($achievementUnlockedCount ?? 0) > 0)
-                            <span class="profile-inline-badge">{{ __('profile.achievements_count', ['count' => $achievementUnlockedCount]) }}</span>
-                        @endif
-                    </div>
-                    @if (! $isAdmin)
-                        <a class="profile-achievements-teaser" href="{{ route('dashboard') }}#achievements">
-                            <div class="profile-achievements-teaser__copy">
-                                <strong>{{ __('profile.achievements_title') }}</strong>
-                                <span>
-                                    @if (($achievementUnlockedCount ?? 0) > 0)
-                                        {{ __('profile.achievements_count', ['count' => $achievementUnlockedCount]) }}
-                                    @else
-                                        {{ __('profile.achievements_empty') }}
-                                    @endif
-                                </span>
-                            </div>
-                            <div class="profile-achievements-teaser__icons" aria-hidden="true">
-                                @php
-                                    $achievementIcons = [
-                                        'first_steps' => 'bi-journal-bookmark-fill',
-                                        'consistent' => 'bi-fire',
-                                        'reviser' => 'bi-arrow-repeat',
-                                        'dedicated' => 'bi-calendar-check',
-                                        'focused' => 'bi-bullseye',
-                                        'growing' => 'bi-graph-up-arrow',
-                                        'checker' => 'bi-mic-fill',
-                                        'memoriser' => 'bi-stars',
-                                        'explorer' => 'bi-compass',
-                                        'steadfast' => 'bi-shield-check',
-                                    ];
-                                @endphp
-                                @forelse (($recentAchievements ?? collect()) as $badge)
-                                    <span class="profile-inline-badge profile-inline-badge--icon">
-                                        <i class="bi {{ $achievementIcons[$badge->achievement_id] ?? 'bi-award' }}"></i>
-                                    </span>
-                                @empty
-                                    <span class="profile-inline-badge profile-inline-badge--icon">
-                                        <i class="bi bi-award"></i>
-                                    </span>
-                                @endforelse
-                            </div>
-                            <span class="profile-achievements-teaser__link billing-secondary-btn profile-mini-btn">
-                                {{ __('profile.achievements_view') }}
-                            </span>
-                        </a>
-                    @endif
-                </div>
-
-            </div>
-
-            @if (session('billing_status'))
-                <div class="billing-alert billing-alert-success" role="status">{{ session('billing_status') }}</div>
-            @endif
-
-            @if (session('billing_error'))
-                <div class="billing-alert billing-alert-error" role="alert">{{ session('billing_error') }}</div>
-            @endif
-
-            @if (session('resent'))
-                <div class="billing-alert billing-alert-success" role="status">{{ __('ui.verify_resent') }}</div>
-            @endif
-
-            <div
-                class="profile-toast"
-                data-profile-toast
-                role="status"
-                aria-live="polite"
-                hidden
-                @if (session('profile_status')) data-flash-profile="{{ session('profile_status') }}" @endif
-                @if (session('password_status')) data-flash-password="{{ session('password_status') }}" @endif
-            ></div>
-
-            <div class="profile-layout">
-                <section class="profile-account" aria-label="{{ __('profile.account_settings') }}">
-                    <div class="profile-grid">
-                        @if ($isAdmin)
-                            <article class="profile-card profile-pane profile-card--avatar" id="profile-photo">
-                                <profile-avatar-settings display-name="{{ $user->name }}"></profile-avatar-settings>
-                            </article>
-                        @endif
-                        <article class="profile-card profile-pane" id="subscription">
-                            <div class="profile-card-head profile-card-head--inline">
-                                <div>
-                                    <h2>{{ __('profile.subscription') }}</h2>
-                                    <p>{{ __('profile.subscription_desc') }}</p>
-                                </div>
-                            </div>
-                            <div class="profile-subscription-grid">
-                                <div class="profile-subscription-item">
-                                    <span>{{ __('profile.current_plan') }}</span>
-                                    <strong>{{ $subscriptionSummary['plan_label'] }}</strong>
-                                </div>
-                                <div class="profile-subscription-item">
-                                    <span>{{ __('profile.status') }}</span>
-                                    <strong>{{ $subscriptionSummary['status_label'] }}</strong>
-                                </div>
-                                <div class="profile-subscription-item">
-                                    <span>{{ __('profile.price') }}</span>
-                                    <strong>{{ $subscriptionSummary['price_label'] }}</strong>
-                                </div>
-                                <div class="profile-subscription-item">
-                                    <span>{{ __('profile.billing_frequency') }}</span>
-                                    <strong>{{ $subscriptionSummary['frequency_label'] }}</strong>
-                                </div>
-                                <div class="profile-subscription-item">
-                                    <span>{{ __('profile.renewal') }}</span>
-                                    <strong>{{ $subscriptionSummary['renewal_label'] }}</strong>
-                                </div>
-                                @if (! empty($subscriptionSummary['usage']['ai_checks']))
-                                    <div class="profile-subscription-item">
-                                        <span>{{ __('profile.usage_ai') }}</span>
-                                        <strong>{{ $subscriptionSummary['usage']['ai_checks'] }}</strong>
-                                    </div>
-                                @endif
-                                @if (! empty($subscriptionSummary['usage']['saved_sessions']))
-                                    <div class="profile-subscription-item">
-                                        <span>{{ __('profile.usage_sessions') }}</span>
-                                        <strong>{{ $subscriptionSummary['usage']['saved_sessions'] }}</strong>
-                                    </div>
-                                @endif
-                                @if (! empty($subscriptionSummary['usage']['ayah_search']))
-                                    <div class="profile-subscription-item">
-                                        <span>{{ __('profile.usage_search') }}</span>
-                                        <strong>{{ $subscriptionSummary['usage']['ayah_search'] }}</strong>
-                                    </div>
-                                @endif
-                            </div>
-                            @if (! empty($subscriptionSummary['trial_label']))
-                                <p class="profile-subscription-note">{{ $subscriptionSummary['trial_label'] }}</p>
-                            @endif
-                            @if ($subscriptionSummary['charge_disclosure'])
-                                <p class="profile-subscription-note">{{ $subscriptionSummary['charge_disclosure'] }}</p>
-                            @endif
-                            @unless ($subscriptionSummary['is_super_admin'])
-                                <h3 class="profile-subscription-subhead">{{ __('profile.payment_history') }}</h3>
-                                <p class="profile-subscription-note">{{ __('profile.invoice_note') }}</p>
-                                @forelse ($billingInvoices as $invoice)
-                                    <p class="profile-subscription-note">
-                                        {{ $invoice['date'] }} · {{ $invoice['amount'] }} · {{ $invoice['status_label'] }}
-                                        @if ($invoice['receipt_url'])
-                                            <a href="{{ $invoice['receipt_url'] }}" target="_blank" rel="noopener noreferrer">{{ __('profile.view_receipt') }}</a>
-                                        @endif
-                                        @if ($invoice['invoice_url'])
-                                            <a href="{{ $invoice['invoice_url'] }}" target="_blank" rel="noopener noreferrer">{{ __('profile.download_invoice') }}</a>
-                                        @endif
-                                    </p>
-                                @empty
-                                    <p class="profile-subscription-note">{{ __('profile.billing_history_placeholder') }}</p>
-                                @endforelse
-                                <div class="profile-subscription-actions">
-                                    <a class="{{ $subscriptionSummary['can_upgrade'] ? 'billing-primary-btn' : 'billing-secondary-btn' }} profile-action-btn" href="{{ route('pricing') }}">{{ __('profile.upgrade_to_pro') }}</a>
-                                    @if ($subscriptionSummary['can_manage'])
-                                        <form method="POST" action="{{ route('billing.portal') }}">
-                                            @csrf
-                                            <button type="submit" class="billing-secondary-btn profile-action-btn">{{ __('billing.manage_billing') }}</button>
-                                        </form>
-                                    @endif
-                                    @if ($subscriptionSummary['can_cancel'])
-                                        <form method="POST" action="{{ route('billing.portal') }}">
-                                            @csrf
-                                            <button type="submit" class="billing-secondary-btn profile-action-btn">{{ __('profile.cancel_subscription') }}</button>
-                                        </form>
-                                    @endif
-                                </div>
-                            @endunless
-                            <div class="profile-subscription-actions">
-                                <a class="billing-secondary-btn profile-action-btn" href="{{ route('dashboard', ['settings_section' => 'downloads']) }}">{{ __('profile.manage_downloads') }}</a>
-                            </div>
-                        </article>
-                        <article class="profile-card profile-pane profile-card--details" data-profile-details id="personal-details">
-                            <div class="profile-card-head">
-                                <h2>{{ __('profile.personal_details') }}</h2>
-                                <p>{{ __('profile.personal_details_desc') }}</p>
-                            </div>
-
-                            <form
-                                method="POST"
-                                action="{{ route('profile.update') }}"
-                                class="profile-form"
-                                data-profile-form
-                                data-form-kind="profile"
-                                novalidate
-                            >
-                                @csrf
-                                @method('PUT')
-
-                                <div class="profile-field" data-field="name">
-                                    <label class="form-label" for="profileName">{{ __('profile.full_name') }}</label>
-                                    <input
-                                        id="profileName"
-                                        name="name"
-                                        type="text"
-                                        class="form-control @error('name') is-invalid @enderror"
-                                        value="{{ old('name', $user->name) }}"
-                                        data-initial="{{ $user->name }}"
-                                        placeholder="{{ __('profile.placeholder_name') }}"
-                                        required
-                                        maxlength="255"
-                                        autocomplete="name"
-                                        aria-describedby="profileNameError"
-                                        @if ($errors->has('name')) aria-invalid="true" @endif
-                                    >
-                                    <p id="profileNameError" class="profile-field-error" data-error-for="name" role="alert">
-                                        @error('name'){{ $message }}@enderror
-                                    </p>
-                                </div>
-
-                                <div class="profile-field" data-field="email">
-                                    <div class="profile-field-label-row">
-                                        <label class="form-label" for="profileEmail">{{ __('profile.email') }}</label>
-                                        @if ($pendingEmail)
-                                            <span class="profile-badge profile-badge--pending">{{ __('profile.email_pending') }}</span>
-                                        @elseif ($verificationRequired && ! $emailVerified)
-                                            <span class="profile-badge profile-badge--unverified">{{ __('profile.email_unverified') }}</span>
-                                        @endif
-                                    </div>
-                                    <input
-                                        id="profileEmail"
-                                        name="email"
-                                        type="email"
-                                        class="form-control @error('email') is-invalid @enderror"
-                                        value="{{ old('email', $user->email) }}"
-                                        data-initial="{{ $user->email }}"
-                                        placeholder="{{ __('profile.placeholder_email') }}"
-                                        required
-                                        maxlength="255"
-                                        autocomplete="email"
-                                        aria-describedby="{{ ($pendingEmail || ($verificationRequired && ! $emailVerified)) ? 'profileEmailHint ' : '' }}profileEmailError"
-                                        @if ($errors->has('email')) aria-invalid="true" @endif
-                                    >
-                                    @if ($pendingEmail)
-                                        <p id="profileEmailHint" class="profile-field-note">{{ __('profile.email_change_pending', ['email' => $pendingEmail]) }}</p>
-                                    @elseif ($verificationRequired && ! $emailVerified)
-                                        <p id="profileEmailHint" class="profile-field-note">{{ __('profile.email_unverified_hint') }}</p>
-                                    @endif
-                                    <p id="profileEmailError" class="profile-field-error" data-error-for="email" role="alert">
-                                        @error('email'){{ $message }}@enderror
-                                    </p>
-                                </div>
-
-                                <button type="submit" class="billing-primary-btn profile-submit-btn profile-submit-btn--save" data-submit-btn disabled hidden>
-                                    <span class="profile-submit-btn__state" data-state="idle">{{ __('profile.save_profile') }}</span>
-                                    <span class="profile-submit-btn__state" data-state="loading" hidden>
-                                        <i class="bi bi-arrow-repeat profile-submit-btn__spinner" aria-hidden="true"></i>
-                                        {{ __('profile.saving') }}
-                                    </span>
-                                    <span class="profile-submit-btn__state" data-state="success" hidden>
-                                        <i class="bi bi-check-lg" aria-hidden="true"></i>
-                                        {{ __('profile.saved') }}
-                                    </span>
-                                </button>
-                            </form>
-
-                            @if ($pendingEmail || ($verificationRequired && ! $emailVerified))
-                                <div class="profile-inline-actions">
-                                    <form method="POST" action="{{ route('verification.resend') }}">
-                                        @csrf
-                                        <button type="submit" class="profile-text-btn">{{ __('profile.resend_verification') }}</button>
-                                    </form>
-                                    @if ($pendingEmail)
-                                        <form method="POST" action="{{ route('profile.pending-email.destroy') }}">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="profile-text-btn">{{ __('profile.cancel_email_change') }}</button>
-                                        </form>
-                                    @endif
-                                </div>
-                            @endif
-                        </article>
-
-                        <article class="profile-card profile-pane profile-card--password" id="password">
-                            <div class="profile-card-head">
-                                <h2>{{ $user->hasSetPassword() ? __('profile.change_password') : __('profile.set_password') }}</h2>
-                                <p>{{ $user->hasSetPassword() ? __('profile.change_password_desc') : __('profile.set_password_desc') }}</p>
-                            </div>
-                            <form
-                                method="POST"
-                                action="{{ route('profile.password.update') }}"
-                                class="profile-form"
-                                data-password-form
-                                data-form-kind="password"
-                                novalidate
-                            >
-                                @csrf
-                                @method('PUT')
-                                @if ($user->hasSetPassword())
-                                    <div class="profile-field" data-field="current_password">
-                                        <label class="form-label" for="currentPassword">{{ __('profile.current_password') }}</label>
-                                        <div class="profile-password-wrap">
-                                            <input
-                                                id="currentPassword"
-                                                name="current_password"
-                                                type="password"
-                                                class="form-control profile-password-input @error('current_password') is-invalid @enderror"
-                                                placeholder="{{ __('profile.placeholder_current_password') }}"
-                                                autocomplete="current-password"
-                                                @if ($errors->has('current_password')) aria-invalid="true" @endif
-                                            >
-                                            <button
-                                                type="button"
-                                                class="profile-password-toggle"
-                                                data-password-toggle="currentPassword"
-                                                aria-label="{{ __('ui.show_password') }}"
-                                            >
-                                                <i class="bi bi-eye" aria-hidden="true"></i>
-                                            </button>
-                                        </div>
-                                        <p class="profile-field-error" data-error-for="current_password" role="alert">
-                                            @error('current_password'){{ $message }}@enderror
-                                        </p>
-                                    </div>
-                                @endif
-                                <div class="profile-field" data-field="password">
-                                    <label class="form-label" for="newPassword">{{ __('profile.new_password') }}</label>
-                                    <div class="profile-password-wrap">
-                                        <input
-                                            id="newPassword"
-                                            name="password"
-                                            type="password"
-                                            class="form-control profile-password-input @error('password') is-invalid @enderror"
-                                            placeholder="{{ __('profile.placeholder_new_password') }}"
-                                            autocomplete="new-password"
-                                            minlength="8"
-                                            required
-                                            @if ($errors->has('password')) aria-invalid="true" @endif
-                                        >
-                                        <button
-                                            type="button"
-                                            class="profile-password-toggle"
-                                            data-password-toggle="newPassword"
-                                            aria-label="{{ __('ui.show_password') }}"
-                                        >
-                                            <i class="bi bi-eye" aria-hidden="true"></i>
-                                        </button>
-                                    </div>
-                                    <div
-                                        class="profile-password-strength"
-                                        data-password-strength
-                                        hidden
-                                        data-label-weak="{{ __('profile.password_strength_weak') }}"
-                                        data-label-fair="{{ __('profile.password_strength_fair') }}"
-                                        data-label-strong="{{ __('profile.password_strength_strong') }}"
-                                    >
-                                        <div class="profile-password-strength__track" aria-hidden="true">
-                                            <span></span><span></span><span></span>
-                                        </div>
-                                        <p class="profile-password-strength__label" data-strength-label></p>
-                                    </div>
-                                    <p class="profile-field-error" data-error-for="password" role="alert">
-                                        @error('password'){{ $message }}@enderror
-                                    </p>
-                                </div>
-                                <div class="profile-field" data-field="password_confirmation">
-                                    <label class="form-label" for="newPasswordConfirmation">{{ __('profile.confirm_new_password') }}</label>
-                                    <div class="profile-password-wrap">
-                                        <input
-                                            id="newPasswordConfirmation"
-                                            name="password_confirmation"
-                                            type="password"
-                                            class="form-control profile-password-input @error('password_confirmation') is-invalid @enderror"
-                                            placeholder="{{ __('profile.placeholder_confirm_password') }}"
-                                            autocomplete="new-password"
-                                            minlength="8"
-                                            required
-                                            @if ($errors->has('password_confirmation')) aria-invalid="true" @endif
-                                        >
-                                        <button
-                                            type="button"
-                                            class="profile-password-toggle"
-                                            data-password-toggle="newPasswordConfirmation"
-                                            aria-label="{{ __('ui.show_password') }}"
-                                        >
-                                            <i class="bi bi-eye" aria-hidden="true"></i>
-                                        </button>
-                                    </div>
-                                    <p class="profile-field-error" data-error-for="password_confirmation" role="alert">
-                                        @error('password_confirmation'){{ $message }}@enderror
-                                    </p>
-                                </div>
-                                <button type="submit" class="billing-primary-btn profile-submit-btn" data-submit-btn disabled hidden>
-                                    <span class="profile-submit-btn__state" data-state="idle">{{ $user->hasSetPassword() ? __('profile.update_password') : __('profile.set_password') }}</span>
-                                    <span class="profile-submit-btn__state" data-state="loading" hidden>
-                                        <i class="bi bi-arrow-repeat profile-submit-btn__spinner" aria-hidden="true"></i>
-                                        {{ __('profile.saving') }}
-                                    </span>
-                                    <span class="profile-submit-btn__state" data-state="success" hidden>
-                                        <i class="bi bi-check-lg" aria-hidden="true"></i>
-                                        {{ __('profile.saved') }}
-                                    </span>
-                                </button>
-                            </form>
-                        </article>
-
-                        <article class="profile-card profile-pane profile-card-wide" id="appearance-preferences">
-                            <div class="profile-card-head">
-                                <h2>{{ __('profile.appearance') }}</h2>
-                                <p>{{ __('profile.appearance_desc') }}</p>
-                            </div>
-                            <div class="profile-choice-grid profile-choice-grid--pair" data-theme-group role="radiogroup" aria-label="{{ __('profile.appearance') }}">
-                                @foreach ($themeModes as $mode)
-                                    <button
-                                        type="button"
-                                        class="profile-choice{{ $mode['id'] === $currentTheme ? ' is-selected' : '' }}"
-                                        data-theme-choice="{{ $mode['id'] }}"
-                                        role="radio"
-                                        aria-checked="{{ $mode['id'] === $currentTheme ? 'true' : 'false' }}"
-                                    >
-                                        <i class="bi {{ $mode['icon'] }}" aria-hidden="true"></i>
-                                        <span>{{ __('profile.'.$mode['label_key']) }}</span>
-                                    </button>
-                                @endforeach
-                            </div>
-                            <p class="profile-field-error" data-theme-error role="alert"></p>
-
-                            @if (! $isAdmin)
-                                <div class="profile-weekly-goal" data-weekly-goal>
-                                    <label class="form-label" for="weeklyPracticeDaysGoal">{{ __('profile.weekly_practice_goal') }}</label>
-                                    <p class="profile-field-hint">{{ __('profile.weekly_practice_goal_desc') }}</p>
-                                    <select
-                                        id="weeklyPracticeDaysGoal"
-                                        class="form-select"
-                                        data-weekly-goal-select
-                                    >
-                                        <option value="" @selected(($weeklyPracticeDaysGoal ?? null) === null)>
-                                            {{ __('profile.weekly_practice_goal_none') }}
-                                        </option>
-                                        @for ($n = 1; $n <= 7; $n++)
-                                            <option value="{{ $n }}" @selected(($weeklyPracticeDaysGoal ?? null) === $n)>
-                                                {{ __('profile.weekly_practice_goal_option', ['n' => $n]) }}
-                                            </option>
-                                        @endfor
-                                    </select>
-                                    <p class="profile-field-error" data-weekly-goal-error role="alert"></p>
-                                </div>
-                            @endif
-                        </article>
-
-                        <article class="profile-card profile-pane profile-card-wide" id="sign-in-methods">
-                            <div class="profile-card-head">
-                                <h2>{{ __('profile.sign_in_methods') }}</h2>
-                                <p>{{ __('profile.account_security_desc') }}</p>
-                            </div>
-                            @if ($errors->first('google'))
-                                <p class="profile-field-error" role="alert">{{ $errors->first('google') }}</p>
-                            @endif
-                            <ul class="profile-method-list">
-                                <li class="profile-method">
-                                    <i class="bi bi-envelope" aria-hidden="true"></i>
-                                    <span>{{ $user->hasSetPassword() ? __('profile.sign_in_email_password') : __('profile.sign_in_email_only') }}</span>
-                                </li>
-                                <li class="profile-method {{ $canLinkGoogle ? 'profile-method--action' : '' }}">
-                                    <i class="bi bi-google" aria-hidden="true"></i>
-                                    @if ($user->connectedWithGoogle())
-                                        <span>{{ __('profile.connected_with_google', ['email' => $user->email]) }}</span>
-                                    @elseif ($canLinkGoogle)
-                                        <span>Google</span>
-                                        <a class="billing-secondary-btn profile-mini-btn profile-link-google" href="{{ route('auth.google.redirect') }}">
-                                            {{ __('profile.link_google') }}
-                                        </a>
-                                    @else
-                                        <span>{{ __('profile.link_google_verify_first') }}</span>
-                                    @endif
-                                </li>
-                            </ul>
-                        </article>
-
-                        @unless ($isAdmin)
-                            <article class="profile-card profile-pane profile-card-wide profile-danger" id="delete-account">
-                                <div class="profile-danger-item">
-                                    <div class="profile-danger-item__copy">
-                                        <strong>{{ __('profile.delete_account') }}</strong>
-                                        <p>{{ __('profile.delete_account_desc') }}</p>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        class="profile-danger-btn profile-danger-btn--delete"
-                                        data-open-delete-dialog
-                                    >
-                                        {{ __('profile.delete_account') }}
-                                    </button>
-                                </div>
-                            </article>
-                        @endunless
-                    </div>
-                </section>
-            </div>
-        </div>
+        @include('partials.individual-account-body')
     </section>
-
-    @unless ($isAdmin)
-        <dialog
-            class="profile-dialog"
-            data-delete-dialog
-            data-user-email="{{ $user->email }}"
-            aria-labelledby="deleteAccountTitle"
-        >
-            <div class="profile-dialog__panel" data-delete-step="1">
-                <h2 id="deleteAccountTitle">{{ __('profile.delete_account_confirm_title') }}</h2>
-                <p>{{ __('profile.delete_account_confirm_step1') }}</p>
-                <div class="profile-dialog__actions">
-                    <button type="button" class="profile-danger-btn" data-close-delete-dialog>
-                        {{ __('profile.delete_cancel') }}
-                    </button>
-                    <button type="button" class="profile-danger-btn profile-danger-btn--delete" data-delete-step-next>
-                        {{ __('profile.delete_continue') }}
-                    </button>
-                </div>
-            </div>
-
-            <form
-                method="POST"
-                action="{{ route('profile.destroy') }}"
-                class="profile-dialog__panel"
-                data-delete-form
-                data-delete-step="2"
-                hidden
-            >
-                @csrf
-                @method('DELETE')
-                <h2>{{ __('profile.delete_account_confirm_title') }}</h2>
-                <p>{{ __('profile.delete_account_confirm_body') }}</p>
-                <div class="profile-field" data-field="confirmation">
-                    <label class="form-label" for="deleteConfirmation">{{ __('profile.delete_confirm_label') }}</label>
-                    <input
-                        id="deleteConfirmation"
-                        name="confirmation"
-                        type="text"
-                        class="form-control"
-                        placeholder="{{ __('profile.placeholder_delete') }}"
-                        autocomplete="off"
-                        required
-                        data-delete-confirm-input
-                        aria-describedby="deleteConfirmError"
-                        @if ($errors->has('confirmation')) aria-invalid="true" @endif
-                    >
-                    <p id="deleteConfirmError" class="profile-field-error" data-error-for="confirmation" role="alert">
-                        @error('confirmation'){{ $message }}@enderror
-                    </p>
-                </div>
-                <div class="profile-dialog__actions">
-                    <button type="button" class="profile-danger-btn" data-delete-step-back>
-                        {{ __('profile.delete_back') }}
-                    </button>
-                    <button type="submit" class="profile-danger-btn profile-danger-btn--delete" data-delete-submit disabled>
-                        {{ __('profile.delete_confirm_submit') }}
-                    </button>
-                </div>
-            </form>
-        </dialog>
-    @endunless
 
 @endsection
 
@@ -1232,6 +689,98 @@
                     } finally {
                         weeklyGoalSelect.disabled = false;
                         weeklyGoalSelect.dataset.saving = '0';
+                    }
+                });
+            }
+
+            const tabButtons = Array.prototype.slice.call(document.querySelectorAll('[data-profile-tab]'));
+            const tabPanels = Array.prototype.slice.call(document.querySelectorAll('[data-profile-panel]'));
+            const tabAliases = {
+                general: 'general',
+                subscription: 'subscription',
+                preferences: 'preferences',
+                security: 'security',
+                password: 'security',
+                'sign-in-methods': 'security',
+                'delete-account': 'security',
+                'appearance-preferences': 'preferences',
+                'personal-details': 'general',
+                'profile-photo': 'general',
+            };
+            function showProfileTab(id) {
+                const next = tabAliases[id] || 'general';
+                tabButtons.forEach(function (button) {
+                    const selected = button.getAttribute('data-profile-tab') === next;
+                    button.setAttribute('aria-selected', selected ? 'true' : 'false');
+                    button.tabIndex = selected ? 0 : -1;
+                    button.classList.toggle('is-selected', selected);
+                });
+                tabPanels.forEach(function (panel) {
+                    panel.hidden = panel.getAttribute('data-profile-panel') !== next;
+                });
+            }
+            tabButtons.forEach(function (button, index) {
+                button.addEventListener('click', function () {
+                    const id = button.getAttribute('data-profile-tab');
+                    showProfileTab(id);
+                    if (window.history && window.history.replaceState) {
+                        window.history.replaceState(null, '', '#' + id);
+                    }
+                });
+                button.addEventListener('keydown', function (event) {
+                    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+                    event.preventDefault();
+                    const delta = event.key === 'ArrowRight' ? 1 : -1;
+                    const next = tabButtons[(index + delta + tabButtons.length) % tabButtons.length];
+                    next.focus();
+                    next.click();
+                });
+            });
+            const initialHash = (window.location.hash || '').replace('#', '');
+            showProfileTab(tabAliases[initialHash] || 'general');
+
+            const passwordDialog = document.querySelector('[data-password-dialog]');
+            const openPassword = document.querySelector('[data-open-password-dialog]');
+            if (openPassword && passwordDialog) {
+                openPassword.addEventListener('click', function () {
+                    if (typeof passwordDialog.showModal === 'function') passwordDialog.showModal();
+                });
+            }
+            document.querySelectorAll('[data-close-password-dialog]').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    passwordDialog?.close();
+                });
+            });
+            if (passwordDialog) {
+                const hasPasswordError = Array.prototype.some.call(passwordDialog.querySelectorAll('.profile-field-error'), function (node) {
+                    return node.textContent.trim() !== '';
+                });
+                if (hasPasswordError) {
+                    showProfileTab('security');
+                    if (typeof passwordDialog.showModal === 'function') passwordDialog.showModal();
+                }
+            }
+
+            const localeSelect = document.querySelector('[data-profile-locale]');
+            const localeError = document.querySelector('[data-locale-error]');
+            if (localeSelect) {
+                localeSelect.addEventListener('change', async function () {
+                    const locale = localeSelect.value;
+                    localeSelect.disabled = true;
+                    try {
+                        const response = await fetch(@json(route('api.profile.locale')), {
+                            method: 'PATCH',
+                            headers: jsonHeaders(),
+                            credentials: 'same-origin',
+                            body: JSON.stringify({ locale: locale }),
+                        });
+                        if (!response.ok) throw new Error('locale');
+                        showToast(messages.preferenceSaved);
+                        window.location.reload();
+                    } catch (e) {
+                        if (localeError) localeError.textContent = messages.preferenceError;
+                        showToast(messages.preferenceError);
+                        localeSelect.disabled = false;
                     }
                 });
             }
