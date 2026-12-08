@@ -108,7 +108,7 @@ class BillingController extends Controller
             $checkoutData['metadata[user_id]'] = (string) $user->id;
             $checkoutData['custom_text[submit][message]'] = $offerTrial
                 ? $this->trialDisclosure($plan, $trialDays)
-                : __('billing.stripe_checkout_note');
+                : $this->checkoutSubmitMessage($plan);
             if ($isLifetime) {
                 $checkoutData['payment_intent_data[metadata][plan]'] = $planKey;
                 $checkoutData['payment_intent_data[metadata][user_id]'] = (string) $user->id;
@@ -606,6 +606,24 @@ class BillingController extends Controller
         ]);
 
         abort(409, 'Stripe price does not match the public plan.');
+    }
+
+    /**
+     * @param  array<string, mixed>  $plan
+     */
+    private function checkoutSubmitMessage(array $plan): string
+    {
+        $tier = (string) ($plan['tier'] ?? '');
+
+        if ($tier === 'pro') {
+            return __('billing.stripe_checkout_note_plus');
+        }
+
+        if ($tier === 'premium') {
+            return __('billing.stripe_checkout_note_premium');
+        }
+
+        return __('billing.stripe_checkout_note');
     }
 
     private function stripeLocale(): string

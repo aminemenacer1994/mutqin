@@ -37,6 +37,7 @@ class DatabaseSeeder extends Seeder
 
         $this->call([
             PracticeAccountSeeder::class,
+            PlanDemoSeeder::class,
             RegistrationOrganisationSeeder::class,
             OrganisationNetworkSeeder::class,
             TeacherAnchorStudentSeeder::class,

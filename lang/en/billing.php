@@ -49,6 +49,8 @@ return [
     'yearly' => 'Yearly',
     'lifetime' => 'Lifetime',
     'stripe_checkout_note' => 'Pro unlocks Join ayahs together, highlight memory words, and AI checks. Session setup, audio, and beginner tools stay free.',
+    'stripe_checkout_note_premium' => 'Premium is billed through Stripe. Cancel anytime from billing after checkout.',
+    'stripe_checkout_note_plus' => 'Premium Plus is billed through Stripe. Cancel anytime from billing after checkout.',
     'trial_checkout_disclosure' => 'One :days-day Premium Plus trial with full Premium Plus access. Unless you cancel before it ends, you will be charged :amount :interval, and it renews until you cancel. One trial per account.',
     'trial_renewal_disclosure' => 'Full Premium Plus access until :date. Unless you cancel before then, you will be charged :amount :interval, and it renews until you cancel.',
     'per_month_word' => 'per month',
@@ -111,6 +113,14 @@ return [
         'offline_downloads' => [
             'title' => 'Offline downloads',
             'body' => 'Downloading recitation audio for offline listening needs Premium Plus.',
+        ],
+        'weak_ayah_insights' => [
+            'title' => 'Identify weak ayahs',
+            'body' => 'Repeated weak-ayah history is part of Premium. Open pricing to upgrade your plan.',
+        ],
+        'plan_required' => [
+            'title' => 'Upgrade your plan',
+            'body' => 'This is included with a higher plan. Compare plans on the pricing page and continue in Stripe.',
         ],
     ],
 ];

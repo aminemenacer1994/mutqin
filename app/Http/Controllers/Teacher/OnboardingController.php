@@ -30,15 +30,8 @@ class OnboardingController extends Controller
 
         if (TeacherBeta::enforced($request)) {
             app(TeacherBetaInvitationService::class)->ensurePersonalClassroom($user);
-            $user = $user->fresh() ?? $user;
-            $step = $this->spotlightStep(TeacherOnboarding::normalize($user)['preferences']);
-            $this->recordBeta($user, ProductEventName::ONBOARDING_STARTED, 'beta-start', 'teacher-beta:onboarding-started:'.$user->id);
-            $this->recordBeta($user, ProductEventName::ONBOARDING_STEP_VIEWED, 'beta-spotlight-'.$step, 'teacher-beta:step-viewed:'.$user->id.':spotlight-'.$step);
 
-            return view('teacher.beta-onboarding', [
-                'spotlightStep' => $step,
-                'greetingName' => TeacherOnboarding::greetingName($user),
-            ]);
+            return redirect()->route('teacher.dashboard');
         }
 
         $state = TeacherOnboarding::normalize($user);
@@ -84,41 +77,154 @@ class OnboardingController extends Controller
         return redirect()->route('teacher.onboarding');
     }
 
-    public function dismissChecklist(Request $request): RedirectResponse
+    public function dismissChecklist(Request $request): RedirectResponse|\Illuminate\Http\JsonResponse
     {
         $user = $this->betaTeacher($request);
         TeacherOnboarding::rememberBetaPreferences($user, ['beta_checklist_dismissed' => '1']);
 
-        return redirect()->route('teacher.dashboard');
+        return $this->checklistResponse($request, $user);
     }
 
-    public function resetDemo(Request $request, TeacherOnboardingMigration $migration): RedirectResponse
+    public function resetDemo(Request $request, TeacherOnboardingMigration $migration): RedirectResponse|\Illuminate\Http\JsonResponse
     {
         $user = $this->betaTeacher($request);
         $migration->removeDemoClassroom($user);
         TeacherOnboarding::rememberBetaPreferences($user->fresh() ?? $user, ['beta_demo_seeded' => '0']);
 
-        return redirect()->route('teacher.dashboard');
+        return $this->checklistResponse($request, $user->fresh() ?? $user);
     }
 
-    public function updatePreferences(Request $request): RedirectResponse
+    public function updatePreferences(Request $request): RedirectResponse|\Illuminate\Http\JsonResponse
     {
         $user = $this->betaTeacher($request);
+        if ($request->boolean('skip')) {
+            TeacherOnboarding::rememberBetaPreferences($user, [
+                'beta_welcome_choice' => 'setup',
+                'beta_setup_step' => 'students',
+            ]);
+
+            return $this->checklistResponse($request, $user);
+        }
+
         $validated = $request->validate([
-            'teaching_context' => ['required', 'string', Rule::in(['independent', 'tutor', 'madrassah', 'academy', 'mosque', 'school'])],
-            'classroom_size' => ['required', 'string', Rule::in(['1_10', '11_30', '31_50', '50_plus'])],
+            'teaching_context' => ['nullable', 'string', Rule::in(['independent', 'tutor', 'madrassah', 'academy', 'mosque', 'school'])],
+            'classroom_size' => ['nullable', 'string', Rule::in(['1_10', '11_30', '31_50', '50_plus'])],
             'learning_focus' => ['nullable', 'array'],
             'learning_focus.*' => ['string', Rule::in(['hifz', 'nazra', 'tajweed', 'revision'])],
         ]);
 
         $focus = array_values(array_unique($validated['learning_focus'] ?? []));
+        $stored = [];
+        if (! $request->boolean('stay')) {
+            $stored['beta_welcome_choice'] = 'setup';
+            $stored['beta_setup_step'] = 'students';
+        }
+        if (is_string($validated['teaching_context'] ?? null) && $validated['teaching_context'] !== '') {
+            $stored['beta_teaching_context'] = $validated['teaching_context'];
+        }
+        if (is_string($validated['classroom_size'] ?? null) && $validated['classroom_size'] !== '') {
+            $stored['beta_classroom_size'] = $validated['classroom_size'];
+        }
+        if ($request->exists('learning_focus')) {
+            $stored['beta_learning_focus'] = implode(',', $focus);
+        }
+        TeacherOnboarding::rememberBetaPreferences($user, $stored);
+
+        return $this->checklistResponse($request, $user);
+    }
+
+    public function updateSetup(Request $request, TeacherOnboardingMigration $migration): RedirectResponse|\Illuminate\Http\JsonResponse
+    {
+        $user = $this->betaTeacher($request);
+        $action = (string) $request->input('action');
+
+        if ($action === 'welcome_setup') {
+            TeacherOnboarding::rememberBetaPreferences($user, [
+                'beta_welcome_choice' => 'setup',
+                'beta_setup_step' => 'preferences',
+                'beta_checklist_dismissed' => '0',
+            ]);
+        } elseif ($action === 'welcome_explore') {
+            TeacherOnboarding::rememberBetaPreferences($user, [
+                'beta_welcome_choice' => 'explore',
+                'beta_setup_completed' => '1',
+                'beta_setup_step' => 'done',
+            ]);
+            $this->finishIfActive($user->fresh() ?? $user, 'later');
+        } elseif ($action === 'skip_students') {
+            TeacherOnboarding::rememberBetaPreferences($user, [
+                'beta_welcome_choice' => 'setup',
+                'beta_setup_step' => 'explore',
+                'beta_student_setup' => 'skip',
+            ]);
+        } elseif ($action === 'demo') {
+            $this->seedDemoStudents($user, $migration);
+            TeacherOnboarding::rememberBetaPreferences(($user->fresh() ?? $user), [
+                'beta_welcome_choice' => 'setup',
+                'beta_setup_step' => 'explore',
+                'beta_student_setup' => 'sample',
+                'beta_demo_seeded' => '1',
+            ]);
+        } elseif ($action === 'names') {
+            $names = $request->validate([
+                'names' => ['required', 'string', 'max:2000'],
+            ])['names'];
+            $lines = array_values(array_filter(array_map(
+                static fn (string $line): string => trim($line),
+                preg_split('/\R/u', $names) ?: [],
+            )));
+            $migration->importNamedStudents($user, $lines);
+            TeacherOnboarding::rememberBetaPreferences(($user->fresh() ?? $user), [
+                'beta_welcome_choice' => 'setup',
+                'beta_setup_step' => 'explore',
+                'beta_student_setup' => 'names',
+            ]);
+        } elseif ($action === 'explore_finish') {
+            TeacherOnboarding::rememberBetaPreferences($user, [
+                'beta_welcome_choice' => $request->input('choice') === 'explore' ? 'explore' : 'setup',
+                'beta_setup_step' => 'done',
+                'beta_setup_completed' => '1',
+            ]);
+            $fresh = $user->fresh() ?? $user;
+            $method = (TeacherOnboarding::normalize($fresh)['preferences']['beta_demo_seeded'] ?? null) === '1' ? 'demo' : 'later';
+            $this->finishIfActive($fresh, $method);
+        } elseif ($action === 'dismiss') {
+            TeacherOnboarding::rememberBetaPreferences($user, ['beta_checklist_dismissed' => '1']);
+        } elseif ($action === 'reopen') {
+            TeacherOnboarding::rememberBetaPreferences($user, ['beta_checklist_dismissed' => '0']);
+        } else {
+            throw ValidationException::withMessages([
+                'action' => __('ui.teacher_onboarding_action_invalid'),
+            ]);
+        }
+
+        return $this->checklistResponse($request, $user->fresh() ?? $user);
+    }
+
+    public function updateTour(Request $request): RedirectResponse|\Illuminate\Http\JsonResponse
+    {
+        $user = $this->betaTeacher($request);
+        $validated = $request->validate([
+            'status' => ['required', 'string', Rule::in(['active', 'paused', 'completed', 'skipped'])],
+            'step' => ['required', 'integer', 'min:0', 'max:4'],
+            'version' => ['required', 'integer', 'min:1', 'max:20'],
+        ]);
         TeacherOnboarding::rememberBetaPreferences($user, [
-            'beta_teaching_context' => $validated['teaching_context'],
-            'beta_classroom_size' => $validated['classroom_size'],
-            'beta_learning_focus' => implode(',', $focus),
+            'beta_tour_status' => $validated['status'],
+            'beta_tour_step' => (string) $validated['step'],
+            'beta_tour_version' => (string) $validated['version'],
         ]);
 
-        return redirect()->route('teacher.dashboard');
+        return $this->checklistResponse($request, $user->fresh() ?? $user);
+    }
+
+    public function checklist(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $user = $this->betaTeacher($request);
+
+        return response()->json([
+            'checklist' => app(\App\Services\TeacherBeta\TeacherBetaChecklist::class)->forTeacher($user),
+        ]);
     }
 
     private function updateBeta(Request $request, User $user, TeacherOnboardingMigration $migration): RedirectResponse
@@ -216,10 +322,41 @@ class OnboardingController extends Controller
     private function betaTeacher(Request $request): User
     {
         abort_unless(TeacherBeta::enforced($request), 404);
-        $user = $this->teacher($request);
-        abort_unless(! TeacherOnboarding::isActive($user), 404);
 
-        return $user;
+        return $this->teacher($request);
+    }
+
+    private function finishIfActive(User $user, string $method): void
+    {
+        if (TeacherOnboarding::isActive($user)) {
+            TeacherOnboarding::finish($user, $method);
+        }
+    }
+
+    private function seedDemoStudents(User $user, TeacherOnboardingMigration $migration): void
+    {
+        app(TeacherBetaInvitationService::class)->ensurePersonalClassroom($user);
+        $user = $user->fresh() ?? $user;
+        try {
+            $migration->importNamedStudents($user, TeacherOnboardingMigration::DEMO_NAMES);
+        } catch (ValidationException $exception) {
+            $messages = $exception->errors()['names'] ?? [];
+            $duplicate = in_array(__('ui.teacher_onboarding_names_duplicate'), $messages, true);
+            if (! $duplicate) {
+                throw $exception;
+            }
+        }
+        $migration->seedDemoClassroom($user->fresh() ?? $user);
+    }
+
+    private function checklistResponse(Request $request, User $user): RedirectResponse|\Illuminate\Http\JsonResponse
+    {
+        $payload = app(\App\Services\TeacherBeta\TeacherBetaChecklist::class)->forTeacher($user->fresh() ?? $user);
+        if ($request->expectsJson()) {
+            return response()->json(['checklist' => $payload]);
+        }
+
+        return redirect()->route('teacher.dashboard');
     }
 
     private function teacher(Request $request): User

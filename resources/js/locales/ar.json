@@ -4905,7 +4905,8 @@
       "analytics": "التحليلات",
       "wordByWord": "ترجمة كلمة بكلمة",
       "offlineAudio": "تنزيلات الصوت دون اتصال",
-      "weakAyahInsights": "رؤى الآيات الضعيفة"
+      "weakAyahInsights": "رؤى الآيات الضعيفة",
+      "identifyWeakAyahs": "تحديد الآيات الضعيفة"
     },
     "comparisonValues": {
       "perDay": "{count}/يوم",
@@ -5031,7 +5032,8 @@
     },
     "premiumPlus": "Premium Plus",
     "startFreeTrial": "Start free trial",
-    "everythingInPremium": "Everything in Premium"
+    "everythingInPremium": "كل ما في Premium و Premium Plus",
+    "paidWithStripe": "يتابع الدفع في Stripe. تُحدَّث الخطة عندما يؤكد Stripe."
   },
   "mission": {
     "kicker": "مهمتنا",

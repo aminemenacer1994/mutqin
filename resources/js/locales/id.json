@@ -5013,7 +5013,8 @@
       "analytics": "Analytics",
       "wordByWord": "Word-by-word translation",
       "offlineAudio": "Offline audio downloads",
-      "weakAyahInsights": "Weak ayah insights"
+      "weakAyahInsights": "Weak ayah insights",
+      "identifyWeakAyahs": "Identifikasi ayat yang lemah"
     },
     "comparisonValues": {
       "perDay": "{count}/day",
@@ -5031,7 +5032,8 @@
     "premium": "Premium",
     "premiumPlus": "Premium Plus",
     "startFreeTrial": "Start free trial",
-    "everythingInPremium": "Everything in Premium"
+    "everythingInPremium": "Semua yang ada di Premium & Premium Plus",
+    "paidWithStripe": "Pembayaran dilanjutkan di Stripe. Paket diperbarui setelah Stripe mengonfirmasi."
   },
   "mission": {
     "kicker": "Misi Kami",

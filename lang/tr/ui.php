@@ -121,6 +121,8 @@ return [
     'auth_org_name_max' => 'Kurum adı en fazla 120 karakter olabilir.',
     'continue_btn' => 'Devam et',
     'pricing' => 'Fiyatlandırma',
+    'pricings' => 'Fiyatlar',
+    'upgrade_your_plan' => 'Planınızı yükseltin',
     'switch_sepia' => 'Sepia temasına geç',
     'about' => 'Hakkında',
     'nav_home_sub' => 'Genel bakış ve ürün rehberi',

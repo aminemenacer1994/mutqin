@@ -1,5 +1,6 @@
 <template>
   <section
+    data-tour="teacher-assignments"
     class="teacher-stack teacher-assignments"
     :class="[
       compactView ? 'is-compact' : 'is-comfortable',
@@ -14,7 +15,7 @@
       </div>
       <div class="teacher-page-header__aside d-flex flex-wrap align-items-center gap-2">
         <span class="teacher-page-count">{{ assignmentCount }} {{ t('teacher.nav_assignments') }}</span>
-        <button type="button" class="btn btn-primary btn-sm teacher-task-add" @click="$emit('new')">
+        <button type="button" class="btn btn-primary btn-sm teacher-task-add" data-tour="teacher-new-assignment" @click="$emit('new')">
           <i class="bi bi-plus-lg" aria-hidden="true"></i>
           {{ t('teacher.add_task') }}
         </button>

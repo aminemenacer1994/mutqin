@@ -5000,7 +5000,8 @@
       "analytics": "Analytics",
       "wordByWord": "Word-by-word translation",
       "offlineAudio": "Offline audio downloads",
-      "weakAyahInsights": "Weak ayah insights"
+      "weakAyahInsights": "Weak ayah insights",
+      "identifyWeakAyahs": "Identificar aleyas débiles"
     },
     "comparisonValues": {
       "perDay": "{count}/day",
@@ -5018,7 +5019,8 @@
     "premium": "Premium",
     "premiumPlus": "Premium Plus",
     "startFreeTrial": "Start free trial",
-    "everythingInPremium": "Everything in Premium"
+    "everythingInPremium": "Todo lo de Premium y Premium Plus",
+    "paidWithStripe": "El pago continúa en Stripe. El plan se actualiza cuando Stripe lo confirma."
   },
   "mission": {
     "kicker": "Notre mission",

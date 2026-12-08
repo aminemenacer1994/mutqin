@@ -41,6 +41,8 @@ return [
     'theme_dark' => 'Sombre',
     'about' => 'À propos',
     'pricing' => 'Tarifs',
+    'pricings' => 'Tarifs',
+    'upgrade_your_plan' => 'Améliorer votre forfait',
     'donate' => 'Faire un don',
     'nav_home_sub' => 'Aperçu et guide produit',
     'nav_waiting_list_sub' => 'Rejoindre avant le lancement public',

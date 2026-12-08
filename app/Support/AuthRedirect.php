@@ -30,7 +30,9 @@ final class AuthRedirect
 
         if ($user !== null && TeacherBeta::enforced()) {
             if (TeacherFeatures::enabled() && $user->isTeacher()) {
-                return TeacherOnboarding::homeRouteName($user);
+                // Beta setup lives on the dashboard (welcome, preferences, import).
+                // The older full-page spotlight is not the landing page.
+                return 'teacher.dashboard';
             }
 
             if (TeacherBeta::isBetaAdministrator($user)) {

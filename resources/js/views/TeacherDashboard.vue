@@ -41,20 +41,31 @@
             />
 
               <div :key="view" class="teacher-view-stage">
+            <div v-if="view === 'overview' && sessionExpired" class="alert alert-warning teacher-session-alert" role="alert">
+              <p>{{ overviewError }}</p>
+              <a class="btn btn-primary" href="/login">{{ $t('teacher.session_expired_title') }}</a>
+            </div>
             <NetworkFallback
-              v-if="view === 'overview' && error && !overview"
+              v-else-if="view === 'overview' && error && !overview"
+              class="teacher-overview-error"
               :kind="failureKind"
               :description="overviewError"
               :show-home="false"
+              :fill="false"
+              compact
+              size="sm"
               :auto-retry-on-reconnect="false"
               @retry="loadOverview"
             />
 
-            <TeacherBetaChecklist
+            <TeacherBetaGuide
               v-if="view === 'overview' && teacherBeta"
-              :checklist="auth.beta_checklist || null"
+              :checklist="betaChecklist"
               :teacher-name="firstName"
               @open="openView"
+              @import="openStudentImport"
+              @tour="startWorkspaceTour"
+              @update="betaChecklist = $event"
             />
 
             <TeacherHero
@@ -184,13 +195,6 @@
             />
 
             <template v-else-if="view === 'settings'">
-            <TeacherBetaChecklist
-              v-if="teacherBeta"
-              :checklist="auth.beta_checklist || null"
-              :teacher-name="firstName"
-              :force-open="true"
-              @open="openView"
-            />
             <TeacherSettingsSection
               :teacher="overview?.teacher"
               :teacher-beta="teacherBeta"
@@ -227,9 +231,20 @@
           :groups="teacherGroups"
           :default-group-id="defaultImportGroupId"
           :resume-batch-id="studentImportResumeId"
+          :real-imports="betaChecklist?.real_student_imports !== false"
           @close="closeStudentImport"
           @finished="onStudentImportFinished"
           @view-students="openView('students')"
+        />
+
+        <TeacherWorkspaceTour
+          v-if="teacherBeta"
+          :open="tourOpen"
+          :view="view"
+          :initial-step="Number(betaChecklist?.tour?.step || 0)"
+          @go="openView"
+          @close="tourOpen = false"
+          @saved="betaChecklist = $event"
         />
 
         <TeacherTaskSheet
@@ -266,7 +281,8 @@ import TeacherMessagesSection from '../components/teacher/TeacherMessagesSection
 import TeacherAssignmentSuggestion from '../components/teacher/TeacherAssignmentSuggestion.vue'
 import TeacherAssignmentsSection from '../components/teacher/TeacherAssignmentsSection.vue'
 import TeacherPlansView from '../components/teacher/TeacherPlansView.vue'
-import TeacherBetaChecklist from '../components/teacher/TeacherBetaChecklist.vue'
+import TeacherBetaGuide from '../components/teacher/TeacherBetaGuide.vue'
+import TeacherWorkspaceTour from '../components/teacher/TeacherWorkspaceTour.vue'
 import TeacherHero from '../components/teacher/TeacherHero.vue'
 import TeacherNav from '../components/teacher/TeacherNav.vue'
 import TeacherOverviewSection from '../components/teacher/TeacherOverviewSection.vue'
@@ -292,7 +308,8 @@ export default {
     TeacherAssignmentSuggestion,
     TeacherAssignmentsSection,
     TeacherPlansView,
-    TeacherBetaChecklist,
+    TeacherBetaGuide,
+    TeacherWorkspaceTour,
     TeacherHero,
     TeacherNav,
     TeacherOverviewSection,
@@ -329,6 +346,8 @@ export default {
       if (assignments > 0) badges.assignments = assignments
       return badges
     })
+    const betaChecklist = ref(props.auth?.beta_checklist || null)
+    const tourOpen = ref(false)
     const studentImportOpen = ref(false)
     const studentImportResumeId = ref(null)
     const rosterRefreshKey = ref(0)
@@ -337,6 +356,9 @@ export default {
       const taught = groups.find((group) => group.teaches)
       return taught?.id || groups[0]?.id || null
     })
+    function startWorkspaceTour() {
+      tourOpen.value = true
+    }
     function openStudentImport() {
       studentImportOpen.value = true
       if (!dashboard.teacherGroups.value?.length) dashboard.loadTeacherGroups()
@@ -381,6 +403,9 @@ export default {
         openStudentImport()
         dashboard.openView('students')
       }
+      if (props.auth?.beta_checklist?.tour?.status === 'active') {
+        tourOpen.value = true
+      }
 
       stopMobileRefresh = installMobileWorkspaceRefresh({
         enabled: () => isMobileShell.value,
@@ -393,6 +418,7 @@ export default {
         onNativeReloadRestore: () => runTeacherMobileRefresh(dashboard),
       })
       stopLiveRefresh = startVisiblePoll(() => {
+        if (dashboard.sessionExpired.value || tourOpen.value) return
         if (teacherMobileRefreshBlocked({
           assignmentFormOpen: dashboard.assignmentFormOpen.value,
           assignmentSaving: dashboard.assignmentSaving.value,
@@ -487,6 +513,9 @@ export default {
       startAssignment,
       reviewRecitation,
       dismissGuidance: dashboard.dismissGuidance,
+      betaChecklist,
+      tourOpen,
+      startWorkspaceTour,
       studentImportOpen,
       studentImportResumeId,
       rosterRefreshKey,

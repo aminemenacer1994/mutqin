@@ -14,12 +14,11 @@
         <li>AI recitation checks — 20/day</li>
         <li>Saved sessions — 10</li>
         <li>Find an Ayah — 10/day</li>
-        <li>Word-by-word translation — Included</li>
-        <li>Weak ayah insights — Included</li>
+        <li>Identify weak ayahs — Included</li>
     </ul>
     <h2>Premium Plus — £4.99/month</h2>
     <ul>
-        <li>Everything in Premium</li>
+        <li>Everything in Premium & Premium Plus</li>
         <li>AI recitation checks — Unlimited</li>
         <li>Saved sessions — Unlimited</li>
         <li>Find an Ayah — Unlimited</li>

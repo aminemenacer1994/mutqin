@@ -22,6 +22,8 @@ return [
     'waiting_list' => 'Waiting list',
     'memorisation' => 'Memorise',
     'pricing' => 'Pricing',
+    'pricings' => 'Pricings',
+    'upgrade_your_plan' => 'Upgrade your plan',
     'donate' => 'Donate',
     'dashboard' => 'Progress',
     'guides' => 'Articles',

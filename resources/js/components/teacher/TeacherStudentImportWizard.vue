@@ -10,10 +10,10 @@
     size="lg"
     plain
     :show-limits="false"
-    :show-downloads="false"
+    :show-downloads="true"
     :drop-hint="t('teacher.import_file_hint')"
     :formats-text="formatSummary"
-    :samples="[]"
+    :samples="sampleLinks"
     :accept="acceptList"
     multiple
     :max-files="maxFiles"
@@ -54,6 +54,9 @@
     @view-records="finish"
   >
     <template #upload-extra>
+      <p class="teacher-meta">{{ t('teacher.beta_import_fields') }}</p>
+      <p class="teacher-meta">{{ t('teacher.beta_import_example') }}</p>
+      <p v-if="!realImports" class="alert alert-warning" role="status">{{ t('teacher.beta_imports_locked') }}</p>
       <label v-if="groupChoices.length > 1 && !batch" class="teacher-field teacher-import__group">
         <span class="form-label">{{ t('teacher.group') }}</span>
         <select v-model="groupId" class="form-select" :disabled="busy">
@@ -83,6 +86,7 @@ export default {
     groups: { type: Array, default: () => [] },
     defaultGroupId: { type: [Number, String], default: null },
     resumeBatchId: { type: [Number, String], default: null },
+    realImports: { type: Boolean, default: true },
   },
   emits: ['close', 'finished', 'view-students', 'invite'],
   data() {
@@ -124,6 +128,12 @@ export default {
     },
     formatSummary() {
       return 'CSV'
+    },
+    sampleLinks() {
+      const samples = Array.isArray(this.formats?.samples) ? this.formats.samples : []
+      const csv = samples.filter((sample) => sample.format === 'csv')
+      if (csv.length) return csv
+      return [{ format: 'csv', label: 'CSV', url: '/api/teacher/imports/samples/csv' }]
     },
     maxFiles() {
       return Number(this.formats?.limits?.max_files_per_batch || 10)
@@ -365,6 +375,10 @@ export default {
       this.step = id
     },
     onFilesSelected({ files, error }) {
+      if (!this.realImports) {
+        this.error = this.t('teacher.beta_imports_locked')
+        return
+      }
       if (error) this.error = error
       if (!files?.length) return
       this.pendingFiles = [...this.pendingFiles, ...files].slice(0, this.maxFiles)
@@ -391,6 +405,10 @@ export default {
       this.startUpload()
     },
     async startUpload() {
+      if (!this.realImports) {
+        this.error = this.t('teacher.beta_imports_locked')
+        return
+      }
       if (!this.canStartUpload || this.busy) return
       this.busy = true
       this.error = ''
@@ -553,6 +571,10 @@ export default {
       return this.t(`teacher.import_file_${status}`, status)
     },
     async confirmImport() {
+      if (!this.realImports) {
+        this.error = this.t('teacher.beta_imports_locked')
+        return
+      }
       if (!this.batch?.id || this.busy || this.confirmLock) return
       this.confirmLock = true
       this.busy = true
@@ -581,6 +603,10 @@ export default {
       }
     },
     async retryFailed() {
+      if (!this.realImports) {
+        this.error = this.t('teacher.beta_imports_locked')
+        return
+      }
       const failed = this.downloadRows
       if (!failed.length || !this.groupId || this.busy) return
       const header = this.columns.map((column) => column.key).join(',')

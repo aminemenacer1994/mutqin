@@ -13,7 +13,7 @@
       @set-window="setWindow"
       @open-attempt="$emit('open-attempt', $event)"
       @download="openDownloadReport"
-      @upgrade="requestAnalyticsUpgrade"
+      @upgrade="onProgressUpgrade"
     />
     <TeacherPageHeader
       v-if="!mobileLayout"
@@ -142,6 +142,8 @@
           <a class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm" :href="ai.start_href">{{ ai.completed ? t('dashboard.individual_progress.retest') : t('dashboard.individual_progress.empty_ai') }}</a>
         </header>
         <p class="individual-progress__note individual-progress__recitation-note"><i class="bi bi-info-circle" aria-hidden="true"></i> {{ t('memorisation.amd.disclaimerShort') }} {{ t('dashboard.activity_word_match_not_tajweed') }}</p>
+        <p v-if="weakInsightsLocked" class="individual-progress__note">{{ t('dashboard.individual_progress.weak_locked') }}</p>
+        <button v-if="weakInsightsLocked" type="button" class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm" @click="requestPremiumUpgrade('weak_ayah_insights')">{{ t('dashboard.individual_progress.upgrade') }}</button>
         <TeacherEmpty
           v-if="!groupedWeakItems.length && !(weak.resolved || []).length"
           icon="bi bi-flag"
@@ -414,6 +416,12 @@ export default {
     revision() { return this.payload?.revision || EMPTY.revision },
     ai() { return this.payload?.ai || EMPTY.ai },
     weak() { return this.payload?.weak || EMPTY.weak },
+    access() { return this.payload?.access || EMPTY.access },
+    weakInsightsLocked() {
+      return this.access.upgrade_prompt === true
+        && this.access.weak_area_analysis !== true
+        && this.weak.mode !== 'repeated'
+    },
     resumePassage() {
       return (this.memorisation.unfinished || [])[0] || (this.memorisation.recent || [])[0] || null
     },
@@ -768,12 +776,18 @@ export default {
       this.tab = this.mobileView === 'analytics' ? 'insights' : (this.mobileView === 'hub' ? 'learning' : this.mobileView)
     },
     requestAnalyticsUpgrade() {
-      this.requestPremiumUpgrade('analytics')
+      this.requestPremiumUpgrade('advanced_analytics')
+    },
+    onProgressUpgrade(feature) {
+      this.requestPremiumUpgrade(typeof feature === 'string' ? feature : 'advanced_analytics')
     },
     requestPremiumUpgrade(feature) {
       if (typeof window === 'undefined') return
+      const aliases = { analytics: 'advanced_analytics', weak_ayah: 'weak_ayah_insights' }
+      const resolved = aliases[feature] || feature || 'plan_required'
+      const minTier = resolved === 'offline_downloads' || resolved === 'achievements' ? 'premium_plus' : 'premium'
       window.dispatchEvent(new CustomEvent('mutqin:upgrade-required', {
-        detail: { feature, minTier: 'premium' },
+        detail: { feature: resolved, minTier, force: true },
       }))
     },
   },

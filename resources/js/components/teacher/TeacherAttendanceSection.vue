@@ -3,7 +3,7 @@
     class="teacher-stack teacher-attendance teacher-attendance--workspace"
     :class="mobileShell ? 'teacher-attendance--mobile-shell' : 'teacher-attendance--desktop-shell'"
   >
-    <header class="teacher-attendance__page-head">
+    <header class="teacher-attendance__page-head" data-tour="teacher-attendance">
       <div class="teacher-page-header">
         <h1 class="teacher-page-header__title">{{ t('teacher.nav_attendance') }}</h1>
         <p class="teacher-page-header__hint">{{ t('teacher.attendance_intro') }}</p>

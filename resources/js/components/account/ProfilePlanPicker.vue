@@ -196,7 +196,7 @@ export default {
           features: [
             perDay(billing.premiumChecks),
             this.t('pricingPage.comparisonRows.analytics'),
-            this.t('pricingPage.comparisonRows.wordByWord'),
+            this.t('pricingPage.comparisonRows.identifyWeakAyahs'),
           ],
           ...cta('premium', checkoutKey('premium')),
         },

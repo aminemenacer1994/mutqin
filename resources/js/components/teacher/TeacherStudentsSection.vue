@@ -1,10 +1,10 @@
 <template>
-  <section class="teacher-stack" :class="mobileShell ? 'teacher-students--mobile' : 'teacher-students--desktop'">
+  <section class="teacher-stack" data-tour="teacher-students" :class="mobileShell ? 'teacher-students--mobile' : 'teacher-students--desktop'">
     <header class="teacher-page-header teacher-page-header--actions">
       <div><p class="teacher-kicker">{{ t('teacher.workspace_label') }}</p><h1 class="teacher-page-header__title">{{ t('teacher.nav_students') }}</h1></div>
       <div class="teacher-page-header__aside d-flex flex-wrap align-items-center gap-2">
         <span class="teacher-page-count">{{ meta.total || students.length }} {{ t('teacher.kpi_students') }}</span>
-        <button type="button" class="btn btn-outline-secondary btn-sm" @click="$emit('import-students')">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-tour="teacher-import-students" @click="$emit('import-students')">
           <i class="bi bi-upload" aria-hidden="true"></i>
           {{ t('teacher.import_title') }}
         </button>

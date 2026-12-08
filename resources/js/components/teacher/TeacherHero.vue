@@ -10,6 +10,7 @@
             <i class="bi bi-building" aria-hidden="true"></i>
             {{ organisationName }}
           </p>
+          <p v-else-if="teacherBeta" class="teacher-meta">{{ t('teacher.workspace_independent') }}</p>
           <p v-else class="teacher-meta">{{ t('ui.connections_status_none') }}</p>
         </div>
       </div>

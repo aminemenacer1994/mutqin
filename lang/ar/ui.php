@@ -42,6 +42,8 @@ return [
     'theme_dark' => 'داكن',
     'about' => 'حول',
     'pricing' => 'الأسعار',
+    'pricings' => 'الأسعار',
+    'upgrade_your_plan' => 'ترقية خطتك',
     'nav_home_sub' => 'نظرة عامة وإرشاد المنتج',
     'nav_memorisation_sub' => 'تابع ممارسة القرآن',
     'nav_pricing_sub' => 'الخطط والفوترة',

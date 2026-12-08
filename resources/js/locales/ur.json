@@ -5013,7 +5013,8 @@
       "analytics": "Analytics",
       "wordByWord": "Word-by-word translation",
       "offlineAudio": "Offline audio downloads",
-      "weakAyahInsights": "Weak ayah insights"
+      "weakAyahInsights": "Weak ayah insights",
+      "identifyWeakAyahs": "کمزور آیات کی شناخت"
     },
     "comparisonValues": {
       "perDay": "{count}/day",
@@ -5031,7 +5032,8 @@
     "premium": "Premium",
     "premiumPlus": "Premium Plus",
     "startFreeTrial": "Start free trial",
-    "everythingInPremium": "Everything in Premium"
+    "everythingInPremium": "Premium اور Premium Plus میں موجود سب کچھ",
+    "paidWithStripe": "ادائیگی Stripe میں جاری رہتی ہے۔ پلان Stripe کی تصدیق کے بعد اپ ڈیٹ ہوتا ہے۔"
   },
   "mission": {
     "kicker": "مهمتنا",

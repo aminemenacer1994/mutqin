@@ -69,12 +69,14 @@
                 <span v-if="plan.isCurrent" class="pricing-badge pricing-badge--current">{{ plan.ctaLabel === t('pricingPage.fullAccess') ? plan.ctaLabel : t('pricingPage.currentPlan') }}</span>
               </div>
             </div>
-            <div class="pricing-price">
-              <span class="pricing-price-currency">{{ currencySymbol }}</span>
-              <span class="pricing-price-amount">{{ plan.amount }}</span>
-              <span v-if="plan.period" class="pricing-price-period">{{ plan.period }}</span>
+            <div class="pricing-price-block">
+              <div class="pricing-price">
+                <span class="pricing-price-currency">{{ currencySymbol }}</span>
+                <span class="pricing-price-amount">{{ plan.amount }}</span>
+                <span v-if="plan.period" class="pricing-price-period">{{ plan.period }}</span>
+              </div>
+              <p class="pricing-price-hint" :class="{ 'is-empty': !plan.priceHint }">{{ plan.priceHint }}</p>
             </div>
-            <p v-if="plan.priceHint" class="pricing-price-hint">{{ plan.priceHint }}</p>
             <div class="pricing-card-action">
               <span v-if="plan.ctaType === 'current'" class="btn btn--secondary" aria-current="true">
                 {{ plan.ctaLabel }}
@@ -113,7 +115,10 @@
               <li
                 v-for="(feature, idx) in plan.features"
                 :key="`${plan.id}-${idx}`"
-                :class="feature.included ? 'is-included' : 'is-excluded'"
+                :class="[
+                  feature.included ? 'is-included' : 'is-excluded',
+                  { 'is-summary': feature.summary },
+                ]"
               >
                 <span class="pricing-feature-main">
                   <i
@@ -129,9 +134,18 @@
           </article>
         </div>
 
-        <p v-if="trialDisclosure" class="pricing-assurance" data-reveal>{{ trialDisclosure }}</p>
         <p v-if="!publicCheckoutEnabled" class="pricing-assurance" data-reveal>{{ t('pricingPage.checkoutPaused') }}</p>
-        <p class="pricing-assurance" data-reveal>{{ t('pricingPage.trustCancel') }} · {{ t('pricingPage.trustSecure') }}</p>
+        <p class="pricing-assurance" data-reveal>
+          <span class="pricing-assurance__item">
+            <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+            {{ t('pricingPage.trustCancel') }}
+          </span>
+          <span class="pricing-assurance__sep" aria-hidden="true">·</span>
+          <span class="pricing-assurance__item">
+            <i class="bi bi-shield-check" aria-hidden="true"></i>
+            {{ t('pricingPage.trustSecure') }}
+          </span>
+        </p>
 
         <div v-if="landingPreview" class="pricing-preview-notes wrap" data-reveal>
           <p class="pricing-preview-notes__lead">{{ pricingT('disclaimer') }}</p>
@@ -180,8 +194,14 @@ function readBillingDisplay() {
   };
 }
 
-function featureRow(name, value, included = true, highlight = false) {
-  return { name, value, included: !!included, highlight: !!highlight };
+function featureRow(name, value, included = true, highlight = false, summary = false) {
+  return {
+    name,
+    value,
+    included: !!included,
+    highlight: !!highlight,
+    summary: !!summary,
+  };
 }
 
 export default {
@@ -387,19 +407,6 @@ export default {
       percent: annualDiscountPercent,
     }));
 
-    const trialDisclosure = computed(() => {
-      if (isSuperAdmin.value || !publicCheckoutEnabled || (billingCycle.value === 'lifetime' && lifetimeEnabled)) {
-        return '';
-      }
-      const yearly = billingCycle.value === 'annual' && annualEnabled;
-      return t('pricingPage.trialChargeDisclosure', {
-        days: 7,
-        symbol: currencySymbol,
-        amount: yearly ? billingDisplay.premiumPlusYearlyTotal : billingDisplay.premiumPlusMonthly,
-        interval: yearly ? t('homepage.pricing.perYear') : t('homepage.pricing.perMonth'),
-      });
-    });
-
     const plans = computed(() => {
       const included = t('pricingPage.comparisonValues.included');
       const unlimited = t('pricingPage.comparisonValues.unlimited');
@@ -415,17 +422,17 @@ export default {
       ];
 
       const premiumFeatures = [
-        featureRow(t('pricingPage.everythingInFree'), '', true),
+        featureRow(t('pricingPage.everythingInFree'), '', true, false, true),
         featureRow(t('pricingPage.comparisonRows.aiChecks'), t('pricingPage.comparisonValues.perDay', { count: billingDisplay.premiumChecks }), true),
         featureRow(t('pricingPage.comparisonRows.memorisationTools'), t('pricingPage.comparisonValues.advanced'), true),
         featureRow(t('pricingPage.comparisonRows.savedSessions'), String(billingDisplay.premiumSaved), true),
         featureRow(t('pricingPage.comparisonRows.findAyah'), t('pricingPage.comparisonValues.perDay', { count: billingDisplay.premiumFindAyah }), true),
         featureRow(t('pricingPage.comparisonRows.analytics'), t('pricingPage.comparisonValues.advanced'), true),
-        featureRow(t('pricingPage.comparisonRows.wordByWord'), included, true),
+        featureRow(t('pricingPage.comparisonRows.identifyWeakAyahs'), included, true),
       ];
 
       const plusFeatures = [
-        featureRow(t('pricingPage.everythingInPremium'), '', true),
+        featureRow(t('pricingPage.everythingInPremium'), '', true, false, true),
         featureRow(t('pricingPage.comparisonRows.aiChecks'), unlimited, true),
         featureRow(t('pricingPage.comparisonRows.savedSessions'), unlimited, true),
         featureRow(t('pricingPage.comparisonRows.findAyah'), unlimited, true),
@@ -505,7 +512,6 @@ export default {
       annualSavingsLabel,
       lifetimeEnabled,
       publicCheckoutEnabled,
-      trialDisclosure,
       showBillingSwitch,
       billingCycle,
       checkoutFormAction,

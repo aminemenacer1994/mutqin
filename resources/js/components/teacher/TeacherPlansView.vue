@@ -1,12 +1,12 @@
 <template>
-  <section class="teacher-stack teacher-plan-hub" data-feature="learning-plans">
+  <section class="teacher-stack teacher-plan-hub" data-feature="learning-plans" data-tour="teacher-plans">
     <header class="teacher-page-header teacher-page-header--actions">
       <div>
         <p class="teacher-kicker">{{ t('teacher.workspace_label') }}</p>
         <h1 class="teacher-page-header__title">{{ t('teacher.nav_plans') }}</h1>
       </div>
       <div class="teacher-page-header__aside d-flex flex-wrap align-items-center gap-2">
-        <button type="button" class="btn btn-primary btn-sm" :disabled="loading || !students.length" @click="startPlan">
+        <button type="button" class="btn btn-primary btn-sm" data-tour="teacher-create-plan" :disabled="loading || !students.length" @click="startPlan">
           <i class="bi bi-plus-lg" aria-hidden="true"></i>
           {{ t('teacher.plan_create') }}
         </button>

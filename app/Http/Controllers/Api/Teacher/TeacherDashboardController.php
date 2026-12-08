@@ -43,6 +43,8 @@ use App\Services\Teacher\TeacherReportService;
 use App\Support\AssignmentProgressiveHidingSettings;
 use App\Support\AssignmentSuggestionPreferenceKeys;
 use App\Support\TeacherDashboardGuidance;
+use App\Services\Auth\TeacherBetaInvitationService;
+use App\Support\TeacherBeta;
 use App\Support\TeacherFeatures;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -53,6 +55,9 @@ class TeacherDashboardController extends Controller
     public function overview(Request $request, TeacherDashboardService $dashboard): JsonResponse
     {
         $teacher = $this->teacher($request);
+        if (TeacherBeta::enforced($request) && $teacher->organisation_id === null) {
+            $teacher = app(TeacherBetaInvitationService::class)->ensurePersonalClassroom($teacher);
+        }
         $days = (int) $request->query('days', 30);
 
         return $this->json($dashboard->overview($teacher, $days));

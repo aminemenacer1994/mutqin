@@ -8570,6 +8570,11 @@
                                 <span class="nav-link-copy"><strong data-i18n="memorisation">{{ __('ui.memorisation') }}</strong><small class="d-lg-none">{{ __('ui.nav_memorisation_sub') }}</small></span>
                                 <i class="bi bi-chevron-right nav-link-chevron d-lg-none" aria-hidden="true"></i>
                             </a>
+                            <a class="nav-link nav-link-pricing {{ request()->routeIs('pricing') ? 'active' : '' }}" href="{{ route('pricing') }}">
+                                <i class="bi bi-tags nav-link-icon" aria-hidden="true"></i>
+                                <span class="nav-link-copy"><strong>{{ __('ui.pricings') }}</strong><small class="d-lg-none">{{ __('ui.nav_pricing_sub') }}</small></span>
+                                <i class="bi bi-chevron-right nav-link-chevron d-lg-none" aria-hidden="true"></i>
+                            </a>
                             @endunless
                         </div>
                     </div>
@@ -15172,6 +15177,8 @@ body.session-analysis-modal-open {
                 'advanced_analytics' => 'premium',
                 'achievements' => 'premium_plus',
                 'offline_downloads' => 'premium_plus',
+                'weak_ayah_insights' => 'premium',
+                'plan_required' => 'premium',
             ],
             'icons' => [
                 'ai_recitation' => 'bi-mic',
@@ -15182,6 +15189,8 @@ body.session-analysis-modal-open {
                 'advanced_analytics' => 'bi-bar-chart-line',
                 'achievements' => 'bi-award',
                 'offline_downloads' => 'bi-cloud-arrow-down',
+                'weak_ayah_insights' => 'bi-flag',
+                'plan_required' => 'bi-stars',
             ],
             'metered' => ['ai_recitation', 'saved_sessions', 'ayah_search'],
             'pricingUrl' => route('pricing'),
@@ -15305,10 +15314,14 @@ body.session-analysis-modal-open {
                     'memorisation.advanced': 'memorisation_tools',
                     'analytics.advanced': 'advanced_analytics',
                     offline_audio: 'offline_downloads',
-                    'achievements.all': 'achievements'
+                    'achievements.all': 'achievements',
+                    analytics: 'advanced_analytics',
+                    weak_ayah: 'weak_ayah_insights',
+                    weak_ayahs: 'weak_ayah_insights'
                 };
                 if (detail && detail.reason === 'daily_limit' && !detail.feature) feature = 'ai_recitation';
                 feature = aliases[feature] || feature;
+                if (!copy.features[feature]) feature = 'plan_required';
                 return copy.features[feature] ? feature : '';
             }
             function currentTier() {

@@ -1,6 +1,6 @@
 <template>
   <section class="teacher-stack teacher-messages-desk">
-    <header class="teacher-page-header teacher-page-header--actions">
+    <header class="teacher-page-header teacher-page-header--actions" data-tour="teacher-messages">
       <div>
         <p class="teacher-kicker">{{ t('teacher.workspace_label') }}</p>
         <h1 class="teacher-page-header__title">{{ t('teacher.messages') }}</h1>

@@ -152,6 +152,7 @@
           </section>
           <a class="btn dash-btn dash-btn--ghost btn-outline-secondary individual-mobile__cta" :href="ai.start_href">{{ t('dashboard.individual_progress.retest') }}</a>
           <p v-if="!advancedWeak && access.upgrade_prompt" class="individual-progress__note">{{ t('dashboard.individual_progress.weak_locked') }}</p>
+          <button v-if="!advancedWeak && access.upgrade_prompt" type="button" class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm individual-mobile__cta" @click="$emit('upgrade', 'weak_ayah_insights')">{{ t('dashboard.individual_progress.upgrade') }}</button>
           <p v-if="!weakItems.length" class="individual-progress__note">{{ ai.completed ? t('dashboard.individual_progress.weak_clear') : t('dashboard.individual_progress.weak_prompt') }}</p>
           <ol v-else class="ip-path">
             <li v-for="(item, index) in weakItems" :key="`${item.surah_number}-${item.from}`" class="ip-path__step">

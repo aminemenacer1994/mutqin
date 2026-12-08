@@ -69,6 +69,16 @@ Practice accounts `practice01`–`practice15` use password **`PracticeNN!`** (fo
 | **Tester — Free (EN)** | `practice01@example.com` | `Practice01!` | Free |
 | **Tester — Premium (FR)** | `practice02@example.com` | `Practice02!` | Premium |
 
+**Plan checks (local only):** seed with `php artisan db:seed --class=PlanDemoSeeder`.
+
+| Label | Email | Password | Plan |
+|---|---|---|---|
+| **Plan demo — Free** | `plan.free@mutqin.test` | `PlanFree-2026!` | Free |
+| **Plan demo — Premium** | `plan.premium@mutqin.test` | `PlanPremium-2026!` | Premium |
+| **Plan demo — Premium Plus** | `plan.plus@mutqin.test` | `PlanPlus-2026!` | Premium Plus |
+
+These accounts use demo Stripe customer ids, so they can exercise plan limits without a live charge. Paid checkout still runs through Stripe from Pricing.
+
 **Minimal account (little demo data):** `test@example.com` / `password`
 
 **Google-only demo (no password login):** `sofia.google@mutqin.test`

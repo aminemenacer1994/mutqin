@@ -13253,6 +13253,7 @@ button.teacher-overview-facts__card:hover, button.teacher-overview-facts__card:f
 .teacher-overview-facts__card.is-clear strong, .teacher-overview-facts__card.is-clear span { color: var(--teacher-text-soft); font-weight: 550; }
 .teacher-overview-facts__card.is-attention { background: var(--teacher-surface); }
 .teacher-overview-facts__card.is-overdue { background: color-mix(in srgb, var(--teacher-danger) 8%, var(--teacher-surface)); }
+.teacher-overview-error { margin: 0 0 16px; }
 .teacher-next-step {
   display: flex;
   align-items: center;

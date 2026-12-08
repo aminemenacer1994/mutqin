@@ -164,6 +164,8 @@ return [
     'pwa_install_got_it' => 'سمجھ گیا',
     'pwa_install_close' => 'بند کریں',
     'pricing' => 'قیمتیں',
+    'pricings' => 'قیمتیں',
+    'upgrade_your_plan' => 'اپنا پلان اپ گریڈ کریں',
     'switch_sepia' => 'سیپیا تھیم پر جائیں',
     'about' => 'تعارف',
     'nav_home_sub' => 'جائزہ اور رہنمائی',

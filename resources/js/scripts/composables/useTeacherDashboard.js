@@ -57,6 +57,7 @@ export function useTeacherDashboard(authRef) {
   const loading = ref(true)
   const error = ref(false)
   const failureKind = ref('failure')
+  const sessionExpired = ref(false)
   const formError = ref('')
   const overview = ref(null)
   const chartDays = ref(30)
@@ -295,6 +296,7 @@ export function useTeacherDashboard(authRef) {
   }
 
   async function loadOverview(options = {}) {
+    if (sessionExpired.value && options.force !== true) return
     const quiet = options.quiet === true
     const requestId = ++overviewRequestId
     if (!quiet) {
@@ -306,16 +308,19 @@ export function useTeacherDashboard(authRef) {
     try {
       const payload = await learningApi.getTeacherOverview(chartDays.value)
       if (requestId !== overviewRequestId) return
+      sessionExpired.value = false
       overview.value = payload
       await loadAttentionPreview()
       if (quiet) overviewError.value = ''
+      error.value = false
     } catch (err) {
       if (requestId !== overviewRequestId) return
       if (quiet && overview.value) return
-      error.value = !overview.value
+      const status = Number(err?.response?.status || 0)
+      sessionExpired.value = status === 401
+      error.value = !overview.value && !sessionExpired.value
       failureKind.value = classifyRequestFailure(err)
-      overviewError.value = teacherErrorMessage(err, t)
-      formError.value = overviewError.value
+      overviewError.value = teacherErrorMessage(err, t, { purpose: 'load' })
     } finally {
       if (requestId === overviewRequestId) {
         loading.value = false
@@ -1244,6 +1249,7 @@ export function useTeacherDashboard(authRef) {
     loading,
     error,
     failureKind,
+    sessionExpired,
     formError,
     overview,
     chartDays,

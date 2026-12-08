@@ -5013,7 +5013,8 @@
       "analytics": "Analytics",
       "wordByWord": "Word-by-word translation",
       "offlineAudio": "Offline audio downloads",
-      "weakAyahInsights": "Weak ayah insights"
+      "weakAyahInsights": "Weak ayah insights",
+      "identifyWeakAyahs": "Zayıf ayetleri belirle"
     },
     "comparisonValues": {
       "perDay": "{count}/day",
@@ -5031,7 +5032,8 @@
     "premium": "Premium",
     "premiumPlus": "Premium Plus",
     "startFreeTrial": "Start free trial",
-    "everythingInPremium": "Everything in Premium"
+    "everythingInPremium": "Premium ve Premium Plus’taki her şey",
+    "paidWithStripe": "Ödeme Stripe’ta tamamlanır. Plan, Stripe onaylayınca güncellenir."
   },
   "mission": {
     "kicker": "Our Mission",

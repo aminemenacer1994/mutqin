@@ -8,6 +8,7 @@ use App\Http\Middleware\BlockPreviewSandboxSideEffects;
 use App\Http\Middleware\EnforceMarketingHostPolicy;
 use App\Http\Middleware\EnsureActivePreviewSandbox;
 use App\Http\Middleware\EnsureFeatureEntitlement;
+use App\Http\Middleware\EnsureFirstPartySpaRequestsAreStateful;
 use App\Http\Middleware\EnsureLandingPreviewAccess;
 use App\Http\Middleware\EnsureLearnerLearningNetworkConnected;
 use App\Http\Middleware\EnsureLearnerTeacherSectionEnabled;
@@ -114,11 +115,11 @@ return Application::configure(basePath: dirname(__DIR__))
             BlockPreviewSandboxSideEffects::class,
         ]);
 
-        // Enable Sanctum SPA (cookie-based) authentication for the API routes so
-        // the existing session login keeps working without issuing API tokens.
-        $middleware->statefulApi();
-
+        // Cookie session for same-origin /api calls. This replaces statefulApi()
+        // so a missing Referer on beta.mutqin.ai still authenticates, while
+        // cross-site requests stay stateless.
         $middleware->api(prepend: [
+            EnsureFirstPartySpaRequestsAreStateful::class,
             AssignRequestId::class,
             LogMutqinApiRequest::class,
         ]);

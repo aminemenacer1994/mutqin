@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\AccountRole;
+use App\Http\Middleware\EnsureFirstPartySpaRequestsAreStateful;
 use App\Models\LearningGroup;
 use App\Models\Organisation;
 use App\Models\User;
@@ -11,6 +12,8 @@ use App\Services\Auth\UserRoleService;
 use App\Services\Organisations\GroupMembershipService;
 use App\Support\TeacherBeta;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
@@ -95,7 +98,7 @@ class TeacherBetaAccessTest extends TestCase
             'email' => 'self.teacher@school.test',
             'password' => 'secret-pass-1',
             'password_confirmation' => 'secret-pass-1',
-        ])->assertRedirect(route('teacher.onboarding'));
+        ])->assertRedirect(route('teacher.dashboard'));
 
         $teacher = User::query()->where('email', 'self.teacher@school.test')->firstOrFail();
         $this->assertTrue($teacher->isTeacher());
@@ -163,7 +166,7 @@ class TeacherBetaAccessTest extends TestCase
         $this->post('/login', [
             'email' => 'teacher@school.test',
             'password' => $invited['password'],
-        ])->assertRedirect(route('teacher.onboarding'));
+        ])->assertRedirect(route('teacher.dashboard'));
 
         $this->assertNotNull($invited['invitation']->fresh()->accepted_at);
 
@@ -314,9 +317,7 @@ class TeacherBetaAccessTest extends TestCase
         $this->actingAs($teacher);
 
         $this->get(route('teacher.onboarding'))
-            ->assertOk()
-            ->assertSee(__('ui.teacher_beta_spotlight_1_title'), false)
-            ->assertSee(__('ui.teacher_beta_spotlight_1_body'), false);
+            ->assertRedirect(route('teacher.dashboard'));
 
         $this->post(route('teacher.onboarding.update'), ['action' => 'spotlight_next'])
             ->assertRedirect(route('teacher.onboarding'));
@@ -324,8 +325,7 @@ class TeacherBetaAccessTest extends TestCase
         $this->assertSame('1', $teacher->fresh()->teacher_onboarding['preferences']['beta_spotlight_step']);
 
         $this->get(route('teacher.onboarding'))
-            ->assertOk()
-            ->assertSee(__('ui.teacher_beta_spotlight_2_title'), false);
+            ->assertRedirect(route('teacher.dashboard'));
 
         $this->post(route('teacher.onboarding.update'), ['action' => 'spotlight_back'])
             ->assertRedirect(route('teacher.onboarding'));
@@ -422,7 +422,7 @@ class TeacherBetaAccessTest extends TestCase
             'email' => 'workspace.teacher@school.test',
             'password' => 'secret-pass-1',
             'password_confirmation' => 'secret-pass-1',
-        ])->assertRedirect(route('teacher.onboarding'));
+        ])->assertRedirect(route('teacher.dashboard'));
 
         $this->post(route('teacher.onboarding.update'), ['action' => 'dismiss'])
             ->assertRedirect(route('teacher.dashboard'));
@@ -468,6 +468,103 @@ class TeacherBetaAccessTest extends TestCase
         $this->actingAs($teacherB->fresh())
             ->getJson(route('api.teacher.students.show', $student))
             ->assertNotFound();
+    }
+
+    public function test_same_origin_overview_authenticates_without_a_referer(): void
+    {
+        $sameOrigin = Request::create('https://beta.mutqin.ai/api/teacher/overview', 'GET', ['days' => 30]);
+        $sameOrigin->headers->set('Sec-Fetch-Site', 'same-origin');
+        $this->assertTrue(EnsureFirstPartySpaRequestsAreStateful::fromFrontend($sameOrigin));
+
+        $crossSite = Request::create('https://beta.mutqin.ai/api/teacher/overview', 'GET');
+        $crossSite->headers->set('Sec-Fetch-Site', 'cross-site');
+        $crossSite->headers->set('Origin', 'https://evil.example');
+        $crossSite->headers->set('Referer', 'https://evil.example/');
+        $this->assertFalse(EnsureFirstPartySpaRequestsAreStateful::fromFrontend($crossSite));
+
+        $this->useBeta();
+        $invited = app(TeacherBetaInvitationService::class)->invite('teacher@school.test', 'Amina');
+
+        $this->post('/login', [
+            'email' => 'teacher@school.test',
+            'password' => $invited['password'],
+        ])->assertRedirect(route('teacher.dashboard'));
+
+        // The login request leaves the user on the guard. Forget that cache so
+        // the next call is authenticated only if the session cookie is read.
+        $this->app['auth']->forgetGuards();
+
+        $this->withHeaders([
+            'Sec-Fetch-Site' => 'same-origin',
+            'Referer' => '',
+            'Origin' => '',
+        ])->getJson('/api/teacher/overview?days=30')->assertOk();
+
+        $teacher = $invited['user']->fresh();
+        $this->assertNotNull($teacher->organisation_id);
+    }
+
+    public function test_beta_setup_saves_preferences_and_resumes(): void
+    {
+        $this->useBeta();
+        $invited = app(TeacherBetaInvitationService::class)->invite('teacher@school.test', 'Amina');
+
+        $this->actingAs($invited['user']->fresh())
+            ->postJson(route('teacher.beta.preferences.update'), [
+                'teaching_context' => 'independent',
+                'classroom_size' => '1_10',
+                'learning_focus' => ['hifz', 'nazra'],
+            ])
+            ->assertOk()
+            ->assertJsonPath('checklist.preferences.teaching_context', 'independent')
+            ->assertJsonPath('checklist.setup.step', 'students')
+            ->assertJsonPath('checklist.setup.welcome', false);
+
+        $this->actingAs($invited['user']->fresh())
+            ->postJson(route('teacher.beta.setup'), ['action' => 'skip_students'])
+            ->assertOk()
+            ->assertJsonPath('checklist.setup.step', 'explore');
+
+        $this->actingAs($invited['user']->fresh())
+            ->postJson(route('teacher.beta.preferences.update'), [
+                'teaching_context' => 'tutor',
+                'classroom_size' => '11_30',
+                'learning_focus' => ['tajweed'],
+                'stay' => true,
+            ])
+            ->assertOk()
+            ->assertJsonPath('checklist.preferences.teaching_context', 'tutor')
+            ->assertJsonPath('checklist.preferences.classroom_size', '11_30')
+            ->assertJsonPath('checklist.setup.step', 'explore');
+
+        $this->actingAs($invited['user']->fresh())
+            ->postJson(route('teacher.beta.tour'), [
+                'status' => 'paused',
+                'step' => 2,
+                'version' => 1,
+            ])
+            ->assertOk()
+            ->assertJsonPath('checklist.tour.status', 'paused')
+            ->assertJsonPath('checklist.tour.step', 2);
+    }
+
+    public function test_beta_blocks_real_student_file_import_until_enabled(): void
+    {
+        $this->useBeta();
+        $invited = app(TeacherBetaInvitationService::class)->invite('teacher@school.test', 'Amina');
+        $teacher = app(TeacherBetaInvitationService::class)->ensurePersonalClassroom($invited['user']->fresh());
+        $group = LearningGroup::query()->where('organisation_id', $teacher->organisation_id)->firstOrFail();
+
+        $this->actingAs($teacher)
+            ->postJson(route('api.teacher.groups.imports.store', $group), [
+                'files' => [
+                    UploadedFile::fake()->createWithContent('roster.csv', "email,name\nsara@example.test,Sara Ahmed\n"),
+                ],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('files');
+
+        $this->assertDatabaseMissing('users', ['email' => 'sara@example.test']);
     }
 
     private function useBeta(): void

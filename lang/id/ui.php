@@ -121,6 +121,8 @@ return [
     'auth_org_name_max' => 'Nama organisasi paling panjang 120 karakter.',
     'continue_btn' => 'Lanjut',
     'pricing' => 'Harga',
+    'pricings' => 'Harga',
+    'upgrade_your_plan' => 'Tingkatkan paket Anda',
     'switch_sepia' => 'Ganti ke tema sepia',
     'about' => 'Tentang',
     'nav_home_sub' => 'Ikhtisar dan panduan produk',

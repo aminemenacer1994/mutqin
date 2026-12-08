@@ -307,6 +307,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/teacher/beta/preferences', [TeacherOnboardingController::class, 'updatePreferences'])
         ->middleware('teacher.features')
         ->name('teacher.beta.preferences.update');
+    Route::post('/teacher/beta/setup', [TeacherOnboardingController::class, 'updateSetup'])
+        ->middleware('teacher.features')
+        ->name('teacher.beta.setup');
+    Route::post('/teacher/beta/tour', [TeacherOnboardingController::class, 'updateTour'])
+        ->middleware('teacher.features')
+        ->name('teacher.beta.tour');
+    Route::get('/teacher/beta/checklist', [TeacherOnboardingController::class, 'checklist'])
+        ->middleware('teacher.features')
+        ->name('teacher.beta.checklist');
     Route::get('/parent', [ParentDashboardPageController::class, 'index'])
         ->middleware('parent.features')
         ->name('parent.dashboard');
