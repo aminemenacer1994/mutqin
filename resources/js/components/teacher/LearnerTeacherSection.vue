@@ -64,8 +64,6 @@
                 <span class="visually-hidden">{{ t('dashboard.student_assignment_search') }}</span>
                 <input v-model="assignmentSearch" type="search" class="form-control" maxlength="120" :placeholder="t('dashboard.student_assignment_search')" @input="scheduleAssignmentSearch" />
               </label>
-<<<<<<< Updated upstream
-=======
               <button type="button" class="btn btn-outline-secondary" :aria-expanded="assignmentFiltersOpen" @click="assignmentFiltersOpen = true"><i class="bi bi-funnel" aria-hidden="true"></i> {{ t('common.filters') }}</button>
               <TeacherDialog :open="assignmentFiltersOpen" :title="t('common.filters')" :close-label="t('common.close')" :dirty="false" size="md" class="user-dashboard student-assignment-filter-container" @close="assignmentFiltersOpen = false">
                 <div class="student-assignment-filter-fields">
@@ -104,7 +102,6 @@
                 <i class="bi bi-chat-left-quote" aria-hidden="true"></i>
                 {{ t('teacher.learner_feedback_open') }} <span v-if="feedbackUnreadCount">{{ feedbackUnreadCount }}</span>
               </button>
->>>>>>> Stashed changes
             </div>
           </div>
 
@@ -978,11 +975,7 @@ export default {
       return Boolean(this.assignmentNextPage)
     },
     hasAssignmentFilters() {
-<<<<<<< Updated upstream
-      return Boolean(this.assignmentSearch || this.assignmentTeacher || this.activeCategory !== 'all' || this.activeDueFilter !== 'all')
-=======
       return Boolean(this.assignmentSearch || this.assignmentTeacher || this.activeCategory !== 'all' || this.activeDueFilter !== 'all' || this.assignmentSort !== 'priority')
->>>>>>> Stashed changes
     },
   },
   watch: {
@@ -1090,25 +1083,14 @@ export default {
       if (this.defaultFilterSynced || this.loading) return
       this.defaultFilterSynced = true
       const saved = readLearnerMyLearningFilters()
-<<<<<<< Updated upstream
-      if (saved?.status) this.activeFilter = normaliseHomeworkStatus(saved.status)
-      if (saved?.search) this.assignmentSearch = saved.search
-      this.activeCategory = 'all'
-      this.activeDueFilter = 'all'
-      this.assignmentTeacher = ''
-      this.assignmentSort = 'recent'
-=======
-      if (saved?.status) this.activeFilter = saved.status
-      if (saved?.due) this.activeDueFilter = saved.due
-      if (saved?.category) this.activeCategory = saved.category
       if (saved) {
+        if (saved.status) this.activeFilter = normaliseHomeworkStatus(saved.status)
+        if (saved.due) this.activeDueFilter = saved.due
+        if (saved.category) this.activeCategory = saved.category
         this.assignmentSearch = saved.search || ''
         this.assignmentTeacher = saved.teacher || ''
         this.assignmentSort = saved.sort || 'priority'
-        return
       }
-      this.activeFilter = this.pendingCount > 0 ? 'todo' : (this.bucketCounts.progress > 0 ? 'progress' : 'todo')
->>>>>>> Stashed changes
     },
     syncModalOpen() {
       setModalScrollLock(this, Boolean(this.threadTask))
