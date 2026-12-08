@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\DashboardResource;
 use App\Services\DashboardService;
+use App\Services\Learning\IndividualProgressService;
 use App\Services\Performance\StudentPerformancePeriod;
 use App\Services\Teacher\StudentHifzProgressService;
 use Illuminate\Http\JsonResponse;
@@ -66,6 +67,23 @@ class DashboardController extends Controller
 
         return response()
             ->json($progress->forLearner($user, $window, $from, $to))
+            ->header('Cache-Control', 'private, no-store, no-cache, must-revalidate')
+            ->header('Pragma', 'no-cache')
+            ->header('Vary', 'Cookie');
+    }
+
+    public function individualProgress(Request $request, IndividualProgressService $progress): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user !== null, 401);
+
+        $window = (string) $request->query('window', 'month');
+        if (! in_array($window, ['week', 'month', 'all'], true)) {
+            $window = 'month';
+        }
+
+        return response()
+            ->json($progress->build($user, $window))
             ->header('Cache-Control', 'private, no-store, no-cache, must-revalidate')
             ->header('Pragma', 'no-cache')
             ->header('Vary', 'Cookie');

@@ -70,6 +70,13 @@ class IndividualAccountSeparationTest extends TestCase
 
         $this->actingAs($admin)
             ->get(route('profile.show'))
+            ->assertRedirect(route('progress.dashboard', [
+                'tab' => 'profile',
+                'section' => 'general',
+            ]));
+
+        $this->actingAs($admin)
+            ->get(route('profile.show', ['legacy' => 1]))
             ->assertOk()
             ->assertSee(__('profile.role_super_admin'), false)
             ->assertSee(__('profile.full_access_status'), false)
@@ -92,6 +99,13 @@ class IndividualAccountSeparationTest extends TestCase
 
         $this->actingAs($user)
             ->get(route('profile.show'))
+            ->assertRedirect(route('progress.dashboard', [
+                'tab' => 'profile',
+                'section' => 'general',
+            ]));
+
+        $this->actingAs($user)
+            ->get(route('profile.show', ['legacy' => 1]))
             ->assertOk()
             ->assertSee(__('profile.tab_general'), false)
             ->assertSee(__('profile.tab_subscription'), false)
@@ -105,5 +119,27 @@ class IndividualAccountSeparationTest extends TestCase
             ->assertDontSee(__('profile.open_student_platform'), false);
 
         $this->assertSame(AccountRole::Individual, $user->fresh()->account_role);
+    }
+
+    public function test_individual_legacy_account_routes_fold_into_profile_sections(): void
+    {
+        $user = User::factory()->create([
+            'account_role' => AccountRole::Individual->value,
+            'email_verified_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('profile.show', ['section' => 'subscription']))
+            ->assertRedirect(route('progress.dashboard', [
+                'tab' => 'profile',
+                'section' => 'subscription',
+            ]));
+
+        $this->actingAs($user)
+            ->get(route('profile.show', ['tab' => 'downloads']))
+            ->assertRedirect(route('progress.dashboard', [
+                'tab' => 'profile',
+                'section' => 'preferences',
+            ]));
     }
 }

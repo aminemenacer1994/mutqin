@@ -1,19 +1,41 @@
 export const STUDENT_DASHBOARD_PANES = Object.freeze(['home', 'learning', 'messages', 'settings'])
 
 /** Individual accounts use the student shell with these destinations only. */
-export const INDIVIDUAL_DASHBOARD_PANES = Object.freeze(['home', 'profile', 'subscription', 'downloads', 'preferences'])
+export const INDIVIDUAL_DASHBOARD_PANES = Object.freeze(['home', 'progress', 'profile'])
+
+/** Legacy sidebar destinations fold into Profile sections. */
+export const INDIVIDUAL_PROFILE_SECTIONS = Object.freeze(['general', 'subscription', 'preferences', 'security'])
 
 const INDIVIDUAL_PANE_SET = new Set(INDIVIDUAL_DASHBOARD_PANES)
+const INDIVIDUAL_PROFILE_SECTION_SET = new Set(INDIVIDUAL_PROFILE_SECTIONS)
 const INDIVIDUAL_PANE_ALIASES = Object.freeze({
   settings: 'profile',
   security: 'profile',
   photo: 'profile',
-  progress: 'home',
   learning: 'home',
   messages: 'home',
   practice: 'home',
+  plan: 'profile',
+  billing: 'profile',
+  subscription: 'profile',
+  downloads: 'profile',
+  preferences: 'profile',
+})
+
+const INDIVIDUAL_PROFILE_SECTION_ALIASES = Object.freeze({
+  profile: 'general',
+  general: 'general',
+  photo: 'general',
   plan: 'subscription',
   billing: 'subscription',
+  subscription: 'subscription',
+  downloads: 'preferences',
+  preferences: 'preferences',
+  security: 'security',
+  password: 'security',
+  'sign-in-methods': 'security',
+  'delete-account': 'security',
+  'personal-details': 'general',
 })
 
 const PANE_SET = new Set(STUDENT_DASHBOARD_PANES)
@@ -43,15 +65,38 @@ export function studentNavItems({ messaging = false } = {}) {
   return items
 }
 
-/** Individual sidebar: Home, Profile, Subscription, Downloads, Preferences. Log out is the nav footer. */
+/** Individual sidebar: Home, Progress, Profile. Log out is the nav footer. */
 export function individualNavItems() {
   return [
     { id: 'home', label: 'dashboard.jump_home', icon: 'bi bi-house' },
+    { id: 'progress', label: 'dashboard.jump_progress', icon: 'bi bi-graph-up' },
     { id: 'profile', label: 'dashboard.jump_profile', icon: 'bi bi-person' },
-    { id: 'subscription', label: 'nav.subscription', mobileLabel: 'dashboard.individual_nav_plan_short', icon: 'bi bi-credit-card' },
-    { id: 'downloads', label: 'memorisation.offlineDownload.manageTitle', mobileLabel: 'dashboard.individual_nav_downloads_short', icon: 'bi bi-cloud-arrow-down' },
-    { id: 'preferences', label: 'dashboard.settings_preferences_tab', mobileLabel: 'dashboard.individual_nav_preferences_short', icon: 'bi bi-sliders' },
   ]
+}
+
+export function normalizeIndividualProfileSection(value, fallback = 'general') {
+  const section = String(value || '').trim().toLowerCase()
+  const aliased = INDIVIDUAL_PROFILE_SECTION_ALIASES[section] || section
+  return INDIVIDUAL_PROFILE_SECTION_SET.has(aliased)
+    ? aliased
+    : (INDIVIDUAL_PROFILE_SECTION_SET.has(fallback) ? fallback : 'general')
+}
+
+export function individualProfileSectionFromLocation(locationLike, fallback = 'general') {
+  if (!locationLike) return normalizeIndividualProfileSection(fallback)
+  const hash = String(locationLike.hash || '').replace(/^#/, '').trim().toLowerCase()
+  if (hash) {
+    const aliased = INDIVIDUAL_PROFILE_SECTION_ALIASES[hash] || hash
+    if (INDIVIDUAL_PROFILE_SECTION_SET.has(aliased)) return aliased
+  }
+  const params = new URLSearchParams(String(locationLike.search || '').replace(/^\?/, ''))
+  const fromSection = params.get('section') || params.get('settings_section')
+  if (fromSection) return normalizeIndividualProfileSection(fromSection, fallback)
+  const tab = String(params.get('tab') || '').trim().toLowerCase()
+  if (tab && tab !== 'profile' && INDIVIDUAL_PROFILE_SECTION_ALIASES[tab]) {
+    return normalizeIndividualProfileSection(tab, fallback)
+  }
+  return normalizeIndividualProfileSection(fallback)
 }
 
 /** Bottom bar primary row (under 992px) — Home, My Learning, Progress, and Messages when allowed. */
@@ -110,21 +155,36 @@ export function normalizeIndividualDashboardPane(value, fallback = 'home') {
 
 export function individualDashboardPaneFromLocation(locationLike, fallback = 'home') {
   if (!locationLike) return normalizeIndividualDashboardPane(fallback)
+  if (String(locationLike.hash || '').toLowerCase() === '#achievements') return 'progress'
   const params = new URLSearchParams(String(locationLike.search || '').replace(/^\?/, ''))
   const queryPane = params.get('tab') || params.get('settings_section')
   if (queryPane) return normalizeIndividualDashboardPane(queryPane, fallback)
   return normalizeIndividualDashboardPane(fallback)
 }
 
-export function individualDashboardUrlForPane(locationLike, pane) {
+export function individualDashboardUrlForPane(locationLike, pane, { progressWindow = null, profileSection = null } = {}) {
   const base = locationLike?.href || 'http://localhost/progress'
   const url = new URL(base, 'http://localhost')
-  url.searchParams.set('tab', normalizeIndividualDashboardPane(pane))
+  const normalized = normalizeIndividualDashboardPane(pane)
+  url.searchParams.set('tab', normalized)
   url.searchParams.delete('view')
-  url.searchParams.delete('window')
   url.searchParams.delete('from')
   url.searchParams.delete('to')
   url.searchParams.delete('settings_section')
+  if (normalized === 'progress' && (progressWindow === 'week' || progressWindow === 'month' || progressWindow === 'all')) {
+    url.searchParams.set('window', progressWindow)
+  } else {
+    url.searchParams.delete('window')
+  }
+  if (normalized === 'profile') {
+    const section = normalizeIndividualProfileSection(
+      profileSection
+        || individualProfileSectionFromLocation(locationLike, 'general'),
+    )
+    url.searchParams.set('section', section)
+  } else {
+    url.searchParams.delete('section')
+  }
   if (CONTEXT_HASH_PANES[url.hash.toLowerCase()]) url.hash = ''
   return `${url.pathname}${url.search}${url.hash}`
 }
@@ -197,7 +257,9 @@ export function studentDashboardUrlForPane(
 
 export function studentDashboardReturnHref(base, pane) {
   const url = new URL(String(base || '/dashboard'), 'http://localhost')
-  url.searchParams.set('tab', normalizeStudentDashboardPane(pane))
+  const requested = String(pane || '').trim().toLowerCase()
+  // Individual Progress is a real tab. The student shell still folds that query back to Home.
+  url.searchParams.set('tab', requested === 'progress' ? 'progress' : normalizeStudentDashboardPane(pane))
   return `${url.pathname}${url.search}${url.hash}`
 }
 

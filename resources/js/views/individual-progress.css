@@ -105,6 +105,10 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.individual-progress__stats--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .individual-progress__reports {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -135,11 +139,20 @@ button.individual-progress__stat:hover,
   background: var(--teacher-surface-hover, var(--teacher-surface));
 }
 
+.individual-progress__stat--compact {
+  padding: 12px 14px;
+  border-radius: 12px;
+}
+
 .individual-progress__stat-value {
-  font-size: 1.75rem;
+  font-size: 1.5rem;
   font-weight: 600;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
+}
+
+.individual-progress__stat--compact .individual-progress__stat-value {
+  font-size: 1.35rem;
 }
 
 .individual-progress__stat-label,
@@ -228,16 +241,1815 @@ button.individual-progress__stat:hover,
 
 @media (max-width: 900px) {
   .individual-progress__stats,
-  .individual-progress__stats--three {
+  .individual-progress__stats--three,
+  .individual-progress__stats--two {
     grid-template-columns: 1fr 1fr;
   }
+}
+
+.individual-progress {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin-top: 8px;
+}
+
+.individual-progress__intro {
+  display: grid;
+  gap: 6px;
+}
+
+.individual-progress__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.individual-progress__card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 14px;
+  border: 1px solid var(--teacher-line, var(--dash-border));
+  border-radius: 14px;
+  background: var(--teacher-surface, var(--dash-card-bg));
+}
+
+.individual-progress__card.is-earned {
+  border-color: color-mix(in srgb, var(--teacher-positive, #067647) 35%, var(--teacher-line, var(--dash-border)));
+}
+
+.individual-progress__card-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: var(--teacher-positive, #067647);
+  background: color-mix(in srgb, var(--teacher-positive, #067647) 10%, var(--teacher-surface, #fff));
+}
+
+.individual-progress__card-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.individual-progress__card-copy h3,
+.individual-progress__card-copy p {
+  margin: 0;
+}
+
+.individual-progress__card-copy h3 {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.individual-progress__card-copy p,
+.individual-progress__card-meta {
+  color: var(--teacher-text-soft, var(--dash-muted));
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.individual-progress__meter {
+  display: grid;
+  gap: 4px;
+}
+
+.individual-progress__meter span {
+  display: block;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--teacher-positive, #067647);
+}
+
+.individual-progress__meter small {
+  color: var(--teacher-text-soft, var(--dash-muted));
+  font-size: 12px;
 }
 
 @media (max-width: 640px) {
   .individual-progress__stats,
   .individual-progress__stats--three,
+  .individual-progress__stats--two,
   .individual-progress__reports,
-  .individual-progress__range {
+  .individual-progress__range,
+  .individual-progress__result-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+.individual-progress__sections {
+  margin: 8px 0 16px;
+}
+
+.individual-progress__switcher {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.individual-progress__switcher .dash-btn.is-active {
+  color: var(--teacher-text, var(--dash-ink));
+  border-color: var(--teacher-positive, var(--primary, var(--accent)));
+  background: color-mix(in srgb, var(--teacher-positive, var(--primary)) 12%, var(--teacher-surface, var(--dash-card-bg)));
+}
+
+.individual-progress__insights-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+}
+
+.individual-progress__results {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  gap: 10px;
+}
+
+.individual-progress__result-row {
+  display: grid;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--teacher-line, var(--dash-border));
+  border-radius: 12px;
+  background: var(--teacher-surface, var(--dash-card-bg));
+}
+
+.individual-progress__result-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+.individual-progress__result-field {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.individual-progress__result-key {
+  color: var(--teacher-text-soft, var(--dash-muted));
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.individual-progress__result-value {
+  font-size: 14px;
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.individual-progress__result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.individual-progress__weak-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 12px;
+  width: 100%;
+}
+
+.individual-progress__weak-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.individual-progress__overflow {
+  position: relative;
+}
+
+.individual-progress__overflow summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.individual-progress__overflow summary::-webkit-details-marker {
+  display: none;
+}
+
+.individual-progress__overflow-menu {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 8px;
+  border: 1px solid var(--teacher-line, var(--dash-border));
+  border-radius: 10px;
+  background: var(--teacher-surface, var(--dash-card-bg));
+  min-width: 10rem;
+}
+
+.individual-progress__list--weak li {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.individual-progress__modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--teacher-bg, #000) 45%, transparent);
+}
+
+.individual-progress__modal {
+  display: grid;
+  gap: 12px;
+  max-width: 22rem;
+  width: 100%;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--teacher-line, var(--dash-border));
+  border-radius: 14px;
+  background: var(--teacher-surface, var(--dash-card-bg));
+  color: var(--teacher-text, var(--dash-text));
+}
+
+.individual-progress__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.individual-progress__meters {
+  gap: 10px;
+}
+
+.individual-progress__meters li {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 12px;
+}
+
+.individual-progress__meters .individual-progress__meter {
+  height: 8px;
+}
+
+.individual-progress__meters,
+.individual-progress__actions {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.individual-progress__meters {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.individual-progress__meters li {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 12px;
+}
+
+.individual-progress__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.individual-progress__meter {
+  display: block;
+  flex: 1 1 6rem;
+  height: 6px;
+  min-width: 4rem;
+  border-radius: 99px;
+  background: var(--teacher-line, var(--dash-border));
+  overflow: hidden;
+}
+
+.individual-progress__meter > span {
+  display: block;
+  height: 100%;
+  background: var(--teacher-positive, var(--primary, currentColor));
+}
+
+.individual-progress__arabic {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  line-height: 2;
+}
+
+.individual-progress__status.is-recent { color: var(--teacher-positive, var(--success)); }
+.individual-progress__status.is-ready { color: var(--sem-info-ink, var(--teacher-text)); }
+.individual-progress__status.is-attention { color: var(--teacher-warning, var(--warning)); }
+.individual-progress__status.is-none { color: var(--teacher-text-soft, var(--dash-muted)); }
+
+html[data-theme="dark"] .individual-progress__stat,
+html[data-theme="sepia"] .individual-progress__stat,
+[data-theme="dark"] .individual-progress__stat,
+[data-theme="sepia"] .individual-progress__stat {
+  background: var(--teacher-surface, var(--dash-surface));
+  color: var(--teacher-text, var(--dash-text));
+}
+
+.individual-progress__achievements {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.individual-progress__achievement {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 10px 12px;
+  align-items: start;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--teacher-line, var(--dash-border));
+  border-radius: 12px;
+  background: var(--teacher-surface, var(--dash-surface));
+  color: var(--teacher-text, var(--dash-text));
+}
+
+.individual-progress__achievement.is-earned {
+  border-color: var(--teacher-positive, var(--success));
+}
+
+.individual-progress__achievement-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--teacher-positive, var(--success)) 14%, transparent);
+  color: var(--teacher-positive, var(--success));
+}
+
+.individual-progress__achievement-copy h3 {
+  margin: 0 0 4px;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.individual-progress__achievement-copy p {
+  margin: 0;
+}
+
+.individual-progress__achievement .individual-progress__meter {
+  margin-top: 8px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--teacher-line, var(--dash-border));
+  overflow: hidden;
+}
+
+.individual-progress__achievement .individual-progress__meter > span {
+  display: block;
+  height: 100%;
+  background: var(--teacher-positive, var(--success));
+}
+
+.individual-progress__achievement > a {
+  grid-column: 2;
+  justify-self: start;
+}
+
+@media (max-width: 720px) {
+  .individual-progress__list li,
+  .individual-progress__actions {
+    align-items: flex-start;
+  }
+
+  .individual-progress__arabic {
+    font-size: 1.15rem;
+  }
+}
+
+/* Individual home start + progress summary */
+.learner-home__start-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+
+.learner-home__start-card {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--teacher-line, var(--dash-border));
+  border-radius: var(--teacher-radius, 12px);
+  background: var(--teacher-surface, var(--dash-card));
+  color: inherit;
+  text-decoration: none;
+}
+
+.learner-home__start-card:hover,
+.learner-home__start-card:focus-visible {
+  border-color: var(--teacher-primary, var(--primary));
+  outline: none;
+}
+
+.learner-home__start-copy {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.learner-home__start-copy strong {
+  font-weight: 650;
+}
+
+.learner-home__start-copy span {
+  color: var(--teacher-text-soft, var(--dash-muted));
+  font-size: 0.92rem;
+}
+
+.learner-home__progress-summary .individual-progress__stats {
+  margin: 0;
+}
+
+.learner-home__start-card { min-height: 44px; }
+.learner-home__start-chevron { display: none; margin-inline-start: auto; }
+
+@media (max-width: 991.98px) {
+  .learner-workspace.user-dashboard.is-individual-experience .learner-home__progress-summary,
+  .learner-workspace.user-dashboard.is-individual-experience .learner-home__start-learning .learner-home__section-head { display: none; }
+  .is-individual-experience .learner-home__start-grid { grid-template-columns: minmax(0, 1fr); }
+  .is-individual-experience .learner-home__start-card { align-items: center; width: 100%; }
+  .is-individual-experience .learner-home__start-chevron { display: inline-flex; }
+  .is-individual-experience .learner-home__start-copy { min-width: 0; }
+  .is-individual-experience.teacher-dashboard { overflow-x: clip; }
+}
+
+@media (max-width: 640px) {
+  .learner-home__start-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.individual-progress__weak-copy,
+.individual-mobile__stack { display: grid; gap: 2px; min-width: 0; }
+.individual-mobile { display: grid; gap: 16px; min-width: 0; max-width: 100%; }
+.individual-mobile__intro,
+.individual-mobile__panel,
+.individual-mobile__rows,
+.individual-mobile__next { display: grid; gap: 10px; min-width: 0; }
+.individual-mobile__title { margin: 0; font-size: 1.35rem; line-height: 1.25; }
+.individual-mobile__summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--teacher-line, var(--dash-border));
+  border-radius: 14px;
+  background: var(--teacher-surface, var(--dash-card-bg));
+}
+.individual-mobile__summary p { display: grid; gap: 4px; margin: 0; min-width: 0; }
+.individual-mobile__summary strong {
+  font-size: clamp(1.05rem, 4.2vw, 1.35rem);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.individual-mobile__summary span,
+.individual-mobile__row-copy span,
+.individual-profile-mobile__row small { color: var(--teacher-text-soft, var(--dash-muted)); font-size: 12px; line-height: 1.35; }
+.individual-mobile__row,
+.individual-mobile__cta,
+.individual-mobile__back,
+.individual-mobile__switch button {
+  min-height: 44px;
+}
+.individual-mobile__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--teacher-line, var(--dash-border));
+  border-radius: 14px;
+  background: var(--teacher-surface, var(--dash-card-bg));
+  color: inherit;
+  text-align: start;
+}
+.individual-mobile__row .bi:first-child { font-size: 1.15rem; color: var(--teacher-positive, var(--success)); }
+.individual-mobile__row-copy { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.individual-mobile__chevron { margin-inline-start: auto; }
+.individual-mobile__cta { width: 100%; }
+.individual-mobile__bar { display: grid; gap: 4px; }
+.individual-mobile__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.individual-mobile__switch,
+.individual-mobile__windows { display: flex; flex-wrap: wrap; gap: 8px; }
+.individual-mobile__switch button {
+  flex: 1 1 8rem;
+  border: 1px solid var(--teacher-line, var(--dash-border));
+  border-radius: 999px;
+  background: var(--teacher-surface, var(--dash-card-bg));
+  color: inherit;
+}
+.individual-mobile__switch button.is-active,
+.individual-mobile__windows .is-active {
+  border-color: var(--teacher-positive, var(--success));
+  color: var(--teacher-positive, var(--success));
+}
+.individual-mobile__fold {
+  border: 1px solid var(--teacher-line, var(--dash-border));
+  border-radius: 14px;
+  background: var(--teacher-surface, var(--dash-card-bg));
+  padding: 12px;
+}
+.individual-mobile__fold summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 650; }
+.individual-mobile__record-actions,
+.individual-mobile__achievement { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.individual-mobile__achievement { width: 100%; }
+.individual-progress__modal { max-width: min(28rem, calc(100vw - 24px)); }
+.individual-progress__arabic,
+.individual-mobile [lang="ar"] { line-height: 1.8; overflow-wrap: anywhere; }
+[dir="rtl"] .individual-mobile__chevron,
+[dir="rtl"] .learner-home__start-chevron { transform: scaleX(-1); }
+@media (max-width: 360px) {
+  .individual-mobile__summary { grid-template-columns: 1fr; }
+}
+
+/* Learner progress composition: one metric band, readable rows, quieter empty states. */
+.individual-progress {
+  gap: 20px;
+}
+
+.individual-progress__stack {
+  gap: 18px;
+}
+
+.individual-progress__panel,
+.individual-progress__block {
+  gap: 14px;
+}
+
+.individual-progress__panel-head,
+.individual-progress__insights-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.individual-progress__switcher {
+  justify-self: start;
+  width: max-content;
+  max-width: 100%;
+  padding: 4px;
+  gap: 2px;
+  border-radius: 999px;
+}
+
+.individual-progress__switcher .dash-btn {
+  min-height: 34px;
+  padding-inline: 14px;
+  border-radius: 999px;
+}
+
+.individual-progress__stats,
+.individual-progress__stats--three,
+.individual-progress__stats--two {
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--teacher-line, var(--dash-border));
+  border-radius: 18px;
+  background: var(--teacher-line, var(--dash-border));
+}
+
+.individual-progress__stat-value.is-word,
+.individual-progress__stat--compact .individual-progress__stat-value.is-word {
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.individual-progress__stat,
+.individual-progress__stat--compact {
+  gap: 1px;
+  padding: 12px 14px 11px;
+  border: 0;
+  border-radius: 0;
+  background: var(--teacher-surface, var(--dash-card-bg));
+}
+
+.individual-progress__stat::before,
+.individual-progress__stat:nth-child(2)::before,
+.individual-progress__stat:nth-child(3)::before {
+  content: none;
+  display: none;
+}
+
+.individual-progress__stat-value,
+.individual-progress__stat--compact .individual-progress__stat-value {
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.individual-progress__stat-label {
+  margin-top: 6px;
+  color: var(--teacher-text, var(--dash-ink));
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.individual-progress__stat-note {
+  max-width: 34ch;
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.individual-progress__subhead {
+  font-size: 1.02rem;
+  letter-spacing: -0.01em;
+}
+
+.individual-progress__next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  padding: 16px 18px;
+  border: 1px solid color-mix(in srgb, var(--teacher-accent, var(--accent)) 28%, var(--teacher-line, var(--dash-border)));
+  border-radius: 16px;
+  background:
+    linear-gradient(120deg, color-mix(in srgb, var(--teacher-accent, #8a5a2b) 12%, var(--teacher-surface, #fff)) 0%, var(--teacher-surface, #fff) 58%);
+}
+
+.individual-progress__next-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.individual-progress__next-copy p {
+  margin: 0;
+  color: var(--teacher-text, var(--dash-ink));
+  font-size: 0.98rem;
+}
+
+.individual-progress__next .individual-progress__subhead {
+  color: var(--teacher-accent-ink, var(--teacher-accent, var(--accent)));
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.individual-progress__list {
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.individual-progress__list li {
+  align-items: center;
+  gap: 10px 14px;
+  padding: 14px 16px;
+}
+
+.individual-progress__activity {
+  display: flex;
+}
+
+.individual-progress__list li.individual-progress__surah {
+  display: grid;
+  grid-template-columns: minmax(11rem, 1.4fr) minmax(8rem, 14rem) auto;
+  align-items: center;
+  gap: 8px 18px;
+}
+
+.individual-progress__list li > .individual-progress__surah-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 2px 10px;
+  min-width: 0;
+  color: var(--teacher-text, var(--dash-ink));
+  font-size: 0.95rem;
+}
+
+.individual-progress__list li > .individual-progress__surah-copy strong {
+  flex: 0 0 auto;
+  width: auto;
+  font-size: 1.25rem;
+  font-weight: 650;
+  line-height: 1.6;
+}
+
+.individual-progress__surah > .individual-progress__meter {
+  height: 8px;
+  min-width: 0;
+}
+
+.individual-progress__surah > .btn {
+  margin-inline-start: 0;
+}
+
+.individual-progress__surah-ranges {
+  grid-column: 1 / -1;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--teacher-line, var(--dash-border)) 40%, transparent);
+}
+
+.individual-progress__list li > .individual-progress__activity-main {
+  display: grid;
+  flex: 1 1 12rem;
+  gap: 2px;
+  min-width: 0;
+  color: var(--teacher-text, var(--dash-ink));
+  font-size: 0.95rem;
+}
+
+.individual-progress__activity-main strong {
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.individual-progress__activity-main time,
+.individual-progress__activity-main > span,
+.individual-progress__when {
+  color: var(--teacher-text-soft, var(--dash-muted));
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.individual-progress__list li > .individual-progress__kind {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  min-height: 26px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--teacher-accent, var(--accent)) 12%, var(--teacher-surface, #fff));
+  color: var(--teacher-accent-ink, var(--teacher-text));
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.individual-progress__score,
+.individual-progress__list li > .individual-progress__score {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  min-height: 28px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--teacher-positive, #067647) 12%, var(--teacher-surface, #fff));
+  color: var(--teacher-positive, #067647);
+  font-size: 0.92rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.individual-progress__when {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.individual-progress__disclaimer {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--teacher-warning, #b45309) 10%, var(--teacher-surface, #fff));
+}
+
+.individual-progress__results {
+  gap: 12px;
+}
+
+.individual-progress__check {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "main score"
+    "actions actions";
+  align-items: center;
+  gap: 12px 20px;
+  padding: 16px 18px;
+  border-radius: 16px;
+}
+
+.individual-progress__check-main {
+  display: grid;
+  grid-area: main;
+  justify-items: start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.individual-progress__check-ar {
+  font-size: 1.35rem;
+  font-weight: 650;
+  line-height: 1.6;
+}
+
+.individual-progress__check-label {
+  color: var(--teacher-text, var(--dash-ink));
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.individual-progress__check-main time,
+.individual-progress__check-main > span:last-child {
+  color: var(--teacher-text-soft, var(--dash-muted));
+  font-size: 13px;
+}
+
+.individual-progress__check-score {
+  display: grid;
+  grid-area: score;
+  justify-items: end;
+  gap: 4px;
+}
+
+.individual-progress__check-score .individual-progress__score {
+  min-height: 36px;
+  padding-inline: 12px;
+  font-size: 1.15rem;
+}
+
+.individual-progress__check .individual-progress__result-actions {
+  grid-area: actions;
+  padding-top: 4px;
+  border-top: 1px solid var(--teacher-line, var(--dash-border));
+}
+
+.individual-progress__quiet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 16px 18px;
+  border: 1px dashed color-mix(in srgb, var(--teacher-text-soft, var(--dash-muted)) 35%, var(--teacher-line, var(--dash-border)));
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--teacher-surface, #fff) 72%, transparent);
+}
+
+.individual-progress__quiet > .individual-progress__subhead {
+  flex: 1 1 100%;
+}
+
+.individual-progress__quiet > .individual-progress__note {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+
+.individual-progress__quiet > .bi {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--teacher-accent, var(--accent)) 12%, var(--teacher-surface, #fff));
+  color: var(--teacher-accent-ink, var(--teacher-accent));
+  font-size: 16px;
+}
+
+.individual-progress__weak-head {
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .individual-progress__stats,
+  .individual-progress__stats--three,
+  .individual-progress__stats--two {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .individual-progress__check {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "main"
+      "score"
+      "actions";
+  }
+
+  .individual-progress__check-score {
+    justify-items: start;
+  }
+
+  .individual-progress__list li.individual-progress__surah {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .individual-progress__surah > .individual-progress__meter {
+    grid-column: 1 / -1;
+  }
+
+  .individual-progress__activity {
+    align-items: flex-start;
+  }
+
+  .individual-progress__when {
+    margin-inline-start: auto;
+  }
+}
+
+/* Practice path, premium gates, and badge grids. */
+.ip-path {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ip-path__step {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--teacher-line, var(--dash-border));
+  border-radius: 14px;
+  background: var(--teacher-surface, var(--dash-card-bg));
+}
+
+.ip-path__index {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--teacher-accent, var(--accent)) 14%, var(--teacher-surface, #fff));
+  color: var(--teacher-accent-ink, var(--teacher-text));
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.ip-path__main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(9rem, 15rem);
+  grid-template-areas: "copy ayah";
+  gap: 8px 18px;
+  align-items: center;
+  min-width: 0;
+}
+
+.ip-path__copy { grid-area: copy; min-width: 0; }
+.ip-path__arabic { grid-area: ayah; }
+
+.ip-path__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+}
+
+.ip-path__title strong {
+  font-size: 0.98rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.ip-path__copy > .individual-progress__note { margin-top: 2px; }
+
+.ip-path__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ip-path__actions .btn { margin: 0; }
+
+.ip-path__arabic.individual-progress__arabic {
+  justify-content: flex-end;
+  align-content: center;
+  margin: 0;
+  min-width: 0;
+  font-size: 1.35rem;
+  line-height: 1.8;
+  text-align: start;
+}
+
+[dir="rtl"] .ip-path__main {
+  grid-template-areas: "ayah copy";
+}
+
+.ip-gate {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--teacher-line, var(--dash-border));
+  border-radius: 14px;
+  background: var(--teacher-surface, var(--dash-card-bg));
+}
+
+.ip-gate.is-locked {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--teacher-accent, var(--accent)) 7%, var(--teacher-surface, #fff)), var(--teacher-surface, #fff));
+}
+
+.ip-gate__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ip-gate__mark {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--teacher-accent, var(--accent)) 14%, var(--teacher-surface, #fff));
+  color: var(--teacher-accent-ink, var(--teacher-text));
+}
+
+.ip-gate__plan {
+  margin: 2px 0 0;
+  color: var(--teacher-accent-ink, var(--teacher-accent));
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.ip-gate__points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ip-gate__points li {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--teacher-line, var(--dash-border)) 55%, transparent);
+  color: var(--teacher-text, var(--dash-ink));
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.ip-gate__action { justify-self: start; }
+
+.ip-gate .individual-progress__list { margin: 0; }
+
+.ip-badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ip-badge {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--teacher-line, var(--dash-border));
+  border-radius: 12px;
+  background: var(--teacher-surface, var(--dash-card-bg));
+}
+
+.ip-badge.is-earned {
+  border-color: color-mix(in srgb, var(--teacher-positive, #067647) 45%, var(--teacher-line, var(--dash-border)));
+}
+
+.ip-badge.is-locked { opacity: 0.78; }
+
+.ip-badge__icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--teacher-positive, #067647) 12%, var(--teacher-surface, #fff));
+  color: var(--teacher-positive, #067647);
+}
+
+.ip-badge.is-locked .ip-badge__icon {
+  background: color-mix(in srgb, var(--teacher-text-soft, var(--dash-muted)) 12%, var(--teacher-surface, #fff));
+  color: var(--teacher-text-soft, var(--dash-muted));
+}
+
+.ip-badge__copy {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.ip-badge__copy strong {
+  font-size: 0.9rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.ip-badge__copy span {
+  color: var(--teacher-text-soft, var(--dash-muted));
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+@media (max-width: 720px) {
+  .ip-path__main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "copy" "ayah";
+  }
+
+  [dir="rtl"] .ip-path__main {
+    grid-template-areas: "copy" "ayah";
+  }
+
+  .ip-path__arabic.individual-progress__arabic {
+    justify-content: flex-start;
+  }
+}
+
+/* Palette tones and tighter cards. */
+.individual-progress__stats,
+.individual-progress__stats--three,
+.individual-progress__stats--two {
+  border-color: color-mix(in srgb, var(--accent) 22%, var(--dash-border, #e6dfd6));
+  border-radius: 14px;
+}
+
+.individual-progress__stat,
+.individual-progress__stat--compact {
+  gap: 0;
+  padding: 8px 12px 9px;
+  border-inline-start: 3px solid transparent;
+}
+
+.individual-progress__stat.is-accent { border-inline-start-color: var(--accent); }
+.individual-progress__stat.is-success { border-inline-start-color: var(--success); }
+.individual-progress__stat.is-warning { border-inline-start-color: var(--warning); }
+
+.individual-progress__stat-value,
+.individual-progress__stat--compact .individual-progress__stat-value {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.individual-progress__stat.is-accent .individual-progress__stat-value { color: var(--accent); }
+.individual-progress__stat.is-success .individual-progress__stat-value { color: var(--success); }
+.individual-progress__stat.is-warning .individual-progress__stat-value { color: var(--warning); }
+
+.individual-progress__stat-label {
+  margin-top: 2px;
+  color: var(--muted, var(--dash-muted));
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.individual-progress__list li {
+  padding: 10px 12px;
+}
+
+.individual-progress__meter > span,
+.individual-progress__surah > .individual-progress__meter > span {
+  background: var(--accent);
+}
+
+/* Unified learning surface: memorisation and revision are two parts of one habit. */
+.individual-progress__learning {
+  gap: 18px;
+}
+
+.individual-progress__learning-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 4px 2px 0;
+}
+
+.individual-progress__learning-copy {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.individual-progress__eyebrow,
+.individual-progress__learning-lead,
+.individual-progress__learning-title {
+  margin: 0;
+}
+
+.individual-progress__eyebrow {
+  color: var(--teacher-accent-ink, var(--accent));
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.individual-progress__learning-title {
+  font-size: clamp(1.35rem, 1.1rem + 0.75vw, 1.85rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+
+.individual-progress__learning-lead {
+  max-width: 56ch;
+  color: var(--teacher-text-soft, var(--dash-muted));
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.individual-progress__learning-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.individual-progress__learning-stats {
+  margin-top: 2px;
+}
+
+.individual-progress__learning-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+
+.individual-progress__learning-track {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--teacher-line, var(--dash-border));
+  border-radius: 18px;
+  background: var(--teacher-surface, var(--dash-card-bg));
+}
+
+.individual-progress__learning-track--memorisation {
+  border-top: 3px solid var(--teacher-accent, var(--accent));
+}
+
+.individual-progress__learning-track--revision {
+  border-top: 3px solid var(--teacher-positive, var(--success));
+}
+
+.individual-progress__track-head {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+
+.individual-progress__track-head h3,
+.individual-progress__track-head p {
+  margin: 0;
+}
+
+.individual-progress__track-head h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.individual-progress__track-head p {
+  margin-top: 3px;
+  color: var(--teacher-text-soft, var(--dash-muted));
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.individual-progress__track-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 13px;
+  color: var(--teacher-accent-ink, var(--accent));
+  background: color-mix(in srgb, var(--teacher-accent, var(--accent)) 12%, var(--teacher-surface, #fff));
+  font-size: 17px;
+}
+
+.individual-progress__learning-track--revision .individual-progress__track-icon {
+  color: var(--teacher-positive, var(--success));
+  background: color-mix(in srgb, var(--teacher-positive, var(--success)) 12%, var(--teacher-surface, #fff));
+}
+
+.individual-progress__track-body {
+  min-width: 0;
+}
+
+.individual-progress__learning-track .individual-progress__list {
+  border-radius: 13px;
+}
+
+.individual-progress__learning-track .individual-progress__list li {
+  padding: 11px 12px;
+}
+
+.individual-progress__learning-track .individual-progress__list li.individual-progress__surah {
+  grid-template-columns: minmax(8rem, 1fr) minmax(5rem, 9rem) auto;
+}
+
+.individual-progress__track-empty {
+  display: grid;
+  min-height: 84px;
+  margin: 0;
+  padding: 14px;
+  place-items: center start;
+  border-radius: 13px;
+  color: var(--teacher-text-soft, var(--dash-muted));
+  background: color-mix(in srgb, var(--teacher-line, var(--dash-border)) 38%, transparent);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.individual-progress__track-cta {
+  align-self: flex-start;
+  margin-top: auto;
+}
+
+.individual-progress__learning-recent {
+  display: grid;
+  gap: 10px;
+}
+
+.individual-progress__section-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.individual-progress__section-caption {
+  color: var(--teacher-text-soft, var(--dash-muted));
+  font-size: 12px;
+}
+
+.individual-progress__learning-recent .individual-progress__list {
+  border-radius: 14px;
+}
+
+@media (max-width: 820px) {
+  .individual-progress__learning-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .individual-progress__learning-actions {
+    justify-content: flex-start;
+  }
+
+  .individual-progress__learning-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .individual-progress__learning-track .individual-progress__list li.individual-progress__surah {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .individual-progress__learning-track .individual-progress__surah > .individual-progress__meter {
+    grid-column: 1 / -1;
+  }
+
+  .individual-progress__learning-track .individual-progress__surah > .btn {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .individual-progress__learning-recent .individual-progress__list li {
+    align-items: flex-start;
+  }
+
+  .individual-progress__learning-recent .individual-progress__list .btn {
+    width: 100%;
+    margin-inline-start: 0;
+  }
+}
+
+.individual-progress__status {
+  display: inline-flex;
+  width: fit-content;
+  gap: 0;
+  min-height: 22px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.individual-progress__status.is-recent {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.individual-progress__status.is-ready {
+  background: var(--accent-light);
+  color: var(--accent);
+}
+
+.individual-progress__status.is-attention {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.individual-progress__status.is-none {
+  background: transparent;
+  color: var(--muted, var(--dash-muted));
+}
+
+.individual-progress__score,
+.individual-progress__list li > .individual-progress__score {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.ip-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+}
+
+.ip-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.ip-chip.is-accent {
+  background: var(--accent-light);
+  color: var(--accent);
+}
+
+.ip-chip.is-success {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.ip-chip.is-warning {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.ip-path__step {
+  padding: 10px 12px;
+  border-color: color-mix(in srgb, var(--accent) 18%, var(--dash-border, #e6dfd6));
+}
+
+.ip-path__index {
+  background: var(--accent-light);
+  color: var(--accent);
+}
+
+.ip-gate {
+  padding: 12px;
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--dash-border, #e6dfd6));
+}
+
+.ip-gate__mark {
+  background: var(--accent-light);
+  color: var(--accent);
+}
+
+.ip-badge {
+  padding: 8px 10px;
+}
+
+.ip-badge strong {
+  min-width: 0;
+  font-size: 0.9rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.ip-badge.is-earned {
+  border-color: color-mix(in srgb, var(--success) 45%, var(--dash-border, #e6dfd6));
+  background: color-mix(in srgb, var(--success-soft) 55%, var(--dash-card-bg, #fff));
+}
+
+.ip-badge.is-earned .ip-badge__icon {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.ip-badge.is-next {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--dash-border, #e6dfd6));
+}
+
+.ip-badge__icon {
+  background: var(--accent-light);
+  color: var(--accent);
+}
+
+/* Progress: a compact summary, focused practice cards, and contextual insights. */
+.individual-progress {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+}
+
+.individual-progress .individual-progress__sections {
+  margin-bottom: 24px;
+}
+
+.individual-progress .individual-progress__stats {
+  gap: 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.individual-progress .individual-progress__stat {
+  min-width: 0;
+  padding: 18px 20px;
+  gap: 8px;
+  border: 1px solid var(--teacher-line, var(--dash-border));
+  border-radius: 14px;
+  border-inline-start-width: 1px;
+}
+
+.individual-progress .individual-progress__stat p {
+  margin: 0;
+}
+
+.individual-progress .individual-progress__stat-value {
+  font-size: 1.8rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.individual-progress .individual-progress__stat-label {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--teacher-text-soft, var(--dash-muted));
+}
+
+.individual-progress__learning-context {
+  margin-top: -6px;
+}
+
+.individual-progress .individual-progress__learning-grid {
+  gap: 18px;
+  align-items: start;
+}
+
+.individual-progress .individual-progress__learning-track {
+  padding: 20px;
+  gap: 18px;
+  border-top-width: 1px;
+  border-color: var(--teacher-line, var(--dash-border));
+}
+
+.individual-progress .individual-progress__track-empty {
+  display: grid;
+  gap: 8px;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+}
+
+.individual-progress__track-empty p {
+  margin: 0;
+}
+
+.individual-progress__track-empty strong {
+  color: var(--teacher-text, var(--dash-ink));
+}
+
+.individual-progress .individual-progress__track-body {
+  max-height: 360px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.individual-progress .individual-progress__learning-track .individual-progress__list {
+  border: 0;
+  border-radius: 0;
+}
+
+.individual-progress .individual-progress__learning-track .individual-progress__surah {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  padding-inline: 0;
+}
+
+.individual-progress .individual-progress__learning-track .individual-progress__surah > .individual-progress__meter {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  height: 5px;
+}
+
+.individual-progress__learning-recent {
+  margin-top: 8px;
+}
+
+.individual-progress .individual-progress__learning-recent .individual-progress__activity {
+  padding: 14px 18px;
+}
+
+.individual-progress .individual-progress__subhead {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+.individual-progress__analytics-head > .dash-range-toggle {
+  margin-inline-start: auto;
+}
+
+.individual-progress__insight-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: stretch;
+}
+
+.individual-progress__insight-card {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--teacher-line, var(--dash-border));
+  border-radius: 16px;
+  background: var(--teacher-surface, var(--dash-card-bg));
+}
+
+.individual-progress__insight-empty {
+  max-width: 42ch;
+  padding-block: 8px;
+}
+
+.individual-progress .individual-progress__meters li {
+  grid-template-columns: 5rem minmax(0, 1fr) 2rem;
+}
+
+.individual-progress .ip-gate__action {
+  justify-self: start;
+}
+
+.individual-progress__text-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--teacher-accent-ink, var(--accent));
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.individual-progress__text-action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.individual-progress .ip-path {
+  gap: 14px;
+}
+
+.individual-progress .ip-path__step {
+  padding: 20px;
+  border-color: var(--teacher-line, var(--dash-border));
+}
+
+.individual-progress .ip-path__main,
+[dir="rtl"] .individual-progress .ip-path__main {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "copy" "ayah" "actions";
+  gap: 16px;
+}
+
+.individual-progress .ip-path__title {
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.individual-progress .ip-path__arabic {
+  justify-content: flex-start;
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--teacher-bg, var(--bg));
+  font-size: 1.65rem;
+  line-height: 2;
+}
+
+.individual-progress .ip-path__actions {
+  grid-area: actions;
+  align-items: center;
+  margin-top: 0;
+}
+
+.individual-progress .ip-path__copy .ip-path__actions {
+  margin-top: 14px;
+}
+
+.individual-progress .ip-chip {
+  min-height: 30px;
+  line-height: 1.4;
+}
+
+.individual-mobile__row-copy small {
+  display: block;
+  margin-top: 4px;
+  color: var(--teacher-text-soft, var(--dash-muted));
+  font-size: 0.8rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+@media (min-width: 1200px) {
+  .individual-progress > .individual-progress__stack .ip-path {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1199.98px) {
+  .individual-progress__insight-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .individual-progress__analytics-head > .dash-range-toggle {
+    margin-inline-start: 0;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .individual-progress .ip-path__step {
+    padding: 14px;
+    gap: 10px;
   }
 }

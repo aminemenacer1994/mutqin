@@ -33,6 +33,33 @@ class ProfileController extends Controller
         app(SuperAdminProvisioner::class)->provisionExisting();
         $user = $request->user()->fresh() ?? $request->user();
         $user->loadMissing('accountRoles');
+
+        // Keep Individual account management inside the workspace shell.
+        if (! $user->isStudent() && ! $request->boolean('legacy')) {
+            $section = strtolower((string) $request->query('section', $request->query('tab', 'general')));
+            $aliases = [
+                'profile' => 'general',
+                'general' => 'general',
+                'photo' => 'general',
+                'personal-details' => 'general',
+                'plan' => 'subscription',
+                'billing' => 'subscription',
+                'subscription' => 'subscription',
+                'downloads' => 'preferences',
+                'preferences' => 'preferences',
+                'security' => 'security',
+                'password' => 'security',
+                'sign-in-methods' => 'security',
+                'delete-account' => 'security',
+            ];
+            $normalized = $aliases[$section] ?? 'general';
+
+            return redirect()->route('progress.dashboard', [
+                'tab' => 'profile',
+                'section' => $normalized,
+            ]);
+        }
+
         $isAdmin = $user->isAdmin();
         $planLabels = $this->planLabels();
 
@@ -614,11 +641,6 @@ class ProfileController extends Controller
         $analytics = (string) ($features['analytics'] ?? '');
         if ($analytics !== '') {
             $lines[] = __('profile.feature_analytics_all');
-        }
-
-        $achievements = (string) ($features['achievements'] ?? '');
-        if ($achievements !== '') {
-            $lines[] = __('profile.feature_achievements_all');
         }
 
         if (($features['word_by_word'] ?? false) === true) {

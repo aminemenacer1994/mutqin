@@ -170,8 +170,11 @@ final class AchievementCatalog
                 'sort' => 10,
                 'achievements' => [
                     AchievementId::FIRST_STEPS,
+                    AchievementId::REVISION_FIRST,
                     AchievementId::CHECKER,
                     AchievementId::CONSISTENT,
+                    AchievementId::AYAHS_10,
+                    AchievementId::SURAH_1,
                 ],
             ],
             [
@@ -181,6 +184,9 @@ final class AchievementCatalog
                     AchievementId::MEMORISER,
                     AchievementId::EXPLORER,
                     AchievementId::DEDICATED,
+                    AchievementId::AYAHS_50,
+                    AchievementId::SURAH_5,
+                    AchievementId::CHECKS_20,
                 ],
             ],
             [
@@ -188,9 +194,17 @@ final class AchievementCatalog
                 'sort' => 30,
                 'achievements' => [
                     AchievementId::REVISER,
+                    AchievementId::REVISION_50,
+                    AchievementId::REVISION_100,
                     AchievementId::GROWING,
                     AchievementId::FOCUSED,
                     AchievementId::STEADFAST,
+                    AchievementId::AYAHS_100,
+                    AchievementId::AYAHS_500,
+                    AchievementId::SURAH_10,
+                    AchievementId::SURAH_20,
+                    AchievementId::CHECKS_50,
+                    AchievementId::CHECKS_100,
                 ],
             ],
         ];

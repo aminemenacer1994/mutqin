@@ -5,14 +5,17 @@ namespace Tests\Feature;
 use App\Enums\UserSessionStatus;
 use App\Models\AiReciteAttempt;
 use App\Models\MemorisationAssessment;
+use App\Models\MemorisationProgress;
 use App\Models\ProductEvent;
 use App\Models\User;
 use App\Models\UserAchievement;
 use App\Models\UserSession;
 use App\Services\Achievements\AchievementService;
+use App\Services\Billing\EntitlementService;
 use App\Services\SessionLifecycleService;
 use App\Support\Achievements\AchievementId;
 use App\Support\Analytics\ProductEventName;
+use App\Support\QuranMetadata;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
@@ -482,6 +485,269 @@ class AchievementsTest extends TestCase
         $event = ProductEvent::query()->firstOrFail();
         $this->assertSame('reviser', $event->properties['achievement_id'] ?? null);
         $this->assertArrayNotHasKey('transcript', $event->properties ?? []);
+    }
+
+    public function test_confirmed_ayah_and_surah_milestones_use_memorised_status_only(): void
+    {
+        $user = User::factory()->create();
+        $this->completeSession($user, ['ended_at' => now(), 'duration' => 40]);
+
+        MemorisationProgress::query()->create([
+            'user_id' => $user->id,
+            'surah_number' => 112,
+            'ayah_number' => 1,
+            'status' => 'learning',
+            'completed_at' => now(),
+        ]);
+
+        $service = app(AchievementService::class);
+        $payload = $service->fullPayload($user, true);
+        $ayahs = collect($payload['items'])->firstWhere('id', AchievementId::AYAHS_10);
+        $surah = collect($payload['items'])->firstWhere('id', AchievementId::SURAH_1);
+
+        $this->assertSame(0, $ayahs['current']);
+        $this->assertSame('locked', $ayahs['state']);
+        $this->assertSame('locked', $surah['state']);
+        $this->assertDatabaseMissing('user_achievements', [
+            'user_id' => $user->id,
+            'achievement_id' => AchievementId::AYAHS_10,
+        ]);
+
+        $historic = now()->subDays(12)->setTime(8, 0);
+        $needed = QuranMetadata::ayahCount(112);
+        $this->assertSame(4, $needed);
+        for ($ayah = 1; $ayah <= $needed; $ayah++) {
+            MemorisationProgress::query()->updateOrCreate(
+                ['user_id' => $user->id, 'surah_number' => 112, 'ayah_number' => $ayah],
+                ['status' => 'memorised', 'completed_at' => $historic->copy()->addMinutes($ayah)],
+            );
+        }
+        for ($ayah = 1; $ayah <= 6; $ayah++) {
+            MemorisationProgress::query()->create([
+                'user_id' => $user->id,
+                'surah_number' => 2,
+                'ayah_number' => $ayah,
+                'status' => 'mastered',
+                'completed_at' => $historic->copy()->addHour()->addMinutes($ayah),
+            ]);
+        }
+
+        $service->evaluateAndPresentNew($user, 'memorisation_confirmed');
+        $service->evaluateAndPresentNew($user, 'memorisation_confirmed');
+
+        $this->assertSame(1, UserAchievement::query()
+            ->where('user_id', $user->id)
+            ->where('achievement_id', AchievementId::AYAHS_10)
+            ->count());
+        $this->assertSame(1, UserAchievement::query()
+            ->where('user_id', $user->id)
+            ->where('achievement_id', AchievementId::SURAH_1)
+            ->count());
+
+        $ayahRow = UserAchievement::query()
+            ->where('user_id', $user->id)
+            ->where('achievement_id', AchievementId::AYAHS_10)
+            ->first();
+        $again = collect($service->fullPayload($user, false)['items']);
+        $this->assertSame('plan_locked', $again->firstWhere('id', AchievementId::AYAHS_50)['state']);
+        $this->assertSame('plan_locked', $again->firstWhere('id', AchievementId::AYAHS_100)['state']);
+        $this->assertSame(
+            $historic->copy()->addHour()->addMinutes(6)->format('Y-m-d H:i'),
+            $ayahRow->unlocked_at->timezone((string) config('app.timezone'))->format('Y-m-d H:i'),
+        );
+    }
+
+    public function test_higher_milestones_wait_for_premium_plus_and_survive_downgrade(): void
+    {
+        $user = User::factory()->premium()->create();
+        $when = now()->subDays(3);
+        for ($ayah = 1; $ayah <= 50; $ayah++) {
+            MemorisationProgress::query()->create([
+                'user_id' => $user->id,
+                'surah_number' => 2,
+                'ayah_number' => $ayah,
+                'status' => 'memorised',
+                'completed_at' => $when->copy()->addMinutes($ayah),
+            ]);
+        }
+
+        $service = app(AchievementService::class);
+        $service->evaluateAndPresentNew($user, 'memorisation_confirmed');
+
+        $this->assertDatabaseHas('user_achievements', [
+            'user_id' => $user->id,
+            'achievement_id' => AchievementId::AYAHS_10,
+        ]);
+        $this->assertDatabaseMissing('user_achievements', [
+            'user_id' => $user->id,
+            'achievement_id' => AchievementId::AYAHS_50,
+        ]);
+        $locked = collect($service->fullPayload($user, false)['items'])->firstWhere('id', AchievementId::AYAHS_50);
+        $this->assertSame('plan_locked', $locked['state']);
+
+        $user->forceFill([
+            'subscription_tier' => 'pro',
+            'subscription_status' => 'active',
+            'subscription_plan' => 'premium_plus_monthly',
+            'subscription_current_period_ends_at' => now()->addMonth(),
+        ])->save();
+
+        $service->evaluateAndPresentNew($user->fresh(), 'memorisation_confirmed');
+        $this->assertDatabaseHas('user_achievements', [
+            'user_id' => $user->id,
+            'achievement_id' => AchievementId::AYAHS_50,
+        ]);
+
+        $user->forceFill([
+            'subscription_tier' => 'free',
+            'subscription_status' => 'canceled',
+            'subscription_plan' => null,
+            'subscription_current_period_ends_at' => now()->subDay(),
+        ])->save();
+
+        $preserved = collect($service->fullPayload($user->fresh(), true)['items'])->firstWhere('id', AchievementId::AYAHS_50);
+        $this->assertSame('unlocked', $preserved['state']);
+        $this->assertTrue($preserved['preserved']);
+    }
+
+    public function test_super_admin_earns_higher_milestones_without_a_paid_plan(): void
+    {
+        config(['mutqin.admin_emails' => ['admin@example.com']]);
+        $admin = User::factory()->admin()->create([
+            'email' => 'admin@example.com',
+            'subscription_tier' => 'free',
+            'subscription_status' => 'free',
+        ]);
+
+        $this->assertTrue(app(EntitlementService::class)->can($admin, 'achievements.all'));
+
+        for ($ayah = 1; $ayah <= 50; $ayah++) {
+            MemorisationProgress::query()->create([
+                'user_id' => $admin->id,
+                'surah_number' => 2,
+                'ayah_number' => $ayah,
+                'status' => 'memorised',
+                'completed_at' => now()->subDay()->addMinutes($ayah),
+            ]);
+        }
+
+        app(AchievementService::class)->evaluateAndPresentNew($admin, 'memorisation_confirmed');
+
+        $this->assertDatabaseHas('user_achievements', [
+            'user_id' => $admin->id,
+            'achievement_id' => AchievementId::AYAHS_50,
+        ]);
+    }
+
+    public function test_first_revision_is_basic_and_a_missed_day_does_not_remove_it(): void
+    {
+        $user = User::factory()->create([
+            'practice_preferences' => ['timezone' => 'UTC'],
+        ]);
+
+        $this->completeSession($user, [
+            'ended_at' => now()->subDays(6)->setTime(9, 0),
+            'duration' => 30,
+            'mode' => 'revision',
+        ]);
+
+        $service = app(AchievementService::class);
+        $service->evaluateAndPresentNew($user, 'session_complete');
+
+        $this->assertDatabaseHas('user_achievements', [
+            'user_id' => $user->id,
+            'achievement_id' => AchievementId::REVISION_FIRST,
+        ]);
+        $this->assertDatabaseMissing('user_achievements', [
+            'user_id' => $user->id,
+            'achievement_id' => AchievementId::REVISER,
+        ]);
+
+        $this->completeSession($user, [
+            'ended_at' => now()->setTime(9, 0),
+            'duration' => 30,
+            'mode' => 'revision',
+        ]);
+        $payload = $service->fullPayload($user->fresh(), true);
+        $revision = collect($payload['items'])->firstWhere('id', AchievementId::REVISION_FIRST);
+        $this->assertSame('unlocked', $revision['state']);
+        $this->assertSame(1, UserAchievement::query()
+            ->where('user_id', $user->id)
+            ->where('achievement_id', AchievementId::REVISION_FIRST)
+            ->count());
+        $this->assertSame(2, $payload['summary']['revision_sessions']);
+    }
+
+    public function test_a_gap_in_practice_does_not_erase_consistency_progress(): void
+    {
+        $user = User::factory()->create([
+            'practice_preferences' => ['timezone' => 'UTC'],
+        ]);
+
+        foreach ([0, 1, 2] as $offset) {
+            $this->completeSession($user, [
+                'ended_at' => now()->subDays(10 - $offset)->setTime(15, 0),
+                'duration' => 40,
+            ]);
+        }
+        $this->attempt($user, 70, '1:1-1', 'align-v1', 'algo-1', now()->subDays(8));
+        $this->completeSession($user, [
+            'ended_at' => now()->setTime(15, 0),
+            'duration' => 40,
+        ]);
+
+        $payload = app(AchievementService::class)->fullPayload($user, true);
+        $items = collect($payload['items']);
+        $this->assertSame('unlocked', $items->firstWhere('id', AchievementId::CONSISTENT)['state']);
+        $this->assertSame(4, $items->firstWhere('id', AchievementId::DEDICATED)['current']);
+        $this->assertNotSame(0, $items->firstWhere('id', AchievementId::DEDICATED)['current']);
+    }
+
+    public function test_empty_history_has_no_earned_milestones_and_downloads_follow_earned_rows(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $payload = app(AchievementService::class)->fullPayload($user, true);
+        $this->assertSame(0, $payload['summary']['unlocked_count']);
+        $this->assertTrue(collect($payload['items'])->every(fn (array $item) => $item['state'] !== 'unlocked'));
+
+        $this->get(route('api.achievements.download', ['achievement' => AchievementId::FIRST_STEPS]))
+            ->assertNotFound();
+        $this->get(route('api.achievements.download', ['achievement' => 'not-a-badge']))
+            ->assertNotFound();
+
+        $report = $this->get(route('api.achievements.report'));
+        $report->assertOk();
+        $report->assertHeader('content-disposition');
+        $this->assertStringContainsString('not an ijazah', $report->getContent());
+        $this->assertStringContainsString('None yet.', $report->getContent());
+
+        $this->completeSession($user, ['ended_at' => now()->subDay(), 'duration' => 40]);
+        $download = $this->get(route('api.achievements.download', ['achievement' => AchievementId::FIRST_STEPS]));
+        $download->assertOk();
+        $this->assertStringContainsString('First Steps', $download->getContent());
+        $this->assertStringContainsString('not an ijazah', $download->getContent());
+    }
+
+    public function test_catalog_thresholds_match_the_milestone_levels(): void
+    {
+        $thresholds = app(\App\Services\Achievements\AchievementCatalog::class)->thresholds();
+        $this->assertSame(10, $thresholds['confirmed_ayahs_10']);
+        $this->assertSame(50, $thresholds['confirmed_ayahs_50']);
+        $this->assertSame(100, $thresholds['confirmed_ayahs_100']);
+        $this->assertSame(500, $thresholds['confirmed_ayahs_500']);
+        $this->assertSame(1, $thresholds['completed_surahs_1']);
+        $this->assertSame(5, $thresholds['completed_surahs_5']);
+        $this->assertSame(10, $thresholds['completed_surahs_10']);
+        $this->assertSame(20, $thresholds['completed_surahs_20']);
+        $this->assertSame(1, $thresholds['revision_sessions_1']);
+        $this->assertSame(10, $thresholds['reviser_revision_sessions']);
+        $this->assertSame(50, $thresholds['revision_sessions_50']);
+        $this->assertSame(100, $thresholds['revision_sessions_100']);
+        $this->assertSame(20, $thresholds['ai_checks_20']);
+        $this->assertSame(50, $thresholds['ai_checks_50']);
+        $this->assertSame(100, $thresholds['ai_checks_100']);
     }
 
     /**

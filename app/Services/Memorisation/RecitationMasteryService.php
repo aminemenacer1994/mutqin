@@ -84,6 +84,7 @@ class RecitationMasteryService
             ->get()
             ->keyBy('ayah_number');
 
+        $newlyConfirmed = false;
         foreach ($ayahNumbers as $ayah) {
             $ayahScore = $this->scoreForAyah($baseScore, $ayah, $ayahResults, isset($weakAyahs[$ayah]));
             $row = $existing->get($ayah);
@@ -97,8 +98,20 @@ class RecitationMasteryService
                     'repetitions' => 0,
                 ]);
             }
+            $previous = (string) $row->status;
             $this->applyScoreToRow($row, $ayahScore, isset($weakAyahs[$ayah]), $outcome, $assessment->id, $now);
             $row->save();
+            if (
+                in_array((string) $row->status, ['memorised', 'mastered'], true)
+                && (string) $row->status !== $previous
+            ) {
+                $newlyConfirmed = true;
+            }
+        }
+
+        if ($newlyConfirmed) {
+            app(\App\Services\Achievements\AchievementService::class)
+                ->evaluateQuietly($user, 'memorisation_confirmed');
         }
     }
 

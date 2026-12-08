@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "agent-browser": {
+      "commit": "7d428d0d24983303e0e5e8be5101278511701aee",
+      "computedHash": "5c72a5b70201e9ef1be7a7ff84915e2c988936925a91b8341579d43a79f72430",
+      "skillPath": "tools/utilities/agent-browser/SKILL.md",
+      "source": "inference-sh/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

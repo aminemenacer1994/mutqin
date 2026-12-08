@@ -200,6 +200,13 @@ class EntitlementService
                 'analytics' => $features['analytics'] ?? 'basic',
                 'achievements' => $features['achievements'] ?? 'basic',
                 'offline_audio' => $offlineAudio,
+                'reports' => [
+                    'basic_pdf' => ($features['reports_basic_pdf'] ?? false) === true,
+                    'advanced_pdf' => ($features['reports_advanced_pdf'] ?? false) === true,
+                    'csv' => ($features['reports_csv'] ?? false) === true,
+                    'complete_progress' => ($features['reports_complete_progress'] ?? false) === true,
+                    'achievements_all' => ($features['reports_achievements_all'] ?? false) === true,
+                ],
             ],
             'offline_audio_grace_days' => $this->offlineAudioGraceDays(),
             'offline_audio_grace_until' => $offlineGraceUntil?->toIso8601String(),

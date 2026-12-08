@@ -126,8 +126,14 @@ final class AchievementEvaluator
 
         $steadfastTarget = (int) ($thresholds['steadfast_distinct_days'] ?? 14);
 
-        $aiReciteCount = $this->evidence->validAiReciteCount($user);
-        $firstAiReciteAt = $this->evidence->firstValidAiReciteAt($user);
+        $aiMoments = $this->evidence->validAiReciteMoments($user);
+        $aiReciteCount = count($aiMoments);
+        $firstAiReciteAt = $aiMoments[0] ?? null;
+
+        $confirmedAyahs = $this->evidence->confirmedMemorisedAyahs($user);
+        $confirmedCount = count($confirmedAyahs);
+        $completedSurahs = $this->evidence->completedSurahs($confirmedAyahs);
+        $completedSurahCount = count($completedSurahs);
 
         $firstSession = $sessions->first();
         $firstUnlockAt = $firstSession?->ended_at;
@@ -187,12 +193,84 @@ final class AchievementEvaluator
                     ? $this->endOfLocalDay($user, $dates[$steadfastTarget - 1], $sessions)
                     : null,
             ),
+            AchievementId::REVISION_FIRST => $this->countMilestone(
+                $revisionCount,
+                (int) ($thresholds['revision_sessions_1'] ?? 1),
+                $this->sessionEndedAt($revisionSessions, (int) ($thresholds['revision_sessions_1'] ?? 1)),
+            ),
+            AchievementId::REVISION_50 => $this->countMilestone(
+                $revisionCount,
+                (int) ($thresholds['revision_sessions_50'] ?? 50),
+                $this->sessionEndedAt($revisionSessions, (int) ($thresholds['revision_sessions_50'] ?? 50)),
+            ),
+            AchievementId::REVISION_100 => $this->countMilestone(
+                $revisionCount,
+                (int) ($thresholds['revision_sessions_100'] ?? 100),
+                $this->sessionEndedAt($revisionSessions, (int) ($thresholds['revision_sessions_100'] ?? 100)),
+            ),
+            AchievementId::AYAHS_10 => $this->countMilestone(
+                $confirmedCount,
+                (int) ($thresholds['confirmed_ayahs_10'] ?? 10),
+                $this->rowMoment($confirmedAyahs, (int) ($thresholds['confirmed_ayahs_10'] ?? 10)),
+            ),
+            AchievementId::AYAHS_50 => $this->countMilestone(
+                $confirmedCount,
+                (int) ($thresholds['confirmed_ayahs_50'] ?? 50),
+                $this->rowMoment($confirmedAyahs, (int) ($thresholds['confirmed_ayahs_50'] ?? 50)),
+            ),
+            AchievementId::AYAHS_100 => $this->countMilestone(
+                $confirmedCount,
+                (int) ($thresholds['confirmed_ayahs_100'] ?? 100),
+                $this->rowMoment($confirmedAyahs, (int) ($thresholds['confirmed_ayahs_100'] ?? 100)),
+            ),
+            AchievementId::AYAHS_500 => $this->countMilestone(
+                $confirmedCount,
+                (int) ($thresholds['confirmed_ayahs_500'] ?? 500),
+                $this->rowMoment($confirmedAyahs, (int) ($thresholds['confirmed_ayahs_500'] ?? 500)),
+            ),
+            AchievementId::SURAH_1 => $this->countMilestone(
+                $completedSurahCount,
+                (int) ($thresholds['completed_surahs_1'] ?? 1),
+                $this->rowMoment($completedSurahs, (int) ($thresholds['completed_surahs_1'] ?? 1)),
+            ),
+            AchievementId::SURAH_5 => $this->countMilestone(
+                $completedSurahCount,
+                (int) ($thresholds['completed_surahs_5'] ?? 5),
+                $this->rowMoment($completedSurahs, (int) ($thresholds['completed_surahs_5'] ?? 5)),
+            ),
+            AchievementId::SURAH_10 => $this->countMilestone(
+                $completedSurahCount,
+                (int) ($thresholds['completed_surahs_10'] ?? 10),
+                $this->rowMoment($completedSurahs, (int) ($thresholds['completed_surahs_10'] ?? 10)),
+            ),
+            AchievementId::SURAH_20 => $this->countMilestone(
+                $completedSurahCount,
+                (int) ($thresholds['completed_surahs_20'] ?? 20),
+                $this->rowMoment($completedSurahs, (int) ($thresholds['completed_surahs_20'] ?? 20)),
+            ),
+            AchievementId::CHECKS_20 => $this->countMilestone(
+                $aiReciteCount,
+                (int) ($thresholds['ai_checks_20'] ?? 20),
+                $this->listMoment($aiMoments, (int) ($thresholds['ai_checks_20'] ?? 20)),
+            ),
+            AchievementId::CHECKS_50 => $this->countMilestone(
+                $aiReciteCount,
+                (int) ($thresholds['ai_checks_50'] ?? 50),
+                $this->listMoment($aiMoments, (int) ($thresholds['ai_checks_50'] ?? 50)),
+            ),
+            AchievementId::CHECKS_100 => $this->countMilestone(
+                $aiReciteCount,
+                (int) ($thresholds['ai_checks_100'] ?? 100),
+                $this->listMoment($aiMoments, (int) ($thresholds['ai_checks_100'] ?? 100)),
+            ),
             '_meta' => [
                 'practice_days' => $distinctDays,
                 'revision_sessions' => $revisionCount,
                 'memorisation_sessions' => $memoriserCount,
                 'distinct_surahs' => $surahCount,
                 'ai_recite_checks' => $aiReciteCount,
+                'confirmed_ayahs' => $confirmedCount,
+                'completed_surahs' => $completedSurahCount,
                 'best_streak' => $bestStreak,
                 'days_this_week' => $daysThisWeek,
                 'weekly_goal' => $weeklyGoal,
@@ -405,6 +483,51 @@ final class AchievementEvaluator
         }
 
         return Carbon::parse($localDate, $tz)->endOfDay()->utc();
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     */
+    private function rowMoment(array $rows, int $target): mixed
+    {
+        if ($target < 1 || ! isset($rows[$target - 1]) || ! is_array($rows[$target - 1])) {
+            return null;
+        }
+
+        return $rows[$target - 1]['at'] ?? null;
+    }
+
+    /**
+     * @param  list<mixed>  $moments
+     */
+    private function listMoment(array $moments, int $target): mixed
+    {
+        if ($target < 1 || ! array_key_exists($target - 1, $moments)) {
+            return null;
+        }
+
+        return $moments[$target - 1];
+    }
+
+    private function sessionEndedAt(Collection $sessions, int $target): mixed
+    {
+        if ($target < 1) {
+            return null;
+        }
+
+        return $sessions->values()->get($target - 1)?->ended_at;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function countMilestone(int $count, int $target, mixed $reachedAt): array
+    {
+        return $this->progressRow(
+            current: min($count, max(0, $target)),
+            target: $target,
+            unlockAt: $target > 0 && $count >= $target ? $reachedAt : null,
+        );
     }
 
     /**

@@ -27,6 +27,9 @@ class DashboardController extends Controller
 
         if (! $studentPlatform && $request->routeIs('dashboard')) {
             $tab = strtolower((string) $request->query('tab', ''));
+            if ($tab === 'progress') {
+                return redirect()->route('progress.dashboard', $request->query());
+            }
             if (in_array($tab, ['home', 'learning', 'messages', 'settings'], true)) {
                 return redirect()->route('progress.dashboard');
             }

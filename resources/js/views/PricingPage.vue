@@ -429,7 +429,6 @@ export default {
         featureRow(t('pricingPage.comparisonRows.aiChecks'), unlimited, true),
         featureRow(t('pricingPage.comparisonRows.savedSessions'), unlimited, true),
         featureRow(t('pricingPage.comparisonRows.findAyah'), unlimited, true),
-        featureRow(t('pricingPage.comparisonRows.achievements'), t('pricingPage.comparisonValues.allLevels'), true),
         featureRow(t('pricingPage.comparisonRows.offlineAudio'), included, true),
       ];
 

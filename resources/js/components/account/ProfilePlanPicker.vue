@@ -15,32 +15,26 @@
       <button v-if="lifetimeEnabled" type="button" :class="{ 'is-active': billingCycle === 'lifetime' }" :aria-pressed="billingCycle === 'lifetime' ? 'true' : 'false'" @click="billingCycle = 'lifetime'">{{ t('homepage.pricing.lifetime') }}</button>
     </div>
 
-    <div class="profile-plan__grid">
-      <article v-for="plan in plans" :key="plan.id" class="profile-plan__card" :class="{ 'is-current': plan.isCurrent }">
-        <header>
-          <h3>{{ plan.name }}</h3>
-          <span v-if="plan.isCurrent" class="profile-plan__badge">{{ t('pricingPage.currentPlan') }}</span>
-        </header>
+    <article v-if="upgradeOffer" class="profile-plan__offer">
+      <div class="profile-plan__offer-copy">
+        <h3>{{ upgradeOffer.name }}</h3>
         <p class="profile-plan__price">
-          <span>{{ currencySymbol }}{{ plan.amount }}</span>
-          <small v-if="plan.period">{{ plan.period }}</small>
+          <span>{{ currencySymbol }}{{ upgradeOffer.amount }}</span>
+          <small v-if="upgradeOffer.period">{{ upgradeOffer.period }}</small>
         </p>
-        <p v-if="plan.priceHint" class="profile-plan__hint">{{ plan.priceHint }}</p>
-        <ul>
-          <li v-for="(feature, index) in plan.features" :key="`${plan.id}-${index}`">{{ feature }}</li>
-        </ul>
-        <span v-if="plan.ctaType === 'current'" class="btn btn-outline-secondary btn-sm" aria-current="true">{{ plan.ctaLabel }}</span>
-        <form v-else-if="plan.ctaType === 'portal'" method="POST" action="/billing/portal" @submit="onSubmit">
-          <input type="hidden" name="_token" :value="token">
-          <button type="submit" class="btn btn-primary btn-sm" :disabled="busy">{{ busy ? t('pricingPage.submitting') : plan.ctaLabel }}</button>
-        </form>
-        <form v-else-if="plan.ctaType === 'checkout'" method="POST" action="/checkout" @submit="onSubmit">
-          <input type="hidden" name="_token" :value="token">
-          <input type="hidden" name="plan" :value="plan.checkoutPlan">
-          <button type="submit" class="btn btn-primary btn-sm" :disabled="busy">{{ busy ? t('pricingPage.submitting') : plan.ctaLabel }}</button>
-        </form>
-      </article>
-    </div>
+        <p v-if="upgradeOffer.priceHint" class="profile-plan__hint">{{ upgradeOffer.priceHint }}</p>
+      </div>
+      <form v-if="upgradeOffer.ctaType === 'portal'" method="POST" action="/billing/portal" @submit="onSubmit">
+        <input type="hidden" name="_token" :value="token">
+        <button type="submit" class="btn btn-primary btn-sm" :disabled="busy">{{ busy ? t('pricingPage.submitting') : upgradeOffer.ctaLabel }}</button>
+      </form>
+      <form v-else-if="upgradeOffer.ctaType === 'checkout'" method="POST" action="/checkout" @submit="onSubmit">
+        <input type="hidden" name="_token" :value="token">
+        <input type="hidden" name="plan" :value="upgradeOffer.checkoutPlan">
+        <button type="submit" class="btn btn-primary btn-sm" :disabled="busy">{{ busy ? t('pricingPage.submitting') : upgradeOffer.ctaLabel }}</button>
+      </form>
+      <span v-else class="btn btn-outline-secondary btn-sm" aria-current="true">{{ upgradeOffer.ctaLabel }}</span>
+    </article>
     <p v-if="trialDisclosure" class="profile-plan__note">{{ trialDisclosure }}</p>
     <p class="profile-plan__note">{{ t('pricingPage.trustCancel') }}</p>
   </div>
@@ -112,6 +106,7 @@ export default {
     },
     trialDisclosure() {
       if (this.superAdmin || !this.billing.publicCheckoutEnabled || this.billingCycle === 'lifetime') return ''
+      if (this.upgradeOffer?.id !== 'premium_plus') return ''
       const yearly = this.billingCycle === 'annual' && this.annualEnabled
       return this.t('pricingPage.trialChargeDisclosure', {
         days: 7,
@@ -119,6 +114,14 @@ export default {
         amount: yearly ? this.billing.premiumPlusYearlyTotal : this.billing.premiumPlusMonthly,
         interval: yearly ? this.t('homepage.pricing.perYear') : this.t('homepage.pricing.perMonth'),
       })
+    },
+    upgradeOffer() {
+      const rank = { free: 0, premium: 1, premium_plus: 2, pro: 2 }
+      const current = rank[this.currentTier] ?? 0
+      return this.plans.find((plan) => {
+        const level = rank[plan.id] ?? 0
+        return level > current && plan.ctaType && plan.ctaType !== 'current' && plan.ctaType !== 'none'
+      }) || null
     },
     plans() {
       const billing = this.billing
@@ -209,7 +212,6 @@ export default {
           features: [
             this.t('pricingPage.comparisonValues.unlimited'),
             this.t('pricingPage.comparisonRows.offlineAudio'),
-            this.t('pricingPage.comparisonRows.achievements'),
           ],
           ...cta('premium_plus', checkoutKey('premium_plus')),
         },

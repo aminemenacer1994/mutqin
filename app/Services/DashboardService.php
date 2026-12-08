@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Models\UserLastPosition;
 use App\Models\UserSession;
 use App\Services\Achievements\AchievementService;
+use App\Services\Achievements\PracticeEvidenceService;
 use App\Services\Learning\AiReciteAttemptAudioService;
 use App\Services\Learning\LearningHistoryComposer;
 use App\Services\Learning\ProgressOverviewService;
@@ -1944,7 +1945,55 @@ class DashboardService
             'last_activity_at' => $lastActivity
                 ? Carbon::parse($lastActivity)->toIso8601String()
                 : optional($lastPosition?->last_opened_at)->toIso8601String(),
+            'revised_ayahs' => $this->revisedAyahCount($user),
         ];
+    }
+
+    /**
+     * Distinct ayahs covered by completed revision sessions.
+     */
+    private function revisedAyahCount(User $user): int
+    {
+        $evidence = app(PracticeEvidenceService::class);
+        $sessions = UserSession::query()
+            ->where('user_id', $user->id)
+            ->where('is_onboarding_example', false)
+            ->whereIn('status', [
+                UserSessionStatus::Completed->value,
+                UserSessionStatus::EndedEarly->value,
+            ])
+            ->latest('id')
+            ->limit(300)
+            ->get(['id', 'surah_number', 'ayah_number', 'memorisation_mode', 'metadata', 'status']);
+
+        $keys = [];
+        foreach ($sessions as $session) {
+            if (! $evidence->isRevisionSession($session)) {
+                continue;
+            }
+            $meta = is_array($session->metadata) ? $session->metadata : [];
+            $config = is_array($meta['config'] ?? null) ? $meta['config'] : [];
+            $surah = (int) ($session->surah_number ?: ($config['chapterId'] ?? $config['chapter_id'] ?? 0));
+            $start = (int) ($config['rangeStart'] ?? $config['range_start'] ?? 0);
+            $end = (int) ($config['rangeEnd'] ?? $config['range_end'] ?? 0);
+            if ($start <= 0 && (int) $session->ayah_number > 0) {
+                $start = (int) $session->ayah_number;
+                $end = $start;
+            }
+            if ($end < $start) {
+                $end = $start;
+            }
+            $limit = QuranMetadata::ayahCount($surah);
+            if ($surah < 1 || $start < 1 || $limit === null || $start > $limit) {
+                continue;
+            }
+            $end = min($end, $limit);
+            for ($ayah = $start; $ayah <= $end; $ayah++) {
+                $keys[$surah.':'.$ayah] = true;
+            }
+        }
+
+        return count($keys);
     }
 
     /**

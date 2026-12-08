@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\Learning\AnalyticsController;
 use App\Http\Controllers\Api\Learning\AyahNoteController;
 use App\Http\Controllers\Api\Learning\ContinueController;
 use App\Http\Controllers\Api\Learning\HifzPlanController;
+use App\Http\Controllers\Api\Learning\IndividualReportExportController;
 use App\Http\Controllers\Api\Learning\LearnerCircleController;
 use App\Http\Controllers\Api\Learning\LearnerClassInviteController;
 use App\Http\Controllers\Api\Learning\LearnerGuardianController;
@@ -209,6 +210,10 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('/dashboard', [DashboardController::class, 'show'])->name('api.dashboard.show');
         Route::get('/dashboard/progress', [DashboardController::class, 'progress'])->name('api.dashboard.progress');
+        Route::get('/dashboard/individual-progress', [DashboardController::class, 'individualProgress'])->name('api.dashboard.individual-progress');
+        Route::get('/learning/individual-reports/export', IndividualReportExportController::class)
+            ->middleware('throttle:20,1,api-individual-report-export')
+            ->name('api.learning.individual-reports.export');
         Route::get('/me/notifications', [StudentNotificationController::class, 'index'])->name('api.me.notifications.index');
         Route::post('/me/notifications/read-all', [StudentNotificationController::class, 'markAllRead'])->name('api.me.notifications.read-all');
         Route::post('/me/notifications/{notification}/read', [StudentNotificationController::class, 'markRead'])->name('api.me.notifications.read');
@@ -217,6 +222,9 @@ Route::middleware('auth:sanctum')->group(function () {
             ->middleware('throttle:30,1,api-referrals-ack')
             ->name('api.referrals.acknowledge');
         Route::get('/achievements', [AchievementController::class, 'index'])->name('api.achievements.index');
+        Route::get('/achievements/report', [AchievementController::class, 'report'])->name('api.achievements.report');
+        Route::get('/achievements/{achievement}/download', [AchievementController::class, 'download'])
+            ->name('api.achievements.download');
         Route::post('/achievements/acknowledge', [AchievementController::class, 'acknowledge'])
             ->middleware('throttle:30,1,api-achievements-ack')
             ->name('api.achievements.acknowledge');
@@ -531,6 +539,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('/billing/allowances', [FeatureAllowanceController::class, 'show'])
             ->name('api.billing.allowances');
+        Route::get('/billing/invoices', [FeatureAllowanceController::class, 'invoices'])
+            ->middleware('throttle:20,1,api-billing-invoices')
+            ->name('api.billing.invoices');
         Route::post('/billing/find-ayah', [FeatureAllowanceController::class, 'completeFindAyah'])
             ->middleware('throttle:30,1,api-find-ayah')
             ->name('api.billing.find-ayah');

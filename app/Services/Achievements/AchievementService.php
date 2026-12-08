@@ -245,7 +245,7 @@ final class AchievementService
             return $requested;
         }
 
-        if (in_array($requested, ['session_complete', 'ai_recite', 'weekly_goal', 'backfill'], true)) {
+        if (in_array($requested, ['session_complete', 'ai_recite', 'weekly_goal', 'memorisation_confirmed', 'backfill'], true)) {
             return $requested;
         }
 

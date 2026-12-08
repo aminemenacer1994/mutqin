@@ -344,6 +344,33 @@ export const learningApi = {
     )
     return data && typeof data === 'object' ? data : null
   },
+  async getIndividualProgress(window = 'month') {
+    const safe = window === 'week' || window === 'all' ? window : 'month'
+    const { data } = await withRetry(() =>
+      http.get('/dashboard/individual-progress', {
+        params: { window: safe },
+        headers: {
+          'Cache-Control': 'no-cache',
+          Pragma: 'no-cache',
+        },
+      })
+    )
+    return data && typeof data === 'object' ? data : null
+  },
+  async exportIndividualReport({ type, format = 'pdf', range = 'month', from = null, to = null } = {}) {
+    const params = { type, format, range }
+    if (from) params.from = from
+    if (to) params.to = to
+    const response = await http.get('/learning/individual-reports/export', {
+      params,
+      responseType: 'blob',
+      headers: {
+        'Cache-Control': 'no-cache',
+        Pragma: 'no-cache',
+      },
+    })
+    return response
+  },
   async getActivityLog(limit = 100, options = {}) {
     const { paged = false, ...params } = options && typeof options === 'object' ? options : {}
     const query = { limit }
@@ -776,6 +803,10 @@ export const learningApi = {
   async fetchFeatureAllowances() {
     const { data } = await http.get('/billing/allowances')
     return data
+  },
+  async fetchBillingInvoices() {
+    const { data } = await http.get('/billing/invoices')
+    return Array.isArray(data?.invoices) ? data.invoices : []
   },
   async submitFindAyahSearch(idempotencyKey, source) {
     const { data } = await http.post('/billing/find-ayah', {

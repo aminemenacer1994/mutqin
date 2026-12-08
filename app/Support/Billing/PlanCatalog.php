@@ -170,6 +170,11 @@ final class PlanCatalog
             'analytics.basic' => ['kind' => 'level', 'key' => 'analytics', 'level' => 'basic', 'counter' => null],
             'achievements.all' => ['kind' => 'level', 'key' => 'achievements', 'level' => 'all', 'counter' => null],
             'achievements.basic' => ['kind' => 'level', 'key' => 'achievements', 'level' => 'basic', 'counter' => null],
+            'reports.basic_pdf' => ['kind' => 'boolean', 'key' => 'reports_basic_pdf', 'counter' => null],
+            'reports.advanced_pdf' => ['kind' => 'boolean', 'key' => 'reports_advanced_pdf', 'counter' => null],
+            'reports.csv' => ['kind' => 'boolean', 'key' => 'reports_csv', 'counter' => null],
+            'reports.complete_progress' => ['kind' => 'boolean', 'key' => 'reports_complete_progress', 'counter' => null],
+            'reports.achievements_all' => ['kind' => 'boolean', 'key' => 'reports_achievements_all', 'counter' => null],
         ];
 
         if (! isset($aliases[$feature])) {

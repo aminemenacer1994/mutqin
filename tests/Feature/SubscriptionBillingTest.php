@@ -562,7 +562,7 @@ class SubscriptionBillingTest extends TestCase
             ->assertSee('name="viewport"', false);
 
         $this->actingAs($user)
-            ->get(route('profile.show'))
+            ->get(route('profile.show', ['legacy' => 1]))
             ->assertOk()
             ->assertSee(__('profile.free_forever'), false)
             ->assertSee(__('profile.view_plans'), false)

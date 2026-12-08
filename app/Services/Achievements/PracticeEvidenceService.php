@@ -4,8 +4,10 @@ namespace App\Services\Achievements;
 
 use App\Enums\UserSessionStatus;
 use App\Models\AiReciteAttempt;
+use App\Models\MemorisationProgress;
 use App\Models\User;
 use App\Models\UserSession;
+use App\Support\QuranMetadata;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -150,6 +152,33 @@ final class PracticeEvidenceService
         return $attempt?->created_at instanceof Carbon
             ? $attempt->created_at
             : ($attempt?->created_at ? Carbon::parse($attempt->created_at) : null);
+    }
+
+    /**
+     * Timestamps of valid scored checks, oldest first.
+     * Listening to a recitation without a saved check is not included.
+     *
+     * @return list<Carbon>
+     */
+    public function validAiReciteMoments(User $user): array
+    {
+        return AiReciteAttempt::query()
+            ->where('user_id', $user->id)
+            ->whereNotNull('memorisation_assessment_id')
+            ->whereNotNull('accuracy_percent')
+            ->validScored()
+            ->whereHas('assessment', fn ($query) => $query->validScored())
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get(['id', 'created_at'])
+            ->map(function (AiReciteAttempt $attempt) {
+                $at = $attempt->created_at;
+
+                return $at instanceof Carbon ? $at : ($at ? Carbon::parse($at) : null);
+            })
+            ->filter()
+            ->values()
+            ->all();
     }
 
     public function validAiReciteCount(User $user): int
@@ -299,6 +328,80 @@ final class PracticeEvidenceService
     /**
      * @return Collection<int, AiReciteAttempt>
      */
+    /**
+     * Unique ayahs with confirmed memorisation or mastery.
+     * Audio playback and in-progress rows are excluded.
+     *
+     * @return list<array{surah: int, ayah: int, at: ?Carbon}>
+     */
+    public function confirmedMemorisedAyahs(User $user): array
+    {
+        $rows = MemorisationProgress::query()
+            ->where('user_id', $user->id)
+            ->whereIn('status', ['memorised', 'mastered'])
+            ->orderByRaw('COALESCE(completed_at, updated_at) asc')
+            ->orderBy('id')
+            ->get(['surah_number', 'ayah_number', 'completed_at', 'updated_at']);
+
+        $seen = [];
+        $list = [];
+        foreach ($rows as $row) {
+            $surah = (int) $row->surah_number;
+            $ayah = (int) $row->ayah_number;
+            if ($surah < 1 || $surah > 114 || $ayah < 1) {
+                continue;
+            }
+            $key = $surah.':'.$ayah;
+            if (isset($seen[$key])) {
+                continue;
+            }
+            $seen[$key] = true;
+            $at = $row->completed_at ?? $row->updated_at;
+            $list[] = [
+                'surah' => $surah,
+                'ayah' => $ayah,
+                'at' => $at instanceof Carbon ? $at : ($at ? Carbon::parse($at) : null),
+            ];
+        }
+
+        return $list;
+    }
+
+    /**
+     * Surahs whose every ayah is confirmed memorised or mastered.
+     *
+     * @param  list<array{surah: int, ayah: int, at: ?Carbon}>  $confirmed
+     * @return list<array{surah: int, at: ?Carbon}>
+     */
+    public function completedSurahs(array $confirmed): array
+    {
+        $bySurah = [];
+        foreach ($confirmed as $row) {
+            $bySurah[$row['surah']][] = $row;
+        }
+
+        $completed = [];
+        foreach ($bySurah as $surah => $rows) {
+            $needed = QuranMetadata::ayahCount((int) $surah);
+            if ($needed === null || count($rows) < $needed) {
+                continue;
+            }
+            $completed[] = [
+                'surah' => (int) $surah,
+                'at' => $rows[$needed - 1]['at'] ?? null,
+            ];
+        }
+
+        usort($completed, static function (array $a, array $b) {
+            $aAt = $a['at'] instanceof Carbon ? $a['at']->getTimestamp() : 0;
+            $bAt = $b['at'] instanceof Carbon ? $b['at']->getTimestamp() : 0;
+
+            return $aAt <=> $bAt;
+        });
+
+        return $completed;
+    }
+
     public function comparableAttempts(User $user): Collection
     {
         return AiReciteAttempt::query()

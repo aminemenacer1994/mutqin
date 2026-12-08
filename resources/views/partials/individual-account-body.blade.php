@@ -141,21 +141,6 @@
                         @endif
                     </article>
 
-                    <article class="profile-card profile-pane profile-achievements-compact">
-                        <div class="profile-achievements-compact__row">
-                            <div>
-                                <h2>{{ __('profile.achievements_title') }}</h2>
-                                <p>
-                                    @if (($achievementUnlockedCount ?? 0) > 0)
-                                        {{ __('profile.achievements_count', ['count' => $achievementUnlockedCount]) }}
-                                    @else
-                                        {{ __('profile.achievements_empty') }}
-                                    @endif
-                                </p>
-                            </div>
-                            <a class="billing-secondary-btn profile-mini-btn" href="{{ route('progress.dashboard') }}#achievements">{{ __('profile.achievements_view') }}</a>
-                        </div>
-                    </article>
                 </div>
 
                 <div class="profile-panel" id="profile-panel-subscription" role="tabpanel" aria-labelledby="profile-tab-subscription" data-profile-panel="subscription" hidden>

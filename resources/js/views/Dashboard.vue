@@ -145,11 +145,65 @@
             data-testid="dashboard-primary-continue"
             data-sandbox-tour="student-practice"
           />
-          <StudentContinueCard
-            v-else-if="!studentPlatform"
-            :action="individualStartAction"
+
+          <section
+            v-if="!studentPlatform"
+            class="teacher-pane learner-home__start-learning"
             data-testid="individual-home-start"
-          />
+            :aria-labelledby="individualStartLearningHeadingId"
+          >
+            <header class="teacher-pane__head learner-home__section-head">
+              <div class="teacher-pane__titles">
+                <h2 :id="individualStartLearningHeadingId" class="teacher-pane__title">{{ t('dashboard.individual_home.start_learning') }}</h2>
+              </div>
+            </header>
+            <div class="teacher-pane__body learner-home__start-grid">
+              <a
+                v-for="tool in individualHomeStartTools"
+                :key="tool.key"
+                class="learner-home__start-card"
+                :data-tool="tool.key"
+                :href="tool.href"
+              >
+                <span class="learner-home__start-step" aria-hidden="true">{{ tool.step }}</span>
+                <span class="learner-home__task-icon" aria-hidden="true"><i class="bi" :class="tool.icon"></i></span>
+                <span class="learner-home__start-copy">
+                  <strong>{{ tool.label }}</strong>
+                </span>
+                <i class="bi bi-chevron-right learner-home__start-chevron" aria-hidden="true"></i>
+              </a>
+            </div>
+          </section>
+
+          <section
+            v-if="!studentPlatform"
+            class="teacher-pane learner-home__progress-summary"
+            data-testid="individual-home-progress"
+            :aria-labelledby="individualHomeProgressHeadingId"
+          >
+            <header class="teacher-pane__head learner-home__section-head">
+              <div class="teacher-pane__titles">
+                <h2 :id="individualHomeProgressHeadingId" class="teacher-pane__title">{{ t('dashboard.individual_home.my_progress') }}</h2>
+              </div>
+              <button type="button" class="btn btn-link dash-text-link" @click="openDashPane({ pane: 'progress' })">
+                {{ t('dashboard.individual_home.view_progress') }}
+              </button>
+            </header>
+            <div class="teacher-pane__body individual-progress__stats individual-progress__stats--three">
+              <article class="individual-progress__stat individual-progress__stat--compact is-accent">
+                <p class="individual-progress__stat-value">{{ individualHomeSummary.memorised }}</p>
+                <p class="individual-progress__stat-label">{{ t('dashboard.individual_progress.ayahs_memorised') }}</p>
+              </article>
+              <article class="individual-progress__stat individual-progress__stat--compact is-success">
+                <p class="individual-progress__stat-value">{{ individualHomeSummary.revised }}</p>
+                <p class="individual-progress__stat-label">{{ t('dashboard.individual_progress.ayahs_revised') }}</p>
+              </article>
+              <article class="individual-progress__stat individual-progress__stat--compact is-warning">
+                <p class="individual-progress__stat-value" :class="{ 'is-word': String(individualHomeSummary.lastActivity).length > 6 }">{{ individualHomeSummary.lastActivity }}</p>
+                <p class="individual-progress__stat-label">{{ t('dashboard.individual_home.last_activity') }}</p>
+              </article>
+            </div>
+          </section>
 
           <LearnerDailyChecklist
             v-if="showHomeDailyChecklist"
@@ -275,22 +329,20 @@
             <header class="teacher-pane__head learner-home__section-head">
               <div>
                 <h2 id="home-revision-title" class="teacher-pane__title">{{ t('dashboard.home_needs_revision') }}</h2>
-                <p class="teacher-meta learner-home__section-hint">{{ t('dashboard.home_needs_revision_hint') }}</p>
               </div>
             </header>
             <div class="teacher-pane__body">
               <div class="learner-home__revision-row learner-home__needs-revision-row">
                 <div class="learner-home__revision-main">
                   <strong class="learner-home__revision-title">{{ secondaryRevisionAction.title }}</strong>
-                  <p v-if="secondaryRevisionAction.detail" class="learner-home__revision-detail">{{ secondaryRevisionAction.detail }}</p>
-                  <p v-if="secondaryRevisionAction.meta" class="teacher-meta learner-home__revision-support">{{ secondaryRevisionAction.meta }}</p>
                 </div>
-                <a class="btn btn-outline-secondary btn-sm" :href="secondaryRevisionAction.href">{{ t('dashboard.review_now') }}</a>
+                <a class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm" :href="secondaryRevisionAction.href">{{ t('dashboard.review_now') }}</a>
               </div>
             </div>
           </section>
 
           <LearnerStudentNotifications
+            v-if="studentPlatform"
             ref="homeStudentNotifications"
             hide-when-empty
             :compact="!homeNotificationsExpanded"
@@ -343,6 +395,16 @@
         </LearnerTeacherSection>
         <TeacherEmpty v-else inline class="dash-pane__empty" :message="t('dashboard.jump_learning_empty')" />
         </div>
+        </div>
+
+        <div v-if="!studentPlatform" v-show="studentPane === 'progress'" id="individual-progress-page" class="dash-pane teacher-view-stage" data-testid="individual-progress" tabindex="-1">
+          <IndividualProgressPage
+            ref="individualProgress"
+            :pricing-url="auth.pricing_url || ''"
+            :refresh-token="individualProgressTick"
+            :initial-tab="individualProgressSection"
+            @open-attempt="openSessionAnalysis('attempt', { id: $event })"
+          />
         </div>
 
         <div v-if="studentPlatform" v-show="studentPane === 'progress'" class="dash-pane teacher-view-stage">
@@ -1293,6 +1355,7 @@
             :platform-switch-options="platformSwitchOptions"
             :platform-switch-url="auth.platform_switch_url || ''"
             :csrf-token="auth.csrf_token || ''"
+            :logout-url="auth.logout_url || ''"
             @message="openCircleTeacherMessage"
             @learning="openStudentNav('learning')"
             @circle-updated="applyLearnerCirclePayload"
@@ -1312,7 +1375,7 @@
           :badges="navBadges"
           :active-view="studentPane"
           :show-account="false"
-          :logout-url="auth.logout_url || ''"
+          :logout-url="studentPlatform ? (auth.logout_url || '') : ''"
           :csrf-token="auth.csrf_token || ''"
           nav-label-key="dashboard.jump_label"
           settings-label-key="dashboard.jump_profile"
@@ -1798,6 +1861,7 @@ import WorkspaceMetricGrid from '../components/shared/WorkspaceMetricGrid.vue'
 import WorkspaceFilterTabs from '../components/shared/WorkspaceFilterTabs.vue'
 import StudentContinueCard from '../components/dashboard/StudentContinueCard.vue'
 import LearnerDailyChecklist from '../components/dashboard/LearnerDailyChecklist.vue'
+import IndividualProgressPage from '../components/dashboard/IndividualProgressPage.vue'
 import TeacherKpiGrid from '../components/teacher/TeacherKpiGrid.vue'
 import TeacherEmpty from '../components/teacher/TeacherEmpty.vue'
 import LearnerSettingsSection from '../components/teacher/LearnerSettingsSection.vue'
@@ -1814,7 +1878,7 @@ import {
   homeNextActionItem,
   homeUpcomingAssignments,
 } from '../scripts/dashboard/studentHome.js'
-import { buildStudentPracticeTools, practiceReturnHref, STUDENT_HOME_PRACTICE_TOOL_IDS } from '../scripts/dashboard/studentPractice.js'
+import { buildStudentPracticeTools, practiceReturnHref, practiceToolHref, STUDENT_HOME_PRACTICE_TOOL_IDS } from '../scripts/dashboard/studentPractice.js'
 import { assignmentInDailyChecklist } from '../scripts/dashboard/studentDailyChecklist.js'
 import { isLearnerSubmitted, isLearnerTaskApproved, learnerPrimaryActionKey, mergeFeedbackReadState, persistFeedbackRead, readFeedbackReadMap } from '../scripts/teacher/learnerDashboard.js'
 import { formatTaskDueUrgency, resolveDisplayTaskState, TASK_STATE, taskStateLabelKey } from '../scripts/teacher/taskState.js'
@@ -1872,8 +1936,10 @@ import {
   studentMobileMoreNav as buildStudentMobileMoreNav,
   normalizeStudentDashboardPane,
   normalizeIndividualDashboardPane,
+  normalizeIndividualProfileSection,
   individualDashboardPaneFromLocation,
   individualDashboardUrlForPane,
+  individualProfileSectionFromLocation,
   studentDashboardHistoryState,
   studentDashboardPaneFromHistory,
   studentDashboardPaneFromLocation,
@@ -1938,6 +2004,7 @@ import AchievementsPanel from '../components/achievements/AchievementsPanel.vue'
 import AchievementUnlockToast from '../components/achievements/AchievementUnlockToast.vue'
 /* Workspace + student pane styles ship in teacher-dashboard.css and student-dashboard.css (see layouts/app.blade.php). */
 import '../components/achievements/achievements.css'
+import './individual-progress.css'
 
 const SessionAnalysisModal = defineAsyncComponent(() => import(
   /* webpackChunkName: "session-analysis-modal" */
@@ -2024,6 +2091,7 @@ export default {
     TeacherKpiGrid,
     StudentContinueCard,
     LearnerDailyChecklist,
+    IndividualProgressPage,
     TeacherEmpty,
     LearnerSettingsSection,
     LearnerTeacherSection,
@@ -2060,6 +2128,7 @@ export default {
       error: false,
       failureKind: 'failure',
       chartDays: 30,
+      individualProgressTick: 0,
       progressSnapshot: null,
       progressSnapshotLoading: false,
       progressSnapshotError: false,
@@ -2168,6 +2237,8 @@ export default {
       collapsedSections: { 'learning-connections': true },
       collapsedCards: {},
       progressActiveSection: 'dash-progress',
+      individualProgressSection: 'overview',
+      individualProfileSection: 'general',
       studentPane: typeof window === 'undefined'
         ? 'home'
         : (this.auth?.student_platform === true
@@ -2255,14 +2326,11 @@ export default {
     },
     showLearnerSettings() {
       if (this.studentPlatform) return this.studentPane === 'settings'
-      return ['profile', 'subscription', 'downloads', 'preferences'].includes(this.studentPane)
+      return this.studentPane === 'profile'
     },
     learnerSettingsFocus() {
       if (this.studentPlatform) return ''
-      if (this.studentPane === 'subscription') return 'plan'
-      if (this.studentPane === 'downloads') return 'downloads'
-      if (this.studentPane === 'preferences') return 'preferences'
-      return 'profile'
+      return normalizeIndividualProfileSection(this.individualProfileSection, 'general')
     },
     individualStartAction() {
       return {
@@ -2343,6 +2411,9 @@ export default {
     },
     testRecitationHref() {
       return memorisationGoalHref(this.memorisationUrl, 'test')
+    },
+    revisePracticeHref() {
+      return memorisationGoalHref(this.memorisationUrl, 'revise')
     },
     canUseAdvancedAnalytics() {
       void this.entitlementTick
@@ -2563,7 +2634,75 @@ export default {
       return ['easy', 'manageable', 'difficult', 'need_help']
     },
     showHomeContinue() {
-      return !!this.primaryContinueAction
+      if (!this.primaryContinueAction) return false
+      if (!this.studentPlatform && this.primaryContinueAction.kind === 'fresh') return false
+      return true
+    },
+    individualStartLearningHeadingId() {
+      return 'individual-home-start-learning'
+    },
+    individualHomeProgressHeadingId() {
+      return 'individual-home-progress'
+    },
+    individualHomeStartTools() {
+      const base = this.memorisationUrl
+      return [
+        {
+          key: 'memorise',
+          step: '1',
+          icon: 'bi-journal-bookmark',
+          label: this.t('dashboard.individual_home.memorise'),
+          hint: this.t('dashboard.individual_home.memorise_hint'),
+          href: practiceToolHref(base, 'memorise', { returnTab: 'home' }),
+        },
+        {
+          key: 'revise',
+          step: '2',
+          icon: 'bi-arrow-repeat',
+          label: this.t('dashboard.individual_home.revise'),
+          hint: this.t('dashboard.individual_home.revise_hint'),
+          href: practiceToolHref(base, 'revise', { returnTab: 'home' }),
+        },
+        {
+          key: 'recite',
+          step: '3',
+          icon: 'bi-mic',
+          label: this.t('dashboard.individual_home.ai_check'),
+          hint: this.t('dashboard.individual_home.ai_check_hint'),
+          href: practiceToolHref(base, 'recite', { returnTab: 'home' }),
+        },
+      ]
+    },
+    individualHomeSummary() {
+      const progress = this.data?.progress || {}
+      const basic = this.data?.basic_analytics || {}
+      const snapshot = this.data?.snapshot || {}
+      const memorised = Number(
+        progress.memorised_ayahs
+        ?? progress.confirmed_ayahs
+        ?? progress.memorised
+        ?? basic.memorised_ayahs
+        ?? snapshot.memorised_ayahs?.value
+        ?? 0,
+      ) || 0
+      const revised = Number(
+        progress.revised_ayahs
+        ?? progress.unique_revised
+        ?? basic.revised_ayahs
+        ?? 0,
+      ) || 0
+      const lastAt = progress.last_activity_at
+        || this.data?.continue?.last_activity_at
+        || this.data?.activity?.[0]?.at
+        || null
+      let lastActivity = this.t('dashboard.individual_home.no_activity')
+      if (lastAt) {
+        const date = new Date(lastAt)
+        if (!Number.isNaN(date.getTime())) {
+          lastActivity = date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+        }
+      }
+      return { memorised, revised, lastActivity }
     },
     savedSessionsHref() {
       const base = this.memorisationUrl.split('?')[0]
@@ -4112,11 +4251,39 @@ export default {
     },
     dashboardUrlForPane(pane, options = {}) {
       if (typeof window === 'undefined') return ''
-      if (!this.studentPlatform) return individualDashboardUrlForPane(window.location, pane)
+      if (!this.studentPlatform) {
+        return individualDashboardUrlForPane(window.location, pane, {
+          progressWindow: options.progressWindow || null,
+          profileSection: options.profileSection || null,
+        })
+      }
       return studentDashboardUrlForPane(window.location, pane, options)
     },
     initialiseDashboardNavigation() {
       if (typeof window === 'undefined' || !window.history) return
+      if (!this.studentPlatform) {
+        this.individualProfileSection = individualProfileSectionFromLocation(window.location, 'general')
+        const hash = String(window.location.hash || '').replace(/^#/, '')
+        const requested = new URLSearchParams(window.location.search).get('section') || hash
+        const progressTabs = {
+          overview: 'overview',
+          memorisation: 'learning',
+          revision: 'learning',
+          learning: 'learning',
+          ai: 'recitation',
+          'ai-recite': 'recitation',
+          weak: 'recitation',
+          'weak-areas': 'recitation',
+          recitation: 'recitation',
+          achievements: 'insights',
+          analytics: 'insights',
+          insights: 'insights',
+        }
+        if (progressTabs[requested] && !['general', 'subscription', 'preferences', 'security'].includes(requested)) {
+          this.individualProgressSection = progressTabs[requested]
+          this.studentPane = 'progress'
+        }
+      }
       let pane = this.studentPlatform
         ? studentDashboardPaneFromLocation(window.location, this.studentPane)
         : individualDashboardPaneFromLocation(window.location, this.studentPane)
@@ -4159,6 +4326,7 @@ export default {
           progressWindow: pane === 'progress' ? this.progressWindow : null,
           progressFrom: pane === 'progress' && this.progressWindow === 'custom' ? this.progressCustomFrom : null,
           progressTo: pane === 'progress' && this.progressWindow === 'custom' ? this.progressCustomTo : null,
+          profileSection: pane === 'profile' ? this.learnerSettingsFocus : null,
         }),
       )
       this.dashboardPopstateHandler = event => this.onDashboardHistoryNavigation(event)
@@ -4186,6 +4354,7 @@ export default {
           progressWindow: pane === 'progress' ? this.progressWindow : null,
           progressFrom: pane === 'progress' && this.progressWindow === 'custom' ? this.progressCustomFrom : null,
           progressTo: pane === 'progress' && this.progressWindow === 'custom' ? this.progressCustomTo : null,
+          profileSection: pane === 'profile' ? this.learnerSettingsFocus : null,
         }),
       )
     },
@@ -4223,13 +4392,10 @@ export default {
       const targetId = {
         home: 'dash-home',
         learning: this.learningSection === 'history' ? 'dash-activity' : 'dash-welcome-heading',
-        progress: this.progressActiveSection,
+        progress: this.studentPlatform ? this.progressActiveSection : 'individual-progress-page',
         messages: 'dash-messages',
         settings: 'dash-settings',
         profile: 'dash-settings',
-        subscription: 'dash-settings',
-        downloads: 'dash-settings',
-        preferences: 'dash-settings',
       }[pane]
       const target = targetId ? document.getElementById(targetId) : null
       if (!target) return
@@ -4242,7 +4408,17 @@ export default {
       const previous = this.studentPane
       const previousSection = this.learningSection
       if (next === 'learning') this.learningSection = 'homework'
-      const sectionChanged = next === 'learning' && previous === next && this.learningSection !== previousSection
+      const previousProfileSection = this.individualProfileSection
+      const profileSection = next === 'profile'
+        ? normalizeIndividualProfileSection(options.profileSection || this.individualProfileSection, 'general')
+        : null
+      const profileSectionChanged = next === 'profile'
+        && previous === next
+        && Boolean(options.profileSection)
+        && profileSection !== previousProfileSection
+      if (next === 'profile' && profileSection) this.individualProfileSection = profileSection
+      const sectionChanged = (next === 'learning' && previous === next && this.learningSection !== previousSection)
+        || profileSectionChanged
       if (next === previous) {
         if (!sectionChanged) {
           if (options.focus) this.$nextTick(() => this.focusDashboardPaneHeading(next))
@@ -4255,7 +4431,10 @@ export default {
         : this.paneScrollPositions[next]
       this.$refs.learnerTeacherSection?.closeNavigationOverlays?.()
       this.studentPane = next
-      if (next === 'progress') {
+      if (next === 'progress' && !this.studentPlatform) {
+        this.individualProgressTick += 1
+      }
+      if (next === 'progress' && this.studentPlatform) {
         if (this.progressPeriodWindow === 'custom' && this.progressCustomRangeValid) {
           this.loadProgressSnapshot('custom', {
             force: true,
@@ -4282,6 +4461,7 @@ export default {
             progressWindow: next === 'progress' ? this.progressWindow : null,
             progressFrom: next === 'progress' && this.progressWindow === 'custom' ? this.progressCustomFrom : null,
             progressTo: next === 'progress' && this.progressWindow === 'custom' ? this.progressCustomTo : null,
+            profileSection,
           }),
         )
       }
@@ -4345,11 +4525,21 @@ export default {
         this.openStudentConnectionsSettings()
         return
       }
+      if (!this.studentPlatform && id === this.studentPane && (id === 'progress' || id === 'profile')) {
+        if (id === 'progress') this.$refs.individualProgress?.backMobileView?.()
+        if (id === 'profile') this.$refs.studentSettings?.backMobileProfile?.()
+        return
+      }
       this.openDashPane({ pane: id })
     },
     openIndividualSettingsSection(id) {
-      const pane = id === 'plan' || id === 'billing' ? 'subscription' : id
-      this.openStudentNav(pane)
+      const section = normalizeIndividualProfileSection(id, 'general')
+      this.navigateDashboardPane('profile', {
+        focus: true,
+        history: 'push',
+        clearContextHash: true,
+        profileSection: section,
+      })
     },
     openDashPane(item) {
       this.navigateDashboardPane(item?.pane || 'home', {
@@ -6485,6 +6675,7 @@ export default {
       }
     },
     async loadProgressSnapshot(window = 'month', options = {}) {
+      if (!this.studentPlatform) return
       const safeWindow = window === 'week' ? 'week' : window === 'custom' ? 'custom' : 'month'
       const from = options.from || this.progressCustomFrom
       const to = options.to || this.progressCustomTo
@@ -6574,7 +6765,10 @@ export default {
         } else {
           this.chartDays = safeDays
         }
-        if (this.studentPane === 'progress' && this.progressPeriodWindow !== 'custom') {
+        if (this.studentPane === 'progress' && !this.studentPlatform) {
+          this.individualProgressTick += 1
+        }
+        if (this.studentPane === 'progress' && this.studentPlatform && this.progressPeriodWindow !== 'custom') {
           this.loadProgressSnapshot(this.progressLoadWindow())
         }
         // Remount Chart.js only when the series actually changed.
@@ -6699,6 +6893,7 @@ export default {
         check: 'progress_check',
         improvement: 'progress_improvement',
         week: 'progress_week',
+        ayah: 'progress_ayah',
       }
       const key = keyMap[unit] || 'progress_generic'
       return this.t(`dashboard.achievements.${key}`, { current, target })
@@ -6715,6 +6910,20 @@ export default {
         growing: 'improvement',
         focused: 'week',
         steadfast: 'day',
+        revision_first: 'revision',
+        ayahs_10: 'ayah',
+        ayahs_50: 'ayah',
+        ayahs_100: 'ayah',
+        ayahs_500: 'ayah',
+        surah_1: 'surah',
+        surah_5: 'surah',
+        surah_10: 'surah',
+        surah_20: 'surah',
+        revision_50: 'revision',
+        revision_100: 'revision',
+        checks_20: 'check',
+        checks_50: 'check',
+        checks_100: 'check',
       }
       return map[id] || 'session'
     },
@@ -6726,6 +6935,7 @@ export default {
       const remaining = Math.max(0, (item.target || 0) - (item.current || 0))
       if (remaining <= 0) return ''
       const unit = item.unit || this.achievementUnitFor(item.id)
+      if (unit === 'ayah') return this.t('dashboard.achievements.remaining_ayahs', { n: remaining })
       if (unit === 'surah') return this.t('dashboard.achievements.remaining_surahs', { n: remaining })
       if (unit === 'check') return this.t('dashboard.achievements.remaining_attempts', { n: remaining })
       if (unit === 'improvement') {
@@ -6776,6 +6986,7 @@ export default {
       })
     },
     enqueueAchievementUnlocks(pending) {
+      if (!this.studentPlatform) return
       const list = Array.isArray(pending) ? pending : []
       if (!list.length) return
       const existing = new Set(this.achievementUnlockQueue.map((item) => item.id))
@@ -6796,6 +7007,7 @@ export default {
       }
     },
     async openAchievementsDrawer() {
+      if (!this.studentPlatform) return
       if (this.isAchievementsDesktopLayout()) {
         this.revealAchievementsSection()
         return

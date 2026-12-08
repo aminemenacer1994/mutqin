@@ -29,6 +29,7 @@ return [
     'profile' => 'Profile',
     'profile_photo' => 'Profile photo',
     'account' => 'Account',
+    'account_menu' => 'Account menu',
     'subscription' => 'Subscription',
     'settings' => 'Settings',
     'admin_dashboard' => 'Admin',

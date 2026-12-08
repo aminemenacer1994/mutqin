@@ -1,17 +1,22 @@
 /* Student content composition. Shell, navigation and controls are owned by TeacherDashboard.css. */
 .learner-workspace .student-continue {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 16px 20px;
+  gap: 16px 22px;
   padding: 22px 24px;
   color: var(--teacher-text);
   text-decoration: none;
+  border-color: color-mix(in srgb, var(--teacher-accent, var(--accent)) 32%, var(--teacher-line));
+  background:
+    linear-gradient(120deg, color-mix(in srgb, var(--teacher-accent, #8a5a2b) 16%, var(--teacher-surface)) 0%, var(--teacher-surface) 52%);
 }
 .learner-workspace .student-continue > .teacher-metric__icon {
   display: grid;
-  width: 44px;
-  height: 44px;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  font-size: 22px;
 }
 .learner-workspace .student-continue__copy {
   display: grid;
@@ -19,7 +24,14 @@
   min-width: 0;
 }
 .learner-workspace .student-continue__copy .teacher-pane__title {
-  font-size: 1.15rem;
+  font-size: clamp(1.25rem, 1.05rem + 0.5vw, 1.5rem);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.learner-workspace .student-continue > .btn {
+  min-height: 42px;
+  padding-inline: 18px;
+  border-radius: 999px;
 }
 .learner-workspace .student-continue__copy .teacher-meta { margin: 0; }
 .learner-workspace .learner-home__tools {
@@ -2614,3 +2626,185 @@ html[data-theme="dark"] [data-platform-shell="student"] .dash-word.is-unassessed
 /* Legacy dashboard typography used !important; shared buttons retain teacher sizing. */
 :is(.learner-workspace, .teacher-dialog.user-dashboard) .btn.dash-btn { font-size: var(--dash-type-action) !important; }
 :is(.learner-workspace, .teacher-dialog.user-dashboard) .btn.dash-btn.btn-sm { font-size: 13px !important; }
+
+/* Individual home and progress: clearer hierarchy on the cream workspace. */
+.learner-workspace.teacher-dashboard .individual-progress__sections.teacher-tabs {
+  display: inline-flex;
+  width: max-content;
+  max-width: 100%;
+  gap: 4px;
+  margin: 0 0 4px;
+  padding: 4px;
+  border: 1px solid var(--teacher-line);
+  border-radius: 999px;
+  background: var(--teacher-surface);
+}
+
+.learner-workspace.teacher-dashboard .individual-progress__sections .teacher-tabs__tab.nav-link {
+  min-height: 36px;
+  padding: 6px 16px;
+  border: 0;
+  border-bottom: 0;
+  border-radius: 999px;
+  background: transparent;
+}
+
+.learner-workspace.teacher-dashboard .individual-progress__sections .teacher-tabs__tab.nav-link.is-active {
+  border-bottom-color: transparent;
+  background: color-mix(in srgb, var(--teacher-accent, var(--accent)) 16%, var(--teacher-surface));
+  color: var(--teacher-accent-ink, var(--teacher-text));
+}
+
+.learner-workspace.teacher-dashboard .individual-progress__sections .teacher-tabs__tab.nav-link:hover {
+  background: color-mix(in srgb, var(--teacher-accent, var(--accent)) 8%, var(--teacher-surface));
+}
+
+.learner-workspace.user-dashboard.is-individual-experience .individual-progress .teacher-page-header__title {
+  letter-spacing: -0.03em;
+}
+
+.learner-workspace.user-dashboard.is-individual-experience :is(.learner-home__start-learning, .learner-home__progress-summary, .learner-home__needs-revision) > .teacher-pane__head {
+  border-bottom: 0;
+  padding: 12px 14px 2px;
+}
+
+.learner-workspace.user-dashboard.is-individual-experience .learner-home__start-learning .teacher-pane__body {
+  padding: 6px 12px 12px;
+}
+
+.learner-workspace.user-dashboard.is-individual-experience .learner-home__start-grid {
+  gap: 12px;
+}
+
+.learner-workspace.user-dashboard.is-individual-experience .learner-home__start-card {
+  align-items: center;
+  min-height: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.learner-workspace.user-dashboard.is-individual-experience .learner-home__start-step {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--teacher-accent, var(--accent)) 14%, var(--teacher-surface));
+  color: var(--teacher-accent-ink, var(--teacher-text));
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.learner-workspace.user-dashboard.is-individual-experience .learner-home__start-card:hover,
+.learner-workspace.user-dashboard.is-individual-experience .learner-home__start-card:focus-visible {
+  border-color: color-mix(in srgb, var(--teacher-accent, var(--accent)) 42%, var(--teacher-line));
+  background: color-mix(in srgb, var(--teacher-accent, var(--accent)) 7%, var(--teacher-surface));
+}
+
+.learner-workspace.user-dashboard.is-individual-experience .learner-home__start-card .learner-home__task-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 16px;
+}
+
+.learner-workspace.user-dashboard.is-individual-experience .learner-home__start-copy strong {
+  font-size: 0.95rem;
+  letter-spacing: -0.01em;
+}
+
+.learner-workspace.user-dashboard.is-individual-experience .learner-home__start-copy span {
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.learner-workspace.user-dashboard.is-individual-experience .learner-home__start-chevron {
+  display: inline-flex;
+  margin-inline-start: auto;
+  color: var(--teacher-text-soft);
+}
+
+.learner-workspace.user-dashboard.is-individual-experience .learner-home__start-card[data-tool="memorise"] .learner-home__task-icon {
+  color: var(--teacher-accent-ink, var(--teacher-accent));
+  background: var(--teacher-accent-soft);
+}
+
+.learner-workspace.user-dashboard.is-individual-experience .learner-home__start-card[data-tool="revise"] .learner-home__task-icon {
+  color: var(--teacher-positive, #067647);
+  background: color-mix(in srgb, var(--teacher-positive, #067647) 14%, var(--teacher-surface));
+}
+
+.learner-workspace.user-dashboard.is-individual-experience .learner-home__start-card[data-tool="recite"] .learner-home__task-icon {
+  color: var(--teacher-warning, #9a3412);
+  background: color-mix(in srgb, var(--teacher-warning, #c2410c) 14%, var(--teacher-surface));
+}
+
+.learner-workspace.user-dashboard.is-individual-experience .learner-home__progress-summary .teacher-pane__body {
+  padding: 4px 12px 12px;
+}
+
+.learner-workspace.user-dashboard.is-individual-experience .learner-home__progress-summary .individual-progress__stats,
+.learner-workspace.user-dashboard.is-individual-experience .learner-home__progress-summary .individual-progress__stats--three {
+  gap: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.learner-workspace.user-dashboard.is-individual-experience .learner-home__progress-summary .individual-progress__stat {
+  padding: 8px 14px;
+  background: transparent;
+}
+
+.learner-workspace.user-dashboard.is-individual-experience .learner-home__progress-summary .individual-progress__stat-value {
+  font-size: 1.2rem;
+}
+
+.learner-workspace.user-dashboard.is-individual-experience .learner-home__progress-summary .individual-progress__stat + .individual-progress__stat {
+  border-inline-start: 1px solid var(--teacher-line);
+}
+
+.learner-workspace.user-dashboard.is-individual-experience .learner-home__needs-revision {
+  border-inline-start: 3px solid var(--teacher-warning, #b45309);
+}
+
+.learner-workspace.user-dashboard.is-individual-experience .learner-home__needs-revision .teacher-pane__body {
+  padding: 2px 14px 12px;
+}
+
+.learner-workspace.user-dashboard.is-individual-experience .learner-home__needs-revision-row {
+  align-items: center;
+  gap: 12px;
+  padding: 2px 0 4px;
+}
+
+.learner-workspace.user-dashboard.is-individual-experience .learner-home__revision-detail,
+.learner-workspace.user-dashboard.is-individual-experience .learner-home__section-hint {
+  max-width: 62ch;
+}
+
+@media (max-width: 767.98px) {
+  .learner-workspace .student-continue {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+
+  .learner-workspace .student-continue > .teacher-metric__icon {
+    display: grid;
+    width: 44px;
+    height: 44px;
+  }
+
+  .learner-workspace .student-continue > .btn {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .learner-workspace.user-dashboard.is-individual-experience .learner-home__progress-summary .individual-progress__stat + .individual-progress__stat {
+    border-inline-start: 0;
+    border-top: 1px solid var(--teacher-line);
+  }
+}

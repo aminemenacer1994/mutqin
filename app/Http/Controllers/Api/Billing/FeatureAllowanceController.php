@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Billing;
 
 use App\Http\Controllers\Controller;
+use App\Services\Billing\BillingHistory;
 use App\Services\Billing\SubscriptionEntitlement;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -53,6 +54,13 @@ class FeatureAllowanceController extends Controller
         return response()->json([
             'released' => true,
             'usage' => $entitlement->getRemainingUsage($request->user(), SubscriptionEntitlement::AI_ASSESSMENT),
+        ]);
+    }
+
+    public function invoices(Request $request, BillingHistory $history): JsonResponse
+    {
+        return response()->json([
+            'invoices' => $history->invoices($request->user()),
         ]);
     }
 }

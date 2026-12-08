@@ -4730,7 +4730,69 @@
             max-width: 100%;
         }
 
+        .app-user-toggle--overflow {
+            justify-content: center;
+            gap: 0;
+            padding: 0;
+            width: var(--nav-icon);
+            min-width: var(--tap);
+            height: var(--nav-icon);
+            min-height: var(--tap);
+            border-radius: 10px;
+        }
+
+        .app-user-toggle--overflow .bi-three-dots-vertical {
+            font-size: 1.15rem;
+            line-height: 1;
+        }
+
         .app-user-toggle:hover {
+            border-color: var(--accent);
+            background: var(--accent-light);
+        }
+
+        .app-account-menu .dropdown-header.app-user-menu-identity {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px 8px;
+            white-space: normal;
+        }
+
+        .app-user-menu-identity__copy {
+            display: grid;
+            gap: 4px;
+            min-width: 0;
+        }
+
+        .app-user-menu-identity__copy strong {
+            font-size: 0.92rem;
+            font-weight: 650;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .mobile-nav-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .app-overflow-toggle {
+            display: grid;
+            place-items: center;
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--surface);
+            color: var(--text);
+        }
+
+        .app-overflow-toggle:hover,
+        .app-overflow-toggle:focus-visible {
             border-color: var(--accent);
             background: var(--accent-light);
         }
@@ -5157,7 +5219,7 @@
                 }
             }
 
-            .app-user-toggle {
+            .app-user-toggle--overflow {
                 gap: 0;
                 width: var(--tap);
                 min-width: var(--tap);
@@ -5166,17 +5228,6 @@
                 padding: 0;
                 border-radius: 10px;
                 justify-content: center;
-            }
-
-            .app-user-toggle > span:last-of-type,
-            .app-user-toggle .bi-chevron-down {
-                display: none;
-            }
-
-            .app-user-avatar {
-                width: 28px;
-                height: 28px;
-                font-size: 12px;
             }
 
             .app-navbar .offcanvas-lg {
@@ -7538,14 +7589,18 @@
                 opacity: 1 !important;
             }
 
-            .app-navbar .offcanvas-header {
+            .app-navbar             .offcanvas-header {
                 display: grid;
-                grid-template-columns: minmax(0, 1fr) 44px;
+                grid-template-columns: minmax(0, 1fr) auto;
                 gap: 10px;
                 align-items: center;
                 min-height: 56px;
                 padding: max(12px, env(safe-area-inset-top)) 16px 12px;
                 border-bottom: 1px solid var(--border);
+            }
+
+            .offcanvas-header:has(.mobile-nav-header-actions) {
+                grid-template-columns: minmax(0, 1fr) auto;
             }
 
             .mobile-nav-identity {
@@ -8448,12 +8503,6 @@
                                     <p class="mobile-nav-identity-meta mb-0">{{ __('ui.verify_kicker') }}</p>
                                 </div>
                             @else
-                                <span class="app-user-avatar mobile-nav-identity-avatar app-user-avatar--{{ $navAvatarUrl ? 'media' : 'initials' }}@if (in_array($navAvatarKind, ['preset', 'external'], true)) app-user-avatar--{{ $navAvatarKind }}@endif" data-app-user-avatar-wrap aria-hidden="true">
-                                    @if ($navAvatarUrl)
-                                        <img class="app-user-avatar__img" data-app-user-avatar-img src="{{ $navAvatarUrl }}" alt="" width="30" height="30" decoding="async" loading="eager" fetchpriority="high"@if ($navAvatarSrcset) srcset="{{ $navAvatarSrcset }}" sizes="30px"@endif>
-                                    @endif
-                                    <span class="app-user-avatar__initials" data-app-user-avatar-fallback @if ($navAvatarUrl) hidden @endif>{{ $navAvatarInitials }}</span>
-                                </span>
                                 <div class="mobile-nav-identity-copy">
                                     <h2 class="offcanvas-title h5 mb-0" id="primaryNavbarLabel">{{ Auth::user()->name ?? __('ui.user') }}</h2>
                                     <p class="mobile-nav-identity-meta mb-0">{{ __('ui.menu') }}</p>
@@ -8463,7 +8512,42 @@
                             <h2 class="offcanvas-title h5 mb-0" id="primaryNavbarLabel">{{ __('ui.menu') }}</h2>
                         @endauth
                     </div>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#primaryNavbar" aria-label="{{ __('ui.close_navigation') }}"></button>
+                    <div class="mobile-nav-header-actions">
+                        @auth
+                            @unless ($authAwaitingVerification)
+                            <div class="dropdown mobile-nav-overflow">
+                                <button
+                                    type="button"
+                                    class="btn app-overflow-toggle"
+                                    data-bs-toggle="dropdown"
+                                    data-bs-auto-close="true"
+                                    aria-expanded="false"
+                                    aria-haspopup="menu"
+                                    aria-label="{{ __('ui.account_menu') }}"
+                                >
+                                    <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end app-account-menu" role="menu" aria-label="{{ __('ui.account_menu') }}">
+                                    <li class="dropdown-header app-user-menu-identity" role="presentation">
+                                        <span class="app-user-avatar app-user-avatar--{{ $navAvatarUrl ? 'media' : 'initials' }}@if (in_array($navAvatarKind, ['preset', 'external'], true)) app-user-avatar--{{ $navAvatarKind }}@endif" data-app-user-avatar-wrap aria-hidden="true">
+                                            @if ($navAvatarUrl)
+                                                <img class="app-user-avatar__img" data-app-user-avatar-img src="{{ $navAvatarUrl }}" alt="" width="30" height="30" decoding="async" loading="eager"@if ($navAvatarSrcset) srcset="{{ $navAvatarSrcset }}" sizes="30px"@endif>
+                                            @endif
+                                            <span class="app-user-avatar__initials" data-app-user-avatar-fallback @if ($navAvatarUrl) hidden @endif>{{ $navAvatarInitials }}</span>
+                                        </span>
+                                        <span class="app-user-menu-identity__copy">
+                                            <strong>{{ Auth::user()->name ?? __('ui.user') }}</strong>
+                                            <span class="plan-pill {{ $navUser->billingSubscriptionTier() === 'pro' ? 'plan-pill--pro' : '' }}">{{ __("profile.tier_{$navUser->billingSubscriptionTier()}") }}</span>
+                                        </span>
+                                    </li>
+                                    <li role="separator"><hr class="dropdown-divider"></li>
+                                    @include('partials.app-account-menu-items', ['logoutFormId' => 'mobileLogoutForm'])
+                                </ul>
+                            </div>
+                            @endunless
+                        @endauth
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#primaryNavbar" aria-label="{{ __('ui.close_navigation') }}"></button>
+                    </div>
                 </div>
                 <div class="offcanvas-body d-flex flex-column flex-lg-row align-items-lg-center gap-3 pt-3 pt-lg-0">
                     <div class="navbar-nav-shell d-flex justify-content-lg-center">
@@ -8530,22 +8614,6 @@
                                 </span>
                                 <i class="bi bi-chevron-right nav-link-chevron" aria-hidden="true"></i>
                             </a>
-                            <a class="nav-link" href="{{ $profilePhotoMenuUrl }}">
-                                <i class="bi bi-camera nav-link-icon" aria-hidden="true"></i>
-                                <span class="nav-link-copy">
-                                    <strong>{{ __('ui.profile_photo') }}</strong>
-                                </span>
-                                <i class="bi bi-chevron-right nav-link-chevron" aria-hidden="true"></i>
-                            </a>
-                            @unless ($teacherBetaEnforced)
-                            <a class="nav-link {{ request()->routeIs('referrals') ? 'active' : '' }}" href="{{ route('referrals') }}">
-                                <i class="bi bi-people nav-link-icon" aria-hidden="true"></i>
-                                <span class="nav-link-copy">
-                                    <strong>{{ __('ui.invite_someone') }}</strong>
-                                </span>
-                                <i class="bi bi-chevron-right nav-link-chevron" aria-hidden="true"></i>
-                            </a>
-                            @endunless
                             <button type="button" class="nav-link mobile-nav-feedback" data-feedback-trigger="menu">
                                 <i class="bi bi-chat-left-text nav-link-icon" aria-hidden="true"></i>
                                 <span class="nav-link-copy"><strong>{{ __('ui.send_feedback') }}</strong></span>
@@ -8647,94 +8715,34 @@
                         </form>
                     </div>
                     @else
-                    {{-- Desktop/tablet account menu; hidden on phone where the offcanvas owns account actions. --}}
+                    {{-- Desktop/tablet account overflow menu; phone uses the drawer header menu. --}}
                     <div class="dropdown d-none d-md-block" id="userDropdown">
-                        <button class="btn app-user-toggle" type="button" id="dropdownToggle" aria-expanded="false" aria-haspopup="menu" aria-controls="dropdownMenu">
-                            <span class="app-user-avatar app-user-avatar--{{ $navAvatarUrl ? 'media' : 'initials' }}@if (in_array($navAvatarKind, ['preset', 'external'], true)) app-user-avatar--{{ $navAvatarKind }}@endif" data-app-user-avatar-wrap aria-hidden="true">
-                                @if ($navAvatarUrl)
-                                    <img class="app-user-avatar__img" data-app-user-avatar-img src="{{ $navAvatarUrl }}" alt="" width="30" height="30" decoding="async" loading="eager" fetchpriority="high"@if ($navAvatarSrcset) srcset="{{ $navAvatarSrcset }}" sizes="30px"@endif>
-                                @endif
-                                <span class="app-user-avatar__initials" data-app-user-avatar-fallback @if ($navAvatarUrl) hidden @endif>{{ $navAvatarInitials }}</span>
-                            </span>
-                            <span class="d-none d-lg-inline">{{ Auth::user()->name ?? __('ui.user') }}</span>
-                            <span class="plan-pill {{ $navUser->billingSubscriptionTier() === 'pro' ? 'plan-pill--pro' : '' }}">{{ __("profile.tier_{$navUser->billingSubscriptionTier()}") }}</span>
-                            <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                        <button
+                            class="btn app-user-toggle app-user-toggle--overflow"
+                            type="button"
+                            id="dropdownToggle"
+                            aria-expanded="false"
+                            aria-haspopup="menu"
+                            aria-controls="dropdownMenu"
+                            aria-label="{{ __('ui.account_menu') }}"
+                        >
+                            <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
                         </button>
-                        <ul class="dropdown-menu" id="dropdownMenu" role="menu">
-                            @if (Auth::user()->showsAdminNavigation() && (! $teacherBetaEnforced || \App\Support\TeacherBeta::isBetaAdministrator(Auth::user())))
-                            <li>
-                                <a
-                                    class="dropdown-item"
-                                    href="{{ route('admin.dashboard') }}"
-                                    role="menuitem"
-                                >
-                                    <i class="bi bi-shield-check" aria-hidden="true"></i>
-                                    <span>{{ __('ui.admin_dashboard') }}</span>
-                                </a>
+                        <ul class="dropdown-menu dropdown-menu-end app-account-menu" id="dropdownMenu" role="menu" aria-label="{{ __('ui.account_menu') }}">
+                            <li class="dropdown-header app-user-menu-identity" role="presentation">
+                                <span class="app-user-avatar app-user-avatar--{{ $navAvatarUrl ? 'media' : 'initials' }}@if (in_array($navAvatarKind, ['preset', 'external'], true)) app-user-avatar--{{ $navAvatarKind }}@endif" data-app-user-avatar-wrap aria-hidden="true">
+                                    @if ($navAvatarUrl)
+                                        <img class="app-user-avatar__img" data-app-user-avatar-img src="{{ $navAvatarUrl }}" alt="" width="30" height="30" decoding="async" loading="eager" fetchpriority="high"@if ($navAvatarSrcset) srcset="{{ $navAvatarSrcset }}" sizes="30px"@endif>
+                                    @endif
+                                    <span class="app-user-avatar__initials" data-app-user-avatar-fallback @if ($navAvatarUrl) hidden @endif>{{ $navAvatarInitials }}</span>
+                                </span>
+                                <span class="app-user-menu-identity__copy">
+                                    <strong>{{ Auth::user()->name ?? __('ui.user') }}</strong>
+                                    <span class="plan-pill {{ $navUser->billingSubscriptionTier() === 'pro' ? 'plan-pill--pro' : '' }}">{{ __("profile.tier_{$navUser->billingSubscriptionTier()}") }}</span>
+                                </span>
                             </li>
-                            @endif
-                            @if (Auth::user()->isTeacher() && ! $onParentWorkspace && ! ($teacherBetaEnforced && request()->routeIs('teacher.dashboard', 'teacher.onboarding')))
-                            <li>
-                                <a
-                                    class="dropdown-item"
-                                    href="{{ route('teacher.dashboard') }}"
-                                    role="menuitem"
-                                >
-                                    <i class="bi bi-speedometer2" aria-hidden="true"></i>
-                                    <span>{{ __('admin.dashboard') }}</span>
-                                </a>
-                            </li>
-                            @endif
-                            @if (! $teacherBetaEnforced && \App\Support\ParentFeatures::enabled() && Auth::user()->isParent())
-                            <li>
-                                <a
-                                    class="dropdown-item"
-                                    href="{{ route('parent.dashboard') }}"
-                                    role="menuitem"
-                                >
-                                    <i class="bi bi-people" aria-hidden="true"></i>
-                                    <span>{{ __('ui.parent_dashboard') }}</span>
-                                </a>
-                            </li>
-                            @endif
-                            <li>
-                                <a class="dropdown-item" href="{{ route('profile.show') }}#subscription" role="menuitem">
-                                    <i class="bi bi-person" aria-hidden="true"></i> <span>{{ __('ui.profile') }}</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item" href="{{ $profilePhotoMenuUrl }}" role="menuitem">
-                                    <i class="bi bi-camera" aria-hidden="true"></i>
-                                    <span>{{ __('ui.profile_photo') }}</span>
-                                </a>
-                            </li>
-                            @unless ($teacherBetaEnforced)
-                            <li>
-                                <a class="dropdown-item" href="{{ route('referrals') }}" role="menuitem">
-                                    <i class="bi bi-people" aria-hidden="true"></i> <span>{{ __('ui.invite_someone') }}</span>
-                                </a>
-                            </li>
-                            @endunless
-                            <li>
-                                <button
-                                    type="button"
-                                    class="dropdown-item dropdown-item--feedback"
-                                    role="menuitem"
-                                    data-feedback-trigger="menu"
-                                >
-                                    <i class="bi bi-chat-left-text" aria-hidden="true"></i>
-                                    <span>{{ __('ui.send_feedback') }}</span>
-                                </button>
-                            </li>
-                            <li>
-                                <form method="POST" action="{{ route('logout') }}" id="logoutForm">
-                                    @csrf
-                                    <button type="submit" class="dropdown-item" role="menuitem">
-                                        <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
-                                        <span data-i18n="logout">{{ __('ui.logout') }}</span>
-                                    </button>
-                                </form>
-                            </li>
+                            <li role="separator"><hr class="dropdown-divider"></li>
+                            @include('partials.app-account-menu-items')
                         </ul>
                     </div>
                     @endif

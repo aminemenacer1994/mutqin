@@ -3,13 +3,19 @@
 namespace App\Http\Controllers\Api\Learning;
 
 use App\Http\Controllers\Controller;
+use App\Services\Achievements\AchievementReportBuilder;
 use App\Services\Achievements\AchievementService;
+use App\Support\Achievements\AchievementId;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 class AchievementController extends Controller
 {
-    public function __construct(private readonly AchievementService $achievements) {}
+    public function __construct(
+        private readonly AchievementService $achievements,
+        private readonly AchievementReportBuilder $reports,
+    ) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -48,5 +54,32 @@ class AchievementController extends Controller
         $settings = $this->achievements->updateSettings($request->user(), $data);
 
         return response()->json(['settings' => $settings]);
+    }
+
+    public function report(Request $request): Response
+    {
+        return $this->downloadResponse(
+            $this->reports->consolidated($request->user()),
+            'mutqin-practice-milestones.txt',
+        );
+    }
+
+    public function download(Request $request, string $achievement): Response
+    {
+        abort_unless(AchievementId::isKnown($achievement), 404);
+
+        $body = $this->reports->one($request->user(), $achievement);
+        abort_if($body === null, 404);
+
+        return $this->downloadResponse($body, 'mutqin-milestone-'.$achievement.'.txt');
+    }
+
+    private function downloadResponse(string $body, string $filename): Response
+    {
+        return response($body, 200, [
+            'Content-Type' => 'text/plain; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 }

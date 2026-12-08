@@ -306,7 +306,7 @@ class ProfileControllerTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->get(route('profile.show'))
+            ->get(route('profile.show', ['legacy' => 1]))
             ->assertOk()
             ->assertSee('value="Amina Rahman"', false)
             ->assertSee('value="amina@example.com"', false)
@@ -329,7 +329,7 @@ class ProfileControllerTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->get(route('profile.show'))
+            ->get(route('profile.show', ['legacy' => 1]))
             ->assertOk()
             ->assertSee(__('profile.set_password'), false)
             ->assertDontSee('id="currentPassword"', false)
@@ -409,7 +409,7 @@ class ProfileControllerTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->get(route('profile.show'))
+            ->get(route('profile.show', ['legacy' => 1]))
             ->assertOk()
             ->assertSee(__('profile.personal_details'), false)
             ->assertDontSee(__('profile.last_position'), false)
@@ -442,7 +442,7 @@ class ProfileControllerTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)
-            ->get(route('profile.show'))
+            ->get(route('profile.show', ['legacy' => 1]))
             ->assertOk()
             ->assertSee(__('profile.current_plan'), false)
             ->assertSee('id="subscription"', false)
@@ -466,7 +466,7 @@ class ProfileControllerTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->get(route('profile.show'))
+            ->get(route('profile.show', ['legacy' => 1]))
             ->assertOk()
             ->assertSee(__('profile.email_unverified'), false)
             ->assertSee(__('profile.personal_details'), false)
@@ -567,7 +567,7 @@ class ProfileControllerTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->get(route('profile.show'))
+            ->get(route('profile.show', ['legacy' => 1]))
             ->assertOk()
             ->assertDontSee(__('profile.org_plan'), false)
             ->assertDontSee(__('profile.open_admin_console'), false)
@@ -591,7 +591,7 @@ class ProfileControllerTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->get(route('profile.show'))
+            ->get(route('profile.show', ['legacy' => 1]))
             ->assertOk()
             ->assertSee(__('profile.plan_pro_monthly'), false)
             ->assertSee(__('profile.status_active'), false)
@@ -608,7 +608,7 @@ class ProfileControllerTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)
-            ->get(route('profile.show'))
+            ->get(route('profile.show', ['legacy' => 1]))
             ->assertOk()
             ->assertDontSee(__('profile.continue_memorisation'), false)
             ->assertDontSee(__('profile.last_position'), false)
@@ -623,7 +623,7 @@ class ProfileControllerTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->get(route('profile.show'))
+            ->get(route('profile.show', ['legacy' => 1]))
             ->assertOk()
             ->assertSee(route('auth.google.redirect'), false)
             ->assertSee(__('profile.link_google'), false)

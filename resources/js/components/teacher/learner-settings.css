@@ -159,6 +159,34 @@
   box-shadow: 0 1px 2px color-mix(in srgb, var(--text, #17120e) 8%, transparent);
 }
 
+.profile-plan__offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--teacher-accent, var(--accent)) 28%, var(--teacher-line, var(--dash-border)));
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--teacher-accent, var(--accent)) 7%, var(--teacher-surface, #fff));
+}
+
+.profile-plan__offer-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.profile-plan__offer h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.profile-plan__offer .btn {
+  flex: 0 0 auto;
+}
+
 .profile-plan__grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
