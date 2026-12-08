@@ -238,11 +238,11 @@ class TeacherFeaturesTest extends TestCase
 
         $this->get(route('register'))
             ->assertOk()
-            ->assertSee(__('ui.auth_role_individual_title'))
-            ->assertSee(__('ui.auth_role_student_title'))
-            ->assertSee(__('ui.auth_role_teacher_title'))
+            ->assertSee('name="account_role" value="individual"', false)
+            ->assertDontSee('id="account-role-student"', false)
+            ->assertDontSee('id="account-role-teacher"', false)
             ->assertDontSee('name="organisation_name"', false)
-            ->assertSee('data-register-step="purpose"', false)
+            ->assertDontSee('data-register-step="purpose"', false)
             ->assertSee(__('ui.continue_google'));
 
         $this->post(route('register'), [

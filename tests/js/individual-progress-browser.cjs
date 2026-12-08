@@ -42,7 +42,7 @@ async function main() {
     await page.route('**/*', route => route.abort())
     await page.route('http://progress.test/**', route => route.fulfill({ contentType: 'text/html', body: '<html lang="en" data-theme="light"><body><main class="user-dashboard learner-workspace teacher-dashboard is-individual-experience"><div id="app"></div></main></body></html>' }))
     await page.goto('http://progress.test/')
-    for (const file of ['public/css/app.css', 'public/css/teacher-dashboard.css', 'public/css/student-dashboard.css', 'public/css/vue-styles.css', 'resources/js/views/individual-progress.css']) {
+    for (const file of ['public/css/app.css', 'public/css/teacher-dashboard.css', 'public/css/student-dashboard.css', 'public/css/vue-styles.css', 'resources/js/views/individual-progress.css', 'resources/js/views/individual-workspace.css']) {
       await page.addStyleTag({ content: read(file) })
     }
     await page.addStyleTag({ content: 'body { padding: 24px; } @media(max-width: 600px) { body { padding: 12px; } }' })
@@ -80,7 +80,14 @@ async function main() {
     assert.equal(await page.evaluate(() => window.requests.at(-1)), 'week')
     await section.getByRole('button', { name: 'Download report', exact: true }).click()
     assert.deepEqual(await page.locator('#individual-report-type option').evaluateAll(nodes => nodes.map(n => n.value)), ['basic_analytics', 'advanced_analytics', 'complete_progress'])
-    await section.getByRole('button', { name: 'Close', exact: true }).click()
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'individual-report-type', 'Report focuses its first control')
+    await page.keyboard.press('Shift+Tab')
+    assert.equal(await page.evaluate(() => document.activeElement.type), 'submit', 'Report traps reverse keyboard navigation')
+    await page.keyboard.press('Tab')
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'individual-report-type')
+    await page.keyboard.press('Escape')
+    assert.equal(await page.getByRole('dialog').count(), 0)
+    assert.equal(await page.evaluate(() => document.activeElement.textContent.trim()), 'Download report', 'Closing restores trigger focus')
     await page.screenshot({ path: '/private/tmp/mutqin-progress-insights.png' })
 
     await page.evaluate(async () => {
@@ -90,7 +97,7 @@ async function main() {
     assert.ok(await section.getByRole('button', { name: 'See plans', exact: true }).isVisible())
     await page.evaluate(() => window.addEventListener('mutqin:upgrade-required', event => window.upgrade = event.detail))
     await section.getByRole('button', { name: 'See plans', exact: true }).click()
-    assert.deepEqual(await page.evaluate(() => window.upgrade), { feature: 'analytics', minTier: 'premium' })
+    assert.deepEqual(await page.evaluate(() => window.upgrade), { feature: 'advanced_analytics', minTier: 'premium', force: true })
 
     let cases = 0
     for (const width of [320, 390, 768, 1024, 1440]) {
@@ -102,6 +109,13 @@ async function main() {
           await page.evaluate(tab => { if (window.vm.mobileLayout) window.vm.openMobileView(tab === 'insights' ? 'analytics' : tab); else window.vm.setTab(tab) }, tab)
           assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${width}px ${theme} ${tab}: no horizontal overflow`)
           assert.doesNotMatch(await section.innerText(), /dashboard\.individual_progress\./, 'All labels resolve')
+          if (width < 992 && tab === 'recitation') {
+            assert.ok(await section.locator('.ip-path__step').evaluateAll(cards => cards.every(card => {
+              const ayah = card.querySelector('.ip-path__arabic').getBoundingClientRect();
+              const actions = card.querySelector('.ip-path__actions').getBoundingClientRect();
+              return actions.top >= ayah.bottom && ayah.width >= card.clientWidth * 0.75;
+            })), `${width}px ${theme}: Arabic and actions remain full-width and never overlap`)
+          }
           cases++
         }
       }
@@ -128,6 +142,17 @@ async function main() {
     }
     await page.evaluate(() => { document.documentElement.dir = 'ltr'; document.querySelector('.individual-progress').style.maxWidth = '' })
     await page.setViewportSize({ width: 390, height: 900 })
+    await page.waitForFunction(() => window.vm.mobileLayout)
+    await page.evaluate(() => { window.vm.openMobileView('learning'); document.documentElement.dataset.theme = 'light' })
+    const mobileNav = page.locator('.individual-mobile__detail-nav')
+    await page.screenshot({ path: '/private/tmp/mutqin-progress-mobile-learning.png', fullPage: true })
+    await mobileNav.getByRole('button', { name: 'Recitation', exact: true }).click()
+    assert.equal(await page.locator('.ip-path__arabic:visible').count(), 2, 'Mobile retains the Arabic reference text')
+    await page.screenshot({ path: '/private/tmp/mutqin-progress-mobile-recitation.png', fullPage: true })
+    await mobileNav.getByRole('button', { name: 'Insights', exact: true }).click()
+    assert.ok(await page.locator('[data-testid="individual-progress-mobile-analytics"]').isVisible())
+    await page.screenshot({ path: '/private/tmp/mutqin-progress-mobile-insights.png', fullPage: true })
+    assert.ok(await mobileNav.locator('button').evaluateAll(nodes => nodes.every(n => n.getBoundingClientRect().height >= 44)), 'Mobile section controls meet the touch-target minimum')
     await page.evaluate(() => { window.vm.mobileView = 'hub'; document.documentElement.dataset.theme = 'light' })
     await page.locator('.individual-mobile__hub').waitFor()
     assert.equal(await page.locator('.individual-mobile__row').count(), 3)
@@ -144,6 +169,12 @@ async function main() {
       await window.vm.load(); window.vm.openMobileView('learning');
     })
     assert.ok(await section.getByRole('link', { name: 'Start memorising', exact: true }).isVisible())
+    await page.setViewportSize({ width: 1440, height: 1000 })
+    await page.waitForFunction(() => !window.vm.mobileLayout)
+    await page.evaluate(() => window.vm.setTab('recitation'))
+    assert.equal(await section.getByRole('link', { name: 'Complete your first AI check', exact: true }).count(), 1, 'Fresh recitation has one clear primary action')
+    assert.equal(await section.locator('.individual-progress__upgrade-callout:visible').count(), 0, 'A new account is guided to its first check before upgrade prompts')
+    await page.screenshot({ path: '/private/tmp/mutqin-progress-recitation-empty.png', fullPage: true })
     assert.deepEqual(errors, [], 'No runtime errors')
     console.log(`Progress browser checks passed: ${cases} responsive/theme cases, totals, actions, reports, legacy routes and empty states.`)
   } finally {

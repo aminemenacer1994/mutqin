@@ -139,18 +139,24 @@
             <span class="ip-chip is-accent">{{ t('dashboard.individual_progress.checks') }}: {{ ai.completed }}</span>
             <span class="ip-chip">{{ t('dashboard.individual_progress.wording_average') }}: {{ wordingText(ai.average) }}</span>
           </div>
-          <a class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm" :href="ai.start_href">{{ ai.completed ? t('dashboard.individual_progress.retest') : t('dashboard.individual_progress.empty_ai') }}</a>
+          <a v-if="groupedWeakItems.length || (weak.resolved || []).length" class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm" :href="ai.start_href">{{ t('dashboard.individual_progress.retest') }}</a>
         </header>
         <p class="individual-progress__note individual-progress__recitation-note"><i class="bi bi-info-circle" aria-hidden="true"></i> {{ t('memorisation.amd.disclaimerShort') }} {{ t('dashboard.activity_word_match_not_tajweed') }}</p>
-        <p v-if="weakInsightsLocked" class="individual-progress__note">{{ t('dashboard.individual_progress.weak_locked') }}</p>
-        <button v-if="weakInsightsLocked" type="button" class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm" @click="requestPremiumUpgrade('weak_ayah_insights')">{{ t('dashboard.individual_progress.upgrade') }}</button>
-        <TeacherEmpty
-          v-if="!groupedWeakItems.length && !(weak.resolved || []).length"
-          icon="bi bi-flag"
-          :title="ai.completed ? t('dashboard.individual_progress.weak_clear') : t('dashboard.individual_progress.empty_ai')"
-          :action-label="t('dashboard.individual_progress.empty_ai')"
-          :action-href="ai.start_href"
-        />
+        <div v-if="weakInsightsLocked" class="individual-progress__upgrade-callout">
+          <p class="individual-progress__note">{{ t('dashboard.individual_progress.weak_locked') }}</p>
+          <button type="button" class="individual-progress__text-action" @click="requestPremiumUpgrade('weak_ayah_insights')">{{ t('dashboard.individual_progress.upgrade') }} <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+        </div>
+        <section v-if="!groupedWeakItems.length && !(weak.resolved || []).length" class="individual-progress__recitation-start">
+          <span class="individual-progress__recitation-symbol" aria-hidden="true"><i class="bi" :class="ai.completed ? 'bi-check2-circle' : 'bi-mic'"></i></span>
+          <h2>{{ ai.completed ? t('dashboard.individual_progress.weak_clear') : t('dashboard.individual_progress.empty_ai') }}</h2>
+          <p class="individual-progress__note">{{ ai.completed ? t('dashboard.individual_progress.weak_single') : t('dashboard.individual_progress.empty_ai_body') }}</p>
+          <ol class="individual-progress__recitation-steps">
+            <li>{{ t('dashboard.individual_progress.practice_step_revise') }}</li>
+            <li>{{ t('dashboard.individual_progress.practice_step_practise') }}</li>
+            <li>{{ t('dashboard.individual_progress.practice_step_check') }}</li>
+          </ol>
+          <a class="btn dash-btn dash-btn--primary btn-primary" :href="ai.start_href">{{ ai.completed ? t('dashboard.individual_progress.retest') : t('dashboard.individual_progress.empty_ai') }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        </section>
         <ol v-else-if="groupedWeakItems.length" class="ip-path">
           <li v-for="(item, index) in groupedWeakItems" :key="`${item.surah_number}-${item.from}`" class="ip-path__step">
             <span class="ip-path__index" aria-hidden="true">{{ index + 1 }}</span>
@@ -418,7 +424,8 @@ export default {
     weak() { return this.payload?.weak || EMPTY.weak },
     access() { return this.payload?.access || EMPTY.access },
     weakInsightsLocked() {
-      return this.access.upgrade_prompt === true
+      return this.ai.completed > 0
+        && this.access.upgrade_prompt === true
         && this.access.weak_area_analysis !== true
         && this.weak.mode !== 'repeated'
     },

@@ -35,17 +35,17 @@
 
     <div v-if="presets.length" class="mutqin-avatar-editor__presets-wrap">
       <p class="mutqin-avatar-editor__presets-label">{{ t('profile.avatar_presets') }}</p>
-      <div class="mutqin-avatar-editor__presets" role="list" :aria-label="t('profile.avatar_presets')">
+      <div class="mutqin-avatar-editor__presets" role="group" :aria-label="t('profile.avatar_presets')">
         <button
           v-for="preset in presets"
           :key="preset.key"
           type="button"
-          role="listitem"
           class="mutqin-avatar-editor__preset"
           :class="{ 'is-selected': state.avatar_preset_key === preset.key }"
           :disabled="busy"
           :aria-pressed="state.avatar_preset_key === preset.key ? 'true' : 'false'"
           :title="t(preset.label_key)"
+          :aria-label="t(preset.label_key)"
           @click="selectPreset(preset.key)"
         >
           <img :src="preset.url" alt="">

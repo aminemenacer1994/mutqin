@@ -45,7 +45,6 @@ assert.match(progress, /analytics: 'insights'/)
 assert.match(dashboard, /achievements: 'insights'/)
 
 assert.deepEqual(individualNavItems().map((item) => item.id), [
-  'home',
   'progress',
   'profile',
 ])
@@ -54,7 +53,13 @@ assert.equal(normalizeIndividualDashboardPane('progress'), 'progress')
 assert.equal(normalizeIndividualDashboardPane('settings'), 'profile')
 assert.equal(normalizeIndividualDashboardPane('plan'), 'profile')
 assert.equal(normalizeIndividualDashboardPane('downloads'), 'profile')
-assert.equal(normalizeIndividualDashboardPane('learning'), 'home')
+assert.equal(normalizeIndividualDashboardPane('learning'), 'progress')
+for (const oldPane of ['home', 'practice', 'messages', '', 'unknown']) {
+  assert.equal(normalizeIndividualDashboardPane(oldPane), 'progress')
+  assert.equal(individualDashboardPaneFromLocation({ search: `?tab=${oldPane}` }), 'progress')
+}
+assert.equal(individualDashboardPaneFromLocation({ search: '' }), 'progress')
+assert.match(individualDashboardUrlForPane({ href: 'http://localhost/progress?tab=home' }, 'home'), /tab=progress/)
 assert.equal(individualDashboardPaneFromLocation({ search: '?tab=downloads' }), 'profile')
 assert.equal(studentDashboardPaneFromLocation({ search: '?tab=progress' }), 'home')
 assert.equal(normalizeStudentDashboardPane('progress'), 'home')
@@ -65,7 +70,8 @@ assert.match(individualDashboardUrlForPane({ href: 'http://localhost/progress' }
 const settings = readFileSync(new URL('../../resources/js/components/teacher/LearnerSettingsSection.vue', import.meta.url), 'utf8')
 const mobile = readFileSync(new URL('../../resources/js/components/dashboard/IndividualMobileProgress.vue', import.meta.url), 'utf8')
 assert.match(dashboard, /studentPlatform \? \(auth\.logout_url/)
-assert.match(dashboard, /learner-home__start-chevron/)
+assert.doesNotMatch(dashboard, /individual-home-start|individual-home-progress|individualHomeStartTools|individualHomeSummary/)
+assert.match(dashboard, /v-if="studentPlatform" v-show="studentPane === 'home'"/)
 assert.match(mobile, /data-testid="individual-progress-mobile-hub"/)
 assert.match(mobile, /mobile_my_learning/)
 assert.match(mobile, /analytics_basic/)

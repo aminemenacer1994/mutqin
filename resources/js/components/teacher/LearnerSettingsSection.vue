@@ -1,5 +1,5 @@
 <template>
-  <section class="teacher-stack learner-settings" aria-labelledby="learner-settings-heading">
+  <section class="teacher-stack learner-settings" :class="{ 'learner-settings--individual': !studentMode }" aria-labelledby="learner-settings-heading">
     <div v-if="showMobileMenu" class="individual-profile-mobile" data-testid="individual-profile-mobile">
       <header class="individual-profile-mobile__identity">
         <ProfileAvatar
@@ -47,21 +47,29 @@
       <button
         v-for="tab in settingsTabs"
         :key="tab.id"
+        :id="`${uid}-tab-${tab.id}`"
         type="button"
         class="learner-settings__tab"
         role="tab"
         :class="{ 'is-active': selectedSection === tab.id }"
         :aria-selected="selectedSection === tab.id ? 'true' : 'false'"
+        :aria-controls="`${uid}-panel-${tab.id}`"
+        :tabindex="selectedSection === tab.id ? 0 : -1"
         @click="selectSection(tab.id)"
+        @keydown="onSectionKeydown($event, tab.id)"
       >{{ tab.label }}</button>
     </nav>
     <div v-show="!showMobileMenu" class="learner-settings__panels">
-      <div v-show="selectedSection === 'general'" class="learner-settings__panel">
+      <div v-show="selectedSection === 'general'" :id="`${uid}-panel-general`" role="tabpanel" :aria-labelledby="showTabs ? `${uid}-tab-general` : undefined" class="learner-settings__panel">
       <section class="card teacher-account learner-settings__card learner-settings__card--profile" :aria-labelledby="`${uid}-profile`">
         <h2 :id="`${uid}-profile`" class="visually-hidden">{{ t('dashboard.settings_profile_tab') }}</h2>
         <ProfileAvatarSettings :display-name="account.name || name" :heading-id="`${uid}-photo`" />
         <p v-if="accountError" class="teacher-account__error" role="alert">{{ accountError }}</p>
         <form v-if="accountLoaded" class="learner-settings__form" @submit.prevent="saveAccount">
+          <div class="learner-settings__form-intro">
+            <h3>{{ t('dashboard.individual_profile.personal') }}</h3>
+            <p>{{ t('dashboard.individual_profile.personal_hint') }}</p>
+          </div>
           <label :for="`${uid}-name`">{{ t('dashboard.student_settings_name') }}</label>
           <input :id="`${uid}-name`" v-model.trim="profileDraft.name" class="form-control" type="text" maxlength="255" autocomplete="name" required :aria-invalid="Boolean(accountErrors.name)" :disabled="accountSaving">
           <p v-if="accountErrors.name" class="teacher-account__error" role="alert">{{ accountErrors.name }}</p>
@@ -71,8 +79,9 @@
           <p v-if="account.pending_email" class="teacher-meta">{{ t('dashboard.student_settings_pending_email', { email: account.pending_email }) }}</p>
           <p v-else-if="account.verification_required && !account.email_verified" class="teacher-meta">{{ t('dashboard.student_settings_unverified') }}</p>
           <p v-if="accountNotice" class="learner-settings__status" role="status">{{ accountNotice }}</p>
-          <button type="submit" class="btn btn-primary btn-sm" :disabled="accountSaving || !profileChanged || !profileDraft.name || !profileDraft.email">{{ accountSaving ? t('teacher.saving') : t('dashboard.student_settings_save_profile') }}</button>
+          <div class="learner-settings__form-footer"><button type="submit" class="btn btn-primary btn-sm" :disabled="accountSaving || !profileChanged || !profileDraft.name || !profileDraft.email">{{ accountSaving ? t('teacher.saving') : t('dashboard.student_settings_save_profile') }}</button></div>
         </form>
+        <p v-else-if="!accountError" class="teacher-meta" role="status">{{ t('common.loading') }}</p>
       </section>
       <section
         v-if="platformSwitchOptions.length && platformSwitchUrl"
@@ -94,7 +103,7 @@
       </section>
       </div>
 
-      <section v-show="selectedSection === 'subscription'" class="card teacher-account learner-settings__card learner-settings__card--plan" :aria-labelledby="`${uid}-plan`">
+      <section v-show="selectedSection === 'subscription'" :id="`${uid}-panel-subscription`" role="tabpanel" class="card teacher-account learner-settings__card learner-settings__card--plan" :aria-labelledby="showTabs ? `${uid}-tab-subscription` : `${uid}-plan`">
         <div class="teacher-account__section-head" :class="{ 'visually-hidden': !showTabs }">
           <span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-credit-card"></i></span>
           <div>
@@ -133,7 +142,7 @@
         />
       </section>
 
-      <section v-show="selectedSection === 'preferences'" class="card teacher-account learner-settings__card learner-settings__card--prefs" :aria-labelledby="`${uid}-prefs`">
+      <section v-show="selectedSection === 'preferences'" :id="`${uid}-panel-preferences`" role="tabpanel" class="card teacher-account learner-settings__card learner-settings__card--prefs" :aria-labelledby="showTabs ? `${uid}-tab-preferences` : `${uid}-prefs`">
         <div class="teacher-account__section-head" :class="{ 'visually-hidden': !showTabs }">
           <span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-sliders"></i></span>
           <div>
@@ -150,15 +159,16 @@
           <label :for="`${uid}-weekly-goal`">{{ t('dashboard.student_settings_weekly_goal') }}</label>
           <select :id="`${uid}-weekly-goal`" class="form-select" :disabled="preferencesSaving" :value="preferencesDraft.weekly_practice_days_goal ?? ''" @change="setWeeklyGoal">
             <option value="">{{ t('dashboard.student_settings_no_goal') }}</option>
-            <option v-for="day in 7" :key="day" :value="day">{{ day }}</option>
+            <option v-for="day in 7" :key="day" :value="day">{{ t('dashboard.student_settings_goal_days', { n: day }) }}</option>
           </select>
+          <p class="teacher-meta">{{ t('dashboard.student_settings_goal_hint') }}</p>
           <p v-if="preferencesNotice" class="learner-settings__status" role="status">{{ preferencesNotice }}</p>
           <p v-if="preferencesError" class="teacher-account__error" role="alert">{{ preferencesError }}</p>
           <button type="submit" class="btn btn-primary btn-sm" :disabled="preferencesSaving || !preferencesChanged">{{ preferencesSaving ? t('teacher.saving') : t('parent.settings_save_workspace') }}</button>
         </form>
       </section>
 
-      <section v-show="selectedSection === 'security'" class="card teacher-account learner-settings__card learner-settings__card--security" :aria-labelledby="`${uid}-security`">
+      <section v-show="selectedSection === 'security'" :id="`${uid}-panel-security`" role="tabpanel" class="card teacher-account learner-settings__card learner-settings__card--security" :aria-labelledby="showTabs ? `${uid}-tab-security` : `${uid}-security`">
         <div class="teacher-account__section-head" :class="{ 'visually-hidden': showMobileDetail }">
           <span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-shield-lock"></i></span>
           <div>
@@ -299,6 +309,16 @@ export default {
     this.profileMedia?.removeEventListener?.('change', this.syncProfileLayout)
   },
   methods: {
+    onSectionKeydown(event, id) {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+      event.preventDefault()
+      const ids = this.settingsTabs.map(tab => tab.id)
+      const direction = document.documentElement.dir === 'rtl' ? -1 : 1
+      const delta = event.key === 'ArrowRight' ? direction : -direction
+      const index = event.key === 'Home' ? 0 : event.key === 'End' ? ids.length - 1 : (ids.indexOf(id) + delta + ids.length) % ids.length
+      this.selectSection(ids[index])
+      this.$nextTick(() => document.getElementById(`${this.uid}-tab-${ids[index]}`)?.focus())
+    },
     errorMessage(error) { return Object.values(error?.response?.data?.errors || {}).flat().find(Boolean) || error?.response?.data?.message || this.t('teacher.action_failed') },
     syncLocation() {
       if (this.studentMode) {

@@ -1,7 +1,7 @@
 export const STUDENT_DASHBOARD_PANES = Object.freeze(['home', 'learning', 'messages', 'settings'])
 
 /** Individual accounts use the student shell with these destinations only. */
-export const INDIVIDUAL_DASHBOARD_PANES = Object.freeze(['home', 'progress', 'profile'])
+export const INDIVIDUAL_DASHBOARD_PANES = Object.freeze(['progress', 'profile'])
 
 /** Legacy sidebar destinations fold into Profile sections. */
 export const INDIVIDUAL_PROFILE_SECTIONS = Object.freeze(['general', 'subscription', 'preferences', 'security'])
@@ -12,9 +12,10 @@ const INDIVIDUAL_PANE_ALIASES = Object.freeze({
   settings: 'profile',
   security: 'profile',
   photo: 'profile',
-  learning: 'home',
-  messages: 'home',
-  practice: 'home',
+  home: 'progress',
+  learning: 'progress',
+  messages: 'progress',
+  practice: 'progress',
   plan: 'profile',
   billing: 'profile',
   subscription: 'profile',
@@ -65,10 +66,9 @@ export function studentNavItems({ messaging = false } = {}) {
   return items
 }
 
-/** Individual sidebar: Home, Progress, Profile. Log out is the nav footer. */
+/** Individual sidebar: Progress and Profile. Legacy Home links resolve to Progress. */
 export function individualNavItems() {
   return [
-    { id: 'home', label: 'dashboard.jump_home', icon: 'bi bi-house' },
     { id: 'progress', label: 'dashboard.jump_progress', icon: 'bi bi-graph-up' },
     { id: 'profile', label: 'dashboard.jump_profile', icon: 'bi bi-person' },
   ]
@@ -147,13 +147,13 @@ export function studentMobileMoreNav({
   return items
 }
 
-export function normalizeIndividualDashboardPane(value, fallback = 'home') {
+export function normalizeIndividualDashboardPane(value, fallback = 'progress') {
   const pane = String(value || '').trim().toLowerCase()
   const aliased = INDIVIDUAL_PANE_ALIASES[pane] || pane
-  return INDIVIDUAL_PANE_SET.has(aliased) ? aliased : (INDIVIDUAL_PANE_SET.has(fallback) ? fallback : 'home')
+  return INDIVIDUAL_PANE_SET.has(aliased) ? aliased : (INDIVIDUAL_PANE_SET.has(fallback) ? fallback : 'progress')
 }
 
-export function individualDashboardPaneFromLocation(locationLike, fallback = 'home') {
+export function individualDashboardPaneFromLocation(locationLike, fallback = 'progress') {
   if (!locationLike) return normalizeIndividualDashboardPane(fallback)
   if (String(locationLike.hash || '').toLowerCase() === '#achievements') return 'progress'
   const params = new URLSearchParams(String(locationLike.search || '').replace(/^\?/, ''))

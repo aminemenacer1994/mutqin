@@ -132,13 +132,12 @@
       <section v-else-if="view === 'recitation'" class="individual-mobile__panel">
         <h2 class="individual-progress__subhead">{{ t('dashboard.individual_progress.practice_path_title') }}</h2>
         <p class="individual-progress__note">{{ t('memorisation.amd.disclaimerShort') }} {{ t('dashboard.activity_word_match_not_tajweed') }}</p>
-        <TeacherEmpty
-          v-if="!ai.completed && !weakItems.length"
-          icon="bi bi-mic"
-          :title="t('dashboard.individual_progress.empty_ai')"
-          :action-label="t('dashboard.individual_progress.empty_ai')"
-          :action-href="ai.start_href"
-        />
+        <section v-if="!ai.completed && !weakItems.length" class="individual-progress__recitation-start">
+          <span class="individual-progress__recitation-symbol" aria-hidden="true"><i class="bi bi-mic"></i></span>
+          <h2>{{ t('dashboard.individual_progress.empty_ai') }}</h2>
+          <p class="individual-progress__note">{{ t('dashboard.individual_progress.empty_ai_body') }}</p>
+          <a class="btn dash-btn dash-btn--primary btn-primary" :href="ai.start_href">{{ t('dashboard.individual_progress.empty_ai') }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        </section>
         <template v-else>
           <section class="individual-mobile__summary" :aria-label="t('dashboard.individual_progress.wording_match')">
             <p>

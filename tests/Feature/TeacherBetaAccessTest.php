@@ -308,35 +308,23 @@ class TeacherBetaAccessTest extends TestCase
             ->assertRedirect('https://beta.mutqin.ai/');
     }
 
-    public function test_beta_onboarding_walks_through_spotlight_steps(): void
+    public function test_beta_teachers_open_the_workspace_directly(): void
     {
         $this->useBeta();
         $invited = app(TeacherBetaInvitationService::class)->invite('teacher@school.test', 'Amina');
         $teacher = $invited['user']->fresh();
 
-        $this->actingAs($teacher);
+        $this->actingAs($teacher)
+            ->get('/teacher')
+            ->assertOk()
+            ->assertSee('teacher-dashboard', false)
+            ->assertSee('"beta_real_student_imports":false', false);
 
-        $this->get(route('teacher.onboarding'))
-            ->assertRedirect(route('teacher.dashboard'));
+        $fresh = $teacher->fresh();
+        $this->assertSame('completed', $fresh->teacher_onboarding['status']);
+        $this->assertNotNull($fresh->organisation_id);
 
-        $this->post(route('teacher.onboarding.update'), ['action' => 'spotlight_next'])
-            ->assertRedirect(route('teacher.onboarding'));
-
-        $this->assertSame('1', $teacher->fresh()->teacher_onboarding['preferences']['beta_spotlight_step']);
-
-        $this->get(route('teacher.onboarding'))
-            ->assertRedirect(route('teacher.dashboard'));
-
-        $this->post(route('teacher.onboarding.update'), ['action' => 'spotlight_back'])
-            ->assertRedirect(route('teacher.onboarding'));
-
-        $this->assertSame('0', $teacher->fresh()->teacher_onboarding['preferences']['beta_spotlight_step']);
-
-        $this->post(route('teacher.onboarding.update'), ['action' => 'spotlight_finish'])
-            ->assertRedirect(route('teacher.dashboard'));
-
-        $this->assertSame('completed', $teacher->fresh()->teacher_onboarding['status']);
-        $this->assertSame(5, \App\Models\User::query()->where('account_role', AccountRole::Student->value)->count());
+        $this->get(route('teacher.onboarding'))->assertRedirect(route('teacher.dashboard'));
     }
 
     public function test_beta_invite_no_longer_uses_personal_tokens(): void
@@ -384,35 +372,6 @@ class TeacherBetaAccessTest extends TestCase
             ->assertNotFound();
     }
 
-    public function test_beta_sample_students_land_in_the_teacher_class(): void
-    {
-        $this->useBeta();
-        $invited = app(TeacherBetaInvitationService::class)->invite('teacher@school.test', 'Teacher');
-
-        $this->actingAs($invited['user']->fresh())
-            ->post(route('teacher.onboarding.update'), [
-                'action' => 'spotlight_finish',
-            ])
-            ->assertRedirect(route('teacher.dashboard'));
-
-        $teacher = $invited['user']->fresh();
-        $this->assertNotNull($teacher->organisation_id);
-        $this->assertSame(5, \App\Models\User::query()->where('account_role', AccountRole::Student->value)->count());
-        $this->assertSame('1', $teacher->teacher_onboarding['preferences']['beta_demo_seeded']);
-        $this->assertGreaterThan(0, \App\Models\TeacherAssignment::query()->where('teacher_id', $teacher->id)->count());
-
-        $this->get('/teacher')
-            ->assertOk()
-            ->assertSee('beta_checklist', false)
-            ->assertSee('"id":"student"', false);
-
-        $this->post(route('teacher.onboarding.update'), [
-            'action' => 'spotlight_finish',
-        ])->assertRedirect(route('teacher.dashboard'));
-
-        $this->assertSame(5, \App\Models\User::query()->where('account_role', AccountRole::Student->value)->count());
-    }
-
     public function test_self_registered_teacher_can_open_the_workspace_overview(): void
     {
         $this->useBeta();
@@ -423,9 +382,6 @@ class TeacherBetaAccessTest extends TestCase
             'password' => 'secret-pass-1',
             'password_confirmation' => 'secret-pass-1',
         ])->assertRedirect(route('teacher.dashboard'));
-
-        $this->post(route('teacher.onboarding.update'), ['action' => 'dismiss'])
-            ->assertRedirect(route('teacher.dashboard'));
 
         $this->get('/teacher')->assertOk();
 
@@ -502,50 +458,6 @@ class TeacherBetaAccessTest extends TestCase
 
         $teacher = $invited['user']->fresh();
         $this->assertNotNull($teacher->organisation_id);
-    }
-
-    public function test_beta_setup_saves_preferences_and_resumes(): void
-    {
-        $this->useBeta();
-        $invited = app(TeacherBetaInvitationService::class)->invite('teacher@school.test', 'Amina');
-
-        $this->actingAs($invited['user']->fresh())
-            ->postJson(route('teacher.beta.preferences.update'), [
-                'teaching_context' => 'independent',
-                'classroom_size' => '1_10',
-                'learning_focus' => ['hifz', 'nazra'],
-            ])
-            ->assertOk()
-            ->assertJsonPath('checklist.preferences.teaching_context', 'independent')
-            ->assertJsonPath('checklist.setup.step', 'students')
-            ->assertJsonPath('checklist.setup.welcome', false);
-
-        $this->actingAs($invited['user']->fresh())
-            ->postJson(route('teacher.beta.setup'), ['action' => 'skip_students'])
-            ->assertOk()
-            ->assertJsonPath('checklist.setup.step', 'explore');
-
-        $this->actingAs($invited['user']->fresh())
-            ->postJson(route('teacher.beta.preferences.update'), [
-                'teaching_context' => 'tutor',
-                'classroom_size' => '11_30',
-                'learning_focus' => ['tajweed'],
-                'stay' => true,
-            ])
-            ->assertOk()
-            ->assertJsonPath('checklist.preferences.teaching_context', 'tutor')
-            ->assertJsonPath('checklist.preferences.classroom_size', '11_30')
-            ->assertJsonPath('checklist.setup.step', 'explore');
-
-        $this->actingAs($invited['user']->fresh())
-            ->postJson(route('teacher.beta.tour'), [
-                'status' => 'paused',
-                'step' => 2,
-                'version' => 1,
-            ])
-            ->assertOk()
-            ->assertJsonPath('checklist.tour.status', 'paused')
-            ->assertJsonPath('checklist.tour.step', 2);
     }
 
     public function test_beta_blocks_real_student_file_import_until_enabled(): void

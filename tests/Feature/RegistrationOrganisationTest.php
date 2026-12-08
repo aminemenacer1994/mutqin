@@ -319,8 +319,7 @@ class RegistrationOrganisationTest extends TestCase
             ->assertDontSee('data-organisation-catalog', false)
             ->assertDontSee('name="organisation_type"', false)
             ->assertDontSee('organisation-type-madrassa', false)
-            ->assertSee('data-register-step="account"', false)
-            ->assertSee('data-register-step="purpose"', false)
-            ->assertSee(__('ui.auth_purpose_heading'));
+            ->assertSee('name="account_role" value="individual"', false)
+            ->assertDontSee('data-register-step="purpose"', false);
     }
 }

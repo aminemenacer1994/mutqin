@@ -298,24 +298,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/teacher/onboarding', [TeacherOnboardingController::class, 'update'])
         ->middleware('teacher.features')
         ->name('teacher.onboarding.update');
-    Route::post('/teacher/beta/checklist/dismiss', [TeacherOnboardingController::class, 'dismissChecklist'])
-        ->middleware('teacher.features')
-        ->name('teacher.beta.checklist.dismiss');
-    Route::post('/teacher/beta/demo/reset', [TeacherOnboardingController::class, 'resetDemo'])
-        ->middleware('teacher.features')
-        ->name('teacher.beta.demo.reset');
-    Route::post('/teacher/beta/preferences', [TeacherOnboardingController::class, 'updatePreferences'])
-        ->middleware('teacher.features')
-        ->name('teacher.beta.preferences.update');
-    Route::post('/teacher/beta/setup', [TeacherOnboardingController::class, 'updateSetup'])
-        ->middleware('teacher.features')
-        ->name('teacher.beta.setup');
-    Route::post('/teacher/beta/tour', [TeacherOnboardingController::class, 'updateTour'])
-        ->middleware('teacher.features')
-        ->name('teacher.beta.tour');
-    Route::get('/teacher/beta/checklist', [TeacherOnboardingController::class, 'checklist'])
-        ->middleware('teacher.features')
-        ->name('teacher.beta.checklist');
     Route::get('/parent', [ParentDashboardPageController::class, 'index'])
         ->middleware('parent.features')
         ->name('parent.dashboard');

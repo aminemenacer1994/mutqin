@@ -1,0 +1,180 @@
+/* Individual account surfaces share one scale, palette and content alignment. */
+.user-dashboard.is-individual-experience {
+  --individual-width: 1120px;
+  --individual-ink: var(--teacher-text);
+  --individual-muted: var(--teacher-text-soft);
+  --individual-line: var(--teacher-line);
+  --individual-surface: var(--teacher-surface);
+  --individual-soft: color-mix(in srgb, var(--teacher-accent) 4%, var(--teacher-surface));
+}
+.user-dashboard.is-individual-experience :is(.individual-progress, .learner-settings) {
+  width: 100%;
+  max-width: var(--individual-width);
+  margin-inline: auto;
+  color: var(--individual-ink);
+}
+.user-dashboard.is-individual-experience :is(.individual-progress, .learner-settings) :is(h1, h2, h3) { text-wrap: balance; }
+.user-dashboard.is-individual-experience :is(.individual-progress, .learner-settings) .teacher-page-header { margin: 0 0 24px; }
+.user-dashboard.is-individual-experience :is(.individual-progress, .learner-settings) .teacher-page-header__title {
+  margin: 0;
+  font-size: clamp(28px, 2.5vw, 36px);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+}
+.user-dashboard.is-individual-experience :is(.teacher-page-header__subtitle, .teacher-page-header__hint) { margin: 8px 0 0; font-size: 14px; line-height: 1.6; color: var(--individual-muted); }
+.user-dashboard.is-individual-experience :is(.individual-progress, .learner-settings) .btn {
+  min-height: 44px;
+  padding: 11px 16px;
+  border-radius: 10px;
+  font-size: 14px !important;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.user-dashboard.is-individual-experience :is(.individual-progress, .learner-settings) .btn-primary { box-shadow: 0 2px 5px color-mix(in srgb, var(--teacher-accent) 13%, transparent); }
+.user-dashboard.is-individual-experience :is(.individual-progress, .learner-settings) :is(button, a, input, select):focus-visible { outline: 2px solid var(--teacher-accent); outline-offset: 3px; }
+.user-dashboard.is-individual-experience .teacher-nav-shell--desktop .teacher-nav { padding: 10px; border-radius: 18px; box-shadow: 0 3px 18px color-mix(in srgb, var(--individual-ink) 4%, transparent); }
+.user-dashboard.is-individual-experience .teacher-nav-shell--desktop .teacher-nav__link { min-height: 46px; padding: 12px; font-size: 14px; border-radius: 10px; }
+.user-dashboard.is-individual-experience .teacher-nav-shell--desktop .teacher-nav__logout-form { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--individual-line); }
+
+/* A warm selection treatment, isolated from global blue status badges. */
+.user-dashboard.is-individual-experience :is(.learner-settings__tab, .individual-progress__sections .teacher-tabs__tab) {
+  min-height: 48px;
+  padding: 12px 2px 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.user-dashboard.is-individual-experience :is(.learner-settings__tab, .individual-progress__sections .teacher-tabs__tab).is-active {
+  color: var(--teacher-accent-ink) !important;
+  background: transparent !important;
+  border-bottom-color: var(--teacher-accent);
+}
+.user-dashboard.is-individual-experience :is(.dash-range-toggle .btn, .individual-mobile__switch button, .profile-plan__switch button).is-active {
+  color: var(--teacher-accent-ink) !important;
+  background: var(--teacher-accent-soft) !important;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* Learning and insights use readable supporting copy and quiet, neutral totals. */
+.user-dashboard.is-individual-experience .individual-progress :is(.individual-progress__track-head p, .individual-progress__track-empty, .individual-progress__note) { font-size: 14px; line-height: 1.65; }
+.user-dashboard.is-individual-experience .individual-progress :is(.individual-progress__subhead, .individual-progress__track-head h3) { font-size: 17px; line-height: 1.4; }
+.user-dashboard.is-individual-experience .individual-progress .individual-progress__learning-track { padding: 28px; gap: 24px; border-radius: 18px; }
+.user-dashboard.is-individual-experience .individual-progress .individual-progress__track-head { grid-template-columns: 44px minmax(0, 1fr); gap: 14px; }
+.user-dashboard.is-individual-experience .individual-progress .individual-progress__track-icon { width: 44px; height: 44px; }
+.user-dashboard.is-individual-experience .individual-progress .individual-progress__resume-title { font-size: clamp(24px, 2.7cqi, 30px); }
+.user-dashboard.is-individual-experience .individual-progress .individual-progress__eyebrow { font-size: 11px; }
+.user-dashboard.is-individual-experience .individual-progress .individual-progress__stat { min-height: 114px; background: transparent !important; }
+.user-dashboard.is-individual-experience .individual-progress .individual-progress__stat-label { font-size: 13px; line-height: 1.5; }
+.user-dashboard.is-individual-experience .individual-progress .individual-progress__stat-value { font-size: 30px; }
+.user-dashboard.is-individual-experience .individual-progress .individual-progress__learning-context { margin-top: -6px; font-size: 12px; }
+.user-dashboard.is-individual-experience .individual-progress .individual-progress__text-action { font-size: 14px; }
+.user-dashboard.is-individual-experience .individual-progress .individual-progress__insight-empty { min-height: 204px; padding: 24px 18px; background: var(--individual-soft); }
+.user-dashboard.is-individual-experience .individual-progress .individual-progress__recitation-note { font-size: 12px; line-height: 1.6; border: 0; border-radius: 0; padding: 0; }
+.user-dashboard.is-individual-experience .individual-progress .individual-progress__recitation-start {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 48px 28px;
+  border: 1px solid var(--individual-line);
+  border-radius: 18px;
+  background: linear-gradient(145deg, var(--individual-soft), var(--individual-surface) 65%);
+  text-align: center;
+}
+.individual-progress__recitation-start h2 { max-width: 32ch; margin: 0; color: var(--individual-ink); font-size: 25px; font-weight: 650; letter-spacing: -0.025em; }
+.individual-progress__recitation-start > p { max-width: 54ch; margin: 0; }
+.individual-progress__recitation-symbol { display: grid; place-items: center; width: 60px; height: 60px; border: 1px solid var(--individual-line); border-radius: 20px; background: var(--individual-surface); color: var(--teacher-accent); font-size: 25px; }
+.individual-progress__recitation-steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 24px; margin: 4px 0 8px; padding: 14px 20px; list-style: none; border-block: 1px solid var(--individual-line); color: var(--individual-muted); font-size: 13px; }
+.individual-progress__upgrade-callout { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding: 12px 18px; border: 1px solid var(--individual-line); border-radius: 12px; background: var(--individual-soft); }
+.individual-progress__upgrade-callout > p { flex: 1 1 260px; margin: 0; }
+
+/* Photo and personal details have distinct areas, without a half-empty form. */
+.user-dashboard.is-individual-experience .learner-settings { gap: 0; }
+.user-dashboard.is-individual-experience .learner-settings__tabs { gap: 28px; margin-bottom: 28px; }
+.user-dashboard.is-individual-experience .learner-settings__card { width: 100%; max-width: none; gap: 24px; padding: 28px; border-radius: 18px; }
+.user-dashboard.is-individual-experience .learner-settings__card--profile { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 32px; }
+.user-dashboard.is-individual-experience .learner-settings__card--profile > .mutqin-avatar-editor { grid-column: 1; grid-row: 1; padding-inline-end: 32px; border-inline-end: 1px solid var(--individual-line); }
+.user-dashboard.is-individual-experience .learner-settings__card--profile > :is(.learner-settings__form, .teacher-account__error, .teacher-meta) { grid-column: 2; }
+.user-dashboard.is-individual-experience .learner-settings__card--profile .mutqin-avatar-editor__hero { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 18px; }
+.user-dashboard.is-individual-experience .mutqin-avatar-editor__hero-copy { min-width: 0; }
+.user-dashboard.is-individual-experience .mutqin-avatar-editor__hero-copy h3 { margin: 0 0 6px; font-size: 17px; font-weight: 650; }
+.user-dashboard.is-individual-experience .mutqin-avatar-editor__hero-copy p { font-size: 13px; line-height: 1.65; }
+.user-dashboard.is-individual-experience .mutqin-avatar-editor__actions { gap: 8px; margin-top: 16px; }
+.user-dashboard.is-individual-experience .mutqin-avatar-editor__upload:focus-within { outline: 2px solid var(--teacher-accent); outline-offset: 3px; }
+.user-dashboard.is-individual-experience .mutqin-avatar-editor__presets-wrap { padding-top: 20px; margin-top: 20px; }
+.user-dashboard.is-individual-experience .mutqin-avatar-editor__preset { width: 44px; height: 44px; min-width: 44px; padding: 3px; }
+.user-dashboard.is-individual-experience .mutqin-avatar-editor__presets { flex-wrap: wrap; gap: 8px; }
+.user-dashboard.is-individual-experience .learner-settings__form { width: 100%; max-width: 580px; gap: 9px; }
+.user-dashboard.is-individual-experience .learner-settings__form-intro { margin-bottom: 8px; }
+.learner-settings__form-intro h3 { margin: 0 0 6px; font-size: 17px; font-weight: 650; }
+.learner-settings__form-intro p { margin: 0; color: var(--teacher-text-soft); font-size: 13px; line-height: 1.6; }
+.user-dashboard.is-individual-experience .learner-settings__form label { margin-top: 12px; font-size: 14px; font-weight: 600; }
+.user-dashboard.is-individual-experience .learner-settings__form :is(.form-control, .form-select) { min-height: 48px; max-width: 100%; border-radius: 10px; font-size: 16px; color: var(--individual-ink); background-color: var(--individual-surface); }
+.user-dashboard.is-individual-experience .learner-settings__form-footer { display: flex; justify-content: flex-end; margin-top: 16px; padding-top: 20px; border-top: 1px solid var(--individual-line); }
+.user-dashboard.is-individual-experience .learner-settings__form-footer .btn { margin: 0; }
+.user-dashboard.is-individual-experience .learner-settings .teacher-account__section-head h2 { font-size: 18px; }
+.user-dashboard.is-individual-experience .learner-settings .teacher-account__section-head p { font-size: 14px; line-height: 1.6; }
+.user-dashboard.is-individual-experience .learner-settings__account-links { align-items: center; padding-top: 24px; margin-top: 4px; border-top: 1px solid var(--individual-line); }
+.user-dashboard.is-individual-experience .learner-settings__delete-form { margin-inline-start: auto; }
+
+/* Prices and benefits stay together; billing actions remain visible on paid plans. */
+.user-dashboard.is-individual-experience .profile-plan { gap: 22px; }
+.user-dashboard.is-individual-experience .profile-plan__current { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 20px; border: 1px solid var(--individual-line); border-radius: 12px; background: var(--individual-soft); }
+.profile-plan__current-copy { display: grid; gap: 4px; }
+.user-dashboard.is-individual-experience .profile-plan__current strong { font-size: 22px; letter-spacing: -0.02em; }
+.user-dashboard.is-individual-experience .profile-plan form { margin: 0; }
+.user-dashboard.is-individual-experience .profile-plan__switch { border-radius: 12px; background: var(--individual-soft); }
+.user-dashboard.is-individual-experience .profile-plan__switch button { min-height: 44px; padding: 10px 14px; border-radius: 9px; font-size: 14px; }
+.profile-plan__saving { display: inline-block; margin-inline-start: 6px; padding: 3px 5px; border-radius: 4px; background: var(--teacher-accent-soft); color: var(--teacher-accent-ink); font-size: 11px; }
+.user-dashboard.is-individual-experience .profile-plan__offer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 24px; padding: 28px; border-radius: 16px; background: linear-gradient(120deg, var(--individual-soft), var(--individual-surface)); }
+.profile-plan__eyebrow { color: var(--teacher-accent-ink); font-size: 12px; font-weight: 600; }
+.user-dashboard.is-individual-experience .profile-plan__offer h3 { margin: 4px 0 8px; font-size: 26px; letter-spacing: -0.025em; }
+.profile-plan__description { max-width: 42ch; margin: 0; color: var(--teacher-text-soft); font-size: 14px; line-height: 1.65; }
+.profile-plan__offer-price { display: grid; gap: 6px; text-align: end; }
+.user-dashboard.is-individual-experience .profile-plan__price { margin: 0; white-space: nowrap; }
+.user-dashboard.is-individual-experience .profile-plan__price span { font-size: 34px; font-weight: 650; letter-spacing: -0.04em; }
+.profile-plan__features { display: grid; gap: 12px; min-width: 0; padding: 0; margin: 0; list-style: none; }
+.profile-plan__features li { display: flex; gap: 10px; align-items: baseline; font-size: 14px; line-height: 1.5; }
+.profile-plan__features .bi { color: var(--teacher-accent-ink); }
+.user-dashboard.is-individual-experience .profile-plan__offer > :is(form, .btn) { align-self: end; justify-self: end; }
+.user-dashboard.is-individual-experience .profile-plan__note { display: flex; gap: 8px; align-items: baseline; font-size: 13px; }
+
+@media (max-width: 1199.98px) {
+  .user-dashboard.is-individual-experience .learner-settings__card--profile { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .user-dashboard.is-individual-experience .learner-settings__card--profile > .mutqin-avatar-editor { grid-column: 1; grid-row: auto; padding: 0 0 24px; border-inline-end: 0; border-bottom: 1px solid var(--individual-line); }
+  .user-dashboard.is-individual-experience .learner-settings__card--profile > :is(.learner-settings__form, .teacher-account__error, .teacher-meta) { grid-column: 1; }
+  .user-dashboard.is-individual-experience .learner-settings__card--profile .mutqin-avatar-editor__hero { grid-template-columns: auto minmax(0, 1fr); }
+}
+@media (max-width: 991.98px) {
+  .user-dashboard.is-individual-experience .individual-progress .individual-progress__note { font-size: 13px; }
+  .user-dashboard.is-individual-experience .individual-progress .individual-mobile__summary span { font-size: 12px; }
+  .user-dashboard.is-individual-experience .individual-mobile__detail-nav button { font-size: 14px; }
+  .user-dashboard.is-individual-experience .individual-mobile__focus-card .individual-mobile__cta { justify-self: stretch; }
+  .user-dashboard.is-individual-experience .learner-settings__card { padding: 22px; }
+  .user-dashboard.is-individual-experience .individual-profile-mobile { gap: 24px; }
+  .user-dashboard.is-individual-experience .individual-profile-mobile__identity { padding: 24px; border: 1px solid var(--individual-line); border-radius: 18px; background: var(--individual-surface); }
+  .user-dashboard.is-individual-experience .individual-profile-mobile__rows { gap: 0; overflow: hidden; border: 1px solid var(--individual-line); border-radius: 16px; background: var(--individual-surface); }
+  .user-dashboard.is-individual-experience .individual-profile-mobile__row { gap: 14px; min-height: 82px; padding: 18px; border: 0; border-bottom: 1px solid var(--individual-line); border-radius: 0; }
+  .user-dashboard.is-individual-experience .individual-profile-mobile__row:last-child { border-bottom: 0; }
+  .user-dashboard.is-individual-experience .individual-profile-mobile__row > .bi:first-child { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 12px; background: var(--individual-soft); color: var(--teacher-accent-ink); }
+  .user-dashboard.is-individual-experience .individual-profile-mobile__row small { font-size: 13px; line-height: 1.5; }
+  .user-dashboard.is-individual-experience .individual-profile-mobile__bar { display: flex; gap: 14px; margin-bottom: 24px; }
+  .user-dashboard.is-individual-experience .individual-profile-mobile__back { padding: 8px 12px; border: 1px solid var(--individual-line); border-radius: 10px; }
+  .user-dashboard.is-individual-experience .learner-settings__form-footer .btn { width: 100%; }
+}
+@media (max-width: 575.98px) {
+  .user-dashboard.is-individual-experience .learner-settings__card { padding: 20px; }
+  .user-dashboard.is-individual-experience .learner-settings__card--profile .mutqin-avatar-editor__hero { grid-template-columns: minmax(0, 1fr); }
+  .user-dashboard.is-individual-experience .profile-plan__offer { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 22px; }
+  .profile-plan__offer-price { text-align: start; }
+  .user-dashboard.is-individual-experience .profile-plan__offer > :is(form, .btn) { justify-self: stretch; width: 100%; }
+  .user-dashboard.is-individual-experience .profile-plan__offer > form .btn { width: 100%; }
+  .user-dashboard.is-individual-experience .profile-plan__switch { width: 100%; }
+  .user-dashboard.is-individual-experience .profile-plan__switch button { flex: 1; padding-inline: 8px; }
+  .user-dashboard.is-individual-experience .learner-settings__account-links { align-items: start; flex-direction: column; }
+  .user-dashboard.is-individual-experience .learner-settings__delete-form { margin-inline-start: 0; }
+  .user-dashboard.is-individual-experience .individual-progress__recitation-start { padding: 32px 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .user-dashboard.is-individual-experience :is(.individual-progress, .learner-settings) * { scroll-behavior: auto; transition: none; }
+}

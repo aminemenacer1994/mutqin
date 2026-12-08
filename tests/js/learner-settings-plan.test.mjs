@@ -15,6 +15,7 @@ assert.match(settings, /learner-settings__card--security/)
 assert.doesNotMatch(settings, /href="\/profile#subscription"/)
 assert.match(picker, /action="\/checkout"/)
 assert.match(picker, /action="\/billing\/portal"/)
-assert.match(picker, /profile-plan__grid/)
+assert.match(picker, /profile-plan__features/)
+assert.doesNotMatch(picker, /comparisonRows\.achievements/)
 
 console.log('learner-settings-plan.test.mjs: ok')

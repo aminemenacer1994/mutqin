@@ -15,8 +15,7 @@ use App\Models\User;
  * Get Pro from /pricing stores a plan and resumes Stripe checkout after auth.
  * Connection setup is optional via Connect — never forced after signup.
  * Existing teachers with no classroom-setup record keep the dashboard.
- * On beta.mutqin.ai, invited teachers open personalised onboarding when it is
- * still active, otherwise the teacher dashboard.
+ * On beta.mutqin.ai, verified teachers land on the teacher dashboard.
  */
 final class AuthRedirect
 {
@@ -30,8 +29,6 @@ final class AuthRedirect
 
         if ($user !== null && TeacherBeta::enforced()) {
             if (TeacherFeatures::enabled() && $user->isTeacher()) {
-                // Beta setup lives on the dashboard (welcome, preferences, import).
-                // The older full-page spotlight is not the landing page.
                 return 'teacher.dashboard';
             }
 

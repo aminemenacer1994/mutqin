@@ -468,7 +468,10 @@ class TeacherBetaInvitationService
                 app(GroupMembershipService::class)->joinAsTeacher($user, $group);
             }
 
-            return $user->fresh() ?? $user;
+            $user = $user->fresh() ?? $user;
+            TeacherOnboarding::completeBetaAccess($user);
+
+            return $user;
         });
     }
 

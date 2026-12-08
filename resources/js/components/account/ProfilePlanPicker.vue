@@ -5,25 +5,38 @@
       <strong>{{ t('pricingPage.fullAccess') }}</strong>
     </div>
     <div v-else class="profile-plan__current">
-      <span>{{ t('pricingPage.currentPlan') }}</span>
-      <strong>{{ currentPlanName }}</strong>
+      <div class="profile-plan__current-copy">
+        <span>{{ t('pricingPage.currentPlan') }}</span>
+        <strong>{{ currentPlanName }}</strong>
+      </div>
+      <form v-if="canManageBilling" method="POST" action="/billing/portal" @submit="onSubmit">
+        <input type="hidden" name="_token" :value="token">
+        <button type="submit" class="btn btn-outline-secondary" :disabled="busy">{{ busy ? t('pricingPage.submitting') : t('pricingPage.manageBilling') }}</button>
+      </form>
     </div>
 
-    <div v-if="showBillingSwitch" class="profile-plan__switch" role="group" :aria-label="t('pricingPage.billingToggleLabel')">
+    <div v-if="upgradeOffer && showBillingSwitch" class="profile-plan__switch" role="group" :aria-label="t('pricingPage.billingToggleLabel')">
       <button type="button" :class="{ 'is-active': billingCycle === 'monthly' }" :aria-pressed="billingCycle === 'monthly' ? 'true' : 'false'" @click="billingCycle = 'monthly'">{{ t('homepage.pricing.monthly') }}</button>
-      <button v-if="annualEnabled" type="button" :class="{ 'is-active': billingCycle === 'annual' }" :aria-pressed="billingCycle === 'annual' ? 'true' : 'false'" @click="billingCycle = 'annual'">{{ t('homepage.pricing.yearly') }}</button>
+      <button v-if="annualEnabled" type="button" :class="{ 'is-active': billingCycle === 'annual' }" :aria-pressed="billingCycle === 'annual' ? 'true' : 'false'" @click="billingCycle = 'annual'">{{ t('homepage.pricing.yearly') }} <span v-if="billing.annualDiscountPercent > 0" class="profile-plan__saving">{{ t('pricingPage.annualSavings', { percent: billing.annualDiscountPercent }) }}</span></button>
       <button v-if="lifetimeEnabled" type="button" :class="{ 'is-active': billingCycle === 'lifetime' }" :aria-pressed="billingCycle === 'lifetime' ? 'true' : 'false'" @click="billingCycle = 'lifetime'">{{ t('homepage.pricing.lifetime') }}</button>
     </div>
 
     <article v-if="upgradeOffer" class="profile-plan__offer">
       <div class="profile-plan__offer-copy">
+        <span v-if="upgradeOffer.id === 'premium'" class="profile-plan__eyebrow">{{ t('pricingPage.simple.proAll') }}</span>
         <h3>{{ upgradeOffer.name }}</h3>
+        <p class="profile-plan__description">{{ t('pricingPage.simple.proDescription') }}</p>
+      </div>
+      <div class="profile-plan__offer-price">
         <p class="profile-plan__price">
           <span>{{ currencySymbol }}{{ upgradeOffer.amount }}</span>
           <small v-if="upgradeOffer.period">{{ upgradeOffer.period }}</small>
         </p>
         <p v-if="upgradeOffer.priceHint" class="profile-plan__hint">{{ upgradeOffer.priceHint }}</p>
       </div>
+      <ul class="profile-plan__features">
+        <li v-for="feature in upgradeOffer.features" :key="feature"><i class="bi bi-check2" aria-hidden="true"></i><span>{{ feature }}</span></li>
+      </ul>
       <form v-if="upgradeOffer.ctaType === 'portal'" method="POST" action="/billing/portal" @submit="onSubmit">
         <input type="hidden" name="_token" :value="token">
         <button type="submit" class="btn btn-primary btn-sm" :disabled="busy">{{ busy ? t('pricingPage.submitting') : upgradeOffer.ctaLabel }}</button>
@@ -36,7 +49,7 @@
       <span v-else class="btn btn-outline-secondary btn-sm" aria-current="true">{{ upgradeOffer.ctaLabel }}</span>
     </article>
     <p v-if="trialDisclosure" class="profile-plan__note">{{ trialDisclosure }}</p>
-    <p class="profile-plan__note">{{ t('pricingPage.trustCancel') }}</p>
+    <p v-if="upgradeOffer && billingCycle !== 'lifetime'" class="profile-plan__note"><i class="bi bi-shield-check" aria-hidden="true"></i> {{ t('pricingPage.trustCancel') }}</p>
   </div>
 </template>
 
@@ -95,6 +108,9 @@ export default {
     superAdmin() {
       return this.subscription.super_admin === true
         || (typeof window !== 'undefined' && window.mutqinEntitlements?.override === 'super_admin')
+    },
+    canManageBilling() {
+      return typeof window !== 'undefined' && window.mutqinCanManageBilling === true
     },
     currentTier() {
       return String((typeof window !== 'undefined' && window.mutqinSubscriptionTier) || 'free').toLowerCase()
@@ -194,7 +210,7 @@ export default {
             lifetime: billing.premiumLifetime,
           }),
           features: [
-            perDay(billing.premiumChecks),
+            this.t('pricingPage.simple.freeChecks', { count: billing.premiumChecks }),
             this.t('pricingPage.comparisonRows.analytics'),
             this.t('pricingPage.comparisonRows.identifyWeakAyahs'),
           ],
@@ -210,7 +226,7 @@ export default {
             lifetime: billing.premiumPlusLifetime,
           }),
           features: [
-            this.t('pricingPage.comparisonValues.unlimited'),
+            this.t('pricingPage.simple.proChecks'),
             this.t('pricingPage.comparisonRows.offlineAudio'),
           ],
           ...cta('premium_plus', checkoutKey('premium_plus')),

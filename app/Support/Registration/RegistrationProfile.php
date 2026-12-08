@@ -49,15 +49,12 @@ final class RegistrationProfile
     }
 
     /**
-     * Account-details plus a separate purpose step are for local development and
-     * automated tests only. Deployed environments keep the single-step register
-     * form (defaults to individual).
+     * Role selection on register is hidden for now; new accounts default to individual.
+     * Other roles can still be assigned server-side when needed (e.g. tests, admin).
      */
     public static function showsPurposeStepOnRegister(): bool
     {
-        return count(self::allowedAccountRoles()) > 1
-            && app()->environment(['local', 'testing'])
-            && ! TeacherBeta::enforced();
+        return false;
     }
 
     /**

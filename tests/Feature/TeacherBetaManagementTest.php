@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\Auth\TeacherBetaInvitationService;
 use App\Services\UserAiReciteUsageService;
 use App\Support\TeacherBeta;
+use App\Support\TeacherOnboarding;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
@@ -121,13 +122,10 @@ class TeacherBetaManagementTest extends TestCase
 
         $this->assertFalse(TeacherBeta::realStudentImportsEnabled());
 
-        $this->actingAs($invited['user']->fresh())
-            ->post(route('teacher.onboarding.update'), [
-                'action' => 'spotlight_finish',
-            ])
-            ->assertRedirect(route('teacher.dashboard'));
+        $teacher = app(TeacherBetaInvitationService::class)->ensurePersonalClassroom($invited['user']->fresh());
+        TeacherOnboarding::rememberBetaPreferences($teacher, ['beta_demo_seeded' => '1']);
 
-        $this->assertSame('1', $invited['user']->fresh()->teacher_onboarding['preferences']['beta_demo_seeded']);
+        $this->assertSame('1', $teacher->fresh()->teacher_onboarding['preferences']['beta_demo_seeded']);
     }
 
     private function useBeta(): void

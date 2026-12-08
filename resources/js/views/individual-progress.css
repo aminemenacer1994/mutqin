@@ -1848,8 +1848,9 @@ html[data-theme="sepia"] .individual-progress__stat,
 }
 .individual-progress .individual-progress__sections .teacher-tabs__tab.nav-link.is-active {
   border-bottom-color: var(--accent);
-  color: var(--ip-ink);
-  background: transparent;
+  /* Navigation selection is not the global blue informational status. */
+  color: var(--ip-ink) !important;
+  background: transparent !important;
 }
 .individual-progress .individual-progress__panel { gap: 20px; }
 .individual-progress .individual-progress__subhead { margin: 0; font-size: 1.05rem; font-weight: 650; letter-spacing: -0.025em; }
@@ -1991,7 +1992,7 @@ html[data-theme="sepia"] .individual-progress__stat,
 .individual-progress .individual-mobile__bar .individual-mobile__title { font-size: 1.35rem; }
 .individual-mobile__detail-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-bottom: 1px solid var(--ip-line); }
 .individual-mobile__detail-nav button { min-height: 48px; padding: 10px 3px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--ip-muted); background: transparent; font: inherit; font-size: 0.8rem; font-weight: 600; overflow-wrap: anywhere; }
-.individual-mobile__detail-nav button.is-active { border-bottom-color: var(--accent); color: var(--ip-ink); }
+.individual-mobile__detail-nav button.is-active { border-bottom-color: var(--accent); color: var(--ip-ink) !important; background: transparent !important; }
 .individual-progress .individual-mobile__panel { gap: 18px; }
 .individual-mobile__focus-card,
 .individual-progress .individual-mobile__next { display: grid; gap: 14px; padding: 22px; border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--ip-line)); border-radius: 18px; background: linear-gradient(120deg, var(--ip-wash), var(--ip-surface)); }
@@ -2005,7 +2006,9 @@ html[data-theme="sepia"] .individual-progress__stat,
 .individual-progress .individual-mobile__panel .individual-progress__list { border: 0; border-radius: 0; }
 .individual-progress .individual-mobile__panel .individual-progress__list li { padding: 14px 0; }
 .individual-progress .individual-mobile__panel .individual-progress__list a { flex-shrink: 0; }
-.individual-progress .individual-mobile__panel .ip-path__copy { display: grid; gap: 16px; }
+.individual-progress .individual-mobile__panel .ip-path__main { grid-template-areas: "copy"; }
+.individual-progress .individual-mobile__panel .ip-path__copy { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.individual-progress .individual-mobile__panel .ip-path__copy > * { grid-area: auto; min-width: 0; }
 .individual-progress .individual-mobile__panel .ip-path__copy > .individual-progress__note { padding-inline-start: 38px; font-size: 0.72rem; }
 .individual-progress .individual-mobile__panel .ip-path__arabic { margin: 0; padding: 18px 12px; font-size: 1.5rem; }
 .individual-progress .individual-mobile__panel .ip-path__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }

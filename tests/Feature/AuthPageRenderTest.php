@@ -172,12 +172,11 @@ class AuthPageRenderTest extends TestCase
             ->assertSee(__('ui.auth_register_heading'))
             ->assertDontSee('auth-offer', false)
             ->assertSee(__('ui.continue_google'))
-            ->assertSee('data-register-step="account"', false)
-            ->assertSee('data-register-step="purpose"', false)
-            ->assertSee('class="auth-role"', false)
-            ->assertSee('id="account-role-individual"', false)
-            ->assertSee(__('ui.auth_role_prompt'))
-            ->assertSee(__('ui.auth_purpose_heading'))
+            ->assertSee('data-show-purpose="0"', false)
+            ->assertSee('name="account_role" value="individual"', false)
+            ->assertDontSee('class="auth-role"', false)
+            ->assertDontSee('id="account-role-individual"', false)
+            ->assertDontSee('data-register-step="purpose"', false)
             ->assertDontSee('name="organisation_type"', false)
             ->assertSee(__('ui.create_account'));
     }

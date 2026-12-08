@@ -2,7 +2,7 @@
   <header class="dash-reveal teacher-hero" :class="mobileShell ? 'teacher-hero--mobile' : 'teacher-hero--desktop'">
     <div class="teacher-hero__row">
       <div class="teacher-hero__identity">
-        <span class="teacher-hero__mark" aria-hidden="true"><i class="bi bi-mortarboard"></i></span>
+        <span v-if="!teacherBeta" class="teacher-hero__mark" aria-hidden="true"><i class="bi bi-mortarboard"></i></span>
         <div class="teacher-hero__copy">
           <p class="teacher-hero__eyebrow">{{ t('teacher.workspace_label') }}</p>
           <h1 class="teacher-hero__title">{{ t('teacher.greeting', { name: firstName }) }}</h1>
@@ -10,8 +10,7 @@
             <i class="bi bi-building" aria-hidden="true"></i>
             {{ organisationName }}
           </p>
-          <p v-else-if="teacherBeta" class="teacher-meta">{{ t('teacher.workspace_independent') }}</p>
-          <p v-else class="teacher-meta">{{ t('ui.connections_status_none') }}</p>
+          <p v-else-if="!teacherBeta" class="teacher-meta">{{ t('ui.connections_status_none') }}</p>
         </div>
       </div>
       <div class="teacher-hero__actions">
