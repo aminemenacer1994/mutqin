@@ -78,7 +78,7 @@ Passed from `DashboardController` → `TeacherDashboard.vue` → shell children.
 | Three-step beta onboarding (teaching profile, subjects, classroom) | **Done** | `teacher/beta-onboarding.blade.php`. Production teacher onboarding is unchanged. |
 | Getting-started checklist | **Done** | Computed from students, assignments, assessments, AI usage, and feedback. Dismiss and edit preferences from the teacher workspace. |
 | Demo classroom | **Done** | Five fictional students, four sample assignments, one plan. Removable without touching other students. Real imports stay off until an admin enables them. |
-| Phased groups | **Done** | Week 1–4 cumulative caps (5 / 15 / 30 / 50), editable in admin. |
+| Phased groups | **Done** | Week 1–4 date windows with a 50-teacher cap each, editable in admin. |
 | Admin settings | **Done** | Max teachers, AI daily limit, open/closed, real-student import flag, bulk invite, resend. |
 | Beta ended screen | **Done** | `/beta/ended` when a participant's access has finished. No charge and no subscription enrolment. |
 

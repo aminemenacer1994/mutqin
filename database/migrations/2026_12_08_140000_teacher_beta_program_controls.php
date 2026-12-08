@@ -38,9 +38,9 @@ return new class extends Migration
 
         $start = now()->startOfDay();
         $rows = [
-            ['Week 1', 1, 5, 0, 6],
-            ['Week 2', 2, 15, 7, 13],
-            ['Week 3', 3, 30, 14, 20],
+            ['Week 1', 1, 50, 0, 6],
+            ['Week 2', 2, 50, 7, 13],
+            ['Week 3', 3, 50, 14, 20],
             ['Week 4', 4, 50, 21, 27],
         ];
 
