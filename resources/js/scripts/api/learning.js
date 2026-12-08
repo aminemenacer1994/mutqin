@@ -361,10 +361,14 @@ export const learningApi = {
     const params = { type, format, range }
     if (from) params.from = from
     if (to) params.to = to
+    const accept = format === 'csv'
+      ? 'text/csv,application/json'
+      : 'application/pdf,application/octet-stream,application/json'
     const response = await http.get('/learning/individual-reports/export', {
       params,
       responseType: 'blob',
       headers: {
+        Accept: accept,
         'Cache-Control': 'no-cache',
         Pragma: 'no-cache',
       },

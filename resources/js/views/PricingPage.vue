@@ -368,6 +368,12 @@ export default {
         || window.mutqinEntitlements?.override === 'super_admin';
     });
 
+    const showSuperAdminPricingCta = computed(() => {
+      if (!isSuperAdmin.value || typeof window === 'undefined') return false;
+      const env = String(window.mutqinAppEnv || 'production').toLowerCase();
+      return env === 'local' || env === 'testing';
+    });
+
     function ctaLabels() {
       return {
         current: t('pricingPage.currentPlan'),
@@ -392,7 +398,7 @@ export default {
         hasPaidAccess: hasPaidAccess.value,
         canManageBilling: canManageBilling.value,
         publicCheckoutEnabled,
-        superAdmin: isSuperAdmin.value,
+        superAdmin: showSuperAdminPricingCta.value,
         scheduledPlan: subscription.scheduled_plan || '',
         trialEligible: publicCheckoutEnabled && billingCycle.value !== 'lifetime',
         trialUsed: subscription.trial_used === true,

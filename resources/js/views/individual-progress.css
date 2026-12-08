@@ -1965,6 +1965,28 @@ html[data-theme="sepia"] .individual-progress__stat,
 .individual-progress .ip-path__title strong { font-size: 0.94rem; }
 .individual-progress .ip-path__arabic { justify-content: center; padding: 22px 18px; border: 1px solid color-mix(in srgb, var(--ip-line) 60%, transparent); border-radius: 12px; background: var(--ip-wash); font-size: 1.65rem; line-height: 2.15; text-align: center; }
 .individual-progress .ip-path__actions { grid-area: actions; align-items: center; gap: 8px; margin: 0; padding-top: 4px; }
+.individual-progress .ip-path__actions--streamlined {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.individual-progress .ip-path__actions--streamlined > li { display: contents; }
+.individual-progress .ip-path__actions--streamlined .dash-btn { width: auto; flex: 0 1 auto; }
+.individual-progress .ip-path__actions--streamlined .ip-path__actions-results {
+  display: block;
+  flex: 1 1 100%;
+  margin: 2px 0 0;
+  text-align: center;
+}
+@media (min-width: 520px) {
+  .individual-progress .ip-path__actions--streamlined .ip-path__actions-results {
+    flex: 1 1 auto;
+    margin: 0;
+    margin-inline-start: auto;
+    text-align: end;
+  }
+}
 .individual-progress .ip-path__actions li:last-child:has(button) { margin-inline-start: auto; }
 .individual-progress .ip-path__actions .dash-btn { padding-inline: 12px; font-size: 0.78rem; }
 .individual-progress .individual-progress__status { min-height: 24px; padding: 4px 8px; font-size: 0.68rem; font-weight: 600; }
@@ -2011,9 +2033,12 @@ html[data-theme="sepia"] .individual-progress__stat,
 .individual-progress .individual-mobile__panel .ip-path__copy > * { grid-area: auto; min-width: 0; }
 .individual-progress .individual-mobile__panel .ip-path__copy > .individual-progress__note { padding-inline-start: 38px; font-size: 0.72rem; }
 .individual-progress .individual-mobile__panel .ip-path__arabic { margin: 0; padding: 18px 12px; font-size: 1.5rem; }
-.individual-progress .individual-mobile__panel .ip-path__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.individual-progress .individual-mobile__panel .ip-path__actions .dash-btn { display: flex; justify-content: center; width: 100%; height: 100%; }
-.individual-progress .individual-mobile__panel .ip-path__actions li:last-child:has(button) { margin: 0; text-align: center; }
+.individual-progress .individual-mobile__panel .ip-path__actions--streamlined .dash-btn {
+  display: inline-flex;
+  justify-content: center;
+  width: auto;
+  min-height: 40px;
+}
 .individual-progress .individual-mobile__switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; background: var(--ip-surface); border: 1px solid var(--ip-line); border-radius: 12px; }
 .individual-progress .individual-mobile__switch button { border: 0; border-radius: 8px; background: transparent; font-size: 0.8rem; }
 .individual-progress .individual-mobile__switch button.is-active { background: var(--accent-light); }

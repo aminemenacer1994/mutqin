@@ -8,10 +8,10 @@
   --hp-glow: color-mix(in srgb, var(--accent) 14%, transparent);
   --hp-border: color-mix(in srgb, var(--accent) 12%, var(--border));
   --hp-focus: color-mix(in srgb, var(--accent) 20%, transparent);
-  --pricing-emerald: #047857;
-  --pricing-emerald-deep: #065f46;
-  --pricing-forest: #0f6b4f;
-  --pricing-mint: #d1fae5;
+  --pricing-emerald: #8b5e3c;
+  --pricing-emerald-deep: #5c3d26;
+  --pricing-forest: #6b4423;
+  --pricing-mint: #f3eadf;
   --pricing-card-bg: color-mix(in srgb, var(--surface-strong) 96%, #fff);
   --pricing-card-fill: linear-gradient(
     168deg,
@@ -47,25 +47,25 @@
   );
   --pricing-switch-active-bg: linear-gradient(
     145deg,
-    color-mix(in srgb, var(--success, #059669) 92%, #fff) 0%,
-    var(--success, #059669) 42%,
+    color-mix(in srgb, var(--accent, #8b5e3c) 92%, #fff) 0%,
+    var(--accent, #8b5e3c) 42%,
     var(--pricing-emerald-deep) 100%
   );
   --pricing-switch-active-bg-hover: linear-gradient(
     145deg,
-    color-mix(in srgb, var(--success, #059669) 78%, #fff) 0%,
-    var(--success, #059669) 38%,
+    color-mix(in srgb, var(--accent, #8b5e3c) 78%, #fff) 0%,
+    var(--accent, #8b5e3c) 38%,
     color-mix(in srgb, var(--pricing-emerald-deep) 88%, #000) 100%
   );
-  --pricing-switch-active-ink: #ecfdf5;
-  --pricing-switch-focus: 0 0 0 3px color-mix(in srgb, var(--success, #059669) 28%, transparent);
+  --pricing-switch-active-ink: #fffaf5;
+  --pricing-switch-focus: 0 0 0 3px color-mix(in srgb, var(--accent, #8b5e3c) 28%, transparent);
   --pricing-btn-premium: linear-gradient(
     145deg,
-    color-mix(in srgb, var(--success, #059669) 86%, #fff) 0%,
-    var(--success, #059669) 48%,
+    color-mix(in srgb, var(--accent, #8b5e3c) 86%, #fff) 0%,
+    var(--accent, #8b5e3c) 48%,
     var(--pricing-emerald-deep) 100%
   );
-  --pricing-btn-plus: linear-gradient(145deg, #138a66 0%, var(--pricing-forest) 52%, #0a4f3a 100%);
+  --pricing-btn-plus: linear-gradient(145deg, #a77145 0%, var(--pricing-forest) 52%, #4a2f1c 100%);
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -376,11 +376,11 @@
   isolation: isolate;
   display: grid;
   grid-template-rows: auto auto auto 1fr;
-  gap: 1.2rem;
+  gap: 0.95rem;
   height: 100%;
   min-width: 0;
   margin: 0;
-  padding: 1.75rem 1.6rem 1.85rem;
+  padding: 1.35rem 1.25rem 1.4rem;
   border-radius: 1.15rem;
   border: 1px solid color-mix(in srgb, var(--hp-border) 92%, transparent);
   background: var(--pricing-card-fill);
@@ -500,7 +500,7 @@
     color-mix(in srgb, var(--pricing-card-bg) 90%, var(--pricing-emerald)) 100%
   );
   box-shadow: var(--pricing-featured-shadow);
-  padding: calc(1.75rem - 1.5px) calc(1.6rem - 1.5px) calc(1.85rem - 1.5px);
+  padding: calc(1.35rem - 1.5px) calc(1.25rem - 1.5px) calc(1.4rem - 1.5px);
 }
 
 .pricing-card--featured::before {
@@ -629,10 +629,10 @@
   flex: 0 0 auto;
   width: auto;
   max-width: 100%;
-  padding: 0.28rem 0.6rem;
+  padding: 0.38rem 0.72rem;
   border-radius: 999px;
   box-sizing: border-box;
-  font-size: 0.68rem;
+  font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   text-transform: none;
@@ -640,10 +640,10 @@
   white-space: nowrap;
   line-height: 1.2;
   overflow: visible;
-  color: #ecfdf5;
+  color: #fffaf5;
   background: var(--pricing-btn-premium);
   box-shadow:
-    0 2px 8px color-mix(in srgb, var(--success, #059669) 26%, transparent),
+    0 2px 8px color-mix(in srgb, var(--accent, #8b5e3c) 26%, transparent),
     inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent);
 }
 
@@ -675,8 +675,8 @@
 .pricing-price-block {
   display: grid;
   align-content: end;
-  gap: 0.35rem;
-  min-height: 3.15rem;
+  gap: 0.25rem;
+  min-height: 2.6rem;
 }
 
 .pricing-price {
@@ -698,7 +698,7 @@
 
 .pricing-price-amount {
   font-family: var(--hp-display);
-  font-size: clamp(2rem, 4.2vw, 2.55rem);
+  font-size: clamp(2.35rem, 4.8vw, 3rem);
   font-weight: 600;
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
@@ -732,7 +732,7 @@
 }
 
 .pricing-grid:has(.pricing-price-hint:not(.is-empty)) .pricing-price-block {
-  min-height: 4.35rem;
+  min-height: 3.35rem;
 }
 
 .pricing-grid:has(.pricing-price-hint:not(.is-empty)) .pricing-price-hint {

@@ -5004,6 +5004,17 @@
             color: var(--accent);
         }
 
+        .app-navbar .offcanvas-body .nav-link--upgrade {
+            border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+            border-radius: 12px;
+            background: color-mix(in srgb, var(--accent-light) 55%, var(--surface));
+            color: var(--accent-strong, var(--accent));
+        }
+
+        .app-navbar .offcanvas-body .nav-link--upgrade .nav-link-icon {
+            color: var(--accent-strong, var(--accent));
+        }
+
         .app-navbar .offcanvas-body .mobile-nav-feedback {
             grid-template-columns: 44px minmax(0, 1fr);
             width: 100%;
@@ -8492,39 +8503,6 @@
                         @endauth
                     </div>
                     <div class="mobile-nav-header-actions">
-                        @auth
-                            @unless ($authAwaitingVerification)
-                            <div class="dropdown mobile-nav-overflow">
-                                <button
-                                    type="button"
-                                    class="btn app-overflow-toggle"
-                                    data-bs-toggle="dropdown"
-                                    data-bs-auto-close="true"
-                                    aria-expanded="false"
-                                    aria-haspopup="menu"
-                                    aria-label="{{ __('ui.account_menu') }}"
-                                >
-                                    <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
-                                </button>
-                                <ul class="dropdown-menu dropdown-menu-end app-account-menu" role="menu" aria-label="{{ __('ui.account_menu') }}">
-                                    <li class="dropdown-header app-user-menu-identity" role="presentation">
-                                        <span class="app-user-avatar app-user-avatar--{{ $navAvatarUrl ? 'media' : 'initials' }}@if (in_array($navAvatarKind, ['preset', 'external'], true)) app-user-avatar--{{ $navAvatarKind }}@endif" data-app-user-avatar-wrap aria-hidden="true">
-                                            @if ($navAvatarUrl)
-                                                <img class="app-user-avatar__img" data-app-user-avatar-img src="{{ $navAvatarUrl }}" alt="" width="30" height="30" decoding="async" loading="eager"@if ($navAvatarSrcset) srcset="{{ $navAvatarSrcset }}" sizes="30px"@endif>
-                                            @endif
-                                            <span class="app-user-avatar__initials" data-app-user-avatar-fallback @if ($navAvatarUrl) hidden @endif>{{ $navAvatarInitials }}</span>
-                                        </span>
-                                        <span class="app-user-menu-identity__copy">
-                                            <strong>{{ Auth::user()->name ?? __('ui.user') }}</strong>
-                                            <span class="plan-pill {{ $navUser->billingSubscriptionTier() === 'pro' ? 'plan-pill--pro' : '' }}">{{ __("profile.tier_{$navUser->billingSubscriptionTier()}") }}</span>
-                                        </span>
-                                    </li>
-                                    <li role="separator"><hr class="dropdown-divider"></li>
-                                    @include('partials.app-account-menu-items', ['logoutFormId' => 'mobileLogoutForm'])
-                                </ul>
-                            </div>
-                            @endunless
-                        @endauth
                         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#primaryNavbar" aria-label="{{ __('ui.close_navigation') }}"></button>
                     </div>
                 </div>
@@ -8590,25 +8568,7 @@
                         @unless ($authAwaitingVerification)
                         <div class="mobile-nav-account mobile-nav-only" aria-label="{{ __('ui.account') }}">
                             <span class="mobile-nav-section-label">{{ __('ui.account') }}</span>
-                            <a class="nav-link {{ request()->routeIs('profile.*') ? 'active' : '' }}" href="{{ route('profile.show') }}">
-                                <i class="bi bi-person nav-link-icon" aria-hidden="true"></i>
-                                <span class="nav-link-copy">
-                                    <strong>{{ __('ui.profile') }}</strong>
-                                    <small>{{ Auth::user()->isAdmin() ? __('profile.account_settings_desc_admin') : __('profile.account_settings_desc') }}</small>
-                                </span>
-                                <i class="bi bi-chevron-right nav-link-chevron" aria-hidden="true"></i>
-                            </a>
-                            <button type="button" class="nav-link mobile-nav-feedback" data-feedback-trigger="menu">
-                                <i class="bi bi-chat-left-text nav-link-icon" aria-hidden="true"></i>
-                                <span class="nav-link-copy"><strong>{{ __('ui.send_feedback') }}</strong></span>
-                            </button>
-                            <form method="POST" action="{{ route('logout') }}" class="mobile-nav-logout-form">
-                                @csrf
-                                <button type="submit" class="nav-link mobile-nav-logout">
-                                    <i class="bi bi-box-arrow-right nav-link-icon" aria-hidden="true"></i>
-                                    <span class="nav-link-copy"><strong data-i18n="logout">{{ __('ui.logout') }}</strong></span>
-                                </button>
-                            </form>
+                            @include('partials.app-mobile-account-nav')
                         </div>
                         @endunless
                     @endauth
@@ -8825,6 +8785,7 @@
         window.mutqinInitialDirection = @json($appDirection);
         window.mutqinForceInitialLocale = @json($usesEarlyAccessNav || request()->query('lang') ? true : false);
         window.mutqinAuthCheck = @json(Auth::check());
+        window.mutqinAppEnv = @json(app()->environment());
         {{-- /memorisation consumes the session flag for onboarding, so retain its view value for conversion tracking. --}}
         window.mutqinJustRegisteredFlash = @json(!empty($justRegistered) || (bool) session('mutqin_just_registered', false));
         window.mutqinRegisterMethod = @json((string) session('mutqin_register_method', 'email'));

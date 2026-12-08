@@ -166,11 +166,11 @@
                   <p v-if="ayahLine(item).words.length" class="dash-ayah individual-progress__arabic ip-path__arabic" lang="ar" dir="rtl">
                     <span v-for="(word, wordIndex) in ayahLine(item).words" :key="wordIndex" class="dash-word" :class="'is-' + word.state"><span class="dash-word__text">{{ word.text }}</span></span>
                   </p>
-                  <ol class="ip-path__actions">
-                    <li><a class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm" :href="item.href_revise">{{ t('dashboard.individual_progress.practice_step_revise') }}</a></li>
-                    <li><a class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" :href="item.href_practise">{{ t('dashboard.individual_progress.practice_step_practise') }}</a></li>
-                    <li><a class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" :href="item.href_retest">{{ t('dashboard.individual_progress.practice_step_check') }}</a></li>
-                    <li v-if="item.attempt_id"><button type="button" class="individual-progress__text-action" @click="$emit('open-attempt', item.attempt_id)">{{ t('dashboard.individual_progress.view_results') }}</button></li>
+                  <ol class="ip-path__actions ip-path__actions--streamlined">
+                    <li><a class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm" :href="item.href_revise">{{ t('dashboard.individual_progress.action_revise') }}</a></li>
+                    <li><a class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" :href="item.href_practise">{{ t('dashboard.individual_progress.action_practise') }}</a></li>
+                    <li><a class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" :href="item.href_retest">{{ t('dashboard.individual_progress.action_retest') }}</a></li>
+                    <li v-if="item.attempt_id" class="ip-path__actions-results"><button type="button" class="individual-progress__text-action" @click="$emit('open-attempt', item.attempt_id)">{{ t('dashboard.individual_progress.view_results') }}</button></li>
                   </ol>
                 </div>
               </div>

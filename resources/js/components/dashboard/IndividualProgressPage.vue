@@ -173,11 +173,11 @@
                   <span class="dash-word__text">{{ word.text }}</span>
                 </span>
               </p>
-              <ol class="ip-path__actions">
-                <li><a class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm" :href="item.href_revise">{{ t('dashboard.individual_progress.practice_step_revise') }}</a></li>
-                <li><a class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" :href="item.href_practise">{{ t('dashboard.individual_progress.practice_step_practise') }}</a></li>
-                <li><a class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" :href="item.href_retest">{{ t('dashboard.individual_progress.practice_step_check') }}</a></li>
-                <li v-if="item.attempt_id"><button type="button" class="individual-progress__text-action" @click="$emit('open-attempt', item.attempt_id)">{{ t('dashboard.individual_progress.view_results') }}</button></li>
+              <ol class="ip-path__actions ip-path__actions--streamlined">
+                <li><a class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm" :href="item.href_revise">{{ t('dashboard.individual_progress.action_revise') }}</a></li>
+                <li><a class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" :href="item.href_practise">{{ t('dashboard.individual_progress.action_practise') }}</a></li>
+                <li><a class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" :href="item.href_retest">{{ t('dashboard.individual_progress.action_retest') }}</a></li>
+                <li v-if="item.attempt_id" class="ip-path__actions-results"><button type="button" class="individual-progress__text-action" @click="$emit('open-attempt', item.attempt_id)">{{ t('dashboard.individual_progress.view_results') }}</button></li>
               </ol>
             </div>
           </li>
@@ -575,18 +575,20 @@ export default {
       this.downloadError = ''
       try {
         const response = await learningApi.exportIndividualReport({ ...this.downloadDraft })
-        const blob = response?.data instanceof Blob ? response.data : new Blob([response?.data || ''])
+        const blob = await this.normalizeExportBlob(response)
         const disposition = String(response?.headers?.['content-disposition'] || '')
         const matched = disposition.match(/filename=\"?([^\";]+)\"?/i)
-        const filename = matched?.[1] || `mutqin-report.${this.downloadDraft.format === 'csv' ? 'csv' : 'pdf'}`
+        const extension = this.downloadDraft.format === 'csv' ? 'csv' : 'pdf'
+        const filename = matched?.[1] || `mutqin-report.${extension}`
         const url = URL.createObjectURL(blob)
         const link = document.createElement('a')
         link.href = url
         link.download = filename
+        link.rel = 'noopener'
         document.body.appendChild(link)
         link.click()
         link.remove()
-        URL.revokeObjectURL(url)
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000)
         this.downloadModalOpen = false
       } catch (error) {
         const status = Number(error?.response?.status || 0)
@@ -596,6 +598,30 @@ export default {
       } finally {
         this.downloadBusy = false
       }
+    },
+    async normalizeExportBlob(response) {
+      const blob = response?.data instanceof Blob ? response.data : new Blob([response?.data || ''])
+      const headerType = String(response?.headers?.['content-type'] || '').toLowerCase()
+      const blobType = String(blob.type || '').toLowerCase()
+      const type = blobType || headerType
+      if (type.includes('json') || (type.includes('text/') && !type.includes('csv'))) {
+        let message = ''
+        try {
+          const body = JSON.parse(await blob.text())
+          message = String(body?.message || body?.error || '')
+        } catch (_) {
+          message = ''
+        }
+        const error = new Error(message || 'export_failed')
+        error.response = response
+        throw error
+      }
+      if (blob.size < 32) {
+        const error = new Error('export_empty')
+        error.response = response
+        throw error
+      }
+      return blob
     },
     windowFromLocation() {
       if (typeof window === 'undefined') return 'month'
