@@ -6245,6 +6245,7 @@
     "progress_section_feedback": "Notes",
     "progress_section_achievements": "Achievements",
     "individual_progress": {
+      "progress_subtitle": "Öğrenme yolculuğunuzda her adım anlamlı.",
       "learning_history": "Öğrenme geçmişi",
       "learning_totals_hint": "Tüm zamanların toplamı · Ayetler yalnızca dinlendiğinde değil, ezberlendi olarak işaretlendiğinde sayılır.",
       "memorisation_hint": "Ezberinizi bölüm bölüm geliştirin.",

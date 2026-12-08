@@ -6245,6 +6245,7 @@
     "progress_section_feedback": "Notes",
     "progress_section_achievements": "Achievements",
     "individual_progress": {
+      "progress_subtitle": "آپ کا سیکھنے کا سفر، ایک وقت میں ایک بامقصد قدم۔",
       "learning_history": "سیکھنے کی تاریخ",
       "learning_totals_hint": "اب تک کے مجموعے · آیات تب شمار ہوتی ہیں جب آپ انہیں حفظ شدہ نشان زد کرتے ہیں، صرف سننے سے نہیں۔",
       "memorisation_hint": "ایک وقت میں ایک حصے کے ساتھ اپنے حفظ میں آگے بڑھیں۔",

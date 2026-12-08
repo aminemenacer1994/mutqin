@@ -57,6 +57,10 @@ Never stored: microphone audio, transcripts, ayah text, names, emails, passwords
 | `recommendation_followed` | `POST /api/recommendations/start` succeeds | `recommendation:{id}:followed` |
 | `feedback_submitted` | `POST /api/feedback` stores a row | `feedback:{id}` |
 | `achievement_unlocked` | A stable achievement id is earned from genuine history | `achievement:{userId}:{achievementId}` |
+| `teacher_beta_invitation_sent` | An operator invites a teacher on the private beta | `teacher-beta:invite:{invitationId}:{updatedAt}` |
+| `teacher_beta_invitation_accepted` | That teacher opens the invite and sets a password | `teacher-beta:accepted:{userId}` |
+
+Teacher beta setup also records the existing onboarding events with `feature_id` `beta-profile`, `beta-focus`, `beta-classroom`, or `beta-start`. Those properties stay free of names, emails, and student records.
 
 Achievement properties may include `achievement_id`, `achievement_category`, `progress_percentage`, and `unlock_source`. They never include ayah text, transcripts, or audio.
 

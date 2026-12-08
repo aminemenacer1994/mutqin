@@ -47,4 +47,17 @@ class ClassLearningPerformanceServiceTest extends TestCase
         $this->assertSame(1, $summary[ClassLearningPerformanceService::STATUS_ON_TRACK]);
         $this->assertSame(1, $summary[ClassLearningPerformanceService::STATUS_INSUFFICIENT_EVIDENCE]);
     }
+
+    public function test_low_plan_completion_alone_does_not_mark_a_student_behind(): void
+    {
+        $service = new ClassLearningPerformanceService;
+
+        $status = $service->learningStatus(
+            ['active_7' => false],
+            ['type' => 'ready_next', 'reason' => 'The teacher has set a longer plan.'],
+            ['id' => 12, 'total' => 10, 'percent' => 10, 'overdue' => 0],
+        );
+
+        $this->assertSame(ClassLearningPerformanceService::STATUS_ON_TRACK, $status['key']);
+    }
 }

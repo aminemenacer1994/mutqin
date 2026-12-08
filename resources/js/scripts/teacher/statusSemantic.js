@@ -9,6 +9,9 @@ export const TONE = {
   POSITIVE: 'good',
   NEUTRAL: 'muted',
   INFO: 'info',
+  ATTENTION: 'attention',
+  REVISION: 'revision',
+  AI: 'ai',
   FOCUS: 'focus',
   FOCUS_PURPLE: 'focus-purple',
 }
@@ -16,13 +19,13 @@ export const TONE = {
 /**
  * AI / accuracy score pill tone.
  * @param {number|null|undefined} score
- * @returns {'good'|'focus'|'warn'|'muted'}
+ * @returns {'good'|'focus'|'revision'|'muted'}
  */
 export function scoreBadgeTone(score) {
   if (typeof score !== 'number' || Number.isNaN(score)) return TONE.NEUTRAL
   if (score > SCORE_HIGH) return TONE.POSITIVE
   if (score >= SCORE_LOW) return TONE.FOCUS
-  return 'warn'
+  return TONE.REVISION
 }
 
 /**
@@ -32,8 +35,8 @@ export function scoreBadgeTone(score) {
 export function teacherStatusToneFromDisplay(displayState) {
   if (displayState === 'DONE') return TONE.POSITIVE
   if (displayState === 'OVERDUE') return TONE.URGENT
-  if (displayState === 'WAITING_REVIEW') return 'warn'
-  if (displayState === 'IN_PROGRESS') return TONE.NEUTRAL
+  if (displayState === 'WAITING_REVIEW') return TONE.ATTENTION
+  if (displayState === 'IN_PROGRESS') return TONE.INFO
   return TONE.NEUTRAL
 }
 
@@ -46,14 +49,16 @@ export function countDisplayTone(semanticTone, count, zeroTone = TONE.NEUTRAL) {
 
 /** Due dates stay neutral unless highlighted as due soon; overdue uses the status pill only. */
 export function normalizeDueTone(tone) {
-  if (tone === 'warn' || tone === 'warning') return 'warn'
+  if (tone === 'warn' || tone === 'warning') return TONE.ATTENTION
   return TONE.NEUTRAL
 }
 
 /** Learner card meta / pill tone aliases. */
 export function normalizeMetaTone(tone) {
   if (tone === 'danger') return TONE.URGENT
-  if (tone === 'warn' || tone === 'warning' || tone === 'correction') return TONE.FOCUS
+  if (tone === 'warn' || tone === 'warning') return TONE.ATTENTION
+  if (tone === 'correction' || tone === 'revision') return TONE.REVISION
+  if (tone === 'ai') return TONE.AI
   if (tone === 'submitted' || tone === 'active') return TONE.INFO
   if (tone === 'approved') return TONE.POSITIVE
   if (tone === 'overdue') return TONE.URGENT
@@ -79,6 +84,9 @@ export function semanticToneIcon(tone) {
   if (t === TONE.URGENT || tone === 'danger') return 'bi-exclamation-circle-fill'
   if (t === TONE.POSITIVE || tone === 'good' || tone === 'approved') return 'bi-check-circle-fill'
   if (t === TONE.INFO || tone === 'submitted') return 'bi-info-circle-fill'
-  if (t === TONE.FOCUS || tone === 'warn' || tone === 'warning') return 'bi-clock-fill'
+  if (t === TONE.AI || tone === 'ai') return 'bi-stars'
+  if (t === TONE.REVISION || tone === 'correction' || tone === 'revision') return 'bi-arrow-repeat'
+  if (t === TONE.ATTENTION || tone === 'warn' || tone === 'warning') return 'bi-clock-fill'
+  if (t === TONE.FOCUS) return 'bi-bullseye'
   return 'bi-circle'
 }

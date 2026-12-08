@@ -265,22 +265,22 @@ export function taskStateCardClass(displayState) {
   const map = {
     [TASK_STATE.DONE]: 'is-approved',
     [TASK_STATE.OVERDUE]: 'is-overdue',
-    [TASK_STATE.WAITING_REVIEW]: 'is-submitted',
-    [TASK_STATE.NEEDS_CORRECTION]: 'is-correction',
-    [TASK_STATE.IN_PROGRESS]: 'is-active',
+    [TASK_STATE.WAITING_REVIEW]: 'is-attention',
+    [TASK_STATE.NEEDS_CORRECTION]: 'is-revision',
+    [TASK_STATE.IN_PROGRESS]: 'is-info',
     [TASK_STATE.NOT_STARTED]: 'is-default',
   }
   return map[displayState] || 'is-default'
 }
 
 export function teacherStatusToneFromDisplay(displayState) {
-  if (displayState === TASK_STATE.NEEDS_CORRECTION) return 'danger'
+  if (displayState === TASK_STATE.NEEDS_CORRECTION) return 'revision'
   return displayStatusTone(displayState)
 }
 
 /** Teacher assignment list row tone — matches learner correction emphasis. */
 export function teacherListStatusTone(row, displayState) {
-  if (row?.review_state === 'needs_correction') return 'danger'
+  if (row?.review_state === 'needs_correction') return 'revision'
   return teacherStatusToneFromDisplay(displayState)
 }
 

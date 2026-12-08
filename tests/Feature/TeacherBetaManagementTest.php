@@ -71,7 +71,63 @@ class TeacherBetaManagementTest extends TestCase
 
         $this->actingAs($invited['user']->fresh())
             ->get('/teacher')
-            ->assertRedirect(route('login'));
+            ->assertRedirect(route('teacher-beta.ended'));
+
+        $this->get(route('teacher-beta.ended'))
+            ->assertOk()
+            ->assertSee(__('ui.teacher_beta_ended_title'));
+    }
+
+    public function test_week_one_group_caps_invites_at_five(): void
+    {
+        $this->useBeta();
+        $service = app(TeacherBetaInvitationService::class);
+
+        foreach (range(1, 5) as $index) {
+            $service->invite("teacher{$index}@school.test", "Teacher {$index}");
+        }
+
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        $service->invite('teacher6@school.test', 'Teacher 6');
+    }
+
+    public function test_admin_can_raise_the_current_group_limit(): void
+    {
+        $this->useBeta();
+        config(['mutqin.admin_emails' => ['ops@mutqin.ai']]);
+        $admin = User::factory()->admin()->create(['email' => 'ops@mutqin.ai']);
+        $groupId = \App\Models\TeacherBetaGroup::query()->where('name', 'Week 1')->value('id');
+
+        $this->actingAs($admin)
+            ->putJson('/api/admin/teacher-beta/groups/'.$groupId, [
+                'name' => 'Week 1',
+                'participant_limit' => 6,
+            ])
+            ->assertOk()
+            ->assertJsonPath('group.participant_limit', 6);
+
+        $service = app(TeacherBetaInvitationService::class);
+        foreach (range(1, 6) as $index) {
+            $service->invite("raised{$index}@school.test", "Raised {$index}");
+        }
+
+        $this->assertSame(6, \App\Models\TeacherBetaInvitation::query()->count());
+    }
+
+    public function test_real_student_entry_stays_locked_until_an_admin_enables_it(): void
+    {
+        $this->useBeta();
+        $invited = app(TeacherBetaInvitationService::class)->invite('teacher@school.test', 'Teacher');
+
+        $this->assertFalse(TeacherBeta::realStudentImportsEnabled());
+
+        $this->actingAs($invited['user']->fresh())
+            ->post(route('teacher.onboarding.update'), [
+                'action' => 'spotlight_finish',
+            ])
+            ->assertRedirect(route('teacher.dashboard'));
+
+        $this->assertSame('1', $invited['user']->fresh()->teacher_onboarding['preferences']['beta_demo_seeded']);
     }
 
     private function useBeta(): void

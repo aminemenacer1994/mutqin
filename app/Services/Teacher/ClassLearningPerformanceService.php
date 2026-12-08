@@ -175,10 +175,12 @@ class ClassLearningPerformanceService
     private function isBehindPlan(array $planRow): bool
     {
         $overdue = (int) ($planRow['overdue'] ?? 0);
-        $percent = (int) ($planRow['percent'] ?? 0);
-        $total = (int) ($planRow['total'] ?? 0);
 
-        return $total > 0 && ($overdue > 0 || $percent < 40);
+        // A low completion percentage is not negative evidence on its own:
+        // workload, start date, recent activity and teacher expectations can
+        // all make a plan intentionally incomplete. Only an overdue item is
+        // currently an explicit, time-based signal that the plan is behind.
+        return $overdue > 0;
     }
 
     /**
@@ -195,9 +197,6 @@ class ClassLearningPerformanceService
             );
         }
 
-        return sprintf(
-            'Individual learning plan is at %d%% with items still open.',
-            (int) ($planRow['percent'] ?? 0),
-        );
+        return 'Individual learning plan needs a teacher review.';
     }
 }

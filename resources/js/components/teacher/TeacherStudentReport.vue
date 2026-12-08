@@ -111,12 +111,13 @@ export default {
     hifzCoverage() {
       const coverage = this.summary.hifz?.coverage
       if (!coverage) return '—'
-      return `${coverage.memorised_ayahs} · ${coverage.coverage_percent}%`
+      const percent = coverage.coverage_percent == null ? '—' : `${coverage.coverage_percent}%`
+      return `${coverage.memorised_ayahs ?? '—'} · ${percent}`
     },
     hifzTasks() {
       const tasks = this.summary.hifz?.tasks
       if (!tasks || !tasks.due) return this.t('teacher.hifz_tasks_none')
-      return this.t('teacher.hifz_tasks_line', { done: tasks.completed, missed: tasks.missed, due: tasks.due, percent: tasks.completion_percent ?? 0 })
+      return this.t('teacher.hifz_tasks_line', { done: tasks.completed ?? '—', missed: tasks.missed ?? '—', due: tasks.due, percent: tasks.completion_percent ?? '—' })
     },
     hifzWording() {
       const wording = this.summary.hifz?.wording
@@ -167,7 +168,12 @@ export default {
             Number(attendance.late || 0),
             Number(attendance.excused || 0),
           ],
-          backgroundColor: ['#2e7d64', '#a5463a', '#9a681f', '#6b635a'],
+          backgroundColor: [
+            cssThemeColor('--semantic-positive-icon', '#2e8b67'),
+            cssThemeColor('--semantic-urgent-icon', '#c5524b'),
+            cssThemeColor('--semantic-attention-icon', '#b7791f'),
+            cssThemeColor('--semantic-neutral-icon', '#64748b'),
+          ],
           borderWidth: 0,
         }],
       }

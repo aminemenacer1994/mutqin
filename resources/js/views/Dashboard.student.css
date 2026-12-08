@@ -2628,37 +2628,6 @@ html[data-theme="dark"] [data-platform-shell="student"] .dash-word.is-unassessed
 :is(.learner-workspace, .teacher-dialog.user-dashboard) .btn.dash-btn.btn-sm { font-size: 13px !important; }
 
 /* Individual home and progress: clearer hierarchy on the cream workspace. */
-.learner-workspace.teacher-dashboard .individual-progress__sections.teacher-tabs {
-  display: inline-flex;
-  width: max-content;
-  max-width: 100%;
-  gap: 4px;
-  margin: 0 0 4px;
-  padding: 4px;
-  border: 1px solid var(--teacher-line);
-  border-radius: 999px;
-  background: var(--teacher-surface);
-}
-
-.learner-workspace.teacher-dashboard .individual-progress__sections .teacher-tabs__tab.nav-link {
-  min-height: 36px;
-  padding: 6px 16px;
-  border: 0;
-  border-bottom: 0;
-  border-radius: 999px;
-  background: transparent;
-}
-
-.learner-workspace.teacher-dashboard .individual-progress__sections .teacher-tabs__tab.nav-link.is-active {
-  border-bottom-color: transparent;
-  background: color-mix(in srgb, var(--teacher-accent, var(--accent)) 16%, var(--teacher-surface));
-  color: var(--teacher-accent-ink, var(--teacher-text));
-}
-
-.learner-workspace.teacher-dashboard .individual-progress__sections .teacher-tabs__tab.nav-link:hover {
-  background: color-mix(in srgb, var(--teacher-accent, var(--accent)) 8%, var(--teacher-surface));
-}
-
 .learner-workspace.user-dashboard.is-individual-experience .individual-progress .teacher-page-header__title {
   letter-spacing: -0.03em;
 }

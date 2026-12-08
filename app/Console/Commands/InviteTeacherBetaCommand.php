@@ -61,9 +61,9 @@ class InviteTeacherBetaCommand extends Command
         $this->line('Email: '.$result['user']->email);
         $this->line('Password: '.$result['password']);
         if (! empty($result['invite_url'])) {
-            $this->line('Invite URL: '.$result['invite_url']);
+            $this->line('Register URL: '.$result['invite_url']);
         }
-        $this->comment('Shown once. Share it with this teacher only. It is not written to the log.');
+        $this->comment('Password shown once. Prefer sharing the register URL so teachers create their own account.');
 
         return self::SUCCESS;
     }

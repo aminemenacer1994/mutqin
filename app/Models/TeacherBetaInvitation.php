@@ -12,12 +12,14 @@ class TeacherBetaInvitation extends Model
         'name',
         'user_id',
         'invited_by_user_id',
+        'group_id',
         'accepted_at',
         'revoked_at',
         'suspended_at',
         'access_expires_at',
         'invite_token_hash',
         'invite_token_expires_at',
+        'ai_daily_limit',
     ];
 
     protected function casts(): array
@@ -28,6 +30,7 @@ class TeacherBetaInvitation extends Model
             'suspended_at' => 'datetime',
             'access_expires_at' => 'datetime',
             'invite_token_expires_at' => 'datetime',
+            'ai_daily_limit' => 'integer',
         ];
     }
 
@@ -49,5 +52,10 @@ class TeacherBetaInvitation extends Model
     public function invitedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'invited_by_user_id');
+    }
+
+    public function group(): BelongsTo
+    {
+        return $this->belongsTo(TeacherBetaGroup::class, 'group_id');
     }
 }

@@ -290,7 +290,11 @@ export function readLearnerMyLearningFilters(storage = typeof sessionStorage !==
 }
 
 export function writeLearnerMyLearningFilters(
+<<<<<<< Updated upstream
   { status = 'actionable', due = 'all', category = 'all', search = '', teacher = '', sort = 'priority' } = {},
+=======
+  { status = 'todo', due = 'all', category = 'all', search = '', teacher = '', sort = 'priority' } = {},
+>>>>>>> Stashed changes
   storage = typeof sessionStorage !== 'undefined' ? sessionStorage : null,
 ) {
   if (!storage) return

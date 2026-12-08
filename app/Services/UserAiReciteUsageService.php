@@ -116,6 +116,11 @@ class UserAiReciteUsageService
         }
 
         if (TeacherBeta::enforced() && TeacherBeta::isInvitedTeacher($user)) {
+            $personal = TeacherBeta::personalAiDailyLimit($user);
+            if ($personal !== null) {
+                return $personal > 0 ? $personal : 0;
+            }
+
             $limit = TeacherBeta::aiReciteDailyLimit();
 
             return $limit > 0 ? $limit : null;

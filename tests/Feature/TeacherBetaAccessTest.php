@@ -66,7 +66,7 @@ class TeacherBetaAccessTest extends TestCase
             'services.google.client_secret' => '',
         ]);
 
-        $this->get('/')->assertRedirect(route('login'));
+        $this->get('/')->assertRedirect(route('register'));
 
         $this->get('/login')
             ->assertOk()
@@ -78,6 +78,8 @@ class TeacherBetaAccessTest extends TestCase
             ->assertDontSee('class="auth-google"', false)
             ->assertDontSee('data-ios-pwa-root', false)
             ->assertSee(__('ui.teacher_beta_login_notice'), false)
+            ->assertDontSee('preview—not', false)
+            ->assertDontSee('style="margin', false)
             ->assertSee(__('ui.create_account'), false);
 
         $this->get('/register')
@@ -303,49 +305,48 @@ class TeacherBetaAccessTest extends TestCase
             ->assertRedirect('https://beta.mutqin.ai/');
     }
 
-    public function test_beta_onboarding_walks_through_preview_and_workspace_tour(): void
+    public function test_beta_onboarding_walks_through_spotlight_steps(): void
     {
         $this->useBeta();
-        $invited = app(TeacherBetaInvitationService::class)->invite('teacher@school.test', 'Teacher');
+        $invited = app(TeacherBetaInvitationService::class)->invite('teacher@school.test', 'Amina');
         $teacher = $invited['user']->fresh();
 
         $this->actingAs($teacher);
 
         $this->get(route('teacher.onboarding'))
             ->assertOk()
-            ->assertSee(__('ui.teacher_beta_disclaimer'), false)
-            ->assertSee(__('ui.teacher_beta_welcome_continue'), false);
+            ->assertSee(__('ui.teacher_beta_spotlight_1_title'), false)
+            ->assertSee(__('ui.teacher_beta_spotlight_1_body'), false);
 
-        $this->post(route('teacher.onboarding.update'), ['action' => 'beta_tour'])
+        $this->post(route('teacher.onboarding.update'), ['action' => 'spotlight_next'])
             ->assertRedirect(route('teacher.onboarding'));
+
+        $this->assertSame('1', $teacher->fresh()->teacher_onboarding['preferences']['beta_spotlight_step']);
 
         $this->get(route('teacher.onboarding'))
             ->assertOk()
-            ->assertSee(__('ui.teacher_beta_tour_title'), false)
-            ->assertSee(__('ui.teacher_beta_tour_assignments_title'), false);
+            ->assertSee(__('ui.teacher_beta_spotlight_2_title'), false);
 
-        $this->post(route('teacher.onboarding.update'), ['action' => 'beta_students'])
-            ->assertRedirect(route('teacher.onboarding'))
-            ->assertSessionHas('teacher_beta_setup_step', 'students');
+        $this->post(route('teacher.onboarding.update'), ['action' => 'spotlight_back'])
+            ->assertRedirect(route('teacher.onboarding'));
 
-        $this->withSession(['teacher_beta_setup_step' => 'students'])
-            ->get(route('teacher.onboarding'))
-            ->assertOk()
-            ->assertSee(__('ui.teacher_beta_step_students'), false)
-            ->assertSee(__('ui.teacher_beta_back'), false)
-            ->assertSee(__('ui.teacher_beta_students_sample'), false);
+        $this->assertSame('0', $teacher->fresh()->teacher_onboarding['preferences']['beta_spotlight_step']);
+
+        $this->post(route('teacher.onboarding.update'), ['action' => 'spotlight_finish'])
+            ->assertRedirect(route('teacher.dashboard'));
+
+        $this->assertSame('completed', $teacher->fresh()->teacher_onboarding['status']);
+        $this->assertSame(5, \App\Models\User::query()->where('account_role', AccountRole::Student->value)->count());
     }
 
-    public function test_beta_invite_uses_the_teacher_welcome_screen(): void
+    public function test_beta_invite_no_longer_uses_personal_tokens(): void
     {
         $this->useBeta();
         $invited = app(TeacherBetaInvitationService::class)->invite('teacher@school.test', 'Ahmed');
 
-        $this->get(route('teacher-beta.invite.show', ['token' => $invited['invite_token']]))
-            ->assertOk()
-            ->assertSee(__('ui.teacher_beta_invited_title'))
-            ->assertSee(__('ui.teacher_beta_invited_accept'))
-            ->assertDontSee(__('ui.create_account'), false);
+        $this->assertNull($invited['invite_token']);
+        $this->assertSame(route('register'), $invited['invite_url']);
+        $this->get('/invite/teacher/missing-token')->assertNotFound();
     }
 
     public function test_beta_robots_txt_blocks_all_crawling(): void
@@ -390,13 +391,25 @@ class TeacherBetaAccessTest extends TestCase
 
         $this->actingAs($invited['user']->fresh())
             ->post(route('teacher.onboarding.update'), [
-                'action' => 'students',
-                'setup' => 'sample',
+                'action' => 'spotlight_finish',
             ])
             ->assertRedirect(route('teacher.dashboard'));
 
         $teacher = $invited['user']->fresh();
         $this->assertNotNull($teacher->organisation_id);
+        $this->assertSame(5, \App\Models\User::query()->where('account_role', AccountRole::Student->value)->count());
+        $this->assertSame('1', $teacher->teacher_onboarding['preferences']['beta_demo_seeded']);
+        $this->assertGreaterThan(0, \App\Models\TeacherAssignment::query()->where('teacher_id', $teacher->id)->count());
+
+        $this->get('/teacher')
+            ->assertOk()
+            ->assertSee('beta_checklist', false)
+            ->assertSee('"id":"student"', false);
+
+        $this->post(route('teacher.onboarding.update'), [
+            'action' => 'spotlight_finish',
+        ])->assertRedirect(route('teacher.dashboard'));
+
         $this->assertSame(5, \App\Models\User::query()->where('account_role', AccountRole::Student->value)->count());
     }
 

@@ -12,7 +12,8 @@
     <div v-else-if="view === 'hub'" class="individual-mobile__hub" data-testid="individual-progress-mobile-hub">
       <header class="individual-mobile__intro">
         <h1 class="individual-mobile__title">{{ t('dashboard.jump_progress') }}</h1>
-        <p class="individual-progress__note">{{ periodLabel }}</p>
+        <p class="individual-progress__note">{{ t('dashboard.individual_progress.progress_subtitle') }}</p>
+        <span class="individual-progress__period-label">{{ periodLabel }}</span>
       </header>
 
       <section class="individual-mobile__summary" :aria-label="t('dashboard.individual_progress.tab_overview')">
@@ -57,7 +58,17 @@
         <h1 class="individual-mobile__title">{{ detailTitle }}</h1>
       </div>
 
+      <nav class="individual-mobile__detail-nav" :aria-label="t('dashboard.progress_sections_label')">
+        <button v-for="row in rows" :key="row.id" type="button" :aria-pressed="view === row.id" :class="{ 'is-active': view === row.id }" @click="$emit('open-view', row.id)">{{ row.id === 'analytics' ? t('dashboard.individual_progress.tab_insights') : row.id === 'learning' ? t('dashboard.individual_progress.tab_learning') : row.label }}</button>
+      </nav>
+
       <section v-if="view === 'learning'" class="individual-mobile__panel">
+        <section class="individual-mobile__focus-card">
+          <span class="individual-progress__eyebrow"><i class="bi bi-book" aria-hidden="true"></i> {{ t('dashboard.individual_progress.switcher_memorisation') }}</span>
+          <h2>{{ resumePassage ? resumePassage.label : t('dashboard.individual_progress.empty_memorise') }}</h2>
+          <p class="individual-progress__note">{{ hasLearning && !memorisation.confirmed ? t('dashboard.individual_progress.confirmed_waiting') : t('dashboard.individual_progress.memorisation_hint') }}</p>
+          <a class="btn dash-btn dash-btn--primary btn-primary individual-mobile__cta" :href="memorisation.continue_href || memorisation.start_href">{{ memorisation.continue_href && hasLearning ? t('dashboard.individual_progress.continue') : t('dashboard.individual_progress.empty_memorise') }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        </section>
         <div class="individual-mobile__summary">
           <p>
             <strong>{{ memorisation.confirmed }}</strong>
@@ -73,18 +84,7 @@
           </p>
         </div>
         <p class="individual-progress__note">{{ t('dashboard.individual_progress.learning_totals_hint') }}</p>
-        <a v-if="learningAction" class="btn dash-btn dash-btn--primary btn-primary individual-mobile__cta" :href="learningAction.href">{{ learningAction.label }}</a>
-
-        <TeacherEmpty
-          v-if="!hasLearning"
-          icon="bi bi-book"
-          :title="t('dashboard.individual_progress.empty_memorise')"
-          :description="t('dashboard.individual_progress.empty_memorise_body')"
-          :action-label="t('dashboard.individual_progress.empty_memorise')"
-          :action-href="memorisation.start_href"
-        />
-
-        <template v-else>
+        <template v-if="hasLearning">
           <section v-if="memorisation.surahs && memorisation.surahs.length" class="individual-progress__block">
             <h2 class="individual-progress__subhead">{{ t('dashboard.individual_progress.surah_progress') }}</h2>
             <ul class="individual-progress__list">
@@ -93,7 +93,9 @@
                   <strong lang="ar" dir="rtl">{{ surah.surah_name_ar }}</strong>
                   <span>{{ surah.surah_name }}</span>
                   <span>{{ surah.memorised }}<template v-if="surah.total">/{{ surah.total }}</template></span>
+                  <span class="individual-progress__meter" role="meter" :aria-label="surah.surah_name" :aria-valuenow="surah.percent || 0" aria-valuemin="0" aria-valuemax="100"><span :style="{ width: (surah.percent || 0) + '%' }"></span></span>
                 </span>
+                <a class="individual-progress__text-action" :href="surahHref(surah)">{{ t('dashboard.individual_progress.practise_range') }}</a>
               </li>
             </ul>
           </section>
@@ -161,6 +163,9 @@
                     <span class="individual-progress__status" :class="statusClass(item.status)">{{ statusLabel(item.status) }}</span>
                   </div>
                   <p class="individual-progress__note">{{ flaggedLabel(item) }}</p>
+                  <p v-if="ayahLine(item).words.length" class="dash-ayah individual-progress__arabic ip-path__arabic" lang="ar" dir="rtl">
+                    <span v-for="(word, wordIndex) in ayahLine(item).words" :key="wordIndex" class="dash-word" :class="'is-' + word.state"><span class="dash-word__text">{{ word.text }}</span></span>
+                  </p>
                   <ol class="ip-path__actions">
                     <li><a class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm" :href="item.href_revise">{{ t('dashboard.individual_progress.practice_step_revise') }}</a></li>
                     <li><a class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" :href="item.href_practise">{{ t('dashboard.individual_progress.practice_step_practise') }}</a></li>
@@ -189,9 +194,10 @@
             <p><strong>{{ overview.revised }}</strong><span>{{ t('dashboard.individual_progress.ayahs_revised') }}</span></p>
             <p><strong>{{ compactWording(overview.wording_match) }}</strong><span>{{ t('dashboard.individual_progress.wording_average') }}</span></p>
           </div>
-          <section v-if="overview.chart && overview.chart.sufficient" class="individual-progress__block" :aria-label="t('dashboard.individual_progress.chart_title')">
+          <section class="individual-progress__block individual-progress__mobile-chart" :aria-label="t('dashboard.individual_progress.chart_title')">
             <h2 class="individual-progress__subhead">{{ t('dashboard.individual_progress.chart_title') }}</h2>
-            <ul class="individual-progress__meters">
+            <p v-if="!overview.chart || !overview.chart.sufficient" class="individual-progress__note individual-progress__insight-empty">{{ t('dashboard.individual_progress.chart_empty') }}</p>
+            <ul v-else class="individual-progress__meters">
               <li v-for="bar in overview.chart.buckets" :key="bar.key">
                 <span>{{ bar.label }}</span>
                 <span class="individual-progress__meter" aria-hidden="true"><span :style="{ width: meterWidth(bar.value) }"></span></span>
@@ -199,7 +205,6 @@
               </li>
             </ul>
           </section>
-          <p v-else class="individual-progress__note">{{ t('dashboard.individual_progress.chart_empty') }}</p>
           <button type="button" class="btn dash-btn dash-btn--primary btn-primary individual-mobile__cta" @click="download('basic_analytics', 'pdf')">{{ t('dashboard.individual_progress.download_report') }}</button>
         </template>
 
@@ -271,6 +276,7 @@
 <script>
 import TeacherEmpty from '../teacher/TeacherEmpty.vue'
 import TeacherWorkspaceSkeleton from '../teacher/TeacherWorkspaceSkeleton.vue'
+import { paintReferenceWords } from '../../scripts/dashboard/progressView.js'
 import { groupWeakItems } from '../../scripts/dashboard/individualWeakAreas.js'
 import { i18nMixin } from '../../mixins/i18nMixin'
 
@@ -331,12 +337,8 @@ export default {
     hasLearning() {
       return Boolean(this.memorisation.confirmed || this.memorisation.surahs_practised || this.revision.sessions || this.revision.unique_ayahs || (this.memorisation.unfinished || []).length)
     },
-    learningAction() {
-      if (!this.hasLearning) return null
-      return {
-        href: this.memorisation.continue_href || this.memorisation.start_href,
-        label: this.t(this.memorisation.continue_href ? 'dashboard.individual_progress.continue' : 'dashboard.individual_progress.empty_memorise'),
-      }
+    resumePassage() {
+      return (this.memorisation.unfinished || [])[0] || (this.memorisation.recent || [])[0] || null
     },
     learningHistory() {
       const memorised = (this.memorisation.recent || []).map((item) => ({
@@ -398,6 +400,15 @@ export default {
     },
   },
   methods: {
+    ayahLine(item) {
+      return paintReferenceWords(item?.reference_text || '', item?.words || [], item?.from || 0)
+    },
+    surahHref(surah) {
+      const range = (surah.ranges || [])[0]
+      if (!range) return this.memorisation.start_href
+      const params = new URLSearchParams({ goal: 'memorise', surah: String(surah.surah_number), from: String(range.from), to: String(range.to || range.from), return: 'dashboard', return_tab: 'progress' })
+      return String(this.memorisation.start_href).split('?')[0] + '?' + params.toString()
+    },
     wordingNumber(value) {
       if (value == null || value === '') return null
       const number = Number(value)

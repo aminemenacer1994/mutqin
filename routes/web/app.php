@@ -10,7 +10,6 @@ use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\Auth\DemoLoginController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\LoginController;
-use App\Http\Controllers\Auth\TeacherBetaInviteController;
 use App\Http\Controllers\AyahAudioController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\DashboardController;
@@ -299,6 +298,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/teacher/onboarding', [TeacherOnboardingController::class, 'update'])
         ->middleware('teacher.features')
         ->name('teacher.onboarding.update');
+    Route::post('/teacher/beta/checklist/dismiss', [TeacherOnboardingController::class, 'dismissChecklist'])
+        ->middleware('teacher.features')
+        ->name('teacher.beta.checklist.dismiss');
+    Route::post('/teacher/beta/demo/reset', [TeacherOnboardingController::class, 'resetDemo'])
+        ->middleware('teacher.features')
+        ->name('teacher.beta.demo.reset');
+    Route::post('/teacher/beta/preferences', [TeacherOnboardingController::class, 'updatePreferences'])
+        ->middleware('teacher.features')
+        ->name('teacher.beta.preferences.update');
     Route::get('/parent', [ParentDashboardPageController::class, 'index'])
         ->middleware('parent.features')
         ->name('parent.dashboard');
@@ -675,8 +683,9 @@ Route::middleware(['auth', 'can:access-admin'])->prefix('admin')->name('admin.')
     Route::get('/teacher-beta', [AdminTeacherBetaPageController::class, 'index'])->name('teacher-beta.index');
 });
 
-Route::get('/invite/teacher/{token}', [TeacherBetaInviteController::class, 'show'])->name('teacher-beta.invite.show');
-Route::post('/invite/teacher/{token}', [TeacherBetaInviteController::class, 'store'])->name('teacher-beta.invite.store');
+Route::get('/beta/ended', function () {
+    return view('auth.teacher-beta-ended');
+})->name('teacher-beta.ended');
 
 Route::permanentRedirect('/home', '/')->name('home.legacy');
 

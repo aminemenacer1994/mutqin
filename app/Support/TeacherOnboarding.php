@@ -172,6 +172,26 @@ final class TeacherOnboarding
         $user->storeTeacherOnboarding($state);
     }
 
+    /**
+     * @param  array<string, ?string>  $preferences
+     */
+    public static function rememberBetaPreferences(User $user, array $preferences): void
+    {
+        $state = self::normalize($user);
+        foreach ($preferences as $key => $value) {
+            if (! is_string($key)) {
+                continue;
+            }
+            $state['preferences'][$key] = self::stringOrNull(is_string($value) ? $value : null);
+        }
+
+        if ($state['status'] === null) {
+            $state['status'] = 'in_progress';
+        }
+
+        $user->storeTeacherOnboarding($state);
+    }
+
     public static function finish(User $user, string $method): void
     {
         if (! in_array($method, self::MIGRATION_METHODS, true)) {

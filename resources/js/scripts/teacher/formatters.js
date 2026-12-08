@@ -1,5 +1,6 @@
 import { formatUnambiguousDate } from '../../utils/appDateTime.js'
 import { pluralT } from '../../utils/i18nPlural.js'
+import { scoreBadgeTone as sharedScoreBadgeTone } from './statusSemantic.js'
 
 function pt(t, key, count, params, locale = 'en') {
   return pluralT(t, key, count, params, locale)
@@ -247,12 +248,12 @@ export function attentionReasonTags(student, t, locale = 'en') {
   const overdueReviews = Number(student?.revision_overdue || 0)
   const pendingReviews = Number(student?.assignments?.awaiting_confirmation || 0)
   if (pendingReviews > 0) {
-    tags.push({ key: 'pending-review', tone: 'warn', icon: 'bi bi-clipboard-check', label: `${t('teacher.status_awaiting_confirmation')} · ${pendingReviews}` })
+    tags.push({ key: 'pending-review', tone: 'attention', icon: 'bi bi-clipboard-check', label: `${t('teacher.status_awaiting_confirmation')} · ${pendingReviews}` })
   }
   if (overdueReviews > 0) {
     tags.push({
       key: 'revision',
-      tone: 'warn',
+      tone: 'revision',
       icon: 'bi bi-arrow-repeat',
       label: pt(t, 'teacher.needs_help_review_due', overdueReviews, { n: overdueReviews }, locale),
       help: t('teacher.needs_help_review_due_help'),
@@ -261,7 +262,7 @@ export function attentionReasonTags(student, t, locale = 'en') {
   if (typeof student?.ai_success_rate === 'number' && student.ai_success_rate < 65) {
     tags.push({
       key: 'score',
-      tone: 'danger',
+      tone: 'revision',
       icon: 'bi bi-mic',
       label: t('teacher.needs_help_low_recitation', { n: student.ai_success_rate }),
       help: t('teacher.needs_help_low_recitation_help'),
@@ -271,7 +272,7 @@ export function attentionReasonTags(student, t, locale = 'en') {
   if (weakAyahs > 0) {
     tags.push({
       key: 'weak',
-      tone: 'warn',
+      tone: 'revision',
       icon: 'bi bi-exclamation-triangle',
       label: pt(t, 'teacher.needs_help_hard_ayah', weakAyahs, { n: weakAyahs }, locale),
       help: t('teacher.needs_help_hard_ayah_help'),
@@ -285,7 +286,7 @@ export function attentionReasonTags(student, t, locale = 'en') {
   if (revision) {
     tags.push({
       key: 'revision-consistency',
-      tone: 'warn',
+      tone: 'revision',
       icon: 'bi bi-arrow-repeat',
       label: t('teacher.monitor_reason_revision', { n: revision.count }),
     })
@@ -294,7 +295,7 @@ export function attentionReasonTags(student, t, locale = 'en') {
   if (wording && !tags.some((tag) => tag.key === 'score')) {
     tags.push({
       key: 'wording',
-      tone: 'danger',
+      tone: 'revision',
       icon: 'bi bi-mic',
       label: t('teacher.monitor_reason_wording', { n: wording.count }),
     })
@@ -309,7 +310,7 @@ export function attentionReasonTags(student, t, locale = 'en') {
     })
   }
   if (!tags.length && student?.needs_attention) {
-    tags.push({ key: 'help', tone: 'warn', icon: 'bi bi-hand-index', label: t('teacher.need_look') })
+    tags.push({ key: 'help', tone: 'attention', icon: 'bi bi-hand-index', label: t('teacher.need_look') })
   }
   return tags
 }
@@ -514,16 +515,13 @@ export function teacherAttentionAction(student, t) {
 }
 
 export function scoreBadgeTone(score) {
-  if (typeof score !== 'number') return 'muted'
-  if (score >= 85) return 'good'
-  if (score >= 65) return 'mid'
-  return 'warn'
+  return sharedScoreBadgeTone(score)
 }
 
 export function stageMeta(stageKey) {
   const map = {
     quiet: { icon: 'bi bi-seedling', tone: 'quiet' },
-    attention: { icon: 'bi bi-exclamation-circle', tone: 'warn' },
+    attention: { icon: 'bi bi-exclamation-circle', tone: 'attention' },
     strong: { icon: 'bi bi-star', tone: 'good' },
     practising: { icon: 'bi bi-play-circle', tone: 'accent' },
   }

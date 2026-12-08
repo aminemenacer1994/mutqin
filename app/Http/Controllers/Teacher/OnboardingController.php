@@ -4,13 +4,16 @@ namespace App\Http\Controllers\Teacher;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Analytics\ProductEventRecorder;
 use App\Services\Auth\TeacherBetaInvitationService;
 use App\Services\Teacher\TeacherOnboardingMigration;
+use App\Support\Analytics\ProductEventName;
 use App\Support\TeacherBeta;
 use App\Support\TeacherFeatures;
 use App\Support\TeacherOnboarding;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -27,14 +30,13 @@ class OnboardingController extends Controller
 
         if (TeacherBeta::enforced($request)) {
             app(TeacherBetaInvitationService::class)->ensurePersonalClassroom($user);
-            $sessionStep = (string) $request->session()->get('teacher_beta_setup_step', 'welcome');
+            $user = $user->fresh() ?? $user;
+            $step = $this->spotlightStep(TeacherOnboarding::normalize($user)['preferences']);
+            $this->recordBeta($user, ProductEventName::ONBOARDING_STARTED, 'beta-start', 'teacher-beta:onboarding-started:'.$user->id);
+            $this->recordBeta($user, ProductEventName::ONBOARDING_STEP_VIEWED, 'beta-spotlight-'.$step, 'teacher-beta:step-viewed:'.$user->id.':spotlight-'.$step);
 
             return view('teacher.beta-onboarding', [
-                'betaStep' => match ($sessionStep) {
-                    'students' => 'students',
-                    'tour' => 'tour',
-                    default => 'welcome',
-                },
+                'spotlightStep' => $step,
                 'greetingName' => TeacherOnboarding::greetingName($user),
             ]);
         }
@@ -82,96 +84,142 @@ class OnboardingController extends Controller
         return redirect()->route('teacher.onboarding');
     }
 
+    public function dismissChecklist(Request $request): RedirectResponse
+    {
+        $user = $this->betaTeacher($request);
+        TeacherOnboarding::rememberBetaPreferences($user, ['beta_checklist_dismissed' => '1']);
+
+        return redirect()->route('teacher.dashboard');
+    }
+
+    public function resetDemo(Request $request, TeacherOnboardingMigration $migration): RedirectResponse
+    {
+        $user = $this->betaTeacher($request);
+        $migration->removeDemoClassroom($user);
+        TeacherOnboarding::rememberBetaPreferences($user->fresh() ?? $user, ['beta_demo_seeded' => '0']);
+
+        return redirect()->route('teacher.dashboard');
+    }
+
+    public function updatePreferences(Request $request): RedirectResponse
+    {
+        $user = $this->betaTeacher($request);
+        $validated = $request->validate([
+            'teaching_context' => ['required', 'string', Rule::in(['independent', 'tutor', 'madrassah', 'academy', 'mosque', 'school'])],
+            'classroom_size' => ['required', 'string', Rule::in(['1_10', '11_30', '31_50', '50_plus'])],
+            'learning_focus' => ['nullable', 'array'],
+            'learning_focus.*' => ['string', Rule::in(['hifz', 'nazra', 'tajweed', 'revision'])],
+        ]);
+
+        $focus = array_values(array_unique($validated['learning_focus'] ?? []));
+        TeacherOnboarding::rememberBetaPreferences($user, [
+            'beta_teaching_context' => $validated['teaching_context'],
+            'beta_classroom_size' => $validated['classroom_size'],
+            'beta_learning_focus' => implode(',', $focus),
+        ]);
+
+        return redirect()->route('teacher.dashboard');
+    }
+
     private function updateBeta(Request $request, User $user, TeacherOnboardingMigration $migration): RedirectResponse
     {
         $action = (string) $request->input('action');
+        $step = $this->spotlightStep(TeacherOnboarding::normalize($user)['preferences']);
 
-        if ($action === 'beta_back') {
-            $current = (string) $request->session()->get('teacher_beta_setup_step', 'welcome');
-            if ($current === 'students') {
-                $request->session()->put('teacher_beta_setup_step', 'tour');
-            } else {
-                $request->session()->put('teacher_beta_setup_step', 'welcome');
-            }
-
-            return redirect()->route('teacher.onboarding');
-        }
-
-        if ($action === 'beta_tour') {
-            $request->session()->put('teacher_beta_setup_step', 'tour');
-
-            return redirect()->route('teacher.onboarding');
-        }
-
-        if ($action === 'beta_students') {
-            $request->session()->put('teacher_beta_setup_step', 'students');
-
-            return redirect()->route('teacher.onboarding');
-        }
-
-        if ($action === 'dismiss') {
-            TeacherOnboarding::apply($user, ['action' => 'dismiss']);
-            $request->session()->forget('teacher_beta_setup_step');
-
-            return redirect()->route('teacher.dashboard');
-        }
-
-        if ($action !== 'students') {
-            throw ValidationException::withMessages([
-                'action' => __('ui.teacher_onboarding_action_invalid'),
+        if ($action === 'spotlight_back') {
+            TeacherOnboarding::rememberBetaPreferences($user, [
+                'beta_spotlight_step' => (string) max(0, $step - 1),
             ]);
+
+            return redirect()->route('teacher.onboarding');
         }
 
+        if ($action === 'spotlight_next') {
+            $next = min(4, $step + 1);
+            TeacherOnboarding::rememberBetaPreferences($user, [
+                'beta_spotlight_step' => (string) $next,
+            ]);
+            $this->recordBeta($user, ProductEventName::ONBOARDING_STEP_COMPLETED, 'beta-spotlight-'.$step, 'teacher-beta:step:'.$user->id.':spotlight-'.$step);
+
+            return redirect()->route('teacher.onboarding');
+        }
+
+        if ($action === 'spotlight_finish' || $action === 'dismiss' || $action === 'students') {
+            return $this->finishSpotlight($user, $migration, $action === 'spotlight_finish' || $action === 'students');
+        }
+
+        throw ValidationException::withMessages([
+            'action' => __('ui.teacher_onboarding_action_invalid'),
+        ]);
+    }
+
+    private function finishSpotlight(User $user, TeacherOnboardingMigration $migration, bool $seedDemo): RedirectResponse
+    {
         app(TeacherBetaInvitationService::class)->ensurePersonalClassroom($user);
         $user = $user->fresh() ?? $user;
+        $preferences = TeacherOnboarding::normalize($user)['preferences'];
 
-        $setup = (string) $request->input('setup', 'sample');
-        if (! in_array($setup, ['sample', 'own', 'import'], true)) {
-            throw ValidationException::withMessages([
-                'setup' => __('ui.teacher_onboarding_action_invalid'),
-            ]);
-        }
-
-        if ($setup === 'own') {
-            $names = preg_split('/\r\n|\r|\n/', (string) $request->input('student_names')) ?: [];
-            $names = array_values(array_filter(array_map('trim', $names)));
-            if ($names === []) {
-                throw ValidationException::withMessages([
-                    'student_names' => __('ui.teacher_onboarding_names_empty'),
-                ]);
+        if ($seedDemo && ($preferences['beta_demo_seeded'] ?? null) !== '1') {
+            try {
+                $migration->importNamedStudents($user, TeacherOnboardingMigration::DEMO_NAMES);
+            } catch (ValidationException $exception) {
+                $messages = $exception->errors()['names'] ?? [];
+                $duplicate = in_array(__('ui.teacher_onboarding_names_duplicate'), $messages, true);
+                if (! $duplicate) {
+                    throw $exception;
+                }
             }
+            $migration->seedDemoClassroom($user->fresh() ?? $user);
+            TeacherOnboarding::rememberBetaPreferences($user->fresh() ?? $user, ['beta_demo_seeded' => '1']);
         }
 
-        if ($setup === 'import' && ! $request->hasFile('files')) {
-            throw ValidationException::withMessages([
-                'files' => __('ui.teacher_onboarding_import_missing'),
-            ]);
-        }
+        TeacherOnboarding::rememberBetaPreferences($user->fresh() ?? $user, [
+            'beta_spotlight_step' => '4',
+            'beta_student_setup' => $seedDemo ? 'sample' : 'skip',
+        ]);
 
-        if ($setup === 'sample') {
-            $migration->importNamedStudents($user, [
-                'Amina Rahman',
-                'Yusuf Ali',
-                'Maryam Hassan',
-                'Omar Farooq',
-                'Layla Noor',
-            ]);
-        } elseif ($setup === 'own') {
-            $names = preg_split('/\r\n|\r|\n/', (string) $request->input('student_names')) ?: [];
-            $names = array_values(array_filter(array_map('trim', $names)));
-            $migration->importNamedStudents($user, $names);
-        } else {
-            TeacherOnboarding::rememberMethod($user, 'import');
-            $migration->handle($user->fresh() ?? $user, $request->duplicate(['action' => 'preview']));
-        }
-
-        $request->session()->forget('teacher_beta_setup_step');
         $fresh = $user->fresh();
         if ($fresh instanceof User && TeacherOnboarding::isActive($fresh)) {
-            TeacherOnboarding::finish($fresh, $setup === 'import' ? 'import' : 'names');
+            TeacherOnboarding::finish($fresh, $seedDemo ? 'demo' : 'later');
+        }
+        if ($fresh instanceof User) {
+            $this->recordBeta($fresh, ProductEventName::ONBOARDING_COMPLETED, 'beta-spotlight', 'teacher-beta:completed:'.$fresh->id);
         }
 
         return redirect()->route('teacher.dashboard');
+    }
+
+    /**
+     * @param  array<string, ?string>  $preferences
+     */
+    private function spotlightStep(array $preferences): int
+    {
+        $step = (int) ($preferences['beta_spotlight_step'] ?? 0);
+
+        return max(0, min(4, $step));
+    }
+
+    /**
+     * @param  array<string, mixed>  $properties
+     */
+    private function recordBeta(User $user, string $event, string $feature, string $key, array $properties = []): void
+    {
+        app(ProductEventRecorder::class)->recordQuietly(
+            $event,
+            $user,
+            null,
+            $key,
+            array_merge(['feature_id' => $feature], $properties),
+        );
+    }
+
+    private function betaTeacher(Request $request): User
+    {
+        abort_unless(TeacherBeta::enforced($request), 404);
+        $user = $this->teacher($request);
+        abort_unless(! TeacherOnboarding::isActive($user), 404);
+
+        return $user;
     }
 
     private function teacher(Request $request): User

@@ -6245,6 +6245,7 @@
     "progress_section_feedback": "Notes",
     "progress_section_achievements": "Achievements",
     "individual_progress": {
+      "progress_subtitle": "Perjalanan belajar Anda, satu langkah bermakna setiap kali.",
       "learning_history": "Riwayat belajar",
       "learning_totals_hint": "Total sepanjang waktu · Ayat dihitung saat ditandai sudah hafal, bukan hanya didengarkan.",
       "memorisation_hint": "Bangun hafalan Anda, satu bagian setiap kali.",

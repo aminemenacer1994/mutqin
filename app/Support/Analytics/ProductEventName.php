@@ -67,6 +67,10 @@ final class ProductEventName
 
     public const ACHIEVEMENT_PROGRESS_VIEWED = 'achievement_progress_viewed';
 
+    public const TEACHER_BETA_INVITATION_SENT = 'teacher_beta_invitation_sent';
+
+    public const TEACHER_BETA_INVITATION_ACCEPTED = 'teacher_beta_invitation_accepted';
+
     /**
      * Events the browser may submit. Completion of accounts, sessions,
      * assessments, recommendations, and feedback is recorded on the server.
@@ -134,6 +138,8 @@ final class ProductEventName
             self::ACHIEVEMENT_UNLOCKED,
             self::ACHIEVEMENT_VIEWED,
             self::ACHIEVEMENT_PROGRESS_VIEWED,
+            self::TEACHER_BETA_INVITATION_SENT,
+            self::TEACHER_BETA_INVITATION_ACCEPTED,
         ];
     }
 

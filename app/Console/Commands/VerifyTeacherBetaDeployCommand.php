@@ -110,7 +110,7 @@ class VerifyTeacherBetaDeployCommand extends Command
             return self::FAILURE;
         }
 
-        $this->info('All checks passed. Browse https://beta.mutqin.ai/ — guests should reach login, not the public homepage.');
+        $this->info('All checks passed. Browse https://beta.mutqin.ai/ — guests should reach register, not the public homepage.');
 
         return self::SUCCESS;
     }

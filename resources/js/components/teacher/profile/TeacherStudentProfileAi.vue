@@ -254,16 +254,16 @@ export default {
         ? `${this.t('teacher.ai_word_match')} ${accuracy}%`
         : this.t('teacher.recite_not_assessed')
       const when = this.formatWhen(attempt.created_at)
-      const scoreTone = { good: 'good', mid: 'warn', warn: 'danger' }[scoreBadgeTone(attempt.accuracy_percent)] || 'neutral'
+      const scoreTone = { good: 'good', mid: 'attention', revision: 'revision' }[scoreBadgeTone(attempt.accuracy_percent)] || 'neutral'
       const pills = [
         when ? { label: when, tone: 'neutral' } : null,
         { label: score, tone: typeof attempt.accuracy_percent === 'number' ? scoreTone : 'neutral' },
-        issueHint ? { label: issueHint, tone: 'warn' } : null,
+        issueHint ? { label: issueHint, tone: 'revision' } : null,
       ].filter(Boolean)
       const status = {
-        pending: ['teacher.recite_status_pending', 'warn'],
+        pending: ['teacher.recite_status_pending', 'attention'],
         reviewed: ['teacher.playback_status_reviewed', 'good'],
-        revision: ['teacher.recite_revision_requested', 'warn'],
+        revision: ['teacher.recite_revision_requested', 'revision'],
       }[state]
       return teacherRecitationEvidenceRow({
         key: attempt.id,
@@ -275,7 +275,7 @@ export default {
         reviewState: state,
         recordingAvailable: teacherAttemptHasPlayableRecording(attempt),
         icon: 'bi bi-mic',
-        iconTone: scoreBadgeTone(attempt.accuracy_percent),
+        iconTone: 'ai',
         attention: state === 'pending' || Boolean(issueHint),
         title: passage,
         hint: [when, score, issueHint].filter(Boolean).join(' · '),

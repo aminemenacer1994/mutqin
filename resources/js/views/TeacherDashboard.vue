@@ -50,8 +50,10 @@
               @retry="loadOverview"
             />
 
-            <TeacherBetaOrientation
+            <TeacherBetaChecklist
               v-if="view === 'overview' && teacherBeta"
+              :checklist="auth.beta_checklist || null"
+              :teacher-name="firstName"
               @open="openView"
             />
 
@@ -181,8 +183,15 @@
               @import-students="openStudentImport"
             />
 
+            <template v-else-if="view === 'settings'">
+            <TeacherBetaChecklist
+              v-if="teacherBeta"
+              :checklist="auth.beta_checklist || null"
+              :teacher-name="firstName"
+              :force-open="true"
+              @open="openView"
+            />
             <TeacherSettingsSection
-              v-else-if="view === 'settings'"
               :teacher="overview?.teacher"
               :teacher-beta="teacherBeta"
               :teacher-name="overview?.teacher?.name || firstName"
@@ -192,6 +201,7 @@
               @export="exportStudentProgress"
               @refresh-classes="loadTeacherGroups"
             />
+            </template>
               </div>
           </div>
         </div>
@@ -256,7 +266,7 @@ import TeacherMessagesSection from '../components/teacher/TeacherMessagesSection
 import TeacherAssignmentSuggestion from '../components/teacher/TeacherAssignmentSuggestion.vue'
 import TeacherAssignmentsSection from '../components/teacher/TeacherAssignmentsSection.vue'
 import TeacherPlansView from '../components/teacher/TeacherPlansView.vue'
-import TeacherBetaOrientation from '../components/teacher/TeacherBetaOrientation.vue'
+import TeacherBetaChecklist from '../components/teacher/TeacherBetaChecklist.vue'
 import TeacherHero from '../components/teacher/TeacherHero.vue'
 import TeacherNav from '../components/teacher/TeacherNav.vue'
 import TeacherOverviewSection from '../components/teacher/TeacherOverviewSection.vue'
@@ -282,7 +292,7 @@ export default {
     TeacherAssignmentSuggestion,
     TeacherAssignmentsSection,
     TeacherPlansView,
-    TeacherBetaOrientation,
+    TeacherBetaChecklist,
     TeacherHero,
     TeacherNav,
     TeacherOverviewSection,

@@ -199,6 +199,14 @@ class AuthPageRenderTest extends TestCase
             ->assertDontSee('data-register-continue', false);
     }
 
+    public function test_register_field_spacing_lives_in_compiled_auth_styles(): void
+    {
+        $scss = file_get_contents(resource_path('sass/app.scss'));
+
+        $this->assertStringContainsString('[data-register-step="account"]', $scss);
+        $this->assertStringNotContainsString('—', (string) __('ui.teacher_beta_login_notice'));
+    }
+
     public function test_forgot_and_reset_password_pages_render(): void
     {
         $this->get(route('password.request'))

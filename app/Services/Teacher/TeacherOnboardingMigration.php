@@ -2,12 +2,19 @@
 
 namespace App\Services\Teacher;
 
+use App\Enums\AssignmentKind;
+use App\Enums\LearningPlanStatus;
 use App\Enums\StudentImportRowStatus;
 use App\Http\Controllers\LandingPreviewDemoController;
 use App\Jobs\CommitStudentImportBatchJob;
+use App\Models\GroupMembership;
 use App\Models\LearningGroup;
+use App\Models\LearningPlan;
+use App\Models\OrganisationMembership;
 use App\Models\StudentImportBatch;
 use App\Models\StudentImportRow;
+use App\Models\TeacherAssignment;
+use App\Models\TeacherAssignmentRecipient;
 use App\Models\User;
 use App\Services\Organisations\StudentAccessAuthorizer;
 use App\Services\Organisations\StudentImportBatchService;
@@ -27,6 +34,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -649,5 +657,125 @@ class TeacherOnboardingMigration
     private function forgetDraft(): void
     {
         session()->forget([self::BATCH_SESSION, self::NAMES_SESSION]);
+    }
+
+    public const DEMO_MARKER = 'Mutqin demo sample';
+
+    /** @var list<string> */
+    public const DEMO_NAMES = [
+        'Amina Rahman',
+        'Yusuf Ali',
+        'Maryam Hassan',
+        'Omar Farooq',
+        'Layla Noor',
+    ];
+
+    /**
+     * @return list<string>
+     */
+    public function demoStudentEmails(User $teacher): array
+    {
+        $emails = [];
+        foreach (self::DEMO_NAMES as $index => $name) {
+            $emails[] = $this->practiceStudentEmail($teacher, $name, $index);
+        }
+
+        return $emails;
+    }
+
+    public function seedDemoClassroom(User $teacher): void
+    {
+        try {
+            if (TeacherAssignment::query()->where('teacher_id', $teacher->id)->where('feedback', 'like', self::DEMO_MARKER.'%')->exists()) {
+                return;
+            }
+
+            $students = User::query()->whereIn('email', $this->demoStudentEmails($teacher))->orderBy('id')->get();
+            $student = $students->first();
+            if (! $student instanceof User || $teacher->organisation_id === null) {
+                return;
+            }
+
+            $group = LearningGroup::query()->where('organisation_id', $teacher->organisation_id)->first();
+            $samples = [
+                ['hifz', 1, 1, 7],
+                ['nazra', 112, 1, 4],
+                ['revision', 2, 1, 5],
+                ['tajweed', 1, 1, 4],
+            ];
+
+            foreach ($samples as [$activity, $surah, $start, $end]) {
+                $payload = [
+                    'teacher_id' => $teacher->id,
+                    'organisation_id' => $teacher->organisation_id,
+                    'learning_group_id' => $group?->id,
+                    'kind' => AssignmentKind::Practice->value,
+                    'surah_number' => $surah,
+                    'ayah_start' => $start,
+                    'ayah_end' => $end,
+                    'repetition_target' => 3,
+                    'priority' => 'normal',
+                    'feedback' => self::DEMO_MARKER.' · '.$activity,
+                ];
+                if (Schema::hasColumn('teacher_assignments', 'activity')) {
+                    $payload['activity'] = $activity;
+                }
+                if ($activity === 'hifz' && Schema::hasColumn('teacher_assignments', 'hifz_category')) {
+                    $payload['hifz_category'] = 'sabaq';
+                }
+
+                $assignment = new TeacherAssignment;
+                $assignment->forceFill($payload)->save();
+
+                $recipient = new TeacherAssignmentRecipient;
+                $recipient->forceFill([
+                    'teacher_assignment_id' => $assignment->id,
+                    'student_id' => $student->id,
+                    'status' => 'pending',
+                ])->save();
+            }
+
+            $plan = new LearningPlan;
+            $plan->forceFill([
+                'teacher_id' => $teacher->id,
+                'student_id' => $student->id,
+                'organisation_id' => $teacher->organisation_id,
+                'title' => 'Demo memorisation plan',
+                'cadence' => 'weekly',
+                'status' => LearningPlanStatus::Active->value,
+                'starts_on' => now()->toDateString(),
+                'notes' => self::DEMO_MARKER,
+            ])->save();
+        } catch (\Throwable $error) {
+            if (app()->environment('testing')) {
+                throw $error;
+            }
+
+            report($error);
+        }
+    }
+
+    public function removeDemoClassroom(User $teacher): int
+    {
+        TeacherAssignment::query()
+            ->where('teacher_id', $teacher->id)
+            ->where('feedback', 'like', self::DEMO_MARKER.'%')
+            ->delete();
+
+        LearningPlan::query()
+            ->where('teacher_id', $teacher->id)
+            ->where('notes', self::DEMO_MARKER)
+            ->delete();
+
+        $removed = 0;
+        $students = User::query()->whereIn('email', $this->demoStudentEmails($teacher))->get();
+        foreach ($students as $student) {
+            GroupMembership::query()->where('user_id', $student->id)->delete();
+            OrganisationMembership::query()->where('user_id', $student->id)->delete();
+            $student->delete();
+            $removed++;
+        }
+
+        return $removed;
     }
 }

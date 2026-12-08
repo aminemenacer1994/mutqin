@@ -120,7 +120,7 @@
           <span class="teacher-activity-list__copy">
             <strong>{{ activityTitle(row) }}</strong>
             <small>
-              <span v-if="isAiActivity(row)" class="teacher-profile-activity__tag">{{ t('teacher.ai_assessment_title') }}</span>
+              <span v-if="isAiActivity(row)" class="teacher-profile-activity__tag is-ai"><i class="bi bi-stars" aria-hidden="true"></i>{{ t('teacher.ai_assessment_title') }}</span>
               {{ historyMeta(row) }}
             </small>
           </span>

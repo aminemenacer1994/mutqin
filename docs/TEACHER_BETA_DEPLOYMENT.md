@@ -55,11 +55,11 @@ php artisan mutqin:verify-teacher-beta-deploy
 
 Smoke as a guest on `https://beta.mutqin.ai`:
 
-- `/` → login (not the marketing homepage)
-- `/register` → 404
+- `/` → register (not the marketing homepage)
+- `/register` → teacher account form
 - `/robots.txt` → `Disallow: /`
 
-Invite a teacher:
+Optional capacity invite email (points teachers to `/register`):
 
 ```bash
 php artisan mutqin:invite-teacher teacher@school.test --name="Teacher"

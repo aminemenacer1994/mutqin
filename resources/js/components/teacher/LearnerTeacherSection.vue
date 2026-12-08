@@ -64,6 +64,47 @@
                 <span class="visually-hidden">{{ t('dashboard.student_assignment_search') }}</span>
                 <input v-model="assignmentSearch" type="search" class="form-control" maxlength="120" :placeholder="t('dashboard.student_assignment_search')" @input="scheduleAssignmentSearch" />
               </label>
+<<<<<<< Updated upstream
+=======
+              <button type="button" class="btn btn-outline-secondary" :aria-expanded="assignmentFiltersOpen" @click="assignmentFiltersOpen = true"><i class="bi bi-funnel" aria-hidden="true"></i> {{ t('common.filters') }}</button>
+              <TeacherDialog :open="assignmentFiltersOpen" :title="t('common.filters')" :close-label="t('common.close')" :dirty="false" size="md" class="user-dashboard student-assignment-filter-container" @close="assignmentFiltersOpen = false">
+                <div class="student-assignment-filter-fields">
+              <label>
+                <span class="visually-hidden">{{ t('dashboard.student_assignment_teacher') }}</span>
+                <select v-model="assignmentTeacher" class="form-select" @change="changeAssignmentFilters">
+                  <option value="">{{ t('dashboard.student_assignment_teacher') }}</option>
+                  <option v-for="teacher in assignmentTeachers" :key="teacher.id" :value="teacher.id">{{ teacher.name }}</option>
+                </select>
+              </label>
+              <label>
+                <span class="visually-hidden">{{ t('dashboard.student_filter_type') }}</span>
+                <select :value="activeCategory" class="form-select" @change="setCategory($event.target.value)">
+                  <option v-for="category in categoryFilters" :key="category.id" :value="category.id">{{ category.label }}</option>
+                </select>
+              </label>
+              <label v-if="!['completed', 'review'].includes(activeFilter)">
+                <span class="visually-hidden">{{ t('dashboard.student_assignment_deadline') }}</span>
+                <select :value="activeDueFilter" class="form-select" @change="setDueFilter($event.target.value)">
+                  <option v-for="filter in secondaryDueFilters" :key="filter.id" :value="filter.id">{{ filter.label }}</option>
+                </select>
+              </label>
+              <label>
+                <span class="visually-hidden">{{ t('dashboard.student_assignment_sort') }}</span>
+                <select v-model="assignmentSort" class="form-select" @change="changeAssignmentFilters">
+                  <option value="priority">{{ t('dashboard.student_assignment_priority') }}</option>
+                  <option value="due">{{ t('dashboard.student_assignment_deadline') }}</option>
+                  <option value="recent">{{ t('dashboard.student_assignment_recent') }}</option>
+                </select>
+              </label>
+              <button v-if="hasAssignmentFilters" type="button" class="btn btn-outline-secondary" @click="resetAssignmentFilters">{{ t('dashboard.student_assignment_reset') }}</button>
+                </div>
+                <template #footer><button type="button" class="btn btn-primary" @click="assignmentFiltersOpen = false">{{ t('common.close') }}</button></template>
+              </TeacherDialog>
+              <button type="button" class="btn btn-outline-secondary" :aria-label="feedbackTabAriaLabel" @click="openFeedbackDrawer">
+                <i class="bi bi-chat-left-quote" aria-hidden="true"></i>
+                {{ t('teacher.learner_feedback_open') }} <span v-if="feedbackUnreadCount">{{ feedbackUnreadCount }}</span>
+              </button>
+>>>>>>> Stashed changes
             </div>
           </div>
 
@@ -585,7 +626,7 @@ export default {
       visibleLimit: 10,
       assignmentSearch: '',
       assignmentTeacher: '',
-      assignmentSort: 'recent',
+      assignmentSort: 'priority',
       assignmentTeachers: [],
       assignmentCounts: null,
       assignmentRows: [],
@@ -937,7 +978,11 @@ export default {
       return Boolean(this.assignmentNextPage)
     },
     hasAssignmentFilters() {
+<<<<<<< Updated upstream
       return Boolean(this.assignmentSearch || this.assignmentTeacher || this.activeCategory !== 'all' || this.activeDueFilter !== 'all')
+=======
+      return Boolean(this.assignmentSearch || this.assignmentTeacher || this.activeCategory !== 'all' || this.activeDueFilter !== 'all' || this.assignmentSort !== 'priority')
+>>>>>>> Stashed changes
     },
   },
   watch: {
@@ -1045,12 +1090,25 @@ export default {
       if (this.defaultFilterSynced || this.loading) return
       this.defaultFilterSynced = true
       const saved = readLearnerMyLearningFilters()
+<<<<<<< Updated upstream
       if (saved?.status) this.activeFilter = normaliseHomeworkStatus(saved.status)
       if (saved?.search) this.assignmentSearch = saved.search
       this.activeCategory = 'all'
       this.activeDueFilter = 'all'
       this.assignmentTeacher = ''
       this.assignmentSort = 'recent'
+=======
+      if (saved?.status) this.activeFilter = saved.status
+      if (saved?.due) this.activeDueFilter = saved.due
+      if (saved?.category) this.activeCategory = saved.category
+      if (saved) {
+        this.assignmentSearch = saved.search || ''
+        this.assignmentTeacher = saved.teacher || ''
+        this.assignmentSort = saved.sort || 'priority'
+        return
+      }
+      this.activeFilter = this.pendingCount > 0 ? 'todo' : (this.bucketCounts.progress > 0 ? 'progress' : 'todo')
+>>>>>>> Stashed changes
     },
     syncModalOpen() {
       setModalScrollLock(this, Boolean(this.threadTask))

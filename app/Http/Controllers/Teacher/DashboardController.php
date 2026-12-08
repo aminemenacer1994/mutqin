@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Teacher;
 
 use App\Http\Controllers\Controller;
 use App\Services\Auth\TeacherBetaInvitationService;
+use App\Services\TeacherBeta\TeacherBetaChecklist;
 use App\Services\UserAiReciteUsageService;
 use App\Support\ParentFeatures;
 use App\Support\TeacherBeta;
@@ -44,6 +45,9 @@ class DashboardController extends Controller
                 'email' => $user->email,
                 'teacher_features_enabled' => true,
                 'teacher_beta' => $teacherBeta,
+                'beta_checklist' => $teacherBeta
+                    ? app(TeacherBetaChecklist::class)->forTeacher($user)
+                    : null,
                 'ai_recite_usage' => $aiUsage === null ? null : [
                     'daily_used' => $aiUsage['daily_used'],
                     'daily_limit' => $aiUsage['daily_limit'],

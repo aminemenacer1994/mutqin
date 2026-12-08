@@ -13,11 +13,15 @@ use App\Models\OrganisationMembership;
 use App\Models\TeacherBetaInvitation;
 use App\Models\User;
 use App\Services\Organisations\GroupMembershipService;
+use App\Mail\TeacherBetaInvitationMail;
+use App\Services\Analytics\ProductEventRecorder;
 use App\Support\AdminEmails;
+use App\Support\Analytics\ProductEventName;
 use App\Support\Registration\OrganisationName;
 use App\Support\TeacherBeta;
 use App\Support\TeacherOnboarding;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -62,11 +66,11 @@ class TeacherBetaInvitationService
 
         if (! $existingSlot && ! TeacherBeta::canInviteAdditionalTeachers()) {
             throw ValidationException::withMessages([
-                'email' => 'This beta is limited to '.TeacherBeta::maxTeachers().' invited teachers.',
+                'email' => 'This beta is limited to '.TeacherBeta::effectiveInviteCap().' invited teachers in the current group.',
             ]);
         }
 
-        return DB::transaction(function () use ($email, $displayName, $password, $invitedBy) {
+        $result = DB::transaction(function () use ($email, $displayName, $password, $invitedBy) {
             $existing = User::withTrashed()
                 ->whereRaw('LOWER(email) = ?', [$email])
                 ->lockForUpdate()
@@ -108,8 +112,8 @@ class TeacherBetaInvitationService
             $user = $this->ensureTeacherRole($user);
             TeacherOnboarding::offer($user);
 
-            $token = Str::random(48);
-            $tokenExpires = now()->addHours((int) config('mutqin.teacher_beta.invite_link_ttl_hours', 168));
+            $group = TeacherBeta::currentGroup();
+            $registerUrl = route('register');
 
             $invitation ??= new TeacherBetaInvitation;
             $invitation->forceFill([
@@ -117,11 +121,12 @@ class TeacherBetaInvitationService
                 'name' => $displayName,
                 'user_id' => $user->id,
                 'invited_by_user_id' => $invitedBy?->id,
+                'group_id' => $invitation->group_id ?? $group?->id,
                 'revoked_at' => null,
                 'suspended_at' => null,
                 'accepted_at' => null,
-                'invite_token_hash' => hash('sha256', $token),
-                'invite_token_expires_at' => $tokenExpires,
+                'invite_token_hash' => null,
+                'invite_token_expires_at' => null,
             ])->save();
 
             return [
@@ -129,10 +134,54 @@ class TeacherBetaInvitationService
                 'password' => $password,
                 'invitation' => $invitation->fresh(),
                 'rotated' => $rotated,
-                'invite_url' => route('teacher-beta.invite.show', ['token' => $token]),
-                'invite_token' => $token,
+                'invite_url' => $registerUrl,
+                'invite_token' => null,
             ];
         });
+
+        $this->sendInvitationMail($displayName, $email, (string) $result['invite_url']);
+        app(ProductEventRecorder::class)->recordQuietly(
+            ProductEventName::TEACHER_BETA_INVITATION_SENT,
+            $result['user'],
+            null,
+            'teacher-beta:invite:'.$result['invitation']->id.':'.$result['invitation']->updated_at?->timestamp,
+            ['feature_id' => 'beta-invite'],
+        );
+
+        return $result;
+    }
+
+    /**
+     * @return array{invitation: TeacherBetaInvitation, invite_url: string, invite_token: null}
+     */
+    public function resend(string $email): array
+    {
+        if (! TeacherBeta::provisioningEnabled()) {
+            throw new RuntimeException('Teacher invitations are only available on the beta.mutqin.ai environment.');
+        }
+
+        $email = AdminEmails::normalize($email);
+        $invitation = TeacherBetaInvitation::query()->where('email', $email)->first();
+
+        if (! $invitation instanceof TeacherBetaInvitation || $invitation->isRevoked() || $invitation->accepted_at !== null) {
+            throw ValidationException::withMessages([
+                'email' => 'Only a pending invitation can be resent.',
+            ]);
+        }
+
+        $registerUrl = route('register');
+        $invitation->forceFill([
+            'invite_token_hash' => null,
+            'invite_token_expires_at' => null,
+        ])->save();
+
+        $this->sendInvitationMail((string) ($invitation->name ?? ''), $email, $registerUrl);
+
+        return [
+            'invitation' => $invitation->fresh(),
+            'invite_url' => $registerUrl,
+            'invite_token' => null,
+        ];
     }
 
     public function revoke(string $email): TeacherBetaInvitation
@@ -293,7 +342,7 @@ class TeacherBetaInvitationService
             return;
         }
 
-        TeacherBetaInvitation::query()
+        $updated = TeacherBetaInvitation::query()
             ->where('email', AdminEmails::normalize((string) $user->email))
             ->whereNull('revoked_at')
             ->whereNull('accepted_at')
@@ -301,6 +350,16 @@ class TeacherBetaInvitationService
                 'accepted_at' => now(),
                 'user_id' => $user->id,
             ]);
+
+        if ($updated > 0) {
+            app(ProductEventRecorder::class)->recordQuietly(
+                ProductEventName::TEACHER_BETA_INVITATION_ACCEPTED,
+                $user,
+                null,
+                'teacher-beta:accepted:'.$user->id,
+                ['feature_id' => 'beta-invite-accepted'],
+            );
+        }
     }
 
     /**
@@ -331,7 +390,7 @@ class TeacherBetaInvitationService
 
         if (! $existing instanceof TeacherBetaInvitation && ! TeacherBeta::canInviteAdditionalTeachers()) {
             throw ValidationException::withMessages([
-                'email' => 'This beta is limited to '.TeacherBeta::maxTeachers().' teachers.',
+                'email' => 'This beta is limited to '.TeacherBeta::effectiveInviteCap().' teachers.',
             ]);
         }
 
@@ -425,5 +484,18 @@ class TeacherBetaInvitationService
         $this->roles->revoke($user->refresh(), AccountRole::Student);
 
         return $user->fresh();
+    }
+
+    private function sendInvitationMail(string $name, string $email, string $inviteUrl): void
+    {
+        if ($inviteUrl === '' || $email === '') {
+            return;
+        }
+
+        try {
+            Mail::to($email)->send(new TeacherBetaInvitationMail($name, $inviteUrl));
+        } catch (\Throwable $error) {
+            report($error);
+        }
     }
 }

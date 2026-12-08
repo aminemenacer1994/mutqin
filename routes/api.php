@@ -134,6 +134,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/admin/teacher-beta/invitations/suspend', [AdminTeacherBetaController::class, 'suspend'])->name('api.admin.teacher-beta.invitations.suspend');
         Route::post('/admin/teacher-beta/invitations/reactivate', [AdminTeacherBetaController::class, 'reactivate'])->name('api.admin.teacher-beta.invitations.reactivate');
         Route::post('/admin/teacher-beta/invitations/extend', [AdminTeacherBetaController::class, 'extend'])->name('api.admin.teacher-beta.invitations.extend');
+        Route::post('/admin/teacher-beta/invitations/bulk', [AdminTeacherBetaController::class, 'bulk'])->name('api.admin.teacher-beta.invitations.bulk');
+        Route::post('/admin/teacher-beta/invitations/resend', [AdminTeacherBetaController::class, 'resend'])->name('api.admin.teacher-beta.invitations.resend');
+        Route::post('/admin/teacher-beta/invitations/group', [AdminTeacherBetaController::class, 'assignGroup'])->name('api.admin.teacher-beta.invitations.group');
+        Route::post('/admin/teacher-beta/invitations/ai-limit', [AdminTeacherBetaController::class, 'aiLimit'])->name('api.admin.teacher-beta.invitations.ai-limit');
+        Route::put('/admin/teacher-beta/settings', [AdminTeacherBetaController::class, 'updateSettings'])->name('api.admin.teacher-beta.settings.update');
+        Route::put('/admin/teacher-beta/groups/{group}', [AdminTeacherBetaController::class, 'updateGroup'])->name('api.admin.teacher-beta.groups.update');
         Route::get('/admin/waiting-list', [AdminWaitingListController::class, 'index'])->name('api.admin.waiting-list.index');
         Route::post('/admin/waiting-list/restore-archived', [AdminWaitingListController::class, 'restoreArchived'])
             ->name('api.admin.waiting-list.restore-archived');

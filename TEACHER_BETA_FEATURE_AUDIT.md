@@ -68,8 +68,19 @@ Passed from `DashboardController` → `TeacherDashboard.vue` → shell children.
 | Disable billing on beta | **Done** | `MUTQIN_TEACHER_BETA_BILLING_DISABLED`; checkout 404; complimentary entitlements |
 | Beta start / end dates | **Done** | `MUTQIN_TEACHER_BETA_STARTS_AT` / `ENDS_AT`; blocks access after end |
 | Admin invite / suspend / revoke / extend | **Done** | `/admin/teacher-beta`, `api/admin/teacher-beta/*`, CLI unchanged |
-| Expiring invitation links | **Done** | `/invite/teacher/{token}` |
+| Self-serve registration | **Done** | Guests hit `/` → `/register`; personalised invite tokens removed |
 | Feedback & usage monitoring | **Partial** | Existing teacher feedback modal + admin list shows onboarding + AI counts |
+
+## Private beta 2.0 setup (2026-12-08)
+
+| Requirement | Status | Notes |
+| --- | --- | --- |
+| Three-step beta onboarding (teaching profile, subjects, classroom) | **Done** | `teacher/beta-onboarding.blade.php`. Production teacher onboarding is unchanged. |
+| Getting-started checklist | **Done** | Computed from students, assignments, assessments, AI usage, and feedback. Dismiss and edit preferences from the teacher workspace. |
+| Demo classroom | **Done** | Five fictional students, four sample assignments, one plan. Removable without touching other students. Real imports stay off until an admin enables them. |
+| Phased groups | **Done** | Week 1–4 cumulative caps (5 / 15 / 30 / 50), editable in admin. |
+| Admin settings | **Done** | Max teachers, AI daily limit, open/closed, real-student import flag, bulk invite, resend. |
+| Beta ended screen | **Done** | `/beta/ended` when a participant's access has finished. No charge and no subscription enrolment. |
 
 ## Known gaps / follow-up
 

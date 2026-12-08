@@ -6254,6 +6254,7 @@
     "progress_section_feedback": "Notes",
     "progress_section_achievements": "Achievements",
     "individual_progress": {
+      "progress_subtitle": "Votre apprentissage, une étape à la fois.",
       "learning_history": "Historique d’apprentissage",
       "learning_totals_hint": "Totaux cumulés · Les versets comptent quand vous les marquez comme mémorisés, pas à la seule écoute.",
       "memorisation_hint": "Avancez dans votre mémorisation, un passage à la fois.",

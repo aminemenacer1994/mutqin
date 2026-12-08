@@ -39,8 +39,13 @@ class EnsureTeacherBetaAccess
         }
 
         if ($user instanceof User && ! TeacherBeta::allows($user)) {
+            $ended = TeacherBeta::participantAccessEnded($user);
             $this->logout($request);
             $user = null;
+
+            if ($ended && ! $request->expectsJson() && ! $request->is('api/*') && ! $request->routeIs('teacher-beta.ended')) {
+                return redirect()->route('teacher-beta.ended');
+            }
 
             if (! TeacherBeta::isOpenPath($request)) {
                 if ($request->expectsJson() || $request->is('api/*')) {
@@ -60,6 +65,10 @@ class EnsureTeacherBetaAccess
         if (! $user instanceof User) {
             if ($request->expectsJson() || $request->is('api/*')) {
                 abort(401);
+            }
+
+            if ($request->is('/')) {
+                return redirect()->guest(route('register'));
             }
 
             return redirect()->guest(route('login'));

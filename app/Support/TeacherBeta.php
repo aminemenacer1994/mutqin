@@ -2,10 +2,13 @@
 
 namespace App\Support;
 
+use App\Models\TeacherBetaGroup;
 use App\Models\TeacherBetaInvitation;
+use App\Models\TeacherBetaSetting;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Teacher-only private beta for beta.mutqin.ai.
@@ -58,12 +61,100 @@ final class TeacherBeta
 
     public static function maxTeachers(): int
     {
+        $configured = self::settings()?->max_teachers;
+
+        if (is_int($configured) && $configured > 0) {
+            return $configured;
+        }
+
         return max(1, (int) config('mutqin.teacher_beta.max_teachers', 50));
     }
 
     public static function aiReciteDailyLimit(): int
     {
+        $configured = self::settings()?->ai_daily_limit;
+
+        if ($configured !== null) {
+            return max(0, (int) $configured);
+        }
+
         return max(0, (int) config('mutqin.teacher_beta.ai_recite_daily_limit', 5));
+    }
+
+    public static function inviteLinkTtlHours(): int
+    {
+        $configured = self::settings()?->invite_ttl_hours;
+
+        if (is_int($configured) && $configured > 0) {
+            return $configured;
+        }
+
+        return max(1, (int) config('mutqin.teacher_beta.invite_link_ttl_hours', 168));
+    }
+
+    public static function realStudentImportsEnabled(): bool
+    {
+        $settings = self::settings();
+
+        if ($settings instanceof TeacherBetaSetting) {
+            return (bool) $settings->real_student_imports;
+        }
+
+        return (bool) config('mutqin.teacher_beta.real_student_imports', false);
+    }
+
+    public static function personalAiDailyLimit(User $user): ?int
+    {
+        if (! Schema::hasTable('teacher_beta_invitations')) {
+            return null;
+        }
+
+        $limit = TeacherBetaInvitation::query()
+            ->where('email', AdminEmails::normalize((string) $user->email))
+            ->value('ai_daily_limit');
+
+        return $limit === null ? null : max(0, (int) $limit);
+    }
+
+    public static function effectiveInviteCap(): int
+    {
+        $cap = self::maxTeachers();
+        $group = self::currentGroup();
+
+        if ($group instanceof TeacherBetaGroup && $group->participant_limit > 0) {
+            return min($cap, (int) $group->participant_limit);
+        }
+
+        return $cap;
+    }
+
+    public static function currentGroup(): ?TeacherBetaGroup
+    {
+        if (! Schema::hasTable('teacher_beta_groups')) {
+            return null;
+        }
+
+        $now = now();
+
+        return TeacherBetaGroup::query()
+            ->where(function ($query) use ($now) {
+                $query->whereNull('starts_at')->orWhere('starts_at', '<=', $now);
+            })
+            ->where(function ($query) use ($now) {
+                $query->whereNull('ends_at')->orWhere('ends_at', '>=', $now);
+            })
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->first();
+    }
+
+    public static function settings(): ?TeacherBetaSetting
+    {
+        if (! Schema::hasTable('teacher_beta_settings')) {
+            return null;
+        }
+
+        return TeacherBetaSetting::query()->orderBy('id')->first();
     }
 
     public static function billingDisabled(): bool
@@ -74,13 +165,18 @@ final class TeacherBeta
     public static function isWithinProgramWindow(?Carbon $at = null): bool
     {
         $at ??= now();
+        $settings = self::settings();
 
-        $startsAt = trim((string) config('mutqin.teacher_beta.starts_at', ''));
+        if ($settings instanceof TeacherBetaSetting && $settings->active === false) {
+            return false;
+        }
+
+        [$startsAt, $endsAt] = self::configuredBounds($settings);
+
         if ($startsAt !== '' && $at->lt(Carbon::parse($startsAt))) {
             return false;
         }
 
-        $endsAt = trim((string) config('mutqin.teacher_beta.ends_at', ''));
         if ($endsAt !== '' && $at->gt(Carbon::parse($endsAt))) {
             return false;
         }
@@ -90,10 +186,13 @@ final class TeacherBeta
 
     public static function programWindow(): array
     {
+        [$startsAt, $endsAt] = self::configuredBounds(self::settings());
+
         return [
-            'starts_at' => self::normaliseConfigDate(config('mutqin.teacher_beta.starts_at')),
-            'ends_at' => self::normaliseConfigDate(config('mutqin.teacher_beta.ends_at')),
+            'starts_at' => self::normaliseConfigDate($startsAt),
+            'ends_at' => self::normaliseConfigDate($endsAt),
             'active' => self::isWithinProgramWindow(),
+            'real_student_imports' => self::realStudentImportsEnabled(),
         ];
     }
 
@@ -208,11 +307,24 @@ final class TeacherBeta
             return false;
         }
 
-        if ($invitation->access_expires_at !== null && now()->greaterThan($invitation->access_expires_at)) {
-            return false;
+        if ($invitation->access_expires_at !== null) {
+            return now()->lessThanOrEqualTo($invitation->access_expires_at);
         }
 
         return self::isWithinProgramWindow();
+    }
+
+    public static function participantAccessEnded(User $user): bool
+    {
+        $invitation = TeacherBetaInvitation::query()
+            ->where('email', AdminEmails::normalize((string) $user->email))
+            ->first();
+
+        if (! $invitation instanceof TeacherBetaInvitation || $invitation->isRevoked() || $invitation->isSuspended()) {
+            return false;
+        }
+
+        return ! self::invitationGrantsAccess($invitation);
     }
 
     public static function reservedTeacherSlots(): int
@@ -224,7 +336,7 @@ final class TeacherBeta
 
     public static function canInviteAdditionalTeachers(): bool
     {
-        return self::reservedTeacherSlots() < self::maxTeachers();
+        return self::reservedTeacherSlots() < self::effectiveInviteCap();
     }
 
     public static function isBetaAdministrator(User $user): bool
@@ -274,14 +386,15 @@ final class TeacherBeta
         return $request->is(
             'login/demo',
             'auth/google/prepare',
+            'invite/teacher',
+            'invite/teacher/*',
         );
     }
 
     public static function isOpenPath(Request $request): bool
     {
         return $request->is(
-            'invite/teacher',
-            'invite/teacher/*',
+            'beta/ended',
             'register',
             'register/*',
             'teacher',
@@ -422,6 +535,24 @@ final class TeacherBeta
         $value = trim((string) $value);
 
         return $value === '' ? null : $value;
+    }
+
+    /**
+     * @return array{0: string, 1: string}
+     */
+    private static function configuredBounds(?TeacherBetaSetting $settings): array
+    {
+        $starts = $settings?->starts_at?->toIso8601String();
+        if (! is_string($starts) || trim($starts) === '') {
+            $starts = trim((string) config('mutqin.teacher_beta.starts_at', ''));
+        }
+
+        $ends = $settings?->ends_at?->toIso8601String();
+        if (! is_string($ends) || trim($ends) === '') {
+            $ends = trim((string) config('mutqin.teacher_beta.ends_at', ''));
+        }
+
+        return [$starts, $ends];
     }
 
     private static function normaliseConfigDate(mixed $value): ?string

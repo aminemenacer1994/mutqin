@@ -6241,6 +6241,7 @@
     "progress_section_feedback": "Notes",
     "progress_section_achievements": "Achievements",
     "individual_progress": {
+      "progress_subtitle": "Tu aprendizaje, un paso significativo a la vez.",
       "learning_history": "Historial de aprendizaje",
       "learning_totals_hint": "Totales acumulados · Las aleyas cuentan al marcarlas como memorizadas, no solo al escucharlas.",
       "memorisation_hint": "Avanza en tu memorización, un pasaje a la vez.",

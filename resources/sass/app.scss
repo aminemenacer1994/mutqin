@@ -723,6 +723,39 @@ html[data-theme="dark"] .app-navbar-logo--dark {
   text-transform: uppercase;
 }
 
+body.mutqin-teacher-beta {
+  .auth-beta-notice {
+    margin-top: 0.15rem;
+    text-align: center;
+    font-size: 0.88rem;
+  }
+
+  .auth-panel {
+    gap: 1.15rem;
+  }
+
+  .auth-form {
+    gap: 1rem;
+  }
+
+  .mutqin-ios-pwa,
+  #mutqin-ios-pwa-modal,
+  .mutqin-pwa-install,
+  .auth-google,
+  .auth-divider,
+  .navbar-inline-tools {
+    display: none !important;
+  }
+
+  .app-navbar .app-navbar-beta-badge {
+    display: none !important;
+  }
+
+  .navbar-quick-actions {
+    gap: 0.35rem;
+  }
+}
+
 .auth-greeting__arabic,
 .auth-greeting__kicker {
   margin: 0;
@@ -1019,6 +1052,14 @@ button.auth-google {
   display: grid;
   gap: 1rem;
   margin-top: 0.1rem;
+}
+
+/* Register wraps fields in a step container; match direct .auth-form field rhythm on login. */
+.auth-form > [data-register-step="account"]:not([hidden]),
+.auth-form > [data-register-step="purpose"]:not([hidden]) {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
 }
 
 .auth-role--hidden,

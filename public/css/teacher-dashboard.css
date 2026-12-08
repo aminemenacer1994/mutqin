@@ -19977,5 +19977,629 @@ html[data-theme] [data-platform-shell="parent"] .parent-homework-detail__summary
   }
 }
 
+/*
+ * Unified semantic design tokens for teacher and student workspaces.
+ * Status colour is always paired with a label/icon in the component markup.
+ */
+
+:root,
+.user-dashboard,
+.teacher-dashboard,
+.teacher-dialog {
+  --semantic-neutral-text: #52606d;
+  --semantic-neutral-bg: #f1f4f6;
+  --semantic-neutral-icon: #64748b;
+  --semantic-neutral-border: #cbd5df;
+  --semantic-neutral-progress: #94a3b8;
+  --semantic-info-text: #245b8f;
+  --semantic-info-bg: #eaf3fb;
+  --semantic-info-icon: #3b82c4;
+  --semantic-info-border: #b9d5ee;
+  --semantic-info-progress: #4f91cf;
+  --semantic-attention-text: #805b16;
+  --semantic-attention-bg: #fff6df;
+  --semantic-attention-icon: #b7791f;
+  --semantic-attention-border: #efd59a;
+  --semantic-attention-progress: #d39a2c;
+  --semantic-revision-text: #9a4f16;
+  --semantic-revision-bg: #fff0e4;
+  --semantic-revision-icon: #d66b1f;
+  --semantic-revision-border: #f0c19e;
+  --semantic-revision-progress: #dc7a2b;
+  --semantic-positive-text: #176348;
+  --semantic-positive-bg: #e8f5ee;
+  --semantic-positive-icon: #2e8b67;
+  --semantic-positive-border: #b6ddcb;
+  --semantic-positive-progress: #43a77c;
+  --semantic-urgent-text: #9b3935;
+  --semantic-urgent-bg: #fcebea;
+  --semantic-urgent-icon: #c5524b;
+  --semantic-urgent-border: #efbeb9;
+  --semantic-urgent-progress: #d15e56;
+  --semantic-ai-text: #65458f;
+  --semantic-ai-bg: #f2ecfb;
+  --semantic-ai-icon: #8062b4;
+  --semantic-ai-border: #d5c6eb;
+  --semantic-ai-progress: #9675c9;
+
+  /* Backwards-compatible aliases used by existing component modifiers. */
+  --sem-urgent-ink: var(--semantic-urgent-text);
+  --sem-urgent-bg: var(--semantic-urgent-bg);
+  --sem-positive-ink: var(--semantic-positive-text);
+  --sem-positive-bg: var(--semantic-positive-bg);
+  --sem-neutral-ink: var(--semantic-neutral-text);
+  --sem-neutral-bg: var(--semantic-neutral-bg);
+  --sem-info-ink: var(--semantic-info-text);
+  --sem-info-bg: var(--semantic-info-bg);
+  --sem-focus-ink: var(--semantic-attention-text);
+  --sem-focus-bg: var(--semantic-attention-bg);
+  --sem-focus-purple-ink: var(--semantic-ai-text);
+  --sem-focus-purple-bg: var(--semantic-ai-bg);
+}
+
+html[data-theme="dark"] .user-dashboard,
+html[data-theme="dark"] .teacher-dashboard,
+[data-theme="dark"] .user-dashboard,
+[data-theme="dark"] .teacher-dashboard,
+html[data-theme="dark"] .teacher-dialog,
+[data-theme="dark"] .teacher-dialog {
+  --semantic-neutral-text: #cbd5df;
+  --semantic-neutral-bg: #29323a;
+  --semantic-neutral-icon: #a9b8c8;
+  --semantic-neutral-border: #536273;
+  --semantic-neutral-progress: #8293a6;
+  --semantic-info-text: #a8d2f7;
+  --semantic-info-bg: #1d3549;
+  --semantic-info-icon: #82b9e8;
+  --semantic-info-border: #3e6b91;
+  --semantic-info-progress: #6aa8db;
+  --semantic-attention-text: #f4cd76;
+  --semantic-attention-bg: #41351e;
+  --semantic-attention-icon: #e4ad43;
+  --semantic-attention-border: #80652b;
+  --semantic-attention-progress: #d8a23b;
+  --semantic-revision-text: #ffb77e;
+  --semantic-revision-bg: #452b1d;
+  --semantic-revision-icon: #ed9650;
+  --semantic-revision-border: #875333;
+  --semantic-revision-progress: #e48b48;
+  --semantic-positive-text: #9be2bf;
+  --semantic-positive-bg: #1e3b2d;
+  --semantic-positive-icon: #71c99d;
+  --semantic-positive-border: #3f785e;
+  --semantic-positive-progress: #66c294;
+  --semantic-urgent-text: #ffaca5;
+  --semantic-urgent-bg: #452726;
+  --semantic-urgent-icon: #f28e85;
+  --semantic-urgent-border: #87504b;
+  --semantic-urgent-progress: #e57970;
+  --semantic-ai-text: #d5c1fa;
+  --semantic-ai-bg: #342948;
+  --semantic-ai-icon: #b49be2;
+  --semantic-ai-border: #6b5592;
+  --semantic-ai-progress: #ae91dc;
+}
+
+.user-dashboard {
+  --semantic-neutral-bg: color-mix(in srgb, var(--dash-card-bg, #fff) 90%, #64748b 10%);
+  --semantic-info-bg: color-mix(in srgb, var(--dash-card-bg, #fff) 89%, #3b82c4 11%);
+  --semantic-attention-bg: color-mix(in srgb, var(--dash-card-bg, #fff) 88%, #d39a2c 12%);
+  --semantic-revision-bg: color-mix(in srgb, var(--dash-card-bg, #fff) 88%, #dc7a2b 12%);
+  --semantic-positive-bg: color-mix(in srgb, var(--dash-card-bg, #fff) 89%, #2e8b67 11%);
+  --semantic-urgent-bg: color-mix(in srgb, var(--dash-card-bg, #fff) 88%, #d15e56 12%);
+  --semantic-ai-bg: color-mix(in srgb, var(--dash-card-bg, #fff) 89%, #9675c9 11%);
+}
+
+/* Shared pill surface */
+.sem-pill,
+.user-dashboard .learner-teacher__pill,
+.user-dashboard .learner-teacher__card-urgency,
+.teacher-dashboard .teacher-task-row__status,
+.teacher-dashboard .teacher-badge,
+.teacher-dashboard .teacher-hifz-tag,
+.teacher-dashboard .teacher-table__score,
+.teacher-dashboard .teacher-activity-list__score {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  border-radius: 999px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.sem-pill i,
+.user-dashboard .learner-teacher__pill i,
+.teacher-dashboard .teacher-task-row__status i {
+  font-size: 0.85em;
+  flex-shrink: 0;
+}
+
+/* Urgent / danger / low score */
+.is-danger,
+.is-overdue,
+.is-urgent,
+.teacher-badge--danger,
+.user-dashboard .learner-teacher__pill.is-overdue,
+.user-dashboard .learner-teacher__card-urgency.is-danger,
+.user-dashboard .learner-teacher__card-due.is-danger,
+.teacher-dashboard .teacher-task-row__due.is-danger,
+.teacher-dashboard .teacher-task-row__status.is-danger,
+.teacher-dashboard .teacher-task-row__icon.is-danger,
+.teacher-dashboard .teacher-attention-list__reason.is-danger,
+.teacher-dashboard .teacher-table__concern.is-danger {
+  color: var(--sem-urgent-ink) !important;
+  background: var(--sem-urgent-bg) !important;
+  border-color: color-mix(in srgb, var(--sem-urgent-ink) 28%, transparent);
+}
+
+/* Awaiting review / attention: amber, distinct from genuine urgency. */
+.is-attention,
+.is-warn:not(.teacher-table__score--warn),
+.teacher-table__score--mid,
+.teacher-table__score--focus,
+.teacher-activity-list__score--mid,
+.teacher-activity-list__score--focus,
+.teacher-badge--attention,
+.teacher-badge--warn,
+.teacher-badge--mid,
+.user-dashboard .learner-teacher__card-urgency.is-warn,
+.user-dashboard .learner-teacher__card-urgency.is-warning,
+.user-dashboard .learner-teacher__card-due.is-warning,
+.teacher-dashboard .teacher-task-row__due.is-warn,
+.teacher-dashboard .teacher-task-row__due.is-warning,
+.teacher-dashboard .teacher-task-row__status.is-warn,
+.teacher-dashboard .teacher-task-row__status.is-mid,
+.teacher-dashboard .teacher-task-row__icon.is-attention {
+  color: var(--semantic-attention-text) !important;
+  background: var(--semantic-attention-bg) !important;
+  border-color: var(--semantic-attention-border);
+}
+
+/* Needs revision / accuracy concern: orange, never the urgent red state. */
+.is-revision,
+.is-correction,
+.teacher-table__score--warn,
+.teacher-activity-list__score--warn,
+.teacher-badge--revision,
+.user-dashboard .learner-teacher__pill.is-correction,
+.teacher-dashboard .teacher-task-row__status.is-revision,
+.teacher-dashboard .teacher-task-row__icon.is-revision,
+.teacher-dashboard .teacher-task-row__status.is-revision,
+.teacher-dashboard .teacher-attention-list__reason.is-revision,
+.teacher-dashboard .teacher-table__concern.is-revision {
+  color: var(--semantic-revision-text) !important;
+  background: var(--semantic-revision-bg) !important;
+  border-color: var(--semantic-revision-border);
+}
+
+/* AI-generated assessment: purple is reserved for model-produced evidence. */
+.is-ai,
+.is-ai-mark,
+.teacher-badge--ai,
+.teacher-profile-activity__tag.is-ai,
+.learner-difficulties__badge.is-ai,
+.teacher-task-breakdown__badge.is-ai,
+.teacher-dashboard .teacher-task-row__status.is-ai,
+.teacher-dashboard .teacher-task-row__icon.is-ai {
+  color: var(--semantic-ai-text) !important;
+  background: var(--semantic-ai-bg) !important;
+  border-color: var(--semantic-ai-border);
+}
+
+.teacher-chip--attention {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  color: var(--semantic-attention-text) !important;
+  background: var(--semantic-attention-bg) !important;
+  border: 1px solid var(--semantic-attention-border);
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+/* Positive / done / high score */
+.is-good,
+.is-approved,
+.teacher-table__score--good,
+.teacher-activity-list__score--good,
+.teacher-badge--good,
+.user-dashboard .learner-teacher__pill.is-approved,
+.teacher-dashboard .teacher-task-row__status.is-good,
+.teacher-dashboard .teacher-task-row__icon.is-good {
+  color: var(--sem-positive-ink) !important;
+  background: var(--sem-positive-bg) !important;
+  border-color: color-mix(in srgb, var(--sem-positive-ink) 22%, transparent);
+}
+
+/* Neutral / waiting / not started */
+.is-muted,
+.is-default,
+.is-neutral,
+.teacher-badge--muted,
+.teacher-table__score--empty,
+.user-dashboard .learner-teacher__pill.is-default,
+.user-dashboard .learner-teacher__pill.is-muted,
+.user-dashboard .learner-teacher__card-urgency.is-neutral,
+.teacher-dashboard .teacher-task-row__status.is-muted,
+.teacher-dashboard .teacher-hifz-tag.is-uncategorized {
+  color: var(--sem-neutral-ink) !important;
+  background: var(--sem-neutral-bg) !important;
+  border-color: color-mix(in srgb, var(--sem-neutral-ink) 18%, transparent);
+}
+
+/* Informational / in progress / feedback */
+.is-info,
+.is-active,
+.teacher-badge--info,
+.user-dashboard .learner-teacher__pill.is-active,
+.teacher-dashboard .teacher-task-row__status.is-info,
+.teacher-dashboard .teacher-task-row__icon.is-info {
+  color: var(--sem-info-ink) !important;
+  background: var(--sem-info-bg) !important;
+  border-color: color-mix(in srgb, var(--sem-info-ink) 22%, transparent);
+}
+
+/* A submitted record is waiting for review, not actively being completed. */
+.is-submitted,
+.user-dashboard .learner-teacher__pill.is-submitted,
+.user-dashboard .learner-teacher__card-due.is-submitted,
+.teacher-dashboard .teacher-task-row__status.is-submitted {
+  color: var(--semantic-attention-text) !important;
+  background: var(--semantic-attention-bg) !important;
+  border-color: var(--semantic-attention-border);
+}
+
+/* Focus / amber — legacy focus modifier and moderate scores. */
+.is-focus,
+.is-warning,
+.teacher-badge--focus {
+  color: var(--sem-focus-ink) !important;
+  background: var(--sem-focus-bg) !important;
+  border-color: color-mix(in srgb, var(--sem-focus-ink) 25%, transparent);
+}
+
+/* Hifz categories */
+.teacher-dashboard .teacher-hifz-tag.is-sabqi,
+.user-dashboard .learner-teacher__hifz-tag.is-sabqi {
+  color: var(--sem-focus-ink) !important;
+  background: var(--sem-focus-bg) !important;
+  border-color: color-mix(in srgb, var(--sem-focus-ink) 30%, transparent);
+}
+
+.teacher-dashboard .teacher-hifz-tag.is-sabaq,
+.teacher-dashboard .teacher-hifz-tag.is-manzil,
+.user-dashboard .learner-teacher__hifz-tag.is-sabaq,
+.user-dashboard .learner-teacher__hifz-tag.is-manzil {
+  color: var(--sem-focus-purple-ink) !important;
+  background: var(--sem-focus-purple-bg) !important;
+  border-color: color-mix(in srgb, var(--sem-focus-purple-ink) 28%, transparent);
+}
+
+/* Recitation mistakes */
+.user-dashboard .teacher-recite-mushaf .recitation-word-incorrect,
+.teacher-recite-mushaf .recitation-word-incorrect,
+.user-dashboard .teacher-recite-mushaf .recitation-word-omitted,
+.user-dashboard .teacher-recite-mushaf .recitation-word-skipped,
+.teacher-recite-mushaf .recitation-word-omitted,
+.teacher-recite-mushaf .recitation-word-skipped {
+  color: var(--sem-urgent-ink);
+  background: color-mix(in srgb, var(--sem-urgent-bg) 75%, transparent);
+}
+
+.user-dashboard .teacher-recite-mushaf .recitation-word-partial,
+.teacher-recite-mushaf .recitation-word-partial {
+  color: var(--sem-focus-ink);
+  background: color-mix(in srgb, var(--sem-focus-bg) 70%, transparent);
+}
+
+/* Card accent borders (learner tasks) */
+.user-dashboard {
+  --lt-tone-overdue: color-mix(in srgb, var(--sem-urgent-ink) 45%, var(--dash-border));
+  --lt-tone-approved: color-mix(in srgb, var(--sem-positive-ink) 38%, var(--dash-border));
+  --lt-tone-submitted: color-mix(in srgb, var(--sem-info-ink) 40%, var(--dash-border));
+  --lt-tone-active: color-mix(in srgb, var(--sem-info-ink) 42%, var(--dash-border));
+  --lt-tone-correction: color-mix(in srgb, var(--sem-focus-ink) 42%, var(--dash-border));
+  --lt-tone-default: var(--dash-border);
+}
+
+.teacher-dashboard .teacher-task-row__status,
+.user-dashboard .learner-teacher__pill {
+  border: 1px solid transparent;
+}
+
+.teacher-dashboard .teacher-task-row__status {
+  padding: 0.25rem 0.55rem;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.user-dashboard .learner-teacher__uptodate {
+  color: var(--sem-positive-ink);
+}
+
+.user-dashboard .learner-teacher__uptodate i {
+  color: var(--sem-positive-ink);
+}
+
+/*
+ * Semantic surfaces and progress indicators. These selectors deliberately
+ * use existing component classes so state remains visible in markup, text
+ * and icons as well as in the tint.
+ */
+.teacher-dashboard :is(.teacher-metric, .teacher-pane, .teacher-profile,
+  .teacher-table-shell, .teacher-homework-card, .teacher-plan-card,
+  .teacher-attendance, .teacher-notification, .teacher-calendar,
+  .teacher-student-card, .teacher-review-queue, .teacher-record-card),
+.teacher-dialog :is(.modal-content, .teacher-playback, .teacher-task-conversation) {
+  background-image: none;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--teacher-text, #24302a) 7%, transparent);
+}
+
+.teacher-dashboard :is(.teacher-metric, .teacher-homework-card, .teacher-plan-card,
+  .teacher-student-card, .teacher-record-card) {
+  background-color: color-mix(in srgb, var(--teacher-surface, #fff) 94%, var(--semantic-neutral-icon) 6%);
+}
+
+.teacher-dashboard :is(.teacher-homework-card, .teacher-plan-card,
+  .teacher-review-queue, .teacher-attendance, .teacher-notification,
+  .teacher-calendar) {
+  border-color: var(--semantic-neutral-border);
+}
+
+.teacher-dashboard :is(.teacher-homework-card, .teacher-task-row).is-info,
+.teacher-dashboard :is(.teacher-homework-card, .teacher-task-row).is-active,
+.teacher-dashboard :is(.teacher-plan-card, .teacher-record-card).is-in-progress,
+.teacher-dashboard .teacher-progress.is-in-progress {
+  background-color: var(--semantic-info-bg);
+  border-color: var(--semantic-info-border);
+}
+
+.teacher-dashboard :is(.teacher-homework-card, .teacher-task-row).is-warn,
+.teacher-dashboard :is(.teacher-homework-card, .teacher-task-row).is-warning,
+.teacher-dashboard :is(.teacher-review-queue, .teacher-notification).is-attention,
+.teacher-dashboard .teacher-progress.is-attention {
+  background-color: var(--semantic-attention-bg);
+  border-color: var(--semantic-attention-border);
+}
+
+.teacher-dashboard :is(.teacher-homework-card, .teacher-task-row).is-revision,
+.teacher-dashboard :is(.teacher-plan-card, .teacher-record-card).is-revision,
+.teacher-dashboard .teacher-progress.is-revision {
+  background-color: var(--semantic-revision-bg);
+  border-color: var(--semantic-revision-border);
+}
+
+.teacher-dashboard :is(.teacher-homework-card, .teacher-task-row).is-good,
+.teacher-dashboard :is(.teacher-plan-card, .teacher-record-card).is-approved,
+.teacher-dashboard .teacher-progress.is-complete {
+  background-color: var(--semantic-positive-bg);
+  border-color: var(--semantic-positive-border);
+}
+
+.teacher-dashboard :is(.teacher-homework-card, .teacher-task-row).is-danger,
+.teacher-dashboard :is(.teacher-review-queue, .teacher-notification).is-urgent,
+.teacher-dashboard .teacher-progress.is-overdue {
+  background-color: var(--semantic-urgent-bg);
+  border-color: var(--semantic-urgent-border);
+}
+
+.teacher-dashboard :is(.teacher-profile-activity__tag.is-ai,
+  .teacher-record-card.is-ai, .teacher-progress.is-ai) {
+  background-color: var(--semantic-ai-bg);
+  border-color: var(--semantic-ai-border);
+}
+
+.teacher-dashboard :is(.teacher-progress, .teacher-progress-bar,
+  .teacher-attendance__progress, .teacher-plan-card__progress,
+  .teacher-learning-plan__progress) {
+  --progress-track: color-mix(in srgb, var(--teacher-line, #d8ddd8) 58%, transparent);
+  --progress-fill: var(--semantic-neutral-progress);
+  background: var(--progress-track);
+  border: 0;
+}
+
+.teacher-dashboard .teacher-learning-status--info {
+  color: var(--semantic-info-text);
+  background: var(--semantic-info-bg);
+}
+.teacher-dashboard .teacher-learning-status--attention {
+  color: var(--semantic-attention-text);
+  background: var(--semantic-attention-bg);
+}
+.teacher-dashboard .teacher-learning-status--revision {
+  color: var(--semantic-revision-text);
+  background: var(--semantic-revision-bg);
+}
+
+.teacher-dashboard :is(.teacher-progress__bar, .teacher-progress-bar__fill,
+  .teacher-attendance__progress > *, .teacher-plan-card__progress > *,
+  .teacher-learning-plan__progress > *) {
+  background-image: none;
+  background-color: var(--progress-fill);
+}
+
+.teacher-dashboard :is(.is-info, .is-in-progress) :is(.teacher-progress__bar, .teacher-progress-bar__fill),
+.teacher-dashboard .teacher-progress.is-info :is(.teacher-progress__bar, .teacher-progress-bar__fill) {
+  --progress-fill: var(--semantic-info-progress);
+}
+
+.teacher-dashboard :is(.is-attention, .is-warn, .is-warning) :is(.teacher-progress__bar, .teacher-progress-bar__fill),
+.teacher-dashboard .teacher-progress.is-attention :is(.teacher-progress__bar, .teacher-progress-bar__fill) {
+  --progress-fill: var(--semantic-attention-progress);
+}
+
+.teacher-dashboard :is(.is-revision, .is-correction) :is(.teacher-progress__bar, .teacher-progress-bar__fill),
+.teacher-dashboard .teacher-progress.is-revision :is(.teacher-progress__bar, .teacher-progress-bar__fill) {
+  --progress-fill: var(--semantic-revision-progress);
+}
+
+.teacher-dashboard :is(.is-good, .is-approved, .is-complete) :is(.teacher-progress__bar, .teacher-progress-bar__fill),
+.teacher-dashboard .teacher-progress.is-complete :is(.teacher-progress__bar, .teacher-progress-bar__fill) {
+  --progress-fill: var(--semantic-positive-progress);
+}
+
+.teacher-dashboard :is(.is-danger, .is-overdue, .is-urgent) :is(.teacher-progress__bar, .teacher-progress-bar__fill),
+.teacher-dashboard .teacher-progress.is-overdue :is(.teacher-progress__bar, .teacher-progress-bar__fill) {
+  --progress-fill: var(--semantic-urgent-progress);
+}
+
+.teacher-dashboard :is(.is-ai, .is-ai-mark) :is(.teacher-progress__bar, .teacher-progress-bar__fill),
+.teacher-dashboard .teacher-progress.is-ai :is(.teacher-progress__bar, .teacher-progress-bar__fill) {
+  --progress-fill: var(--semantic-ai-progress);
+}
+
+/* Separate metric families: homework, recitation, attendance and plans. */
+.teacher-dashboard :is(.teacher-homework-stat, .teacher-homework-progress) { --metric-tone: var(--semantic-info-text); }
+.teacher-dashboard :is(.teacher-recitation-metric, .teacher-recite-metric, .teacher-ai-assessment) { --metric-tone: var(--semantic-ai-text); }
+.teacher-dashboard :is(.teacher-attendance__metric, .teacher-attendance-stat) { --metric-tone: var(--semantic-positive-text); }
+.teacher-dashboard :is(.teacher-plan-metric, .teacher-learning-plan__metric) { --metric-tone: var(--semantic-info-text); }
+.teacher-dashboard :is(.teacher-homework-stat, .teacher-attendance__metric,
+  .teacher-attendance-stat, .teacher-plan-metric, .teacher-recitation-metric,
+  .teacher-recite-metric, .teacher-ai-assessment) .teacher-metric__value,
+.teacher-dashboard :is(.teacher-homework-stat, .teacher-attendance__metric,
+  .teacher-attendance-stat, .teacher-plan-metric, .teacher-recitation-metric,
+  .teacher-recite-metric, .teacher-ai-assessment) strong {
+  color: var(--metric-tone);
+}
+
+/* Attendance is its own metric family: present, absent, late and excused. */
+.teacher-dashboard {
+  --att-present: var(--semantic-positive-icon);
+  --att-present-bg: var(--semantic-positive-bg);
+  --att-present-ink: var(--semantic-positive-text);
+  --att-absent: var(--semantic-urgent-icon);
+  --att-absent-bg: var(--semantic-urgent-bg);
+  --att-absent-ink: var(--semantic-urgent-text);
+  --att-late: var(--semantic-attention-icon);
+  --att-late-bg: var(--semantic-attention-bg);
+  --att-late-ink: var(--semantic-attention-text);
+  --att-excused: var(--semantic-neutral-icon);
+  --att-excused-bg: var(--semantic-neutral-bg);
+  --att-excused-ink: var(--semantic-neutral-text);
+}
+
+.teacher-dashboard :is(.teacher-attendance__day-btn, .teacher-attendance__cell,
+  .teacher-attendance__card, .teacher-attendance__row, .teacher-status-pill,
+  .teacher-profile-attendance__metric, .teacher-attendance__metric,
+  .teacher-attendance__chips > span) {
+  border-width: 1px;
+}
+
+.teacher-dashboard :is(.teacher-attendance__day-btn, .teacher-attendance__cell,
+  .teacher-attendance__card, .teacher-attendance__row, .teacher-status-pill,
+  .teacher-profile-attendance__metric, .teacher-attendance__metric,
+  .teacher-attendance__chips > span).is-present {
+  color: var(--semantic-positive-text);
+  background-color: var(--semantic-positive-bg);
+  border-color: var(--semantic-positive-border);
+}
+
+.teacher-dashboard :is(.teacher-attendance__day-btn, .teacher-attendance__cell,
+  .teacher-attendance__card, .teacher-attendance__row, .teacher-status-pill,
+  .teacher-profile-attendance__metric, .teacher-attendance__metric,
+  .teacher-attendance__chips > span).is-absent {
+  color: var(--semantic-urgent-text);
+  background-color: var(--semantic-urgent-bg);
+  border-color: var(--semantic-urgent-border);
+}
+
+.teacher-dashboard :is(.teacher-attendance__day-btn, .teacher-attendance__cell,
+  .teacher-attendance__card, .teacher-attendance__row, .teacher-status-pill,
+  .teacher-profile-attendance__metric, .teacher-attendance__metric,
+  .teacher-attendance__chips > span).is-late {
+  color: var(--semantic-attention-text);
+  background-color: var(--semantic-attention-bg);
+  border-color: var(--semantic-attention-border);
+}
+
+.teacher-dashboard :is(.teacher-attendance__day-btn, .teacher-attendance__cell,
+  .teacher-attendance__card, .teacher-attendance__row, .teacher-status-pill,
+  .teacher-profile-attendance__metric, .teacher-attendance__metric,
+  .teacher-attendance__chips > span).is-excused {
+  color: var(--semantic-neutral-text);
+  background-color: var(--semantic-neutral-bg);
+  border-color: var(--semantic-neutral-border);
+}
+
+.teacher-dashboard :is(.teacher-attendance__calendar-day.has-present,
+  .teacher-attendance__calendar-day.has-absent,
+  .teacher-attendance__calendar-day.has-late,
+  .teacher-attendance__calendar-day.has-excused) .teacher-attendance__calendar-dot {
+  width: 6px;
+  height: 6px;
+}
+.teacher-dashboard .teacher-attendance__calendar-day.has-present .teacher-attendance__calendar-dot { background: var(--semantic-positive-icon); }
+.teacher-dashboard .teacher-attendance__calendar-day.has-absent .teacher-attendance__calendar-dot { background: var(--semantic-urgent-icon); }
+.teacher-dashboard .teacher-attendance__calendar-day.has-late .teacher-attendance__calendar-dot { background: var(--semantic-attention-icon); }
+.teacher-dashboard .teacher-attendance__calendar-day.has-excused .teacher-attendance__calendar-dot { background: var(--semantic-neutral-icon); }
+
+/* Plan, review, notification and message states share the same vocabulary. */
+.teacher-dashboard :is(.teacher-plan-card__badge.is-assigned,
+  .teacher-plan-card__badge.is-draft, .teacher-plan-card__badge.is-planned,
+  .teacher-plan-card__badge.is-paused, .teacher-plan-card__badge.is-closed,
+  .teacher-plan-card__badge.is-dismissed) {
+  color: var(--semantic-neutral-text);
+  background: var(--semantic-neutral-bg);
+}
+.teacher-dashboard :is(.teacher-plan-card__badge.is-in_progress,
+  .teacher-plan-card__badge.is-upcoming) {
+  color: var(--semantic-info-text);
+  background: var(--semantic-info-bg);
+}
+.teacher-dashboard :is(.teacher-plan-card__badge.is-pending,
+  .teacher-plan-card__badge.is-submitted, .teacher-plan-card__badge.is-accepted,
+  .teacher-review-page .teacher-task-filters > .btn.is-awaiting.is-active) {
+  color: var(--semantic-attention-text);
+  background: var(--semantic-attention-bg);
+}
+.teacher-dashboard :is(.teacher-plan-card__badge.is-active,
+  .teacher-plan-card__badge.is-completed,
+  .teacher-review-page .teacher-task-filters > .btn.is-reviewed.is-active) {
+  color: var(--semantic-positive-text);
+  background: var(--semantic-positive-bg);
+}
+.teacher-dashboard .teacher-plan-card__badge.is-overdue {
+  color: var(--semantic-urgent-text);
+  background: var(--semantic-urgent-bg);
+}
+.teacher-dashboard :is(.teacher-recite__segments button.is-pending.is-active,
+  .teacher-recite__segments button.is-awaiting.is-active,
+  .teacher-student-tasks__filters button.is-needs_review.is-active) {
+  color: var(--semantic-attention-text);
+  background: var(--semantic-attention-bg);
+}
+.teacher-dashboard :is(.teacher-recite__segments button.is-reviewed.is-active,
+  .teacher-student-tasks__filters button.is-completed.is-active) {
+  color: var(--semantic-positive-text);
+  background: var(--semantic-positive-bg);
+}
+.teacher-dashboard :is(.teacher-recite__segments button.is-revision.is-active) {
+  color: var(--semantic-revision-text);
+  background: var(--semantic-revision-bg);
+}
+.teacher-dashboard :is(.learner-notifications__item.is-unread .learner-notifications__row,
+  .learner-notifications__unread, .teacher-pill.is-flagged) {
+  color: var(--semantic-attention-text);
+}
+.teacher-dashboard .learner-notifications__item.is-unread .learner-notifications__row {
+  background: var(--semantic-attention-bg);
+  border-color: var(--semantic-attention-border);
+}
+.teacher-dashboard .learner-notifications__mark .bi { color: var(--semantic-attention-icon); }
+.teacher-dashboard :is(.teacher-messages-desk__list .teacher-activity-list__row[aria-current="true"],
+  .teacher-messages-desk__list .teacher-pill.is-flagged) {
+  color: var(--semantic-attention-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .teacher-dashboard *,
+  .teacher-dialog * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
 @charset "UTF-8";
 /* Teacher / parent / student shell — loaded on workspace dashboard routes (versioned via Mix). */

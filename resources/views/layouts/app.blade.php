@@ -8418,27 +8418,6 @@
     </style>
 </head>
 <body dir="{{ $appDirection }}" class="{{ $teacherBetaEnforced ? 'mutqin-teacher-beta ' : '' }}{{ \App\Support\MutqinDomains::usesEarlyAccessNav(request()) ? 'mutqin-early-access-nav ' : '' }}{{ request()->routeIs('teacher.dashboard', 'teacher.onboarding') ? 'teacher-page ' : '' }}{{ $onParentWorkspace ? 'parent-page ' : '' }}{{ request()->routeIs('home') ? 'marketing-home ' : '' }}{{ request()->routeIs('memorisation', 'memorisation.demo') ? 'memorisation-page ' : '' }}">
-    @if ($teacherBetaEnforced)
-        <style>
-            body.mutqin-teacher-beta .auth-beta-badge { margin-bottom: 1.35rem !important; }
-            body.mutqin-teacher-beta .auth-greeting__arabic { margin-top: 0.35rem !important; }
-            body.mutqin-teacher-beta .auth-beta-notice {
-                margin-top: 0.25rem;
-                text-align: center;
-                line-height: 1.45;
-                font-size: 0.88rem;
-            }
-            body.mutqin-teacher-beta .auth-panel { gap: 0.85rem; }
-            body.mutqin-teacher-beta .mutqin-ios-pwa,
-            body.mutqin-teacher-beta #mutqin-ios-pwa-modal,
-            body.mutqin-teacher-beta .mutqin-pwa-install,
-            body.mutqin-teacher-beta .auth-google,
-            body.mutqin-teacher-beta .auth-divider,
-            body.mutqin-teacher-beta .navbar-inline-tools { display: none !important; }
-            body.mutqin-teacher-beta .app-navbar .app-navbar-beta-badge { display: none !important; }
-            body.mutqin-teacher-beta .navbar-quick-actions { gap: 0.35rem; }
-        </style>
-    @endif
     @php
         $usesEarlyAccessNav = \App\Support\MutqinDomains::usesEarlyAccessNav(request());
     @endphp

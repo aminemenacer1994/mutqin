@@ -88,7 +88,11 @@ class StudentAssignmentListService
         $sort = $filters['sort'] ?? 'priority';
         $todayTimestamp = $today->timestamp;
         usort($matches, function ($a, $b) use ($sort, $status, $todayTimestamp) {
+<<<<<<< Updated upstream
             if ($sort === 'recent' || ($sort === 'priority' && in_array($status, ['completed', 'review', 'all'], true))) {
+=======
+            if ($sort === 'recent' || ($sort === 'priority' && in_array($status, ['completed', 'review'], true))) {
+>>>>>>> Stashed changes
                 return ($b['recent'] <=> $a['recent']) ?: ($b['id'] <=> $a['id']);
             }
             if ($sort === 'priority') {

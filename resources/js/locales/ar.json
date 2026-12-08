@@ -6285,6 +6285,7 @@
     "progress_section_feedback": "Notes",
     "progress_section_achievements": "Achievements",
     "individual_progress": {
+      "progress_subtitle": "تعلّمك، خطوة هادفة في كل مرة.",
       "learning_history": "سجل التعلّم",
       "learning_totals_hint": "الإجمالي منذ البداية · تُحتسب الآيات عند تأكيد حفظها، وليس بمجرد الاستماع إليها.",
       "memorisation_hint": "تقدّم في حفظك، مقطعًا بعد مقطع.",

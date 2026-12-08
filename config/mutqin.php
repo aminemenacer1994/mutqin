@@ -61,6 +61,7 @@ return [
         'ends_at' => env('MUTQIN_TEACHER_BETA_ENDS_AT'),
         'invite_link_ttl_hours' => max(1, (int) env('MUTQIN_TEACHER_BETA_INVITE_LINK_TTL_HOURS', 168)),
         'billing_disabled' => filter_var(env('MUTQIN_TEACHER_BETA_BILLING_DISABLED', true), FILTER_VALIDATE_BOOL),
+        'real_student_imports' => filter_var(env('MUTQIN_TEACHER_BETA_REAL_STUDENT_IMPORTS', false), FILTER_VALIDATE_BOOL),
     ],
 
     /*

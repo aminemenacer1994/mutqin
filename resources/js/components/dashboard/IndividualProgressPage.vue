@@ -18,6 +18,7 @@
     <TeacherPageHeader
       v-if="!mobileLayout"
       :title="t('dashboard.jump_progress')"
+      :subtitle="t('dashboard.individual_progress.progress_subtitle')"
     />
 
     <WorkspaceFilterTabs
@@ -41,22 +42,6 @@
     <div v-else-if="!mobileLayout && payload" class="individual-progress__stack">
       <!-- Learning -->
       <section v-show="tab === 'learning'" class="individual-progress__panel individual-progress__learning" :aria-label="t('dashboard.individual_progress.tab_learning')">
-        <div class="individual-progress__stats individual-progress__stats--three individual-progress__learning-stats">
-          <article class="individual-progress__stat individual-progress__stat--compact is-accent">
-            <p class="individual-progress__stat-value">{{ memorisation.confirmed }}</p>
-            <p class="individual-progress__stat-label">{{ t('dashboard.individual_progress.ayahs_memorised') }}</p>
-          </article>
-          <article class="individual-progress__stat individual-progress__stat--compact is-success">
-            <p class="individual-progress__stat-value">{{ revision.unique_ayahs }}</p>
-            <p class="individual-progress__stat-label">{{ t('dashboard.individual_progress.ayahs_revised') }}</p>
-          </article>
-          <article class="individual-progress__stat individual-progress__stat--compact is-warning">
-            <p class="individual-progress__stat-value">{{ revision.sessions }}</p>
-            <p class="individual-progress__stat-label">{{ t('dashboard.individual_progress.revision_sessions') }}</p>
-          </article>
-        </div>
-
-        <p class="individual-progress__note individual-progress__learning-context">{{ t('dashboard.individual_progress.learning_totals_hint') }}</p>
         <div class="individual-progress__learning-grid">
           <section class="individual-progress__learning-track individual-progress__learning-track--memorisation" :aria-label="t('dashboard.individual_progress.switcher_memorisation')">
             <header class="individual-progress__track-head">
@@ -79,10 +64,11 @@
               </ul>
             </section>
             <div v-else class="individual-progress__track-empty">
-              <strong v-if="resumePassage">{{ resumePassage.label }}</strong>
-              <p>{{ t('dashboard.individual_progress.empty_memorise_body') }}</p>
+              <span class="individual-progress__eyebrow">{{ t('dashboard.individual_progress.next_title') }}</span>
+              <strong class="individual-progress__resume-title">{{ resumePassage ? resumePassage.label : t('dashboard.individual_progress.empty_memorise') }}</strong>
+              <p>{{ hasMemorisationRecord && !memorisation.confirmed ? t('dashboard.individual_progress.confirmed_waiting') : t('dashboard.individual_progress.empty_memorise_body') }}</p>
             </div>
-            <a class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm individual-progress__track-cta" :href="memorisation.continue_href || memorisation.start_href">{{ showMemorisationContinue ? t('dashboard.individual_progress.continue') : t('dashboard.individual_progress.empty_memorise') }}</a>
+            <a class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm individual-progress__track-cta" :href="memorisation.continue_href || memorisation.start_href">{{ showMemorisationContinue ? t('dashboard.individual_progress.continue') : t('dashboard.individual_progress.empty_memorise') }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
           </section>
 
           <section class="individual-progress__learning-track individual-progress__learning-track--revision" :aria-label="t('dashboard.individual_progress.switcher_revision')">
@@ -114,6 +100,25 @@
           </section>
         </div>
 
+        <div class="individual-progress__stats individual-progress__stats--three individual-progress__learning-stats">
+          <article class="individual-progress__stat individual-progress__stat--compact is-accent">
+            <span class="individual-progress__stat-icon" aria-hidden="true"><i class="bi bi-book"></i></span>
+            <p class="individual-progress__stat-value">{{ memorisation.confirmed }}</p>
+            <p class="individual-progress__stat-label">{{ t('dashboard.individual_progress.ayahs_memorised') }}</p>
+          </article>
+          <article class="individual-progress__stat individual-progress__stat--compact is-success">
+            <span class="individual-progress__stat-icon" aria-hidden="true"><i class="bi bi-arrow-repeat"></i></span>
+            <p class="individual-progress__stat-value">{{ revision.unique_ayahs }}</p>
+            <p class="individual-progress__stat-label">{{ t('dashboard.individual_progress.ayahs_revised') }}</p>
+          </article>
+          <article class="individual-progress__stat individual-progress__stat--compact is-warning">
+            <span class="individual-progress__stat-icon" aria-hidden="true"><i class="bi bi-activity"></i></span>
+            <p class="individual-progress__stat-value">{{ revision.sessions }}</p>
+            <p class="individual-progress__stat-label">{{ t('dashboard.individual_progress.revision_sessions') }}</p>
+          </article>
+        </div>
+
+        <p class="individual-progress__note individual-progress__learning-context">{{ t('dashboard.individual_progress.learning_totals_hint') }}</p>
         <section v-if="learningHistory.length" class="individual-progress__learning-recent">
           <div class="individual-progress__section-heading"><h3 class="individual-progress__subhead">{{ t('dashboard.individual_progress.learning_history') }}</h3><span class="individual-progress__section-caption">{{ t('dashboard.individual_progress.recent_activity_hint') }}</span></div>
           <ul class="individual-progress__list">
@@ -136,7 +141,7 @@
           </div>
           <a class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm" :href="ai.start_href">{{ ai.completed ? t('dashboard.individual_progress.retest') : t('dashboard.individual_progress.empty_ai') }}</a>
         </header>
-        <p class="individual-progress__note individual-progress__recitation-note">{{ t('memorisation.amd.disclaimerShort') }} {{ t('dashboard.activity_word_match_not_tajweed') }}</p>
+        <p class="individual-progress__note individual-progress__recitation-note"><i class="bi bi-info-circle" aria-hidden="true"></i> {{ t('memorisation.amd.disclaimerShort') }} {{ t('dashboard.activity_word_match_not_tajweed') }}</p>
         <TeacherEmpty
           v-if="!groupedWeakItems.length && !(weak.resolved || []).length"
           icon="bi bi-flag"
@@ -199,14 +204,17 @@
           </div>
           <div class="individual-progress__stats individual-progress__stats--three">
             <article class="individual-progress__stat individual-progress__stat--compact is-accent">
+            <span class="individual-progress__stat-icon" aria-hidden="true"><i class="bi bi-book"></i></span>
               <p class="individual-progress__stat-value">{{ overview.memorised }}</p>
               <p class="individual-progress__stat-label">{{ t('dashboard.individual_progress.ayahs_memorised') }}</p>
             </article>
             <article class="individual-progress__stat individual-progress__stat--compact is-success">
+            <span class="individual-progress__stat-icon" aria-hidden="true"><i class="bi bi-arrow-repeat"></i></span>
               <p class="individual-progress__stat-value">{{ overview.revised }}</p>
               <p class="individual-progress__stat-label">{{ t('dashboard.individual_progress.ayahs_revised') }}</p>
             </article>
             <article class="individual-progress__stat individual-progress__stat--compact is-warning">
+            <span class="individual-progress__stat-icon" aria-hidden="true"><i class="bi bi-activity"></i></span>
               <p class="individual-progress__stat-value">{{ showOverviewWording ? overviewWordingText : '—' }}</p>
               <p class="individual-progress__stat-label">{{ t('dashboard.individual_progress.wording_match') }}</p>
             </article>
@@ -214,7 +222,11 @@
           <div class="individual-progress__insight-grid">
           <section class="individual-progress__insight-card" :aria-label="t('dashboard.individual_progress.chart_title')">
             <h3 class="individual-progress__subhead">{{ t('dashboard.individual_progress.chart_title') }}</h3>
-            <p v-if="!overview.chart || !overview.chart.sufficient" class="individual-progress__note individual-progress__insight-empty">{{ t('dashboard.individual_progress.chart_empty') }}</p>
+            <div v-if="!overview.chart || !overview.chart.sufficient" class="individual-progress__insight-empty">
+              <span class="individual-progress__empty-symbol" aria-hidden="true"><i class="bi bi-bar-chart"></i></span>
+              <p class="individual-progress__note">{{ t('dashboard.individual_progress.chart_empty') }}</p>
+              <a class="individual-progress__text-action" :href="memorisation.continue_href || memorisation.start_href">{{ t('dashboard.individual_progress.practise_range') }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+            </div>
             <ul v-else class="individual-progress__meters">
               <li v-for="bar in overview.chart.buckets" :key="bar.key">
                 <span>{{ bar.label }}</span>
@@ -233,7 +245,11 @@
               </div>
             </header>
             <template v-if="advancedAnalyticsOpen">
-              <p v-if="!(ai.trends || []).length" class="individual-progress__note individual-progress__insight-empty">{{ t('dashboard.individual_progress.trends_empty') }}</p>
+              <div v-if="!(ai.trends || []).length" class="individual-progress__insight-empty">
+                <span class="individual-progress__empty-symbol" aria-hidden="true"><i class="bi bi-soundwave"></i></span>
+                <p class="individual-progress__note">{{ t('dashboard.individual_progress.trends_empty') }}</p>
+                <a class="individual-progress__text-action" :href="ai.start_href">{{ ai.completed ? t('dashboard.individual_progress.retest') : t('dashboard.individual_progress.empty_ai') }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+              </div>
               <ul v-if="ai.trends && ai.trends.length" class="individual-progress__list">
                 <li v-for="item in ai.trends" :key="`${item.label}-${item.model_version}`" class="individual-progress__activity">
                   <span class="individual-progress__activity-main">
@@ -261,11 +277,13 @@
       @click.self="downloadModalOpen = false"
     >
       <form
+        ref="reportDialog"
         class="individual-progress__modal"
         role="dialog"
         aria-modal="true"
         :aria-label="t('dashboard.individual_progress.download_report')"
         @submit.prevent="downloadReport"
+        @keydown="onReportKeydown"
       >
         <h2 class="individual-progress__subhead">{{ t('dashboard.individual_progress.download_report') }}</h2>
         <label class="individual-progress__note" for="individual-report-type">{{ t('dashboard.individual_progress.download_report_type') }}</label>
@@ -445,6 +463,14 @@ export default {
     },
   },
   watch: {
+    downloadModalOpen(open) {
+      if (open) {
+        this._reportTrigger = document.activeElement
+        this.$nextTick(() => this.$refs.reportDialog?.querySelector('select')?.focus())
+      } else {
+        this.$nextTick(() => { if (this._reportTrigger?.isConnected) this._reportTrigger.focus() })
+      }
+    },
     refreshToken() {
       this.load()
     },
@@ -465,6 +491,24 @@ export default {
     if (typeof window !== 'undefined') window.removeEventListener('popstate', this.onMobileProgressPop)
   },
   methods: {
+    onReportKeydown(event) {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        this.downloadModalOpen = false
+        return
+      }
+      if (event.key !== 'Tab') return
+      const controls = [...this.$refs.reportDialog.querySelectorAll('select, button, a[href], [tabindex="0"]')].filter(el => !el.disabled && el.getClientRects().length)
+      const first = controls[0]
+      const last = controls[controls.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last?.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first?.focus()
+      }
+    },
     setTab(value) {
       this.tab = value
       this.sectionChosen = true
@@ -693,11 +737,13 @@ export default {
     openMobileView(view) {
       const allowed = ['learning', 'recitation', 'analytics']
       if (!allowed.includes(view)) return
+      if (view === this.mobileView) return
       this.sectionChosen = true
       this.mobileView = view
       this.tab = view === 'analytics' ? 'insights' : view
       if (typeof window === 'undefined' || !window.history) return
-      window.history.pushState({
+      const historyMethod = window.history.state?.individualProgressDetail ? 'replaceState' : 'pushState'
+      window.history[historyMethod]({
         ...(window.history.state || {}),
         studentDashboardPane: 'progress',
         individualProgressDetail: view,
