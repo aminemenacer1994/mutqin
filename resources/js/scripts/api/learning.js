@@ -67,6 +67,8 @@ export const http = axios.create({
 attachNetworkFailureEmitter(http)
 attachHttpErrorTracking(http)
 
+let authRedirectStarted = false
+
 function isSessionMutation(config = {}) {
   const method = String(config.method || 'get').toLowerCase()
   if (!['post', 'put', 'patch', 'delete'].includes(method)) return false
@@ -97,6 +99,18 @@ http.interceptors.response.use(
   async (error) => {
     const config = error?.config
     const status = error?.response?.status
+    if (
+      status === 401
+      && typeof window !== 'undefined'
+      && window.location.pathname !== '/login'
+      && !authRedirectStarted
+    ) {
+      // A dashboard can remain open after its server-side session has expired
+      // (or been invalidated in another tab). Send the user back through login
+      // instead of leaving several protected API requests failing in place.
+      authRedirectStarted = true
+      window.location.replace('/login')
+    }
     if (status === 429 && error?.response?.data?.reason === 'daily_limit' && typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('mutqin:upgrade-required', { detail: error.response.data }))
     }
