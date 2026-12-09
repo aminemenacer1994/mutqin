@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\Referrals\ReferralService;
 use App\Support\Billing\SubscriptionAccess;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Writes Stripe subscription snapshots onto the user row.
@@ -75,6 +76,19 @@ class StripeSubscriptionSync
             'subscription_current_period_ends_at' => $periodEnd,
             'subscription_state_at' => $stateAt > 0 ? $stateAt : $user->subscription_state_at,
         ];
+
+        // Grant the first Premium daily allowance from its activation moment.
+        // This excludes checks already made as a Free user today. The durable
+        // marker is never replaced, so cancel/reactivate cycles cannot reset it.
+        if (in_array($tier, ['premium', 'pro'], true) && $user->premium_ai_allowance_started_at === null) {
+            $activatedAt = now('UTC');
+            $fill['premium_ai_allowance_started_at'] = $activatedAt;
+            DB::table('feature_usage_counters')
+                ->where('user_id', $user->id)
+                ->where('feature', 'ai_assessment')
+                ->whereDate('period_on', $activatedAt->toDateString())
+                ->update(['consumed' => 0, 'updated_at' => now()]);
+        }
 
         if ($trialStart !== null && $user->subscription_trial_started_at === null) {
             $fill['subscription_trial_started_at'] = $trialStart;

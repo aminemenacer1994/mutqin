@@ -15,7 +15,6 @@ use App\Models\UserLastPosition;
 use App\Models\UserSession;
 use App\Models\WaitingListEntry;
 use App\Services\Memorisation\LearningHistoryRetentionService;
-use App\Services\UserAiReciteUsageService;
 use App\Support\Analytics\RegisteredUsers;
 use App\Support\QuranMetadata;
 use App\Support\WaitingListDatabase;
@@ -23,7 +22,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
@@ -449,26 +447,39 @@ class AdminDashboardService
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    public function createUser(array $data): array
+    public function createUser(array $data, User $actor): array
     {
         $password = ! empty($data['password'])
             ? (string) $data['password']
             : Str::password(12);
 
-        $user = User::query()->create([
-            'name' => trim((string) ($data['name'] ?? '')),
-            'email' => strtolower(trim((string) ($data['email'] ?? ''))),
-            'password' => $password,
-            'password_set_at' => now(),
-            'locale' => $this->normalizeLocale($data['locale'] ?? 'en'),
-            'subscription_status' => $this->normalizeSubscriptionStatus($data['subscription_status'] ?? 'none'),
-            'subscription_tier' => $this->normalizeSubscriptionTier($data['subscription_tier'] ?? 'none'),
-        ]);
+        return DB::transaction(function () use ($data, $actor, $password): array {
+            $user = User::query()->create([
+                'name' => trim((string) ($data['name'] ?? '')),
+                'email' => strtolower(trim((string) ($data['email'] ?? ''))),
+                'password' => $password,
+                'password_set_at' => now(),
+                'locale' => $this->normalizeLocale($data['locale'] ?? 'en'),
+                'subscription_status' => $this->normalizeSubscriptionStatus($data['subscription_status'] ?? 'none'),
+                'subscription_tier' => $this->normalizeSubscriptionTier($data['subscription_tier'] ?? 'none'),
+            ]);
 
-        self::invalidateCaches();
+            if (in_array($data['complimentary_tier'] ?? null, ['premium', 'pro'], true)) {
+                app(AdminSubscriptionService::class)->grantComplimentary(
+                    $actor,
+                    $user,
+                    (string) $data['complimentary_tier'],
+                    Carbon::parse((string) $data['complimentary_until'])->utc()->endOfDay(),
+                    request()->ip(),
+                );
+                $user->refresh();
+            }
 
-        return $this->enrichUsersWithProgress(collect([$user]))->first()
-            ?? ['id' => (int) $user->id, 'email' => $user->email];
+            self::invalidateCaches();
+
+            return $this->enrichUsersWithProgress(collect([$user]))->first()
+                ?? ['id' => (int) $user->id, 'email' => $user->email];
+        });
     }
 
     /**
@@ -999,17 +1010,17 @@ class AdminDashboardService
         try {
             if ($waitingListStorageError === null && WaitingListDatabase::hasTable()) {
                 $waitingAgg = WaitingListEntry::query()
-                ->selectRaw(
-                    'COUNT(*) as total,
+                    ->selectRaw(
+                        'COUNT(*) as total,
                      SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) as last_7d,
                      SUM(CASE WHEN created_at >= ? AND created_at < ? THEN 1 ELSE 0 END) as prev_7d',
-                    [
-                        $currentStart,
-                        $previousStart,
-                        $currentStart,
-                    ]
-                )
-                ->first();
+                        [
+                            $currentStart,
+                            $previousStart,
+                            $currentStart,
+                        ]
+                    )
+                    ->first();
                 $waitingListTotal = (int) ($waitingAgg->total ?? 0);
                 $waitingListLast7d = (int) ($waitingAgg->last_7d ?? 0);
                 $waitingListPrev7d = (int) ($waitingAgg->prev_7d ?? 0);

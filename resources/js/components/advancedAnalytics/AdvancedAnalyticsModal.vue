@@ -127,7 +127,7 @@
                 <p v-if="!view.hasAi">{{ t('dashboard.advanced_analytics.chart_ai_empty') }}</p>
               </div>
 
-              <div v-if="view.practiceChart || view.sessionMixChart || view.aiChart || view.breakdownChart" class="aa-charts-grid">
+              <div v-if="view.practiceChart || view.sessionMixChart || view.aiChart || view.breakdownChart || view.surahPerformanceChart || view.weakImprovementChart" class="aa-charts-grid">
               <section v-if="view.practiceChart" class="aa-section aa-section--chart">
                 <div class="aa-section__head">
                   <div>
@@ -135,7 +135,7 @@
                     <p>{{ t('dashboard.advanced_analytics.chart_practice_hint') }}</p>
                   </div>
                 </div>
-                <AnalyticsChart :config="view.practiceChart" :label="t('dashboard.advanced_analytics.chart_practice_title')" />
+                <AnalyticsChart type="bar" :config="view.practiceChart" :label="t('dashboard.advanced_analytics.chart_practice_title')" />
               </section>
 
               <section v-if="view.sessionMixChart" class="aa-section aa-section--chart">
@@ -167,7 +167,44 @@
                 </div>
                 <AnalyticsChart type="doughnut" :config="view.breakdownChart" :label="t('dashboard.advanced_analytics.chart_breakdown_title')" />
               </section>
+
+              <section v-if="view.surahPerformanceChart" class="aa-section aa-section--chart">
+                <div class="aa-section__head">
+                  <div>
+                    <h3>{{ t('dashboard.advanced_analytics.chart_surah_performance_title') }}</h3>
+                    <p>{{ t('dashboard.advanced_analytics.chart_surah_performance_hint') }}</p>
+                  </div>
+                </div>
+                <AnalyticsChart type="bar" :config="view.surahPerformanceChart" :label="t('dashboard.advanced_analytics.chart_surah_performance_title')" />
+              </section>
+
+              <section v-if="view.weakImprovementChart" class="aa-section aa-section--chart">
+                <div class="aa-section__head">
+                  <div>
+                    <h3>{{ t('dashboard.advanced_analytics.chart_weak_improvement_title') }}</h3>
+                    <p>{{ t('dashboard.advanced_analytics.chart_weak_improvement_hint') }}</p>
+                  </div>
+                </div>
+                <AnalyticsChart type="bar" :config="view.weakImprovementChart" :label="t('dashboard.advanced_analytics.chart_weak_improvement_title')" />
+              </section>
               </div>
+
+              <section v-if="view.hasConsistency" class="aa-section aa-consistency">
+                <div class="aa-section__head">
+                  <div>
+                    <h3>{{ t('dashboard.advanced_analytics.chart_consistency_title') }}</h3>
+                    <p>{{ t('dashboard.advanced_analytics.chart_consistency_hint') }}</p>
+                  </div>
+                </div>
+                <div class="aa-heatmap" role="group" :aria-label="t('dashboard.advanced_analytics.chart_consistency_title')">
+                  <span v-for="day in view.practiceConsistency" :key="day.date" class="aa-heatmap__cell" :class="`is-${day.intensity}`" :title="t('dashboard.advanced_analytics.heatmap_day', { date: day.date, count: day.activity })" :aria-label="t('dashboard.advanced_analytics.heatmap_day', { date: day.date, count: day.activity })"></span>
+                </div>
+                <div class="aa-heatmap__legend" :aria-label="t('dashboard.advanced_analytics.heatmap_legend')">
+                  <span>{{ t('dashboard.advanced_analytics.heatmap_less') }}</span>
+                  <i class="is-0" aria-hidden="true"></i><i class="is-1" aria-hidden="true"></i><i class="is-2" aria-hidden="true"></i><i class="is-3" aria-hidden="true"></i><i class="is-4" aria-hidden="true"></i>
+                  <span>{{ t('dashboard.advanced_analytics.heatmap_more') }}</span>
+                </div>
+              </section>
 
               <section v-if="view.surahProgress.length" class="aa-section">
                 <div class="aa-section__head">

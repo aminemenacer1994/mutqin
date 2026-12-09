@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Models\AiReciteAttempt;
+use App\Models\MemorisationAssessment;
 use App\Support\AdvancedAnalyticsAccess;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -123,6 +125,9 @@ class AdvancedAnalyticsTest extends TestCase
                         'session_mix',
                         'ai_performance',
                         'assessment_breakdown',
+                        'surah_performance',
+                        'practice_consistency',
+                        'weak_ayah_improvement',
                         'surah_progress',
                     ],
                     'attention_ayahs',
@@ -130,5 +135,45 @@ class AdvancedAnalyticsTest extends TestCase
                     'user' => ['display_name'],
                 ],
             ]);
+    }
+
+    public function test_advanced_activity_counts_only_scored_checks_and_includes_check_only_active_days(): void
+    {
+        $premium = User::factory()->premium()->create([
+            'email' => 'analytics-activity@example.com',
+            'is_admin' => false,
+        ]);
+
+        foreach ([now()->subDay(), now()] as $index => $at) {
+            $assessment = MemorisationAssessment::query()->create([
+                'user_id' => $premium->id,
+                'surah_number' => 112,
+                'start_ayah' => 1,
+                'end_ayah' => 1,
+                'status' => MemorisationAssessment::STATUS_COMPLETED,
+                'overall_accuracy' => 80 + $index,
+                'model_version' => 'analytics-test',
+                'algorithm_version' => 'words-v1',
+            ]);
+            $attempt = AiReciteAttempt::query()->create([
+                'user_id' => $premium->id,
+                'memorisation_assessment_id' => $assessment->id,
+                'attempt_number' => $index + 1,
+                'accuracy_percent' => 80 + $index,
+                'band' => 'mixed',
+                'ayah_range' => ['surah' => 112, 'from' => 1, 'to' => 1],
+                'word_statuses' => [],
+            ]);
+            $attempt->forceFill(['created_at' => $at, 'updated_at' => $at])->save();
+        }
+
+        $report = $this->actingAs($premium)
+            ->getJson(route('api.analytics.advanced'))
+            ->assertOk()
+            ->json('report');
+
+        $this->assertSame(2, $report['overview']['ai_checks']);
+        $this->assertSame(2, $report['overview']['practice_days']);
+        $this->assertSame(2, collect($report['series']['practice_activity'])->sum('ai_checks'));
     }
 }

@@ -164,11 +164,18 @@ class SubscriptionEntitlement
         }
 
         $snapshot = $this->usage->inspect($user);
+        $limit = $snapshot['daily_limit'];
+        // "Tries left" counts completed scored checks. A hold taken while the
+        // microphone opens is not a used try, so Premium still reads 20 of 20
+        // until a check is actually saved.
+        $completed = $this->usage->dailyAllowanceAssessmentCount($user);
+        $shownUsed = $limit === null ? (int) $snapshot['daily_used'] : min($completed, $limit);
+        $shownRemaining = $limit === null ? null : max(0, $limit - $completed);
 
         return [
-            'limit' => $snapshot['daily_limit'],
-            'used' => $snapshot['daily_used'],
-            'remaining' => $snapshot['daily_remaining'],
+            'limit' => $limit,
+            'used' => $shownUsed,
+            'remaining' => $shownRemaining,
             'resets_at' => $this->resetsAt()->toIso8601String(),
             'allowed' => $snapshot['allowed'] && $this->canStartAiAssessment($user),
             'reason' => $snapshot['reason'],

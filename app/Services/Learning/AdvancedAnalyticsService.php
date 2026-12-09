@@ -110,10 +110,13 @@ class AdvancedAnalyticsService
                 'teacher_assessment_count' => $this->teacherAssessmentCount($user, $from, $to),
             ]),
             'series' => [
-                'practice_activity' => $this->practiceActivitySeries($currentSessions, $from, $to, $grain),
+                'practice_activity' => $this->practiceActivitySeries($currentSessions, $currentAttempts, $from, $to, $grain),
                 'session_mix' => $this->sessionMixSeries($currentSessions, $from, $to, $grain),
                 'ai_performance' => $this->aiPerformanceSeries($currentAttempts),
                 'assessment_breakdown' => $this->assessmentBreakdown($currentAttempts),
+                'surah_performance' => $this->surahPerformanceSeries($currentAttempts),
+                'practice_consistency' => $this->practiceConsistencySeries($currentSessions, $currentAttempts, $from, $to),
+                'weak_ayah_improvement' => $this->weakAyahImprovementSeries($currentAttempts),
                 'surah_progress' => $this->surahProgress(
                     $currentSessions,
                     $memorisedBySurah,
@@ -322,6 +325,11 @@ class AdvancedAnalyticsService
             }
             $practiceDays[$at->toDateString()] = true;
         }
+        foreach ($attempts as $attempt) {
+            if ($attempt->created_at !== null) {
+                $practiceDays[$attempt->created_at->toDateString()] = true;
+            }
+        }
 
         $revisionSessions = $sessions->filter(fn (UserSession $s) => $this->isRevisionSession($s))->count();
 
@@ -359,6 +367,10 @@ class AdvancedAnalyticsService
             'revision_sessions' => $this->percentDelta(
                 $current['revision_sessions'] ?? null,
                 $previous['revision_sessions'] ?? null,
+            ),
+            'ai_checks' => $this->percentDelta(
+                $current['ai_checks'] ?? null,
+                $previous['ai_checks'] ?? null,
             ),
             'ai_accuracy' => $this->pointDelta(
                 $current['ai_accuracy'] ?? null,
@@ -403,9 +415,10 @@ class AdvancedAnalyticsService
 
     /**
      * @param  Collection<int, UserSession>  $sessions
+     * @param  Collection<int, AiReciteAttempt>  $attempts
      * @return list<array<string, mixed>>
      */
-    private function practiceActivitySeries(Collection $sessions, Carbon $from, Carbon $to, string $grain): array
+    private function practiceActivitySeries(Collection $sessions, Collection $attempts, Carbon $from, Carbon $to, string $grain): array
     {
         $buckets = [];
         foreach ($sessions as $session) {
@@ -418,23 +431,40 @@ class AdvancedAnalyticsService
                 continue;
             }
             if (! isset($buckets[$key])) {
-                $buckets[$key] = ['sessions' => 0, 'duration_seconds' => 0, 'has_null_duration' => false];
+                $buckets[$key] = ['sessions' => 0, 'revision_sessions' => 0, 'ai_checks' => 0, 'duration_seconds' => 0];
             }
             $buckets[$key]['sessions']++;
-            if ($session->session_duration_seconds === null) {
-                $buckets[$key]['has_null_duration'] = true;
-            } else {
+            if ($this->isRevisionSession($session)) {
+                $buckets[$key]['revision_sessions']++;
+            }
+            if ($session->session_duration_seconds !== null) {
                 $buckets[$key]['duration_seconds'] += (int) $session->session_duration_seconds;
             }
         }
+        foreach ($attempts as $attempt) {
+            $at = $attempt->created_at;
+            if ($at === null) {
+                continue;
+            }
+            $key = $this->bucketKey($at, $grain);
+            if ($key === null) {
+                continue;
+            }
+            if (! isset($buckets[$key])) {
+                $buckets[$key] = ['sessions' => 0, 'revision_sessions' => 0, 'ai_checks' => 0, 'duration_seconds' => 0];
+            }
+            $buckets[$key]['ai_checks']++;
+        }
 
         return $this->fillSeriesBuckets($from, $to, $grain, function (string $key, string $label) use ($buckets) {
-            $row = $buckets[$key] ?? ['sessions' => 0, 'duration_seconds' => 0, 'has_null_duration' => false];
+            $row = $buckets[$key] ?? ['sessions' => 0, 'revision_sessions' => 0, 'ai_checks' => 0, 'duration_seconds' => 0];
 
             return [
                 'key' => $key,
                 'label' => $label,
                 'sessions' => (int) $row['sessions'],
+                'revision_sessions' => (int) $row['revision_sessions'],
+                'ai_checks' => (int) $row['ai_checks'],
                 'duration_seconds' => (int) $row['duration_seconds'],
             ];
         });
@@ -506,6 +536,110 @@ class AdvancedAnalyticsService
         }
 
         return $rows;
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function surahPerformanceSeries(Collection $attempts): array
+    {
+        $groups = [];
+        foreach ($attempts as $attempt) {
+            $surah = $this->attemptRange($attempt)['surah'];
+            $accuracy = $attempt->accuracy_percent;
+            if ($surah < 1 || $accuracy === null) {
+                continue;
+            }
+            $groups[$surah] ??= ['sum' => 0, 'checks' => 0];
+            $groups[$surah]['sum'] += (int) $accuracy;
+            $groups[$surah]['checks']++;
+        }
+
+        ksort($groups);
+        $rows = [];
+        foreach ($groups as $surah => $stats) {
+            $rows[] = [
+                'surah_number' => (int) $surah,
+                'surah_name' => QuranMetadata::name((int) $surah),
+                'surah_name_ar' => self::ARABIC_SURAHS[(int) $surah] ?? null,
+                'average_match' => (int) round($stats['sum'] / max(1, $stats['checks'])),
+                'assessments' => (int) $stats['checks'],
+            ];
+        }
+
+        usort($rows, fn (array $a, array $b) => $a['average_match'] <=> $b['average_match']);
+
+        return array_slice($rows, 0, self::MAX_SURAH_PROGRESS);
+    }
+
+    /** @return list<array{date: string, activity: int, checks: int, sessions: int}> */
+    private function practiceConsistencySeries(Collection $sessions, Collection $attempts, Carbon $from, Carbon $to): array
+    {
+        $days = [];
+        foreach ($sessions as $session) {
+            $at = $this->sessionOccurredAt($session);
+            if ($at !== null) {
+                $days[$at->toDateString()]['sessions'] = ($days[$at->toDateString()]['sessions'] ?? 0) + 1;
+            }
+        }
+        foreach ($attempts as $attempt) {
+            if ($attempt->created_at !== null) {
+                $key = $attempt->created_at->toDateString();
+                $days[$key]['checks'] = ($days[$key]['checks'] ?? 0) + 1;
+            }
+        }
+
+        $rows = [];
+        $cursor = $from->copy()->startOfDay();
+        $last = $to->copy()->startOfDay();
+        while ($cursor->lte($last)) {
+            $key = $cursor->toDateString();
+            $sessionsCount = (int) ($days[$key]['sessions'] ?? 0);
+            $checksCount = (int) ($days[$key]['checks'] ?? 0);
+            $rows[] = ['date' => $key, 'sessions' => $sessionsCount, 'checks' => $checksCount, 'activity' => $sessionsCount + $checksCount];
+            $cursor->addDay();
+        }
+
+        return $rows;
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function weakAyahImprovementSeries(Collection $attempts): array
+    {
+        $groups = [];
+        foreach ($attempts as $attempt) {
+            $range = $this->attemptRange($attempt);
+            if ($range['surah'] < 1 || $range['from'] < 1 || $range['from'] !== $range['to'] || $attempt->accuracy_percent === null || $attempt->created_at === null) {
+                continue;
+            }
+            $key = $range['surah'].':'.$range['from'];
+            $groups[$key] ??= ['surah' => $range['surah'], 'ayah' => $range['from'], 'scores' => []];
+            $groups[$key]['scores'][] = ['score' => (int) $attempt->accuracy_percent, 'at' => $attempt->created_at->toIso8601String(), 'stamp' => $attempt->created_at->getTimestamp()];
+        }
+
+        $rows = [];
+        foreach ($groups as $group) {
+            if (count($group['scores']) < 2) {
+                continue;
+            }
+            usort($group['scores'], fn (array $a, array $b) => $a['stamp'] <=> $b['stamp']);
+            $first = $group['scores'][0];
+            $latest = $group['scores'][count($group['scores']) - 1];
+            $rows[] = [
+                'key' => $group['surah'].':'.$group['ayah'],
+                'surah_number' => $group['surah'],
+                'surah_name' => QuranMetadata::name($group['surah']),
+                'ayah_number' => $group['ayah'],
+                'attempts' => count($group['scores']),
+                'first_match' => $first['score'],
+                'latest_match' => $latest['score'],
+                'first_at' => $first['at'],
+                'latest_at' => $latest['at'],
+                'direction' => $latest['score'] > $first['score'] ? 'improving' : ($latest['score'] < $first['score'] ? 'recurring' : 'steady'),
+            ];
+        }
+
+        usort($rows, fn (array $a, array $b) => ($b['attempts'] <=> $a['attempts']) ?: (($b['latest_match'] - $b['first_match']) <=> ($a['latest_match'] - $a['first_match'])));
+
+        return array_slice($rows, 0, 12);
     }
 
     /**

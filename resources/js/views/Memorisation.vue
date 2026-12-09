@@ -1743,11 +1743,7 @@
                   }"
                 ></div>
               </div>
-              <div v-if="hasVerses && chapterId" class="offline-surah-bar">
-                <button type="button" class="offline-surah-bar__download" @click.stop="downloadCurrentSurahAudio">
-                  <i class="bi" :class="offlinePackForCurrentSurah()?.status === 'downloaded' ? 'bi-cloud-check' : 'bi-cloud-arrow-down'" aria-hidden="true"></i>
-                  <span>{{ surahDownloadLabel() }}</span>
-                </button>
+              <div v-if="showOfflineSurahStatus" class="offline-surah-bar">
                 <span v-if="offlinePlaybackActive" class="offline-surah-bar__live">{{ t('memorisation.offlineDownload.playingSaved') }}</span>
                 <button
                   v-if="offlinePackForCurrentSurah() && offlinePackForCurrentSurah().status !== 'downloading'"
@@ -1793,7 +1789,6 @@
                     <button class="verse-inline-action-btn verse-inline-download-btn" type="button"
                       :class="`is-${offlineAyahState(verse)}`"
                       @click.stop="downloadVerseAudio(verse)"
-                      :disabled="!ensureVerseAudioUrl(verse) && offlineAyahState(verse) === 'idle'"
                       :title="offlineAyahLabel(verse)"
                       :aria-label="offlineAyahLabel(verse)">
                       <i class="bi" :class="offlineAyahIcon(verse)" aria-hidden="true"></i>
@@ -3917,6 +3912,7 @@
       :your-result-label="translateOrFallback('memorisation.postSession.recommendation.yourResult', 'Your result')"
       :beta-badge-label="translateOrFallback('memorisation.postSession.recommendation.aiRecitationBeta', 'Audio recitation · Beta')"
       :disclaimer-label="translateOrFallback('memorisation.amd.disclaimerShort', translateOrFallback('memorisation.postSession.recommendation.aiDisclaimer', 'AI can miss or mishear words. Check with your teacher.'))"
+      :score-method-label="translateOrFallback('memorisation.amd.scoreMethodNote', '')"
       :details-section-label="translateOrFallback('memorisation.postSession.recommendation.viewDetails', 'Details')"
       :view-details-label="translateOrFallback('memorisation.postSession.recommendation.viewDetails', 'View details')"
       :hide-details-label="translateOrFallback('memorisation.postSession.recommendation.hideDetails', 'Hide details')"

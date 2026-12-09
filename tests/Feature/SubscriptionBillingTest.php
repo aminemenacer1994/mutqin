@@ -140,6 +140,40 @@ class SubscriptionBillingTest extends TestCase
         $this->assertSame(5, (int) FeatureUsageCounter::query()->where('user_id', $user->id)->value('consumed'));
     }
 
+    public function test_first_premium_activation_excludes_same_day_free_checks_then_counts_only_scored_checks(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-09 12:00:00', 'UTC'));
+        try {
+            $user = User::factory()->premium()->create([
+                'premium_ai_allowance_started_at' => now()->subMinute(),
+            ]);
+            $this->scoredAssessment($user);
+            $freeCheck = MemorisationAssessment::query()->latest('id')->firstOrFail();
+            $freeCheck->forceFill(['created_at' => now()->subMinutes(2), 'updated_at' => now()->subMinutes(2)])->save();
+
+            $usage = app(SubscriptionEntitlement::class)->getRemainingUsage($user->fresh(), SubscriptionEntitlement::AI_ASSESSMENT);
+            $this->assertSame(20, $usage['limit']);
+            $this->assertSame(20, $usage['remaining']);
+
+            $this->scoredAssessment($user);
+            $failed = MemorisationAssessment::query()->create([
+                'user_id' => $user->id,
+                'surah_number' => 1,
+                'start_ayah' => 1,
+                'end_ayah' => 1,
+                'status' => MemorisationAssessment::STATUS_FAILED,
+                'overall_accuracy' => null,
+                'failure_reason' => 'processing_failed',
+            ]);
+
+            $usage = app(SubscriptionEntitlement::class)->getRemainingUsage($user->fresh(), SubscriptionEntitlement::AI_ASSESSMENT);
+            $this->assertSame(19, $usage['remaining']);
+            $this->assertDatabaseHas('memorisation_assessments', ['id' => $failed->id, 'status' => MemorisationAssessment::STATUS_FAILED]);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
     public function test_failed_and_repeated_submissions_do_not_consume_another_allowance(): void
     {
         $user = User::factory()->create();

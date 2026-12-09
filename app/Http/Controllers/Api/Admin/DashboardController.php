@@ -95,7 +95,7 @@ class DashboardController extends Controller
 
     public function userStore(Request $request, AdminDashboardService $dashboard): JsonResponse
     {
-        $this->admin($request);
+        $admin = $this->admin($request);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
@@ -104,10 +104,12 @@ class DashboardController extends Controller
             'locale' => ['nullable', 'string', Rule::in(['en', 'ar', 'fr', 'es', 'tr', 'id', 'ur'])],
             'subscription_status' => ['nullable', 'string', Rule::in(['none', 'trialing', 'active', 'canceled', 'past_due'])],
             'subscription_tier' => ['nullable', 'string', 'max:64'],
+            'complimentary_tier' => ['nullable', 'string', Rule::in(['premium', 'pro'])],
+            'complimentary_until' => ['required_with:complimentary_tier', 'nullable', 'date', 'after_or_equal:today'],
         ]);
 
         return response()->json([
-            'user' => $dashboard->createUser($validated),
+            'user' => $dashboard->createUser($validated, $admin),
         ], 201);
     }
 
@@ -257,7 +259,7 @@ class DashboardController extends Controller
         return response()->json(['deleted' => true]);
     }
 
-    private function admin(Request $request): \App\Models\User
+    private function admin(Request $request): User
     {
         $user = $request->user();
         abort_unless($user !== null && $user->can('access-admin'), 403);

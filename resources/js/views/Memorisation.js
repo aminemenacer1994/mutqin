@@ -11732,7 +11732,14 @@ export default {
 
     nextActionDescription() {
       return this.t('memorisation.recitationResult.selectSurahToStart')
-    }
+    },
+
+    showOfflineSurahStatus() {
+      if (!this.hasVerses || !this.chapterId) return false
+      if (this.offlinePlaybackActive) return true
+      const pack = this.offlinePackForCurrentSurah?.()
+      return !!pack && pack.status !== 'downloading'
+    },
   },
 
   beforeCreate() {
@@ -11748,9 +11755,19 @@ export default {
 
   async mounted() {
     this.restoreProgressReturn()
-    this._onEntitlementsRefreshed = () => {
+    this._entitlementSignature = this.entitlementSignature(
+      typeof window !== 'undefined' ? window.mutqinEntitlements : null,
+    )
+    this._onEntitlementsRefreshed = (event) => {
       this.entitlementTick += 1
       void this.refreshFeatureAllowances()
+      const snapshot = event?.detail && typeof event.detail === 'object'
+        ? event.detail
+        : (typeof window !== 'undefined' ? window.mutqinEntitlements : null)
+      const next = this.entitlementSignature(snapshot)
+      const previous = this._entitlementSignature || ''
+      this._entitlementSignature = next
+      if (!previous || !next || previous === next) return
       this.showBanner(this.t('toasts.billingAllowance.resumed'), 'success', 4000)
     }
     window.addEventListener('mutqin:entitlements-refreshed', this._onEntitlementsRefreshed)
@@ -27675,7 +27692,7 @@ export default {
       }
       if (saved.saved && !saved.playback && typeof navigator !== 'undefined' && navigator.onLine === false) {
         this.offlinePlaybackActive = false
-        this.offlineAudioUpgradeOpen = true
+        this.promptOfflineAudioUpgrade()
         return
       }
       if (saved.url) {
@@ -46532,15 +46549,48 @@ export default {
       await this.refreshOfflineAudioPacks()
       this.showBanner(this.t('memorisation.offlineDownload.removed'), 'info', 2500, null, { important: true })
     },
+    entitlementSignature(snapshot) {
+      const source = snapshot && typeof snapshot === 'object' ? snapshot : {}
+      const features = source.features && typeof source.features === 'object' ? source.features : {}
+      const reports = features.reports && typeof features.reports === 'object' ? features.reports : {}
+      return [
+        source.tier || '',
+        source.plan || '',
+        features.memorisation || '',
+        features.analytics || '',
+        features.achievements || '',
+        features.offline_audio === true ? '1' : '0',
+        features.word_by_word === true ? '1' : '0',
+        reports.basic_pdf === true ? '1' : '0',
+        reports.advanced_pdf === true ? '1' : '0',
+        reports.csv === true ? '1' : '0',
+        reports.complete_progress === true ? '1' : '0',
+      ].join('|')
+    },
+    offlineAudioDownloadAllowed() {
+      void this.entitlementTick
+      if (this.subscriptionPromptsHidden()) return true
+      const features = typeof window !== 'undefined' ? window.mutqinEntitlements?.features : null
+      return !!features && features.offline_audio === true
+    },
+    promptOfflineAudioUpgrade() {
+      if (typeof window === 'undefined') return
+      window.dispatchEvent(new CustomEvent('mutqin:upgrade-required', {
+        detail: {
+          feature: 'offline_downloads',
+          minTier: 'premium_plus',
+          force: true,
+        },
+      }))
+    },
     async startOfflineAudioDownload({ surah, ayahs = null } = {}) {
       const chapter = Number(surah || this.chapterId || 0)
       if (!chapter || offlineSurahAyahCount(chapter) < 1) {
         this.showBanner(this.t('memorisation.offlineDownload.unavailable'), 'info', 4000, null, { important: true })
         return
       }
-      const features = (typeof window !== 'undefined' && window.mutqinEntitlements?.features) || {}
-      if (features.offline_audio !== true && !this.canUseProFeatures) {
-        this.offlineAudioUpgradeOpen = true
+      if (!this.offlineAudioDownloadAllowed()) {
+        this.promptOfflineAudioUpgrade()
         return
       }
       try {
@@ -46559,7 +46609,7 @@ export default {
         }
       } catch (error) {
         if (error?.code === 'plan_required') {
-          this.offlineAudioUpgradeOpen = true
+          this.promptOfflineAudioUpgrade()
           return
         }
         if (error?.code === 'storage_full') {

@@ -1,5 +1,31 @@
 # Mutqin 2.0 — Implementation progress
 
+## Individual Mutqin critical overhaul (9 Dec 2026)
+
+| Phase | Status | Notes |
+|---|---|---|
+| 1. Premium AI allowance | Implemented; automated checks pass | Root cause was same-day pre-Premium assessments being counted in reservation seeding and fallback usage. Added durable `premium_ai_allowance_started_at`, first-activation handling without reactivation resets, and entitlement-eligible scored-attempt counts. Failed/repeated-submission coverage passes. Browser allowance walkthrough remains unverified. |
+| 2. Recite results modal | Implemented; build and static regression pass | Active `Memorisation.vue` / `Dashboard.vue` mounts use `WorkspaceAiReciteResultModal.vue`. Rebuilt the compact results hierarchy, Arabic focus rows, reference audio, expandable details, score-method explanation when the percent differs from a simple ratio, and one wording/Tajweed disclaimer. Visual browser review remains unverified. |
+| 3. Weak Ayahs | Implemented; API tests pass | Free API payload now locks and omits weak rows. The active desktop and mobile progress views have paid-only summary, filters, individual ayah rows, highlighted words, attempt/score/date metadata and focused retry/revision actions. Browser permission and navigation walkthrough remain unverified. |
+| 4. Advanced analytics | Implemented; API/JS checks and build pass | Added surah performance, activity consistency and comparable repeated-ayah series to the live Chart.js dashboard. The activity bars separate completed AI checks from revision sessions; active days include either activity. Filters and deterministic insights are based on the selected report payload. Rendered chart appearance remains unverified in-browser. |
+| 5. PDF analytics | Implemented; build passes | Client export now renders line/bar charts and a high-resolution activity heatmap into the PDF, with surah performance and weak-ayah improvement charts only when data supports them. Export data comes from the same filtered report view. A real downloaded PDF has not been visually inspected. |
+| 6. Responsive/browser verification | Blocked by local browser process startup | `npm run build`, import validation, 39 focused PHPUnit tests (244 assertions), and 7 JS checks pass. Playwright and system Chrome cannot launch in this macOS environment (Chromium bootstrap permission denial / SIGTRAP); no before/after screenshots, viewport sweep, rendered-flow verification, or PDF visual inspection could be completed. No live subscription was modified. |
+
+### Verification log (9 Dec 2026)
+
+- `php artisan test tests/Feature/SubscriptionBillingTest.php tests/Feature/IndividualProgressTest.php tests/Feature/AdvancedAnalyticsTest.php` — 40 passed, 251 assertions.
+- `node --experimental-vm-modules --test tests/js/advanced-analytics-view.test.mjs tests/js/post-session-recommendation-modal.test.mjs tests/js/analytics-modal-behaviour.test.mjs` — 13 passed.
+- `npm run lint:imports` — passed (629 files).
+- `npm run build` — Laravel Mix production build and theme CSS gate passed.
+- `git diff --check` — passed.
+- Browser smoke attempted against local app and with installed Chrome; the OS denied browser process startup. Visual QA and real PDF inspection are still required in an environment where Chrome can launch.
+
+## Selected-account Premium Plus access (9 Dec 2026)
+
+- Admin-created Premium and Premium Plus accounts now receive complimentary entitlement in the same database transaction as account creation. This removes the previous second-request failure gap where a selected account could be created without its intended access.
+- Existing-user complimentary grants, expiry changes, and revocation remain admin-only, audited, and separate from Stripe billing. Normal self-service Premium Plus checkout remains paid.
+- Verified with `php artisan test --filter='Phase6SubscriptionAdministrationTest'` — 10 passed, 94 assertions. The selected Premium Plus account had the Premium Plus entitlement while Stripe subscription fields stayed unset; invalid grants roll the account creation back. `npm run build` and `git diff --check` passed.
+
 ## Editorial master prompt (26 Nov 2026, evening)
 
 | Item | Status | Notes |

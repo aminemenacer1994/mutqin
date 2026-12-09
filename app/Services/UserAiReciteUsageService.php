@@ -49,7 +49,7 @@ class UserAiReciteUsageService
             return (int) $row->consumed + (int) $row->reserved;
         }
 
-        return $this->storedDailyAssessmentCount($user, $day);
+        return $this->dailyAllowanceAssessmentCount($user, $day);
     }
 
     /**
@@ -60,6 +60,29 @@ class UserAiReciteUsageService
     {
         $day = ($day ?? Carbon::now('UTC'))->copy()->utc()->startOfDay();
         $end = $day->copy()->endOfDay();
+
+        return (int) MemorisationAssessment::query()
+            ->where('user_id', $user->id)
+            ->validScored()
+            ->whereBetween('created_at', [$day, $end])
+            ->count();
+    }
+
+    /**
+     * Daily checks eligible against the personal plan allowance. Free-plan
+     * assessments made before a user's first Premium activation on this date
+     * do not reduce the newly granted Premium allowance. The activation marker
+     * is written once and survives cancellation/reactivation, so a plan toggle
+     * cannot grant a second allowance on the same day.
+     */
+    public function dailyAllowanceAssessmentCount(User $user, ?Carbon $day = null): int
+    {
+        $day = ($day ?? Carbon::now('UTC'))->copy()->utc()->startOfDay();
+        $end = $day->copy()->endOfDay();
+        $activatedAt = $user->premium_ai_allowance_started_at;
+        if ($activatedAt !== null && $activatedAt->between($day, $end)) {
+            $day = $activatedAt->copy()->utc();
+        }
 
         return (int) MemorisationAssessment::query()
             ->where('user_id', $user->id)

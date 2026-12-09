@@ -743,8 +743,10 @@ class IndividualProgressService
     {
         if (! $advanced) {
             return [
-                'mode' => 'latest_check',
-                'items' => $this->latestFlags($attempts['valid']),
+                // Do not serialize ayah-level weakness data to Free accounts.
+                // The latest assessment remains available in its result modal.
+                'mode' => 'locked',
+                'items' => [],
                 'resolved' => [],
             ];
         }
@@ -837,8 +839,8 @@ class IndividualProgressService
                 'word_index' => $this->firstIndex($flagged),
                 'attempt_id' => (int) $attempt->id,
                 'href_revise' => $this->hrefById((int) $attempt->user_id, 'revise', $range['surah'], (int) $ayah, (int) $ayah, []),
-                'href_practise' => $this->hrefById((int) $attempt->user_id, 'memorise', $range['surah'], $range['from'], $range['to'], []),
-                'href_retest' => $this->hrefById((int) $attempt->user_id, 'test', $range['surah'], $range['from'], $range['to'], [
+                'href_practise' => $this->hrefById((int) $attempt->user_id, 'memorise', $range['surah'], (int) $ayah, (int) $ayah, []),
+                'href_retest' => $this->hrefById((int) $attempt->user_id, 'test', $range['surah'], (int) $ayah, (int) $ayah, [
                     'prior_assessment' => (int) ($attempt->memorisation_assessment_id ?? 0),
                 ]),
             ]);
@@ -928,8 +930,8 @@ class IndividualProgressService
             'attempt_id' => $attempt instanceof AiReciteAttempt ? (int) $attempt->id : null,
             'action' => $persistent ? 'revise' : 'retest',
             'href_revise' => $this->hrefById((int) $user->id, 'revise', $surah, $ayah, $ayah, []),
-            'href_practise' => $this->hrefById((int) $user->id, 'memorise', $surah, $range['from'] ?: $ayah, $range['to'] ?: $ayah, []),
-            'href_retest' => $this->hrefById((int) $user->id, 'test', $surah, $range['from'] ?: $ayah, $range['to'] ?: $ayah, [
+            'href_practise' => $this->hrefById((int) $user->id, 'memorise', $surah, $ayah, $ayah, []),
+            'href_retest' => $this->hrefById((int) $user->id, 'test', $surah, $ayah, $ayah, [
                 'prior_assessment' => $priorAssessment,
             ]),
         ]);

@@ -13,6 +13,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const vue = readFileSync(join(root, 'resources/js/views/Memorisation.vue'), 'utf8')
 const js = readFileSync(join(root, 'resources/js/views/Memorisation.js'), 'utf8')
 const css = readFileSync(join(root, 'resources/js/views/Memorisation.css'), 'utf8')
+const resultCss = readFileSync(join(root, 'resources/js/components/WorkspaceAiReciteResultModal.css'), 'utf8')
 const en = readFileSync(join(root, 'resources/js/locales/en.json'), 'utf8')
 
 const completionModal = vue.match(/post-session-simple__dialog[\s\S]*?<\/footer>/)?.[0] || ''
@@ -100,8 +101,9 @@ function t(key, params = {}) {
   assert.match(canonicalResult, /view\.outcomeHeadline/)
   assert.match(canonicalResult, /data-testid="workspace-recite-main-focus"/)
   assert.match(canonicalResult, /view\.infoArchitecture\.mainFocus/)
-  assert.match(canonicalResult, /view\.focusAyahRows/)
-  assert.match(canonicalResult, /post-session-simple__focus-ayah-list/)
+  assert.match(canonicalResult, /focusAyahParts\(row\.ayah\)/)
+  assert.match(canonicalResult, /wrr-weak__verse/)
+  assert.match(canonicalResult, /wrr-reference-audio/)
   assert.match(canonicalResult, /is-weak/)
   assert.match(canonicalResult, /data-testid="workspace-recite-why"/)
   assert.match(canonicalResult, /view\.infoArchitecture\.mainFocus\.explanation/)
@@ -119,7 +121,7 @@ function t(key, params = {}) {
   assert.match(canonicalResult, /data-testid="workspace-recite-details"/)
   assert.doesNotMatch(completionModal, /softwareGenerated|Software-generated/)
   assert.doesNotMatch(completionModal, /teacherComplement/)
-  assert.match(canonicalResult, /post-session-simple__beta-tag/)
+  assert.match(canonicalResult, /wrr-hero__beta/)
   assert.doesNotMatch(canonicalResult, /post-session-simple__generated-badge/)
   assert.match(canonicalResult, /view\.outcomeStatChips/)
   assert.match(canonicalResult, /post-session-simple__outcome-tools/)
@@ -160,23 +162,18 @@ function t(key, params = {}) {
   assert.match(en, /"scopeFullRangeLabel":\s*"Revise the full set"/)
 }
 
-// Hierarchy: two numbered steps, supporting detail visually subordinate
+// Result hierarchy: one highlighted ayah view, compact stats and collapsed details.
 {
-  const stepKickers = `${canonicalResult}\n${completionModal}`.match(/post-session-simple__section-kicker--step/g) || []
-  assert.ok(stepKickers.length >= 2, 'result and next-practice sections are numbered steps')
-  assert.match(canonicalResult, /post-session-simple__step-num/)
   assert.match(canonicalResult, /post-session-simple__section-kicker--sub/, 'sub-labels for supporting blocks')
-  assert.match(completionModal, /post-session-simple__why-heading/, 'why heading is larger than its body')
-  assert.match(completionModal, /post-session-simple__why-body/)
-  assert.match(completionModal, /post-session-simple__plan-colours/)
-  assert.match(css, /\.post-session-simple__why-heading/)
-  assert.match(css, /font-size:\s*1\.22rem/)
-  assert.match(css, /font-weight:\s*800/)
   assert.match(canonicalResult, /post-session-simple__support-block/)
-  assert.match(canonicalResult, /post-session-simple__weak-spots-list--inline/)
-  assert.match(css, /\.post-session-simple__section-kicker--step/)
-  assert.match(css, /\.post-session-simple__step-num/)
-  assert.match(css, /\.post-session-simple__weak-spots-list--inline/)
+  assert.match(canonicalResult, /:aria-expanded="aiDetailsExpanded \? 'true' : 'false'"/)
+  assert.match(canonicalResult, /wrr-weak__verse/)
+  assert.match(canonicalResult, /wrr-reference-audio/)
+  assert.match(resultCss, /width: min\(48rem/)
+  assert.match(resultCss, /max-height: min\(90dvh/)
+  assert.match(resultCss, /overflow-y: auto/)
+  assert.match(resultCss, /post-session-simple__footer--compact/)
+  assert.match(resultCss, /\.wrr-reference-audio/)
 }
 
 // Empty / partial / failed recommendation states

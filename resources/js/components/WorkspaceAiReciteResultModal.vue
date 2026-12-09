@@ -88,21 +88,26 @@
                   :data-tone="view.outcomeTone"
                 >
                   <div class="wrr-hero wrr-hero--editorial" :data-tone="view.outcomeTone || 'mixed'">
-                    <p class="wrr-hero__eyebrow">
-                      {{ yourResultLabel }}
-                      <span v-if="betaBadgeLabel" class="wrr-hero__beta">{{ betaBadgeLabel }}</span>
-                    </p>
-                    <div class="wrr-hero__headline-row">
-                      <h3 class="post-session-simple__outcome-title">
-                        {{ view.outcomeHeadline }}
-                      </h3>
-                      <p
+                    <div class="wrr-hero__layout">
+                      <div class="wrr-hero__copy">
+                        <p class="wrr-hero__eyebrow">
+                          {{ yourResultLabel }}
+                          <span v-if="betaBadgeLabel" class="wrr-hero__beta">{{ betaBadgeLabel }}</span>
+                        </p>
+                        <h3 class="post-session-simple__outcome-title">
+                          {{ view.outcomeHeadline }}
+                        </h3>
+                      </div>
+                      <div
                         v-if="accuracyPercent != null"
-                        class="wrr-hero__metric"
+                        class="wrr-score"
+                        :style="accuracyRingStyle"
+                        :data-tone="view.outcomeTone || 'mixed'"
+                        role="img"
                         :aria-label="matchShortLabel"
                       >
-                        {{ accuracyRingLabel }}
-                      </p>
+                        <strong>{{ accuracyRingLabel }}</strong>
+                      </div>
                     </div>
                     <p
                       v-if="view.understandingText"
@@ -136,6 +141,7 @@
                       <strong class="post-session-simple__outcome-chip-value">{{ chip.value }}</strong>
                     </li>
                   </ul>
+                  <p v-if="scoreMethodNote" class="wrr-score-method" role="note">{{ scoreMethodNote }}</p>
                 </div>
 
                 <div
@@ -191,115 +197,60 @@
                       data-testid="workspace-recite-why"
                     >{{ view.infoArchitecture.mainFocus.explanation }}</p>
                   </div>
-                  <ul
-                    v-if="view.focusAyahRows?.length"
-                    class="post-session-simple__focus-ayah-list wrr-focus-list"
-                    data-testid="workspace-recite-focus-ayah-list"
-                  >
-                    <li
-                      v-for="row in view.focusAyahRows"
-                      :key="`workspace-focus-ayah-${row.ayah || row.ayahLabel}`"
-                      class="post-session-simple__focus-ayah-item wrr-focus-ayah"
-                    >
-                      <p
-                        v-if="row.ayahLabel"
-                        class="post-session-simple__focus-ayah-label wrr-ayah-badge"
-                        :dir="scriptDirection(row.ayahLabel)"
-                        :lang="scriptLang(row.ayahLabel)"
-                      >
-                        {{ row.ayahLabel }}
-                      </p>
-                      <div
-                        v-if="row.parts?.length"
-                        class="post-session-simple__quran-focus post-session-simple__quran-focus--static wrr-focus-ayah__verse"
-                        dir="rtl"
-                        lang="ar"
-                      >
-                        <span class="post-session-simple__quran-focus-text" dir="rtl" lang="ar">
-                          <template
-                            v-for="(part, idx) in row.parts"
-                            :key="`workspace-focus-${row.ayah}-${idx}`"
-                          >
-                            <span
-                              v-if="analysisTokenText(part)"
-                              class="post-session-simple__quran-token"
-                              :class="analysisTokenClass(part)"
-                              :data-tone="part.tone || (part.weak ? 'incorrect' : 'ok')"
-                            >
-                              <span
-                                class="post-session-simple__quran-token-text"
-                                data-arabic-fallback="true"
-                              >{{ analysisTokenText(part) }}</span>
-                            </span>
-                          </template>
-                        </span>
-                      </div>
-                    </li>
-                  </ul>
                 </div>
 
                 <section
                   v-if="visibleWeakAreaItems.length"
-                  class="post-session-simple__weak-spots post-session-simple__support-block wrr-analysis-card wrr-analysis-card--weak"
+                  class="wrr-weak"
                   data-testid="workspace-recite-weak-spots"
-                  :aria-label="view.infoArchitecture?.weakAreas?.title || 'Weak areas'"
+                  :aria-label="view.infoArchitecture?.weakAreas?.title || 'Weak ayahs'"
                 >
-                  <div class="wrr-analysis-card__head">
-                    <p class="post-session-simple__section-kicker post-session-simple__section-kicker--sub">
-                      {{ view.infoArchitecture?.weakAreas?.title || 'Weak areas' }}
-                    </p>
-                    <p
-                      v-if="view.infoArchitecture?.weakAreas?.lead"
-                      class="post-session-simple__weak-spots-lead wrr-analysis-card__lead"
-                    >{{ view.infoArchitecture.weakAreas.lead }}</p>
-                  </div>
-                  <ul class="post-session-simple__weak-spots-list post-session-simple__weak-spots-list--inline wrr-weak-list">
+                  <header class="wrr-weak__head">
+                    <p class="wrr-weak__kicker">{{ view.infoArchitecture?.weakAreas?.title || 'Weak ayahs' }}</p>
+                    <p v-if="view.infoArchitecture?.weakAreas?.lead" class="wrr-weak__lead">{{ view.infoArchitecture.weakAreas.lead }}</p>
+                  </header>
+                  <ol class="wrr-weak__list">
                     <li
                       v-for="(row, rowIdx) in visibleWeakAreaItems"
                       :key="`workspace-weak-word-${row.ayah}-${rowIdx}`"
-                      class="post-session-simple__weak-spots-item wrr-weak-row"
+                      class="wrr-weak__card"
                     >
-                      <strong
-                        class="post-session-simple__weak-spots-ayah wrr-ayah-badge"
-                        :dir="scriptDirection(row.ayahLabel)"
-                        :lang="scriptLang(row.ayahLabel)"
-                      >{{ row.ayahLabel }}</strong>
-                      <span
-                        class="post-session-simple__weak-spots-words wrr-weak-words"
-                        dir="rtl"
-                        lang="ar"
-                      >
-                        <template v-if="weakRowEntries(row).length">
+                      <div class="wrr-weak__meta">
+                        <span class="wrr-weak__index" aria-hidden="true">{{ String(rowIdx + 1).padStart(2, '0') }}</span>
+                        <strong
+                          :dir="scriptDirection(row.ayahLabel)"
+                          :lang="scriptLang(row.ayahLabel)"
+                        >{{ row.ayahLabel }}</strong>
+                      </div>
+                      <p class="wrr-weak__verse" dir="rtl" lang="ar">
+                        <template v-if="focusAyahParts(row.ayah).length">
+                          <span
+                            v-for="(part, wordIdx) in focusAyahParts(row.ayah)"
+                            :key="`workspace-weak-verse-${row.ayah}-${wordIdx}`"
+                            class="wrr-weak__word"
+                            :data-tone="part.tone || 'ok'"
+                          >{{ analysisTokenText(part) }}</span>
+                        </template>
+                        <template v-else-if="weakRowEntries(row).length">
                           <span
                             v-for="(entry, wordIdx) in weakRowEntries(row)"
                             :key="`workspace-weak-word-${row.ayah}-${wordIdx}`"
-                            class="post-session-simple__weak-spots-word wrr-weak-chip"
-                            :class="{
-                              'is-partial': entry.tone === 'partial',
-                              'is-omitted': entry.tone === 'omitted',
-                              'is-incorrect': entry.tone !== 'partial' && entry.tone !== 'omitted',
-                            }"
+                            class="wrr-weak__word"
                             :data-tone="entry.tone || 'incorrect'"
-                          >
-                            <span
-                              class="post-session-simple__quran-token-text"
-                              data-arabic-fallback="true"
-                            >{{ analysisTokenText(entry) }}</span>
-                          </span>
+                          >{{ analysisTokenText(entry) }}</span>
                         </template>
-                        <span
-                          v-else-if="row.wordsLabel"
-                          class="post-session-simple__weak-spots-word wrr-weak-chip is-incorrect"
-                          data-tone="incorrect"
-                        >
-                          <span
-                            class="post-session-simple__quran-token-text"
-                            data-arabic-fallback="true"
-                          >{{ row.wordsLabel }}</span>
-                        </span>
-                      </span>
+                        <span v-else-if="row.wordsLabel" class="wrr-weak__word" data-tone="incorrect">{{ row.wordsLabel }}</span>
+                      </p>
+                      <audio
+                        v-if="referenceAudioUrl(row)"
+                        class="wrr-reference-audio"
+                        controls
+                        preload="none"
+                        :src="referenceAudioUrl(row)"
+                        :aria-label="referenceAudioLabel(row)"
+                      ></audio>
                     </li>
-                  </ul>
+                  </ol>
                 </section>
 
                 <div
@@ -447,6 +398,7 @@ import {
   handleModalKeydown,
   restoreReturnFocus,
 } from '../utils/modalFocus'
+import { globalAyahNumber } from '../scripts/quran/globalAyahNumber'
 
 export default {
   name: 'WorkspaceAiReciteResultModal',
@@ -465,6 +417,7 @@ export default {
     yourResultLabel: { type: String, default: 'Your result' },
     betaBadgeLabel: { type: String, default: 'Audio recitation · Beta' },
     disclaimerLabel: { type: String, default: '' },
+    scoreMethodLabel: { type: String, default: '' },
     detailsSectionLabel: { type: String, default: 'Details' },
     viewDetailsLabel: { type: String, default: 'View details' },
     hideDetailsLabel: { type: String, default: 'Hide details' },
@@ -501,6 +454,7 @@ export default {
     return {
       returnFocusEl: null,
       aiDetailsExpanded: false,
+      entitlementVersion: 0,
     }
   },
   computed: {
@@ -519,6 +473,13 @@ export default {
       )
       return matchChip?.value || '—'
     },
+    scoreMethodNote() {
+      const match = (this.view?.outcomeStatChips || []).find((chip) => chip.key === 'words' || chip.key === 'matched_words')
+      const value = String(match?.value || '').match(/(\d+)\s*\/\s*(\d+)/)
+      if (!value || this.accuracyPercent == null) return ''
+      const simple = Math.round((Number(value[1]) / Math.max(1, Number(value[2]))) * 100)
+      return simple === this.accuracyPercent ? '' : this.scoreMethodLabel
+    },
     showMainFocusBlock() {
       if ((this.view?.focusAyahRows || []).length) return true
       const explanation = String(this.view?.infoArchitecture?.mainFocus?.explanation || '').trim()
@@ -532,7 +493,17 @@ export default {
       const summary = String(this.view?.understandingText || '').trim()
       return explanation !== summary
     },
+    weakAreasUnlocked() {
+      void this.entitlementVersion
+      if (typeof window === 'undefined') return false
+      const entitlements = window.mutqinEntitlements
+      if (!entitlements) return false
+      if (entitlements.override === 'super_admin') return true
+      const tier = String(entitlements.tier || entitlements.billing_tier || 'free').toLowerCase()
+      return tier === 'premium' || tier === 'pro' || tier === 'premium_plus'
+    },
     visibleWeakAreaItems() {
+      if (!this.weakAreasUnlocked) return []
       const items = Array.isArray(this.view?.infoArchitecture?.weakAreas?.items)
         ? this.view.infoArchitecture.weakAreas.items
         : []
@@ -565,6 +536,10 @@ export default {
         .filter(Boolean)
     },
   },
+  mounted() {
+    this._onEntitlements = () => { this.entitlementVersion += 1 }
+    window.addEventListener('mutqin:entitlements-refreshed', this._onEntitlements)
+  },
   watch: {
     open(value) {
       if (!value) {
@@ -579,6 +554,7 @@ export default {
     },
   },
   beforeUnmount() {
+    window.removeEventListener('mutqin:entitlements-refreshed', this._onEntitlements)
     restoreReturnFocus(this.returnFocusEl)
     this.returnFocusEl = null
   },
@@ -595,6 +571,19 @@ export default {
     weakRowEntries(row) {
       const entries = Array.isArray(row?.wordEntries) ? row.wordEntries : []
       return entries.filter((entry) => this.analysisTokenText(entry))
+    },
+    focusAyahParts(ayah) {
+      const row = (this.view?.focusAyahRows || []).find((item) => Number(item.ayah) === Number(ayah))
+      return Array.isArray(row?.parts) ? row.parts : []
+    },
+    referenceAudioUrl(row) {
+      const surah = Number(this.view?.surahNumber || 0)
+      const ayah = Number(row?.ayah || 0)
+      const global = globalAyahNumber(surah, ayah)
+      return global > 0 ? `/audio/ayah/ar.alafasy/${global}.mp3` : ''
+    },
+    referenceAudioLabel(row) {
+      return this.t('memorisation.play_reference_audio_for_ayah', { ayah: row?.ayah || '' })
     },
     analysisTokenClass(part) {
       const tone = String(part?.tone || '')

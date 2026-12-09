@@ -1,6 +1,6 @@
-import { cssThemeColor } from '../teacher/formatters'
-import { formatPeriodLabel, formatShortDate } from './dateRange'
-import { resolveInsights } from './insightsCopy'
+import { cssThemeColor } from '../teacher/formatters.js'
+import { formatPeriodLabel, formatShortDate } from './dateRange.js'
+import { resolveInsights } from './insightsCopy.js'
 
 function asNumber(value, fallback = 0) {
   const n = Number(value)
@@ -138,36 +138,12 @@ function buildOverviewCards(overview, t) {
   const deltas = overview?.deltas || {}
   return [
     {
-      key: 'practice_time',
-      icon: 'bi bi-clock-history',
-      title: t('dashboard.advanced_analytics.kpi_practice_time'),
-      value: formatDuration(overview?.practice_time_seconds, t),
-      description: t('dashboard.advanced_analytics.kpi_practice_time_hint'),
-      delta: formatDelta(deltas.practice_time, {}, t),
-    },
-    {
       key: 'ayahs_practised',
       icon: 'bi bi-journal-text',
       title: t('dashboard.advanced_analytics.kpi_ayahs_practised'),
       value: String(asNumber(overview?.ayahs_practised)),
       description: t('dashboard.advanced_analytics.kpi_ayahs_practised_hint'),
       delta: formatDelta(deltas.ayahs_practised, {}, t),
-    },
-    {
-      key: 'memorisation_progress',
-      icon: 'bi bi-stars',
-      title: t('dashboard.advanced_analytics.kpi_memorisation'),
-      value: String(asNumber(overview?.memorisation_progress)),
-      description: t('dashboard.advanced_analytics.kpi_memorisation_hint'),
-      delta: null,
-    },
-    {
-      key: 'revision_sessions',
-      icon: 'bi bi-arrow-repeat',
-      title: t('dashboard.advanced_analytics.kpi_revision'),
-      value: String(asNumber(overview?.revision_sessions)),
-      description: t('dashboard.advanced_analytics.kpi_revision_hint'),
-      delta: formatDelta(deltas.revision_sessions, {}, t),
     },
     {
       key: 'ai_accuracy',
@@ -188,6 +164,14 @@ function buildOverviewCards(overview, t) {
       deltaTone: asNumber(deltas.ai_accuracy) > 0 ? 'positive' : 'warning',
     },
     {
+      key: 'ai_checks',
+      icon: 'bi bi-mic',
+      title: t('dashboard.advanced_analytics.kpi_ai_checks'),
+      value: String(asNumber(overview?.ai_checks)),
+      description: t('dashboard.advanced_analytics.kpi_ai_checks_hint'),
+      delta: formatDelta(deltas.ai_checks, {}, t),
+    },
+    {
       key: 'practice_days',
       icon: 'bi bi-calendar-check',
       title: t('dashboard.advanced_analytics.kpi_consistency'),
@@ -200,46 +184,35 @@ function buildOverviewCards(overview, t) {
 
 function buildPracticeChart(points, t, colors) {
   const rows = Array.isArray(points) ? points : []
-  if (!rows.some((row) => asNumber(row.sessions) > 0 || asNumber(row.duration_seconds) > 0)) return null
+  if (!rows.some((row) => asNumber(row.ai_checks) > 0 || asNumber(row.revision_sessions) > 0)) return null
   return {
     data: {
       labels: rows.map((row) => row.label || row.key),
       datasets: [
         {
-          label: t('dashboard.advanced_analytics.chart_sessions'),
-          data: rows.map((row) => asNumber(row.sessions)),
+          label: t('dashboard.advanced_analytics.chart_ai_checks'),
+          data: rows.map((row) => asNumber(row.ai_checks)),
           borderColor: colors.accent,
-          backgroundColor: colors.accentFill,
-          fill: true,
-          tension: 0.35,
-          pointRadius: 2,
-          pointHoverRadius: 4,
-          yAxisID: 'y',
+          backgroundColor: colors.accent,
+          borderRadius: 3,
+          maxBarThickness: 28,
+          categoryPercentage: 0.72,
+          barPercentage: 0.9,
         },
         {
-          label: t('dashboard.advanced_analytics.chart_duration_min'),
-          data: rows.map((row) => Math.round(asNumber(row.duration_seconds) / 60)),
-          borderColor: colors.revision,
-          backgroundColor: 'transparent',
-          fill: false,
-          tension: 0.35,
-          pointRadius: 2,
-          borderDash: [4, 3],
-          yAxisID: 'y1',
+          label: t('dashboard.advanced_analytics.chart_revision_sessions'),
+          data: rows.map((row) => asNumber(row.revision_sessions)),
+          backgroundColor: colors.revision,
+          borderRadius: 3,
+          maxBarThickness: 28,
+          categoryPercentage: 0.72,
+          barPercentage: 0.9,
         },
       ],
     },
     options: {
       ...lineOptions(colors),
-      scales: {
-        ...lineOptions(colors).scales,
-        y1: {
-          beginAtZero: true,
-          position: 'right',
-          ticks: { color: colors.muted, precision: 0, font: { size: 11 } },
-          grid: { drawOnChartArea: false },
-        },
-      },
+      scales: { ...lineOptions(colors).scales, x: { ...lineOptions(colors).scales.x, stacked: false } },
       plugins: {
         ...lineOptions(colors).plugins,
         legend: {
@@ -356,6 +329,64 @@ function buildBreakdownChart(breakdown, t, colors) {
   }
 }
 
+function buildSurahPerformanceChart(rows, t, colors) {
+  const items = Array.isArray(rows) ? rows : []
+  if (!items.length) return null
+  return {
+    data: {
+      labels: items.map((item) => item.surah_name || `Surah ${item.surah_number}`),
+      datasets: [{
+        label: t('dashboard.advanced_analytics.chart_accuracy'),
+        data: items.map((item) => asNullableNumber(item.average_match)),
+        assessments: items.map((item) => asNumber(item.assessments)),
+        backgroundColor: colors.accent,
+        borderRadius: 4,
+        maxBarThickness: 24,
+      }],
+    },
+    options: {
+      ...lineOptions(colors),
+      indexAxis: 'y',
+      scales: {
+        x: { beginAtZero: true, max: 100, ticks: { color: colors.muted, callback: (value) => `${value}%` }, grid: { color: colors.border } },
+        y: { ticks: { color: colors.text, autoSkip: false }, grid: { display: false } },
+      },
+      plugins: {
+        ...lineOptions(colors).plugins,
+        tooltip: {
+          ...lineOptions(colors).plugins.tooltip,
+          callbacks: {
+            label: (context) => `${context.raw}% · ${context.dataset.assessments?.[context.dataIndex] || 0} ${t('dashboard.advanced_analytics.assessments')}`,
+          },
+        },
+      },
+    },
+  }
+}
+
+function buildWeakImprovementChart(rows, t, colors) {
+  const items = Array.isArray(rows) ? rows : []
+  if (!items.length) return null
+  return {
+    data: {
+      labels: items.map((item) => `${item.surah_name} ${item.ayah_number}`),
+      datasets: [
+        { label: t('dashboard.advanced_analytics.weak_first'), data: items.map((item) => asNullableNumber(item.first_match)), backgroundColor: colors.muted, borderRadius: 4, maxBarThickness: 24 },
+        { label: t('dashboard.advanced_analytics.weak_latest'), data: items.map((item) => asNullableNumber(item.latest_match)), backgroundColor: items.map((item) => item.direction === 'improving' ? colors.matched : item.direction === 'recurring' ? colors.mismatch : colors.accent), borderRadius: 4, maxBarThickness: 24 },
+      ],
+    },
+    options: {
+      ...lineOptions(colors),
+      indexAxis: 'y',
+      scales: {
+        x: { beginAtZero: true, max: 100, ticks: { color: colors.muted, callback: (value) => `${value}%` }, grid: { color: colors.border } },
+        y: { ticks: { color: colors.text, autoSkip: false }, grid: { display: false } },
+      },
+      plugins: { ...lineOptions(colors).plugins, legend: { display: true, position: 'bottom', labels: { color: colors.text } } },
+    },
+  }
+}
+
 function classificationSummary(classifications, t) {
   const source = classifications && typeof classifications === 'object' ? classifications : {}
   const parts = []
@@ -430,6 +461,10 @@ export function buildAdvancedAnalyticsView(report, t, { surahSort = 'recent', fo
   const sessionMixChart = buildSessionMixChart(series.session_mix, t, colors)
   const aiChart = buildAiPerformanceChart(series.ai_performance, t, colors)
   const breakdownChart = buildBreakdownChart(series.assessment_breakdown, t, colors)
+  const surahPerformanceChart = buildSurahPerformanceChart(series.surah_performance, t, colors)
+  const weakImprovementChart = buildWeakImprovementChart(series.weak_ayah_improvement, t, colors)
+  const practiceConsistency = Array.isArray(series.practice_consistency) ? series.practice_consistency : []
+  const consistencyMax = Math.max(1, ...practiceConsistency.map((row) => asNumber(row.activity)))
   const attention = buildAttentionRows(payload.attention_ayahs, t)
   const insights = resolveInsights(payload.insights, t)
   const surahProgress = buildSurahRows(series.surah_progress, surahSort)
@@ -437,8 +472,9 @@ export function buildAdvancedAnalyticsView(report, t, { surahSort = 'recent', fo
   const hasPractice = asNumber(overview.practice_time_seconds) > 0
     || asNumber(overview.ayahs_practised) > 0
     || asNumber(overview.revision_sessions) > 0
+    || asNumber(overview.ai_checks) > 0
     || asNumber(overview.practice_days) > 0
-    || (Array.isArray(series.practice_activity) && series.practice_activity.some((row) => asNumber(row.sessions) > 0))
+    || (Array.isArray(series.practice_activity) && series.practice_activity.some((row) => asNumber(row.ai_checks) > 0 || asNumber(row.revision_sessions) > 0))
 
   const hasAi = asNumber(overview.ai_checks) > 0
     || (Array.isArray(series.ai_performance) && series.ai_performance.length > 0)
@@ -453,6 +489,14 @@ export function buildAdvancedAnalyticsView(report, t, { surahSort = 'recent', fo
     sessionMixChart,
     aiChart,
     breakdownChart,
+    surahPerformanceChart,
+    weakImprovementChart,
+    practiceConsistency: practiceConsistency.map((row) => ({
+      ...row,
+      label: formatShortDate(row.date) || row.date,
+      intensity: asNumber(row.activity) > 0 ? Math.max(1, Math.ceil((asNumber(row.activity) / consistencyMax) * 4)) : 0,
+    })),
+    hasConsistency: practiceConsistency.some((row) => asNumber(row.activity) > 0),
     surahProgress,
     attention,
     insights,

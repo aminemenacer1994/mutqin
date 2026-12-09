@@ -47,6 +47,8 @@ async function loadAnalytics({ getReport = async () => ({ overview: {} }), theme
       }
       if (specifier.includes('mixins/i18nMixin')) return stub(specifier, { i18nMixin: {} })
       if (specifier.includes('scripts/api/learning')) return stub(specifier, { learningApi: { getAdvancedAnalytics: getReport } })
+      if (specifier.endsWith('/teacher/formatters.js')) return stub(specifier, { cssThemeColor: (token, fallback) => theme[token] || fallback })
+      if (specifier.endsWith('/i18n.js')) return stub(specifier, { resolveEnMessage: () => null })
       if (specifier.includes('utils/modalFocus')) return stub(specifier, { captureReturnFocus: () => null, restoreReturnFocus() {}, handleModalKeydown() {} })
       if (specifier.endsWith('.css') || specifier.endsWith('.vue')) return stub(specifier, { default: {} })
       const resolved = path.resolve(path.dirname(filename), specifier)
@@ -132,19 +134,19 @@ test('PDF chart palette stays readable on paper independently of the screen them
   assert.equal(view.aiChart.options.animation, false)
 })
 
-test('zero-only practice buckets do not create an empty chart alongside valid AI results', async () => {
+test('check-only activity does not create a zero-only bar chart or show an empty practice note', async () => {
   const { load } = await loadAnalytics()
   const builder = await load(path.join(root, 'resources/js/scripts/advancedAnalytics/buildReportView.js'))
   const report = {
     overview: { ai_checks: 1, ai_accuracy: 92 },
     series: {
-      practice_activity: [{ key: '2026-11-01', sessions: 0, duration_seconds: 0 }],
+      practice_activity: [{ key: '2026-11-01', sessions: 0, revision_sessions: 0, ai_checks: 1, duration_seconds: 0 }],
       ai_performance: [{ date: '2026-11-01', accuracy: 92 }],
     },
   }
   const view = builder.namespace.buildAdvancedAnalyticsView(report, (key) => key)
-  assert.equal(view.practiceChart, null)
-  assert.equal(view.hasPractice, false)
+  assert.equal(view.practiceChart.data.datasets[0].data[0], 1)
+  assert.equal(view.hasPractice, true)
   assert.equal(view.aiChart.data.datasets[0].data[0], 92)
   assert.equal(report.series.practice_activity.length, 1, 'Source buckets remain intact')
 })

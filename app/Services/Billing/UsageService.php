@@ -163,7 +163,7 @@ class UsageService
                 $period = Carbon::now('UTC')->toDateString();
                 $now = now();
                 $seed = $feature === 'ai_assessment'
-                    ? app(UserAiReciteUsageService::class)->storedDailyAssessmentCount($user)
+                    ? app(UserAiReciteUsageService::class)->dailyAllowanceAssessmentCount($user)
                     : 0;
                 DB::table('feature_usage_counters')->insertOrIgnore([
                     'user_id' => $user->id,

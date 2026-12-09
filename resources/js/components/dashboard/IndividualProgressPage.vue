@@ -131,42 +131,50 @@
         </section>
       </section>
 
-      <!-- Recitation -->
+      <!-- Weak Ayahs -->
       <section v-show="tab === 'recitation'" class="individual-progress__panel" :aria-label="t('dashboard.individual_progress.tab_recitation')">
         <header class="individual-progress__panel-head">
-          <h2 class="individual-progress__subhead">{{ t('dashboard.individual_progress.practice_path_title') }}</h2>
+          <div>
+            <h2 class="individual-progress__subhead">{{ t('dashboard.individual_progress.weak_ayahs_title') }}</h2>
+            <p class="individual-progress__note">{{ t('dashboard.individual_progress.weak_ayahs_subtitle') }}</p>
+          </div>
           <div v-if="ai.completed" class="ip-chips" :aria-label="t('dashboard.individual_progress.wording_match')">
             <span class="ip-chip is-accent">{{ t('dashboard.individual_progress.checks') }}: {{ ai.completed }}</span>
             <span class="ip-chip">{{ t('dashboard.individual_progress.wording_average') }}: {{ wordingText(ai.average) }}</span>
           </div>
           <a v-if="groupedWeakItems.length || (weak.resolved || []).length" class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm" :href="ai.start_href">{{ t('dashboard.individual_progress.retest') }}</a>
         </header>
-        <p class="individual-progress__note individual-progress__recitation-note"><i class="bi bi-info-circle" aria-hidden="true"></i> {{ t('memorisation.amd.disclaimerShort') }} {{ t('dashboard.activity_word_match_not_tajweed') }}</p>
+        <p class="individual-progress__note individual-progress__recitation-note"><i class="bi bi-info-circle" aria-hidden="true"></i> {{ t('memorisation.amd.disclaimerShort') }}</p>
         <div v-if="weakInsightsLocked" class="individual-progress__upgrade-callout">
           <p class="individual-progress__note">{{ t('dashboard.individual_progress.weak_locked') }}</p>
           <button type="button" class="individual-progress__text-action" @click="requestPremiumUpgrade('weak_ayah_insights')">{{ t('dashboard.individual_progress.upgrade') }} <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
         </div>
-        <section v-if="!groupedWeakItems.length && !(weak.resolved || []).length" class="individual-progress__recitation-start">
-          <span class="individual-progress__recitation-symbol" aria-hidden="true"><i class="bi" :class="ai.completed ? 'bi-check2-circle' : 'bi-mic'"></i></span>
-          <h2>{{ ai.completed ? t('dashboard.individual_progress.weak_clear') : t('dashboard.individual_progress.empty_ai') }}</h2>
-          <p class="individual-progress__note">{{ ai.completed ? t('dashboard.individual_progress.weak_single') : t('dashboard.individual_progress.empty_ai_body') }}</p>
-          <ol class="individual-progress__recitation-steps">
-            <li>{{ t('dashboard.individual_progress.practice_step_revise') }}</li>
-            <li>{{ t('dashboard.individual_progress.practice_step_practise') }}</li>
-            <li>{{ t('dashboard.individual_progress.practice_step_check') }}</li>
-          </ol>
-          <a class="btn dash-btn dash-btn--primary btn-primary" :href="ai.start_href">{{ ai.completed ? t('dashboard.individual_progress.retest') : t('dashboard.individual_progress.empty_ai') }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        <div v-if="!weakInsightsLocked && weak.mode === 'repeated'" class="weak-ayah-summary" :aria-label="t('dashboard.individual_progress.weak_ayahs_summary')">
+          <div><strong>{{ weakSummary.revisit }}</strong><span>{{ t('dashboard.individual_progress.weak_ayahs_revisit') }}</span></div>
+          <div><strong>{{ weakSummary.recurring }}</strong><span>{{ t('dashboard.individual_progress.weak_ayahs_recurring') }}</span></div>
+          <div><strong>{{ weakSummary.improved }}</strong><span>{{ t('dashboard.individual_progress.weak_ayahs_improved') }}</span></div>
+        </div>
+        <div v-if="groupedWeakItems.length" class="weak-ayah-filters" role="group" :aria-label="t('dashboard.individual_progress.weak_ayahs_filter')">
+          <button v-for="filter in ['all', 'needs_revision', 'improving']" :key="filter" type="button" :aria-pressed="weakFilter === filter" :class="{ 'is-active': weakFilter === filter }" @click="weakFilter = filter">{{ t(`dashboard.individual_progress.weak_filter_${filter}`) }}</button>
+        </div>
+        <section v-if="!weakInsightsLocked && weak.mode === 'repeated' && !weak.items.length" class="individual-progress__recitation-start">
+          <span class="individual-progress__recitation-symbol" aria-hidden="true"><i class="bi bi-check2-circle"></i></span>
+          <p class="individual-progress__note">{{ t('dashboard.individual_progress.weak_ayahs_empty') }}</p>
         </section>
-        <ol v-else-if="groupedWeakItems.length" class="ip-path">
+        <ol v-if="groupedWeakItems.length" class="ip-path">
           <li v-for="(item, index) in groupedWeakItems" :key="`${item.surah_number}-${item.from}`" class="ip-path__step">
-            <span class="ip-path__index" aria-hidden="true">{{ index + 1 }}</span>
             <div class="ip-path__main">
               <div class="ip-path__copy">
                 <div class="ip-path__title">
+                  <span class="ip-path__index" aria-hidden="true">{{ String(index + 1).padStart(2, '0') }}</span>
                   <strong>{{ item.label }}</strong>
                   <span class="individual-progress__status" :class="statusClass(item.status)">{{ statusLabel(item.status) }}</span>
                 </div>
-
+                <p class="weak-ayah-meta">
+                  <span>{{ flaggedLabel(item) }}</span>
+                  <span v-if="item.latest_accuracy != null">{{ t('dashboard.individual_progress.latest_outcome', { n: item.latest_accuracy }) }}</span>
+                  <time v-if="item.last_identified_at" :datetime="item.last_identified_at">{{ formatWhen(item.last_identified_at) }}</time>
+                </p>
               </div>
               <p v-if="ayahLine(item).words.length" class="dash-ayah individual-progress__arabic ip-path__arabic" lang="ar" dir="rtl">
                 <span v-for="(word, wordIndex) in ayahLine(item).words" :key="wordIndex" class="dash-word" :class="`is-${word.state}`">
@@ -174,9 +182,8 @@
                 </span>
               </p>
               <ol class="ip-path__actions ip-path__actions--streamlined">
-                <li><a class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm" :href="item.href_revise">{{ t('dashboard.individual_progress.action_revise') }}</a></li>
-                <li><a class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" :href="item.href_practise">{{ t('dashboard.individual_progress.action_practise') }}</a></li>
-                <li><a class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" :href="item.href_retest">{{ t('dashboard.individual_progress.action_retest') }}</a></li>
+                <li><a class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm" :href="item.href_retest">{{ t('dashboard.individual_progress.practise_again') }}</a></li>
+                <li><a class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" :href="item.href_revise">{{ t('dashboard.individual_progress.listen_and_practise') }}</a></li>
                 <li v-if="item.attempt_id" class="ip-path__actions-results"><button type="button" class="individual-progress__text-action" @click="$emit('open-attempt', item.attempt_id)">{{ t('dashboard.individual_progress.view_results') }}</button></li>
               </ol>
             </div>
@@ -235,13 +242,11 @@
               <p class="individual-progress__note">{{ t('dashboard.individual_progress.chart_empty') }}</p>
               <a class="individual-progress__text-action" :href="memorisation.continue_href || memorisation.start_href">{{ t('dashboard.individual_progress.practise_range') }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
             </div>
-            <ul v-else class="individual-progress__meters">
-              <li v-for="bar in overview.chart.buckets" :key="bar.key">
-                <span>{{ bar.label }}</span>
-                <span class="individual-progress__meter" aria-hidden="true"><span :style="{ width: meterWidth(bar.value) }"></span></span>
-                <span>{{ bar.value }}</span>
-              </li>
-            </ul>
+            <ProgressAnalyticsCharts
+              v-else
+              :buckets="overview.chart.buckets"
+              :practice-label="t('dashboard.individual_progress.chart_title')"
+            />
           </section>
 
           <section class="ip-gate individual-progress__insight-card" :class="{ 'is-locked': !advancedAnalyticsOpen }">
@@ -258,6 +263,11 @@
                 <p class="individual-progress__note">{{ t('dashboard.individual_progress.trends_empty') }}</p>
                 <a class="individual-progress__text-action" :href="ai.start_href">{{ ai.completed ? t('dashboard.individual_progress.retest') : t('dashboard.individual_progress.empty_ai') }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
               </div>
+              <ProgressAnalyticsCharts
+                :advanced="true"
+                :window-id="windowId"
+                :practice-label="t('dashboard.advanced_analytics.chart_practice_title')"
+              />
               <ul v-if="ai.trends && ai.trends.length" class="individual-progress__list">
                 <li v-for="item in ai.trends" :key="`${item.label}-${item.model_version}`" class="individual-progress__activity">
                   <span class="individual-progress__activity-main">
@@ -309,12 +319,28 @@
           <option value="pdf">PDF</option>
           <option value="csv" :disabled="downloadDraft.type !== 'advanced_analytics'">CSV</option>
         </select>
-        <p v-if="downloadError" class="individual-progress__note" role="alert">{{ downloadError }}</p>
+        <div v-if="downloadError" class="ip-gate is-locked" role="alert">
+          <header class="ip-gate__head">
+            <span class="ip-gate__mark" aria-hidden="true"><i class="bi bi-lock-fill"></i></span>
+            <div>
+              <h3 class="individual-progress__subhead">{{ downloadLocked ? t('dashboard.individual_progress.download_report_locked_title') : t('dashboard.individual_progress.download_report_error') }}</h3>
+            </div>
+          </header>
+          <p class="individual-progress__export-lock-body">{{ downloadError }}</p>
+        </div>
         <div class="individual-progress__actions">
           <button type="button" class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" @click="downloadModalOpen = false">
             {{ t('common.close') }}
           </button>
-          <button type="submit" class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm" :disabled="downloadBusy">
+          <button
+            v-if="downloadLocked"
+            type="button"
+            class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm"
+            @click="requestPremiumUpgrade('report_export')"
+          >
+            {{ t('dashboard.individual_progress.download_report_upgrade') }}
+          </button>
+          <button v-else type="submit" class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm" :disabled="downloadBusy">
             {{ downloadBusy ? t('common.loading') : t('dashboard.individual_progress.download_report_action') }}
           </button>
         </div>
@@ -329,7 +355,7 @@ import WorkspaceFilterTabs from '../shared/WorkspaceFilterTabs.vue'
 import TeacherEmpty from '../teacher/TeacherEmpty.vue'
 import TeacherWorkspaceSkeleton from '../teacher/TeacherWorkspaceSkeleton.vue'
 import IndividualMobileProgress from './IndividualMobileProgress.vue'
-import { groupWeakItems } from '../../scripts/dashboard/individualWeakAreas.js'
+import ProgressAnalyticsCharts from './ProgressAnalyticsCharts.vue'
 import { learningApi } from '../../scripts/api/learning.js'
 import { paintReferenceWords } from '../../scripts/dashboard/progressView.js'
 import { i18nMixin } from '../../mixins/i18nMixin'
@@ -347,7 +373,7 @@ const EMPTY = {
 export default {
   name: 'IndividualProgressPage',
   mixins: [i18nMixin],
-  components: { TeacherPageHeader, WorkspaceFilterTabs, TeacherEmpty, TeacherWorkspaceSkeleton, IndividualMobileProgress },
+  components: { TeacherPageHeader, WorkspaceFilterTabs, TeacherEmpty, TeacherWorkspaceSkeleton, IndividualMobileProgress, ProgressAnalyticsCharts },
   props: {
     pricingUrl: { type: String, default: '' },
     refreshToken: { type: Number, default: 0 },
@@ -369,11 +395,13 @@ export default {
       downloadModalOpen: false,
       downloadBusy: false,
       downloadError: '',
+      downloadLocked: false,
       downloadDraft: {
         type: 'basic_analytics',
         range: 'month',
         format: 'pdf',
       },
+      weakFilter: 'all',
       mobileLayout: typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 991.98px)').matches,
       mobileView: 'hub',
       mobileMedia: null,
@@ -424,8 +452,7 @@ export default {
     weak() { return this.payload?.weak || EMPTY.weak },
     access() { return this.payload?.access || EMPTY.access },
     weakInsightsLocked() {
-      return this.ai.completed > 0
-        && this.access.upgrade_prompt === true
+      return this.access.upgrade_prompt === true
         && this.access.weak_area_analysis !== true
         && this.weak.mode !== 'repeated'
     },
@@ -470,7 +497,18 @@ export default {
       return items.length > 0 && items.every((item) => item.uncertain_only)
     },
     groupedWeakItems() {
-      return groupWeakItems(this.weak.items || [])
+      const rows = this.weak.items || []
+      if (this.weakFilter === 'needs_revision') return rows.filter((item) => item.status === 'needs_practice' || item.persistent)
+      if (this.weakFilter === 'improving') return rows.filter((item) => item.status === 'improving')
+      return rows
+    },
+    weakSummary() {
+      const rows = this.weak.items || []
+      return {
+        revisit: rows.length,
+        recurring: rows.filter((item) => item.persistent).length,
+        improved: (this.weak.resolved || []).length + rows.filter((item) => item.status === 'improving').length,
+      }
     },
     chartMax() {
       const buckets = this.overview.chart?.buckets || []
@@ -491,6 +529,12 @@ export default {
     },
     initialTab(value) {
       this.applyInitialTab(value)
+    },
+    'downloadDraft.type'() {
+      this.clearReportLockIfAllowed()
+    },
+    'downloadDraft.format'() {
+      this.clearReportLockIfAllowed()
     },
   },
   mounted() {
@@ -566,14 +610,68 @@ export default {
         format: type === 'advanced_analytics' ? (requested.format || 'pdf') : 'pdf',
       }
       this.downloadError = ''
+      this.downloadLocked = false
       this.downloadModalOpen = true
       this.$emit('download-report')
     },
+    reportExportAllowed() {
+      const reports = typeof window !== 'undefined' ? window.mutqinEntitlements?.features?.reports : null
+      if (!reports || typeof reports !== 'object') return true
+      const type = this.downloadDraft?.type
+      const format = this.downloadDraft?.format
+      if (type === 'basic_analytics') return reports.basic_pdf === true
+      if (type === 'advanced_analytics') return format === 'csv' ? reports.csv === true : reports.advanced_pdf === true
+      if (type === 'complete_progress') return reports.complete_progress === true
+      return true
+    },
+    showReportUpgrade() {
+      this.downloadLocked = true
+      this.downloadError = this.t('dashboard.individual_progress.download_report_locked')
+      this.requestPremiumUpgrade('report_export')
+    },
+    clearReportLockIfAllowed() {
+      if (!this.downloadLocked || !this.reportExportAllowed()) return
+      this.downloadLocked = false
+      this.downloadError = ''
+    },
+    analyticsRangeKey(range) {
+      if (range === 'week') return '7'
+      if (range === 'all') return 'all'
+      return '30'
+    },
+    async downloadAdvancedPdfWithCharts() {
+      try {
+        const report = await learningApi.getAdvancedAnalytics({
+          range: this.analyticsRangeKey(this.downloadDraft.range),
+        })
+        if (!report) return false
+        const { buildAdvancedAnalyticsView } = await import('../../scripts/advancedAnalytics/buildReportView.js')
+        const { exportAdvancedAnalyticsPdf } = await import('../../scripts/advancedAnalytics/exportPdf.js')
+        const view = buildAdvancedAnalyticsView(report, this.t.bind(this), { forPrint: true })
+        if (!view || view.isEmpty) return false
+        await exportAdvancedAnalyticsPdf(view, this.t.bind(this))
+        return true
+      } catch (_) {
+        return false
+      }
+    },
     async downloadReport() {
       if (this.downloadBusy) return
-      this.downloadBusy = true
       this.downloadError = ''
+      this.downloadLocked = false
+      if (!this.reportExportAllowed()) {
+        this.showReportUpgrade()
+        return
+      }
+      this.downloadBusy = true
       try {
+        if (this.downloadDraft.type === 'advanced_analytics' && this.downloadDraft.format === 'pdf') {
+          const charted = await this.downloadAdvancedPdfWithCharts()
+          if (charted) {
+            this.downloadModalOpen = false
+            return
+          }
+        }
         const response = await learningApi.exportIndividualReport({ ...this.downloadDraft })
         const blob = await this.normalizeExportBlob(response)
         const disposition = String(response?.headers?.['content-disposition'] || '')
@@ -592,9 +690,12 @@ export default {
         this.downloadModalOpen = false
       } catch (error) {
         const status = Number(error?.response?.status || 0)
-        this.downloadError = status === 403
-          ? this.t('dashboard.individual_progress.download_report_locked')
-          : this.t('dashboard.individual_progress.download_report_error')
+        if (status === 403) {
+          this.showReportUpgrade()
+        } else {
+          this.downloadLocked = false
+          this.downloadError = this.t('dashboard.individual_progress.download_report_error')
+        }
       } finally {
         this.downloadBusy = false
       }

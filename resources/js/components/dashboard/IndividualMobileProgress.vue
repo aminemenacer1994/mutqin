@@ -130,8 +130,11 @@
       </section>
 
       <section v-else-if="view === 'recitation'" class="individual-mobile__panel">
-        <h2 class="individual-progress__subhead">{{ t('dashboard.individual_progress.practice_path_title') }}</h2>
-        <p class="individual-progress__note">{{ t('memorisation.amd.disclaimerShort') }} {{ t('dashboard.activity_word_match_not_tajweed') }}</p>
+        <header class="weak-mobile__intro">
+          <h2 class="individual-progress__subhead">{{ t('dashboard.individual_progress.weak_ayahs_title') }}</h2>
+          <p class="individual-progress__note">{{ t('dashboard.individual_progress.weak_ayahs_subtitle') }}</p>
+        </header>
+        <p class="individual-progress__note">{{ t('memorisation.amd.disclaimerShort') }}</p>
         <section v-if="!ai.completed && !weakItems.length" class="individual-progress__recitation-start">
           <span class="individual-progress__recitation-symbol" aria-hidden="true"><i class="bi bi-mic"></i></span>
           <h2>{{ t('dashboard.individual_progress.empty_ai') }}</h2>
@@ -152,30 +155,38 @@
           <a class="btn dash-btn dash-btn--ghost btn-outline-secondary individual-mobile__cta" :href="ai.start_href">{{ t('dashboard.individual_progress.retest') }}</a>
           <p v-if="!advancedWeak && access.upgrade_prompt" class="individual-progress__note">{{ t('dashboard.individual_progress.weak_locked') }}</p>
           <button v-if="!advancedWeak && access.upgrade_prompt" type="button" class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm individual-mobile__cta" @click="$emit('upgrade', 'weak_ayah_insights')">{{ t('dashboard.individual_progress.upgrade') }}</button>
-          <p v-if="!weakItems.length" class="individual-progress__note">{{ ai.completed ? t('dashboard.individual_progress.weak_clear') : t('dashboard.individual_progress.weak_prompt') }}</p>
-          <ol v-else class="ip-path">
-            <li v-for="(item, index) in weakItems" :key="`${item.surah_number}-${item.from}`" class="ip-path__step">
-              <span class="ip-path__index" aria-hidden="true">{{ index + 1 }}</span>
+          <div v-if="advancedWeak" class="weak-mobile__summary" :aria-label="t('dashboard.individual_progress.weak_ayahs_summary')">
+            <div><strong>{{ weakItems.length }}</strong><span>{{ t('dashboard.individual_progress.weak_ayahs_revisit') }}</span></div>
+            <div><strong>{{ recurringWeak.length }}</strong><span>{{ t('dashboard.individual_progress.weak_ayahs_recurring') }}</span></div>
+            <div><strong>{{ improvedWeakCount }}</strong><span>{{ t('dashboard.individual_progress.weak_ayahs_improved') }}</span></div>
+          </div>
+          <div v-if="advancedWeak && weakItems.length" class="weak-mobile__filters" role="group" :aria-label="t('dashboard.individual_progress.weak_ayahs_filter')">
+            <button v-for="filter in ['all', 'needs_revision', 'improving']" :key="filter" type="button" :aria-pressed="weakFilter === filter" :class="{ 'is-active': weakFilter === filter }" @click="weakFilter = filter">{{ t(`dashboard.individual_progress.weak_filter_${filter}`) }}</button>
+          </div>
+          <p v-if="!weakItems.length" class="individual-progress__note">{{ advancedWeak ? t('dashboard.individual_progress.weak_ayahs_empty') : ai.completed ? t('dashboard.individual_progress.weak_locked') : t('dashboard.individual_progress.weak_prompt') }}</p>
+          <ol v-else-if="filteredWeakItems.length" class="ip-path">
+            <li v-for="(item, index) in filteredWeakItems" :key="`${item.surah_number}-${item.from}`" class="ip-path__step">
               <div class="ip-path__main">
                 <div class="ip-path__copy">
                   <div class="ip-path__title">
+                    <span class="ip-path__index" aria-hidden="true">{{ String(index + 1).padStart(2, '0') }}</span>
                     <strong>{{ item.label }}</strong>
                     <span class="individual-progress__status" :class="statusClass(item.status)">{{ statusLabel(item.status) }}</span>
                   </div>
-                  <p class="individual-progress__note">{{ flaggedLabel(item) }}</p>
+                  <p class="individual-progress__note">{{ flaggedLabel(item) }}<span v-if="item.latest_accuracy != null"> · {{ item.latest_accuracy }}% {{ t('dashboard.individual_progress.wording_match') }}</span></p>
                   <p v-if="ayahLine(item).words.length" class="dash-ayah individual-progress__arabic ip-path__arabic" lang="ar" dir="rtl">
                     <span v-for="(word, wordIndex) in ayahLine(item).words" :key="wordIndex" class="dash-word" :class="'is-' + word.state"><span class="dash-word__text">{{ word.text }}</span></span>
                   </p>
                   <ol class="ip-path__actions ip-path__actions--streamlined">
-                    <li><a class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm" :href="item.href_revise">{{ t('dashboard.individual_progress.action_revise') }}</a></li>
-                    <li><a class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" :href="item.href_practise">{{ t('dashboard.individual_progress.action_practise') }}</a></li>
-                    <li><a class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" :href="item.href_retest">{{ t('dashboard.individual_progress.action_retest') }}</a></li>
+                    <li><a class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm" :href="item.href_retest">{{ t('dashboard.individual_progress.practise_again') }}</a></li>
+                    <li><a class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" :href="item.href_revise">{{ t('dashboard.individual_progress.listen_and_practise') }}</a></li>
                     <li v-if="item.attempt_id" class="ip-path__actions-results"><button type="button" class="individual-progress__text-action" @click="$emit('open-attempt', item.attempt_id)">{{ t('dashboard.individual_progress.view_results') }}</button></li>
                   </ol>
                 </div>
               </div>
             </li>
           </ol>
+          <p v-else-if="weakItems.length" class="individual-progress__note">{{ t('dashboard.individual_progress.weak_ayahs_empty') }}</p>
         </template>
       </section>
 
@@ -197,13 +208,11 @@
           <section class="individual-progress__block individual-progress__mobile-chart" :aria-label="t('dashboard.individual_progress.chart_title')">
             <h2 class="individual-progress__subhead">{{ t('dashboard.individual_progress.chart_title') }}</h2>
             <p v-if="!overview.chart || !overview.chart.sufficient" class="individual-progress__note individual-progress__insight-empty">{{ t('dashboard.individual_progress.chart_empty') }}</p>
-            <ul v-else class="individual-progress__meters">
-              <li v-for="bar in overview.chart.buckets" :key="bar.key">
-                <span>{{ bar.label }}</span>
-                <span class="individual-progress__meter" aria-hidden="true"><span :style="{ width: meterWidth(bar.value) }"></span></span>
-                <span>{{ bar.value }}</span>
-              </li>
-            </ul>
+            <ProgressAnalyticsCharts
+              v-else
+              :buckets="overview.chart.buckets"
+              :practice-label="t('dashboard.individual_progress.chart_title')"
+            />
           </section>
           <button type="button" class="btn dash-btn dash-btn--primary btn-primary individual-mobile__cta" @click="download('basic_analytics', 'pdf')">{{ t('dashboard.individual_progress.download_report') }}</button>
         </template>
@@ -223,6 +232,11 @@
         </template>
 
         <template v-else>
+          <ProgressAnalyticsCharts
+            :advanced="true"
+            :window-id="windowId"
+            :practice-label="t('dashboard.advanced_analytics.chart_practice_title')"
+          />
           <details class="individual-mobile__fold">
             <summary>{{ t('dashboard.individual_progress.section_improvement') }}</summary>
             <p class="individual-progress__note">{{ t('dashboard.individual_progress.trends_note') }}</p>
@@ -276,6 +290,7 @@
 <script>
 import TeacherEmpty from '../teacher/TeacherEmpty.vue'
 import TeacherWorkspaceSkeleton from '../teacher/TeacherWorkspaceSkeleton.vue'
+import ProgressAnalyticsCharts from './ProgressAnalyticsCharts.vue'
 import { paintReferenceWords } from '../../scripts/dashboard/progressView.js'
 import { groupWeakItems } from '../../scripts/dashboard/individualWeakAreas.js'
 import { i18nMixin } from '../../mixins/i18nMixin'
@@ -291,7 +306,7 @@ const EMPTY = {
 
 export default {
   name: 'IndividualMobileProgress',
-  components: { TeacherEmpty, TeacherWorkspaceSkeleton },
+  components: { TeacherEmpty, TeacherWorkspaceSkeleton, ProgressAnalyticsCharts },
   mixins: [i18nMixin],
   props: {
     loading: { type: Boolean, default: false },
@@ -304,6 +319,7 @@ export default {
   data() {
     return {
       tier: 'basic',
+      weakFilter: 'all',
     }
   },
   computed: {
@@ -355,6 +371,14 @@ export default {
     },
     weakItems() {
       return groupWeakItems(this.payload?.weak?.items || [])
+    },
+    filteredWeakItems() {
+      if (this.weakFilter === 'needs_revision') return this.weakItems.filter((item) => !['improving', 'recently_improved'].includes(item.status))
+      if (this.weakFilter === 'improving') return this.weakItems.filter((item) => ['improving', 'recently_improved'].includes(item.status))
+      return this.weakItems
+    },
+    improvedWeakCount() {
+      return this.weakItems.filter((item) => ['improving', 'recently_improved'].includes(item.status)).length
     },
     recurringWeak() {
       return this.weakItems.filter((item) => item.status === 'recurring' || item.status === 'needs_practice' || item.persistent)

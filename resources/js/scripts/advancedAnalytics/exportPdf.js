@@ -105,6 +105,33 @@ async function chartToImage(config, { width = 720, height = 280 } = {}) {
   return url
 }
 
+function heatmapToImage(points) {
+  if (typeof document === 'undefined' || !Array.isArray(points) || !points.some((row) => Number(row.activity) > 0)) return null
+  const cell = 16
+  const gap = 5
+  const columns = Math.ceil(points.length / 7)
+  const canvas = document.createElement('canvas')
+  const scale = 2
+  canvas.width = Math.max(1, (columns * (cell + gap)) * scale)
+  canvas.height = (7 * (cell + gap)) * scale
+  const context = canvas.getContext('2d')
+  if (!context) return null
+  context.scale(scale, scale)
+  const maximum = Math.max(1, ...points.map((row) => Number(row.activity) || 0))
+  const colors = ['#e8e2d7', '#d8c6ad', '#bd9b73', '#9b704d', '#765035']
+  points.forEach((row, index) => {
+    const x = Math.floor(index / 7) * (cell + gap)
+    const y = (index % 7) * (cell + gap)
+    const activity = Number(row.activity) || 0
+    const level = activity > 0 ? Math.max(1, Math.ceil((activity / maximum) * 4)) : 0
+    context.fillStyle = colors[level]
+    context.beginPath()
+    context.roundRect(x, y, cell, cell, 3)
+    context.fill()
+  })
+  return canvas.toDataURL('image/png')
+}
+
 function kpiGrid(doc, cursor, cards) {
   const cols = 2
   const gap = 4
@@ -259,7 +286,7 @@ export async function exportAdvancedAnalyticsPdf(view, t) {
 
   if (view.practiceChart) {
     cursor = sectionTitle(doc, cursor, t('dashboard.advanced_analytics.chart_practice_title'))
-    const image = await chartToImage({ type: 'line', ...view.practiceChart }, { width: 820, height: 260 })
+    const image = await chartToImage({ type: 'bar', ...view.practiceChart }, { width: 820, height: 260 })
     cursor = drawChartImage(doc, cursor, image, { height: 54 })
   }
 
@@ -285,6 +312,16 @@ export async function exportAdvancedAnalyticsPdf(view, t) {
         { size: 10, color: COLORS.muted, gap: 8 },
       )
     }
+    if (view.hasConsistency) {
+      cursor = bodyText(doc, cursor, t('dashboard.advanced_analytics.chart_consistency_title'), { size: 11, gap: 4 })
+      const heatmap = heatmapToImage(view.practiceConsistency)
+      cursor = drawChartImage(doc, cursor, heatmap, { height: 32 })
+    }
+    if (view.surahPerformanceChart) {
+      cursor = bodyText(doc, cursor, t('dashboard.advanced_analytics.chart_surah_performance_title'), { size: 11, gap: 4 })
+      const surahs = await chartToImage({ type: 'bar', ...view.surahPerformanceChart }, { width: 820, height: 320 })
+      cursor = drawChartImage(doc, cursor, surahs, { height: 62 })
+    }
     cursor = surahTable(doc, cursor, view.surahProgress || [], t)
   }
 
@@ -302,6 +339,11 @@ export async function exportAdvancedAnalyticsPdf(view, t) {
       cursor = bodyText(doc, cursor, t('dashboard.advanced_analytics.chart_breakdown_title'), { size: 11, gap: 4 })
       const donut = await chartToImage({ type: 'doughnut', ...view.breakdownChart }, { width: 480, height: 320 })
       cursor = drawChartImage(doc, cursor, donut, { height: 62, maxWidth: 110 })
+    }
+    if (view.weakImprovementChart) {
+      cursor = bodyText(doc, cursor, t('dashboard.advanced_analytics.chart_weak_improvement_title'), { size: 11, gap: 4 })
+      const improvement = await chartToImage({ type: 'bar', ...view.weakImprovementChart }, { width: 820, height: 300 })
+      cursor = drawChartImage(doc, cursor, improvement, { height: 60 })
     }
     cursor = attentionTable(doc, cursor, view.attention || [], t)
   }

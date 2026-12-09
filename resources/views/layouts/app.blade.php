@@ -3420,11 +3420,160 @@
         }
       }
     </style>
+    <style id="mutqin-recite-results-v3">
+      html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh.post-session-simple--premium.post-session-simple--calm-v2,
+      html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh.post-session-simple--premium.post-session-simple--calm-v2 *:not([lang="ar"]):not(.post-session-simple__quran-token-text):not(.wrr-weak__word) {
+        font-family: "SF Pro Text", "Segoe UI", system-ui, sans-serif !important;
+        letter-spacing: -0.011em !important;
+      }
+      html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__dialog,
+      html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__dialog--lg {
+        width: min(44rem, calc(100vw - 2rem)) !important;
+        max-width: min(44rem, calc(100vw - 2rem)) !important;
+        max-height: min(88dvh, 52rem) !important;
+        border-radius: 22px !important;
+        background: radial-gradient(80% 40% at 100% 0%, rgba(184, 146, 63, 0.14), transparent 55%), linear-gradient(180deg, #fffdf8 0%, #f6f0e6 100%) !important;
+        color: #241c16 !important;
+        box-shadow: 0 24px 70px rgba(36, 28, 22, 0.18) !important;
+      }
+      html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__title {
+        font-size: 1.2rem !important;
+        font-weight: 650 !important;
+        line-height: 1.25 !important;
+      }
+      html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__subtitle,
+      html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__outcome-summary {
+        font-size: 0.92rem !important;
+        line-height: 1.5 !important;
+      }
+      html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__outcome-title {
+        font-size: 1.45rem !important;
+        line-height: 1.2 !important;
+        font-weight: 650 !important;
+      }
+      html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .wrr-hero__layout {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 1rem !important;
+      }
+      html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .wrr-score {
+        width: 4.75rem;
+        height: 4.75rem;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: radial-gradient(circle at center, #fffdf8 58%, transparent 59%), conic-gradient(#8b5e3c calc(var(--wrr-ring-p, 0) * 1%), rgba(36, 28, 22, 0.1) 0);
+      }
+      html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .wrr-score strong {
+        font-size: 0.95rem !important;
+        font-weight: 700 !important;
+      }
+      html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__outcome-tools {
+        display: grid !important;
+        grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)) !important;
+        gap: 0.5rem !important;
+        margin: 0.75rem 0 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+      }
+      html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__outcome-chip {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        padding: 0.7rem 0.8rem !important;
+        border-radius: 14px !important;
+        border: 1px solid rgba(78, 58, 38, 0.14) !important;
+        background: rgba(255, 253, 248, 0.86) !important;
+      }
+      html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .wrr-weak {
+        display: grid;
+        gap: 0.85rem;
+        padding: 1rem;
+        border-radius: 18px;
+        border: 1px solid rgba(78, 58, 38, 0.14);
+        background: rgba(255, 253, 248, 0.72);
+      }
+      html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .wrr-weak__kicker {
+        margin: 0;
+        font-size: 0.72rem !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.12em !important;
+        text-transform: uppercase;
+        color: #6b6560 !important;
+      }
+      html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .wrr-weak__lead {
+        margin: 0.25rem 0 0;
+        font-size: 0.9rem !important;
+        color: #5c534c !important;
+      }
+      html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .wrr-weak__list {
+        display: grid;
+        gap: 0.7rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .wrr-weak__card {
+        display: grid;
+        gap: 0.65rem;
+        padding: 0.85rem 0.9rem 0.95rem;
+        border-radius: 16px;
+        border: 1px solid rgba(78, 58, 38, 0.12);
+        background: #fff;
+      }
+      html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .wrr-weak__meta {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+      }
+      html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .wrr-weak__index {
+        display: grid;
+        place-items: center;
+        width: 1.7rem;
+        height: 1.7rem;
+        border-radius: 999px;
+        background: #f3eee6;
+        color: #6b5344;
+        font-size: 0.68rem !important;
+        font-weight: 700 !important;
+      }
+      html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .wrr-weak__verse {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 0.35rem 0.55rem;
+        margin: 0;
+        padding: 0.85rem 0.95rem;
+        border-radius: 12px;
+        background: #fbf6ee;
+        direction: rtl;
+      }
+      html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .wrr-weak__word {
+        font-family: "Noto Naskh Arabic", "Amiri", "Geeza Pro", serif !important;
+        font-size: 1.45rem !important;
+        line-height: 1.8 !important;
+        letter-spacing: 0 !important;
+        color: #9f1239;
+        text-decoration: underline;
+        text-underline-offset: 0.16em;
+        text-decoration-color: rgba(225, 29, 72, 0.45);
+      }
+      html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__btn {
+        min-height: 2.6rem !important;
+        border-radius: 12px !important;
+        font-size: 0.92rem !important;
+      }
+      html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__quran-focus-text,
+      html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__quran-token-text {
+        font-family: "Noto Naskh Arabic", "Amiri", "Geeza Pro", serif !important;
+      }
+    </style>
     <script>
       // Re-assert colour/hotfix lock after Vue injects chunk CSS (beats stale cached chunks).
       (function () {
         function pin() {
-          ['mutqin-button-colour-semantics', 'mutqin-memorisation-hotfix-v131', 'mutqin-memorisation-hotfix-v117', 'mutqin-memorisation-hotfix-v116', 'mutqin-memorisation-hotfix-v115', 'mutqin-memorisation-hotfix-v167', 'mutqin-memorisation-hotfix-v168', 'mutqin-post-session-site-theme-v2', 'mutqin-practice-modal-premium-v1', 'mutqin-ui-lock-v180', 'mutqin-ui-lock-v181', 'mutqin-memorisation-hotfix-v231', 'mutqin-memorisation-hotfix-v232', 'mutqin-memorisation-session-chrome-final'].forEach(function (id) {
+          ['mutqin-button-colour-semantics', 'mutqin-memorisation-hotfix-v131', 'mutqin-memorisation-hotfix-v117', 'mutqin-memorisation-hotfix-v116', 'mutqin-memorisation-hotfix-v115', 'mutqin-memorisation-hotfix-v167', 'mutqin-memorisation-hotfix-v168', 'mutqin-post-session-site-theme-v2', 'mutqin-practice-modal-premium-v1', 'mutqin-ui-lock-v180', 'mutqin-ui-lock-v181', 'mutqin-memorisation-hotfix-v231', 'mutqin-memorisation-hotfix-v232', 'mutqin-memorisation-session-chrome-final', 'mutqin-recite-results-v3'].forEach(function (id) {
             var el = document.getElementById(id);
             if (el && el.parentNode) el.parentNode.appendChild(el);
           });
@@ -15192,6 +15341,7 @@ body.session-analysis-modal-open {
                 'advanced_analytics' => 'premium',
                 'achievements' => 'premium_plus',
                 'offline_downloads' => 'premium_plus',
+                'report_export' => 'premium',
                 'weak_ayah_insights' => 'premium',
                 'plan_required' => 'premium',
             ],
@@ -15204,6 +15354,7 @@ body.session-analysis-modal-open {
                 'advanced_analytics' => 'bi-bar-chart-line',
                 'achievements' => 'bi-award',
                 'offline_downloads' => 'bi-cloud-arrow-down',
+                'report_export' => 'bi-file-earmark-lock',
                 'weak_ayah_insights' => 'bi-flag',
                 'plan_required' => 'bi-stars',
             ],
@@ -15351,6 +15502,8 @@ body.session-analysis-modal-open {
                     'memorisation.advanced': 'memorisation_tools',
                     'analytics.advanced': 'advanced_analytics',
                     offline_audio: 'offline_downloads',
+                    report_export: 'report_export',
+                    reports: 'report_export',
                     'achievements.all': 'achievements',
                     analytics: 'advanced_analytics',
                     weak_ayah: 'weak_ayah_insights',

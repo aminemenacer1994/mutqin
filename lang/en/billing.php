@@ -140,8 +140,12 @@ return [
             'body' => 'This achievement level needs Premium Plus.',
         ],
         'offline_downloads' => [
-            'title' => 'Offline downloads',
-            'body' => 'Downloading recitation audio for offline listening needs Premium Plus.',
+            'title' => 'Upgrade to download',
+            'body' => 'You must upgrade to download this ayah. Saving reciter audio on this device is included with Premium Plus.',
+        ],
+        'report_export' => [
+            'title' => 'Upgrade to download this report',
+            'body' => 'You must upgrade your plan before this export can be downloaded. Basic progress stays on your current plan.',
         ],
         'weak_ayah_insights' => [
             'title' => 'Identify weak ayahs',

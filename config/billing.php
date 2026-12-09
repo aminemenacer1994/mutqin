@@ -35,7 +35,11 @@ return [
             'find_ayah_per_day' => max(0, (int) env('BILLING_FREE_FIND_AYAH_PER_DAY', $freeFeatures['ayah_searches_per_day'])),
         ],
         'premium' => [
-            'ai_assessments_per_day' => max(0, (int) env('BILLING_PREMIUM_AI_ASSESSMENTS_PER_DAY', $premiumFeatures['ai_checks_per_day'])),
+            // Catalog is the floor. A lower env value must not advertise Premium as fewer than 20 tries.
+            'ai_assessments_per_day' => max(
+                (int) $premiumFeatures['ai_checks_per_day'],
+                max(0, (int) env('BILLING_PREMIUM_AI_ASSESSMENTS_PER_DAY', $premiumFeatures['ai_checks_per_day']))
+            ),
             'saved_sessions' => max(0, (int) env('BILLING_PREMIUM_SAVED_SESSIONS', $premiumFeatures['saved_sessions'])),
             'find_ayah_per_day' => max(0, (int) env('BILLING_PREMIUM_FIND_AYAH_PER_DAY', $premiumFeatures['ayah_searches_per_day'])),
         ],

@@ -4154,16 +4154,14 @@ export default {
           email: this.createForm.email,
           subscription_status: 'none',
           subscription_tier: subscriptionTier,
+          ...(tier === 'premium' || tier === 'pro'
+            ? {
+                complimentary_tier: tier === 'pro' ? 'pro' : 'premium',
+                complimentary_until: `${this.createForm.complimentary_until || this.subscriptionMinDate}T23:59:59Z`,
+              }
+            : {}),
           password,
         })
-        if (created?.id && (tier === 'premium' || tier === 'pro')) {
-          const until = this.createForm.complimentary_until || this.subscriptionMinDate
-          await adminApi.grantComplimentary(created.id, {
-            tier: tier === 'pro' ? 'pro' : 'premium',
-            until: `${until}T23:59:59Z`,
-            confirmed: true,
-          })
-        }
         this.createOpen = false
         this.usersPage = 1
         await this.reloadUsers()

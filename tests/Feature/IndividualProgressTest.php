@@ -77,6 +77,10 @@ class IndividualProgressTest extends TestCase
     {
         $user = User::factory()->create();
         $this->progress($user, 112, 1, 'memorised');
+        $assessment = $this->assessment($user, 112, 1, 1, 'completed', 55, 'align-v1');
+        $this->attempt($user, $assessment, 55, 'weak', [
+            ['text' => 'قُلْ', 'status' => 'wrong', 'surah_number' => 112, 'ayah_number' => 1, 'ayah_word_index' => 0],
+        ], now());
 
         $payload = app(IndividualProgressService::class)->build($user, 'month');
 
@@ -87,6 +91,9 @@ class IndividualProgressTest extends TestCase
         $this->assertNull($payload['revision']['recommendations']);
         $this->assertTrue($payload['access']['upgrade_prompt']);
         $this->assertSame(1, $payload['memorisation']['confirmed']);
+        $this->assertSame('locked', $payload['weak']['mode']);
+        $this->assertSame([], $payload['weak']['items']);
+        $this->assertSame([], $payload['weak']['resolved']);
     }
 
     public function test_super_admin_is_not_locked_to_the_free_plan(): void
@@ -200,6 +207,9 @@ class IndividualProgressTest extends TestCase
         $this->assertCount(1, $items->firstWhere('from', 1)['affected_words']);
         $this->assertSame('needs_practice', $items->firstWhere('from', 2)['status']);
         $this->assertTrue($items->firstWhere('from', 2)['persistent']);
+        $this->assertStringContainsString('goal=test', $items->firstWhere('from', 2)['href_retest']);
+        $this->assertStringContainsString('&surah=112&from=2&to=2', $items->firstWhere('from', 2)['href_retest']);
+        $this->assertStringContainsString('&surah=112&from=2&to=2', $items->firstWhere('from', 2)['href_practise']);
         $this->assertNull($items->firstWhere('from', 3));
         $resolved = collect($payload['weak']['resolved'])->firstWhere('from', 3);
         $this->assertNotNull($resolved);

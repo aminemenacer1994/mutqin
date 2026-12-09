@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\Auth\UserRoleService;
 use App\Services\Billing\EntitlementService;
 use App\Services\Billing\SubscriptionEntitlement;
+use App\Services\Billing\SubscriptionService;
 use App\Services\Billing\UsageService;
 use App\Services\Parent\ParentAccessAuthorizer;
 use App\Services\UserAiReciteUsageService;
@@ -115,7 +116,6 @@ class Phase6SubscriptionAdministrationTest extends TestCase
         $user = User::factory()->premium()->create([
             'stripe_customer_id' => 'cus_live_123',
             'stripe_subscription_id' => 'sub_live_123',
-            'complimentary_pro_until' => now()->addDays(10),
         ]);
         $before = $user->only([
             'subscription_status',
@@ -124,10 +124,11 @@ class Phase6SubscriptionAdministrationTest extends TestCase
             'stripe_customer_id',
             'stripe_subscription_id',
         ]);
+        $entitlementVersion = app(EntitlementCache::class)->version($user);
 
         $this->actingAs($admin)
             ->postJson(route('api.admin.users.subscription.grant', $user), [
-                'tier' => 'premium',
+                'tier' => 'pro',
                 'until' => now()->addMonth()->toDateString(),
                 'confirmed' => false,
             ])
@@ -137,7 +138,7 @@ class Phase6SubscriptionAdministrationTest extends TestCase
 
         $this->actingAs($admin)
             ->postJson(route('api.admin.users.subscription.grant', $user), [
-                'tier' => 'premium',
+                'tier' => 'pro',
                 'until' => now()->addMonth()->toDateString(),
                 'confirmed' => true,
             ])
@@ -149,9 +150,10 @@ class Phase6SubscriptionAdministrationTest extends TestCase
 
         $fresh = $user->fresh();
         $this->assertSame($before, $fresh->only(array_keys($before)));
-        $this->assertSame('premium', $fresh->admin_complimentary_tier);
+        $this->assertSame('pro', $fresh->admin_complimentary_tier);
         $this->assertSame('pro', $fresh->billingSubscriptionTier());
-        $this->assertTrue($fresh->complimentary_pro_until->isFuture());
+        $this->assertSame($entitlementVersion + 1, app(EntitlementCache::class)->version($fresh));
+        $this->assertTrue($fresh->hasProAccess());
 
         $this->actingAs($admin)
             ->deleteJson(route('api.admin.users.subscription.revoke', $user), ['confirmed' => true])
@@ -159,8 +161,58 @@ class Phase6SubscriptionAdministrationTest extends TestCase
             ->assertJsonPath('subscription.complimentary.active', false);
 
         $this->assertNull($fresh->fresh()->admin_complimentary_until);
-        $this->assertSame('pro', $fresh->fresh()->billingSubscriptionTier());
+        $this->assertSame('premium', $fresh->fresh()->billingSubscriptionTier());
+        $this->assertSame($entitlementVersion + 2, app(EntitlementCache::class)->version($fresh->fresh()));
         $this->assertSame(2, SubscriptionAdminAuditLog::query()->count());
+    }
+
+    public function test_admin_can_create_a_selected_premium_plus_account_without_starting_paid_billing(): void
+    {
+        $admin = $this->admin();
+
+        $response = $this->actingAs($admin)->postJson('/api/admin/users', [
+            'name' => 'Complimentary Plus',
+            'email' => 'complimentary-plus@example.com',
+            'password' => 'secret12',
+            'subscription_status' => 'none',
+            'subscription_tier' => 'none',
+            'complimentary_tier' => 'pro',
+            'complimentary_until' => now()->addYear()->toDateString(),
+        ]);
+
+        $response->assertCreated();
+        $user = User::query()->where('email', 'complimentary-plus@example.com')->firstOrFail();
+        $decision = app(EntitlementService::class)->decision($user, 'offline_audio');
+
+        $this->assertSame('none', $user->subscription_status);
+        $this->assertSame('none', $user->subscription_tier);
+        $this->assertNull($user->stripe_customer_id);
+        $this->assertSame('pro', $user->billingSubscriptionTier());
+        $this->assertTrue($decision['allowed']);
+        $this->assertSame('premium_plus', $decision['plan']);
+        $this->assertDatabaseHas('subscription_admin_audit_logs', [
+            'actor_user_id' => $admin->id,
+            'subject_user_id' => $user->id,
+            'action' => 'grant_complimentary',
+        ]);
+    }
+
+    public function test_invalid_complimentary_expiry_does_not_leave_a_partially_created_account(): void
+    {
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->postJson('/api/admin/users', [
+            'name' => 'Invalid Complimentary Plus',
+            'email' => 'invalid-complimentary-plus@example.com',
+            'password' => 'secret12',
+            'subscription_status' => 'none',
+            'subscription_tier' => 'none',
+            'complimentary_tier' => 'pro',
+            'complimentary_until' => now()->addYears(6)->toDateString(),
+        ])->assertStatus(422);
+
+        $this->assertDatabaseMissing('users', ['email' => 'invalid-complimentary-plus@example.com']);
+        $this->assertDatabaseCount('subscription_admin_audit_logs', 0);
     }
 
     public function test_allowance_reset_is_confirmed_scoped_and_leaves_provider_cost(): void
@@ -262,7 +314,7 @@ class Phase6SubscriptionAdministrationTest extends TestCase
         $this->assertFalse($premium->isTeacher());
         $this->assertFalse($premium->isParent());
         $this->assertSame('pro', $plus->billingSubscriptionTier());
-        $this->assertTrue(app(\App\Services\Billing\SubscriptionService::class)->onTrial($trial));
+        $this->assertTrue(app(SubscriptionService::class)->onTrial($trial));
         $this->assertSame('free', $expiredTrial->fresh()->billingSubscriptionTier());
         $this->assertSame('premium', $complimentary->fresh()->billingSubscriptionTier());
         $this->assertSame('free', $expiredComplimentary->fresh()->billingSubscriptionTier());

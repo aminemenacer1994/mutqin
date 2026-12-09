@@ -1742,6 +1742,7 @@
       :your-result-label="t('memorisation.postSession.recommendation.yourResult')"
       :beta-badge-label="t('memorisation.postSession.recommendation.aiRecitationBeta')"
       :disclaimer-label="t('memorisation.amd.disclaimerShort') || t('memorisation.postSession.recommendation.aiDisclaimer')"
+      :score-method-label="t('memorisation.amd.scoreMethodNote')"
       :details-section-label="t('memorisation.postSession.recommendation.viewDetails')"
       :view-details-label="t('memorisation.postSession.recommendation.viewDetails')"
       :hide-details-label="t('memorisation.postSession.recommendation.hideDetails')"

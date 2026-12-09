@@ -86,7 +86,7 @@
 .aa-refresh-status { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--aa-muted); font-size: 13px; }
 .aa-data-notes { display: grid; gap: 4px; color: var(--aa-muted); font-size: 13px; }
 .aa-data-notes p { margin: 0; }
-.aa-kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.aa-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .aa-kpi { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 16px; border-radius: 10px; background: var(--aa-surface-soft); }
 .aa-kpi__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .aa-kpi__icon { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; background: color-mix(in srgb, var(--aa-accent) 9%, var(--aa-surface)); color: var(--aa-accent-strong); font-size: 16px; flex: 0 0 auto; }
@@ -179,3 +179,42 @@
 @media (prefers-reduced-motion: reduce) {
   .aa-modal *, .aa-modal *::before, .aa-modal *::after { transition: none !important; animation: none !important; }
 }
+
+.aa-heatmap {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, 10px);
+  grid-auto-columns: 10px;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 1px 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.aa-heatmap__cell,
+.aa-heatmap__legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--aa-border) 50%, var(--aa-surface));
+}
+
+.aa-heatmap__cell.is-1,
+.aa-heatmap__legend i.is-1 { background: color-mix(in srgb, var(--aa-accent) 28%, var(--aa-surface)); }
+.aa-heatmap__cell.is-2,
+.aa-heatmap__legend i.is-2 { background: color-mix(in srgb, var(--aa-accent) 48%, var(--aa-surface)); }
+.aa-heatmap__cell.is-3,
+.aa-heatmap__legend i.is-3 { background: color-mix(in srgb, var(--aa-accent) 70%, var(--aa-surface)); }
+.aa-heatmap__cell.is-4,
+.aa-heatmap__legend i.is-4 { background: var(--aa-accent); }
+
+.aa-heatmap__legend {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--aa-muted);
+  font-size: 11px;
+}
+
+.aa-heatmap__legend i { display: block; flex: 0 0 auto; }
