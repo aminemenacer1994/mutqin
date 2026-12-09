@@ -87,9 +87,17 @@ class GrowthController extends Controller
             'age_seconds' => $age,
             'generated_at' => $generated->toIso8601String(),
             'posthog' => $posthog,
+            'posthog_ingestion' => $this->posthogIngestionConfigured(),
         ];
 
         return $report;
+    }
+
+    private function posthogIngestionConfigured(): bool
+    {
+        $key = trim((string) config('services.posthog.key', ''));
+
+        return preg_match('/\Aphc_[A-Za-z0-9]{8,180}\z/', $key) === 1;
     }
 
     /**

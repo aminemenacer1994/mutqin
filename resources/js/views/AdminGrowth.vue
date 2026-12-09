@@ -39,7 +39,7 @@
       <p>{{ error }}</p>
       <button type="button" @click="load({ refresh: true })">Retry</button>
     </div>
-    <div v-else-if="integrationMessage" class="growth__callout" data-tone="warn" role="status">
+    <div v-if="!error && integrationMessage" class="growth__callout" data-tone="warn" role="status">
       <p>{{ integrationMessage }}</p>
       <button v-if="posthogFailed" type="button" @click="load({ refresh: true })">Retry</button>
     </div>
@@ -422,7 +422,10 @@ export default {
       const updated = `Last updated ${this.formatStamp(freshness.generated_at)}`
       const posthog = freshness.posthog
       if (posthog === 'unconfigured' || posthog === 'misconfigured') {
-        return { tone: 'warn', label: 'PostHog is not connected', detail: updated }
+        const label = freshness.posthog_ingestion
+          ? 'PostHog comparison needs a personal API key'
+          : 'PostHog is not connected'
+        return { tone: 'warn', label, detail: updated }
       }
       if (posthog === 'error' || posthog === 'busy' || freshness.status === 'partial' || freshness.status === 'stale') {
         return { tone: 'partial', label: freshness.status === 'stale' ? `Updated ${this.ageLabel(freshness.age_seconds)}` : 'Partial data', detail: updated }
@@ -434,7 +437,7 @@ export default {
     },
     integrationMessage() {
       const posthog = this.report?.consistency?.posthog
-      if (!posthog || posthog.status === 'ok' || posthog.status === 'unconfigured' || posthog.status === 'misconfigured') return ''
+      if (!posthog || posthog.status === 'ok') return ''
       return posthog.message || ''
     },
     posthogFailed() {
