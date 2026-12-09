@@ -51,8 +51,8 @@ class BillingLifecyclePhase4Test extends TestCase
 
         $this->actingAs($user)
             ->get(route('billing.success', ['session_id' => 'cs_open']))
-            ->assertRedirect(route('profile.show').'#subscription')
-            ->assertSessionHas('billing_status', __('billing.activating'));
+            ->assertOk()
+            ->assertSee(__('billing.confirmation_processing_headline'), false);
 
         $this->assertSame('free', $user->fresh()->subscription_tier);
         $this->assertFalse($user->fresh()->hasPaidAccess());
@@ -378,7 +378,7 @@ class BillingLifecyclePhase4Test extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->get(route('profile.show'))
+            ->get(route('profile.show', ['legacy' => 1]))
             ->assertOk()
             ->assertSee('£4.99', false)
             ->assertSee(__('profile.view_receipt'), false)

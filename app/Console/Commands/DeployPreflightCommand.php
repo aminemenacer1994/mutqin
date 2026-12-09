@@ -127,11 +127,17 @@ class DeployPreflightCommand extends Command
         );
 
         $stripeSecret = trim((string) config('services.stripe.secret_key'));
-        $proMonthly = trim((string) (config('billing.plans.pro_monthly.price_id') ?? ''));
-        $proYearly = trim((string) (config('billing.plans.pro_yearly.price_id') ?? ''));
-        $proLifetime = trim((string) (config('billing.plans.pro_lifetime.price_id') ?? ''));
+        $webhookSecret = trim((string) config('services.stripe.webhook_secret'));
+        $premiumMonthly = trim((string) (config('billing.plans.premium_monthly.price_id') ?? ''));
+        $premiumYearly = trim((string) (config('billing.plans.premium_yearly.price_id') ?? ''));
+        $premiumPlusMonthly = trim((string) (config('billing.plans.premium_plus_monthly.price_id') ?? ''));
+        $premiumPlusYearly = trim((string) (config('billing.plans.premium_plus_yearly.price_id') ?? ''));
         $stripeLive = str_starts_with($stripeSecret, 'sk_live_');
-        $stripeOk = ! $protected || ($stripeSecret !== '' && $proMonthly !== '' && $proYearly !== '' && $proLifetime !== '' && $stripeLive);
+        $catalogPricesOk = $premiumMonthly !== ''
+            && $premiumYearly !== ''
+            && $premiumPlusMonthly !== ''
+            && $premiumPlusYearly !== '';
+        $stripeOk = ! $protected || ($stripeSecret !== '' && $webhookSecret !== '' && $catalogPricesOk && $stripeLive);
         $checks[] = $this->check(
             'stripe_billing',
             $stripeOk,
@@ -139,12 +145,14 @@ class DeployPreflightCommand extends Command
                 ? 'STRIPE_SECRET_KEY is empty.'
                 : (! $stripeLive && $protected
                     ? 'STRIPE_SECRET_KEY is still test mode (sk_test_). Use Live keys from Stripe Dashboard.'
-                    : (($proMonthly === '' || $proYearly === '' || $proLifetime === '')
-                        ? 'Stripe secret is set, but Pro price ids are missing.'
-                        : 'Stripe live secret and Pro price ids are set.')),
+                    : ($webhookSecret === ''
+                        ? 'STRIPE_WEBHOOK_SECRET is empty.'
+                        : (! $catalogPricesOk
+                            ? 'Stripe is set, but Premium / Premium Plus price ids are missing.'
+                            : 'Stripe live secret, webhook, and catalogue price ids are set.'))),
             $stripeOk
                 ? null
-                : 'Refusing deploy: set sk_live_ STRIPE_SECRET_KEY, live STRIPE_PRICE_PRO_* ids, and STRIPE_WEBHOOK_SECRET from Live mode.'
+                : 'Refusing deploy: set sk_live_ STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, and live STRIPE_PRICE_PREMIUM_* / STRIPE_PRICE_PREMIUM_PLUS_* ids from Live mode.'
         );
         if (! $stripeOk) {
             $failed = true;

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Models\StripeWebhookEvent;
+use App\Services\Billing\CheckoutConfirmationPresenter;
 use App\Services\Billing\StripeSubscriptionSync;
 use App\Support\BillingIntent;
 use App\Support\MutqinDomains;
@@ -151,12 +152,20 @@ class BillingController extends Controller
 
         $user = $request->user();
 
-        if ($sessionId !== '' && $user) {
+        if (! $user) {
+            return redirect()->route('login')->with('status', __('billing.checkout_complete_guest'));
+        }
+
+        $session = null;
+
+        if ($sessionId !== '') {
             try {
                 $session = $this->stripeGet("checkout/sessions/$sessionId");
                 $ownsSession = ($session['client_reference_id'] ?? null) === (string) $user->id
                     || ($session['metadata']['user_id'] ?? null) === (string) $user->id;
-                if ($ownsSession && $this->checkoutSessionConfirmed($session)) {
+                if (! $ownsSession) {
+                    $session = null;
+                } elseif ($this->checkoutSessionConfirmed($session)) {
                     if (app(StripeSubscriptionSync::class)->isLifetimeCheckout($session)) {
                         app(StripeSubscriptionSync::class)->applyLifetime($user, $session, time());
                     } else {
@@ -169,18 +178,16 @@ class BillingController extends Controller
                     'user_id' => $user->id,
                     'message' => $e->getMessage(),
                 ]);
+                $session = null;
             }
         }
 
-        if ($user) {
-            $message = $user->hasPaidAccess()
-                ? __('billing.active')
-                : __('billing.activating');
+        $confirmation = app(CheckoutConfirmationPresenter::class)->present($user->fresh(), $session);
 
-            return redirect()->to(route('profile.show').'#subscription')->with('billing_status', $message);
-        }
-
-        return redirect()->route('login')->with('status', __('billing.checkout_complete_guest'));
+        return view('billing.success', [
+            'confirmation' => $confirmation,
+            'sessionId' => $sessionId,
+        ]);
     }
 
     public function donationCheckout(Request $request)
@@ -308,7 +315,7 @@ class BillingController extends Controller
         try {
             $portalData = [
                 'customer' => $user->stripe_customer_id,
-                'return_url' => $this->stripeReturnUrl('/profile').'#subscription',
+                'return_url' => $this->stripeReturnUrl('/progress').'?tab=profile&section=subscription',
             ];
             $portalConfiguration = trim((string) config('services.stripe.portal_configuration'));
             if ($portalConfiguration !== '') {

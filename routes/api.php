@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Admin\TeacherBetaController as AdminTeacherBetaCont
 use App\Http\Controllers\Api\Admin\GrowthController as AdminGrowthController;
 use App\Http\Controllers\Api\Admin\RegisteredUserBroadcastController as AdminRegisteredUserBroadcastController;
 use App\Http\Controllers\Api\Admin\WaitingListController as AdminWaitingListController;
+use App\Http\Controllers\Api\Billing\CheckoutStatusController;
 use App\Http\Controllers\Api\Billing\FeatureAllowanceController;
 use App\Http\Controllers\Api\ClientErrorController;
 use App\Http\Controllers\Api\DashboardController;
@@ -547,6 +548,9 @@ Route::middleware('auth:sanctum')->group(function () {
             ->middleware('throttle:ask-mutqin-interpret')
             ->name('memorisation.ask-mutqin.voice-metrics');
 
+        Route::get('/billing/checkout-status', [CheckoutStatusController::class, 'show'])
+            ->middleware('throttle:30,1,api-billing-checkout-status')
+            ->name('api.billing.checkout-status');
         Route::get('/billing/allowances', [FeatureAllowanceController::class, 'show'])
             ->name('api.billing.allowances');
         Route::get('/billing/invoices', [FeatureAllowanceController::class, 'invoices'])

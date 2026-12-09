@@ -739,6 +739,15 @@
             const initialHash = (window.location.hash || '').replace('#', '');
             showProfileTab(tabAliases[initialHash] || 'general');
 
+            if (new URLSearchParams(window.location.search).get('billing_portal') === '1') {
+                showProfileTab('subscription');
+                if (typeof window.refreshEntitlements === 'function') {
+                    window.refreshEntitlements();
+                }
+                const cleanUrl = window.location.pathname + (window.location.hash || '#subscription');
+                window.history.replaceState({}, '', cleanUrl);
+            }
+
             const passwordDialog = document.querySelector('[data-password-dialog]');
             const openPassword = document.querySelector('[data-open-password-dialog]');
             if (openPassword && passwordDialog) {

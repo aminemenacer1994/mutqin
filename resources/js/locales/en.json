@@ -5702,7 +5702,7 @@
     "premium": "Premium",
     "premiumPlus": "Premium Plus",
     "startFreeTrial": "Start free trial",
-    "everythingInPremium": "Everything in Premium & Premium Plus",
+    "everythingInPremium": "Everything in Premium, plus:",
     "paidWithStripe": "Payment continues in Stripe. Your plan updates when Stripe confirms it.",
     "freeKicker": "Starter",
     "proKicker": "Practice",

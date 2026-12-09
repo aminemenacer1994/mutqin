@@ -544,12 +544,13 @@
 
 .pricing-card-badges {
   display: flex;
-  flex: 0 0 auto;
-  flex-wrap: nowrap;
-  justify-content: flex-end;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  justify-content: flex-start;
   align-items: center;
   gap: 0.35rem;
-  max-width: 48%;
+  max-width: none;
+  order: 2;
 }
 
 .pricing-badge--current {
@@ -565,10 +566,10 @@
 
 .pricing-card-top {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  flex-wrap: nowrap;
-  gap: 0.65rem;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.65rem;
   min-width: 0;
   min-height: 2.35rem;
 }
@@ -583,7 +584,8 @@
   letter-spacing: -0.03em;
   line-height: 1.1;
   color: var(--hp-heading);
-  white-space: nowrap;
+  white-space: normal;
+  order: 1;
 }
 
 .pricing-card-top:not(:has(.pricing-badge)) .pricing-plan-name {

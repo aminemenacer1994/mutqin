@@ -155,7 +155,7 @@ class SubscriptionFoundationTest extends TestCase
         $this->assertSame(0, FeatureUsageCounter::query()->where('user_id', $admin->id)->where('feature', 'find_ayah')->count());
         $this->assertSame(1, (int) FeatureUsageCounter::query()->where('user_id', $admin->id)->where('feature', 'provider_find_ayah')->value('consumed'));
 
-        $profile = $this->actingAs($admin)->get(route('profile.show'));
+        $profile = $this->actingAs($admin)->get(route('profile.show', ['legacy' => 1]));
         $profile->assertOk();
         $this->assertStringNotContainsString('href="'.route('pricing').'">Upgrade to Pro', $profile->getContent());
     }

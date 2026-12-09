@@ -37,6 +37,9 @@ class ProfileController extends Controller
         // Keep Individual account management inside the workspace shell.
         if (! $user->isStudent() && ! $request->boolean('legacy')) {
             $section = strtolower((string) $request->query('section', $request->query('tab', 'general')));
+            if ($request->boolean('billing_portal')) {
+                $section = 'subscription';
+            }
             $aliases = [
                 'profile' => 'general',
                 'general' => 'general',

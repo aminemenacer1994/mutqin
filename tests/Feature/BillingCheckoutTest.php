@@ -267,8 +267,8 @@ class BillingCheckoutTest extends TestCase
 
         $this->actingAs($user)
             ->get(route('billing.success'))
-            ->assertRedirect(route('profile.show') . '#subscription')
-            ->assertSessionHas('billing_status', __('billing.activating'));
+            ->assertOk()
+            ->assertSee(__('billing.confirmation_missing_session'), false);
     }
 
     public function test_portal_without_stripe_customer_uses_translated_error(): void

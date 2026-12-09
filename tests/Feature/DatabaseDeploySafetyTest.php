@@ -191,10 +191,7 @@ class DatabaseDeploySafetyTest extends TestCase
                 'services.speechmatics.usage_cap.daily_user_token_mints' => 30,
                 'services.speechmatics.usage_cap.daily_global_token_mints' => 200,
                 'services.google.client_id' => '',
-                'services.stripe.secret_key' => 'sk_live_test',
-                'billing.plans.pro_monthly.price_id' => 'price_pro_monthly',
-                'billing.plans.pro_yearly.price_id' => 'price_pro_yearly',
-                'billing.plans.pro_lifetime.price_id' => 'price_pro_lifetime',
+                ...$this->productionStripePreflightConfig(),
                 'mail.default' => 'resend',
                 'services.resend.key' => 're_test',
                 'mail.from.address' => 'noreply@mutqin.ai',
@@ -268,10 +265,7 @@ class DatabaseDeploySafetyTest extends TestCase
             'app.debug' => false,
             'app.show_demo_accounts' => false,
             'services.google.client_id' => '',
-            'services.stripe.secret_key' => '',
-            'billing.plans.pro_monthly.price_id' => null,
-            'billing.plans.pro_yearly.price_id' => null,
-            'billing.plans.pro_lifetime.price_id' => null,
+            ...$this->productionStripePreflightConfig(valid: false),
             'mail.default' => 'resend',
             'services.resend.key' => 're_test',
             'mail.from.address' => 'noreply@mutqin.ai',
@@ -288,10 +282,7 @@ class DatabaseDeploySafetyTest extends TestCase
             'app.debug' => false,
             'app.show_demo_accounts' => false,
             'services.google.client_id' => '',
-            'services.stripe.secret_key' => 'sk_test',
-            'billing.plans.pro_monthly.price_id' => 'price_pro_monthly',
-            'billing.plans.pro_yearly.price_id' => 'price_pro_yearly',
-            'billing.plans.pro_lifetime.price_id' => 'price_pro_lifetime',
+            ...$this->productionStripePreflightConfig(),
             'mail.default' => 'log',
             'services.resend.key' => 're_test',
             'mail.from.address' => 'noreply@mutqin.ai',
@@ -309,10 +300,7 @@ class DatabaseDeploySafetyTest extends TestCase
             'app.debug' => false,
             'app.show_demo_accounts' => false,
             'services.google.client_id' => '',
-            'services.stripe.secret_key' => 'sk_test',
-            'billing.plans.pro_monthly.price_id' => 'price_pro_monthly',
-            'billing.plans.pro_yearly.price_id' => 'price_pro_yearly',
-            'billing.plans.pro_lifetime.price_id' => 'price_pro_lifetime',
+            ...$this->productionStripePreflightConfig(),
             'mail.default' => 'resend',
             'services.resend.key' => '',
             'mail.from.address' => 'noreply@mutqin.ai',
@@ -321,6 +309,32 @@ class DatabaseDeploySafetyTest extends TestCase
         $this->artisan('mutqin:deploy-preflight')
             ->expectsOutputToContain('RESEND_KEY / RESEND_API_KEY missing')
             ->assertFailed();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function productionStripePreflightConfig(bool $valid = true): array
+    {
+        if (! $valid) {
+            return [
+                'services.stripe.secret_key' => '',
+                'services.stripe.webhook_secret' => '',
+                'billing.plans.premium_monthly.price_id' => null,
+                'billing.plans.premium_yearly.price_id' => null,
+                'billing.plans.premium_plus_monthly.price_id' => null,
+                'billing.plans.premium_plus_yearly.price_id' => null,
+            ];
+        }
+
+        return [
+            'services.stripe.secret_key' => 'sk_live_test',
+            'services.stripe.webhook_secret' => 'whsec_test',
+            'billing.plans.premium_monthly.price_id' => 'price_premium_monthly',
+            'billing.plans.premium_yearly.price_id' => 'price_premium_yearly',
+            'billing.plans.premium_plus_monthly.price_id' => 'price_premium_plus_monthly',
+            'billing.plans.premium_plus_yearly.price_id' => 'price_premium_plus_yearly',
+        ];
     }
 
     /**

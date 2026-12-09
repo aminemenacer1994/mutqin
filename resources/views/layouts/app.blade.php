@@ -104,17 +104,18 @@
     $mutqinEntitlements = $navUser
         ? app(\App\Services\Billing\EntitlementService::class)->snapshot($navUser)
         : null;
-    $mutqinSubscription = $navUser ? [
+    $mutqinSubscription = $navUser ? array_merge(
+        \App\Support\Billing\SubscriptionLifecycle::payload($navUser),
+        [
         'plan' => (string) ($navUser->subscription_plan ?: 'free'),
-        'status' => (string) ($navUser->subscription_status ?: 'free'),
-        'tier' => $navUser->billingSubscriptionTier(),
         'scheduled_plan' => $navUser->subscription_scheduled_plan,
         'scheduled_at' => $navUser->subscription_scheduled_at?->toIso8601String(),
         'cancel_at_period_end' => (bool) $navUser->subscription_cancel_at_period_end,
         'trial_ends_at' => $navUser->subscription_trial_ends_at?->toIso8601String(),
         'trial_used' => $navUser->premium_plus_trial_used_at !== null,
         'super_admin' => $navUser->isSuperAdmin(),
-    ] : null;
+        ]
+    ) : null;
 @endphp
 <!doctype html>
 <html lang="{{ $appLocale }}" dir="{{ $appDirection }}" data-theme="{{ $appTheme }}">
@@ -4773,6 +4774,16 @@
             white-space: nowrap;
         }
 
+        .app-user-menu-email {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--text-muted, var(--muted));
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
         .mobile-nav-header-actions {
             display: flex;
             align-items: center;
@@ -4810,8 +4821,30 @@
             background: color-mix(in srgb, var(--accent) 16%, var(--surface));
         }
 
-        .plan-pill--pro {
+        .plan-pill--premium {
             color: var(--accent-strong, var(--accent));
+            background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+        }
+
+        .plan-pill--pro {
+            color: #8a5a12;
+            background: color-mix(in srgb, #c9a227 22%, var(--surface));
+        }
+
+        .app-user-avatar--nav {
+            width: 30px;
+            height: 30px;
+            flex: 0 0 30px;
+            border-radius: 999px;
+            box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px color-mix(in srgb, var(--border) 70%, var(--text));
+        }
+
+        .app-user-avatar--nav[data-plan-tier="premium"] {
+            box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px color-mix(in srgb, var(--accent) 55%, transparent);
+        }
+
+        .app-user-avatar--nav[data-plan-tier="pro"] {
+            box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px color-mix(in srgb, #c9a227 70%, transparent);
         }
 
         .upgrade-modal {
@@ -8661,8 +8694,9 @@
                     @else
                     {{-- Desktop/tablet account overflow menu; phone uses the drawer header menu. --}}
                     <div class="dropdown d-none d-md-block" id="userDropdown">
+                        @php $navPlanTier = $navUser->billingSubscriptionTier(); @endphp
                         <button
-                            class="btn app-user-toggle app-user-toggle--overflow"
+                            class="btn app-user-toggle"
                             type="button"
                             id="dropdownToggle"
                             aria-expanded="false"
@@ -8670,7 +8704,19 @@
                             aria-controls="dropdownMenu"
                             aria-label="{{ __('ui.account_menu') }}"
                         >
-                            <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                            <span
+                                class="app-user-avatar app-user-avatar--nav app-user-avatar--{{ $navAvatarUrl ? 'media' : 'initials' }}@if (in_array($navAvatarKind, ['preset', 'external'], true)) app-user-avatar--{{ $navAvatarKind }}@endif"
+                                data-plan-tier="{{ $navPlanTier }}"
+                                data-app-user-avatar-wrap
+                                aria-hidden="true"
+                            >
+                                @if ($navAvatarUrl)
+                                    <img class="app-user-avatar__img" data-app-user-avatar-img src="{{ $navAvatarUrl }}" alt="" width="30" height="30" decoding="async" loading="eager" fetchpriority="high"@if ($navAvatarSrcset) srcset="{{ $navAvatarSrcset }}" sizes="30px"@endif>
+                                @endif
+                                <span class="app-user-avatar__initials" data-app-user-avatar-fallback @if ($navAvatarUrl) hidden @endif>{{ $navAvatarInitials }}</span>
+                            </span>
+                            <span class="visually-hidden">{{ Auth::user()->name ?? __('ui.user') }}</span>
+                            <i class="bi bi-chevron-down" aria-hidden="true"></i>
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end app-account-menu" id="dropdownMenu" role="menu" aria-label="{{ __('ui.account_menu') }}">
                             <li class="dropdown-header app-user-menu-identity" role="presentation">
@@ -8682,7 +8728,15 @@
                                 </span>
                                 <span class="app-user-menu-identity__copy">
                                     <strong>{{ Auth::user()->name ?? __('ui.user') }}</strong>
-                                    <span class="plan-pill {{ $navUser->billingSubscriptionTier() === 'pro' ? 'plan-pill--pro' : '' }}">{{ __("profile.tier_{$navUser->billingSubscriptionTier()}") }}</span>
+                                    @php
+                                        $navTierClass = match ($navPlanTier) {
+                                            'premium' => 'plan-pill--premium',
+                                            'pro' => 'plan-pill--pro',
+                                            default => '',
+                                        };
+                                    @endphp
+                                    <span class="plan-pill {{ $navTierClass }}">{{ __("profile.tier_{$navPlanTier}") }}</span>
+                                    <span class="app-user-menu-email">{{ Auth::user()->email }}</span>
                                 </span>
                             </li>
                             <li role="separator"><hr class="dropdown-divider"></li>

@@ -44,7 +44,10 @@
     </div>
 
     @if (session('billing_status'))
-        <div class="billing-alert billing-alert-success" role="status">{{ session('billing_status') }}</div>
+        <div class="billing-alert billing-alert-success billing-confirmation-card" role="status">
+            <strong>{{ __('billing.checkout_complete') }}</strong>
+            <p>{{ session('billing_status') }}</p>
+        </div>
     @endif
     @if (session('billing_error'))
         <div class="billing-alert billing-alert-error" role="alert">{{ session('billing_error') }}</div>

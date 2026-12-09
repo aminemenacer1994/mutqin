@@ -167,7 +167,7 @@ import { useI18n } from 'vue-i18n';
 import { getSavedTheme, setGlobalTheme } from '../utils/theme';
 import { trackEvent as trackAckeeEvent, ACKEE_EVENTS } from '../scripts/analytics/ackee.js';
 import { bindRevealObserver, mountPreviewPageEnter } from '../composables/usePreviewMotion.js';
-import { resolvePricingCta } from '../utils/subscriptionCta.js';
+import { cardIdFromTier, resolvePricingCta } from '../utils/subscriptionCta.js';
 
 function readBillingDisplay() {
   const billing = window.mutqinBilling || {};
@@ -452,6 +452,7 @@ export default {
         && billingCycle.value !== 'lifetime'
         && !isSuperAdmin.value
         && subscription.trial_used !== true;
+      const currentPricingCard = isAuthenticated.value ? cardIdFromTier(subscriptionTier.value) : '';
 
       return [
         {
@@ -471,7 +472,7 @@ export default {
           id: 'premium',
           name: t('pricingPage.premium'),
           cardClass: 'pricing-card--featured',
-          badge: t('pricingPage.recommended'),
+          badge: currentPricingCard === 'premium' ? null : t('pricingPage.recommended'),
           badgeClass: '',
           ...tierPrice('premium', {
             monthly: billingDisplay.premiumMonthly,
