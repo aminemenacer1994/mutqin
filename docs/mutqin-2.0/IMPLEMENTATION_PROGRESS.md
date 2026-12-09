@@ -707,3 +707,24 @@ Recording commands (J4, unchanged): `npm run preview-sandbox:record` / `preview-
 | Live billing in sandbox | Still blocked |
 | No auto-deploy | Unchanged |
 | Product-owner homepage approval | Still **pending** |
+
+## Stripe plan navigation correction — 2026-12-09
+
+### Implemented
+
+- The Free pricing card no longer submits a Premium checkout key. Free is an entitlement state, not a Stripe product.
+- Paid subscribers choosing the Free card now go to Stripe billing management for cancellation rather than a fake “Downgrade” checkout.
+- Free is rejected by the checkout endpoint; a focused feature test confirms no Stripe request or entitlement change occurs.
+- Premium Plus trial eligibility is limited to guests and Free accounts, so current Premium/Premium Plus subscribers do not see a trial offer.
+- Added CTA coverage for Free → paid, Premium → Premium Plus, Premium Plus → Premium, and Premium Plus → Free navigation.
+
+### Verification
+
+- `node --test tests/js/subscription-cta.test.mjs` — passed.
+- `php artisan test --filter='BillingCheckoutTest|BillingLifecyclePhase4Test'` — 30 passed, 121 assertions; all Stripe calls used HTTP fakes.
+- `npm run build` — passed; the pricing bundle compiled and the theme CSS gate passed. Generated dashboard CSS was restored after the build.
+- Browser-driven rendered-page QA remains unavailable in this environment: PHP's local server cannot bind a loopback port (`Operation not permitted`).
+
+### Scope note
+
+- No live customer subscription or Stripe account was modified. Paid plan changes continue through the existing Stripe subscription update/schedule service and are covered with Stripe-mocked lifecycle tests.

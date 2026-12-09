@@ -14,6 +14,21 @@ export function cardIdFromTier(tier) {
   return value === 'premium' ? 'premium' : 'free'
 }
 
+export function canOfferPremiumPlusTrial({
+  publicCheckoutEnabled = true,
+  billingCycle = 'monthly',
+  superAdmin = false,
+  authenticated = false,
+  currentCard = '',
+  trialUsed = false,
+} = {}) {
+  return publicCheckoutEnabled
+    && billingCycle !== 'lifetime'
+    && !superAdmin
+    && (!authenticated || currentCard === 'free')
+    && !trialUsed
+}
+
 /**
  * Pricing-card action from live billing state.
  * Labels and prices stay with the caller so nothing is hardcoded here.
@@ -76,6 +91,21 @@ export function resolvePricingCta({
       isCurrent: true,
       isScheduled: false,
     }
+  }
+
+  // Free is not a Stripe product. For an existing paid subscriber, route to
+  // billing management (where cancellation is handled) instead of posting the
+  // Free card's placeholder checkout key as a Premium purchase.
+  if (cardId === 'free' && authenticated && currentCard && currentCard !== 'free') {
+    return canManageBilling
+      ? {
+          ctaType: 'portal',
+          ctaLabel: labels.manage || '',
+          ctaClass: btnClass,
+          isCurrent: false,
+          isScheduled: false,
+        }
+      : { ctaType: 'none', isCurrent: false, isScheduled: false }
   }
 
   if (!publicCheckoutEnabled) {

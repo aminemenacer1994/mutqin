@@ -33,6 +33,24 @@ class BillingCheckoutTest extends TestCase
             ->assertSessionHasErrors('plan');
     }
 
+    public function test_free_is_not_a_checkout_or_paid_plan_change_target(): void
+    {
+        config(['services.stripe.secret_key' => 'sk_test']);
+        Http::fake();
+
+        $user = User::factory()->pro()->create([
+            'stripe_customer_id' => 'cus_existing',
+            'stripe_subscription_id' => 'sub_existing',
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('billing.checkout'), ['plan' => 'free'])
+            ->assertSessionHasErrors('plan');
+
+        Http::assertNothingSent();
+        $this->assertSame('pro', $user->fresh()->subscription_tier);
+    }
+
     public function test_checkout_rejects_plan_when_stripe_price_is_not_configured(): void
     {
         config([

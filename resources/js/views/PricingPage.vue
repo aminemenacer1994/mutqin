@@ -167,7 +167,7 @@ import { useI18n } from 'vue-i18n';
 import { getSavedTheme, setGlobalTheme } from '../utils/theme';
 import { trackEvent as trackAckeeEvent, ACKEE_EVENTS } from '../scripts/analytics/ackee.js';
 import { bindRevealObserver, mountPreviewPageEnter } from '../composables/usePreviewMotion.js';
-import { cardIdFromTier, resolvePricingCta } from '../utils/subscriptionCta.js';
+import { canOfferPremiumPlusTrial, cardIdFromTier, resolvePricingCta } from '../utils/subscriptionCta.js';
 
 function readBillingDisplay() {
   const billing = window.mutqinBilling || {};
@@ -448,11 +448,15 @@ export default {
       const premiumCheckout = checkoutPlan('premium');
       const plusCheckout = checkoutPlan('premium_plus');
       const subscription = typeof window !== 'undefined' ? (window.mutqinSubscription || {}) : {};
-      const plusTrialEligible = publicCheckoutEnabled
-        && billingCycle.value !== 'lifetime'
-        && !isSuperAdmin.value
-        && subscription.trial_used !== true;
       const currentPricingCard = isAuthenticated.value ? cardIdFromTier(subscriptionTier.value) : '';
+      const plusTrialEligible = canOfferPremiumPlusTrial({
+        publicCheckoutEnabled,
+        billingCycle: billingCycle.value,
+        superAdmin: isSuperAdmin.value,
+        authenticated: isAuthenticated.value,
+        currentCard: currentPricingCard,
+        trialUsed: subscription.trial_used === true,
+      });
 
       return [
         {
@@ -464,7 +468,8 @@ export default {
           features: freeFeatures,
           ...buildCta({
             cardId: 'free',
-            checkoutPlanKey: 'premium_monthly',
+            // Free is an entitlement state, never a Stripe checkout product.
+            checkoutPlanKey: '',
             btnClass: 'btn--secondary',
           }),
         },

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { cardIdFromPlanKey, cardIdFromTier, resolvePricingCta } from '../../resources/js/utils/subscriptionCta.js'
+import { canOfferPremiumPlusTrial, cardIdFromPlanKey, cardIdFromTier, resolvePricingCta } from '../../resources/js/utils/subscriptionCta.js'
 
 const labels = {
   current: 'Current plan',
@@ -17,6 +17,12 @@ const labels = {
 assert.equal(cardIdFromTier('pro'), 'premium_plus')
 assert.equal(cardIdFromPlanKey('premium_plus_yearly'), 'premium_plus')
 assert.equal(cardIdFromPlanKey('premium_monthly'), 'premium')
+
+assert.equal(canOfferPremiumPlusTrial({ authenticated: false }), true)
+assert.equal(canOfferPremiumPlusTrial({ authenticated: true, currentCard: 'free' }), true)
+assert.equal(canOfferPremiumPlusTrial({ authenticated: true, currentCard: 'premium_plus' }), false)
+assert.equal(canOfferPremiumPlusTrial({ authenticated: true, currentCard: 'premium' }), false)
+assert.equal(canOfferPremiumPlusTrial({ authenticated: true, currentCard: 'free', trialUsed: true }), false)
 
 const guestPremium = resolvePricingCta({
   cardId: 'premium',
@@ -78,6 +84,32 @@ const downgrade = resolvePricingCta({
 assert.equal(downgrade.ctaLabel, 'Downgrade')
 assert.equal(downgrade.ctaType, 'checkout')
 assert.equal(downgrade.checkoutPlan, 'premium_monthly')
+
+const plusToFree = resolvePricingCta({
+  cardId: 'free',
+  currentTier: 'premium_plus',
+  authenticated: true,
+  hasPaidAccess: true,
+  canManageBilling: true,
+  checkoutPlanKey: '',
+  labels,
+})
+assert.equal(plusToFree.ctaType, 'portal')
+assert.equal(plusToFree.ctaLabel, 'Manage subscription')
+assert.equal(plusToFree.checkoutPlan, undefined)
+
+const plusToPremium = resolvePricingCta({
+  cardId: 'premium',
+  currentTier: 'premium_plus',
+  authenticated: true,
+  hasPaidAccess: true,
+  canManageBilling: true,
+  checkoutPlanKey: 'premium_monthly',
+  labels,
+})
+assert.equal(plusToPremium.ctaType, 'checkout')
+assert.equal(plusToPremium.ctaLabel, 'Downgrade')
+assert.equal(plusToPremium.checkoutPlan, 'premium_monthly')
 
 const scheduled = resolvePricingCta({
   cardId: 'premium',
