@@ -171,7 +171,7 @@
                   <div class="ip-path__title">
                     <span class="ip-path__index" aria-hidden="true">{{ String(index + 1).padStart(2, '0') }}</span>
                     <strong>{{ item.label }}</strong>
-                    <span class="individual-progress__status" :class="statusClass(item.status)">{{ statusLabel(item.status) }}</span>
+                    <span class="individual-progress__status" :class="statusClass(item.persistent ? 'recurring' : item.status)">{{ statusLabel(item.persistent ? 'recurring' : item.status) }}</span>
                   </div>
                   <p class="individual-progress__note">{{ flaggedLabel(item) }}<span v-if="item.latest_accuracy != null"> · {{ item.latest_accuracy }}% {{ t('dashboard.individual_progress.wording_match') }}</span></p>
                   <p v-if="ayahLine(item).words.length" class="dash-ayah individual-progress__arabic ip-path__arabic" lang="ar" dir="rtl">

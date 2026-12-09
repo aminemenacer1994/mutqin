@@ -117,6 +117,20 @@ const savedCanonical = buildWorkspaceAiReciteResultView({
 }, t)
 
 assert.equal(savedCanonical.reviewDetails.accuracy, 50, 'saved accuracy wins over live accuracy')
+const scoredDifference = buildWorkspaceAiReciteResultView({
+  submitData: {
+    assessment: { accuracy: 80 },
+    ai_attempt: {
+      accuracy_percent: 80,
+      word_statuses: [
+        ...Array.from({ length: 5 }, (_, index) => ({ text: `word-${index}`, status: 'correct', ayah_number: 1 })),
+        { text: 'flagged', status: 'wrong', ayah_number: 1 },
+      ],
+    },
+  },
+}, t)
+assert.equal(scoredDifference.reviewDetails.accuracy, 80, 'saved score remains authoritative when the simple word ratio differs')
+assert.equal(scoredDifference.reviewDetails.matchedWords, 5, 'word count remains visible beside the saved score')
 assert.equal(savedCanonical.reviewDetails.matchedWords, 1, 'detected words use the saved attempt')
 assert.equal(savedCanonical.reviewDetails.totalWords, 2, 'saved error words share the detected-word denominator')
 assert.equal(
@@ -167,12 +181,14 @@ assert.match(modal, /post-session-simple__ai-disclaimer/, 'modal shows AI accura
 assert.match(modal, /workspace-recite-ai-disclaimer/, 'modal disclaimer has test id')
 assert.match(modal, /post-session-simple__ai-review--guided/, 'modal uses guided AI review layout')
 assert.match(modal, /post-session-simple__outcome--hero/, 'modal uses outcome hero block')
-assert.match(modal, /post-session-simple__weak-spots/, 'modal includes weak spots')
+assert.match(modal, /Premium Plus · Unlimited checks/, 'Premium Plus shows its unlimited plan allowance')
+assert.match(modal, /ai_checks_per_day/, 'plan badge reads the server allowance snapshot')
+assert.match(modal, /wrr-weak/, 'modal includes the compact weak-ayah review')
 assert.match(modal, /analysisTokenText\(part\)/, 'focus Arabic renders readable analysis text')
 assert.match(modal, /analysisTokenText\(entry\)/, 'weak-area Arabic renders readable analysis text')
-assert.match(modal, /data-arabic-fallback="true"/, 'analysis Arabic uses joined Unicode fallback')
-assert.match(modal, /wrr-analysis-card/, 'analysis cards use the refreshed layout')
-assert.match(modal, /wrr-weak-chip/, 'weak words render as compact chips')
+assert.match(modal, /dir="rtl" lang="ar"/, 'Arabic weak-word feedback uses right-to-left direction')
+assert.match(modal, /wrr-plan-prompt/, 'Free results offer the Premium weak-ayah feature clearly')
+assert.match(modal, /wrr-weak__word/, 'weak words use inline semantic highlighting')
 assert.doesNotMatch(modal, /part\.fontFamily[^\n]*Arial, sans-serif/, 'focus Arabic has no Arial fallback')
 assert.doesNotMatch(modal, /entry\.fontFamily[^\n]*Arial, sans-serif/, 'weak-area Arabic has no Arial fallback')
 assert.match(modal, /post-session-simple__ai-details-toggle/, 'technical metrics sit behind a disclosure toggle')

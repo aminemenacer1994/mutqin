@@ -337,6 +337,7 @@ export function buildWorkspaceAiReciteResultView(input = {}, t = (key) => key) {
   const outcome = recitationAccuracyBand(accuracy)
   const extras = {
     accuracy_percent: accuracy,
+    prefer_scored_accuracy: Boolean(assessment || aiAttempt),
     color_counts: aiAttempt?.color_counts || result?.colorCounts || null,
     duration_seconds: durationSeconds,
     weak_ayahs: Array.isArray(result?.weakAyahs) ? result.weakAyahs : undefined,

@@ -2972,14 +2972,6 @@ export default {
     aiTestModalsEnabled() {
       return AI_TEST_MODALS_ENABLED === true
     },
-    aiCheckAllowanceLabel() {
-      const usage = this.featureAllowances?.ai_assessment
-      if (!usage || usage.unlimited === true) return ''
-      const remaining = Number(usage.remaining)
-      if (!Number.isFinite(remaining)) return ''
-      if (remaining === 1) return this.t('toasts.billingAllowance.triesLeftOne')
-      return this.t('toasts.billingAllowance.triesLeft', { remaining })
-    },
     canUsePremiumTechniques() {
       void this.entitlementTick
       const features = typeof window !== 'undefined' ? window.mutqinEntitlements?.features : null

@@ -64,8 +64,8 @@
               </ul>
             </section>
             <div v-else class="individual-progress__track-empty">
-              <span class="individual-progress__eyebrow">{{ t('dashboard.individual_progress.next_title') }}</span>
-              <strong class="individual-progress__resume-title">{{ resumePassage ? resumePassage.label : t('dashboard.individual_progress.empty_memorise') }}</strong>
+              <span v-if="resumePassage" class="individual-progress__eyebrow">{{ t('dashboard.individual_progress.next_title') }}</span>
+              <strong v-if="resumePassage" class="individual-progress__resume-title">{{ resumePassage.label }}</strong>
               <p>{{ hasMemorisationRecord && !memorisation.confirmed ? t('dashboard.individual_progress.confirmed_waiting') : t('dashboard.individual_progress.empty_memorise_body') }}</p>
             </div>
             <a class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm individual-progress__track-cta" :href="memorisation.continue_href || memorisation.start_href">{{ showMemorisationContinue ? t('dashboard.individual_progress.continue') : t('dashboard.individual_progress.empty_memorise') }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
@@ -157,7 +157,7 @@
         <div v-if="groupedWeakItems.length" class="weak-ayah-filters" role="group" :aria-label="t('dashboard.individual_progress.weak_ayahs_filter')">
           <button v-for="filter in ['all', 'needs_revision', 'improving']" :key="filter" type="button" :aria-pressed="weakFilter === filter" :class="{ 'is-active': weakFilter === filter }" @click="weakFilter = filter">{{ t(`dashboard.individual_progress.weak_filter_${filter}`) }}</button>
         </div>
-        <section v-if="!weakInsightsLocked && weak.mode === 'repeated' && !weak.items.length" class="individual-progress__recitation-start">
+        <section v-if="!weakInsightsLocked && weak.mode === 'repeated' && !weak.items.length" class="individual-progress__recitation-start individual-progress__recitation-start--empty">
           <span class="individual-progress__recitation-symbol" aria-hidden="true"><i class="bi bi-check2-circle"></i></span>
           <p class="individual-progress__note">{{ t('dashboard.individual_progress.weak_ayahs_empty') }}</p>
         </section>
@@ -168,7 +168,7 @@
                 <div class="ip-path__title">
                   <span class="ip-path__index" aria-hidden="true">{{ String(index + 1).padStart(2, '0') }}</span>
                   <strong>{{ item.label }}</strong>
-                  <span class="individual-progress__status" :class="statusClass(item.status)">{{ statusLabel(item.status) }}</span>
+                  <span class="individual-progress__status" :class="statusClass(item.persistent ? 'recurring' : item.status)">{{ statusLabel(item.persistent ? 'recurring' : item.status) }}</span>
                 </div>
                 <p class="weak-ayah-meta">
                   <span>{{ flaggedLabel(item) }}</span>
@@ -201,9 +201,12 @@
 
       <!-- Insights -->
       <section v-show="tab === 'insights'" class="individual-progress__panel" :aria-label="t('dashboard.individual_progress.tab_insights')">
-        <div class="individual-progress__panel individual-progress__analytics">
+        <div class="individual-progress__analytics">
           <div class="individual-progress__panel-head individual-progress__analytics-head">
-            <h2 class="individual-progress__subhead">{{ t('dashboard.individual_progress.analytics_basic_title') }}</h2>
+            <div class="individual-progress__analytics-heading">
+              <h2 class="individual-progress__subhead">{{ advancedAnalyticsOpen ? t('dashboard.individual_progress.analytics_advanced_title') : t('dashboard.individual_progress.analytics_basic_title') }}</h2>
+              <p class="individual-progress__note">{{ t('dashboard.individual_progress.progress_subtitle') }}</p>
+            </div>
             <div class="dash-range-toggle" role="group" :aria-label="t('dashboard.individual_progress.window_label')">
               <button
                 v-for="item in windows"
@@ -217,7 +220,7 @@
             </div>
             <button type="button" class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" @click="openDownloadReport"><i class="bi bi-download" aria-hidden="true"></i> {{ t('dashboard.individual_progress.download_report') }}</button>
           </div>
-          <div class="individual-progress__stats individual-progress__stats--three">
+          <div class="individual-progress__stats" :class="advancedAnalyticsOpen ? 'individual-progress__stats--four' : 'individual-progress__stats--three'">
             <article class="individual-progress__stat individual-progress__stat--compact is-accent">
             <span class="individual-progress__stat-icon" aria-hidden="true"><i class="bi bi-book"></i></span>
               <p class="individual-progress__stat-value">{{ overview.memorised }}</p>
@@ -228,6 +231,11 @@
               <p class="individual-progress__stat-value">{{ overview.revised }}</p>
               <p class="individual-progress__stat-label">{{ t('dashboard.individual_progress.ayahs_revised') }}</p>
             </article>
+            <article v-if="advancedAnalyticsOpen" class="individual-progress__stat individual-progress__stat--compact is-accent">
+              <span class="individual-progress__stat-icon" aria-hidden="true"><i class="bi bi-mic"></i></span>
+              <p class="individual-progress__stat-value">{{ ai.completed }}</p>
+              <p class="individual-progress__stat-label">{{ t('dashboard.individual_progress.checks') }}</p>
+            </article>
             <article class="individual-progress__stat individual-progress__stat--compact is-warning">
             <span class="individual-progress__stat-icon" aria-hidden="true"><i class="bi bi-activity"></i></span>
               <p class="individual-progress__stat-value">{{ showOverviewWording ? overviewWordingText : '—' }}</p>
@@ -235,7 +243,7 @@
             </article>
           </div>
           <div class="individual-progress__insight-grid">
-          <section class="individual-progress__insight-card" :aria-label="t('dashboard.individual_progress.chart_title')">
+          <section v-if="!advancedAnalyticsOpen" class="individual-progress__insight-card" :aria-label="t('dashboard.individual_progress.chart_title')">
             <h3 class="individual-progress__subhead">{{ t('dashboard.individual_progress.chart_title') }}</h3>
             <div v-if="!overview.chart || !overview.chart.sufficient" class="individual-progress__insight-empty">
               <span class="individual-progress__empty-symbol" aria-hidden="true"><i class="bi bi-bar-chart"></i></span>
@@ -249,8 +257,8 @@
             />
           </section>
 
-          <section class="ip-gate individual-progress__insight-card" :class="{ 'is-locked': !advancedAnalyticsOpen }">
-            <header class="ip-gate__head">
+          <section class="ip-gate individual-progress__insight-card" :class="{ 'is-locked': !advancedAnalyticsOpen, 'is-open': advancedAnalyticsOpen }">
+            <header v-if="!advancedAnalyticsOpen" class="ip-gate__head">
               <span class="ip-gate__mark" aria-hidden="true"><i class="bi" :class="advancedAnalyticsOpen ? 'bi-graph-up' : 'bi-lock'"></i></span>
               <div>
                 <h2 class="individual-progress__subhead">{{ t('dashboard.individual_progress.analytics_advanced_title') }}</h2>
@@ -258,8 +266,7 @@
               </div>
             </header>
             <template v-if="advancedAnalyticsOpen">
-              <div v-if="!(ai.trends || []).length" class="individual-progress__insight-empty">
-                <span class="individual-progress__empty-symbol" aria-hidden="true"><i class="bi bi-soundwave"></i></span>
+              <div v-if="!(ai.trends || []).length" class="individual-progress__insight-empty individual-progress__insight-empty--compact">
                 <p class="individual-progress__note">{{ t('dashboard.individual_progress.trends_empty') }}</p>
                 <a class="individual-progress__text-action" :href="ai.start_href">{{ ai.completed ? t('dashboard.individual_progress.retest') : t('dashboard.individual_progress.empty_ai') }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
               </div>
@@ -303,27 +310,42 @@
         @submit.prevent="downloadReport"
         @keydown="onReportKeydown"
       >
-        <h2 class="individual-progress__subhead">{{ t('dashboard.individual_progress.download_report') }}</h2>
-        <label class="individual-progress__note" for="individual-report-type">{{ t('dashboard.individual_progress.download_report_type') }}</label>
-        <select id="individual-report-type" v-model="downloadDraft.type" class="form-select">
-          <option value="basic_analytics">{{ t('dashboard.individual_progress.download_report_basic') }}</option>
-          <option value="advanced_analytics">{{ t('dashboard.individual_progress.download_report_advanced') }}</option>
-          <option value="complete_progress">{{ t('dashboard.individual_progress.download_report_progress') }}</option>
-        </select>
-        <label class="individual-progress__note" for="individual-report-range">{{ t('dashboard.individual_progress.download_report_range') }}</label>
-        <select id="individual-report-range" v-model="downloadDraft.range" class="form-select">
-          <option v-for="item in windows" :key="item.id" :value="item.id">{{ item.label }}</option>
-        </select>
-        <label class="individual-progress__note" for="individual-report-format">{{ t('dashboard.individual_progress.download_report_format') }}</label>
-        <select id="individual-report-format" v-model="downloadDraft.format" class="form-select">
-          <option value="pdf">PDF</option>
-          <option value="csv" :disabled="downloadDraft.type !== 'advanced_analytics'">CSV</option>
-        </select>
+        <header class="individual-progress__report-head">
+          <span class="individual-progress__report-icon" aria-hidden="true"><i class="bi bi-file-earmark-arrow-down"></i></span>
+          <div>
+            <h2 class="individual-progress__subhead">{{ t('dashboard.individual_progress.download_report') }}</h2>
+            <p class="individual-progress__note">{{ t('dashboard.individual_progress.download_report_placeholder') }}</p>
+          </div>
+          <button type="button" class="individual-progress__report-close" :aria-label="t('common.close')" @click="downloadModalOpen = false"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </header>
+        <div class="individual-progress__report-fields">
+          <div class="individual-progress__report-field">
+            <label for="individual-report-type">{{ t('dashboard.individual_progress.download_report_type') }}</label>
+            <select id="individual-report-type" v-model="downloadDraft.type" class="form-select">
+              <option value="basic_analytics">{{ t('dashboard.individual_progress.download_report_basic') }}</option>
+              <option value="advanced_analytics">{{ t('dashboard.individual_progress.download_report_advanced') }}{{ advancedAnalyticsOpen ? '' : ` · ${t('dashboard.individual_progress.premium_label')}` }}</option>
+              <option value="complete_progress">{{ t('dashboard.individual_progress.download_report_progress') }}</option>
+            </select>
+          </div>
+          <div class="individual-progress__report-field">
+            <label for="individual-report-range">{{ t('dashboard.individual_progress.download_report_range') }}</label>
+            <select id="individual-report-range" v-model="downloadDraft.range" class="form-select">
+              <option v-for="item in windows" :key="item.id" :value="item.id">{{ item.label }}</option>
+            </select>
+          </div>
+          <div class="individual-progress__report-field">
+            <label for="individual-report-format">{{ t('dashboard.individual_progress.download_report_format') }}</label>
+            <select id="individual-report-format" v-model="downloadDraft.format" class="form-select">
+              <option value="pdf">PDF</option>
+              <option value="csv" :disabled="downloadDraft.type !== 'advanced_analytics'">CSV</option>
+            </select>
+          </div>
+        </div>
         <div v-if="downloadError" class="ip-gate is-locked" role="alert">
           <header class="ip-gate__head">
             <span class="ip-gate__mark" aria-hidden="true"><i class="bi bi-lock-fill"></i></span>
             <div>
-              <h3 class="individual-progress__subhead">{{ downloadLocked ? t('dashboard.individual_progress.download_report_locked_title') : t('dashboard.individual_progress.download_report_error') }}</h3>
+              <h3 class="individual-progress__subhead">{{ t('dashboard.individual_progress.download_report_error') }}</h3>
             </div>
           </header>
           <p class="individual-progress__export-lock-body">{{ downloadError }}</p>
@@ -332,15 +354,7 @@
           <button type="button" class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" @click="downloadModalOpen = false">
             {{ t('common.close') }}
           </button>
-          <button
-            v-if="downloadLocked"
-            type="button"
-            class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm"
-            @click="requestPremiumUpgrade('report_export')"
-          >
-            {{ t('dashboard.individual_progress.download_report_upgrade') }}
-          </button>
-          <button v-else type="submit" class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm" :disabled="downloadBusy">
+          <button type="submit" class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm" :disabled="downloadBusy">
             {{ downloadBusy ? t('common.loading') : t('dashboard.individual_progress.download_report_action') }}
           </button>
         </div>
@@ -395,7 +409,6 @@ export default {
       downloadModalOpen: false,
       downloadBusy: false,
       downloadError: '',
-      downloadLocked: false,
       downloadDraft: {
         type: 'basic_analytics',
         range: 'month',
@@ -530,12 +543,6 @@ export default {
     initialTab(value) {
       this.applyInitialTab(value)
     },
-    'downloadDraft.type'() {
-      this.clearReportLockIfAllowed()
-    },
-    'downloadDraft.format'() {
-      this.clearReportLockIfAllowed()
-    },
   },
   mounted() {
     this.applyInitialTab(this.initialTab)
@@ -601,38 +608,15 @@ export default {
     },
     openDownloadReport(preset = null) {
       const requested = preset && typeof preset === 'object' ? preset : {}
-      const advanced = this.payload?.access?.analytics === 'advanced' || this.payload?.access?.trends === true
-      const allowed = ['basic_analytics', 'advanced_analytics', 'complete_progress']
-      const type = allowed.includes(requested.type) ? requested.type : (advanced ? 'advanced_analytics' : 'basic_analytics')
       this.downloadDraft = {
-        type,
-        range: requested.range || this.windowId || 'month',
-        format: type === 'advanced_analytics' ? (requested.format || 'pdf') : 'pdf',
+        type: 'advanced_analytics',
+        range: requested.range || 'all',
+        format: 'pdf',
       }
       this.downloadError = ''
-      this.downloadLocked = false
-      this.downloadModalOpen = true
+      this.downloadModalOpen = false
       this.$emit('download-report')
-    },
-    reportExportAllowed() {
-      const reports = typeof window !== 'undefined' ? window.mutqinEntitlements?.features?.reports : null
-      if (!reports || typeof reports !== 'object') return true
-      const type = this.downloadDraft?.type
-      const format = this.downloadDraft?.format
-      if (type === 'basic_analytics') return reports.basic_pdf === true
-      if (type === 'advanced_analytics') return format === 'csv' ? reports.csv === true : reports.advanced_pdf === true
-      if (type === 'complete_progress') return reports.complete_progress === true
-      return true
-    },
-    showReportUpgrade() {
-      this.downloadLocked = true
-      this.downloadError = this.t('dashboard.individual_progress.download_report_locked')
-      this.requestPremiumUpgrade('report_export')
-    },
-    clearReportLockIfAllowed() {
-      if (!this.downloadLocked || !this.reportExportAllowed()) return
-      this.downloadLocked = false
-      this.downloadError = ''
+      this.downloadReport()
     },
     analyticsRangeKey(range) {
       if (range === 'week') return '7'
@@ -658,11 +642,6 @@ export default {
     async downloadReport() {
       if (this.downloadBusy) return
       this.downloadError = ''
-      this.downloadLocked = false
-      if (!this.reportExportAllowed()) {
-        this.showReportUpgrade()
-        return
-      }
       this.downloadBusy = true
       try {
         if (this.downloadDraft.type === 'advanced_analytics' && this.downloadDraft.format === 'pdf') {
@@ -689,13 +668,7 @@ export default {
         window.setTimeout(() => URL.revokeObjectURL(url), 1000)
         this.downloadModalOpen = false
       } catch (error) {
-        const status = Number(error?.response?.status || 0)
-        if (status === 403) {
-          this.showReportUpgrade()
-        } else {
-          this.downloadLocked = false
-          this.downloadError = this.t('dashboard.individual_progress.download_report_error')
-        }
+        this.downloadError = this.t('dashboard.individual_progress.download_report_error')
       } finally {
         this.downloadBusy = false
       }

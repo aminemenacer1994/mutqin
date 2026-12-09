@@ -4957,43 +4957,12 @@
             background: var(--accent-light);
         }
 
-        .plan-pill {
-            display: inline-flex;
-            align-items: center;
-            padding: 0.1rem 0.45rem;
-            border-radius: 999px;
-            font-size: 0.68rem;
-            font-weight: 700;
-            letter-spacing: 0.02em;
-            line-height: 1.4;
-            color: var(--text);
-            background: color-mix(in srgb, var(--accent) 16%, var(--surface));
-        }
-
-        .plan-pill--premium {
-            color: var(--accent-strong, var(--accent));
-            background: color-mix(in srgb, var(--accent) 22%, var(--surface));
-        }
-
-        .plan-pill--pro {
-            color: #8a5a12;
-            background: color-mix(in srgb, #c9a227 22%, var(--surface));
-        }
-
         .app-user-avatar--nav {
             width: 30px;
             height: 30px;
             flex: 0 0 30px;
             border-radius: 999px;
             box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px color-mix(in srgb, var(--border) 70%, var(--text));
-        }
-
-        .app-user-avatar--nav[data-plan-tier="premium"] {
-            box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px color-mix(in srgb, var(--accent) 55%, transparent);
-        }
-
-        .app-user-avatar--nav[data-plan-tier="pro"] {
-            box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px color-mix(in srgb, #c9a227 70%, transparent);
         }
 
         .upgrade-modal {
@@ -5036,11 +5005,12 @@
             gap: 0.6rem;
         }
 
-        .app-user-toggle > span:last-of-type {
+        .app-user-toggle__name {
             max-width: 10rem;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
+            font-weight: 600;
         }
 
         html[dir="rtl"] .dropdown-menu {
@@ -8730,11 +8700,6 @@
                                 <span class="nav-link-copy"><strong data-i18n="memorisation">{{ __('ui.memorisation') }}</strong><small class="d-lg-none">{{ __('ui.nav_memorisation_sub') }}</small></span>
                                 <i class="bi bi-chevron-right nav-link-chevron d-lg-none" aria-hidden="true"></i>
                             </a>
-                            <a class="nav-link nav-link-pricing {{ request()->routeIs('pricing') ? 'active' : '' }}" href="{{ route('pricing') }}">
-                                <i class="bi bi-tags nav-link-icon" aria-hidden="true"></i>
-                                <span class="nav-link-copy"><strong>{{ __('ui.pricings') }}</strong><small class="d-lg-none">{{ __('ui.nav_pricing_sub') }}</small></span>
-                                <i class="bi bi-chevron-right nav-link-chevron d-lg-none" aria-hidden="true"></i>
-                            </a>
                             @endunless
                         </div>
                     </div>
@@ -8843,7 +8808,12 @@
                     @else
                     {{-- Desktop/tablet account overflow menu; phone uses the drawer header menu. --}}
                     <div class="dropdown d-none d-md-block" id="userDropdown">
-                        @php $navPlanTier = $navUser->billingSubscriptionTier(); @endphp
+                        @php
+                            $navFirstName = \Illuminate\Support\Str::of((string) ($navUser->name ?: __('ui.user')))
+                                ->squish()
+                                ->before(' ')
+                                ->toString();
+                        @endphp
                         <button
                             class="btn app-user-toggle"
                             type="button"
@@ -8855,7 +8825,6 @@
                         >
                             <span
                                 class="app-user-avatar app-user-avatar--nav app-user-avatar--{{ $navAvatarUrl ? 'media' : 'initials' }}@if (in_array($navAvatarKind, ['preset', 'external'], true)) app-user-avatar--{{ $navAvatarKind }}@endif"
-                                data-plan-tier="{{ $navPlanTier }}"
                                 data-app-user-avatar-wrap
                                 aria-hidden="true"
                             >
@@ -8864,7 +8833,7 @@
                                 @endif
                                 <span class="app-user-avatar__initials" data-app-user-avatar-fallback @if ($navAvatarUrl) hidden @endif>{{ $navAvatarInitials }}</span>
                             </span>
-                            <span class="visually-hidden">{{ Auth::user()->name ?? __('ui.user') }}</span>
+                            <span class="app-user-toggle__name">{{ $navFirstName }}</span>
                             <i class="bi bi-chevron-down" aria-hidden="true"></i>
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end app-account-menu" id="dropdownMenu" role="menu" aria-label="{{ __('ui.account_menu') }}">
@@ -8877,14 +8846,6 @@
                                 </span>
                                 <span class="app-user-menu-identity__copy">
                                     <strong>{{ Auth::user()->name ?? __('ui.user') }}</strong>
-                                    @php
-                                        $navTierClass = match ($navPlanTier) {
-                                            'premium' => 'plan-pill--premium',
-                                            'pro' => 'plan-pill--pro',
-                                            default => '',
-                                        };
-                                    @endphp
-                                    <span class="plan-pill {{ $navTierClass }}">{{ __("profile.tier_{$navPlanTier}") }}</span>
                                     <span class="app-user-menu-email">{{ Auth::user()->email }}</span>
                                 </span>
                             </li>

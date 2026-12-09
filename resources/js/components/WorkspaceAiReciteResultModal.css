@@ -535,6 +535,135 @@
   }
 }
 
+/* Final layout pass for the currently rendered recitation result dialog. */
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__dialog,
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__dialog--lg,
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh.post-session-simple--premium .post-session-simple__dialog,
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh.post-session-simple--premium .post-session-simple__dialog--lg {
+  width: min(49rem, calc(100vw - 2rem)) !important;
+  max-width: min(49rem, calc(100vw - 2rem)) !important;
+  max-height: min(90dvh, 56rem) !important;
+  border-radius: 1.25rem !important;
+}
+
+html body .workspace-recite-result--refresh .post-session-simple__header {
+  padding: 1rem 1.25rem 0.85rem !important;
+}
+
+html body .workspace-recite-result--refresh .post-session-simple__body {
+  padding: 1rem 1.25rem 1.1rem !important;
+}
+
+html body .workspace-recite-result--refresh .post-session-simple__ai-review--guided {
+  gap: 1rem !important;
+}
+
+html body .workspace-recite-result--refresh .wrr-hero--editorial {
+  padding: 1rem 1.1rem !important;
+}
+
+html body .workspace-recite-result--refresh .post-session-simple__footer {
+  padding: 0.75rem 1.25rem calc(0.85rem + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+.workspace-recite-result--refresh .wrr-plan-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid rgba(139, 94, 60, 0.2);
+  border-radius: 0.9rem;
+  background: linear-gradient(110deg, rgba(246, 238, 225, 0.92), rgba(255, 252, 247, 0.96));
+  color: var(--wrr-ink);
+}
+
+.workspace-recite-result--refresh .wrr-plan-prompt strong {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.workspace-recite-result--refresh .wrr-plan-prompt p {
+  margin: 0.2rem 0 0;
+  color: var(--wrr-muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.workspace-recite-result--refresh .wrr-plan-prompt__link {
+  flex: 0 0 auto;
+  color: #765033;
+  font-size: 0.84rem;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.workspace-recite-result--refresh .wrr-plan-prompt__link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.workspace-recite-result--refresh .wrr-plan-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: 0.4rem;
+  padding: 0.2rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(139, 94, 60, 0.1);
+  color: #765033;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  vertical-align: middle;
+}
+
+html body .workspace-recite-result--refresh[data-theme="dark"] .wrr-plan-prompt {
+  border-color: rgba(242, 189, 107, 0.24);
+  background: linear-gradient(110deg, rgba(242, 189, 107, 0.1), rgba(255, 250, 241, 0.035));
+  color: #f7eadb;
+}
+
+html body .workspace-recite-result--refresh[data-theme="dark"] .wrr-plan-prompt__link {
+  color: #f2bd6b;
+}
+
+html body .workspace-recite-result--refresh[data-theme="dark"] .wrr-plan-badge {
+  background: rgba(242, 189, 107, 0.12);
+  color: #f2bd6b;
+}
+
+@media (max-width: 640px) {
+  html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__dialog,
+  html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__dialog--lg,
+  html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh.post-session-simple--premium .post-session-simple__dialog,
+  html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh.post-session-simple--premium .post-session-simple__dialog--lg {
+    width: calc(100vw - 1rem) !important;
+    max-width: calc(100vw - 1rem) !important;
+    max-height: calc(100dvh - 1rem) !important;
+    border-radius: 1rem !important;
+  }
+
+  html body .workspace-recite-result--refresh .post-session-simple__header {
+    padding: 0.85rem 1rem 0.75rem !important;
+  }
+
+  html body .workspace-recite-result--refresh .post-session-simple__body {
+    padding: 0.85rem 1rem 1rem !important;
+  }
+
+  html body .workspace-recite-result--refresh .post-session-simple__footer {
+    padding-inline: 1rem !important;
+  }
+
+  .workspace-recite-result--refresh .wrr-plan-prompt {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+}
+
 html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .wrr-score-method {
   margin: 10px 0 0;
   color: var(--wrr-muted, #75685c);
@@ -1017,5 +1146,224 @@ html body .post-session-simple.workspace-recite-result.workspace-recite-result--
     flex-direction: column !important;
     align-items: flex-start !important;
     justify-content: center !important;
+  }
+}
+
+/* Final reading hierarchy: score, focus words, then optional detail. */
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__outcome--hero {
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__dialog,
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__dialog--lg {
+  background: #fffdf9 !important;
+  box-shadow: 0 22px 64px rgba(36, 28, 22, 0.2) !important;
+}
+
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__header {
+  padding: 0.85rem 1.25rem 0.75rem !important;
+}
+
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__body {
+  padding: 1rem 1.25rem 1.15rem !important;
+}
+
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .wrr-hero--editorial {
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__outcome-tools {
+  margin-top: 0.85rem !important;
+}
+
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__ai-disclaimer {
+  display: block;
+  margin: 0.7rem 0 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: #6b6258 !important;
+  font-size: 0.75rem !important;
+  line-height: 1.45 !important;
+}
+
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__ai-details {
+  margin-top: 0.15rem;
+  border-top: 1px solid rgba(78, 58, 38, 0.13);
+  padding-top: 0.55rem;
+}
+
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__ai-details-toggle {
+  justify-content: space-between;
+  min-height: 2.4rem;
+  padding: 0.35rem 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  text-align: start;
+}
+
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__ai-details-body {
+  margin-top: 0.25rem;
+  padding: 0.75rem 0 0;
+  border: 0;
+  border-top: 1px solid rgba(78, 58, 38, 0.11);
+  border-radius: 0;
+  background: transparent;
+}
+
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh[data-theme="dark"] .post-session-simple__dialog,
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh[data-theme="dark"] .post-session-simple__dialog--lg {
+  background: #211c18 !important;
+}
+
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh[data-theme="dark"] .wrr-hero--editorial,
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh[data-theme="dark"] .post-session-simple__ai-details-body {
+  background: transparent !important;
+}
+
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh[data-theme="dark"] .post-session-simple__ai-disclaimer {
+  color: #c9bbae !important;
+}
+
+@media (max-width: 520px) {
+  html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__header,
+  html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__body {
+    padding-inline: 1rem !important;
+  }
+}
+
+/* Paid-plan shell styles are loaded after component styles; keep this result flat. */
+html body .post-session-simple.post-session-simple--premium.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__ai-review.post-session-simple__ai-review--guided {
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+html body .post-session-simple.post-session-simple--premium.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__outcome-chip {
+  border: 0 !important;
+  border-inline-end: 1px solid rgba(78, 58, 38, 0.14) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+html body .post-session-simple.post-session-simple--premium.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__outcome-chip:last-child {
+  border-inline-end: 0 !important;
+}
+
+/* Rounded, calm result cards with a clear reading scale. */
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__dialog,
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__dialog--lg {
+  width: min(78rem, calc(100vw - 4rem)) !important;
+  max-width: min(78rem, calc(100vw - 4rem)) !important;
+  border-radius: 1.5rem !important;
+  overflow: hidden;
+}
+
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__title {
+  font-size: clamp(1.45rem, 2.2vw, 2rem) !important;
+  line-height: 1.15 !important;
+  font-weight: 750 !important;
+  letter-spacing: -0.035em;
+}
+
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__subtitle {
+  margin-top: 0.35rem !important;
+  font-size: 1rem !important;
+  line-height: 1.45 !important;
+}
+
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .wrr-hero--editorial,
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__outcome--hero {
+  padding: 1.35rem 1.5rem !important;
+  border: 1px solid rgba(112, 83, 60, 0.18) !important;
+  border-radius: 1.25rem !important;
+  background: linear-gradient(145deg, #fffdf9 0%, #f8f2e9 100%) !important;
+  box-shadow: 0 8px 24px rgba(67, 47, 30, 0.055) !important;
+}
+
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__outcome-title {
+  margin-top: 0.35rem !important;
+  font-size: clamp(1.55rem, 3vw, 2.2rem) !important;
+  line-height: 1.12 !important;
+  font-weight: 750 !important;
+  letter-spacing: -0.04em;
+}
+
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__outcome-copy,
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__why-block {
+  font-size: 1rem !important;
+  line-height: 1.55 !important;
+}
+
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__outcome-chip {
+  min-height: 5.25rem;
+  padding: 0.85rem 1rem !important;
+  border: 1px solid rgba(112, 83, 60, 0.16) !important;
+  border-radius: 1rem !important;
+  background: rgba(255, 253, 249, 0.9) !important;
+}
+
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__outcome-chip strong {
+  font-size: 1.15rem !important;
+  line-height: 1.25 !important;
+}
+
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__section-kicker,
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__outcome-chip-label {
+  font-size: 0.78rem !important;
+  line-height: 1.35 !important;
+  letter-spacing: 0.035em;
+}
+
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__ai-details-toggle {
+  min-height: 3rem;
+  padding: 0.65rem 0.9rem !important;
+  border: 1px solid rgba(112, 83, 60, 0.17) !important;
+  border-radius: 0.9rem !important;
+  background: #fffdf9 !important;
+  font-size: 0.95rem !important;
+  font-weight: 650 !important;
+}
+
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__ai-details-body {
+  margin-top: 0.65rem !important;
+  padding: 1rem !important;
+  border: 1px solid rgba(112, 83, 60, 0.14) !important;
+  border-radius: 1rem !important;
+  background: #fffdf9 !important;
+}
+
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh[data-theme="dark"] .wrr-hero--editorial,
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh[data-theme="dark"] .post-session-simple__outcome--hero,
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh[data-theme="dark"] .post-session-simple__outcome-chip,
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh[data-theme="dark"] .post-session-simple__ai-details-toggle,
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh[data-theme="dark"] .post-session-simple__ai-details-body {
+  border-color: rgba(230, 208, 181, 0.18) !important;
+  background: linear-gradient(145deg, #2a241f 0%, #25201c 100%) !important;
+}
+
+@media (max-width: 520px) {
+  html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__dialog,
+  html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__dialog--lg {
+    width: calc(100vw - 1rem) !important;
+    max-width: calc(100vw - 1rem) !important;
+    border-radius: 1.1rem !important;
+  }
+
+  html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .wrr-hero--editorial,
+  html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__outcome--hero {
+    padding: 1rem !important;
+    border-radius: 1rem !important;
   }
 }

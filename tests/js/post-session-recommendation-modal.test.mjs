@@ -99,14 +99,13 @@ function t(key, params = {}) {
 {
   assert.match(canonicalResult, /data-testid="workspace-recite-outcome"/)
   assert.match(canonicalResult, /view\.outcomeHeadline/)
-  assert.match(canonicalResult, /data-testid="workspace-recite-main-focus"/)
-  assert.match(canonicalResult, /view\.infoArchitecture\.mainFocus/)
+  assert.match(canonicalResult, /data-plan="\$\{?planAccess\}?"|:data-plan="planAccess"/)
+  assert.match(canonicalResult, /data-testid="workspace-recite-plan-prompt"/)
+  assert.match(canonicalResult, /features\?\.analytics === 'advanced'/)
   assert.match(canonicalResult, /focusAyahParts\(row\.ayah\)/)
   assert.match(canonicalResult, /wrr-weak__verse/)
   assert.match(canonicalResult, /wrr-reference-audio/)
   assert.match(canonicalResult, /is-weak/)
-  assert.match(canonicalResult, /data-testid="workspace-recite-why"/)
-  assert.match(canonicalResult, /view\.infoArchitecture\.mainFocus\.explanation/)
   assert.match(canonicalResult, /view\.understandingText/)
   assert.match(canonicalResult, /data-testid="workspace-recite-weak-spots"/)
   assert.match(canonicalResult, /view\.infoArchitecture\.weakAreas/)
@@ -188,8 +187,8 @@ function t(key, params = {}) {
 
 // Missing data: focus / why / previous attempt optional
 {
-  assert.match(canonicalResult, /showMainFocusBlock/)
-  assert.match(canonicalResult, /showMainFocusExplanation/)
+  assert.match(canonicalResult, /hasWeakAreaFeedback/)
+  assert.match(canonicalResult, /weakAreasUnlocked/)
   assert.match(canonicalResult, /visibleWeakAreaItems\.length/)
   assert.match(js, /postSessionPracticeScopeLabel\(\)/)
   assert.match(js, /postSessionPreviousAttemptNote\(\)/)
@@ -382,22 +381,20 @@ function t(key, params = {}) {
   )
 }
 
-// Template order: outcome → focus → why → weak spots → details → practice plan
+// Template order: outcome → plan-aware weak area guidance → details → practice plan
 {
   const guidedStart = canonicalResult.indexOf('post-session-simple__ai-review--guided')
   assert.ok(guidedStart > 0)
   const slice = canonicalResult.slice(guidedStart, guidedStart + 14000)
   const outcomeIdx = slice.indexOf('data-testid="workspace-recite-outcome"')
-  const focusIdx = slice.indexOf('data-testid="workspace-recite-main-focus"')
-  const whyIdx = slice.indexOf('data-testid="workspace-recite-why"')
   const weakIdx = slice.indexOf('data-testid="workspace-recite-weak-spots"')
+  const planPromptIdx = slice.indexOf('data-testid="workspace-recite-plan-prompt"')
   const detailsIdx = slice.indexOf('post-session-simple__ai-details')
   const practiceIdx = completionModal.indexOf('data-testid="post-session-practice-method"')
   const scopeIdx = completionModal.indexOf('data-testid="post-session-scope-picker"')
   assert.ok(outcomeIdx > 0)
-  assert.ok(focusIdx > outcomeIdx, 'main focus follows outcome')
-  assert.ok(whyIdx > focusIdx, 'why follows focus')
-  assert.ok(weakIdx > whyIdx, 'weak spots follow why')
+  assert.ok(weakIdx > outcomeIdx, 'weak spots follow outcome')
+  assert.ok(planPromptIdx > weakIdx, 'free plan prompt follows the paid weak spots section')
   assert.ok(detailsIdx > weakIdx, 'details follow weak spots')
   assert.ok(practiceIdx > guidedStart, 'practice method card present after review')
   assert.ok(scopeIdx > practiceIdx, 'scope picker lives in the practice plan card')

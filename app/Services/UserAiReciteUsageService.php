@@ -111,7 +111,7 @@ class UserAiReciteUsageService
 
     public function resolvedLifetimeLimit(User $user): ?int
     {
-        if (app(EntitlementService::class)->overridesSubscription($user)) {
+        if (app(EntitlementService::class)->overridesSubscription($user) || config('mutqin.unrestricted_subscription')) {
             return null;
         }
 
@@ -134,7 +134,7 @@ class UserAiReciteUsageService
 
     public function resolvedDailyLimit(User $user): ?int
     {
-        if (app(EntitlementService::class)->overridesSubscription($user)) {
+        if (app(EntitlementService::class)->overridesSubscription($user) || config('mutqin.unrestricted_subscription')) {
             return null;
         }
 

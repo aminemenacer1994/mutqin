@@ -70,6 +70,7 @@
 .user-dashboard.is-individual-experience .individual-progress .individual-progress__learning-context { margin-top: -6px; font-size: 12px; }
 .user-dashboard.is-individual-experience .individual-progress .individual-progress__text-action { font-size: 14px; }
 .user-dashboard.is-individual-experience .individual-progress .individual-progress__insight-empty { min-height: 204px; padding: 24px 18px; background: var(--individual-soft); }
+.user-dashboard.is-individual-experience .individual-progress .individual-progress__insight-empty.individual-progress__insight-empty--compact { min-height: 0; padding: 10px 16px; background: var(--individual-soft); }
 .user-dashboard.is-individual-experience .individual-progress .individual-progress__recitation-note { font-size: 12px; line-height: 1.6; border: 0; border-radius: 0; padding: 0; }
 .user-dashboard.is-individual-experience .individual-progress .individual-progress__recitation-start {
   display: grid;
@@ -80,6 +81,21 @@
   border-radius: 18px;
   background: linear-gradient(145deg, var(--individual-soft), var(--individual-surface) 65%);
   text-align: center;
+}
+.user-dashboard.is-individual-experience .individual-progress .individual-progress__recitation-start--empty {
+  grid-template-columns: 40px minmax(0, 1fr);
+  justify-items: start;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px;
+  text-align: start;
+  background: var(--individual-surface);
+}
+.user-dashboard.is-individual-experience .individual-progress .individual-progress__recitation-start--empty .individual-progress__recitation-symbol {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  font-size: 18px;
 }
 .individual-progress__recitation-start h2 { max-width: 32ch; margin: 0; color: var(--individual-ink); font-size: 25px; font-weight: 650; letter-spacing: -0.025em; }
 .individual-progress__recitation-start > p { max-width: 54ch; margin: 0; }

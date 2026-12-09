@@ -27,13 +27,6 @@
         </button>
       </div>
     </div>
-    <p
-      v-if="teacherBeta && aiUsage && aiUsage.daily_limit != null"
-      class="teacher-meta teacher-hero__beta-usage"
-      role="status"
-    >
-      {{ t('ui.teacher_beta_ai_remaining', { remaining: aiUsage.daily_remaining ?? 0, limit: aiUsage.daily_limit }) }}
-    </p>
     <ConnectPrompt
       v-if="!organisationName && !teacherBeta"
       storage-key="mutqin_connect_prompt_teacher"

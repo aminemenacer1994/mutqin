@@ -908,15 +908,6 @@
                       <span>{{ t('common.dashboard') }}</span>
                     </a>
                     <a
-                      :href="achievementsDashboardUrl"
-                      class="top-card-menu-link top-card-menu-row"
-                      data-tour="achievements"
-                      @click.stop="topCardMenuOpen = false; openAchievementsView()"
-                    >
-                      <i class="bi bi-award" aria-hidden="true"></i>
-                      <span>{{ t('common.achievements') }}</span>
-                    </a>
-                    <a
                       v-if="isAdmin"
                       :href="adminDashboardUrl"
                       class="top-card-menu-link top-card-menu-row"
@@ -5487,21 +5478,6 @@
       @close="closeTajweedColourGuide"
     />
 
-    <feature-allowance
-      v-if="amdOpen && featureAllowances && featureAllowances.ai_assessment"
-      class="ai-check-allowance"
-      :usage="featureAllowances.ai_assessment"
-      :theme="theme"
-      count-style="tries"
-      :unlimited-label="t('toasts.billingAllowance.unlimitedChecks')"
-      :upgrade-label="t('toasts.billingAllowance.upgrade')"
-      :upgrade="featureAllowances.ai_assessment.allowed === false"
-      :prompt-body="t('toasts.billingAllowance.aiPrompt')"
-      :later-label="t('toasts.billingAllowance.later')"
-      floating
-      @upgrade="openUpgradePricing('ai_recitation')"
-    />
-
     <AiMemorisationDetectionModal
       v-if="aiTestModalsEnabled && amdOpen && isAmdEntryActive(amdEntrySource)"
       ref="amdModal"
@@ -5509,7 +5485,6 @@
       :stage="amdStage"
       :title="amdTitle"
       :range-label="amdRangeLabel"
-      :allowance-label="aiCheckAllowanceLabel"
       :beta-badge="amdLabels.betaBadge"
       :disclaimer="amdLabels.disclaimer"
       :disclaimer-note="amdLabels.disclaimerShort"

@@ -9,7 +9,7 @@
         <h3>{{ t('dashboard.advanced_analytics.chart_practice_title') }}</h3>
         <p>{{ t('dashboard.advanced_analytics.chart_practice_hint') }}</p>
         <div class="ip-chart">
-          <AnalyticsChart :config="advancedView.practiceChart" :label="t('dashboard.advanced_analytics.chart_practice_title')" />
+          <AnalyticsChart type="bar" :config="advancedView.practiceChart" :label="t('dashboard.advanced_analytics.chart_practice_title')" />
         </div>
       </section>
       <section v-if="advancedView.sessionMixChart" class="ip-chart-card">

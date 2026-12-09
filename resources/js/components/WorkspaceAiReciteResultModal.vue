@@ -3,8 +3,10 @@
     <transition name="post-session-fade">
       <div
         v-if="open"
-        class="post-session-simple post-session-simple--calm-v2 post-session-simple--premium workspace-recite-result workspace-recite-result--refresh"
+        class="post-session-simple post-session-simple--calm-v2 workspace-recite-result workspace-recite-result--refresh"
+        :class="{ 'post-session-simple--premium': planAccess !== 'free' }"
         :data-theme="theme"
+        :data-plan="planAccess"
         data-testid="workspace-recite-result"
       >
         <div class="post-session-simple__backdrop" aria-hidden="true"></div>
@@ -181,24 +183,6 @@
                   </div>
                 </div>
 
-                <div
-                  v-if="showMainFocusBlock"
-                  class="post-session-simple__focus-block post-session-simple__support-block wrr-analysis-card"
-                  data-testid="workspace-recite-main-focus"
-                  data-tour="weak-areas"
-                >
-                  <div class="wrr-analysis-card__head">
-                    <p class="post-session-simple__section-kicker post-session-simple__section-kicker--sub">
-                      {{ view.infoArchitecture.mainFocus.title }}
-                    </p>
-                    <p
-                      v-if="showMainFocusExplanation"
-                      class="post-session-simple__why-block post-session-simple__next-line wrr-analysis-card__lead"
-                      data-testid="workspace-recite-why"
-                    >{{ view.infoArchitecture.mainFocus.explanation }}</p>
-                  </div>
-                </div>
-
                 <section
                   v-if="visibleWeakAreaItems.length"
                   class="wrr-weak"
@@ -276,9 +260,6 @@
                     aria-labelledby="workspaceReciteAiDetailsToggle"
                     data-testid="workspace-recite-details"
                   >
-                    <p class="post-session-simple__section-kicker post-session-simple__section-kicker--sub">
-                      {{ detailsSectionLabel }}
-                    </p>
                     <div
                       v-if="view.colourSegments?.length"
                       class="post-session-simple__check-meter"
@@ -474,24 +455,31 @@ export default {
       return matchChip?.value || '—'
     },
     scoreMethodNote() {
-      const match = (this.view?.outcomeStatChips || []).find((chip) => chip.key === 'words' || chip.key === 'matched_words')
+      const match = (this.view?.outcomeStatChips || []).find(
+        (chip) => chip.key === 'match' || chip.key === 'words' || chip.key === 'matched_words',
+      )
       const value = String(match?.value || '').match(/(\d+)\s*\/\s*(\d+)/)
       if (!value || this.accuracyPercent == null) return ''
       const simple = Math.round((Number(value[1]) / Math.max(1, Number(value[2]))) * 100)
       return simple === this.accuracyPercent ? '' : this.scoreMethodLabel
     },
-    showMainFocusBlock() {
-      if ((this.view?.focusAyahRows || []).length) return true
-      const explanation = String(this.view?.infoArchitecture?.mainFocus?.explanation || '').trim()
-      if (!explanation) return false
-      const summary = String(this.view?.understandingText || '').trim()
-      return explanation !== summary
+    planAccess() {
+      if (typeof window === 'undefined') return 'free'
+      const entitlements = window.mutqinEntitlements || {}
+      if (entitlements.override === 'super_admin') return 'premium_plus'
+      const plan = String(entitlements.plan || '').toLowerCase()
+      if (plan === 'premium_plus') return 'premium_plus'
+      if (plan === 'premium') return 'premium'
+      const tier = String(entitlements.tier || entitlements.billing_tier || 'free').toLowerCase()
+      if (tier === 'premium_plus') return 'premium_plus'
+      if (tier === 'pro') return 'premium_plus'
+      if (tier === 'premium') return 'premium'
+      return 'free'
     },
-    showMainFocusExplanation() {
-      const explanation = String(this.view?.infoArchitecture?.mainFocus?.explanation || '').trim()
-      if (!explanation) return false
-      const summary = String(this.view?.understandingText || '').trim()
-      return explanation !== summary
+    hasWeakAreaFeedback() {
+      return (this.view?.focusAyahRows || []).some((row) => (
+        (row?.parts || []).some((part) => part?.weak || ['incorrect', 'partial', 'omitted', 'uncertain'].includes(String(part?.tone || '')))
+      )) || (this.view?.infoArchitecture?.weakAreas?.items || []).length > 0
     },
     weakAreasUnlocked() {
       void this.entitlementVersion
@@ -499,8 +487,7 @@ export default {
       const entitlements = window.mutqinEntitlements
       if (!entitlements) return false
       if (entitlements.override === 'super_admin') return true
-      const tier = String(entitlements.tier || entitlements.billing_tier || 'free').toLowerCase()
-      return tier === 'premium' || tier === 'pro' || tier === 'premium_plus'
+      return entitlements.features?.analytics === 'advanced'
     },
     visibleWeakAreaItems() {
       if (!this.weakAreasUnlocked) return []

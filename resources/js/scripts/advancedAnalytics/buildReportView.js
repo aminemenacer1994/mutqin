@@ -271,7 +271,8 @@ function buildSessionMixChart(points, t, colors) {
 
 function buildAiPerformanceChart(points, t, colors) {
   const rows = Array.isArray(points) ? points : []
-  if (!rows.length) return null
+  // A single assessment is a result, not a historical trend.
+  if (rows.filter((row) => asNullableNumber(row.accuracy) !== null).length < 2) return null
   return {
     data: {
       labels: rows.map((row) => formatShortDate(row.date) || row.date),

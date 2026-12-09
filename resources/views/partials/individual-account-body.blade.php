@@ -67,7 +67,7 @@
     ></div>
 
     <div class="profile-tabs" role="tablist" aria-label="{{ __('profile.account_settings') }}">
-        @foreach (['general' => 'tab_general', 'subscription' => 'tab_subscription', 'preferences' => 'tab_preferences', 'security' => 'tab_security'] as $tabId => $tabKey)
+        @foreach (['general' => 'tab_general', 'preferences' => 'tab_preferences', 'security' => 'tab_security'] as $tabId => $tabKey)
             <button
                 type="button"
                 class="profile-tab"
@@ -237,11 +237,6 @@
                                 @endforeach
                             @endif
                             <div class="profile-subscription-actions">
-                                @if ($subscriptionSummary['plan_action'] === 'view_plans')
-                                    <a class="billing-primary-btn profile-action-btn" href="{{ route('pricing') }}">{{ __('profile.view_plans') }}</a>
-                                @elseif ($subscriptionSummary['plan_action'] === 'change_plan')
-                                    <a class="billing-secondary-btn profile-action-btn" href="{{ route('pricing') }}">{{ __('profile.upgrade_to_pro') }}</a>
-                                @endif
                                 @if ($subscriptionSummary['can_manage'])
                                     <form method="POST" action="{{ route('billing.portal') }}">
                                         @csrf

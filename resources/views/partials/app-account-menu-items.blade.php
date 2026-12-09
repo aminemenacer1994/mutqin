@@ -38,18 +38,8 @@
     </a>
 </li>
 @endif
-@unless ($teacherBetaEnforced)
-@if (! $menuUser->isSuperAdmin() && $menuUser->billingSubscriptionTier() !== 'pro')
 <li>
-    <a class="dropdown-item" href="{{ route('pricing') }}" role="menuitem">
-        <i class="bi bi-stars" aria-hidden="true"></i>
-        <span>{{ __('ui.upgrade_your_plan') }}</span>
-    </a>
-</li>
-@endif
-@endunless
-<li>
-    <a class="dropdown-item" href="{{ route('profile.show') }}#subscription" role="menuitem">
+    <a class="dropdown-item" href="{{ route('profile.show') }}" role="menuitem">
         <i class="bi bi-person" aria-hidden="true"></i> <span>{{ __('ui.profile') }}</span>
     </a>
 </li>
@@ -59,13 +49,6 @@
         <span>{{ __('ui.profile_photo') }}</span>
     </a>
 </li>
-@unless ($teacherBetaEnforced)
-<li>
-    <a class="dropdown-item" href="{{ route('referrals') }}" role="menuitem">
-        <i class="bi bi-gift" aria-hidden="true"></i> <span>{{ __('ui.invite_someone') }}</span>
-    </a>
-</li>
-@endunless
 <li>
     <button
         type="button"

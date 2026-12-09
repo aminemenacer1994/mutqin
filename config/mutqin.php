@@ -437,14 +437,9 @@ return [
     ],
 
     /*
-     | When true, authenticated learners pass all plan:premium / plan:pro gates
-     | (Find by voice token mint, AI assessments, offline audio, etc.).
-     | Defaults on. Set MUTQIN_UNRESTRICTED_SUBSCRIPTION=false to restore paid gates.
+     | All authenticated learners receive the full feature set.
      */
-    'unrestricted_subscription' => filter_var(
-        env('MUTQIN_UNRESTRICTED_SUBSCRIPTION', true),
-        FILTER_VALIDATE_BOOL
-    ),
+    'unrestricted_subscription' => true,
 
     'waiting_list' => [
         // Set true only in local/dev if DNS checks block legitimate test signups.

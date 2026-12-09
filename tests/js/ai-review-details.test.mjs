@@ -368,19 +368,18 @@ const t = (key, params = {}) => {
   ]), 80)
 }
 
-// Canonical template order: score/mistakes → focus → weak areas → details disclosure.
+// Canonical template order: score/mistakes → plan-aware weak areas → details disclosure.
 {
   const vue = readFileSync(join(root, 'resources/js/components/WorkspaceAiReciteResultModal.vue'), 'utf8')
   const aiReviewStart = vue.indexOf('post-session-simple__ai-review')
   assert.ok(aiReviewStart > 0)
   const slice = vue.slice(aiReviewStart, aiReviewStart + 24000)
   const summaryIdx = slice.indexOf('post-session-simple__ai-review-summary')
-  const focusIdx = slice.indexOf('post-session-simple__focus-block')
-  const weakIdx = slice.indexOf('post-session-simple__weak-spots')
+  const weakIdx = slice.indexOf('data-testid="workspace-recite-weak-spots"')
   const detailsIdx = slice.indexOf('post-session-simple__ai-details')
   assert.ok(summaryIdx > 0)
-  assert.ok(focusIdx > summaryIdx, 'focus / recommendation appears after summary')
-  assert.ok(weakIdx > focusIdx, 'weak areas appear after the main focus')
+  assert.ok(weakIdx > summaryIdx, 'weak areas appear after the result summary')
+  assert.match(slice, /data-testid="workspace-recite-plan-prompt"/, 'Free plan sees an upgrade prompt in place of weak word details')
   assert.ok(detailsIdx > weakIdx, 'details disclosure appears after score and weak areas')
   assert.match(slice, /view\.focusAyahRows/)
   assert.match(slice, /view\.outcomeStatChips/)

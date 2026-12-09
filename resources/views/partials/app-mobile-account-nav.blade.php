@@ -29,17 +29,6 @@
         <i class="bi bi-chevron-right nav-link-chevron" aria-hidden="true"></i>
     </a>
 @endif
-@unless ($teacherBetaEnforced)
-    @if (! $menuUser->isSuperAdmin() && $menuUser->billingSubscriptionTier() !== 'pro')
-        <a class="nav-link nav-link--upgrade {{ request()->routeIs('pricing') ? 'active' : '' }}" href="{{ route('pricing') }}">
-            <i class="bi bi-stars nav-link-icon" aria-hidden="true"></i>
-            <span class="nav-link-copy">
-                <strong>{{ __('ui.upgrade_your_plan') }}</strong>
-            </span>
-            <i class="bi bi-chevron-right nav-link-chevron" aria-hidden="true"></i>
-        </a>
-    @endif
-@endunless
 <a class="nav-link {{ request()->routeIs('profile.*') ? 'active' : '' }}" href="{{ route('profile.show') }}">
     <i class="bi bi-person nav-link-icon" aria-hidden="true"></i>
     <span class="nav-link-copy">
@@ -55,15 +44,6 @@
     </span>
     <i class="bi bi-chevron-right nav-link-chevron" aria-hidden="true"></i>
 </a>
-@unless ($teacherBetaEnforced)
-    <a class="nav-link {{ request()->routeIs('referrals') ? 'active' : '' }}" href="{{ route('referrals') }}">
-        <i class="bi bi-gift nav-link-icon" aria-hidden="true"></i>
-        <span class="nav-link-copy">
-            <strong>{{ __('ui.invite_someone') }}</strong>
-        </span>
-        <i class="bi bi-chevron-right nav-link-chevron" aria-hidden="true"></i>
-    </a>
-@endunless
 <button type="button" class="nav-link mobile-nav-feedback" data-feedback-trigger="menu">
     <i class="bi bi-chat-left-text nav-link-icon" aria-hidden="true"></i>
     <span class="nav-link-copy">

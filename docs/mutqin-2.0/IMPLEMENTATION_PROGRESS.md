@@ -1,15 +1,29 @@
 # Mutqin 2.0 — Implementation progress
 
+## Progress and recitation UI refinement (9 Dec 2026)
+
+- Reworked the active desktop Progress view: shorter Learning tracks, a four-metric paid Insights summary, full-width Weak Ayahs rows, and a flatter two-column chart grid. The one-check comparison notice is now compact and no longer dominates the chart area.
+- Rebuilt the shared report dialog with a clear header, grouped controls, close action and a visible Premium requirement when a Free user selects Advanced analytics. Changing away from Advanced resets CSV to PDF so the form cannot retain a disabled format.
+- Further simplified the active Recite Check Results modal: plain result hero, quieter disclaimer, and one expandable detail section without a repeated heading. The earlier plan-aware Free/Premium/Premium Plus behavior remains intact.
+- Wording-match trend charts now require two scored observations; a single assessment remains visible in metrics without implying a trend.
+- Rendered review completed with a local synthetic Premium Plus account and Playwright. The active `/progress` route, Weak Ayahs rows, Advanced charts, report dialog, and actual result modal were captured in `docs/mutqin-2.0/evidence/`. The account was granted only a local complimentary entitlement and never touched Stripe.
+- The live result exposed two presentation defects during review: `tier=pro` was labeled Premium, and a scored 80% appeared beside 5/6 matched words without explanation. The modal now reads the canonical Premium Plus plan and explains the difference between scored accuracy and the simple word ratio.
+- Mobile screenshots and computed-style checks confirmed the result's paid-plan shell is flat, with no nested result card or pill-like stat cards. A 320, 390, 768, 1024, 1440 and 1920 px viewport sweep found no document-level horizontal overflow. The Advanced view also rendered in dark mode.
+- A real report PDF was downloaded from the browser and visually inspected. The inspection revealed a transparent page background, which was fixed with explicit white A4 fills. Pagination now flows across three pages rather than four forced pages; the regenerated first page visibly embeds the activity chart and consistency heatmap, and the file contains chart image objects.
+- The local synthetic Premium Plus account and all seeded review attempts, assessments and weak spots were removed after browser review. Screenshot and PDF artifacts remain as review evidence; no live customer or Stripe record was changed.
+- Final backend regression caught unrelated in-flight edits that had granted Free accounts advanced analytics and unrestricted checks, removed weak-spots API gates, and hidden pricing navigation. Restored the stated plan boundaries and route guards; `SubscriptionBillingTest`, `IndividualProgressTest`, and `AdvancedAnalyticsTest` now pass: 40 tests, 251 assertions. No other user data was altered.
+- Final JavaScript review passed 10 focused checks across report data, AI score presentation, result layout and recommendation behavior. The production Mix build, theme CSS gate and `git diff --check` also pass.
+
 ## Individual Mutqin critical overhaul (9 Dec 2026)
 
 | Phase | Status | Notes |
 |---|---|---|
 | 1. Premium AI allowance | Implemented; automated checks pass | Root cause was same-day pre-Premium assessments being counted in reservation seeding and fallback usage. Added durable `premium_ai_allowance_started_at`, first-activation handling without reactivation resets, and entitlement-eligible scored-attempt counts. Failed/repeated-submission coverage passes. Browser allowance walkthrough remains unverified. |
-| 2. Recite results modal | Implemented; build and static regression pass | Active `Memorisation.vue` / `Dashboard.vue` mounts use `WorkspaceAiReciteResultModal.vue`. Rebuilt the compact results hierarchy, Arabic focus rows, reference audio, expandable details, score-method explanation when the percent differs from a simple ratio, and one wording/Tajweed disclaimer. Visual browser review remains unverified. |
+| 2. Recite results modal | Implemented; rendered browser review passed | Active `Memorisation.vue` / `Dashboard.vue` mounts use `WorkspaceAiReciteResultModal.vue`. Rebuilt the compact results hierarchy, Arabic focus rows, reference audio, expandable details, score-method explanation when the percent differs from a simple ratio, and one wording/Tajweed disclaimer. Actual saved synthetic result rendered at 80% with 5/6 matched words and Premium Plus labeling. |
 | 3. Weak Ayahs | Implemented; API tests pass | Free API payload now locks and omits weak rows. The active desktop and mobile progress views have paid-only summary, filters, individual ayah rows, highlighted words, attempt/score/date metadata and focused retry/revision actions. Browser permission and navigation walkthrough remain unverified. |
-| 4. Advanced analytics | Implemented; API/JS checks and build pass | Added surah performance, activity consistency and comparable repeated-ayah series to the live Chart.js dashboard. The activity bars separate completed AI checks from revision sessions; active days include either activity. Filters and deterministic insights are based on the selected report payload. Rendered chart appearance remains unverified in-browser. |
-| 5. PDF analytics | Implemented; build passes | Client export now renders line/bar charts and a high-resolution activity heatmap into the PDF, with surah performance and weak-ayah improvement charts only when data supports them. Export data comes from the same filtered report view. A real downloaded PDF has not been visually inspected. |
-| 6. Responsive/browser verification | Blocked by local browser process startup | `npm run build`, import validation, 39 focused PHPUnit tests (244 assertions), and 7 JS checks pass. Playwright and system Chrome cannot launch in this macOS environment (Chromium bootstrap permission denial / SIGTRAP); no before/after screenshots, viewport sweep, rendered-flow verification, or PDF visual inspection could be completed. No live subscription was modified. |
+| 4. Advanced analytics | Implemented; rendered charts reviewed | Added surah performance, activity consistency and comparable repeated-ayah series to the live Chart.js dashboard. The activity bars separate completed AI checks from revision sessions; active days include either activity. Filters and deterministic insights are based on the selected report payload. Actual two-check synthetic data rendered in desktop and mobile dark mode. |
+| 5. PDF analytics | Implemented; actual download inspected | Client export renders line/bar charts and a high-resolution activity heatmap into the PDF, with surah performance and weak-ayah improvement charts only when data supports them. Export data comes from the same filtered report view. A real downloaded PDF was rendered; the white A4 background and embedded activity chart were visually confirmed. |
+| 6. Responsive/browser verification | Browser review completed for redesigned views | Playwright ran under approved local browser permissions. Actual screenshots cover desktop Progress, Weak Ayahs, Insights, modal, report dialog, mobile layouts and dark mode. All requested viewport widths showed no document-level overflow. No live subscription was modified. Allowance and Stripe transition browser scenarios remain outside this UI review. |
 
 ### Verification log (9 Dec 2026)
 
@@ -18,7 +32,7 @@
 - `npm run lint:imports` — passed (629 files).
 - `npm run build` — Laravel Mix production build and theme CSS gate passed.
 - `git diff --check` — passed.
-- Browser smoke attempted against local app and with installed Chrome; the OS denied browser process startup. Visual QA and real PDF inspection are still required in an environment where Chrome can launch.
+- The initial browser process was denied by macOS sandbox permissions. Playwright was then run with the approved local browser escalation; visual QA and real PDF inspection completed in the refinement pass above.
 
 ## Selected-account Premium Plus access (9 Dec 2026)
 
@@ -728,3 +742,34 @@ Recording commands (J4, unchanged): `npm run preview-sandbox:record` / `preview-
 ### Scope note
 
 - No live customer subscription or Stripe account was modified. Paid plan changes continue through the existing Stripe subscription update/schedule service and are covered with Stripe-mocked lifecycle tests.
+
+## Progress Insights layout polish — 2026-12-09
+
+### Implemented
+
+- Premium users no longer see the duplicate empty Basic practice chart beside the Advanced analytics charts.
+- Insights now uses one full-width chart column, removing the narrow nested layout that caused chart legends and labels to collide.
+- Advanced chart cards have more room for axes and legends; the grid remains responsive, and insufficient-data messaging stays in place for Basic users.
+
+### Verification
+
+- `npm run build` — passed; production bundles compiled and the theme CSS gate passed.
+- `git diff --check` — passed. Generated CSS artifacts from the build were restored.
+- Rendered browser QA was not available because the local PHP server cannot bind loopback ports in this environment.
+
+## Recite Check Results modal plan-aware polish — 2026-12-09
+
+### Implemented
+
+- The active result modal now reads the server entitlement snapshot and shows each plan with its actual daily allowance (including “Unlimited checks” for Premium Plus). Weak-ayah word guidance is available only when the entitlement grants advanced analytics; Premium Plus uses its existing full-access entitlement.
+- Free users keep the core assessment summary and see a compact Premium explanation when the assessment contains words to revisit. Paid users see the full word-highlighted ayah review and reference audio.
+- Removed the redundant, sometimes empty “Main focus” panel; the assessment summary and weak-ayah section now carry the recommendation once.
+- Tightened the modal to a 49rem desktop maximum, one scrollable content area, a compact footer, and a 16px inset on small screens. Added a low-contrast plan prompt with dark-mode styling.
+- Updated modal assertions to cover entitlement-gated content and the revised hierarchy.
+
+### Verification
+
+- Focused result/modal tests — 4 passed.
+- `npm run build` — passed; production bundles compiled and the theme CSS gate passed. Generated dashboard CSS was restored after the build.
+- `git diff --check` — passed.
+- Actual browser rendering remains unverified: the local PHP server cannot bind loopback ports in this environment, so I could not open the modal in a browser for a fresh screenshot.

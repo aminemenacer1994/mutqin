@@ -216,12 +216,14 @@ export function buildAiReviewDetails(outcome = 'mixed', extras = {}, result = nu
 
   const durationSeconds = Number(result?.durationSeconds || extras.duration_seconds || 0)
   const matchedWords = estimatedCorrect ?? correctWords
-  // Match % must equal Detected words ratio when word statuses exist (e.g. 10/10 → 100%),
-  // even if scoredAccuracy was reduced by order/structure penalties.
+  // Keep the word ratio available for provisional results. Saved assessments can
+  // explicitly prefer their final score when order or partial-word rules differ.
   const wordMatchPercent = totalWords > 0 && matchedWords != null
     ? Math.max(0, Math.min(100, Math.round((matchedWords / totalWords) * 100)))
     : null
-  const accuracy = wordMatchPercent != null ? wordMatchPercent : scoredAccuracy
+  const accuracy = extras.prefer_scored_accuracy && scoredAccuracy != null
+    ? scoredAccuracy
+    : (wordMatchPercent != null ? wordMatchPercent : scoredAccuracy)
   const noWordsMatched = (matchedWords === 0 || matchedWords == null)
     && ((scoredAccuracy === 0 || accuracy === 0) || correctWords === 0)
   const isValidZeroMatch = assessmentQuality === ASSESSMENT_QUALITY.VALID_ZERO_MATCH

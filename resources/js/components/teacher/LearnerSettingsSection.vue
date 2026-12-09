@@ -103,16 +103,6 @@
       </section>
       </div>
 
-      <section v-show="selectedSection === 'subscription'" :id="`${uid}-panel-subscription`" role="tabpanel" class="card teacher-account learner-settings__card learner-settings__card--plan" :aria-labelledby="showTabs ? `${uid}-tab-subscription` : `${uid}-plan`">
-        <div class="teacher-account__section-head" :class="{ 'visually-hidden': !showTabs }">
-          <span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-credit-card"></i></span>
-          <div>
-            <h2 :id="`${uid}-plan`">{{ t('nav.subscription') }}</h2>
-            <p>{{ t('dashboard.student_settings_plan_hint') }}</p>
-          </div>
-        </div>
-        <ProfilePlanPicker :csrf-token="csrfToken" />
-      </section>
 
       <section
         v-if="teacherSectionEnabled"
@@ -228,7 +218,6 @@
             <button type="submit" class="btn btn-primary btn-sm" :disabled="passwordSaving || !passwordDraft.password || passwordDraft.password !== passwordDraft.password_confirmation">{{ passwordSaving ? t('teacher.saving') : t('dashboard.student_settings_update_password') }}</button>
           </form>
           <div class="learner-settings__account-links">
-            <button type="button" class="btn btn-link dash-text-link" @click="selectSection('subscription')">{{ t('dashboard.student_settings_subscription') }}</button>
             <a href="/profile#sign-in-methods" class="dash-text-link">{{ t('dashboard.student_settings_sign_in') }}</a>
             <a href="/profile#delete-account" class="dash-text-link">{{ t('dashboard.student_settings_delete_account') }}</a>
           </div>
@@ -254,7 +243,6 @@ import LearnerCirclePanel from './LearnerCirclePanel.vue'
 import ParentPlatformSwitch from '../parent/ParentPlatformSwitch.vue'
 import ProfileAvatar from '../shared/ProfileAvatar.vue'
 import ProfileAvatarSettings from '../shared/ProfileAvatarSettings.vue'
-import ProfilePlanPicker from '../account/ProfilePlanPicker.vue'
 import { learningApi } from '../../scripts/api/learning'
 import { setGlobalTheme } from '../../utils/theme'
 import { clearSharedMutqinBrowserResidue } from '../../utils/mutqinStorageKeys'
@@ -263,7 +251,7 @@ import './learner-settings.css'
 
 export default {
   name: 'LearnerSettingsSection',
-  components: { LearnerCirclePanel, ParentPlatformSwitch, ProfileAvatar, ProfileAvatarSettings, ProfilePlanPicker, OfflineAudioUpgradeModal },
+  components: { LearnerCirclePanel, ParentPlatformSwitch, ProfileAvatar, ProfileAvatarSettings, OfflineAudioUpgradeModal },
   mixins: [i18nMixin],
   props: {
     name: { type: String, default: '' },
@@ -322,7 +310,7 @@ export default {
     errorMessage(error) { return Object.values(error?.response?.data?.errors || {}).flat().find(Boolean) || error?.response?.data?.message || this.t('teacher.action_failed') },
     syncLocation() {
       if (this.studentMode) {
-        const aliases = { security: 'profile', photo: 'profile', guardians: 'profile', notifications: 'profile', widgets: 'profile', subscription: 'subscription', billing: 'subscription', plan: 'subscription', general: 'profile' }
+        const aliases = { security: 'profile', photo: 'profile', guardians: 'profile', notifications: 'profile', widgets: 'profile', subscription: 'profile', billing: 'profile', plan: 'profile', general: 'profile' }
         const url = new URL(window.location.href)
         const requested = url.searchParams.get('settings_section')
         const id = aliases[requested] || requested
@@ -334,9 +322,9 @@ export default {
         profile: 'general',
         general: 'general',
         photo: 'general',
-        plan: 'subscription',
-        billing: 'subscription',
-        subscription: 'subscription',
+        plan: 'general',
+        billing: 'general',
+        subscription: 'general',
         downloads: 'preferences',
         preferences: 'preferences',
         security: 'security',
@@ -498,7 +486,7 @@ export default {
         return
       }
       const detail = typeof window !== 'undefined' ? window.history.state?.individualProfileDetail : null
-      const allowed = ['general', 'subscription', 'preferences', 'downloads', 'security']
+      const allowed = ['general', 'preferences', 'downloads', 'security']
       if (allowed.includes(detail)) {
         this.profileDetail = detail
         this.selectedSection = detail
@@ -508,7 +496,7 @@ export default {
       this.profileDetail = this.selectedSection !== 'general' ? this.selectedSection : null
     },
     openMobileProfile(id) {
-      const allowed = ['general', 'subscription', 'preferences', 'downloads', 'security']
+      const allowed = ['general', 'preferences', 'downloads', 'security']
       if (!allowed.includes(id)) return
       this.profileDetail = id
       this.selectedSection = id
@@ -549,7 +537,6 @@ export default {
     mobileProfileRows() {
       return [
         { id: 'general', icon: 'bi-person', label: this.t('dashboard.individual_profile.personal'), hint: this.t('dashboard.individual_profile.personal_hint') },
-        { id: 'subscription', icon: 'bi-credit-card', label: this.t('nav.subscription'), hint: this.t('dashboard.student_settings_plan_hint') },
         { id: 'preferences', icon: 'bi-sliders', label: this.t('dashboard.settings_preferences_tab'), hint: this.t('dashboard.individual_profile.preferences_hint') },
         { id: 'security', icon: 'bi-shield-lock', label: this.t('dashboard.settings_security_tab'), hint: this.t('dashboard.student_settings_security_hint') },
       ]
@@ -581,14 +568,12 @@ export default {
       if (this.studentMode) {
         return [
           { id: 'profile', label: this.t('dashboard.settings_profile_tab') },
-          { id: 'subscription', label: this.t('nav.subscription') },
           ...(this.teacherSectionEnabled ? [{ id: 'teachers', label: this.t('dashboard.settings_teachers_title') }] : []),
           { id: 'preferences', label: this.t('dashboard.settings_preferences_tab') },
         ]
       }
       return [
         { id: 'general', label: this.t('dashboard.settings_profile_tab') },
-        { id: 'subscription', label: this.t('nav.subscription') },
         { id: 'preferences', label: this.t('dashboard.settings_preferences_tab') },
         { id: 'security', label: this.t('dashboard.settings_security_tab') },
       ]
