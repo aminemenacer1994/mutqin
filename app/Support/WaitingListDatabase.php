@@ -124,6 +124,9 @@ final class WaitingListDatabase
             && $alternateTotal > 0
             && $currentTotal === 0;
 
+        $inventory = self::connectionInventory();
+        $recommendedConnection = self::recommendedConnection($inventory, $connection);
+
         return [
             'connection' => $connection,
             'database' => $database,
@@ -135,6 +138,122 @@ final class WaitingListDatabase
             'alternate_count' => $alternateCount,
             'alternate_archived_count' => $alternateArchivedCount,
             'misconfigured' => $misconfigured,
+            'inventory' => $inventory,
+            'recommended_connection' => $recommendedConnection['connection'] ?? null,
+            'recommended_database' => $recommendedConnection['database'] ?? null,
+            'can_sync_alternate' => $misconfigured
+                && is_string($alternateConnection)
+                && $alternateConnection !== '',
         ];
+    }
+
+    /**
+     * @return list<array{
+     *   connection: string,
+     *   database: string,
+     *   has_table: bool,
+     *   active: int,
+     *   archived: int,
+     *   is_waiting_list_connection: bool
+     * }>
+     */
+    public static function connectionInventory(): array
+    {
+        $waitingConnection = self::connectionName();
+        $names = array_values(array_unique(array_filter([
+            $waitingConnection,
+            (string) config('database.default', 'mysql'),
+            self::configuredConnectionName(),
+            self::signupsConnectionConfigured() ? self::SIGNUPS_CONNECTION : null,
+        ])));
+
+        $inventory = [];
+        foreach ($names as $connection) {
+            $hasTable = false;
+            try {
+                $hasTable = Schema::connection($connection)->hasTable((new WaitingListEntry)->getTable());
+            } catch (\Throwable) {
+                $hasTable = false;
+            }
+
+            $counts = $hasTable
+                ? self::countsOnConnection($connection)
+                : ['active' => 0, 'archived' => 0];
+
+            $inventory[] = [
+                'connection' => $connection,
+                'database' => (string) config("database.connections.{$connection}.database", $connection),
+                'has_table' => $hasTable,
+                'active' => $counts['active'],
+                'archived' => $counts['archived'],
+                'is_waiting_list_connection' => $connection === $waitingConnection,
+            ];
+        }
+
+        return $inventory;
+    }
+
+    /**
+     * @param  list<array{connection: string, database: string, has_table: bool, active: int, archived: int, is_waiting_list_connection: bool}>  $inventory
+     * @return array{connection: string, database: string}|array{}
+     */
+    private static function recommendedConnection(array $inventory, string $waitingConnection): array
+    {
+        $best = null;
+        $bestTotal = 0;
+
+        foreach ($inventory as $row) {
+            if (! $row['has_table']) {
+                continue;
+            }
+
+            $total = (int) $row['active'] + (int) $row['archived'];
+            if ($total <= $bestTotal) {
+                continue;
+            }
+
+            if ($row['connection'] === $waitingConnection && $total > 0) {
+                return [];
+            }
+
+            $bestTotal = $total;
+            $best = $row;
+        }
+
+        if ($best === null || $bestTotal === 0) {
+            return [];
+        }
+
+        return [
+            'connection' => (string) $best['connection'],
+            'database' => (string) $best['database'],
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function configurationHints(): array
+    {
+        $hints = [];
+        $meta = self::storageMeta();
+
+        if ($meta['misconfigured']) {
+            $hints[] = 'Waiting-list reads connection ['.$meta['connection'].'] (database '.$meta['database'].') but '
+                .$meta['alternate_count'].' active signup(s) exist on ['.$meta['alternate_connection'].'] (database '
+                .($meta['alternate_database'] ?? '').').';
+            $hints[] = 'Fix connection: set MUTQIN_WAITING_LIST_DB_CONNECTION='.($meta['alternate_connection'] ?? 'mysql')
+                .' or unset MUTQIN_SIGNUP_DB_* so the app default DB is used, then run php artisan config:clear.';
+            $hints[] = 'Or copy signups into the configured database: php artisan mutqin:waiting-list-sync --from-alternate';
+        }
+
+        if (($meta['active_count'] + $meta['archived_count']) === 0
+            && ($meta['alternate_count'] ?? 0) === 0
+            && ($meta['alternate_archived_count'] ?? 0) === 0) {
+            $hints[] = 'No signups on any known connection. After migrate:fresh, restore from a CSV export: php artisan mutqin:waiting-list-import path/to/mutqin-waiting-list.csv';
+            $hints[] = 'For production signups locally, set MUTQIN_SIGNUP_DB_* in .env (see .env.example), then php artisan config:clear.';
+        }
+
+        return $hints;
     }
 }

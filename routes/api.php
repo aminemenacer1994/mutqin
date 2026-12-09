@@ -141,6 +141,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/admin/teacher-beta/settings', [AdminTeacherBetaController::class, 'updateSettings'])->name('api.admin.teacher-beta.settings.update');
         Route::put('/admin/teacher-beta/groups/{group}', [AdminTeacherBetaController::class, 'updateGroup'])->name('api.admin.teacher-beta.groups.update');
         Route::get('/admin/waiting-list', [AdminWaitingListController::class, 'index'])->name('api.admin.waiting-list.index');
+        Route::get('/admin/waiting-list/storage', [AdminWaitingListController::class, 'storage'])->name('api.admin.waiting-list.storage');
+        Route::post('/admin/waiting-list/import', [AdminWaitingListController::class, 'importCsv'])->name('api.admin.waiting-list.import');
+        Route::post('/admin/waiting-list/sync-alternate', [AdminWaitingListController::class, 'syncAlternate'])
+            ->name('api.admin.waiting-list.sync-alternate');
         Route::post('/admin/waiting-list/restore-archived', [AdminWaitingListController::class, 'restoreArchived'])
             ->name('api.admin.waiting-list.restore-archived');
         Route::get('/admin/waiting-list/export', [AdminWaitingListController::class, 'export'])->name('api.admin.waiting-list.export');

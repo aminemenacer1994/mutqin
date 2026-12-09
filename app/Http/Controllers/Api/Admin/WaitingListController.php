@@ -9,6 +9,7 @@ use App\Rules\WaitingListEmail;
 use App\Services\AdminDashboardService;
 use App\Services\WaitingListAnalyticsService;
 use App\Services\WaitingListLaunchCampaignService;
+use App\Services\WaitingListRecoveryService;
 use App\Support\BulkMailQueue;
 use App\Support\WaitingListDatabase;
 use Illuminate\Http\JsonResponse;
@@ -79,6 +80,89 @@ class WaitingListController extends Controller
             'processed' => $result['processed'],
             'deliveries' => $result['waiting_list'],
         ])->header('Cache-Control', 'private, no-store, no-cache, must-revalidate');
+    }
+
+    public function storage(Request $request): JsonResponse
+    {
+        $this->admin($request);
+
+        $meta = WaitingListDatabase::storageMeta();
+
+        return response()->json([
+            'storage' => $meta,
+            'hints' => WaitingListDatabase::configurationHints(),
+        ])->header('Cache-Control', 'private, no-store, no-cache, must-revalidate');
+    }
+
+    public function importCsv(Request $request, WaitingListRecoveryService $recovery): JsonResponse
+    {
+        $this->admin($request);
+
+        if (! WaitingListDatabase::hasTable()) {
+            return response()->json([
+                'message' => __('admin.waiting_list.storage_unavailable'),
+            ], 503);
+        }
+
+        $validated = $request->validate([
+            'file' => ['required', 'file', 'mimes:csv,txt', 'max:10240'],
+            'dry_run' => ['nullable', 'boolean'],
+        ]);
+
+        $upload = $validated['file'];
+        $path = $upload->getRealPath();
+        if (! is_string($path) || $path === '') {
+            return response()->json(['message' => __('admin.waiting_list.import_failed')], 422);
+        }
+
+        $result = $recovery->importFromCsv($path, $request->boolean('dry_run'));
+
+        return response()->json([
+            'message' => __('admin.waiting_list.imported', [
+                'imported' => $result['imported'],
+                'restored' => $result['restored'],
+                'skipped' => $result['skipped'],
+            ]),
+            'result' => $result,
+        ]);
+    }
+
+    public function syncAlternate(Request $request, WaitingListRecoveryService $recovery): JsonResponse
+    {
+        $this->admin($request);
+
+        $validated = $request->validate([
+            'dry_run' => ['nullable', 'boolean'],
+            'include_archived' => ['nullable', 'boolean'],
+        ]);
+
+        $storage = WaitingListDatabase::storageMeta();
+        if (! ($storage['can_sync_alternate'] ?? false)) {
+            return response()->json([
+                'message' => __('admin.waiting_list.sync_unavailable'),
+                'storage' => $storage,
+            ], 422);
+        }
+
+        try {
+            $result = $recovery->syncFromAlternate(
+                $request->boolean('include_archived', true),
+                $request->boolean('dry_run')
+            );
+        } catch (\InvalidArgumentException $exception) {
+            return response()->json([
+                'message' => $exception->getMessage(),
+            ], 422);
+        }
+
+        return response()->json([
+            'message' => __('admin.waiting_list.synced', [
+                'imported' => $result['imported'],
+                'updated' => $result['updated'],
+            ]),
+            'result' => $result,
+            'storage' => WaitingListDatabase::storageMeta(),
+        ]);
     }
 
     public function index(Request $request): JsonResponse

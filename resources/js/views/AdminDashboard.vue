@@ -783,9 +783,30 @@
                 </button>
               </div>
             </div>
+            <div v-else-if="waitingStorageMismatchMessage" class="admin-banner" role="alert">
+              <p>{{ waitingStorageMismatchMessage }}</p>
+              <div v-if="waitingCanSyncAlternate" class="admin-banner__actions">
+                <button
+                  type="button"
+                  class="admin-btn admin-btn--primary admin-btn--sm"
+                  :disabled="waitingSyncBusy"
+                  @click="askSyncAlternateWaiting"
+                >
+                  {{ waitingSyncAlternateLabel }}
+                </button>
+              </div>
+            </div>
             <p v-else-if="waitingEmptyDiagnostic" class="admin-banner admin-banner--muted" role="status">
               {{ waitingEmptyDiagnostic }}
+              <span class="admin-banner__hint">{{ t('admin.waiting_list.importCsvHint') }}</span>
             </p>
+            <input
+              ref="waitingListImportInput"
+              type="file"
+              accept=".csv,text/csv"
+              class="visually-hidden"
+              @change="onWaitingListImportChange"
+            >
             <div class="admin-toolbar">
               <div class="admin-toolbar__row">
                 <div class="admin-toolbar__search-wrap">
@@ -814,6 +835,14 @@
                 <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="exportWaitingList">
                   {{ t('admin.waiting_list.exportCsv') }}
                 </button>
+                <button
+                  type="button"
+                  class="admin-btn admin-btn--ghost admin-btn--sm"
+                  :disabled="waitingImportBusy"
+                  @click="pickWaitingListImport"
+                >
+                  {{ waitingImportBusy ? t('admin.waiting_list.importCsvBusy') : t('admin.waiting_list.importCsv') }}
+                </button>
               </div>
               <p v-if="!waitingLoading && !waitingError && waitingTotal != null" class="admin-results-count">
                 {{ t('admin.waiting_list_showing', { shown: waitingItems.length, total: waitingTotal }) }}
@@ -821,7 +850,7 @@
             </div>
 
             <p v-if="waitingLoading" class="admin-empty">{{ t('admin.drawer_loading') }}</p>
-            <div v-else-if="waitingError" class="admin-empty" role="alert">
+            <div v-else-if="waitingError && !waitingStorageMismatchMessage" class="admin-empty" role="alert">
               <p>{{ waitingError }}</p>
               <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="loadWaitingList(waitingPage || 1)">
                 {{ t('admin.retry') }}
@@ -2123,6 +2152,8 @@ export default {
       waitingDetailError: '',
       waitingDeletingId: null,
       waitingRestoreBusy: false,
+      waitingImportBusy: false,
+      waitingSyncBusy: false,
       selectedWaitingIds: [],
       waitingDeleteFromModal: false,
       syncTimer: null,
@@ -2222,13 +2253,23 @@ export default {
         || ''
       return this.t('admin.waiting_list.emptyDiagnostic', { database: db || '—' })
     },
+    waitingStorageMeta() {
+      return this.data?.meta?.waiting_list_storage || null
+    },
     waitingStorageMismatchMessage() {
-      const storage = this.data?.meta?.waiting_list_storage
+      const storage = this.waitingStorageMeta
       if (!storage?.misconfigured) return ''
       return this.t('admin.waiting_list.storage_mismatch', {
         count: Number(storage.alternate_count || 0),
         database: storage.alternate_database || '',
       })
+    },
+    waitingCanSyncAlternate() {
+      return Boolean(this.waitingStorageMeta?.can_sync_alternate)
+    },
+    waitingSyncAlternateLabel() {
+      const database = this.waitingStorageMeta?.alternate_database || 'alternate'
+      return this.t('admin.waiting_list.syncAlternate', { database })
     },
     snapshotCards() {
       const snapshot = this.data?.snapshot || {}
@@ -2405,6 +2446,7 @@ export default {
       if (this.confirmKind === 'delete_waiting') return this.t('admin.waiting_list.delete')
       if (this.confirmKind === 'bulk_delete_waiting') return this.t('admin.waiting_list.bulkDelete')
       if (this.confirmKind === 'restore_all_waiting') return this.t('admin.waiting_list.restoreAllArchived')
+      if (this.confirmKind === 'sync_alternate_waiting') return this.t('admin.waiting_list.syncAlternate')
       return ''
     },
     confirmMessage() {
@@ -2433,6 +2475,14 @@ export default {
           n: this.waitingArchivedCount || this.waitingTotal || 0,
         })
       }
+      if (this.confirmKind === 'sync_alternate_waiting') {
+        const storage = this.waitingStorageMeta || {}
+        const count = Number(storage.alternate_count || 0) + Number(storage.alternate_archived_count || 0)
+        return this.t('admin.waiting_list.syncAlternateConfirm', {
+          count,
+          database: storage.alternate_database || '',
+        })
+      }
       return ''
     },
     confirmIsDanger() {
@@ -2447,6 +2497,9 @@ export default {
       }
       if (this.confirmKind === 'restore_all_waiting') {
         return this.t('admin.waiting_list.restoreAllArchived')
+      }
+      if (this.confirmKind === 'sync_alternate_waiting') {
+        return this.t('admin.waiting_list.syncAlternate')
       }
       return this.confirmTitle
     },
@@ -2833,6 +2886,62 @@ export default {
         await this.loadFeedback(this.feedbackPage)
       } finally {
         this.bulkBusy = false
+      }
+    },
+    pickWaitingListImport() {
+      this.$refs.waitingListImportInput?.click()
+    },
+    async onWaitingListImportChange(event) {
+      const file = event?.target?.files?.[0]
+      event.target.value = ''
+      if (!file || this.waitingImportBusy) return
+      this.waitingImportBusy = true
+      this.waitingError = ''
+      try {
+        const payload = await adminApi.importWaitingListCsv(file)
+        const result = payload?.result || {}
+        await this.loadWaitingList(1)
+        await this.$refs.waitingAnalytics?.load()
+        await this.refreshSnapshotQuiet()
+        this.showToast(this.t('admin.waiting_list.importCsvDone', {
+          imported: Number(result.imported || 0),
+          restored: Number(result.restored || 0),
+          skipped: Number(result.skipped || 0),
+        }))
+      } catch (error) {
+        const message = error?.response?.data?.message || this.t('admin.waiting_list.importCsvError')
+        this.waitingError = message
+        this.showToast(message, 'error')
+      } finally {
+        this.waitingImportBusy = false
+      }
+    },
+    askSyncAlternateWaiting() {
+      if (!this.waitingCanSyncAlternate || this.waitingSyncBusy) return
+      this.confirmKind = 'sync_alternate_waiting'
+      this.confirmRow = { id: 'sync-alternate' }
+      this.confirmOpen = true
+    },
+    async syncAlternateWaiting() {
+      if (this.waitingSyncBusy) return
+      this.waitingSyncBusy = true
+      this.waitingError = ''
+      try {
+        const payload = await adminApi.syncAlternateWaitingList()
+        const result = payload?.result || {}
+        await this.loadWaitingList(1)
+        await this.$refs.waitingAnalytics?.load()
+        await this.refreshSnapshotQuiet()
+        this.showToast(this.t('admin.waiting_list.syncAlternateDone', {
+          imported: Number(result.imported || 0),
+          updated: Number(result.updated || 0),
+        }))
+      } catch (error) {
+        const message = error?.response?.data?.message || this.t('admin.waiting_list.syncAlternateError')
+        this.waitingError = message
+        this.showToast(message, 'error')
+      } finally {
+        this.waitingSyncBusy = false
       }
     },
     async exportWaitingList() {
@@ -3441,7 +3550,13 @@ export default {
     },
     async runConfirmAction() {
       if (!this.confirmKind) return
-      if (this.confirmKind !== 'bulk_delete_feedback' && this.confirmKind !== 'bulk_delete_waiting' && this.confirmKind !== 'restore_all_waiting' && !this.confirmRow?.id) return
+      if (
+        this.confirmKind !== 'bulk_delete_feedback'
+        && this.confirmKind !== 'bulk_delete_waiting'
+        && this.confirmKind !== 'restore_all_waiting'
+        && this.confirmKind !== 'sync_alternate_waiting'
+        && !this.confirmRow?.id
+      ) return
       this.confirmBusy = true
       try {
         if (this.confirmKind === 'reset') {
@@ -3458,6 +3573,8 @@ export default {
           await this.bulkDeleteWaiting()
         } else if (this.confirmKind === 'restore_all_waiting') {
           await this.restoreAllArchivedWaiting()
+        } else if (this.confirmKind === 'sync_alternate_waiting') {
+          await this.syncAlternateWaiting()
         }
         this.confirmOpen = false
         this.confirmKind = ''

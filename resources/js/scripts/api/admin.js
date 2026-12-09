@@ -199,6 +199,33 @@ export const adminApi = {
     return Number(data?.restored || 0)
   },
 
+  async getWaitingListStorage() {
+    const { data } = await withRetry(() =>
+      http.get('/admin/waiting-list/storage', {
+        headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
+      })
+    )
+    return data
+  },
+
+  async importWaitingListCsv(file, { dryRun = false } = {}) {
+    const body = new FormData()
+    body.append('file', file)
+    if (dryRun) body.append('dry_run', '1')
+    const { data } = await http.post('/admin/waiting-list/import', body, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
+    return data
+  },
+
+  async syncAlternateWaitingList({ dryRun = false, includeArchived = true } = {}) {
+    const { data } = await http.post('/admin/waiting-list/sync-alternate', {
+      dry_run: dryRun ? 1 : 0,
+      include_archived: includeArchived ? 1 : 0,
+    })
+    return data
+  },
+
   async getUsers({
     limit = 20,
     page = 1,

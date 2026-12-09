@@ -30,7 +30,9 @@ class WaitingListEntriesCommand extends Command
             $this->warn("No signups in database [{$database}].");
             $this->line('Live production signups are on the production MySQL cluster, not local phpMyAdmin.');
             $this->line('View them at: '.MutqinDomains::adminUrl('waiting-list').' (admin login)');
-            $this->line('If you ran migrate:fresh, local rows were dropped — use a DB backup or production connection.');
+            $this->line('If you ran migrate:fresh, local rows were dropped — import CSV or sync from another DB.');
+            $this->line('Diagnose: php artisan mutqin:waiting-list-doctor');
+            $this->line('Import export: php artisan mutqin:waiting-list-import path/to/mutqin-waiting-list.csv');
             $this->line('Archived signups can be restored with: php artisan mutqin:waiting-list-restore');
 
             return self::SUCCESS;
