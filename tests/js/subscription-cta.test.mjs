@@ -59,9 +59,11 @@ const premiumUpgrade = resolvePricingCta({
   canManageBilling: true,
   trialEligible: true,
   trialUsed: false,
+  checkoutPlanKey: 'premium_plus_monthly',
   labels,
 })
-assert.equal(premiumUpgrade.ctaType, 'portal')
+assert.equal(premiumUpgrade.ctaType, 'checkout')
+assert.equal(premiumUpgrade.checkoutPlan, 'premium_plus_monthly')
 assert.equal(premiumUpgrade.ctaLabel, 'Upgrade to Premium Plus')
 
 const downgrade = resolvePricingCta({
@@ -70,10 +72,12 @@ const downgrade = resolvePricingCta({
   authenticated: true,
   hasPaidAccess: true,
   canManageBilling: true,
+  checkoutPlanKey: 'premium_monthly',
   labels,
 })
 assert.equal(downgrade.ctaLabel, 'Downgrade')
-assert.equal(downgrade.ctaType, 'portal')
+assert.equal(downgrade.ctaType, 'checkout')
+assert.equal(downgrade.checkoutPlan, 'premium_monthly')
 
 const scheduled = resolvePricingCta({
   cardId: 'premium',

@@ -108,6 +108,18 @@ export function resolvePricingCta({
     label = labels.downgrade || ''
   }
 
+  if (rankDelta !== 0 && checkoutPlanKey) {
+    return {
+      ctaType: 'checkout',
+      checkoutPlan: checkoutPlanKey,
+      checkoutFormId,
+      ctaLabel: label,
+      ctaClass: btnClass,
+      isCurrent: false,
+      isScheduled: false,
+    }
+  }
+
   if (hasPaidAccess && canManageBilling) {
     return {
       ctaType: 'portal',

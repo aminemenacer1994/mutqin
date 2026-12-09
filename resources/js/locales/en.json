@@ -1373,6 +1373,8 @@
       "beginnerDesc": "Free. One ayah at a time, hide the text, and listen and repeat.",
       "advanced": "Advanced Tools",
       "advancedDesc": "Join ayahs together and highlight memory words for smoother recall.",
+      "locked": "Available with Premium. These tools stay visible so you can see what unlocks.",
+      "unlock": "Unlock Premium",
       "showLess": "Show less"
     },
     "activePracticeSetup": {
@@ -4779,6 +4781,9 @@
       "searchPrompt": "Today's Find an Ayah searches are used. Your current results stay here. Premium includes more searches each day.",
       "sessionsPrompt": "This plan's saved-session capacity is full. Delete a session to free a place, or upgrade for a higher capacity.",
       "stateRemaining": "Remaining",
+      "triesLeft": "{remaining} tries left",
+      "triesLeftOne": "1 try left",
+      "savesLeft": "{remaining} saves left of {limit}",
       "stateApproaching": "Approaching limit",
       "stateReached": "Limit reached",
       "stateUnlimited": "Unlimited",

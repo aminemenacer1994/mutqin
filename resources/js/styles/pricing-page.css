@@ -47,25 +47,20 @@
   );
   --pricing-switch-active-bg: linear-gradient(
     145deg,
-    color-mix(in srgb, var(--accent, #8b5e3c) 92%, #fff) 0%,
-    var(--accent, #8b5e3c) 42%,
-    var(--pricing-emerald-deep) 100%
+    #c4a484 0%,
+    #8b5e3c 55%,
+    #5c3b24 100%
   );
   --pricing-switch-active-bg-hover: linear-gradient(
     145deg,
-    color-mix(in srgb, var(--accent, #8b5e3c) 78%, #fff) 0%,
-    var(--accent, #8b5e3c) 38%,
-    color-mix(in srgb, var(--pricing-emerald-deep) 88%, #000) 100%
+    #d2b494 0%,
+    #8b5e3c 48%,
+    #4a2e1c 100%
   );
   --pricing-switch-active-ink: #fffaf5;
   --pricing-switch-focus: 0 0 0 3px color-mix(in srgb, var(--accent, #8b5e3c) 28%, transparent);
-  --pricing-btn-premium: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--accent, #8b5e3c) 86%, #fff) 0%,
-    var(--accent, #8b5e3c) 48%,
-    var(--pricing-emerald-deep) 100%
-  );
-  --pricing-btn-plus: linear-gradient(145deg, #a77145 0%, var(--pricing-forest) 52%, #4a2f1c 100%);
+  --pricing-btn-premium: linear-gradient(145deg, #c4a484 0%, #8b5e3c 48%, #5c3b24 100%);
+  --pricing-btn-plus: linear-gradient(145deg, #d4b896 0%, #a47148 46%, #6b4226 100%);
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -792,8 +787,8 @@
 .pricing-page .pricing-card--featured .btn--premium,
 .pricing-page .pricing-card--featured .btn--primary {
   background: var(--pricing-btn-premium);
-  border-color: color-mix(in srgb, var(--pricing-emerald-deep) 42%, transparent);
-  color: #ecfdf5;
+  border-color: #5c3b24;
+  color: #fffaf5;
   box-shadow:
     0 2px 6px color-mix(in srgb, var(--pricing-emerald-deep) 22%, transparent),
     0 10px 22px color-mix(in srgb, var(--success, #059669) 28%, transparent),
@@ -802,13 +797,8 @@
 
 .pricing-page .pricing-card--featured .btn--premium:hover,
 .pricing-page .pricing-card--featured .btn--primary:hover {
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--success, #059669) 72%, #fff) 0%,
-    var(--success, #059669) 45%,
-    color-mix(in srgb, var(--pricing-emerald-deep) 94%, #000) 100%
-  );
-  color: #ecfdf5;
+  background: linear-gradient(145deg, #d2b494 0%, #8b5e3c 48%, #4a2e1c 100%);
+  color: #fffaf5;
   box-shadow:
     0 4px 10px color-mix(in srgb, var(--pricing-emerald-deep) 24%, transparent),
     0 14px 28px color-mix(in srgb, var(--success, #059669) 32%, transparent),
@@ -1041,8 +1031,8 @@
 
 .pricing-page .pricing-card--plus .btn--plus {
   background: var(--pricing-btn-plus);
-  border-color: color-mix(in srgb, var(--pricing-forest) 58%, var(--border));
-  color: #f0fdf4;
+  border-color: #6b4226;
+  color: #fffaf5;
   box-shadow:
     0 2px 6px color-mix(in srgb, #0a4f3a 24%, transparent),
     0 10px 22px color-mix(in srgb, var(--pricing-forest) 26%, transparent),
@@ -1050,7 +1040,7 @@
 }
 
 .pricing-page .pricing-card--plus .btn--plus:hover {
-  background: linear-gradient(145deg, #18a07a 0%, var(--pricing-forest) 50%, #0c5c44 100%);
+  background: linear-gradient(145deg, #e0c7a4 0%, #a47148 48%, #5c3b24 100%);
   box-shadow:
     0 4px 10px color-mix(in srgb, #0a4f3a 26%, transparent),
     0 14px 28px color-mix(in srgb, var(--pricing-forest) 30%, transparent),

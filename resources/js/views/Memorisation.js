@@ -2972,6 +2972,14 @@ export default {
     aiTestModalsEnabled() {
       return AI_TEST_MODALS_ENABLED === true
     },
+    aiCheckAllowanceLabel() {
+      const usage = this.featureAllowances?.ai_assessment
+      if (!usage || usage.unlimited === true) return ''
+      const remaining = Number(usage.remaining)
+      if (!Number.isFinite(remaining)) return ''
+      if (remaining === 1) return this.t('toasts.billingAllowance.triesLeftOne')
+      return this.t('toasts.billingAllowance.triesLeft', { remaining })
+    },
     canUsePremiumTechniques() {
       void this.entitlementTick
       const features = typeof window !== 'undefined' ? window.mutqinEntitlements?.features : null
@@ -17021,7 +17029,11 @@ export default {
             || row?.restore?.continueSession?.backendSessionId
             || 0
           )
-          return rowId > 0 && rowId === backendId
+          if (!(rowId > 0 && rowId === backendId)) return false
+          const samePlace = String(row?.config?.chapterId || '') === String(session?.config?.chapterId || '')
+            && Number(row?.config?.rangeStart || 0) === Number(session?.config?.rangeStart || 0)
+            && Number(row?.config?.rangeEnd || 0) === Number(session?.config?.rangeEnd || 0)
+          return samePlace
         })
         if (byBackend >= 0) return byBackend
       }
@@ -18852,10 +18864,11 @@ export default {
         return
       }
 
-      const { session, reason } = this.addSavedSession(
-        this.buildSessionRecord(`${this.currentChapter?.name_simple || 'Session'} ${this.rangeStart}-${this.rangeEnd}`),
-        { replaceOldestWhenFull: true },
-      )
+      const record = this.buildSessionRecord(`${this.currentChapter?.name_simple || 'Session'} ${this.rangeStart}-${this.rangeEnd} · ${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`)
+      record.id = `manual-${Date.now()}`
+      record.backendSessionId = null
+      if (record.config) record.config.backendSessionId = null
+      const { session, reason } = this.addSavedSession(record, { replaceOldestWhenFull: false })
       if (!session) {
         if (reason === 'limit') this.presentSavedSessionLimit()
         else {
@@ -30168,6 +30181,14 @@ export default {
     },
     async startAmdAssessment() {
       if (this.amdBusy || this.amdEndingSoon || this._amdCompleting) return
+      const aiUsage = this.featureAllowances?.ai_assessment
+      if (aiUsage && aiUsage.unlimited !== true && aiUsage.allowed === false) {
+        this.amdStage = AMD_STAGES.ERROR
+        this.amdError = this.t('memorisation.aiCheck.usageCapReached')
+          || 'No AI checks left today. Your tries reset at midnight UTC.'
+        this.openUpgradePricing('ai_recitation')
+        return
+      }
       if (this.recitationCheckRecording) {
         this.amdStage = AMD_STAGES.LISTENING
         this.amdMicStatus = 'granted'
@@ -30276,6 +30297,19 @@ export default {
           this.failAmdOnMicrophoneAccess(error)
           this.playUiTone?.('error')
         } else {
+          const status = Number(error?.cause?.response?.status || error?.response?.status || 0)
+          const reason = String(error?.cause?.response?.data?.reason || error?.response?.data?.reason || '')
+          if (status === 429 || reason === 'daily_limit') {
+            const usage = error?.cause?.response?.data?.usage || error?.response?.data?.usage
+            if (usage && this.featureAllowances) {
+              this.featureAllowances = { ...this.featureAllowances, ai_assessment: usage }
+            }
+            this.amdStage = AMD_STAGES.ERROR
+            this.amdError = this.t('memorisation.aiCheck.usageCapReached')
+              || 'No AI checks left today. Your tries reset at midnight UTC.'
+            this.openUpgradePricing('ai_recitation')
+            return
+          }
           this.amdStage = AMD_STAGES.ERROR
           this.amdError = error?.message || (this.t?.('memorisation.amd.startFailed') || 'Could not start assessment.')
           this.playUiTone?.('error')

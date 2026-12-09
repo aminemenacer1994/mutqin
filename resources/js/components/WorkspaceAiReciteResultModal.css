@@ -7,7 +7,7 @@
   --wrr-muted: var(--ps-muted, #6b6560);
   --wrr-line: var(--ps-line, rgba(78, 58, 38, 0.18));
   --wrr-surface: var(--ps-card, #fffaf3);
-  --wrr-accent: var(--ps-mint, #2e7d64);
+  --wrr-accent: #8b5e3c;
   --wrr-ui: var(--font-ui, "SF Pro Text", "Segoe UI", system-ui, sans-serif);
   --wrr-text: 0.875rem;
   font-family: var(--wrr-ui);
@@ -635,10 +635,11 @@
 
 .workspace-recite-result--refresh .post-session-simple__footer,
 .workspace-recite-result--refresh .post-session-simple__footer--compact {
+  flex: 0 0 auto !important;
   gap: 0.25rem !important;
   padding: 0.4rem 0.8rem calc(0.5rem + env(safe-area-inset-bottom, 0px)) !important;
   border-top: 1px solid var(--wrr-line);
-  background: transparent;
+  background: var(--wrr-surface, #fffaf3);
 }
 
 .workspace-recite-result--refresh .post-session-simple__actions--2 {
@@ -672,6 +673,9 @@
 }
 
 .workspace-recite-result--refresh .post-session-simple__btn--primary {
+  background: linear-gradient(145deg, #c4a484 0%, #8b5e3c 48%, #5c3b24 100%) !important;
+  border-color: #5c3b24 !important;
+  color: #fffaf5 !important;
   box-shadow: none !important;
 }
 

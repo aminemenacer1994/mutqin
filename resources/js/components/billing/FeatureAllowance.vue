@@ -6,7 +6,7 @@
     :data-theme="theme || null"
     role="status"
   >
-    <span class="feature-allowance__state">{{ stateLabel }}</span>
+    <span v-if="stateLabel" class="feature-allowance__state">{{ stateLabel }}</span>
     <span v-if="showCount" class="feature-allowance__label">{{ countLabel }}</span>
     <span v-if="showReset" class="feature-allowance__reset">{{ resetLabel }}</span>
     <button
@@ -39,6 +39,7 @@ export default {
     upgrade: { type: Boolean, default: false },
     manage: { type: Boolean, default: false },
     floating: { type: Boolean, default: false },
+    countStyle: { type: String, default: '' },
   },
   emits: ['upgrade', 'manage'],
   computed: {
@@ -69,6 +70,7 @@ export default {
       }
     },
     stateLabel() {
+      if (this.countStyle === 'tries' || this.countStyle === 'saves') return ''
       if (this.unlimited) return this.unlimitedLabel || this.t('toasts.billingAllowance.stateUnlimited')
       if (this.blocked) return this.t('toasts.billingAllowance.stateReached')
       if (this.warning) return this.t('toasts.billingAllowance.stateApproaching')
@@ -82,6 +84,13 @@ export default {
       const remaining = Number(this.usage?.remaining)
       const limit = Number(this.usage?.limit)
       if (!Number.isFinite(remaining) || !Number.isFinite(limit)) return ''
+      if (this.countStyle === 'tries') {
+        const key = remaining === 1 ? 'toasts.billingAllowance.triesLeftOne' : 'toasts.billingAllowance.triesLeft'
+        return this.t(key, { remaining, limit })
+      }
+      if (this.countStyle === 'saves') {
+        return this.t('toasts.billingAllowance.savesLeft', { remaining, limit })
+      }
       return `${remaining} / ${limit}`
     },
     showReset() {

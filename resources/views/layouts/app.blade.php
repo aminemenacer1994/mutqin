@@ -15249,10 +15249,32 @@ body.session-analysis-modal-open {
             display: none !important;
         }
         .mutqin-upgrade-modal.show {
+            position: fixed;
+            inset: 0;
             z-index: 1085;
+            display: flex !important;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            background: transparent;
+            overflow: auto;
         }
         #mutqin-upgrade-backdrop.show {
+            position: fixed;
+            inset: 0;
             z-index: 1080;
+            display: block !important;
+            background: rgba(32, 24, 16, 0.52);
+            opacity: 1;
+        }
+        #mutqin-upgrade-cta {
+            background: linear-gradient(145deg, #c4a484 0%, #8b5e3c 48%, #5c3b24 100%);
+            border-color: #5c3b24;
+            color: #fffaf5;
+        }
+        #mutqin-upgrade-cta:hover {
+            background: linear-gradient(145deg, #d2b494 0%, #8b5e3c 48%, #4a2e1c 100%);
+            color: #fffaf5;
         }
         .mutqin-upgrade-modal .modal-dialog { width: min(28rem, calc(100% - 1.5rem)); margin: 1rem auto; }
         .mutqin-upgrade-modal .modal-content {
@@ -15457,8 +15479,26 @@ body.session-analysis-modal-open {
                 var trial = tier === 'premium_plus' && currentTier() === 'free' && !(window.mutqinSubscription && window.mutqinSubscription.trial_used);
                 cta.textContent = tier === 'premium' ? copy.cta.premium : (trial ? copy.cta.trial : copy.cta.plus);
                 cta.href = copy.pricingUrl + '?plan=' + encodeURIComponent(planKey(tier));
-                cta.onclick = function () {
+                cta.onclick = function (event) {
+                    if (!window.mutqinAuthCheck) return;
+                    event.preventDefault();
                     try { sessionStorage.setItem('mutqin-upgrade-pending', feature); } catch (e) {}
+                    var form = document.createElement('form');
+                    form.method = 'POST';
+                    form.action = '/checkout';
+                    var token = document.querySelector('meta[name="csrf-token"]');
+                    var csrf = document.createElement('input');
+                    csrf.type = 'hidden';
+                    csrf.name = '_token';
+                    csrf.value = token ? token.getAttribute('content') : '';
+                    var plan = document.createElement('input');
+                    plan.type = 'hidden';
+                    plan.name = 'plan';
+                    plan.value = planKey(tier);
+                    form.appendChild(csrf);
+                    form.appendChild(plan);
+                    document.body.appendChild(form);
+                    form.submit();
                 };
                 returnFocus = document.activeElement;
                 modal.hidden = false;
@@ -15486,9 +15526,6 @@ body.session-analysis-modal-open {
 
             function refreshEntitlements() {
                 if (!window.mutqinAuthCheck) return;
-                var pending = '';
-                try { pending = sessionStorage.getItem('mutqin-upgrade-pending') || ''; } catch (e) {}
-                if (!pending) return;
                 fetch('/api/entitlements', {
                     headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                     credentials: 'same-origin'

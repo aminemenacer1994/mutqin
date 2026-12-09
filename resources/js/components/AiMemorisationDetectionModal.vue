@@ -28,6 +28,7 @@
                   >{{ betaBadge }}</span>
                 </div>
                 <p v-if="rangeLabel" class="amd-range amd-range--premium">{{ rangeLabel }}</p>
+                <p v-if="allowanceLabel" class="amd-allowance" role="status">{{ allowanceLabel }}</p>
               </div>
               <div class="amd-header-aside">
                 <div
@@ -478,6 +479,7 @@ export default {
     enableMicLabel: { type: String, default: 'Enable microphone' },
     tryAgainLabel: { type: String, default: 'Try again' },
     genericError: { type: String, default: 'Please try again in a moment.' },
+    allowanceLabel: { type: String, default: '' },
     emptyAyahTitle: { type: String, default: 'Ayah text not ready' },
     emptyAyahDesc: { type: String, default: 'We could not show the ayah for this check. Close and try again.' },
     showBackToProgress: { type: Boolean, default: false },

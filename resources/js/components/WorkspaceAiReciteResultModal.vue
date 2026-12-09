@@ -87,15 +87,10 @@
                   :data-outcome="view.outcome || 'mixed'"
                   :data-tone="view.outcomeTone"
                 >
-                  <p class="post-session-simple__section-kicker post-session-simple__section-kicker--step">
-                    <span class="post-session-simple__step-num" aria-hidden="true">1</span>
-                    {{ yourResultLabel }}
-                    <span class="post-session-simple__beta-tag mutqin-label--uncertain" role="note">{{ betaBadgeLabel }}</span>
-                  </p>
                   <div class="wrr-hero wrr-hero--editorial" :data-tone="view.outcomeTone || 'mixed'">
                     <p class="wrr-hero__eyebrow">
                       {{ yourResultLabel }}
-                      <span class="wrr-hero__beta">{{ betaBadgeLabel }}</span>
+                      <span v-if="betaBadgeLabel" class="wrr-hero__beta">{{ betaBadgeLabel }}</span>
                     </p>
                     <div class="wrr-hero__headline-row">
                       <h3 class="post-session-simple__outcome-title">

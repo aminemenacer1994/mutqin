@@ -1238,6 +1238,13 @@
   color: #78716c;
 }
 
+.amd-allowance {
+  margin: 0.15rem 0 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #8b5e3c;
+}
+
 .amd-header-aside {
   display: inline-flex;
   align-items: center;
@@ -10041,6 +10048,39 @@ html body .app .tools .practice-group:not([open]) > :not(summary) {
 html body .app .tools .practice-group .practice-tool-stack {
   gap: 0.45rem !important;
   padding: 0 0.25rem 0.3rem !important;
+}
+
+html body .app .tools .practice-group__lock {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.55rem !important;
+  margin: 0 0.35rem 0.45rem !important;
+  padding: 0.7rem 0.8rem !important;
+  border-radius: 0.8rem !important;
+  background: color-mix(in srgb, var(--accent, #8b5e3c) 12%, var(--surface, #fff)) !important;
+  color: var(--text) !important;
+  font-size: 0.84rem !important;
+}
+
+html body .app .tools .practice-group__unlock {
+  margin-inline-start: auto !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  padding: 0.4rem 0.75rem !important;
+  background: linear-gradient(145deg, #c4a484 0%, #8b5e3c 48%, #5c3b24 100%) !important;
+  color: #fffaf5 !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+}
+
+html body .app .tools .practice-group--locked .practice-tool-stack {
+  opacity: 0.42 !important;
+  filter: grayscale(0.35) !important;
+  pointer-events: none !important;
+}
+
+html body .app .tools .practice-group--locked .mode-radio {
+  display: none !important;
 }
 
 html body .app .tools .practice-group .sheet-section--practice {

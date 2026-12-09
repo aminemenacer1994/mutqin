@@ -2573,15 +2573,20 @@
             </div>
             </details>
 
-            <details class="practice-group" open>
+            <details class="practice-group practice-group--advanced" :class="{ 'practice-group--locked': !canUsePremiumTechniques }" open>
               <summary class="practice-group__summary">
                 <span class="practice-group__copy">
                   <strong>{{ t('memorisation.practiceTools.advanced') }}</strong>
-                  <small>{{ t('memorisation.practiceTools.advancedDesc') }}</small>
+                  <small>{{ canUsePremiumTechniques ? t('memorisation.practiceTools.advancedDesc') : t('memorisation.practiceTools.locked') }}</small>
                 </span>
-                <i class="bi bi-chevron-down practice-group__chev" aria-hidden="true"></i>
+                <i class="bi" :class="canUsePremiumTechniques ? 'bi-chevron-down practice-group__chev' : 'bi-lock-fill'" aria-hidden="true"></i>
               </summary>
-            <div class="practice-tool-stack">
+              <div v-if="!canUsePremiumTechniques" class="practice-group__lock">
+                <i class="bi bi-lock-fill" aria-hidden="true"></i>
+                <span>{{ t('memorisation.practiceTools.locked') }}</span>
+                <button type="button" class="practice-group__unlock" @click="openUpgradePricing('memorisation_tools')">{{ t('memorisation.practiceTools.unlock') }}</button>
+              </div>
+            <div class="practice-tool-stack" :class="{ 'is-locked-stack': !canUsePremiumTechniques }">
             <section class="sheet-section sheet-section--practice">
               <div
                 class="sheet-toggle sheet-toggle--practice"
@@ -2920,6 +2925,7 @@
                 <feature-allowance
                   :usage="savedSessionAllowance"
                   :theme="theme"
+                  count-style="saves"
                   :unlimited-label="t('toasts.billingAllowance.unlimitedSessions')"
                   :upgrade-label="t('toasts.billingAllowance.upgrade')"
                   :manage-label="t('toasts.billingAllowance.manageSessions')"
@@ -5490,6 +5496,7 @@
       class="ai-check-allowance"
       :usage="featureAllowances.ai_assessment"
       :theme="theme"
+      count-style="tries"
       :unlimited-label="t('toasts.billingAllowance.unlimitedChecks')"
       :upgrade-label="t('toasts.billingAllowance.upgrade')"
       :upgrade="featureAllowances.ai_assessment.allowed === false"
@@ -5506,6 +5513,7 @@
       :stage="amdStage"
       :title="amdTitle"
       :range-label="amdRangeLabel"
+      :allowance-label="aiCheckAllowanceLabel"
       :beta-badge="amdLabels.betaBadge"
       :disclaimer="amdLabels.disclaimer"
       :disclaimer-note="amdLabels.disclaimerShort"
