@@ -77,6 +77,8 @@
             <i class="bi bi-bookmark" aria-hidden="true"></i>
             {{ lessonsOnFocusDay[0].title || t('teacher.attendance_lesson_untitled') }}
           </p>
+          <details class="teacher-mobile-filters teacher-attendance__filters" :open="desktopShell">
+            <summary v-if="mobileShell"><i class="bi bi-sliders" aria-hidden="true"></i> {{ t('teacher.filters') }}<i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
           <label class="teacher-attendance__field teacher-attendance__field--grow">
             <span class="visually-hidden">{{ t('teacher.attendance_filter_student') }}</span>
             <input
@@ -95,6 +97,7 @@
               <option v-for="option in registerStatusOptions" :key="option.id" :value="option.id">{{ t(option.label) }}</option>
             </select>
           </label>
+          </details>
           <button
             type="button"
             class="btn btn-outline-secondary btn-sm teacher-attendance__mark-all"

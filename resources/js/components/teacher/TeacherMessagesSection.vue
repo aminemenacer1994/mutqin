@@ -66,7 +66,7 @@
       data-mobile-ptr-root
       data-mobile-scroll-pane="teacher-messages"
       :class="{
-        'is-detail-open': Boolean(activeStudent) || Boolean(activeParent),
+        'is-detail-open': activeTab === 'students' ? Boolean(activeStudent) : Boolean(activeParent),
         'teacher-messages-desk__workspace--students': activeTab === 'students',
         'teacher-messages-desk__workspace--parents': activeTab === 'parents',
       }"

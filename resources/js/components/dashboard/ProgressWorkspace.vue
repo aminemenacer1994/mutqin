@@ -1,0 +1,369 @@
+<template>
+  <section class="progress-workspace" data-testid="individual-progress-page" :aria-busy="loading">
+    <header class="pw-heading">
+      <div>
+        <span class="pw-kicker">{{ w('your_space') }}</span>
+        <h1>{{ t('dashboard.jump_progress') }}</h1>
+        <p>{{ w('intro') }}</p>
+      </div>
+      <button class="pw-button pw-button--quiet pw-export" type="button" :disabled="downloadBusy || !payload" @click="$emit('download')">
+        <i class="bi" :class="downloadBusy ? 'bi-hourglass-split' : 'bi-download'" aria-hidden="true"></i>
+        <span>{{ downloadBusy ? t('common.loading') : w('export_pdf') }}</span>
+      </button>
+    </header>
+    <p v-if="downloadError" class="pw-message pw-message--error" role="alert">{{ downloadError }}</p>
+    <nav class="pw-navigation" :aria-label="t('dashboard.progress_sections_label')">
+      <button v-for="item in tabs" :key="item.id" type="button" :class="{ 'is-selected': tab === item.id }" :aria-current="tab === item.id ? 'page' : undefined" @click="$emit('set-tab', item.id)">
+        <i class="bi" :class="item.icon" aria-hidden="true"></i>
+        <span>{{ item.label }}</span>
+        <span v-if="item.id === 'recitation' && weakItems.length" class="pw-nav-count">{{ weakItems.length }}</span>
+      </button>
+    </nav>
+    <div v-if="loading && !payload" class="pw-loading" role="status">
+      <span></span>
+      <p>{{ t('dashboard.progress_loading') }}</p>
+    </div>
+    <div v-else-if="error && !payload" class="pw-empty pw-panel" role="alert">
+      <i class="bi bi-cloud-slash" aria-hidden="true"></i>
+      <h2>{{ t('dashboard.progress_error') }}</h2>
+      <button class="pw-button" type="button" @click="$emit('retry')">{{ t('dashboard.retry') }}</button>
+    </div>
+    <template v-else-if="payload">
+      <p v-if="error" class="pw-message pw-message--error" role="alert">{{ t('dashboard.progress_error') }} <button type="button" @click="$emit('retry')">{{ t('dashboard.retry') }}</button>
+      </p>
+      <div v-if="tab === 'learning'" class="pw-page">
+        <section class="pw-hero" :aria-label="w('next_practice')">
+          <div class="pw-hero__main">
+            <span class="pw-hero__eyebrow">
+              <i class="bi bi-bookmark-check" aria-hidden="true"></i>{{ w('next_practice') }}</span>
+            <h2>{{ resumePassage?.label || p('empty_memorise') }}</h2>
+            <p v-if="!resumePassage">{{ w('start_hint') }}</p>
+            <div class="pw-hero__actions">
+              <a class="pw-button pw-button--light" :href="memorisation.continue_href || memorisation.start_href">{{ resumePassage ? w('continue_practice') : p('empty_memorise') }}<i class="bi bi-arrow-right" aria-hidden="true"></i>
+              </a>
+              <a class="pw-hero__link" :href="memorisation.start_href">{{ w('choose_passage') }}</a>
+            </div>
+          </div>
+          <div class="pw-hero__totals">
+            <span class="pw-hero__total-label">{{ p('window_all') }}</span>
+            <div class="pw-total">
+              <i class="bi bi-book" aria-hidden="true"></i>
+              <strong>{{ memorisation.confirmed || 0 }}</strong>
+              <span>{{ w('memorised_ayahs') }}</span>
+            </div>
+            <div class="pw-total">
+              <i class="bi bi-check2-circle" aria-hidden="true"></i>
+              <strong>{{ completedSurahs }}</strong>
+              <span>{{ w('completed_surahs') }}</span>
+            </div>
+            <div class="pw-total">
+              <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+              <strong>{{ revision.unique_ayahs || 0 }}</strong>
+              <span>{{ p('ayahs_revised') }}</span>
+            </div>
+          </div>
+        </section>
+        <div class="pw-learning-grid">
+          <section class="pw-panel pw-library">
+            <header class="pw-panel-heading">
+              <div>
+                <h2>
+                  <i class="bi bi-journal-bookmark" aria-hidden="true"></i>{{ w('your_surahs') }}</h2>
+                <p>{{ w('library_count', { n: surahs.length }) }}</p>
+              </div>
+              <a class="pw-icon-button" :href="memorisation.start_href" :aria-label="w('choose_passage')">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i>
+              </a>
+            </header>
+            <div class="pw-library-controls">
+              <label class="pw-search">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input v-model="surahQuery" type="search" :placeholder="w('search_surahs')" :aria-label="w('search_surahs')" />
+              </label>
+              <div class="pw-filters" role="group" :aria-label="w('filter_surahs')">
+                <button v-for="filter in libraryFilters" :key="filter.id" type="button" :class="{ 'is-selected': libraryFilter === filter.id }" :aria-pressed="libraryFilter === filter.id" @click="libraryFilter = filter.id">{{ filter.label }}<span>{{ filter.count }}</span>
+                </button>
+              </div>
+            </div>
+            <ul v-if="filteredSurahs.length" class="pw-surahs">
+              <li v-for="surah in filteredSurahs" :key="surah.surah_number" class="pw-surah">
+                <span class="pw-surah__number">{{ String(surah.surah_number).padStart(2, '0') }}</span>
+                <div class="pw-surah__name">
+                  <div class="pw-surah__titles">
+                    <strong>{{ surah.surah_name }}</strong>
+                    <span class="pw-surah__arabic" lang="ar" dir="rtl">{{ surah.surah_name_ar }}</span>
+                  </div>
+                  <span>{{ w('ayah_count', { done: surah.memorised || 0, total: surah.total || '—' }) }}</span>
+                </div>
+                <span class="pw-badge" :class="progressClass(surah)">
+                  <i v-if="isComplete(surah)" class="bi bi-check2" aria-hidden="true"></i>{{ isComplete(surah) ? w('complete') : `${Math.round(surah.percent || 0)}%` }}</span>
+                <a class="pw-row-action" :href="surahHref(surah)" :aria-label="`${p('practise_range')} ${surah.surah_name}`">{{ p('practise_range') }}<i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </a>
+              </li>
+            </ul>
+            <div v-else class="pw-empty">
+              <i class="bi bi-search" aria-hidden="true"></i>
+              <h3>{{ surahs.length ? w('no_matches') : w('library_empty') }}</h3>
+              <button v-if="surahs.length" class="pw-text-button" type="button" @click="surahQuery = ''; libraryFilter = 'all'">{{ w('clear_filters') }}</button>
+              <a v-else class="pw-button" :href="memorisation.start_href">{{ p('empty_memorise') }}</a>
+            </div>
+            <footer v-if="surahs.length" class="pw-panel-note">
+              <i class="bi bi-info-circle" aria-hidden="true"></i>{{ p('learning_totals_hint') }}</footer>
+          </section>
+          <aside class="pw-learning-side">
+            <section class="pw-panel pw-revision">
+              <header class="pw-panel-heading">
+                <div>
+                  <h2>
+                    <i class="bi bi-arrow-repeat" aria-hidden="true"></i>{{ p('recommendations') }}</h2>
+                  <p>{{ w('revision_hint') }}</p>
+                </div>
+                <span class="pw-count">{{ revisionQueue.length }}</span>
+              </header>
+              <ol v-if="revisionQueue.length" class="pw-queue">
+                <li v-for="(item, index) in revisionQueue.slice(0, showAllRevision ? revisionQueue.length : 3)" :key="`${item.surah_number}-${item.from}-${index}`">
+                  <span class="pw-queue__index">{{ index + 1 }}</span>
+                  <div>
+                    <strong>{{ item.label }}</strong>
+                    <span>{{ revisionReason(item) }}</span>
+                  </div>
+                  <a class="pw-icon-button" :href="item.href || revision.start_href" :aria-label="`${p('revise')} ${item.label}`">
+                    <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                  </a>
+                </li>
+              </ol>
+              <div v-else class="pw-empty pw-empty--small">
+                <p>{{ p('recommendations_empty') }}</p>
+                <a class="pw-row-action" :href="revision.start_href">{{ p('revise') }}<i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </a>
+              </div>
+              <button v-if="revisionQueue.length > 3" type="button" class="pw-panel-link" :aria-expanded="showAllRevision" @click="showAllRevision = !showAllRevision">{{ showAllRevision ? w('show_less') : w('view_all') }}<i class="bi" :class="showAllRevision ? 'bi-chevron-up' : 'bi-chevron-down'" aria-hidden="true"></i>
+              </button>
+            </section>
+            <section class="pw-panel pw-recent">
+              <header class="pw-panel-heading">
+                <h2>
+                  <i class="bi bi-clock-history" aria-hidden="true"></i>{{ p('recent_title') }}</h2>
+              </header>
+              <ul v-if="history.length" class="pw-timeline">
+                <li v-for="(item, index) in history.slice(0, showAllHistory ? history.length : 3)" :key="`${item.kind}-${item.at}-${index}`">
+                  <span class="pw-timeline__dot" :class="{ 'pw-timeline__dot--revision': item.kind === 'revise' }">
+                  </span>
+                  <div>
+                    <strong>{{ item.label }}</strong>
+                    <span>{{ p(item.kind === 'revise' ? 'kind_revise' : 'kind_memorise') }} · {{ formatDate(item.at) }}</span>
+                  </div>
+                  <a v-if="item.href" class="pw-icon-button" :href="item.href" :aria-label="`${p('practise_range')} ${item.label}`">
+                    <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+                  </a>
+                </li>
+              </ul>
+              <p v-else class="pw-empty">{{ p('recent_empty') }}</p>
+              <button v-if="history.length > 3" type="button" class="pw-panel-link" :aria-expanded="showAllHistory" @click="showAllHistory = !showAllHistory">{{ showAllHistory ? w('show_less') : w('view_all') }}<i class="bi" :class="showAllHistory ? 'bi-chevron-up' : 'bi-chevron-down'" aria-hidden="true"></i>
+              </button>
+            </section>
+          </aside>
+        </div>
+      </div>
+      <div v-else-if="tab === 'recitation'" class="pw-page">
+        <section class="pw-panel pw-focus">
+          <header class="pw-section-intro">
+            <div>
+              <span class="pw-kicker">{{ p('tab_recitation') }}</span>
+              <h2>{{ w('focus_title') }}</h2>
+              <p>{{ w('focus_hint') }}</p>
+            </div>
+            <a class="pw-button" :href="ai.start_href">
+              <i class="bi bi-mic" aria-hidden="true"></i>{{ w('start_check') }}</a>
+          </header>
+          <div class="pw-focus-metrics" role="group" :aria-label="p('weak_ayahs_filter')">
+            <button v-for="filter in focusFilters" :key="filter.id" type="button" :class="['pw-focus-metric', `pw-focus-metric--${filter.tone}`, { 'is-selected': focusFilter === filter.id }]" :aria-pressed="focusFilter === filter.id" @click="focusFilter = filter.id">
+              <i class="bi" :class="filter.icon" aria-hidden="true"></i>
+              <strong>{{ filter.count }}</strong>
+              <span>{{ filter.label }}</span>
+            </button>
+          </div>
+          <div class="pw-list-heading">
+            <h3>{{ focusFilters.find(f => f.id === focusFilter)?.label }}</h3>
+            <span>{{ w('ayahs_count', { n: filteredFocus.length }) }}</span>
+          </div>
+          <ul v-if="filteredFocus.length" class="pw-focus-list">
+            <li v-for="(item, index) in filteredFocus" :key="`${item.surah_number}-${item.from}-${index}`">
+              <div class="pw-focus-row">
+                <span class="pw-focus-row__mark" :class="{ 'is-improved': isImproved(item) }">
+                  <i class="bi" :class="isImproved(item) ? 'bi-check2' : 'bi-crosshair'" aria-hidden="true"></i>
+                </span>
+                <div class="pw-focus-row__copy">
+                  <strong>{{ item.label }}</strong>
+                  <span>{{ isImproved(item) ? p('status_resolved') : pluralCount('dashboard.individual_progress.flagged_count', Number(item.flagged_checks || 0)) }}<template v-if="item.last_identified_at"> · {{ formatDate(item.last_identified_at) }}</template>
+                  </span>
+                </div>
+                <a class="pw-button pw-button--soft" :href="item.href_revise || revision.start_href">{{ p('practise_range') }}<i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </a>
+              </div>
+              <details v-if="item.attempt_id || ayahText(item)" class="pw-focus-detail">
+                <summary>{{ p('view_results') }}<i class="bi bi-chevron-down" aria-hidden="true"></i>
+                </summary>
+                <p v-if="ayahText(item)" class="pw-ayah" lang="ar" dir="rtl">{{ ayahText(item) }}</p>
+                <div class="pw-detail-actions">
+                  <button v-if="item.attempt_id" type="button" class="pw-text-button" @click="$emit('open-attempt', item.attempt_id)">{{ w('open_check') }}<i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+                  </button>
+                  <a v-if="item.href_retest" class="pw-text-button" :href="item.href_retest">{{ p('retest') }}</a>
+                </div>
+              </details>
+            </li>
+          </ul>
+          <div v-else class="pw-empty">
+            <i class="bi bi-check2-circle" aria-hidden="true"></i>
+            <h3>{{ focusFilter === 'all' ? w('focus_empty') : w('no_matches') }}</h3>
+            <p>{{ focusFilter === 'all' ? p('weak_prompt') : w('filter_empty') }}</p>
+            <button v-if="focusFilter !== 'all'" type="button" class="pw-text-button" @click="focusFilter = 'all'">{{ w('clear_filters') }}</button>
+          </div>
+          <footer class="pw-panel-note">
+            <i class="bi bi-info-circle" aria-hidden="true"></i>{{ t('memorisation.amd.disclaimerShort') }}</footer>
+        </section>
+      </div>
+      <div v-else class="pw-page">
+        <section class="pw-panel pw-insights">
+          <header class="pw-section-intro">
+            <div>
+              <span class="pw-kicker">{{ p('tab_insights') }}</span>
+              <h2>{{ w('insights_title') }}</h2>
+              <p>{{ w('insights_hint') }}</p>
+            </div>
+            <div class="pw-period" role="group" :aria-label="p('window_label')">
+              <button v-for="item in periods" :key="item.id" type="button" :class="{ 'is-selected': windowId === item.id }" :aria-pressed="windowId === item.id" @click="$emit('set-window', item.id)">{{ item.label }}</button>
+            </div>
+          </header>
+          <div class="pw-insight-metrics">
+            <div>
+              <span class="pw-metric-icon">
+                <i class="bi bi-book" aria-hidden="true"></i>
+              </span>
+              <strong>{{ overview.memorised || 0 }}</strong>
+              <span>{{ w('memorised_ayahs') }}</span>
+            </div>
+            <div>
+              <span class="pw-metric-icon pw-metric-icon--green">
+                <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+              </span>
+              <strong>{{ overview.revised || 0 }}</strong>
+              <span>{{ p('ayahs_revised') }}</span>
+            </div>
+            <div>
+              <span class="pw-metric-icon pw-metric-icon--blue">
+                <i class="bi bi-soundwave" aria-hidden="true"></i>
+              </span>
+              <strong>{{ wording(overview.wording_match) }}</strong>
+              <span>{{ p('wording_average') }}</span>
+            </div>
+          </div>
+          <div class="pw-insights-body" :class="{ 'is-refreshing': loading }">
+            <ProgressAnalyticsCharts v-if="hasAdvanced" :advanced="true" :window-id="windowId" :practice-label="p('chart_title')" />
+            <section v-else class="pw-basic-chart">
+              <h3>{{ p('chart_title') }}</h3>
+              <ProgressAnalyticsCharts v-if="overview.chart?.buckets?.length" :buckets="overview.chart.buckets" :practice-label="p('chart_title')" />
+              <p v-else class="pw-empty">{{ p('chart_empty') }}</p>
+            </section>
+          </div>
+          <footer class="pw-panel-note">
+            <i class="bi bi-info-circle" aria-hidden="true"></i>{{ w('insights_note') }}</footer>
+        </section>
+        <section class="pw-panel pw-checks">
+          <header class="pw-panel-heading">
+            <div>
+              <h2>
+                <i class="bi bi-mic" aria-hidden="true"></i>{{ p('results') }}</h2>
+              <p>{{ w('checks_hint') }}</p>
+            </div>
+            <a class="pw-row-action" :href="ai.start_href">{{ w('start_check') }}<i class="bi bi-arrow-right" aria-hidden="true"></i>
+            </a>
+          </header>
+          <ul v-if="ai.results?.length" class="pw-check-list">
+            <li v-for="item in ai.results.slice(0, showAllChecks ? ai.results.length : 3)" :key="item.id">
+              <span class="pw-score" :class="scoreClass(item)">{{ item.scored ? wording(item.accuracy) : '—' }}</span>
+              <div>
+                <strong>{{ item.label }}</strong>
+                <span>{{ formatDate(item.at) }}</span>
+              </div>
+              <button class="pw-row-action" type="button" @click="$emit('open-attempt', item.id)">{{ p('view_results') }}<i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+              </button>
+            </li>
+          </ul>
+          <div v-else class="pw-empty">
+            <p>{{ p('empty_ai_body') }}</p>
+          </div>
+          <button v-if="ai.results?.length > 3" class="pw-panel-link" type="button" :aria-expanded="showAllChecks" @click="showAllChecks = !showAllChecks">{{ showAllChecks ? w('show_less') : w('view_all') }}<i class="bi bi-chevron-down" aria-hidden="true"></i>
+          </button>
+        </section>
+      </div>
+    </template>
+  </section>
+</template>
+
+<script>
+import ProgressAnalyticsCharts from './ProgressAnalyticsCharts.vue'
+import { groupWeakItems } from '../../scripts/dashboard/individualWeakAreas.js'
+import { i18nMixin } from '../../mixins/i18nMixin'
+
+export default {
+  name: 'ProgressWorkspace',
+  components: { ProgressAnalyticsCharts },
+  mixins: [i18nMixin],
+  props: {
+    payload: { type: Object, default: null },
+    tab: { type: String, default: 'learning' },
+    windowId: { type: String, default: 'month' },
+    loading: Boolean, error: Boolean, downloadBusy: Boolean,
+    downloadError: { type: String, default: '' },
+  },
+  emits: ['set-tab', 'set-window', 'retry', 'download', 'open-attempt'],
+  data() { return { surahQuery: '', libraryFilter: 'all', focusFilter: 'all', showAllHistory: false, showAllRevision: false, showAllChecks: false } },
+  computed: {
+    memorisation() { return this.payload?.memorisation || {} },
+    revision() { return this.payload?.revision || {} },
+    ai() { return this.payload?.ai || {} },
+    overview() { return this.payload?.overview || {} },
+    surahs() { return this.memorisation.surahs || [] },
+    completedSurahs() { return this.surahs.filter(this.isComplete).length },
+    resumePassage() { return this.memorisation.unfinished?.[0] || this.memorisation.recent?.[0] || null },
+    tabs() { return [{ id: 'learning', icon: 'bi-journal-bookmark', label: this.p('tab_learning') }, { id: 'recitation', icon: 'bi-crosshair', label: this.p('tab_recitation') }, { id: 'insights', icon: 'bi-bar-chart-line', label: this.p('tab_insights') }] },
+    periods() { return ['week', 'month', 'all'].map(id => ({ id, label: this.p(`window_${id}`) })) },
+    libraryFilters() { return [{ id: 'all', label: this.p('weak_filter_all'), count: this.surahs.length }, { id: 'progress', label: this.w('in_progress'), count: this.surahs.length - this.completedSurahs }, { id: 'complete', label: this.w('complete'), count: this.completedSurahs }] },
+    filteredSurahs() {
+      const query = this.normalise(this.surahQuery)
+      return this.surahs.filter(surah => {
+        const state = this.libraryFilter === 'all' || (this.libraryFilter === 'complete' ? this.isComplete(surah) : !this.isComplete(surah))
+        return state && this.normalise(`${surah.surah_number} ${surah.surah_name} ${surah.surah_name_ar}`).includes(query)
+      })
+    },
+    revisionQueue() { return this.revision.recommendations?.length ? this.revision.recommendations : (this.revision.ranges || []) },
+    history() { return [...(this.memorisation.recent || []).map(row => ({ ...row, kind: 'memorise' })), ...(this.revision.history || []).map(row => ({ ...row, kind: 'revise' }))].sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0)) },
+    weakItems() { return groupWeakItems(this.payload?.weak?.items || []) },
+    improvedItems() { return groupWeakItems([...(this.payload?.weak?.resolved || []).map(item => ({ ...item, status: 'resolved' })), ...this.weakItems.filter(this.isImproved)]) },
+    recurringItems() { return this.weakItems.filter(item => item.persistent || Number(item.flagged_checks) >= 2) },
+    focusFilters() { return [{ id: 'all', count: this.weakItems.length, label: this.p('weak_ayahs_revisit'), icon: 'bi-crosshair', tone: 'amber' }, { id: 'recurring', count: this.recurringItems.length, label: this.p('weak_ayahs_recurring'), icon: 'bi-arrow-repeat', tone: 'rose' }, { id: 'improved', count: this.improvedItems.length, label: this.p('weak_ayahs_improved'), icon: 'bi-check2-circle', tone: 'green' }] },
+    filteredFocus() { return this.focusFilter === 'improved' ? this.improvedItems : this.focusFilter === 'recurring' ? this.recurringItems : this.weakItems },
+    hasAdvanced() { return this.payload?.access?.analytics === 'advanced' || this.payload?.access?.trends === true },
+  },
+  methods: {
+    p(key, params) { return this.t(`dashboard.individual_progress.${key}`, params) },
+    w(key, params) { return this.t(`dashboard.individual_progress.workspace.${key}`, params) },
+    normalise(value) { return String(value || '').normalize('NFD').replace(/[\u0300-\u036f\u064B-\u065F\u0670]/g, '').toLocaleLowerCase().trim() },
+    progressClass(surah) { return this.isComplete(surah) || Number(surah.percent) >= 67 ? 'pw-badge--green' : Number(surah.percent) >= 34 ? 'pw-badge--amber' : 'pw-badge--rose' },
+    isComplete(surah) { return Number(surah.total) > 0 && Number(surah.memorised) >= Number(surah.total) },
+    isImproved(item) { return ['improving', 'recently_improved', 'resolved', 'no_longer_flagged'].includes(item.status) },
+    ayahText(item) { return String(item.reference_text || '').trim() },
+    wording(value) { return value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? '—' : `${Math.round(Number(value))}%` },
+    scoreClass(item) { if (!item.scored || item.accuracy == null) return ''; return Number(item.accuracy) >= 85 ? 'is-high' : Number(item.accuracy) >= 60 ? 'is-medium' : 'is-low' },
+    formatDate(value) { const date = new Date(value); return !value || Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString(this.formatterLocale || undefined, { day: 'numeric', month: 'short' }) },
+    revisionReason(item) { return item.last_revised_at ? this.p('last_revised', { date: this.formatDate(item.last_revised_at) }) : this.p(item.status === 'needs_attention' ? 'status_attention' : 'never_revised') },
+    surahHref(surah) {
+      const range = surah.ranges?.[0]
+      const params = new URLSearchParams({ goal: 'memorise', surah: String(surah.surah_number), from: String(range?.from || 1), to: String(range?.to || range?.from || 1), return: 'dashboard', return_tab: 'progress' })
+      return `${String(this.memorisation.start_href || '/memorisation').split('?')[0]}?${params}`
+    },
+  },
+}
+</script>
+<style src="../../views/progress-workspace.css"></style>

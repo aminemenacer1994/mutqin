@@ -1,5 +1,12 @@
 # Mutqin 2.0 — Implementation progress
 
+## Teacher mobile simplification (10 Dec 2026)
+
+- Reduced the first screen of Students, Assignments, Plans, and Attendance by keeping search and primary actions visible while moving secondary filters into expandable controls on mobile. Desktop filters stay visible.
+- Made student cards show the two main homework measures first, with the other progress measures expandable. Assignment counts now use a compact horizontal strip; account tabs use a balanced two-column layout.
+- Reworked student profile and recitation history spacing so names, dates, and review actions have full width on phones. Switching Messages from a student thread to Parents now shows the parent inbox instead of the previous thread.
+- Verified the production build, relevant teacher JavaScript checks, and a signed-in browser pass at 320, 390, 768, and 1440 px. No horizontal document overflow or page errors were observed in the checked teacher views.
+
 ## Progress and recitation UI refinement (9 Dec 2026)
 
 - Reworked the active desktop Progress view: shorter Learning tracks, a four-metric paid Insights summary, full-width Weak Ayahs rows, and a flatter two-column chart grid. The one-check comparison notice is now compact and no longer dominates the chart area.

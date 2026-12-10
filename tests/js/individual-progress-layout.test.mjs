@@ -10,6 +10,7 @@ import {
 } from '../../resources/js/scripts/dashboard/studentDashboardNavigation.js'
 
 const dashboard = readFileSync(new URL('../../resources/js/views/Dashboard.vue', import.meta.url), 'utf8')
+const workspace = readFileSync(new URL('../../resources/js/components/dashboard/ProgressWorkspace.vue', import.meta.url), 'utf8')
 const progress = readFileSync(new URL('../../resources/js/components/dashboard/IndividualProgressPage.vue', import.meta.url), 'utf8')
 
 assert.match(dashboard, /v-if="!studentPlatform" v-show="studentPane === 'progress'"/)
@@ -23,14 +24,15 @@ assert.match(dashboard, /v-if="studentPlatform" v-show="studentPane === 'learnin
 assert.match(dashboard, /data-testid="student-progress-hub"/)
 assert.doesNotMatch(progress, /LearnerTeacherSection|student-progress-hub|openStudentNav|hifz_sabaq|getProgressSnapshot|getAchievements/)
 assert.match(progress, /getIndividualProgress/)
-assert.match(progress, /WorkspaceFilterTabs/)
+assert.match(progress, /ProgressWorkspace/)
+assert.doesNotMatch(progress, /IndividualMobileProgress/)
 assert.doesNotMatch(progress, /dashboard\.amd\.disclaimer/)
-assert.match(progress, /memorisation\.amd\.disclaimerShort/)
-assert.match(progress, /dashboard\.activity_word_match_not_tajweed/)
+assert.match(workspace, /memorisation\.amd\.disclaimerShort/)
+assert.match(workspace, /w\('insights_note'\)/)
 assert.match(progress, /download-report/)
 
 for (const id of ['learning', 'recitation', 'insights']) {
-  assert.match(progress, new RegExp(`key: '${id}'`))
+  assert.match(workspace, new RegExp(`id: '${id}'`))
 }
 assert.doesNotMatch(progress, /key: 'overview'/)
 assert.match(progress, /overview: 'learning'/)
@@ -68,20 +70,16 @@ assert.doesNotMatch(individualDashboardUrlForPane({ href: 'http://localhost/prog
 assert.match(individualDashboardUrlForPane({ href: 'http://localhost/progress' }, 'progress', { progressWindow: 'week' }), /window=week/)
 
 const settings = readFileSync(new URL('../../resources/js/components/teacher/LearnerSettingsSection.vue', import.meta.url), 'utf8')
-const mobile = readFileSync(new URL('../../resources/js/components/dashboard/IndividualMobileProgress.vue', import.meta.url), 'utf8')
 assert.match(dashboard, /studentPlatform \? \(auth\.logout_url/)
 assert.doesNotMatch(dashboard, /individual-home-start|individual-home-progress|individualHomeStartTools|individualHomeSummary/)
 assert.match(dashboard, /v-if="studentPlatform" v-show="studentPane === 'home'"/)
-assert.match(mobile, /data-testid="individual-progress-mobile-hub"/)
-assert.match(mobile, /mobile_my_learning/)
-assert.match(mobile, /analytics_basic/)
-assert.match(mobile, /analytics_advanced/)
-assert.match(mobile, /advanced_locked_body/)
-assert.match(mobile, /mutqin:upgrade-required|\$emit\('upgrade'\)/)
-assert.doesNotMatch(mobile, /tajweed accuracy/i)
 assert.match(settings, /data-testid="individual-profile-mobile"/)
 assert.match(settings, /individual-profile-mobile__logout/)
-assert.match(progress, /groupWeakItems/)
-assert.match(progress, /IndividualMobileProgress/)
+assert.match(workspace, /groupWeakItems/)
+assert.match(workspace, /filteredSurahs/)
+assert.match(workspace, /filteredFocus/)
+assert.match(progress, /progress_view/)
+assert.match(progress, /backMobileView/)
+assert.doesNotMatch(workspace, /See plans|upgrade-required|downloadModalOpen/)
 
 console.log('individual-progress-layout.test.mjs: ok')

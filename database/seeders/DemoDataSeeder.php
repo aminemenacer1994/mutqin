@@ -15,6 +15,8 @@ use App\Models\MemorisationAssessment;
 use App\Models\MemorisationPracticePlan;
 use App\Models\MemorisationProgress;
 use App\Models\MemorisationSyncState;
+use App\Models\MemorisationWeakSpot;
+use App\Models\MemorisationWeakSpotOccurrence;
 use App\Models\SessionRecommendation;
 use App\Models\User;
 use App\Models\UserLastPosition;
@@ -53,6 +55,18 @@ class DemoDataSeeder extends Seeder
             };
         }
 
+        $expandedUsers = $users;
+        foreach ([
+            'practice_beginner' => 'practice01@example.com',
+            'practice_active' => 'practice02@example.com',
+            'practice_reviser' => 'practice03@example.com',
+        ] as $key => $email) {
+            $practiceUser = User::where('email', $email)->first();
+            if ($practiceUser) {
+                $expandedUsers[$key] = $practiceUser;
+            }
+        }
+        $this->seedExpandedPracticeHistory($expandedUsers);
         $this->enrichPracticeAccounts();
         $this->seedContactSubmissions();
     }
@@ -1088,6 +1102,218 @@ class DemoDataSeeder extends Seeder
                 $this->seedAnalyticsStreak($user, days: 6, baseMinutes: 15, startStreak: 1);
             }
         }
+    }
+
+    /**
+     * Add chart-friendly dated history to each seeded learner. Stable keys keep
+     * repeated local seeding from duplicating sessions, checks, or weak evidence.
+     *
+     * @param array<string, User> $users
+     */
+    private function seedExpandedPracticeHistory(array $users): void
+    {
+        $profiles = [
+            'beginner' => ['sessions' => 8, 'checks' => 2, 'confirmed' => 8],
+            'active' => ['sessions' => 20, 'checks' => 7, 'confirmed' => 28],
+            'reviser' => ['sessions' => 18, 'checks' => 9, 'confirmed' => 14],
+            'arabic' => ['sessions' => 24, 'checks' => 8, 'confirmed' => 42],
+            'paused' => ['sessions' => 4, 'checks' => 1, 'confirmed' => 4],
+            'trial' => ['sessions' => 12, 'checks' => 4, 'confirmed' => 12],
+            'google' => ['sessions' => 7, 'checks' => 2, 'confirmed' => 7],
+            'practice_beginner' => ['sessions' => 8, 'checks' => 2, 'confirmed' => 8],
+            'practice_active' => ['sessions' => 16, 'checks' => 5, 'confirmed' => 18],
+            'practice_reviser' => ['sessions' => 16, 'checks' => 6, 'confirmed' => 10],
+        ];
+
+        foreach ($users as $key => $user) {
+            $profile = $profiles[$key] ?? ['sessions' => 6, 'checks' => 2, 'confirmed' => 6];
+
+            // Earlier demo builds placed too many ayahs in short surahs. Clear
+            // only those impossible demo coordinates before writing valid rows.
+            MemorisationProgress::query()
+                ->where('user_id', $user->id)
+                ->where(function ($query) {
+                    $query->where(function ($fatiha) { $fatiha->where('surah_number', 1)->where('ayah_number', '>', 7); })
+                        ->orWhere(function ($ikhlas) { $ikhlas->where('surah_number', 112)->where('ayah_number', '>', 4); })
+                        ->orWhere(function ($falaq) { $falaq->where('surah_number', 113)->where('ayah_number', '>', 5); })
+                        ->orWhere(function ($nas) { $nas->where('surah_number', 114)->where('ayah_number', '>', 6); });
+                })
+                ->delete();
+
+            $surahCaps = [[1, 7], [112, 4], [113, 5], [114, 6], [2, 286], [3, 200]];
+            $surahIndex = 0;
+            $ayahInSurah = 0;
+
+            for ($i = 0; $i < $profile['confirmed']; $i++) {
+                if ($ayahInSurah >= $surahCaps[$surahIndex][1]) {
+                    $surahIndex++;
+                    $ayahInSurah = 0;
+                }
+                $surah = $surahCaps[$surahIndex][0];
+                $ayah = ++$ayahInSurah;
+                $this->upsertProgressRows($user, [[
+                    $surah, $ayah, 'memorised', 58 + (($i * 13 + $user->id) % 41), 5 + (($i * 3) % 12),
+                ]]);
+            }
+
+            $activeDays = [];
+            for ($day = 0; $day < 30; $day++) {
+                if ((($day * 7 + $user->id * 3) % 30) < $profile['sessions']) {
+                    $activeDays[] = $day;
+                }
+            }
+
+            foreach ($activeDays as $index => $daysAgo) {
+                $started = now()->subDays($daysAgo)->setTime(7 + (($index * 3 + $user->id) % 13), ($index * 17) % 60);
+                $isRevision = $key === 'reviser'
+                    ? $index % 4 !== 0
+                    : (in_array($key, ['active', 'arabic'], true) ? $index % 3 === 0 : $index % 4 === 0);
+                $sessionSurah = $key === 'reviser' ? 112 : ($index % 2 === 0 ? 1 : 112);
+                $sessionAyah = 1 + (($index * 2) % ($sessionSurah === 1 ? 7 : 4));
+                $this->createSession($user, [
+                    'surah_number' => $sessionSurah,
+                    'ayah_number' => $sessionAyah,
+                    'current_step' => max(1, $sessionAyah - 1),
+                    'memorisation_mode' => $isRevision ? 'revision' : 'advanced',
+                    'status' => UserSessionStatus::Completed,
+                    'repetitions_completed' => 3 + (($index + $user->id) % 6),
+                    'session_duration_seconds' => 300 + (($index * 83 + $user->id) % 720),
+                    'started_at' => $started,
+                    'ended_at' => $started->copy()->addMinutes(5 + ($index % 9)),
+                    'last_activity_at' => $started->copy()->addMinutes(5 + ($index % 9)),
+                    'start_idempotency_key' => "demo-expanded-{$key}-{$user->id}-{$started->toDateString()}",
+                    'metadata' => [
+                        'technique' => ['talqin', 'chaining', 'focus', 'repeat'][$index % 4],
+                        'ayah_start' => max(1, $sessionAyah - 1),
+                        'ayah_end' => $sessionAyah,
+                        'demo_activity' => true,
+                    ],
+                ]);
+            }
+
+            $this->seedAnalyticsStreak($user, days: max(4, min(24, $profile['sessions'])), baseMinutes: 12 + ($user->id % 14), startStreak: 1);
+
+            for ($check = 0; $check < $profile['checks']; $check++) {
+                $score = $key === 'reviser'
+                    ? min(91, 48 + ($check * 6))
+                    : ($key === 'active' ? min(96, 63 + ($check * 4)) : min(95, 66 + (($check * 7) % 25)));
+                $checkDate = now()->subDays(min(25, 2 + ($check * 3)))->setTime(18, 5 + $check);
+                $checkSurah = in_array($key, ['active', 'reviser'], true)
+                    ? 112
+                    : ($check % 2 === 0 ? 1 : 112);
+                $checkAyah = $key === 'reviser' ? 2 + ($check % 3) : 1 + ($check % ($checkSurah === 1 ? 7 : 4));
+                $session = $this->createSession($user, [
+                    'surah_number' => $checkSurah,
+                    'ayah_number' => $checkAyah,
+                    'current_step' => max(1, $checkAyah - 1),
+                    'memorisation_mode' => 'revision',
+                    'status' => UserSessionStatus::Completed,
+                    'repetitions_completed' => 4 + ($check % 5),
+                    'session_duration_seconds' => 360 + ($check * 67),
+                    'started_at' => $checkDate,
+                    'ended_at' => $checkDate->copy()->addMinutes(6 + ($check % 4)),
+                    'last_activity_at' => $checkDate->copy()->addMinutes(6 + ($check % 4)),
+                    'start_idempotency_key' => "demo-expanded-check-{$key}-{$user->id}-{$check}",
+                    'metadata' => ['technique' => 'recall', 'ayah_start' => $checkAyah, 'ayah_end' => $checkAyah],
+                ]);
+                $recommendation = $this->createRecommendation($user, [
+                    'source_session_id' => $session->id,
+                    'surah_number' => $checkSurah,
+                    'ayah_start' => $checkAyah,
+                    'ayah_end' => $checkAyah,
+                    'recommendation_type' => RecommendationType::TestWithAiRecite->value,
+                    'reason_code' => RecommendationReasonCode::AdaptiveCheckWeak->value,
+                    'session_mode' => 'manual',
+                    'status' => RecommendationStatus::Generated,
+                    'idempotency_key' => "demo-expanded-check-{$key}-{$user->id}-{$check}",
+                ]);
+                $assessment = MemorisationAssessment::updateOrCreate(
+                    ['user_id' => $user->id, 'user_session_id' => $session->id, 'assessment_type' => 'memorisation_detection'],
+                    [
+                        'session_recommendation_id' => $recommendation->id,
+                        'surah_number' => $checkSurah,
+                        'start_ayah' => $checkAyah,
+                        'end_ayah' => $checkAyah,
+                        'surah_name' => $checkSurah === 1 ? 'Al-Fatihah' : 'Al-Ikhlas',
+                        'status' => MemorisationAssessment::STATUS_COMPLETED,
+                        'overall_accuracy' => $score,
+                        'confidence' => 0.88,
+                        'duration_ms' => 18000 + ($check * 900),
+                        'ayah_results' => [['ayah' => $checkAyah, 'accuracy' => $score]],
+                        'word_results' => [],
+                        'error_classifications' => ['omission' => $score < 75 ? 1 : 0],
+                        'weakness_analysis' => ['band' => $score >= 82 ? 'strong' : ($score >= 65 ? 'mixed' : 'weak')],
+                        'friendly_summary' => 'Demo recitation check with a varied practice score.',
+                    ]
+                );
+                $assessment->forceFill(['created_at' => $checkDate, 'updated_at' => $checkDate])->save();
+                $attempt = AiReciteAttempt::updateOrCreate(
+                    ['session_recommendation_id' => $recommendation->id, 'attempt_number' => 1],
+                    [
+                        'user_id' => $user->id,
+                        'user_session_id' => $session->id,
+                        'memorisation_assessment_id' => $assessment->id,
+                        'source' => AiReciteAttempt::SOURCE_DASHBOARD,
+                        'accuracy_percent' => $score,
+                        'band' => $score >= 82 ? 'strong' : ($score >= 65 ? 'mixed' : 'weak'),
+                        'duration_ms' => 18000 + ($check * 900),
+                        'ayah_range' => ['surah' => $checkSurah, 'start' => $checkAyah, 'end' => $checkAyah],
+                        'color_counts' => ['green' => max(1, (int) round($score / 12)), 'yellow' => $score < 80 ? 3 : 1, 'red' => $score < 68 ? 3 : 1],
+                        'weak_words' => $score < 82 ? [['ayah' => $checkAyah, 'word' => 'الصمد', 'confidence' => 0.62]] : [],
+                        'word_statuses' => [['ayah' => $checkAyah, 'status' => $score >= 82 ? 'correct' : 'partial']],
+                    ]
+                );
+                $attempt->forceFill(['created_at' => $checkDate, 'updated_at' => $checkDate])->save();
+
+                if (in_array($key, ['active', 'reviser'], true) && $check < 4) {
+                    $weakAyah = $key === 'reviser' ? 2 + ($check % 2) : 3 + ($check % 3);
+                    $this->seedWeakSpotOccurrence($user, $assessment, $attempt, $checkSurah, $weakAyah, $check);
+                }
+            }
+        }
+    }
+
+    private function seedWeakSpotOccurrence(User $user, MemorisationAssessment $assessment, AiReciteAttempt $attempt, int $surah, int $ayah, int $index): void
+    {
+        $spotType = 'word';
+        $wordIndex = 1 + ($index % 2);
+        $spotKey = MemorisationWeakSpot::buildSpotKey($spotType, $surah, $ayah, $wordIndex);
+        $status = $index === 3 ? MemorisationWeakSpot::STATUS_IMPROVING : MemorisationWeakSpot::STATUS_ACTIVE;
+        $spot = MemorisationWeakSpot::updateOrCreate(
+            ['user_id' => $user->id, 'spot_key' => $spotKey],
+            [
+                'spot_type' => $spotType,
+                'surah_number' => $surah,
+                'ayah_number' => $ayah,
+                'word_index' => $wordIndex,
+                'verse_key' => "{$surah}:{$ayah}",
+                'severity' => $index === 0 ? 'high' : 'moderate',
+                'mistake_kind' => 'omission',
+                'status' => $status,
+                'trend' => $index === 3 ? 'improving' : 'stable',
+                'affected_attempt_count' => $index === 3 ? 2 : 3,
+                'first_identified_at' => now()->subDays(16 - $index),
+                'last_identified_at' => now()->subDays(3 + $index),
+                'last_recalled_at' => $index === 3 ? now()->subDay() : null,
+                'source_assessment_id' => $assessment->id,
+                'last_assessment_id' => $assessment->id,
+                'metadata' => ['source' => 'demo_seeder'],
+            ]
+        );
+
+        MemorisationWeakSpotOccurrence::updateOrCreate(
+            ['weak_spot_id' => $spot->id, 'assessment_id' => $assessment->id],
+            [
+                'user_id' => $user->id,
+                'ai_recite_attempt_id' => $attempt->id,
+                'result_type' => 'wrong',
+                'mistake_kind' => 'omission',
+                'visual_status' => 'amber',
+                'confidence' => 0.68,
+                'detected_token' => 'الصمد',
+                'occurred_at' => $assessment->created_at ?? now()->subDays(3 + $index),
+            ]
+        );
     }
 
     private function seedContactSubmissions(): void

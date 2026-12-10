@@ -13,19 +13,24 @@
           />
           <span class="teacher-student-card__identity">
             <strong>{{ student.name }}</strong>
-            <small v-if="student.email" class="d-block text-body-secondary">{{ student.email }}</small>
+            <small v-if="showColumn('status')" class="teacher-learning-status" :class="statusClass(student)">{{ statusLabel(student) }}</small>
           </span>
         </div>
         <dl class="teacher-student-card__metrics">
-          <div v-if="showColumn('status')"><dt>{{ t('teacher.performance_col_status') }}</dt><dd><span class="teacher-learning-status" :class="statusClass(student)">{{ statusLabel(student) }}</span></dd></div>
           <div><dt>{{ homeworkColumnLabel }}</dt><dd>{{ taskRatio(student) }}</dd></div>
-          <div v-if="showColumn('revision')"><dt>{{ revisionColumnLabel }}</dt><dd>{{ revisionLabel(student) }}</dd></div>
-          <div v-if="showColumn('attendance')"><dt>{{ attendanceColumnLabel }}</dt><dd>{{ attendanceLabel(student) }}</dd></div>
-          <div v-if="showColumn('mistakes')"><dt>{{ mistakesColumnLabel }}</dt><dd>{{ weak(student) }}</dd></div>
-          <div v-if="showColumn('assessment')"><dt>{{ assessmentColumnLabel }}</dt><dd>{{ assessmentLabel(student) }}</dd></div>
           <div><dt>{{ openColumnLabel }}</dt><dd>{{ outstandingLabel(student) }}</dd></div>
         </dl>
-        <p v-if="statusReason(student)" class="teacher-student-card__status-reason">{{ statusReason(student) }}</p>
+        <details class="teacher-student-card__details">
+          <summary>{{ t('teacher.tab_progress') }}<i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+          <dl class="teacher-student-card__metrics">
+            <div v-if="showColumn('status')"><dt>{{ t('teacher.performance_col_status') }}</dt><dd><span class="teacher-learning-status" :class="statusClass(student)">{{ statusLabel(student) }}</span></dd></div>
+            <div v-if="showColumn('revision')"><dt>{{ revisionColumnLabel }}</dt><dd>{{ revisionLabel(student) }}</dd></div>
+            <div v-if="showColumn('attendance')"><dt>{{ attendanceColumnLabel }}</dt><dd>{{ attendanceLabel(student) }}</dd></div>
+            <div v-if="showColumn('mistakes')"><dt>{{ mistakesColumnLabel }}</dt><dd>{{ weak(student) }}</dd></div>
+            <div v-if="showColumn('assessment')"><dt>{{ assessmentColumnLabel }}</dt><dd>{{ assessmentLabel(student) }}</dd></div>
+          </dl>
+          <p v-if="statusReason(student)" class="teacher-student-card__status-reason">{{ statusReason(student) }}</p>
+        </details>
         <div class="teacher-student-card__actions">
           <span class="teacher-student-card__last">{{ t('teacher.last') }}: {{ lastSeen(student) }}</span>
           <button v-if="archivedView" type="button" class="btn btn-outline-primary btn-sm" @click="$emit('restore', student.id)">{{ t('teacher.student_restore') }}</button>

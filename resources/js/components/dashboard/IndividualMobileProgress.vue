@@ -63,45 +63,53 @@
       </nav>
 
       <section v-if="view === 'learning'" class="individual-mobile__panel">
-        <section class="individual-mobile__focus-card">
-          <span class="individual-progress__eyebrow"><i class="bi bi-book" aria-hidden="true"></i> {{ t('dashboard.individual_progress.switcher_memorisation') }}</span>
-          <h2>{{ resumePassage ? resumePassage.label : t('dashboard.individual_progress.empty_memorise') }}</h2>
-          <p class="individual-progress__note">{{ hasLearning && !memorisation.confirmed ? t('dashboard.individual_progress.confirmed_waiting') : t('dashboard.individual_progress.memorisation_hint') }}</p>
-          <a class="btn dash-btn dash-btn--primary btn-primary individual-mobile__cta" :href="memorisation.continue_href || memorisation.start_href">{{ memorisation.continue_href && hasLearning ? t('dashboard.individual_progress.continue') : t('dashboard.individual_progress.empty_memorise') }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-        </section>
-        <div class="individual-mobile__summary">
-          <p>
-            <strong>{{ memorisation.confirmed }}</strong>
-            <span>{{ t('dashboard.individual_progress.confirmed') }}</span>
-          </p>
-          <p>
-            <strong>{{ revision.unique_ayahs }}</strong>
-            <span>{{ t('dashboard.individual_progress.ayahs_revised') }}</span>
-          </p>
-          <p>
-            <strong>{{ revision.sessions }}</strong>
-            <span>{{ t('dashboard.individual_progress.revision_sessions') }}</span>
-          </p>
+        <div class="ip-group ip-learning-overview">
+          <section class="individual-mobile__focus-card ip-next-practice" :aria-label="t('dashboard.individual_progress.next_title')">
+            <span class="ip-next-practice__icon" aria-hidden="true"><i class="bi bi-bookmark-check"></i></span>
+            <div class="ip-next-practice__copy">
+              <span class="individual-progress__eyebrow">{{ t('dashboard.individual_progress.next_title') }}</span>
+              <h2>{{ resumePassage ? resumePassage.label : t('dashboard.individual_progress.empty_memorise') }}</h2>
+              <small>{{ t('dashboard.individual_progress.memorisation_hint') }}</small>
+            </div>
+            <a class="btn dash-btn dash-btn--primary btn-primary individual-mobile__cta" :href="memorisation.continue_href || memorisation.start_href">{{ memorisation.continue_href && hasLearning ? t('dashboard.individual_progress.continue') : t('dashboard.individual_progress.empty_memorise') }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+          </section>
+          <div class="individual-mobile__summary">
+            <p>
+              <strong>{{ memorisation.confirmed }}</strong>
+              <span>{{ t('dashboard.individual_progress.confirmed') }}</span>
+            </p>
+            <p>
+              <strong>{{ revision.unique_ayahs }}</strong>
+              <span>{{ t('dashboard.individual_progress.ayahs_revised') }}</span>
+            </p>
+            <p>
+              <strong>{{ revision.sessions }}</strong>
+              <span>{{ t('dashboard.individual_progress.revision_sessions') }}</span>
+            </p>
+          </div>
         </div>
-        <p class="individual-progress__note">{{ t('dashboard.individual_progress.learning_totals_hint') }}</p>
         <template v-if="hasLearning">
-          <section v-if="memorisation.surahs && memorisation.surahs.length" class="individual-progress__block">
-            <h2 class="individual-progress__subhead">{{ t('dashboard.individual_progress.surah_progress') }}</h2>
+          <section v-if="memorisation.surahs && memorisation.surahs.length" class="individual-progress__block ip-group ip-learning-list">
+            <header class="ip-group-heading"><i class="bi bi-book" aria-hidden="true"></i><h2 class="individual-progress__subhead">{{ t('dashboard.individual_progress.surah_progress') }}</h2></header>
             <ul class="individual-progress__list">
-              <li v-for="surah in memorisation.surahs" :key="surah.surah_number">
-                <span class="individual-mobile__stack">
-                  <strong lang="ar" dir="rtl">{{ surah.surah_name_ar }}</strong>
-                  <span>{{ surah.surah_name }}</span>
-                  <span>{{ surah.memorised }}<template v-if="surah.total">/{{ surah.total }}</template></span>
-                  <span class="individual-progress__meter" role="meter" :aria-label="surah.surah_name" :aria-valuenow="surah.percent || 0" aria-valuemin="0" aria-valuemax="100"><span :style="{ width: (surah.percent || 0) + '%' }"></span></span>
-                </span>
-                <a class="individual-progress__text-action" :href="surahHref(surah)">{{ t('dashboard.individual_progress.practise_range') }}</a>
+              <li v-for="(surah, index) in memorisation.surahs" :key="surah.surah_number">
+                <details class="ip-surah-disclosure" :open="index === 0">
+                  <summary>
+                    <span class="ip-surah-disclosure__name"><strong lang="ar" dir="rtl">{{ surah.surah_name_ar }}</strong><span>{{ surah.surah_name }}</span></span>
+                    <span class="ip-surah-disclosure__count"><i class="ip-surah-disclosure__dot" :style="{ '--surah-tone': progressColor(surah.percent) }" aria-hidden="true"></i>{{ surah.memorised }}<template v-if="surah.total"> / {{ surah.total }}</template></span>
+                    <i class="bi bi-chevron-down ip-surah-disclosure__chevron" aria-hidden="true"></i>
+                  </summary>
+                  <div class="ip-surah-disclosure__body">
+                    <p>{{ surah.total && surah.memorised >= surah.total ? t('dashboard.individual_progress.surah_complete') : t('dashboard.individual_progress.surah_remaining', { n: Math.max(0, Number(surah.total || 0) - Number(surah.memorised || 0)) }) }}</p>
+                    <a class="individual-progress__text-action" :href="surahHref(surah)">{{ t('dashboard.individual_progress.practise_range') }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                  </div>
+                </details>
               </li>
             </ul>
           </section>
 
-          <section class="individual-progress__block">
-            <h2 class="individual-progress__subhead">{{ t('dashboard.individual_progress.switcher_revision') }}</h2>
+          <section class="individual-progress__block ip-group ip-learning-list">
+            <header class="ip-group-heading"><i class="bi bi-arrow-repeat" aria-hidden="true"></i><h2 class="individual-progress__subhead">{{ t('dashboard.individual_progress.switcher_revision') }}</h2></header>
             <p class="individual-progress__note">{{ revision.last_revised_at ? t('dashboard.individual_progress.last_revised', { date: formatWhen(revision.last_revised_at) }) : t('dashboard.individual_progress.revision_hint') }}</p>
             <ul v-if="(revision.recommendations || []).length" class="individual-progress__list">
               <li v-for="item in revision.recommendations" :key="item.label">
@@ -112,8 +120,8 @@
             <a v-else class="btn dash-btn dash-btn--ghost btn-outline-secondary individual-mobile__cta" :href="revision.start_href">{{ t('dashboard.individual_progress.revise') }}</a>
           </section>
 
-          <section class="individual-progress__block">
-            <h2 class="individual-progress__subhead">{{ t('dashboard.individual_progress.learning_history') }}</h2>
+          <details class="individual-progress__block ip-history ip-group">
+            <summary><span><i class="bi bi-clock-history" aria-hidden="true"></i> {{ t('dashboard.individual_progress.learning_history') }}</span><span class="ip-history__count">{{ learningHistory.length }} <i class="bi bi-chevron-down" aria-hidden="true"></i></span></summary>
             <p v-if="!learningHistory.length" class="individual-progress__note">{{ t('dashboard.individual_progress.recent_empty') }}</p>
             <ul v-else class="individual-progress__list">
               <li v-for="(item, index) in learningHistory" :key="`${item.label}-${item.at}-${index}`">
@@ -125,11 +133,11 @@
                 <a v-if="item.href" class="individual-progress__text-action" :href="item.href">{{ t('dashboard.individual_progress.practise_range') }}</a>
               </li>
             </ul>
-          </section>
+          </details>
         </template>
       </section>
 
-      <section v-else-if="view === 'recitation'" class="individual-mobile__panel">
+      <section v-else-if="view === 'recitation'" class="individual-mobile__panel ip-group ip-focus-group">
         <header class="weak-mobile__intro">
           <h2 class="individual-progress__subhead">{{ t('dashboard.individual_progress.weak_ayahs_title') }}</h2>
           <p class="individual-progress__note">{{ t('dashboard.individual_progress.weak_ayahs_subtitle') }}</p>
@@ -166,15 +174,15 @@
           <p v-if="!weakItems.length" class="individual-progress__note">{{ advancedWeak ? t('dashboard.individual_progress.weak_ayahs_empty') : ai.completed ? t('dashboard.individual_progress.weak_locked') : t('dashboard.individual_progress.weak_prompt') }}</p>
           <ol v-else-if="filteredWeakItems.length" class="ip-path">
             <li v-for="(item, index) in filteredWeakItems" :key="`${item.surah_number}-${item.from}`" class="ip-path__step">
-              <div class="ip-path__main">
-                <div class="ip-path__copy">
-                  <div class="ip-path__title">
-                    <span class="ip-path__index" aria-hidden="true">{{ String(index + 1).padStart(2, '0') }}</span>
-                    <strong>{{ item.label }}</strong>
-                    <span class="individual-progress__status" :class="statusClass(item.persistent ? 'recurring' : item.status)">{{ statusLabel(item.persistent ? 'recurring' : item.status) }}</span>
-                  </div>
-                  <p class="individual-progress__note">{{ flaggedLabel(item) }}<span v-if="item.latest_accuracy != null"> · {{ item.latest_accuracy }}% {{ t('dashboard.individual_progress.wording_match') }}</span></p>
-                  <p v-if="ayahLine(item).words.length" class="dash-ayah individual-progress__arabic ip-path__arabic" lang="ar" dir="rtl">
+              <details class="ip-focus-item" :open="index === 0">
+                <summary>
+                  <strong>{{ item.label }}</strong>
+                  <span class="individual-progress__status" :class="statusClass(item.persistent ? 'recurring' : item.status)">{{ statusLabel(item.persistent ? 'recurring' : item.status) }}</span>
+                  <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                  <small>{{ flaggedLabel(item) }}<span v-if="item.latest_accuracy != null"> · {{ item.latest_accuracy }}% {{ t('dashboard.individual_progress.wording_match') }}</span></small>
+                </summary>
+                <div class="ip-focus-item__details">
+                  <p v-if="ayahHasText(item)" class="dash-ayah individual-progress__arabic ip-path__arabic" lang="ar" dir="rtl">
                     <span v-for="(word, wordIndex) in ayahLine(item).words" :key="wordIndex" class="dash-word" :class="'is-' + word.state"><span class="dash-word__text">{{ word.text }}</span></span>
                   </p>
                   <ol class="ip-path__actions ip-path__actions--streamlined">
@@ -183,23 +191,23 @@
                     <li v-if="item.attempt_id" class="ip-path__actions-results"><button type="button" class="individual-progress__text-action" @click="$emit('open-attempt', item.attempt_id)">{{ t('dashboard.individual_progress.view_results') }}</button></li>
                   </ol>
                 </div>
-              </div>
+              </details>
             </li>
           </ol>
           <p v-else-if="weakItems.length" class="individual-progress__note">{{ t('dashboard.individual_progress.weak_ayahs_empty') }}</p>
         </template>
       </section>
 
-      <section v-else-if="view === 'analytics'" class="individual-mobile__panel">
+      <section v-else-if="view === 'analytics'" class="individual-mobile__panel ip-group ip-insights-group">
         <div class="individual-mobile__switch" role="group" :aria-label="t('dashboard.individual_progress.analytics_switch_label')">
           <button type="button" :class="{ 'is-active': tier === 'basic' }" :aria-pressed="tier === 'basic' ? 'true' : 'false'" @click="tier = 'basic'">{{ t('dashboard.individual_progress.analytics_basic') }}</button>
           <button type="button" :class="{ 'is-active': tier === 'advanced' }" :aria-pressed="tier === 'advanced' ? 'true' : 'false'" @click="tier = 'advanced'">{{ t('dashboard.individual_progress.analytics_advanced') }}</button>
         </div>
 
-        <template v-if="tier === 'basic'">
-          <div class="dash-range-toggle individual-mobile__windows" role="group" :aria-label="t('dashboard.individual_progress.window_label')">
+        <div class="dash-range-toggle individual-mobile__windows" role="group" :aria-label="t('dashboard.individual_progress.window_label')">
             <button v-for="item in windows" :key="item.id" type="button" class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" :class="{ 'is-active': windowId === item.id }" :aria-pressed="windowId === item.id ? 'true' : 'false'" @click="$emit('set-window', item.id)">{{ item.label }}</button>
-          </div>
+        </div>
+        <template v-if="tier === 'basic'">
           <div class="individual-mobile__summary">
             <p><strong>{{ overview.memorised }}</strong><span>{{ t('dashboard.individual_progress.ayahs_memorised') }}</span></p>
             <p><strong>{{ overview.revised }}</strong><span>{{ t('dashboard.individual_progress.ayahs_revised') }}</span></p>
@@ -348,6 +356,8 @@ export default {
       return this.windows.find((item) => item.id === this.windowId)?.label || this.windows[1].label
     },
     detailTitle() {
+      if (this.view === 'learning') return this.t('dashboard.jump_progress')
+      if (this.view === 'analytics') return this.t('dashboard.individual_progress.tab_insights')
       return this.rows.find((row) => row.id === this.view)?.label || this.t('dashboard.jump_progress')
     },
     hasLearning() {
@@ -427,11 +437,20 @@ export default {
     ayahLine(item) {
       return paintReferenceWords(item?.reference_text || '', item?.words || [], item?.from || 0)
     },
+    ayahHasText(item) {
+      return this.ayahLine(item).words.some((word) => String(word.text || '').trim())
+    },
     surahHref(surah) {
       const range = (surah.ranges || [])[0]
       if (!range) return this.memorisation.start_href
       const params = new URLSearchParams({ goal: 'memorise', surah: String(surah.surah_number), from: String(range.from), to: String(range.to || range.from), return: 'dashboard', return_tab: 'progress' })
       return String(this.memorisation.start_href).split('?')[0] + '?' + params.toString()
+    },
+    progressColor(value) {
+      const percent = Number(value) || 0
+      if (percent >= 67) return '#278365'
+      if (percent >= 34) return '#bd8741'
+      return '#a76548'
     },
     wordingNumber(value) {
       if (value == null || value === '') return null

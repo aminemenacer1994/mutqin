@@ -25,6 +25,8 @@
           autocomplete="off"
         >
       </label>
+      <details class="teacher-mobile-filters teacher-plan-toolbar__filters" :open="!mobileShell">
+        <summary v-if="mobileShell"><i class="bi bi-sliders" aria-hidden="true"></i> {{ t('teacher.filters') }}<i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
       <div class="teacher-student-toolbar__fields d-flex flex-wrap gap-2">
         <label class="teacher-field teacher-field--inline teacher-student-toolbar__field">
           <span class="visually-hidden">{{ t('teacher.student') }}</span>
@@ -57,6 +59,7 @@
           </button>
         </div>
       </div>
+      </details>
     </div>
 
     <p v-if="error" class="alert alert-danger" role="alert">{{ error }} <button type="button" class="btn btn-link btn-sm" @click="load">{{ t('teacher.retry') }}</button></p>
@@ -81,12 +84,13 @@
 </template>
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
+import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
 import { learningApi } from '../../scripts/api/learning'
 import TeacherStudentProfilePlan from './profile/TeacherStudentProfilePlan.vue'
 export default {
   name: 'TeacherPlansView',
   components: { TeacherStudentProfilePlan },
-  mixins: [i18nMixin],
+  mixins: [i18nMixin, teacherViewportMixin],
   props: {
     initialStudentId: { type: [String, Number], default: '' },
   },

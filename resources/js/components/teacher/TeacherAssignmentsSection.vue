@@ -59,6 +59,8 @@
         class="teacher-student-toolbar__divider"
         aria-hidden="true"
       ></span>
+      <details class="teacher-mobile-filters teacher-homework-toolbar__filters" :open="desktopShell">
+        <summary v-if="mobileShell"><i class="bi bi-sliders" aria-hidden="true"></i> {{ t('teacher.filters') }}<i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
       <div
         class="teacher-homework-toolbar__fields d-flex align-items-center"
         :class="desktopShell ? 'flex-nowrap gap-2' : 'flex-wrap gap-2'"
@@ -86,6 +88,7 @@
         show-visually-hidden
         @click="resetFilters"
       />
+      </details>
       <DashIconButton
         v-if="desktopShell"
         :label="compactView ? t('teacher.switch_comfortable_view') : t('teacher.switch_compact_view')"

@@ -9,7 +9,10 @@
       :aria-pressed="modelValue === item.key"
       :disabled="item.disabled"
       @click="$emit('update:modelValue', item.key)"
-    >{{ item.label }}</button>
+    >
+      <i v-if="item.icon" class="workspace-filter-tabs__icon bi" :class="item.icon" aria-hidden="true"></i>
+      <span>{{ item.label }}</span>
+    </button>
   </nav>
 </template>
 
