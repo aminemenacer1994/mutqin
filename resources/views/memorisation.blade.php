@@ -9,6 +9,7 @@
             'id' => Auth::id(),
             'email' => $memorisationUser?->email,
             'name' => $memorisationUser?->name,
+            'is_student' => $memorisationUser?->isStudent() ?? false,
             'is_admin' => $memorisationUser?->showsAdminNavigation() ?? false,
             'session_voice_enabled' => \App\Support\SessionVoiceAccess::visible($memorisationUser),
             'session_voice_hints' => \App\Support\SessionVoiceAccess::visible($memorisationUser)

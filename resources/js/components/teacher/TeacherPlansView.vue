@@ -13,7 +13,7 @@
       </div>
     </header>
 
-    <div class="teacher-toolbar teacher-toolbar--filters teacher-toolbar--notion teacher-plan-toolbar d-flex flex-wrap align-items-center gap-2">
+    <div class="teacher-toolbar teacher-toolbar--filters teacher-toolbar--notion teacher-plan-toolbar d-flex align-items-center gap-2" role="group" :aria-label="t('teacher.filters')" tabindex="0">
       <label class="input-group teacher-search teacher-search--compact flex-grow-1">
         <span class="visually-hidden">{{ t('teacher.plan_search') }}</span>
         <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
@@ -25,9 +25,8 @@
           autocomplete="off"
         >
       </label>
-      <details class="teacher-mobile-filters teacher-plan-toolbar__filters" :open="!mobileShell">
-        <summary v-if="mobileShell"><i class="bi bi-sliders" aria-hidden="true"></i> {{ t('teacher.filters') }}<i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
-      <div class="teacher-student-toolbar__fields d-flex flex-wrap gap-2">
+      <div class="teacher-plan-toolbar__filters">
+      <div class="teacher-student-toolbar__fields d-flex gap-2">
         <label class="teacher-field teacher-field--inline teacher-student-toolbar__field">
           <span class="visually-hidden">{{ t('teacher.student') }}</span>
           <select ref="picker" v-model="studentId" class="form-select form-select-sm">
@@ -45,7 +44,7 @@
         </label>
       </div>
       <div class="teacher-task-filter-shell">
-        <div class="btn-group btn-group-sm teacher-task-filters flex-wrap" role="group" :aria-label="t('teacher.col_status')">
+        <div class="btn-group btn-group-sm teacher-task-filters" role="group" :aria-label="t('teacher.col_status')">
           <button
             v-for="filter in statusFilters"
             :key="filter.id"
@@ -59,7 +58,7 @@
           </button>
         </div>
       </div>
-      </details>
+      </div>
     </div>
 
     <p v-if="error" class="alert alert-danger" role="alert">{{ error }} <button type="button" class="btn btn-link btn-sm" @click="load">{{ t('teacher.retry') }}</button></p>

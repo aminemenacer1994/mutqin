@@ -12,7 +12,10 @@
     </header>
     <div
       class="teacher-toolbar teacher-toolbar--filters teacher-toolbar--notion teacher-student-toolbar teacher-student-toolbar--compact d-flex align-items-center gap-2"
-      :class="desktopShell ? 'teacher-toolbar--one-row flex-nowrap' : 'flex-wrap'"
+      :class="desktopShell ? 'teacher-toolbar--one-row' : ''"
+      role="group"
+      :aria-label="t('teacher.filters')"
+      tabindex="0"
     >
       <TeacherStudentSearch
         :model-value="filters.q"
@@ -28,11 +31,9 @@
         class="teacher-student-toolbar__divider"
         aria-hidden="true"
       ></span>
-      <details class="teacher-mobile-filters teacher-student-toolbar__group" :open="desktopShell">
-      <summary v-if="mobileShell"><i class="bi bi-sliders" aria-hidden="true"></i> {{ t('teacher.filters') }}<i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+      <div class="teacher-student-toolbar__group">
       <div
         class="teacher-student-toolbar__fields d-flex gap-2"
-        :class="desktopShell ? 'flex-nowrap' : 'flex-wrap'"
       >
         <label
           class="teacher-field teacher-field--inline teacher-student-toolbar__field"
@@ -98,7 +99,7 @@
       >
         {{ viewingArchived ? t('teacher.student_roster_active') : t('teacher.student_roster_archived') }}
       </button>
-      </details>
+      </div>
     </div>
 
     <TeacherWorkspaceSkeleton v-if="showBlockingLoad" variant="students" />

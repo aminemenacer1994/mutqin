@@ -466,7 +466,7 @@
           data-testid="workspace-session-context"
         >{{ t('memorisation.assignment_session_note') }}</p>
         <p
-          v-else-if="showDashboardReturn"
+          v-else-if="showDashboardReturn && auth.is_student"
           class="workspace-session-context is-practice"
           data-testid="workspace-session-context"
         >{{ t('memorisation.practice_session_note') }}</p>
@@ -1986,7 +1986,7 @@
           class="workspace-session-context"
         >{{ t('memorisation.assignment_session_note') }}</p>
         <p
-          v-else-if="showDashboardReturn"
+          v-else-if="showDashboardReturn && auth.is_student"
           class="workspace-session-context is-practice"
         >{{ t('memorisation.practice_session_note') }}</p>
         <div class="tools-topbar">

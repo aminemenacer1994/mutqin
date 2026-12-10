@@ -43,8 +43,11 @@
     <p v-if="overdueOverlaps" id="teacher-assignment-overdue-note" class="teacher-page-header__hint mb-0">{{ t('teacher.task_filter_overdue_overlap') }}</p>
 
     <div
-      class="teacher-toolbar teacher-toolbar--filters teacher-toolbar--notion teacher-toolbar--tasks teacher-homework-toolbar d-flex flex-wrap align-items-center gap-2"
-      :class="desktopShell ? 'teacher-toolbar--one-row flex-nowrap' : ''"
+      class="teacher-toolbar teacher-toolbar--filters teacher-toolbar--notion teacher-toolbar--tasks teacher-homework-toolbar d-flex align-items-center gap-2"
+      :class="desktopShell ? 'teacher-toolbar--one-row' : ''"
+      role="group"
+      :aria-label="t('teacher.filters')"
+      tabindex="0"
     >
       <label
         class="input-group teacher-search teacher-search--compact teacher-search--tasks"
@@ -59,11 +62,9 @@
         class="teacher-student-toolbar__divider"
         aria-hidden="true"
       ></span>
-      <details class="teacher-mobile-filters teacher-homework-toolbar__filters" :open="desktopShell">
-        <summary v-if="mobileShell"><i class="bi bi-sliders" aria-hidden="true"></i> {{ t('teacher.filters') }}<i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+      <div class="teacher-homework-toolbar__filters">
       <div
-        class="teacher-homework-toolbar__fields d-flex align-items-center"
-        :class="desktopShell ? 'flex-nowrap gap-2' : 'flex-wrap gap-2'"
+        class="teacher-homework-toolbar__fields d-flex align-items-center gap-2"
       >
         <label class="teacher-homework-field">
           <span class="visually-hidden">{{ t('teacher.student') }}</span>
@@ -88,7 +89,7 @@
         show-visually-hidden
         @click="resetFilters"
       />
-      </details>
+      </div>
       <DashIconButton
         v-if="desktopShell"
         :label="compactView ? t('teacher.switch_comfortable_view') : t('teacher.switch_compact_view')"
