@@ -169,4 +169,40 @@ class BetaTeacherOnboardingTest extends TestCase
         $this->actingAs($teacher)->patchJson('/api/teacher/onboarding', ['action' => 'restart'])->assertForbidden();
         $this->postJson('/api/teacher/onboarding/students', ['student_name' => 'Sample', 'request_id' => (string) Str::uuid()])->assertForbidden();
     }
+
+    public function test_checklist_is_saved_per_teacher_and_can_be_hidden_restored_and_unchecked(): void
+    {
+        $teacher = $this->teacher();
+        $this->continue();
+        $this->patchJson('/api/teacher/onboarding', ['action' => 'complete'])->assertOk();
+        $this->patchJson('/api/teacher/onboarding', ['action' => 'check', 'item' => 'students', 'checked' => true])
+            ->assertOk()->assertJsonPath('state.checklist', ['students']);
+        $this->patchJson('/api/teacher/onboarding', ['action' => 'check', 'item' => 'students', 'checked' => true])
+            ->assertOk()->assertJsonPath('state.checklist', ['students']);
+        $this->patchJson('/api/teacher/onboarding', ['action' => 'check', 'item' => 'invalid', 'checked' => true])->assertUnprocessable();
+        $this->patchJson('/api/teacher/onboarding', ['action' => 'check', 'item' => 'plans'])->assertUnprocessable();
+        $this->patchJson('/api/teacher/onboarding', ['action' => 'hide_checklist'])->assertOk()->assertJsonPath('state.checklist_hidden', true);
+        $this->get('/teacher')->assertViewHas('auth', fn ($auth) => $auth['beta_onboarding']['checklist_hidden'] && $auth['beta_onboarding']['checklist'] === ['students']);
+        $this->patchJson('/api/teacher/onboarding', ['action' => 'show_checklist'])->assertOk()->assertJsonPath('state.checklist_hidden', false);
+        $this->patchJson('/api/teacher/onboarding', ['action' => 'hide_checklist'])->assertOk();
+        $this->post('/teacher/onboarding', ['action' => 'restart'])->assertRedirect(route('teacher.dashboard'));
+        $state = BetaTeacherOnboarding::state($teacher->fresh());
+        $this->assertFalse($state['checklist_hidden']);
+        $this->assertSame(['students'], $state['checklist']);
+        $other = $this->teacher();
+        $this->assertSame([], BetaTeacherOnboarding::state($other)['checklist']);
+        $this->actingAs($teacher->fresh())->patchJson('/api/teacher/onboarding', ['action' => 'check', 'item' => 'students', 'checked' => false])
+            ->assertOk()->assertJsonPath('state.checklist', []);
+    }
+
+    public function test_added_students_remain_visible_when_setup_is_reloaded(): void
+    {
+        $this->teacher();
+        $this->continue();
+        $this->get('/teacher/onboarding')->assertViewHas('onboarding', fn ($data) => $data['has_students'] === false);
+        $this->postJson('/api/teacher/onboarding/students', ['student_name' => 'Practice Student', 'request_id' => (string) Str::uuid()])->assertCreated();
+        $this->get('/teacher/onboarding')->assertViewHas('onboarding', fn ($data) => $data['has_students'] === true);
+        $this->teacher();
+        $this->get('/teacher/onboarding')->assertViewHas('onboarding', fn ($data) => $data['has_students'] === false);
+    }
 }

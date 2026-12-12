@@ -65,6 +65,13 @@
               @open-attendance="openView('attendance')"
             />
 
+            <BetaTeacherChecklist
+              v-if="teacherBeta"
+              v-show="view === 'overview'"
+              :initial="auth.beta_onboarding || {}"
+              @navigate="openView"
+            />
+
             <TeacherWorkspaceSkeleton
               v-if="view === 'overview' && loading && !overview && !error && !sessionExpired"
               variant="overview"
@@ -280,10 +287,12 @@ import { teacherDeskCounts } from '../scripts/teacher/formatters'
 import { teacherAssignmentsNavCount } from '../scripts/teacher/taskState'
 import { useTeacherViewport } from '../scripts/teacher/viewport'
 import { createResourceCache } from '../scripts/navigation/resourceCache'
+import BetaTeacherChecklist from '../components/teacher/BetaTeacherChecklist.vue'
 
 export default {
   name: 'TeacherDashboard',
   components: {
+    BetaTeacherChecklist,
     NetworkFallback,
     TeacherAttendanceSection,
     TeacherMessagesSection,

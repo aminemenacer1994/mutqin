@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Teacher;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Auth\TeacherBetaInvitationService;
+use App\Services\Organisations\StudentAccessAuthorizer;
 use App\Services\Organisations\StudentImportCommitService;
 use App\Services\Teacher\TeacherOnboardingMigration;
 use App\Support\BetaTeacherOnboarding;
@@ -39,6 +40,7 @@ class BetaOnboardingController extends Controller
         return view('teacher.beta-onboarding', [
             'onboarding' => [
                 'name' => $user->name,
+                'has_students' => app(StudentAccessAuthorizer::class)->authorizedStudentIds($user)->isNotEmpty(),
                 'state' => BetaTeacherOnboarding::state($user),
                 'groups' => app(TeacherOnboardingMigration::class)->managedGroups($user)->map(fn ($group) => [
                     'id' => $group->id, 'name' => $group->name, 'teaches' => true,
@@ -52,10 +54,12 @@ class BetaOnboardingController extends Controller
     {
         $user = $this->teacher($request);
         $data = $request->validate([
-            'action' => ['required', Rule::in(['continue', 'complete', 'dismiss', 'restart'])],
+            'action' => ['required', Rule::in(['continue', 'complete', 'dismiss', 'restart', 'check', 'hide_checklist', 'show_checklist'])],
             'name' => ['required_if:action,continue', 'string', 'max:255'],
             'environment' => ['nullable', Rule::in(['independent', 'institution'])],
             'section' => ['required_if:action,dismiss', Rule::in(BetaTeacherOnboarding::SECTIONS)],
+            'item' => ['required_if:action,check', Rule::in(BetaTeacherOnboarding::CHECKLIST)],
+            'checked' => ['required_if:action,check', 'boolean'],
         ]);
         // Serialize changes so multiple tabs cannot lose dismissals or repeat a step.
         $state = DB::transaction(function () use ($user, $data, $request) {
@@ -67,6 +71,12 @@ class BetaOnboardingController extends Controller
                 $beta['dismissed'] = array_values(array_unique([...$state['dismissed'], $data['section']]));
             } elseif ($data['action'] === 'restart') {
                 $beta['dismissed'] = [];
+                $beta['checklist_hidden'] = false;
+            } elseif ($data['action'] === 'check') {
+                $items = array_values(array_diff($state['checklist'], [$data['item']]));
+                $beta['checklist'] = $data['checked'] ? [...$items, $data['item']] : $items;
+            } elseif (in_array($data['action'], ['hide_checklist', 'show_checklist'], true)) {
+                $beta['checklist_hidden'] = $data['action'] === 'hide_checklist';
             } elseif (! $state['completed'] && $data['action'] === 'continue' && $state['step'] === 'welcome') {
                 $user->name = $data['name'];
                 $stored['status'] = 'in_progress';

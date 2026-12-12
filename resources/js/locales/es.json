@@ -11518,5 +11518,121 @@
     "listLabel": "Mutqin walkthroughs",
     "watchVideo": "Watch video",
     "videoUnavailable": "This walkthrough is not on YouTube yet. Check back soon."
+  },
+  "beta_setup": {
+    "step": "Paso {current} de 2",
+    "greeting": "Assalamu Alaikum",
+    "welcome": "Acompaña con calma a tus alumnos en su aprendizaje del Corán. Preparemos tu espacio.",
+    "name": "Tu nombre",
+    "environment": "¿Dónde enseñas? (opcional)",
+    "optional": "Elige o déjalo en blanco",
+    "independent": "Por mi cuenta",
+    "institution": "En una institución",
+    "continue": "Continuar",
+    "saving": "Guardando…",
+    "students": "Tus alumnos",
+    "students_help": "Empieza poco a poco: añade un alumno de prueba, importa tu clase o explora primero el espacio.",
+    "add": "Añadir alumno",
+    "import": "Importar alumnos",
+    "student_name": "Nombre del alumno",
+    "students_ready": "Tus alumnos están listos. Puedes añadir más después.",
+    "finish": "Ir al panel",
+    "skip": "Omitir por ahora",
+    "student_added": "Alumno añadido.",
+    "imported": "Alumnos importados.",
+    "completed": "Ya puedes empezar a enseñar.",
+    "restart": "Reiniciar la guía del profesor",
+    "help": "Ayuda de la sección",
+    "dismiss": "Ocultar ayuda",
+    "got_it": "Entendido",
+    "badge": "Beta privada para profesores",
+    "time": "Unos 2 minutos",
+    "setup_progress": "Progreso de la configuración",
+    "welcome_step": "Bienvenida",
+    "class_step": "Tu clase",
+    "name_help": "El nombre que verán tus alumnos.",
+    "saved_help": "Tu progreso se guarda al continuar.",
+    "preview_title": "Ayuda a mejorar Mutqin, lección a lección.",
+    "preview_body": "Participas en una versión preliminar para profesores. Las funciones pueden cambiar y tus comentarios nos ayudarán a mejorar la experiencia.",
+    "add_help": "Empieza con un nombre. No hace falta correo.",
+    "import_help": "Sube un CSV y revisa los nombres antes de añadirlos.",
+    "import_limited": "Consulta la plantilla y las instrucciones. La importación de clases no está habilitada en esta beta.",
+    "sample_help": "Prueba un nombre ficticio, como Alumno de ejemplo.",
+    "beta_students": "Recomendamos usar datos ficticios mientras exploras la beta.",
+    "cancel": "Cancelar",
+    "roster_ready": "Tu clase va tomando forma",
+    "later_help": "¿Aún no tienes alumnos? Añádelos desde Alumnos cuando quieras.",
+    "finish_student": "Añade este alumno o cancela el formulario antes de continuar.",
+    "footer": "Pensado para tu enseñanza. Mejorado con tus comentarios.",
+    "journey": {
+      "kicker": "Un vistazo",
+      "title": "De la práctica al progreso.",
+      "intro": "Un espacio conectado para los momentos importantes de tu enseñanza.",
+      "example": "Vista ilustrativa",
+      "student": "Alumno de ejemplo",
+      "initial": "A",
+      "passage": "Al-Fatiha · Aleyas 1–7",
+      "focus": "Enfoque",
+      "revision": "Repaso",
+      "practice": "Objetivo de práctica",
+      "attempt": "1 intento",
+      "clear_goal": "Un siguiente paso claro para tu alumno",
+      "listen": "Escucha primero. Después, evalúa.",
+      "message": "Bien hecho. Practica este pasaje una vez más antes de la próxima lección.",
+      "next_lesson": "Un plan para la próxima lección",
+      "teacher_led": "La IA ayuda a comprobar las palabras. Tú evalúas el tajwid y la pronunciación, y tomas la decisión final.",
+      "assign": {
+        "label": "Asignar",
+        "title": "Da un propósito claro a la práctica",
+        "body": "Elige un alumno, un pasaje y una fecha límite. Asigna memorización, repaso o una práctica específica."
+      },
+      "review": {
+        "label": "Revisar",
+        "title": "Escucha la recitación. Guía al alumno.",
+        "body": "Escucha las grabaciones disponibles, revisa las sugerencias de palabras y deja tus comentarios. Pide una grabación cuando falte el audio."
+      },
+      "guide": {
+        "label": "Guiar",
+        "title": "Prepara la próxima lección",
+        "body": "Crea un plan de aprendizaje, sigue el progreso y reúne tus comentarios. Los informes son borradores hasta que los apruebes."
+      }
+    },
+    "checklist": {
+      "kicker": "Primeros pasos",
+      "title": "Tus primeros pasos en Mutqin",
+      "intro": "Explora a tu ritmo. Marca cada paso cuando lo hayas probado.",
+      "progress": "{done} de {total} explorados",
+      "hide": "Ocultar lista",
+      "show": "Mostrar los primeros pasos",
+      "done": "Marcar como explorado",
+      "undo": "Marcar como no explorado",
+      "complete": "Ya conoces lo esencial. Sigue enseñando y cuéntanos qué podría mejorar.",
+      "students": {
+        "title": "Conoce tu clase",
+        "body": "Abre Alumnos, añade un alumno de prueba y explora su ficha.",
+        "action": "Abrir alumnos"
+      },
+      "assignments": {
+        "title": "Asigna tu primera práctica",
+        "body": "Elige un alumno y un pasaje. Define un objetivo y una fecha límite.",
+        "action": "Abrir tareas"
+      },
+      "plans": {
+        "title": "Prepara la próxima lección",
+        "body": "Crea un plan con un objetivo y una actividad. Guarda un borrador mientras exploras.",
+        "action": "Abrir planes"
+      },
+      "feedback": "¿Algo no está claro? Danos tu opinión",
+      "teacher_note": "Cuando una recitación esté lista, abre la ficha del alumno para escuchar, revisar y comentar."
+    },
+    "tips": {
+      "overview": "Consulta tu clase de un vistazo. Crea una tarea o abre la ficha de un alumno.",
+      "students": "Gestiona tu clase y abre las fichas de tus alumnos. Importa un CSV para añadir varios a la vez.",
+      "assignments": "Crea prácticas y revisa los trabajos entregados. Elige alumnos y una fecha límite.",
+      "plans": "Organiza las lecciones en un plan de aprendizaje y sigue los próximos pasos de cada alumno.",
+      "attendance": "Registra quién asiste a cada lección. Selecciona tu clase y la lección para empezar.",
+      "progress": "Sigue la práctica y el progreso del alumno. Usa los informes para decidir qué enseñar después.",
+      "messages": "Mantén las conversaciones en un solo lugar. Selecciona un alumno para leer o enviar un mensaje."
+    }
   }
 }

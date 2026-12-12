@@ -12828,7 +12828,7 @@
   "beta_setup": {
     "step": "Step {current} of 2",
     "greeting": "Assalamu Alaikum",
-    "welcome": "Welcome to Mutqin. Let’s get your teacher workspace ready.",
+    "welcome": "A calmer way to guide your students’ Quran journey. Let’s make this workspace yours.",
     "name": "Your name",
     "environment": "Where do you teach? (optional)",
     "optional": "Choose or leave blank",
@@ -12837,7 +12837,7 @@
     "continue": "Continue",
     "saving": "Saving…",
     "students": "Your students",
-    "students_help": "Add a student or import a CSV. You can use a sample name or skip this for now.",
+    "students_help": "Start small: add one practice student, bring in your class, or explore the workspace first.",
     "add": "Add student",
     "import": "Import students",
     "student_name": "Student name",
@@ -12859,6 +12859,86 @@
       "attendance": "Record who attended each lesson. Select your class and lesson to mark attendance.",
       "progress": "Follow this student’s practice and learning progress. Use the reports to decide what to teach next.",
       "messages": "Keep student conversations in one place. Select a student to read or send a message."
+    },
+    "badge": "Teacher private beta",
+    "time": "About 2 minutes",
+    "setup_progress": "Setup progress",
+    "welcome_step": "Welcome",
+    "class_step": "Your classroom",
+    "name_help": "The name your students will see.",
+    "saved_help": "Your progress is saved when you continue.",
+    "preview_title": "Help shape Mutqin, one lesson at a time.",
+    "preview_body": "You’re joining an early teacher preview. Features may change, and your feedback will help us improve the experience.",
+    "add_help": "Start with a name. No email needed.",
+    "import_help": "Upload a CSV and review the names before adding them.",
+    "import_limited": "View the template and import guidance. Class imports are not enabled for this beta.",
+    "sample_help": "Try a fictional name, such as Sample Student.",
+    "beta_students": "We recommend fictional student details while you explore the beta.",
+    "cancel": "Cancel",
+    "roster_ready": "Your classroom is taking shape",
+    "later_help": "No students yet? You can add them from Students whenever you’re ready.",
+    "finish_student": "Add this student or cancel the form before continuing.",
+    "footer": "Built around your teaching. Shaped by your feedback.",
+    "journey": {
+      "kicker": "A look inside",
+      "title": "From practice to progress.",
+      "intro": "One connected workspace for the moments that matter in your teaching.",
+      "example": "Illustrative preview",
+      "student": "Sample Student",
+      "initial": "S",
+      "passage": "Al-Fatihah · Ayahs 1–7",
+      "focus": "Focus",
+      "revision": "Revision",
+      "practice": "Practice goal",
+      "attempt": "1 attempt",
+      "clear_goal": "A clear next step for your student",
+      "listen": "Listen first. Then give your assessment.",
+      "message": "Well done. Practise the same passage once more before our next lesson.",
+      "next_lesson": "A thoughtful plan for the next lesson",
+      "teacher_led": "AI helps check wording. You assess Tajweed and pronunciation, and make the final decision.",
+      "assign": {
+        "label": "Assign",
+        "title": "Give practice a clear purpose",
+        "body": "Choose a student, passage and due date. Assign memorisation, revision or a focused practice task."
+      },
+      "review": {
+        "label": "Review",
+        "title": "Hear the recitation. Guide the learner.",
+        "body": "Listen to available recordings, check wording suggestions and leave your feedback. Request a recording when audio is missing."
+      },
+      "guide": {
+        "label": "Guide",
+        "title": "Keep the next lesson in view",
+        "body": "Build a learning plan, follow progress and keep feedback in one place. Reports stay drafts until you approve them."
+      }
+    },
+    "checklist": {
+      "kicker": "Getting started",
+      "title": "Your first steps in Mutqin",
+      "intro": "Try these at your own pace. Mark each step when you’ve explored it.",
+      "progress": "{done} of {total} explored",
+      "hide": "Hide checklist",
+      "show": "Show getting-started checklist",
+      "done": "Mark as explored",
+      "undo": "Mark as not explored",
+      "complete": "You’ve explored the essentials. Keep teaching, and tell us what could work better.",
+      "students": {
+        "title": "Get to know your class",
+        "body": "Open Students, add a practice learner and explore their record.",
+        "action": "Open students"
+      },
+      "assignments": {
+        "title": "Set your first practice task",
+        "body": "Choose a student and passage. Set the practice goal and a due date.",
+        "action": "Open assignments"
+      },
+      "plans": {
+        "title": "Plan the next lesson",
+        "body": "Create a learning plan with a goal and an activity. Save a draft while you explore.",
+        "action": "Open plans"
+      },
+      "feedback": "Something unclear? Share feedback",
+      "teacher_note": "When a recitation is ready, open the student’s record to listen, review and give feedback."
     }
   }
 }

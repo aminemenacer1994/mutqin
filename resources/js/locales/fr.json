@@ -11531,5 +11531,121 @@
     "listLabel": "Mutqin walkthroughs",
     "watchVideo": "Watch video",
     "videoUnavailable": "This walkthrough is not on YouTube yet. Check back soon."
+  },
+  "beta_setup": {
+    "step": "Étape {current} sur 2",
+    "greeting": "Assalamu Alaikum",
+    "welcome": "Accompagnez vos élèves dans leur apprentissage du Coran, en toute sérénité. Préparons votre espace.",
+    "name": "Votre nom",
+    "environment": "Où enseignez-vous ? (facultatif)",
+    "optional": "Choisir ou laisser vide",
+    "independent": "À mon compte",
+    "institution": "Dans un établissement",
+    "continue": "Continuer",
+    "saving": "Enregistrement…",
+    "students": "Vos élèves",
+    "students_help": "Commencez simplement : ajoutez un élève fictif, importez votre classe ou découvrez d’abord votre espace.",
+    "add": "Ajouter un élève",
+    "import": "Importer des élèves",
+    "student_name": "Nom de l’élève",
+    "students_ready": "Vos élèves sont prêts. Vous pourrez en ajouter d’autres plus tard.",
+    "finish": "Aller au tableau de bord",
+    "skip": "Passer pour le moment",
+    "student_added": "Élève ajouté.",
+    "imported": "Élèves importés.",
+    "completed": "Vous êtes prêt à enseigner.",
+    "restart": "Relancer le guide enseignant",
+    "help": "Aide de la rubrique",
+    "dismiss": "Masquer l’aide",
+    "got_it": "Compris",
+    "badge": "Bêta privée enseignants",
+    "time": "Environ 2 minutes",
+    "setup_progress": "Progression de la configuration",
+    "welcome_step": "Bienvenue",
+    "class_step": "Votre classe",
+    "name_help": "Le nom que verront vos élèves.",
+    "saved_help": "Votre progression est enregistrée lorsque vous continuez.",
+    "preview_title": "Façonnez Mutqin, une leçon à la fois.",
+    "preview_body": "Vous participez à un aperçu réservé aux enseignants. Les fonctionnalités peuvent évoluer ; vos retours nous aideront à améliorer l’expérience.",
+    "add_help": "Un nom suffit. Aucune adresse e-mail nécessaire.",
+    "import_help": "Importez un fichier CSV et vérifiez les noms avant de les ajouter.",
+    "import_limited": "Consultez le modèle et les instructions. L’import de classes n’est pas activé pour cette bêta.",
+    "sample_help": "Essayez avec un nom fictif, comme Élève exemple.",
+    "beta_students": "Nous recommandons des informations fictives pour explorer la bêta.",
+    "cancel": "Annuler",
+    "roster_ready": "Votre classe prend forme",
+    "later_help": "Pas encore d’élèves ? Ajoutez-les dans Élèves quand vous le souhaitez.",
+    "finish_student": "Ajoutez cet élève ou annulez le formulaire avant de continuer.",
+    "footer": "Pensé pour votre enseignement. Amélioré grâce à vos retours.",
+    "journey": {
+      "kicker": "Un aperçu",
+      "title": "De la pratique aux progrès.",
+      "intro": "Un espace commun pour les moments essentiels de votre enseignement.",
+      "example": "Exemple illustratif",
+      "student": "Élève exemple",
+      "initial": "E",
+      "passage": "Al-Fatiha · Versets 1–7",
+      "focus": "Objectif",
+      "revision": "Révision",
+      "practice": "Pratique demandée",
+      "attempt": "1 essai",
+      "clear_goal": "Une prochaine étape claire pour votre élève",
+      "listen": "Écoutez d’abord, puis donnez votre évaluation.",
+      "message": "Bravo. Révise encore ce passage avant notre prochaine leçon.",
+      "next_lesson": "Un plan pour la prochaine leçon",
+      "teacher_led": "L’IA aide à vérifier les mots. Vous évaluez le tajwid et la prononciation, et prenez la décision finale.",
+      "assign": {
+        "label": "Donner",
+        "title": "Donnez un objectif à la pratique",
+        "body": "Choisissez un élève, un passage et une échéance. Proposez une mémorisation, une révision ou un exercice ciblé."
+      },
+      "review": {
+        "label": "Évaluer",
+        "title": "Écoutez la récitation. Guidez l’élève.",
+        "body": "Écoutez les enregistrements disponibles, vérifiez les suggestions sur les mots et laissez vos commentaires. Demandez un enregistrement si l’audio manque."
+      },
+      "guide": {
+        "label": "Guider",
+        "title": "Préparez la prochaine leçon",
+        "body": "Créez un plan d’apprentissage, suivez les progrès et centralisez vos retours. Les rapports restent des brouillons jusqu’à votre approbation."
+      }
+    },
+    "checklist": {
+      "kicker": "Premiers pas",
+      "title": "Vos premiers pas dans Mutqin",
+      "intro": "Avancez à votre rythme. Cochez chaque étape après l’avoir explorée.",
+      "progress": "{done} sur {total} explorées",
+      "hide": "Masquer la liste",
+      "show": "Afficher les premiers pas",
+      "done": "Marquer comme explorée",
+      "undo": "Marquer comme non explorée",
+      "complete": "Vous avez découvert l’essentiel. Continuez à enseigner et dites-nous ce qui pourrait être amélioré.",
+      "students": {
+        "title": "Découvrez votre classe",
+        "body": "Ouvrez Élèves, ajoutez un élève fictif et explorez sa fiche.",
+        "action": "Ouvrir les élèves"
+      },
+      "assignments": {
+        "title": "Donnez un premier exercice",
+        "body": "Choisissez un élève et un passage. Définissez un objectif et une échéance.",
+        "action": "Ouvrir les devoirs"
+      },
+      "plans": {
+        "title": "Préparez la prochaine leçon",
+        "body": "Créez un plan avec un objectif et une activité. Enregistrez un brouillon pour essayer.",
+        "action": "Ouvrir les plans"
+      },
+      "feedback": "Un point à éclaircir ? Donnez votre avis",
+      "teacher_note": "Lorsqu’une récitation est prête, ouvrez la fiche de l’élève pour écouter, évaluer et commenter."
+    },
+    "tips": {
+      "overview": "Consultez votre classe en un coup d’œil. Créez un devoir ou ouvrez la fiche d’un élève.",
+      "students": "Gérez votre classe et ouvrez les fiches des élèves. Importez un CSV pour ajouter plusieurs élèves.",
+      "assignments": "Créez des exercices et évaluez les travaux remis. Choisissez les élèves et une échéance.",
+      "plans": "Organisez les leçons dans un plan d’apprentissage et suivez les prochaines étapes de chaque élève.",
+      "attendance": "Notez les présences. Sélectionnez votre classe et la leçon pour commencer.",
+      "progress": "Suivez la pratique et les progrès de l’élève. Utilisez les rapports pour préparer la suite.",
+      "messages": "Retrouvez les échanges avec vos élèves. Sélectionnez un élève pour lire ou envoyer un message."
+    }
   }
 }
