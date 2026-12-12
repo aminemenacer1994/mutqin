@@ -19,7 +19,7 @@
                 <div>
                     <h1 class="profile-hero-name">{{ $user->name }}</h1>
                     <p class="profile-hero-email">{{ $user->email }}</p>
-                    @if (! empty($accountRoleLabels))
+                    @if (! \App\Support\TeacherBeta::enforced() && ! empty($accountRoleLabels))
                         <p class="profile-role-line">{{ implode(' · ', $accountRoleLabels) }}</p>
                     @endif
                     <a class="profile-hero-photo-link" href="{{ $isAdmin ? '#profile-photo' : $profilePhotoSettingsUrl }}">
@@ -27,15 +27,15 @@
                     </a>
                 </div>
             </div>
-            @if ($canOpenStudentPlatform || $canOpenTeacherPlatform || $canOpenParentPlatform)
+            @if ($canOpenTeacherPlatform || (! \App\Support\TeacherBeta::enforced() && ($canOpenStudentPlatform || $canOpenParentPlatform)))
                 <div class="profile-role-switch">
-                    @if ($canOpenStudentPlatform)
+                    @if (! \App\Support\TeacherBeta::enforced() && $canOpenStudentPlatform)
                         <a class="billing-secondary-btn profile-mini-btn" href="{{ route('dashboard') }}">{{ __('profile.open_student_platform') }}</a>
                     @endif
                     @if ($canOpenTeacherPlatform)
                         <a class="billing-secondary-btn profile-mini-btn" href="{{ route('teacher.dashboard') }}">{{ __('profile.open_teacher_platform') }}</a>
                     @endif
-                    @if ($canOpenParentPlatform)
+                    @if (! \App\Support\TeacherBeta::enforced() && $canOpenParentPlatform)
                         <a class="billing-secondary-btn profile-mini-btn" href="{{ route('parent.dashboard') }}">{{ __('profile.open_parent_platform') }}</a>
                     @endif
                 </div>

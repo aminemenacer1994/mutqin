@@ -29,28 +29,8 @@ class EnsureFirstPartySpaRequestsAreStateful extends EnsureFrontendRequestsAreSt
             return false;
         }
 
-        if (in_array($site, ['same-origin', 'same-site'], true)) {
-            return true;
-        }
-
-        if ($site !== '' && $site !== 'none') {
-            return false;
-        }
-
-        $origin = $request->headers->get('Origin');
-        if (is_string($origin) && $origin !== '' && ! self::originMatchesHost($request, $origin)) {
-            return false;
-        }
-
-        $cookie = (string) config('session.cookie');
-
-        return $cookie !== '' && $request->cookies->has($cookie);
-    }
-
-    private static function originMatchesHost(Request $request, string $origin): bool
-    {
-        $host = parse_url($origin, PHP_URL_HOST);
-
-        return is_string($host) && $host !== '' && strcasecmp($host, $request->getHost()) === 0;
+        // A sibling subdomain and possession of a cookie are not evidence of
+        // a trusted frontend. Those clients must match Sanctum's allowlist.
+        return $site === 'same-origin';
     }
 }

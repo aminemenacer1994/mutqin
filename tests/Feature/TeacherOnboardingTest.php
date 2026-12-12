@@ -68,7 +68,7 @@ class TeacherOnboardingTest extends TestCase
             ->assertSee(__('ui.teacher_onboarding_skip_step'))
             ->assertSee(__('ui.teacher_onboarding_skip_setup'))
             ->assertDontSee('data-pwa-after-account', false)
-            ->assertDontSee('teacher-dashboard', false);
+            ->assertDontSee('<teacher-dashboard', false);
 
         $this->post(route('logout'));
 
@@ -88,10 +88,10 @@ class TeacherOnboardingTest extends TestCase
 
         $this->get(route('register'))
             ->assertOk()
-            ->assertSee('auth-page--compact', false)
-            ->assertSee('role="progressbar"', false)
-            ->assertSee('class="auth-link" data-register-back', false)
-            ->assertSee('class="auth-role__mark"', false)
+            ->assertSee('class="auth-page"', false)
+            ->assertDontSee('role="progressbar"', false)
+            ->assertDontSee('class="auth-link" data-register-back', false)
+            ->assertDontSee('class="auth-role__mark"', false)
             ->assertDontSee('id="mutqin-ios-pwa"', false)
             ->assertDontSee('btn-outline-secondary btn-sm mt-2" data-register-back', false);
     }

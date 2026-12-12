@@ -102,18 +102,6 @@ final class TeacherOnboarding
         return $status === 'pending' || $status === 'in_progress';
     }
 
-    /**
-     * Beta teachers open the classroom directly; the setup wizard is not shown.
-     */
-    public static function completeBetaAccess(User $user): void
-    {
-        if (! TeacherBeta::provisioningEnabled() || ! self::isActive($user)) {
-            return;
-        }
-
-        self::finish($user, 'later');
-    }
-
     public static function homeRouteName(User $user): string
     {
         return self::isActive($user) ? 'teacher.onboarding' : 'teacher.dashboard';
@@ -282,6 +270,7 @@ final class TeacherOnboarding
         $knownSteps = [...self::STEPS, ...array_keys(self::LEGACY_STEPS)];
 
         return [
+            'beta' => is_array($state['beta'] ?? null) ? $state['beta'] : [],
             'status' => $status,
             'step' => $step,
             'preferences' => self::preferences($preferences),

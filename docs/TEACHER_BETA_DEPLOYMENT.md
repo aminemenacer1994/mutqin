@@ -19,6 +19,13 @@ Set these on the **beta** app only, then **Deploy** (config is cached at deploy)
 | `MUTQIN_MARKETING_HOST` | `beta.mutqin.ai` |
 | `MUTQIN_APP_HOST` | `beta.mutqin.ai` |
 | `SANCTUM_STATEFUL_DOMAINS` | `beta.mutqin.ai` |
+| `SESSION_DRIVER` | `database` (or attached shared `redis`; never ephemeral `file`/`array`) |
+| `SESSION_DOMAIN` | unset / `null` (host-only beta cookie) |
+| `SESSION_PATH` | `/` |
+| `SESSION_SECURE_COOKIE` | `true` |
+| `SESSION_HTTP_ONLY` | `true` |
+| `SESSION_SAME_SITE` | `lax` |
+| `AUTH_GUARD` | `web` |
 | `MUTQIN_TEACHER_BETA_ENABLED` | `true` |
 | `MUTQIN_TEACHER_BETA_HOST` | `beta.mutqin.ai` |
 | `MUTQIN_TEACHER_FEATURES_ENABLED` | `true` |
@@ -68,3 +75,22 @@ php artisan mutqin:invite-teacher teacher@school.test --name="Teacher"
 ## 4. Production safety
 
 Production stays public multi-role even if someone copies beta env vars, because enforcement requires the **request host** to equal `MUTQIN_TEACHER_BETA_HOST`.
+## Authentication release verification
+
+Deploy PHP and the rebuilt frontend together. Keep APP_KEY stable across releases
+and instances, and use the same persistent session store on every instance. Changing
+the key or session driver invalidates existing sessions. Avoid a production cookie
+with the same name scoped to `.mutqin.ai`; beta should use a distinct SESSION_COOKIE
+if production must share cookies across subdomains (changing the name logs users out once).
+
+Run `php artisan config:cache` and `php artisan mutqin:verify-teacher-beta-deploy`
+in the beta runtime after deployment. The verifier reads effective cached settings;
+a local pass does not verify Cloud settings. Confirm the sessions table exists for
+the database driver (normal migrations create it), or that the configured Redis
+connection is available. Never include cookie values or APP_KEY in diagnostic output.
+
+With an invited teacher, register/login, finish setup, refresh `/teacher`, open a
+direct section URL, and inspect one successful `/api/teacher/overview?days=30`
+request. Repeat without a Referer. A revoked account must remain denied and student
+and parent routes must remain unavailable. Check the served build ID and manifest
+against the release; no-store HTML alone cannot update an old deployed application.

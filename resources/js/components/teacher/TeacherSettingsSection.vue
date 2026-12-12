@@ -52,6 +52,11 @@
           <span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-person"></i></span>
           <div><h2 :id="profileHeadingId">{{ t('teacher.account_profile_title') }}</h2><p>{{ t('teacher.account_profile_hint') }}</p></div>
         </div>
+        <form v-if="teacherBeta" method="post" action="/teacher/onboarding" class="mb-3">
+          <input type="hidden" name="_token" :value="csrfToken">
+          <input type="hidden" name="action" value="restart">
+          <button class="btn btn-outline-secondary btn-sm">{{ t('beta_setup.restart') }}</button>
+        </form>
         <div class="teacher-account__identity">
           <ProfileAvatar
             class="teacher-profile-hero__avatar"
@@ -189,6 +194,7 @@
 </template>
 
 <script>
+import { teacherErrorMessage } from '../../scripts/teacher/errors'
 import ProfileAvatar from '../shared/ProfileAvatar.vue'
 import ProfileAvatarSettings from '../shared/ProfileAvatarSettings.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
@@ -241,6 +247,7 @@ export default {
     }
   },
   computed: {
+    csrfToken() { return document.querySelector('meta[name="csrf-token"]')?.content || '' },
     accountTabs() {
       if (!this.teacherBeta) return TEACHER_ACCOUNT_TABS
       return TEACHER_ACCOUNT_TABS.filter((tab) => tab.id !== 'connections')
@@ -317,7 +324,7 @@ export default {
         strip.scrollLeft += tabRect.right - stripRect.right + 8
       }
     },
-    errorMessage(error) { const errors = error?.response?.data?.errors; const first = errors ? Object.values(errors).flat().find(Boolean) : ''; return first || error?.response?.data?.message || this.t('teacher.action_failed') },
+    errorMessage(error) { const errors = error?.response?.data?.errors; const first = errors ? Object.values(errors).flat().find(Boolean) : ''; return first || teacherErrorMessage(error, this.t.bind(this)) },
     async loadOrganisationConnections() {
       try {
         const [memberships, pending] = await Promise.all([

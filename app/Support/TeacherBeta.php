@@ -418,6 +418,8 @@ final class TeacherBeta
             'internal/health',
             'internal/health/*',
             'sanctum/csrf-cookie',
+            'api/product-events',
+            'api/client-errors',
             'stripe/webhook',
             'api/stripe/webhook',
             'robots.txt',

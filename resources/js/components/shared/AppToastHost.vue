@@ -1,6 +1,6 @@
 <template>
   <Teleport to="body">
-    <div class="app-toast-host" aria-hidden="true">
+    <div class="app-toast-host">
       <Transition name="app-toast">
         <div
           v-if="current"

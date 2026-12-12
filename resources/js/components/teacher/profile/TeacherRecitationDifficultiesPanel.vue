@@ -1,9 +1,9 @@
 <template>
   <section v-if="error || items.length" class="teacher-difficulties teacher-learn__spots" :aria-label="t('teacher.difficulties_title')">
     <h3>{{ t('teacher.difficulties_title') }}</h3>
-    <p v-if="error" class="alert alert-danger py-2" role="alert">{{ error }}</p>
+    <TeacherFeedback :message="error" retry :busy="loading" @retry="reload" />
 
-    <ul v-else class="teacher-spot-list">
+    <ul v-if="items.length" class="teacher-spot-list">
       <li v-for="item in items" :key="item.id">
         <div class="teacher-spot-list__copy">
           <strong>{{ item.ayah_label }}</strong>
@@ -22,13 +22,15 @@
 </template>
 
 <script>
+import { teacherErrorMessage } from '../../../scripts/teacher/errors'
+import TeacherFeedback from '../TeacherFeedback.vue'
 import { i18nMixin } from '../../../mixins/i18nMixin'
 import { learningApi } from '../../../scripts/api/learning'
 import MadaniAyahSnippet from '../MadaniAyahSnippet.vue'
 
 export default {
   name: 'TeacherRecitationDifficultiesPanel',
-  components: { MadaniAyahSnippet },
+  components: { TeacherFeedback, MadaniAyahSnippet },
   mixins: [i18nMixin],
   props: {
     studentId: { type: [Number, String], required: true },
@@ -76,7 +78,7 @@ export default {
         this.items = Array.isArray(data?.data) ? data.data : []
         this.summary = data?.summary || null
       } catch (error) {
-        this.error = error?.response?.data?.message || this.t('teacher.difficulties_load_error')
+        this.error = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.loading = false
       }
@@ -94,7 +96,7 @@ export default {
         const data = await learningApi.getTeacherStudentRecitationDifficulty(this.studentId, id)
         this.detail = data?.difficulty || null
       } catch (error) {
-        this.error = error?.response?.data?.message || this.t('teacher.difficulties_load_error')
+        this.error = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.detailLoading = false
       }
@@ -111,7 +113,7 @@ export default {
         }
         await this.reload()
       } catch (error) {
-        this.error = error?.response?.data?.message || this.t('teacher.difficulties_save_error')
+        this.error = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.busyId = 0
       }

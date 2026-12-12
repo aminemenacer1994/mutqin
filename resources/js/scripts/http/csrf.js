@@ -28,8 +28,13 @@ export function buildCsrfHeaders(extra = {}) {
   }
   const meta = readCsrfMeta()
   const xsrf = readXsrfCookie()
-  if (meta) headers['X-CSRF-TOKEN'] = meta
-  if (xsrf) headers['X-XSRF-TOKEN'] = xsrf
+  if (xsrf) {
+    delete headers['X-CSRF-TOKEN']
+    delete headers['x-csrf-token']
+    headers['X-XSRF-TOKEN'] = xsrf
+  } else if (meta) {
+    headers['X-CSRF-TOKEN'] = meta
+  }
   return headers
 }
 
@@ -39,7 +44,7 @@ export async function ensureCsrfCookie({ force = false } = {}) {
   if (!force && readXsrfCookie()) return readXsrfCookie()
   if (!csrfCookiePromise) {
     csrfCookiePromise = axios
-      .get('/sanctum/csrf-cookie', { withCredentials: true })
+      .get('/sanctum/csrf-cookie', { withCredentials: true, timeout: 10000 })
       .catch(() => null)
       .finally(() => {
         csrfCookiePromise = null

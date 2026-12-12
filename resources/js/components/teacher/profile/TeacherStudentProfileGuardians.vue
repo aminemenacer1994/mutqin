@@ -6,7 +6,7 @@
       </header>
       <div class="teacher-guardians-panel__body">
         <p v-if="loading" class="teacher-loading-inline" role="status">{{ t('teacher.loading') }}</p>
-        <p v-else-if="error" class="alert alert-danger mb-0" role="alert">{{ error }}</p>
+        <p v-else-if="error" class="teacher-inline-feedback mb-0" role="alert">{{ error }}</p>
         <template v-else>
           <p v-if="notice" class="alert alert-success mb-0" role="status">{{ notice }}</p>
           <form class="teacher-guardians-invite" @submit.prevent="invite">

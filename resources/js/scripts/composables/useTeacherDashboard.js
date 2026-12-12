@@ -107,12 +107,12 @@ export function useTeacherDashboard(authRef) {
     if (!successText && !errorText) return
     if (errorText && successText) {
       pushAppToast({
-        kind: 'warning',
+        kind: 'info',
         message: `${successText} ${errorText}`.trim(),
       })
       return
     }
-    if (errorText) pushAppToast({ kind: 'error', message: errorText })
+    if (errorText && !assignmentFormOpen.value && !sessionExpired.value) pushAppToast({ kind: 'info', message: errorText })
     else if (successText) pushAppToast({ kind: 'success', message: successText })
   })
   const attentionPreview = ref([])
@@ -121,6 +121,7 @@ export function useTeacherDashboard(authRef) {
   let studentRequestId = 0
   let navigationEpoch = 0
   let overviewRequestId = 0
+  let overviewPromise = null
   let assignmentRequestId = 0
   const navCache = createResourceCache()
 
@@ -275,8 +276,8 @@ export function useTeacherDashboard(authRef) {
     try {
       const payload = await learningApi.getTeacherStudents({ attention: '1', page: 1, per_page: 100 })
       attentionPreview.value = payload.data || []
-    } catch {
-      attentionPreview.value = []
+    } catch (err) {
+      if (!sessionExpired.value) pushAppToast({ kind: 'info', message: teacherErrorMessage(err, t, { purpose: 'load' }) })
     }
   }
 
@@ -285,8 +286,8 @@ export function useTeacherDashboard(authRef) {
       const payload = await learningApi.getTeacherGroups()
       teacherGroups.value = Array.isArray(payload) ? payload : (payload.data || [])
       navCache.touch('groups')
-    } catch {
-      teacherGroups.value = []
+    } catch (err) {
+      if (!sessionExpired.value) pushAppToast({ kind: 'info', message: teacherErrorMessage(err, t, { purpose: 'load' }) })
     }
   }
 
@@ -295,32 +296,41 @@ export function useTeacherDashboard(authRef) {
     loadTeacherGroups()
   }
 
-  async function loadOverview(options = {}) {
-    if (sessionExpired.value && options.force !== true) return
+  function loadOverview(options = {}) {
+    if (!teacherUserId.value || sessionExpired.value) return Promise.resolve()
+    if (overviewPromise) return overviewPromise
+    overviewPromise = fetchOverview(options).finally(() => { overviewPromise = null })
+    return overviewPromise
+  }
+
+  async function fetchOverview(options = {}) {
     const quiet = options.quiet === true
+    // A polling tick must not invalidate an initial load or another refresh.
+    // After an initial failure, leave recovery to the visible Retry action.
+    if (quiet && (!overview.value || overviewRefreshing.value)) return
     const requestId = ++overviewRequestId
+    overviewRefreshing.value = true
     if (!quiet) {
       loading.value = !overview.value
-      overviewRefreshing.value = true
       overviewError.value = ''
       error.value = false
     }
     try {
       const payload = await learningApi.getTeacherOverview(chartDays.value)
-      if (requestId !== overviewRequestId) return
-      sessionExpired.value = false
+      if (requestId !== overviewRequestId || sessionExpired.value) return
       overview.value = payload
+      navCache.touch(`overview:${chartDays.value}`)
       await loadAttentionPreview()
       if (quiet) overviewError.value = ''
       error.value = false
     } catch (err) {
       if (requestId !== overviewRequestId) return
-      if (quiet && overview.value) return
       const status = Number(err?.response?.status || 0)
-      sessionExpired.value = status === 401
+      if (status === 401) sessionExpired.value = true
       error.value = !overview.value && !sessionExpired.value
       failureKind.value = classifyRequestFailure(err)
       overviewError.value = teacherErrorMessage(err, t, { purpose: 'load' })
+      if (overview.value && status !== 401) pushAppToast({ kind: 'info', message: overviewError.value })
     } finally {
       if (requestId === overviewRequestId) {
         loading.value = false
@@ -338,6 +348,7 @@ export function useTeacherDashboard(authRef) {
 
   function openView(nextView, options = {}) {
     noteNavigation()
+    if (sessionExpired.value) return
     const forceRefresh = options.force === true
     const fromReviews = nextView === 'reviews'
     if (fromReviews) nextView = 'assignments'
@@ -365,7 +376,7 @@ export function useTeacherDashboard(authRef) {
       maybeLoadTeacherGroups(forceRefresh)
       maybeLoadAssignments(forceRefresh)
     }
-    if (nextView === 'overview') loadOverview()
+    if (nextView === 'overview' && (forceRefresh || !navCache.fresh(`overview:${chartDays.value}`))) loadOverview()
     if (nextView === 'attendance') maybeLoadTeacherGroups(forceRefresh)
     if (nextView === 'messages') {
       maybeLoadStudents(1, forceRefresh)
@@ -537,12 +548,7 @@ export function useTeacherDashboard(authRef) {
     }
     await Promise.all([loadStudents(studentMeta.value?.current_page || 1), loadAssignmentRoster()])
     if (Number(profile.value?.student?.id) === Number(studentId)) await loadProfile(studentId, profileSection.value)
-    try {
-      const overviewPayload = await learningApi.getTeacherOverview(chartDays.value)
-      overview.value = overviewPayload
-    } catch {
-      /* Overview refresh is optional after roster changes. */
-    }
+    await loadOverview()
   }
 
   async function restoreStudent(studentId) {
@@ -554,19 +560,13 @@ export function useTeacherDashboard(authRef) {
     }
     await Promise.all([loadStudents(studentMeta.value?.current_page || 1), loadAssignmentRoster()])
     if (Number(profile.value?.student?.id) === Number(studentId)) await loadProfile(studentId, profileSection.value)
-    try {
-      const overviewPayload = await learningApi.getTeacherOverview(chartDays.value)
-      overview.value = overviewPayload
-    } catch {
-      /* Overview refresh is optional after roster changes. */
-    }
+    await loadOverview()
   }
 
   async function loadStudents(page = 1, append = false, options = {}) {
     const requestId = ++studentRequestId
-    const soft = options.soft === true
     if (append) studentsLoadingMore.value = true
-    else if (soft && students.value.length > 0) studentsRefreshing.value = true
+    else if (students.value.length > 0) studentsRefreshing.value = true
     else studentsLoading.value = true
     try {
       const { roster, ...query } = filters.value || {}
@@ -581,10 +581,7 @@ export function useTeacherDashboard(authRef) {
     } catch (err) {
       if (requestId !== studentRequestId) return
       formError.value = teacherErrorMessage(err, t)
-      if (!append) {
-        students.value = []
-        studentMeta.value = { current_page: 1, last_page: 1, total: 0 }
-      }
+
     } finally {
       if (requestId === studentRequestId) {
         studentsLoading.value = false
@@ -608,22 +605,23 @@ export function useTeacherDashboard(authRef) {
       assignmentRoster.value = roster
       reconcileRecentStudents()
       navCache.touch('roster')
-    } catch {
+    } catch (err) {
+      if (!sessionExpired.value) pushAppToast({ kind: 'info', message: teacherErrorMessage(err, t, { purpose: 'load' }) })
       // The currently loaded student list remains available if the roster refresh fails.
-      assignmentRoster.value = students.value
+      if (!assignmentRoster.value.length) assignmentRoster.value = students.value
       reconcileRecentStudents()
     }
   }
 
   function maybeLoadAssignmentRoster(force = false) {
-    if (!force && assignmentRoster.value.length && navCache.fresh('roster')) return
+    if (!force && navCache.fresh('roster')) return
     loadAssignmentRoster()
   }
 
   function maybeLoadStudents(page = 1, force = false) {
     const key = navCache.studentsKey(filters.value)
     const samePage = Number(studentMeta.value?.current_page || 1) === Number(page)
-    if (!force && students.value.length && samePage && navCache.fresh(key)) return
+    if (!force && samePage && navCache.fresh(key)) return
     loadStudents(page)
   }
 
@@ -640,7 +638,7 @@ export function useTeacherDashboard(authRef) {
   async function loadAssignments(options = {}) {
     const quiet = options.quiet === true
     const requestId = ++assignmentRequestId
-    if (!quiet) assignmentsLoading.value = true
+    if (!quiet) assignmentsLoading.value = !assignmentsSnapshotReady.value
     try {
       const payload = await learningApi.getTeacherAssignments()
       if (requestId !== assignmentRequestId) return
@@ -1200,15 +1198,15 @@ export function useTeacherDashboard(authRef) {
 
   async function bootstrapData() {
     const epoch = navigationEpoch
-    await loadOverview()
-    if (epoch !== navigationEpoch) return
+    if (!navCache.fresh(`overview:${chartDays.value}`)) await loadOverview()
+    if (sessionExpired.value || epoch !== navigationEpoch) return
     if (view.value === 'students' || view.value === 'assignments') await loadStudents(1)
-    if (epoch !== navigationEpoch) return
+    if (sessionExpired.value || epoch !== navigationEpoch) return
     if (view.value === 'assignments') await Promise.all([loadAssignments(), loadAssignmentRoster()])
-    if (epoch !== navigationEpoch) return
+    if (sessionExpired.value || epoch !== navigationEpoch) return
     if (view.value === 'settings') await loadTeacherGroups()
     const params = new URLSearchParams(window.location.search)
-    if (epoch !== navigationEpoch) return
+    if (sessionExpired.value || epoch !== navigationEpoch) return
     if (view.value === 'student' && params.get('student')) {
       await loadProfile(params.get('student'), params.get('section') || 'ai', false, { force: Boolean(profileFocus.value) })
     }
@@ -1216,11 +1214,10 @@ export function useTeacherDashboard(authRef) {
 
   onMounted(() => {
     refreshRecentStudentsFromStorage()
-    if (!featuresEnabled.value) {
+    if (!featuresEnabled.value || !teacherUserId.value) {
       loading.value = false
       return
     }
-    if (recentStudentEntries.value.length) loadAssignmentRoster()
     bootstrapFromUrl()
     bootstrapData()
     window.addEventListener('popstate', onHistoryNavigation)

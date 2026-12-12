@@ -12,7 +12,7 @@
           </button>
         </header>
         <div v-if="loading" class="teacher-report__loading" role="status">{{ t('teacher.loading') }}</div>
-        <p v-else-if="error" class="alert alert-danger" role="alert">{{ error }}</p>
+        <p v-else-if="error" class="teacher-inline-feedback" role="alert">{{ error }}</p>
         <main v-else class="teacher-report__paper">
           <header class="teacher-report__identity">
             <div>
@@ -60,6 +60,7 @@
 </template>
 
 <script>
+import { teacherErrorMessage } from '../../scripts/teacher/errors'
 import { ArcElement, BarElement, CategoryScale, Chart as ChartJS, LinearScale, Tooltip } from 'chart.js'
 import { Bar, Doughnut } from 'vue-chartjs'
 import { i18nMixin } from '../../mixins/i18nMixin'
@@ -231,7 +232,7 @@ export default {
         const summary = await learningApi.getTeacherStudentReport(id, params)
         if (requestId !== this.requestId) return
         this.summary = summary || {}
-      } catch (error) { if (requestId === this.requestId) this.error = error?.response?.data?.message || this.t('teacher.action_failed') }
+      } catch (error) { if (requestId === this.requestId) this.error = teacherErrorMessage(error, this.t.bind(this)) }
       finally { if (requestId === this.requestId) this.loading = false }
     },
     onKeydown(event) {

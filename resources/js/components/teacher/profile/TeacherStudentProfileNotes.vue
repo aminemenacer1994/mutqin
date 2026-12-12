@@ -193,6 +193,7 @@
 </template>
 
 <script>
+import { teacherErrorMessage } from '../../../scripts/teacher/errors'
 import { i18nMixin } from '../../../mixins/i18nMixin'
 import { learningApi } from '../../../scripts/api/learning'
 import TeacherSectionPane from '../TeacherSectionPane.vue'
@@ -340,7 +341,7 @@ export default {
           this.categories = payload.categories
         }
       } catch (error) {
-        this.error = error?.response?.data?.message || this.t('teacher.action_failed')
+        this.error = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.loading = false
       }
@@ -427,7 +428,7 @@ export default {
         this.closeEditor()
         await this.refresh()
       } catch (error) {
-        this.error = error?.response?.data?.message || this.t('teacher.action_failed')
+        this.error = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.saving = false
       }
@@ -439,7 +440,7 @@ export default {
         await learningApi.updateTeacherPrivateNote(this.studentId, note.id, { pinned: !note.pinned })
         await this.refresh()
       } catch (error) {
-        this.error = error?.response?.data?.message || this.t('teacher.action_failed')
+        this.error = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.busyId = null
       }
@@ -452,7 +453,7 @@ export default {
         else await learningApi.archiveTeacherPrivateNote(this.studentId, note.id)
         await this.refresh()
       } catch (error) {
-        this.error = error?.response?.data?.message || this.t('teacher.action_failed')
+        this.error = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.busyId = null
       }
@@ -466,7 +467,7 @@ export default {
         this.success = this.t('teacher.private_notes_shared_success')
         await this.refresh()
       } catch (error) {
-        this.error = error?.response?.data?.message || this.t('teacher.action_failed')
+        this.error = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.busyId = null
       }
@@ -479,7 +480,7 @@ export default {
         await learningApi.deleteTeacherPrivateNote(this.studentId, note.id)
         await this.refresh()
       } catch (error) {
-        this.error = error?.response?.data?.message || this.t('teacher.action_failed')
+        this.error = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.busyId = null
       }

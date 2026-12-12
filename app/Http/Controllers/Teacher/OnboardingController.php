@@ -19,7 +19,7 @@ class OnboardingController extends Controller
         TeacherFeatures::abortUnlessEnabled();
 
         if (TeacherBeta::enforced($request)) {
-            return redirect()->route('teacher.dashboard');
+            return app(BetaOnboardingController::class)->show($request);
         }
 
         $user = $this->teacher($request);
@@ -42,7 +42,7 @@ class OnboardingController extends Controller
         TeacherFeatures::abortUnlessEnabled();
 
         if (TeacherBeta::enforced($request)) {
-            return redirect()->route('teacher.dashboard');
+            return app(BetaOnboardingController::class)->restart($request);
         }
 
         $user = $this->teacher($request);

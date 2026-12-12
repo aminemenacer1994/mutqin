@@ -11,7 +11,7 @@
     @close="$emit('close')"
   >
     <form :id="formId" class="teacher-task-form teacher-homework-form" @submit.prevent="submit">
-      <p v-if="error" class="alert alert-danger" role="alert">{{ error }}</p>
+      <p v-if="error" class="teacher-inline-feedback" role="alert">{{ error }}</p>
       <p v-if="suggestionNote" class="teacher-suggestion__form-note">
         <span>{{ suggestionNote }}</span>
         <span class="teacher-suggestion__hint">{{ t('teacher.suggestion_confirm_hint') }}</span>

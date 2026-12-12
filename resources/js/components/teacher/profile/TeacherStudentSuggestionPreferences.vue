@@ -32,6 +32,7 @@
 </template>
 
 <script>
+import { teacherErrorMessage } from '../../../scripts/teacher/errors'
 import { i18nMixin } from '../../../mixins/i18nMixin'
 import { learningApi } from '../../../scripts/api/learning'
 
@@ -86,7 +87,7 @@ export default {
         }
         this.repsOpen = overrides.memorisation_repetitions != null || overrides.revision_repetitions != null
       } catch (error) {
-        this.error = error?.response?.data?.message || this.t('teacher.action_failed')
+        this.error = teacherErrorMessage(error, this.t.bind(this))
       }
     },
     async save() {
@@ -104,7 +105,7 @@ export default {
         this.status = this.t('teacher.suggestion_prefs_saved')
         await this.load()
       } catch (error) {
-        this.error = error?.response?.data?.message || this.t('teacher.action_failed')
+        this.error = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.busy = false
       }

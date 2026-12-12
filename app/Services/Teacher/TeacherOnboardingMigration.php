@@ -28,13 +28,13 @@ use App\Support\PreviewSandbox;
 use App\Support\TeacherBeta;
 use App\Support\TeacherFeatures;
 use App\Support\TeacherOnboarding;
-use Illuminate\Support\Str;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -228,6 +228,15 @@ class TeacherOnboardingMigration
 
     private function confirmNames(User $teacher, Request $request): RedirectResponse
     {
+        session([self::NAMES_SESSION => $this->namesFromRequest($request)]);
+        $batch = $this->createNamedStudentBatch($teacher, $request);
+        session([self::BATCH_SESSION => $batch->id]);
+
+        return $this->confirmImport($teacher, $request);
+    }
+
+    public function createNamedStudentBatch(User $teacher, Request $request): StudentImportBatch
+    {
         $names = $this->namesFromRequest($request);
         if ($names === []) {
             throw ValidationException::withMessages([
@@ -235,7 +244,6 @@ class TeacherOnboardingMigration
             ]);
         }
 
-        session([self::NAMES_SESSION => $names]);
         $annotated = $this->annotate($teacher, $names);
         foreach ($annotated as $row) {
             if ($row['duplicate'] === true) {
@@ -268,9 +276,8 @@ class TeacherOnboardingMigration
         }
 
         $batch = $this->batches->create($teacher, $group, null, implode("\n", $lines));
-        session([self::BATCH_SESSION => $batch->id]);
 
-        return $this->confirmImport($teacher, $request);
+        return $batch;
     }
 
     private function stageImport(User $teacher, Request $request): StudentImportBatch

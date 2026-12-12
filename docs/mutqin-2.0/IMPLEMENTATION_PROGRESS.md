@@ -780,3 +780,76 @@ Recording commands (J4, unchanged): `npm run preview-sandbox:record` / `preview-
 - `npm run build` — passed; production bundles compiled and the theme CSS gate passed. Generated dashboard CSS was restored after the build.
 - `git diff --check` — passed.
 - Actual browser rendering remains unverified: the local PHP server cannot bind loopback ports in this environment, so I could not open the modal in a browser for a fresh screenshot.
+
+## Private beta teacher onboarding and authentication — 2026-12-10
+
+### Implemented
+
+- Added a beta-only, two-screen setup at `/teacher/onboarding`: a welcome with the registered name and optional teaching setting, followed by optional student creation/import. Both “Skip for now” and “Go to dashboard” finish setup without student data.
+- Reused `users.teacher_onboarding`, the personal classroom provisioner, validated name-entry/import services, CSV template, import review dialog, and shared toast host. No dependency or database migration was added.
+- Persisted the current step, completion, per-section dismissals, and student-submission receipts under the existing account record. Row locks serialize updates and classroom provisioning. Completed legacy beta accounts remain completed.
+- Added independent, anchored guidance for Dashboard, Students, Assignments, Learning plans, Attendance, student Progress, and Messages. Dismissal and acknowledgement save to the account. Profile and teacher account settings can restart guidance without reopening setup.
+- Restored invitation-only registration: an active invitation is required; revoked, suspended, and expired invitations are rejected. Teacher role assignment and teacher-only platform restrictions remain enforced.
+- Moved beta access middleware into the web/API route stacks so sessions authenticate before access checks. Previously the global middleware rejected authenticated browser API calls with 401 responses before Sanctum could load their session.
+- Fresh XSRF cookies now take precedence over stale page meta tokens, including retry requests. Teacher session expiry leaves the page stable with an explicit sign-in action instead of automatically cycling through `/login` and `/teacher`.
+- Fixed Profile redirecting beta teachers to the blocked learner dashboard, and removed a duplicate `localeError` declaration that prevented the Profile script from running. Profile preference requests also use the current XSRF cookie.
+- Removed invalid IPv6 literal sources from the browser CSP (same-origin IPv6 remains covered by `self`). Fixed mobile filter-label overflow and narrow empty-state actions; beta workspace decorative motion is disabled.
+
+### Verification
+
+- **102 backend tests passed, 1,745 assertions**: `BetaTeacherOnboardingTest`, `TeacherBetaAccessTest`, `TeacherOnboardingTest`, `ContentSecurityPolicyTest`, `GoogleAuthControllerTest`, and `AuthPageRenderTest`.
+- **3 behavioral authentication tests passed**: cookie versus meta-token precedence, bounded CSRF retries, and stable teacher session expiry. Existing CSRF, network fallback, and teacher onboarding JS checks also passed (7 tests).
+- `npm run build` passed, including import validation and the theme CSS gate.
+- Playwright exercised actual registration, step persistence/reload, skip, student creation with double submission, CSV template download/import, every guidance section, Profile restart, platform denial, stale page tokens, and simulated session expiry. All three viewports passed in light and dark modes without horizontal overflow, unexpected 401s, or uncaught JavaScript errors.
+- Automated registration-to-dashboard timings: **390px: 2.379s; 768px: 2.442s; 1440px: 5.663s including sample student creation and CSV import**. These are automated local timings, not a human usability study or production latency measurement.
+- Assignment creation was also exercised through the real task dialog with a sample student; it saved successfully and displayed the shared success toast.
+- Browser harness: `tests/js/beta-teacher-onboarding-browser.cjs`. It requires an isolated beta database with active invitation-only rows for `qa.mobile@school.test`, `qa.tablet@school.test`, and `qa.desktop@school.test`; run with `MUTQIN_BETA_QA_BASE` pointing at that local instance. No production accounts were changed.
+
+### Existing controls and baseline failures
+
+- CSV imports still respect the existing administrator-controlled `real_student_imports` setting. When disabled, the import workflow explains that restriction; the template, sample name creation, and skip path remain available. Import success was tested with the setting enabled.
+- Wider regression runs found six failures also reproduced against an isolated checkout of the unchanged HEAD: two voice-message audio responses, the learner-circle route, the default beta AI allowance expectation, the obsolete five-person group-cap expectation, and a removed public Profile subscription-link expectation. These are outside the onboarding/authentication changes. The relevant authentication/onboarding suite passes.
+- Changes are implemented and built locally; no deployment was performed.
+
+## Teacher authentication and loading stability — 2026-12-11
+
+- Background overview polls no longer supersede an unfinished initial request or overlap an active refresh. An initial failure remains on its explicit retry state rather than restarting through background polling.
+- Kept teacher navigation and the page header mounted while overview data loads; only the overview content shows placeholders.
+- Added a 10-second timeout to both CSRF-cookie refresh clients so authentication recovery cannot wait indefinitely outside the normal API timeout.
+- Verification: 49 focused backend tests (1,075 assertions), seven JavaScript checks, production build, and theme CSS gate passed.
+- Real-browser QA used the isolated SQLite database: login, authenticated API calls with no Referer, a delayed overview plus repeated visibility events (one request), desktop/mobile plan toolbar, and a simulated expired session held stable past the polling interval all passed without uncaught JavaScript errors.
+- The supplied screenshot's “Details” control is absent from the current plan-toolbar source and rebuilt browser output. No deployment was performed.
+
+### Live deployment diagnosis — 2026-12-11
+
+- The affected URL is confirmed as `https://beta.mutqin.ai/api/teacher/overview?days=30`.
+- Read-only requests to the live login document returned build `7a431fe99ad6`, referencing app bundle hash `8f48b9f5c70a93220e0faf35669d1053`. HTML was marked no-store and Cloudflare reported BYPASS.
+- The referenced live app bundle still contains the unconditional 401 redirect to `/login`, lacks `mutqin:teacher-session-expired`, and makes CSRF refresh requests without a timeout. The tested local bundle contains the stable session handler. Therefore the live site is not serving the current fixes.
+- An anonymous API request with same-origin Origin/Referer/Sec-Fetch-Site headers returned an empty-message 401 without Laravel session cookies. This is consistent with beta authorization running globally before session middleware; it does not establish the state of the user's private session. The local fix moves that middleware into the authenticated route stacks.
+- Required release: publish the tested PHP and frontend source together, build assets in the beta Laravel Cloud environment, refresh its deployment caches, and verify with a real teacher login. Publishing/deploying has not been authorized or performed.
+
+
+## Private beta authentication, rendering and error handling completion — 2026-12-12
+
+### Root causes and changes
+
+- Preserved and verified the pending invitation/onboarding changes. The principal 401 cause was beta authorization running globally before the web/Sanctum session middleware. `bootstrap/app.php` now checks beta access inside the session-aware route stacks, after authentication. Registration remains invitation-only and teacher-only; no guard, CSRF check, or platform restriction was bypassed.
+- Tightened `EnsureFirstPartySpaRequestsAreStateful`: a browser's `same-origin` fetch metadata can authenticate a request without Referer, but an untrusted sibling subdomain or a cookie alone cannot enable the stateful API stack. Configured Sanctum frontends retain their existing behavior.
+- `useTeacherDashboard.js` now shares all concurrent overview loads, uses the navigation cache on return/back/forward, stops startup work after expiry, and cannot accept a late successful response after another request expires the session. Removed the additional eager recent-student request. `learning.js` coalesces concurrent identical roster/group/assignment/attendance/plan reads without caching settled responses and rejects further teacher requests once the session expires.
+- The workspace shell remains mounted during navigation and initial data fetching. Removed the view-key remount. Student, assignment, attendance, and plan refreshes retain loaded content; empty successful rosters also benefit from the navigation cache. Failed refreshes preserve data and surface feedback rather than silently clearing it.
+- Added `TeacherSignInState.vue` for dashboard/onboarding expiry, hiding private content and offering an explicit sign-in action without redirect loops. A 403 remains a permission failure. Added `TeacherFeedback.vue`, reusing the dismissible toast host for recoverable errors and compact inline retry controls for failed data loads. Teacher forms retain validation; restrictions remain visible as neutral inline copy. Removed duplicate success/error banners and routed technical API messages through `scripts/teacher/errors.js`. Existing HTTP/developer error tracking remains enabled. Teacher offline feedback uses the same neutral toast host; its live region is no longer hidden from assistive technology.
+- `teacher-dashboard.scss` keeps phone/tablet plan search, dropdowns and status tabs reachable and aligned. Desktop retains the compact aligned toolbar. Branding and theme tokens are unchanged; the obsolete Details control is absent.
+- Extended `VerifyTeacherBetaDeployCommand` and `docs/TEACHER_BETA_DEPLOYMENT.md` to check effective shared session storage, cookie domain/path/security, HTTPS, and web/Sanctum guard alignment.
+
+### Verification
+
+- **113 backend tests passed, 1,782 assertions**: invitation access, beta onboarding, legacy onboarding, deployment configuration, CSP, Google authentication, authentication pages, role authorization and student import coverage. The PDF/role sweep required `php -d memory_limit=512M vendor/bin/phpunit`; the initial 128 MB run exhausted memory in dompdf. After PHP formatting, the affected access/config suite passed again: **24 tests, 145 assertions**.
+- **14 focused JavaScript tests passed** for CSRF precedence/retry bounds, request coalescing, expiry blocking, 401/403 distinctions, late responses, and safe validation/error messages. **11 existing feedback/network checks passed**. The wider 37-file teacher/network/toast sweep had 34 passing files after running the browser-dependent playback-footer test with browser access. Two failures (`teacher-progressive-hiding-entry`, `teacher-wording-match-score`) and the `teacher-message-recovery` timeout were independently reproduced in a read-only export of unchanged HEAD; they are pre-existing, not new passing claims.
+- Production build, import checks, theme CSS gate, focused Pint checks and `git diff --check` passed. The existing developer watcher was left running; the final production build completed after source edits.
+- `tests/js/beta-teacher-onboarding-browser.cjs` passed actual invitation → registration → onboarding → dashboard at **390 / 768 / 1440 px**, in light/dark mode: reload persistence, optional student creation (including double submission), CSV template/download/import, assignment creation, every guidance section, profile guidance restart, and student/parent platform denial. The isolated QA database was rebuilt before the successful run to remove a duplicate CSV student left by an earlier run.
+- `tests/js/teacher-beta-stability-browser.cjs` passed actual existing-teacher login, no-Referer cookie authentication, an intentionally missing-CSRF request rejected with 419, delayed overview plus repeated clicks/visibility events producing exactly **one** request, persistent sidebar during section/history navigation, visible content during a simulated 503, sanitized neutral feedback, 403 without logout, and server-side session invalidation followed by exactly one 401 and a clean sign-in state. It then verified guest direct URLs return to login. Final plan controls were checked for alignment and viewport containment at all three widths in both themes, with no page overflow or uncaught Vue/browser errors.
+- Browser tests used **APP_ENV=local**, **SESSION_DRIVER=database**, mail=array, synchronous jobs and an isolated `/tmp` SQLite database. CSRF was active; production accounts and data were untouched. Browser scripts require a local beta instance and fresh invitations for `qa.mobile@school.test`, `qa.tablet@school.test`, and `qa.desktop@school.test`; run onboarding first, then stability. Screenshots: `/tmp/mutqin-beta-onboarding-shots/` and `/tmp/mutqin-beta-plans-{390,768,1440}-{light,dark}.png`.
+
+### Remaining release blocker
+
+The public beta was still serving build `7a431fe99ad6` with app hash `8f48b9f5c70a93220e0faf35669d1053` during the read-only deployment inspection, and that bundle lacked the teacher-expiry handler. No deployment was performed. Private Laravel Cloud settings and its live session store cannot be verified through the available connections. Deploy the PHP and rebuilt assets together, keep APP_KEY/session storage stable, refresh cached configuration, run `php artisan mutqin:verify-teacher-beta-deploy` in the beta runtime, and repeat the real-teacher smoke checks there. A passing local run does not establish that the live environment has been corrected.

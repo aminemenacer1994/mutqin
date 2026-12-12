@@ -92,7 +92,6 @@ return Application::configure(basePath: dirname(__DIR__))
             RedirectTrailingSlash::class,
         ]);
 
-        $middleware->append(EnsureTeacherBetaAccess::class);
         $middleware->appendToPriorityList(
             AuthenticatesRequests::class,
             EnsureTeacherBetaAccess::class,
@@ -105,7 +104,9 @@ return Application::configure(basePath: dirname(__DIR__))
             NormalizeLocalDevelopmentHost::class,
         ]);
 
+        // Beta authorisation must run after the route stack starts the session.
         $middleware->web(append: [
+            EnsureTeacherBetaAccess::class,
             BindActivePlatform::class,
             SetLocale::class,
             PreventStaleHtmlCache::class,
@@ -125,6 +126,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->api(append: [
+            EnsureTeacherBetaAccess::class,
             SetLocale::class,
         ]);
 

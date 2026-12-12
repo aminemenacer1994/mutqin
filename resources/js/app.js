@@ -481,6 +481,7 @@ async function bootstrapApp() {
         'hifz-examination': HifzExamination,
         'user-dashboard': UserDashboard,
         'teacher-dashboard': TeacherDashboardComponent,
+        'beta-teacher-onboarding': lazyPage(() => import('./views/BetaTeacherOnboarding.vue'), { feature: 'beta-teacher-onboarding' }),
         'parent-dashboard': ParentDashboardComponent,
         'parent-invitation': ParentInvitationComponent,
         'parent-link-redeem': ParentLinkRedeemComponent,

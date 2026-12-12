@@ -127,7 +127,9 @@ class SetMutqinContentSecurityPolicy
             if ($origin === '' || in_array($origin, $sources, true)) {
                 continue;
             }
-            if (preg_match('#\Ahttps?://#i', $origin) === 1) {
+            // CSP host-source grammar does not accept bracketed IPv6 literals.
+            // Same-origin IPv6 remains covered by 'self'.
+            if (preg_match('#\Ahttps?://#i', $origin) === 1 && ! str_contains($origin, '[')) {
                 $sources[] = $origin;
             }
         }

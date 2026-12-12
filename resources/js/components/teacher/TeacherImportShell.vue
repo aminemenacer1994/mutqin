@@ -19,7 +19,7 @@
       </li>
     </ol>
 
-    <p v-if="error" class="alert alert-danger" role="alert">{{ error }}</p>
+    <p v-if="error" class="teacher-inline-feedback" role="alert">{{ error }}</p>
     <p v-if="error && step === 2 && rows.length" class="teacher-meta" role="status">{{ t('teacher.import_preview_kept') }}</p>
 
     <Transition name="teacher-import-step" mode="out-in">

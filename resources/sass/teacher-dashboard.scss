@@ -5,3 +5,97 @@
 @import '../js/styles/workspace-modern.css';
 @import '../js/styles/parent-workspace.css';
 @import '../js/styles/status-semantic.css';
+
+/* Private beta stays still and compact while teachers learn the workspace. */
+.mutqin-teacher-beta .teacher-dashboard {
+  background: var(--workspace-bg);
+}
+.mutqin-teacher-beta .teacher-dashboard :is(.teacher-hero, .teacher-pane, .teacher-metric) {
+  background-image: none;
+}
+.mutqin-teacher-beta .teacher-dashboard :is(.dash-reveal, .teacher-view-stage, .teacher-students-results) {
+  animation: none;
+  transition: none;
+}
+.mutqin-teacher-beta .teacher-dashboard :is(.teacher-plan-toolbar, .teacher-homework-toolbar, .teacher-student-toolbar) {
+  /* Keep absolutely positioned accessible labels inside their scroller. */
+  position: relative;
+}
+.mutqin-teacher-beta .teacher-dashboard .beta-tip-anchor__button {
+  width: 1.75rem;
+  height: 1.75rem;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  padding: 0;
+}
+@media (max-width: 991.98px) {
+  .mutqin-teacher-beta .teacher-dashboard .teacher-empty {
+    flex-wrap: wrap;
+    text-align: start;
+  }
+  .mutqin-teacher-beta .teacher-dashboard .teacher-empty .app-status__copy {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
+  .mutqin-teacher-beta .teacher-dashboard .teacher-empty .app-status__actions {
+    flex: 0 0 100%;
+    justify-content: flex-start;
+  }
+  .mutqin-teacher-beta .teacher-dashboard .teacher-empty .app-status__btn {
+    width: auto;
+    white-space: normal;
+    word-break: normal;
+    border-radius: 8px;
+  }
+}
+
+/* Form validation and request retries use the workspace's neutral tokens. */
+.teacher-inline-feedback {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin: .5rem 0;
+  color: var(--text-muted);
+  font-size: .875rem;
+  background: transparent;
+  border: 0;
+}
+.teacher-inline-feedback .btn { flex-shrink: 0; }
+
+/* Keep the search and filters reachable without sliding the entire phone toolbar. */
+@media (max-width: 991.98px) {
+  .teacher-dashboard .teacher-plan-toolbar {
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+  }
+  .teacher-dashboard .teacher-plan-toolbar .teacher-search {
+    flex: 1 1 100% !important;
+    min-width: 0 !important;
+  }
+  .teacher-dashboard .teacher-plan-toolbar__filters {
+    flex: 1 1 100%;
+    flex-wrap: wrap !important;
+    min-width: 0;
+    width: 100%;
+  }
+  .teacher-dashboard .teacher-plan-toolbar .teacher-student-toolbar__fields {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .teacher-dashboard .teacher-plan-toolbar .teacher-student-toolbar__field {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .teacher-dashboard .teacher-plan-toolbar .teacher-student-toolbar__field .form-select {
+    width: 100% !important;
+    min-width: 0;
+    min-height: 40px;
+  }
+  .teacher-dashboard .teacher-plan-toolbar .teacher-task-filter-shell {
+    flex: 1 1 100%;
+    min-width: 0;
+    overflow-x: auto;
+    margin: 0;
+  }
+}

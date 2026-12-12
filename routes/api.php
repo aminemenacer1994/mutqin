@@ -1,13 +1,14 @@
 <?php
 
 use App\Http\Controllers\Api\Admin\DashboardController as AdminDashboardController;
-use App\Http\Controllers\Api\Admin\SubscriptionController as AdminSubscriptionController;
 use App\Http\Controllers\Api\Admin\FeedbackController as AdminFeedbackController;
-use App\Http\Controllers\Api\Admin\TeacherBetaController as AdminTeacherBetaController;
 use App\Http\Controllers\Api\Admin\GrowthController as AdminGrowthController;
 use App\Http\Controllers\Api\Admin\RegisteredUserBroadcastController as AdminRegisteredUserBroadcastController;
+use App\Http\Controllers\Api\Admin\SubscriptionController as AdminSubscriptionController;
+use App\Http\Controllers\Api\Admin\TeacherBetaController as AdminTeacherBetaController;
 use App\Http\Controllers\Api\Admin\WaitingListController as AdminWaitingListController;
 use App\Http\Controllers\Api\Billing\CheckoutStatusController;
+use App\Http\Controllers\Api\Billing\EntitlementController;
 use App\Http\Controllers\Api\Billing\FeatureAllowanceController;
 use App\Http\Controllers\Api\ClientErrorController;
 use App\Http\Controllers\Api\DashboardController;
@@ -15,7 +16,6 @@ use App\Http\Controllers\Api\FeedbackController;
 use App\Http\Controllers\Api\Hifz\HifzExaminationController;
 use App\Http\Controllers\Api\Learning\AchievementController;
 use App\Http\Controllers\Api\Learning\AiReciteAttemptController;
-use App\Http\Controllers\Api\Billing\EntitlementController;
 use App\Http\Controllers\Api\Learning\AnalyticsController;
 use App\Http\Controllers\Api\Learning\AyahNoteController;
 use App\Http\Controllers\Api\Learning\ContinueController;
@@ -68,6 +68,7 @@ use App\Http\Controllers\BillingController;
 use App\Http\Controllers\ContactSubmissionController;
 use App\Http\Controllers\Onboarding\ConnectionOnboardingController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Teacher\BetaOnboardingController;
 use App\Http\Middleware\ForwardMarketingClientErrors;
 use Illuminate\Support\Facades\Route;
 
@@ -334,6 +335,8 @@ Route::middleware('auth:sanctum')->group(function () {
                 Route::post('/notifications/{notification}/read', [TeacherNotificationController::class, 'markRead'])->name('api.teacher.notifications.read');
                 Route::get('/overview', [TeacherDashboardController::class, 'overview'])->name('api.teacher.overview');
                 Route::post('/guidance/dismiss', [TeacherDashboardController::class, 'dismissGuidance'])->name('api.teacher.guidance.dismiss');
+                Route::patch('/onboarding', [BetaOnboardingController::class, 'update']);
+                Route::post('/onboarding/students', [BetaOnboardingController::class, 'addStudent'])->middleware('throttle:10,1,api-teacher-onboarding-students');
                 Route::get('/students', [TeacherDashboardController::class, 'students'])->name('api.teacher.students');
                 Route::get('/attendance', [TeacherDashboardController::class, 'attendance'])->name('api.teacher.attendance');
                 Route::post('/attendance/groups/{group}/lessons', [TeacherDashboardController::class, 'scheduleLesson'])->name('api.teacher.attendance.lessons.store');

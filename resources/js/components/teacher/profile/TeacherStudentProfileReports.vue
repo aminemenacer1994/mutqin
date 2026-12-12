@@ -33,7 +33,7 @@
       </div>
     </div>
 
-    <p v-if="error" class="alert alert-danger" role="alert">{{ error }}</p>
+    <p v-if="error" class="teacher-inline-feedback" role="alert">{{ error }}</p>
     <p v-if="message" class="alert alert-success" role="status">{{ message }}</p>
 
     <div v-if="loading" class="teacher-loading-inline" role="status">{{ t('teacher.loading') }}</div>
@@ -109,6 +109,7 @@
 </template>
 
 <script>
+import { teacherErrorMessage } from '../../../scripts/teacher/errors'
 import { BarElement, CategoryScale, Chart as ChartJS, LinearScale, Tooltip } from 'chart.js'
 import { Bar } from 'vue-chartjs'
 import { shallowRef } from 'vue'
@@ -298,7 +299,7 @@ export default {
         const id = selectId || this.activeId || this.reports[0]?.id
         if (id) await this.openReport(id)
       } catch (err) {
-        this.error = err?.response?.data?.message || this.t('teacher.action_failed')
+        this.error = teacherErrorMessage(err, this.t.bind(this))
       } finally {
         this.loading = false
       }
@@ -315,7 +316,7 @@ export default {
         this.active = data.report || null
         this.notes = this.active?.teacher_notes || ''
       } catch (err) {
-        this.error = err?.response?.data?.message || this.t('teacher.action_failed')
+        this.error = teacherErrorMessage(err, this.t.bind(this))
       }
     },
     async createDraft() {
@@ -332,7 +333,7 @@ export default {
         this.message = this.t('teacher.progress_reports_draft_ready')
         await this.loadList(data.report?.id)
       } catch (err) {
-        this.error = err?.response?.data?.message || this.t('teacher.action_failed')
+        this.error = teacherErrorMessage(err, this.t.bind(this))
       } finally {
         this.busy = false
       }
@@ -346,7 +347,7 @@ export default {
         this.active = data.report
         this.message = this.t('teacher.progress_reports_refreshed')
       } catch (err) {
-        this.error = err?.response?.data?.message || this.t('teacher.action_failed')
+        this.error = teacherErrorMessage(err, this.t.bind(this))
       } finally {
         this.busy = false
       }
@@ -360,7 +361,7 @@ export default {
         this.active = data.report
         this.message = this.t('teacher.progress_reports_notes_saved')
       } catch (err) {
-        this.error = err?.response?.data?.message || this.t('teacher.action_failed')
+        this.error = teacherErrorMessage(err, this.t.bind(this))
       } finally {
         this.busy = false
       }
@@ -374,7 +375,7 @@ export default {
         this.message = this.t('teacher.progress_reports_approved')
         await this.loadList(data.report?.id)
       } catch (err) {
-        this.error = err?.response?.data?.message || this.t('teacher.action_failed')
+        this.error = teacherErrorMessage(err, this.t.bind(this))
       } finally {
         this.busy = false
       }

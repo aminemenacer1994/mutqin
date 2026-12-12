@@ -10,7 +10,7 @@
     <header class="teacher-page-header teacher-page-header--actions">
       <div>
         <p class="teacher-kicker">{{ t('teacher.workspace_label') }}</p>
-        <h1 class="teacher-page-header__title">{{ t('teacher.nav_assignments') }}</h1>
+        <h1 class="teacher-page-header__title">{{ t('teacher.nav_assignments') }}<BetaTeacherTip section="assignments" /></h1>
         <p class="teacher-page-header__hint">{{ t('teacher.tasks_order_help') }}</p>
       </div>
       <div class="teacher-page-header__aside d-flex flex-wrap align-items-center gap-2">
@@ -21,8 +21,6 @@
         </button>
       </div>
     </header>
-    <p v-if="success" class="alert alert-success mb-0" role="status">{{ success }}</p>
-    <p v-if="error && !formOpen" class="alert alert-danger mb-0" role="alert">{{ error }}</p>
 
     <div v-if="homeworkStats.length" class="teacher-homework-stats" role="group" :aria-label="t('teacher.task_filter_label')">
       <button
@@ -288,7 +286,7 @@
             <button type="button" class="btn btn-success btn-sm" :disabled="reviewSaving" @click="approveSubmission(detailItem)">{{ t('teacher.task_approve') }}</button>
             <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="reviewSaving" @click="requestCorrection(detailItem)">{{ t('teacher.task_request_correction') }}</button>
           </div>
-          <p v-if="reviewError" class="alert alert-danger mb-0" role="alert">{{ reviewError }}</p>
+          <TeacherFeedback :message="reviewError" />
         </div>
 
         <TeacherAssignmentSuggestion
@@ -373,7 +371,7 @@
             <button type="button" class="btn btn-success btn-sm" :disabled="reviewSaving" @click="approveSubmission(messageItem)">{{ t('teacher.task_approve') }}</button>
             <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="reviewSaving" @click="requestCorrection(messageItem)">{{ t('teacher.task_request_correction') }}</button>
           </div>
-          <p v-if="reviewError" class="alert alert-danger mb-0" role="alert">{{ reviewError }}</p>
+          <TeacherFeedback :message="reviewError" />
         </div>
         <TeacherAssignmentSuggestion
           v-if="hostedSuggestion(messageItem)"
@@ -384,7 +382,7 @@
           @edit="openReviewedSuggestion('edit')"
           @dismiss="dismissVisibleSuggestion"
         />
-        <p v-if="messageError" class="alert alert-danger" role="alert">{{ messageError }}</p>
+        <TeacherFeedback :message="messageError" />
         <TeacherTaskConversation
           variant="teacher"
           :messages="messageItem.messages"
@@ -427,6 +425,9 @@
 </template>
 
 <script>
+import { teacherErrorMessage } from '../../scripts/teacher/errors'
+import TeacherFeedback from './TeacherFeedback.vue'
+import BetaTeacherTip from './BetaTeacherTip.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { assignmentDisplayLabel } from '../../scripts/teacher/taskTypes'
 import { assignmentHeadline, assignmentPassageKey, assignmentProgressLabel, formatTeacherWhen, studentInitial } from '../../scripts/teacher/formatters'
@@ -461,7 +462,7 @@ const PAGE_SIZE = 25
 
 export default {
   name: 'TeacherAssignmentsSection',
-  components: {
+  components: { TeacherFeedback, BetaTeacherTip,
     DashIconButton,
     TeacherAssignmentSuggestion,
     TeacherAudioFeedbackPlayer,
@@ -974,7 +975,7 @@ export default {
         const message = payload?.message || payload
         if (message) item.messages.push(message)
       } catch (error) {
-        this.messageError = error?.response?.data?.message || this.t('teacher.action_failed')
+        this.messageError = teacherErrorMessage(error, this.t.bind(this))
         throw error
       }
     },
@@ -985,7 +986,7 @@ export default {
         await learningApi.deleteTeacherNote(message.id)
         this.messageItem.messages = this.messageItem.messages.filter((item) => item.id !== message.id)
       } catch (error) {
-        this.messageError = error?.response?.data?.message || this.t('teacher.action_failed')
+        this.messageError = teacherErrorMessage(error, this.t.bind(this))
         throw error
       }
     },
@@ -1002,7 +1003,7 @@ export default {
         this.queueReviewSuggestion(target.studentId, target.recipientId)
         this.$emit('refresh')
       } catch (error) {
-        this.reviewError = error?.response?.data?.message || this.t('teacher.action_failed')
+        this.reviewError = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.reviewSaving = false
       }
@@ -1024,7 +1025,7 @@ export default {
         this.correctionNote = ''
         this.$emit('refresh')
       } catch (error) {
-        this.reviewError = error?.response?.data?.message || this.t('teacher.action_failed')
+        this.reviewError = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.reviewSaving = false
       }

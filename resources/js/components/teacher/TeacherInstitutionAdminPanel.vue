@@ -58,6 +58,7 @@
 </template>
 
 <script>
+import { teacherErrorMessage } from '../../scripts/teacher/errors'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { learningApi } from '../../scripts/api/learning'
 
@@ -104,7 +105,7 @@ export default {
     errorMessage(error) {
       const errors = error?.response?.data?.errors
       const first = errors ? Object.values(errors).flat().find(Boolean) : ''
-      return first || error?.response?.data?.message || this.t('teacher.action_failed')
+      return first || teacherErrorMessage(error, this.t.bind(this))
     },
     formatAuditAt(iso) {
       if (!iso) return ''

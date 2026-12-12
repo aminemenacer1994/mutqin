@@ -35,7 +35,7 @@ class ProfileController extends Controller
         $user->loadMissing('accountRoles');
 
         // Keep Individual account management inside the workspace shell.
-        if (! $user->isStudent() && ! $request->boolean('legacy')) {
+        if (! $user->isStudent() && ! $request->boolean('legacy') && ! \App\Support\TeacherBeta::enforced($request)) {
             $section = strtolower((string) $request->query('section', $request->query('tab', 'general')));
             if ($request->boolean('billing_portal')) {
                 $section = 'subscription';

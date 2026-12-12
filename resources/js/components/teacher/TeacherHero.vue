@@ -5,7 +5,7 @@
         <span v-if="!teacherBeta" class="teacher-hero__mark" aria-hidden="true"><i class="bi bi-mortarboard"></i></span>
         <div class="teacher-hero__copy">
           <p class="teacher-hero__eyebrow">{{ t('teacher.workspace_label') }}</p>
-          <h1 class="teacher-hero__title">{{ t('teacher.greeting', { name: firstName }) }}</h1>
+          <h1 class="teacher-hero__title">{{ t('teacher.greeting', { name: firstName }) }}<BetaTeacherTip section="overview" /></h1>
           <p v-if="organisationName" class="teacher-meta">
             <i class="bi bi-building" aria-hidden="true"></i>
             {{ organisationName }}
@@ -38,13 +38,14 @@
 </template>
 
 <script>
+import BetaTeacherTip from './BetaTeacherTip.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
 import ConnectPrompt from '../ConnectPrompt.vue'
 
 export default {
   name: 'TeacherHero',
-  components: { ConnectPrompt },
+  components: { BetaTeacherTip, ConnectPrompt },
   mixins: [i18nMixin, teacherViewportMixin],
   props: {
     teacherBeta: { type: Boolean, default: false },

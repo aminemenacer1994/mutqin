@@ -3,7 +3,7 @@
     <header class="teacher-page-header teacher-page-header--actions" data-tour="teacher-messages">
       <div>
         <p class="teacher-kicker">{{ t('teacher.workspace_label') }}</p>
-        <h1 class="teacher-page-header__title">{{ t('teacher.messages') }}</h1>
+        <h1 class="teacher-page-header__title">{{ t('teacher.messages') }}<BetaTeacherTip section="messages" /></h1>
       </div>
       <div class="teacher-page-header__aside d-flex flex-wrap align-items-center gap-2">
         <span class="teacher-page-count">{{ students.length }} {{ t('teacher.kpi_students') }}</span>
@@ -112,7 +112,7 @@
         </template>
         <template v-else>
           <p v-if="parentLoading" class="teacher-meta" role="status">{{ t('teacher.loading') }}</p>
-          <p v-else-if="parentLoadError" class="alert alert-danger" role="alert">{{ parentLoadError }}</p>
+          <TeacherFeedback v-else-if="parentLoadError" :message="parentLoadError" retry :busy="parentLoading" @retry="loadParentThreads" />
           <TeacherEmpty
             v-else-if="!parentThreads.length"
             icon="bi bi-people"
@@ -188,6 +188,8 @@
 </template>
 
 <script>
+import TeacherFeedback from './TeacherFeedback.vue'
+import BetaTeacherTip from './BetaTeacherTip.vue'
 import ProfileAvatar from '../shared/ProfileAvatar.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { learningApi } from '../../scripts/api/learning'
@@ -201,7 +203,7 @@ import { registerMobileRefreshHandler } from '../../scripts/mobile/mobileRefresh
 
 export default {
   name: 'TeacherMessagesSection',
-  components: { ProfileAvatar, GuardianConversation, TeacherEmpty, TeacherSectionPane, TeacherStudentProfileMessages },
+  components: { TeacherFeedback, BetaTeacherTip, ProfileAvatar, GuardianConversation, TeacherEmpty, TeacherSectionPane, TeacherStudentProfileMessages },
   mixins: [i18nMixin],
   props: {
     students: { type: Array, default: () => [] },

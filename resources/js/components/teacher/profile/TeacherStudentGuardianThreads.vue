@@ -6,7 +6,7 @@
     :icon="embeddedInTabs ? '' : 'bi bi-people'"
     flat
   >
-    <p v-if="loadError" class="alert alert-danger" role="alert">{{ t('teacher.guardian_messages_failed') }}</p>
+    <p v-if="loadError" class="teacher-inline-feedback" role="alert">{{ t('teacher.guardian_messages_failed') }}</p>
     <p v-else-if="loading" class="teacher-meta">{{ t('teacher.loading') }}</p>
     <TeacherEmpty v-else-if="!threads.length" inline icon="bi bi-chat" :message="t('teacher.guardian_messages_empty')" />
     <div v-else class="teacher-messages-layout teacher-messages-layout--profile teacher-messages-layout--guardian">

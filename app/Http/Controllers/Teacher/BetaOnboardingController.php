@@ -1,0 +1,127 @@
+<?php
+
+namespace App\Http\Controllers\Teacher;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Services\Auth\TeacherBetaInvitationService;
+use App\Services\Organisations\StudentImportCommitService;
+use App\Services\Teacher\TeacherOnboardingMigration;
+use App\Support\BetaTeacherOnboarding;
+use App\Support\TeacherBeta;
+use App\Support\TeacherOnboarding;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+class BetaOnboardingController extends Controller
+{
+    private function teacher(Request $request): User
+    {
+        $user = $request->user();
+        abort_unless(TeacherBeta::enforced($request) && $user instanceof User && $user->isTeacher() && TeacherBeta::allows($user), 403);
+
+        return $user;
+    }
+
+    public function show(Request $request): View|RedirectResponse
+    {
+        $user = $this->teacher($request);
+        if (! TeacherOnboarding::isActive($user)) {
+            return redirect()->route('teacher.dashboard');
+        }
+        $user = app(TeacherBetaInvitationService::class)->ensurePersonalClassroom($user);
+
+        return view('teacher.beta-onboarding', [
+            'onboarding' => [
+                'name' => $user->name,
+                'state' => BetaTeacherOnboarding::state($user),
+                'groups' => app(TeacherOnboardingMigration::class)->managedGroups($user)->map(fn ($group) => [
+                    'id' => $group->id, 'name' => $group->name, 'teaches' => true,
+                ])->values(),
+                'real_imports' => TeacherBeta::realStudentImportsEnabled(),
+            ],
+        ]);
+    }
+
+    public function update(Request $request): JsonResponse
+    {
+        $user = $this->teacher($request);
+        $data = $request->validate([
+            'action' => ['required', Rule::in(['continue', 'complete', 'dismiss', 'restart'])],
+            'name' => ['required_if:action,continue', 'string', 'max:255'],
+            'environment' => ['nullable', Rule::in(['independent', 'institution'])],
+            'section' => ['required_if:action,dismiss', Rule::in(BetaTeacherOnboarding::SECTIONS)],
+        ]);
+        // Serialize changes so multiple tabs cannot lose dismissals or repeat a step.
+        $state = DB::transaction(function () use ($user, $data, $request) {
+            $user = User::query()->lockForUpdate()->findOrFail($user->id);
+            $stored = $user->teacher_onboarding ?? [];
+            $beta = $stored['beta'] ?? [];
+            $state = BetaTeacherOnboarding::state($user);
+            if ($data['action'] === 'dismiss') {
+                $beta['dismissed'] = array_values(array_unique([...$state['dismissed'], $data['section']]));
+            } elseif ($data['action'] === 'restart') {
+                $beta['dismissed'] = [];
+            } elseif (! $state['completed'] && $data['action'] === 'continue' && $state['step'] === 'welcome') {
+                $user->name = $data['name'];
+                $stored['status'] = 'in_progress';
+                $beta['step'] = 'students';
+                $beta['environment'] = $data['environment'] ?? '';
+            } elseif (! $state['completed'] && $data['action'] === 'complete') {
+                abort_unless($state['step'] === 'students', 422);
+                $stored['status'] = 'completed';
+                $stored['completed_at'] = now()->toIso8601String();
+                if ($request->hasSession()) {
+                    $request->session()->flash('beta_onboarding_completed', true);
+                }
+            }
+            $stored['beta'] = $beta;
+            $user->storeTeacherOnboarding($stored);
+
+            return BetaTeacherOnboarding::state($user);
+        });
+
+        return response()->json(['state' => $state, 'redirect' => route('teacher.dashboard')]);
+    }
+
+    public function restart(Request $request): RedirectResponse
+    {
+        abort_unless($request->input('action') === 'restart', 422);
+        $this->update($request);
+
+        return redirect()->route('teacher.dashboard');
+    }
+
+    public function addStudent(Request $request): JsonResponse
+    {
+        $teacher = $this->teacher($request);
+        $request->validate(['student_name' => ['required', 'string', 'max:120'], 'request_id' => ['required', 'uuid']]);
+
+        return DB::transaction(function () use ($teacher, $request) {
+            $teacher = User::query()->lockForUpdate()->findOrFail($teacher->id);
+            $stored = $teacher->teacher_onboarding ?? [];
+            $receipts = $stored['beta']['student_requests'] ?? [];
+            if (isset($receipts[$request->input('request_id')])) {
+                return response()->json(['created' => true]);
+            }
+            $state = BetaTeacherOnboarding::state($teacher);
+            abort_unless(! $state['completed'] && $state['step'] === 'students', 409);
+            $creation = Request::create('/', 'POST', ['student_name' => $request->input('student_name')]);
+            $batch = app(TeacherOnboardingMigration::class)->createNamedStudentBatch($teacher, $creation);
+            $batch = app(StudentImportCommitService::class)->commit($teacher, $batch->fresh());
+            if ($batch->rows_imported < 1 || $batch->error_summary) {
+                throw ValidationException::withMessages(['student_name' => __('ui.teacher_onboarding_import_failed')]);
+            }
+            $receipts[$request->input('request_id')] = $batch->id;
+            $stored['beta']['student_requests'] = $receipts;
+            $teacher->storeTeacherOnboarding($stored);
+
+            return response()->json(['created' => true], 201);
+        });
+    }
+}

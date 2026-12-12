@@ -7,19 +7,20 @@ use App\Enums\MembershipRole;
 use App\Enums\MembershipStatus;
 use App\Enums\OrganisationType;
 use App\Enums\PlatformContext;
+use App\Mail\TeacherBetaInvitationMail;
 use App\Models\LearningGroup;
 use App\Models\Organisation;
 use App\Models\OrganisationMembership;
 use App\Models\TeacherBetaInvitation;
 use App\Models\User;
-use App\Services\Organisations\GroupMembershipService;
-use App\Mail\TeacherBetaInvitationMail;
 use App\Services\Analytics\ProductEventRecorder;
+use App\Services\Organisations\GroupMembershipService;
 use App\Support\AdminEmails;
 use App\Support\Analytics\ProductEventName;
 use App\Support\Registration\OrganisationName;
 use App\Support\TeacherBeta;
 use App\Support\TeacherOnboarding;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -219,7 +220,7 @@ class TeacherBetaInvitationService
         return $this->transitionFlag($email, 'suspended_at', null);
     }
 
-    public function extendAccess(string $email, \Illuminate\Support\Carbon $until): TeacherBetaInvitation
+    public function extendAccess(string $email, Carbon $until): TeacherBetaInvitation
     {
         if (! TeacherBeta::provisioningEnabled()) {
             throw new RuntimeException('Teacher invitations are only available on the beta.mutqin.ai environment.');
@@ -382,38 +383,19 @@ class TeacherBetaInvitationService
             ->where('email', $email)
             ->first();
 
-        if ($existing instanceof TeacherBetaInvitation && $existing->isRevoked()) {
-            throw ValidationException::withMessages([
-                'email' => TeacherBeta::deniedMessage(),
-            ]);
+        if (! TeacherBeta::emailHasActiveInvitation($email)) {
+            throw ValidationException::withMessages(['email' => TeacherBeta::deniedMessage()]);
         }
 
-        if (! $existing instanceof TeacherBetaInvitation && ! TeacherBeta::canInviteAdditionalTeachers()) {
-            throw ValidationException::withMessages([
-                'email' => 'This beta is limited to '.TeacherBeta::effectiveInviteCap().' teachers.',
-            ]);
-        }
-
-        return DB::transaction(function () use ($user, $email, $existing) {
+        return DB::transaction(function () use ($user, $existing) {
             $user = $this->ensureTeacherRole($user);
             TeacherOnboarding::offer($user->fresh());
 
-            if (! $existing instanceof TeacherBetaInvitation) {
-                TeacherBetaInvitation::query()->create([
-                    'email' => $email,
-                    'name' => (string) $user->name,
-                    'user_id' => $user->id,
-                    'accepted_at' => now(),
-                ]);
-            } else {
-                $existing->forceFill([
-                    'user_id' => $user->id,
-                    'name' => (string) $user->name,
-                    'accepted_at' => $existing->accepted_at ?? now(),
-                    'invite_token_hash' => null,
-                    'invite_token_expires_at' => null,
-                ])->save();
-            }
+            $existing->forceFill([
+                'user_id' => $user->id,
+                'name' => (string) $user->name,
+                'accepted_at' => $existing->accepted_at ?? now(),
+            ])->save();
 
             return $this->ensurePersonalClassroom($user->fresh() ?? $user);
         });
@@ -429,7 +411,7 @@ class TeacherBetaInvitationService
         }
 
         return DB::transaction(function () use ($user) {
-            $user = $user->fresh() ?? $user;
+            $user = User::query()->lockForUpdate()->findOrFail($user->id);
             if ($user->organisation_id === null) {
                 $label = 'Class '.$user->id;
                 $organisation = new Organisation;
@@ -469,7 +451,6 @@ class TeacherBetaInvitationService
             }
 
             $user = $user->fresh() ?? $user;
-            TeacherOnboarding::completeBetaAccess($user);
 
             return $user;
         });

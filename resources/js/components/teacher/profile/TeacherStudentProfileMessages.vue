@@ -120,6 +120,7 @@
 </template>
 
 <script>
+import { teacherErrorMessage } from '../../../scripts/teacher/errors'
 import { i18nMixin } from '../../../mixins/i18nMixin'
 import { learningApi } from '../../../scripts/api/learning'
 import TeacherAudioFeedbackPlayer from '../TeacherAudioFeedbackPlayer.vue'
@@ -447,7 +448,7 @@ export default {
         this.loadError = ''
       } catch (error) {
         if (!this.disposed && request === this.threadRequest && studentId === this.profile.student.id && !this.messages.length) {
-          this.loadError = error?.response?.data?.message || this.t('teacher.action_failed')
+          this.loadError = teacherErrorMessage(error, this.t.bind(this))
         }
       }
     },

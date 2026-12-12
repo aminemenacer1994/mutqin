@@ -603,6 +603,7 @@
 </template>
 
 <script>
+import { teacherErrorMessage } from '../../scripts/teacher/errors'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { learningApi, createClientMessageId } from '../../scripts/api/learning'
 import { ayahRangeLabel } from '../../scripts/teacher/formatters'
@@ -1333,7 +1334,7 @@ export default {
         const first = Object.values(errors).flat().find((item) => typeof item === 'string' && item)
         if (first) return first
       }
-      return err?.response?.data?.message || this.t('teacher.action_failed')
+      return teacherErrorMessage(err, this.t.bind(this))
     },
     async togglePlayback() {
       const player = this.$refs.player

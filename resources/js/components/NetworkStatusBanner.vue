@@ -20,6 +20,7 @@
 </template>
 
 <script>
+import { pushAppToast } from '../utils/appToast'
 import {
   isBrowserOnline,
   NETWORK_UNREACHABLE_EVENT,
@@ -30,6 +31,7 @@ export default {
   name: 'NetworkStatusBanner',
   data() {
     return {
+      teacherWorkspace: typeof document !== 'undefined' && document.body.classList.contains('teacher-page'),
       online: isBrowserOnline(),
       networkBlocked: false,
       showBackOnline: false,
@@ -43,11 +45,21 @@ export default {
       return !this.online || this.networkBlocked
     },
     visible() {
-      return this.effectivelyOffline || this.showBackOnline
+      return !this.teacherWorkspace && (this.effectivelyOffline || this.showBackOnline)
     },
     message() {
       if (this.effectivelyOffline) return this.t('common.status.offlineBanner')
       return this.t('common.status.backOnline')
+    },
+  },
+  watch: {
+    effectivelyOffline: {
+      immediate: true,
+      handler(offline, previous) {
+        if (this.teacherWorkspace && (offline || previous === true)) {
+          pushAppToast({ kind: offline ? 'info' : 'success', message: this.message })
+        }
+      },
     },
   },
   mounted() {

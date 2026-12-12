@@ -117,7 +117,7 @@
         <div v-if="section === 'progress' && !sectionRefreshing" class="teacher-stack">
             <header class="teacher-student-tasks__head">
               <div class="teacher-student-tasks__intro">
-                <h2>{{ t('teacher.tab_progress') }}</h2>
+                <h2>{{ t('teacher.tab_progress') }}<BetaTeacherTip section="progress" /></h2>
               </div>
               <button
                 v-if="profile.student"
@@ -193,6 +193,7 @@
 </template>
 
 <script>
+import BetaTeacherTip from './BetaTeacherTip.vue'
 import ProfileAvatar from '../shared/ProfileAvatar.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { resolveTaskLifecycle, TASK_LIFECYCLE, taskIsOverdue } from '../../scripts/teacher/taskState'
@@ -209,7 +210,7 @@ import { setMobileRefreshGuard } from '../../scripts/mobile/mobileRefreshGuards'
 
 export default {
   name: 'TeacherStudentProfileSection',
-  components: {
+  components: { BetaTeacherTip,
     ProfileAvatar,
     TeacherDialog,
     TeacherConsequentialConfirm,

@@ -3,7 +3,7 @@
     <header class="teacher-page-header teacher-page-header--actions">
       <div>
         <p class="teacher-kicker">{{ t('teacher.workspace_label') }}</p>
-        <h1 class="teacher-page-header__title">{{ t('teacher.nav_plans') }}</h1>
+        <h1 class="teacher-page-header__title">{{ t('teacher.nav_plans') }}<BetaTeacherTip section="plans" /></h1>
       </div>
       <div class="teacher-page-header__aside d-flex flex-wrap align-items-center gap-2">
         <button type="button" class="btn btn-primary btn-sm" data-tour="teacher-create-plan" :disabled="loading || !students.length" @click="startPlan">
@@ -61,8 +61,8 @@
       </div>
     </div>
 
-    <p v-if="error" class="alert alert-danger" role="alert">{{ error }} <button type="button" class="btn btn-link btn-sm" @click="load">{{ t('teacher.retry') }}</button></p>
-    <p v-if="loading" class="teacher-loading-inline" role="status">{{ t('teacher.loading') }}</p>
+    <TeacherFeedback :message="error" retry :busy="loading" @retry="load" />
+    <p v-if="loading && !loaded" class="teacher-loading-inline" role="status">{{ t('teacher.loading') }}</p>
 
     <TeacherStudentProfilePlan
       v-else
@@ -82,13 +82,16 @@
   </section>
 </template>
 <script>
+import { teacherErrorMessage } from '../../scripts/teacher/errors'
+import TeacherFeedback from './TeacherFeedback.vue'
+import BetaTeacherTip from './BetaTeacherTip.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
 import { learningApi } from '../../scripts/api/learning'
 import TeacherStudentProfilePlan from './profile/TeacherStudentProfilePlan.vue'
 export default {
   name: 'TeacherPlansView',
-  components: { TeacherStudentProfilePlan },
+  components: { TeacherFeedback, BetaTeacherTip, TeacherStudentProfilePlan },
   mixins: [i18nMixin, teacherViewportMixin],
   props: {
     initialStudentId: { type: [String, Number], default: '' },
@@ -99,6 +102,7 @@ export default {
   data() {
     return {
       loading: true,
+      loaded: false,
       students: [],
       studentId: this.initialStudentId ? String(this.initialStudentId) : '',
       status: 'all',
@@ -128,6 +132,8 @@ export default {
   mounted() { this.load() },
   methods: {
     async load() {
+      if (this._loadPending) return
+      this._loadPending = true
       this.loading = true
       this.error = ''
       try {
@@ -138,9 +144,11 @@ export default {
           const next = await learningApi.getTeacherStudents({ per_page: 50, page })
           this.students.push(...(next?.data || []))
         }
+        this.loaded = true
       } catch (error) {
-        this.error = error?.response?.data?.message || this.t('teacher.plan_load_error')
+        this.error = teacherErrorMessage(error, this.t.bind(this))
       } finally {
+        this._loadPending = false
         this.loading = false
       }
     },

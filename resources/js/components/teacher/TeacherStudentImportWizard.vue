@@ -56,7 +56,7 @@
     <template #upload-extra>
       <p class="teacher-meta">{{ t('teacher.beta_import_fields') }}</p>
       <p class="teacher-meta">{{ t('teacher.beta_import_example') }}</p>
-      <p v-if="!realImports" class="alert alert-warning" role="status">{{ t('teacher.beta_imports_locked') }}</p>
+      <p v-if="!realImports" class="teacher-inline-feedback" role="status">{{ t('teacher.beta_imports_locked') }}</p>
       <label v-if="groupChoices.length > 1 && !batch" class="teacher-field teacher-import__group">
         <span class="form-label">{{ t('teacher.group') }}</span>
         <select v-model="groupId" class="form-select" :disabled="busy">
@@ -68,6 +68,7 @@
 </template>
 
 <script>
+import { pushAppToast } from '../../utils/appToast'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { learningApi } from '../../scripts/api/learning'
 import { teacherErrorMessage } from '../../scripts/teacher/errors'
@@ -102,6 +103,7 @@ export default {
       rowDrafts: {},
       rowSaveTimers: {},
       confirmLock: false,
+      toastedBatchId: null,
     }
   },
   computed: {
@@ -311,6 +313,13 @@ export default {
     Object.values(this.rowSaveTimers).forEach((timer) => clearTimeout(timer))
   },
   methods: {
+    announceFinished(payload) {
+      if (payload?.status === 'completed' && Number(payload.rows_imported) > 0 && this.toastedBatchId !== payload.id) {
+        this.toastedBatchId = payload.id
+        pushAppToast({ kind: 'success', message: this.t('beta_setup.imported') })
+      }
+      this.$emit('finished', payload)
+    },
     isBatchProcessingDone(batch) {
       if (!batch) return false
       if (PROCESSING.has(batch.status)) return false
@@ -474,7 +483,7 @@ export default {
           if (payload.status === 'completed' && Number(payload.rows_imported || 0) > 0) {
             this.step = 3
             this.storeBatchId(null)
-            this.$emit('finished', payload)
+            this.announceFinished(payload)
           } else if (payload.status === 'failed' || (payload.status === 'completed' && Number(payload.rows_imported || 0) === 0 && this.step !== 2)) {
             this.step = 3
             this.storeBatchId(null)
@@ -591,7 +600,7 @@ export default {
           this.step = 3
           this.storeBatchId(null)
           this.confirmLock = false
-          if (payload.status === 'completed' && Number(payload.rows_imported || 0) > 0) this.$emit('finished', payload)
+          if (payload.status === 'completed' && Number(payload.rows_imported || 0) > 0) this.announceFinished(payload)
         }
       } catch (err) {
         this.batch = previous
@@ -646,7 +655,7 @@ export default {
     },
     finish() {
       const payload = this.batch
-      this.$emit('finished', payload)
+      this.announceFinished(payload)
       this.$emit('view-students')
       this.$emit('close')
     },

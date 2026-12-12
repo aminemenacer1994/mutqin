@@ -2,20 +2,20 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\AccountRole;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\AdminDashboardService;
 use App\Services\Analytics\SignupAnalytics;
+use App\Services\Auth\TeacherBetaInvitationService;
 use App\Services\Organisations\AccountRegistrationService;
 use App\Support\AdminEmails;
 use App\Support\Analytics\Acquisition;
 use App\Support\AuthRedirect;
-use App\Services\Auth\TeacherBetaInvitationService;
-use App\Support\TeacherBeta;
-use App\Enums\AccountRole;
 use App\Support\BillingIntent;
 use App\Support\EmailVerification;
 use App\Support\Registration\RegistrationProfile;
+use App\Support\TeacherBeta;
 use App\Support\Theme;
 use Illuminate\Foundation\Auth\RegistersUsers;
 use Illuminate\Http\Request;
@@ -99,6 +99,11 @@ class RegisterController extends Controller
                 'unique:users',
                 Rule::unique('users', 'pending_email'),
                 Rule::notIn(AdminEmails::reserved()),
+                function ($attribute, $value, $fail) {
+                    if (TeacherBeta::enforced() && ! TeacherBeta::emailHasActiveInvitation((string) $value)) {
+                        $fail(TeacherBeta::deniedMessage());
+                    }
+                },
             ],
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
             ...RegistrationProfile::rules($data),

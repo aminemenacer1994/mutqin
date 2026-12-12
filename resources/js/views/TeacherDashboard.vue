@@ -1,6 +1,6 @@
 <template>
   <div
-    v-if="featuresEnabled"
+    v-if="featuresEnabled && !sessionExpired"
     class="user-dashboard teacher-dashboard"
     :class="teacherViewport === 'mobile' ? 'teacher-dashboard--mobile' : 'teacher-dashboard--desktop'"
     data-teacher-ui="2026-11-15-unified-workspace"
@@ -9,9 +9,6 @@
     tabindex="-1"
   >
     <div class="container user-dashboard__shell teacher-dashboard__shell">
-      <TeacherWorkspaceSkeleton v-if="loading && !overview && !error" variant="overview" label-key="teacher.loading" />
-
-      <template v-else>
         <div class="teacher-dashboard__layout">
           <TeacherNav
             variant="desktop"
@@ -40,13 +37,9 @@
               @dismiss="dismissSuggestedAssignment(reviewSuggestion)"
             />
 
-              <div :key="view" class="teacher-view-stage">
-            <div v-if="view === 'overview' && sessionExpired" class="alert alert-warning teacher-session-alert" role="alert">
-              <p>{{ overviewError }}</p>
-              <a class="btn btn-primary" href="/login">{{ $t('teacher.session_expired_title') }}</a>
-            </div>
+              <div class="teacher-view-stage">
             <NetworkFallback
-              v-else-if="view === 'overview' && error && !overview"
+              v-if="view === 'overview' && error && !overview"
               class="teacher-overview-error"
               :kind="failureKind"
               :description="overviewError"
@@ -72,9 +65,15 @@
               @open-attendance="openView('attendance')"
             />
 
+            <TeacherWorkspaceSkeleton
+              v-if="view === 'overview' && loading && !overview && !error && !sessionExpired"
+              variant="overview"
+              label-key="teacher.loading"
+            />
+
             <TeacherOverviewSection
               v-if="view === 'overview' && overview"
-              :overview="overview"
+              :overview="teacherBeta ? { ...overview, guidance: null } : overview"
               :kpi-cards="kpiCards"
               :attention-preview="attentionPreview"
               :format-when="formatWhen"
@@ -242,12 +241,15 @@
           @submit="saveAssignment"
           @update:form="assignment = $event"
         />
-      </template>
     </div>
   </div>
+<TeacherSignInState v-if="sessionExpired" />
 </template>
 
 <script>
+import { http } from '../scripts/api/learning'
+import { pushAppToast } from '../utils/appToast'
+import { useI18n } from 'vue-i18n'
 import { computed, onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import { installMobileWorkspaceRefresh } from '../scripts/mobile/mobileWorkspaceRefresh'
 import {
@@ -268,6 +270,7 @@ import TeacherSettingsSection from '../components/teacher/TeacherSettingsSection
 import TeacherStudentProfileSection from '../components/teacher/TeacherStudentProfileSection.vue'
 import TeacherStudentImportWizard from '../components/teacher/TeacherStudentImportWizard.vue'
 import TeacherStudentsSection from '../components/teacher/TeacherStudentsSection.vue'
+import TeacherSignInState from '../components/teacher/TeacherSignInState.vue'
 import TeacherWorkspaceSkeleton from '../components/teacher/TeacherWorkspaceSkeleton.vue'
 import TeacherTaskSheet from '../components/teacher/TeacherTaskSheet.vue'
 import { useTeacherDashboard } from '../scripts/composables/useTeacherDashboard'
@@ -295,6 +298,7 @@ export default {
     TeacherStudentsSection,
     TeacherTaskSheet,
     TeacherWorkspaceSkeleton,
+    TeacherSignInState,
   },
   props: {
     auth: { type: Object, default: () => ({}) },
@@ -305,6 +309,15 @@ export default {
       const url = props.auth?.memorisation_url
       if (typeof url === 'string' && url.trim() !== '') return url
       return teacherBeta.value ? '' : '/memorisation'
+    })
+    const { t } = useI18n()
+    const dismissed = ref(props.auth?.beta_onboarding?.dismissed || [])
+    if (teacherBeta.value) provide('betaTeacherGuidance', {
+      dismissed,
+      async dismiss(section) {
+        const { data } = await http.patch('/teacher/onboarding', { action: 'dismiss', section })
+        dismissed.value = data.state.dismissed
+      },
     })
     const dashboard = useTeacherDashboard(props.auth)
     const { isMobileShell, viewport: teacherViewport } = useTeacherViewport()
@@ -368,7 +381,13 @@ export default {
       { immediate: true },
     )
 
+    const onSessionExpired = () => {
+      dashboard.sessionExpired.value = true
+      dashboard.loading.value = false
+    }
     onMounted(() => {
+      window.addEventListener('mutqin:teacher-session-expired', onSessionExpired)
+      if (props.auth?.onboarding_completed) pushAppToast({ kind: 'success', message: t('beta_setup.completed') })
       const params = new URLSearchParams(window.location.search)
       if (params.get('import') === '1') {
         openStudentImport()
@@ -405,6 +424,7 @@ export default {
     })
 
     onUnmounted(() => {
+      window.removeEventListener('mutqin:teacher-session-expired', onSessionExpired)
       stopMobileRefresh?.()
       stopMobileRefresh = null
       stopLiveRefresh?.()

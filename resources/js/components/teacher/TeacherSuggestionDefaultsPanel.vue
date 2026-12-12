@@ -54,6 +54,7 @@
 </template>
 
 <script>
+import { teacherErrorMessage } from '../../scripts/teacher/errors'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { learningApi } from '../../scripts/api/learning'
 
@@ -115,7 +116,7 @@ export default {
         const data = await learningApi.getTeacherSuggestionDefaults()
         this.assign(data?.defaults || {})
       } catch (error) {
-        this.loadError = error?.response?.data?.message || this.t('teacher.action_failed')
+        this.loadError = teacherErrorMessage(error, this.t.bind(this))
       }
     },
     async save() {
@@ -128,7 +129,7 @@ export default {
         this.assign(data?.defaults || {})
         this.status = this.t('teacher.suggestion_prefs_saved')
       } catch (error) {
-        this.loadError = error?.response?.data?.message || this.t('teacher.action_failed')
+        this.loadError = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.busy = false
       }

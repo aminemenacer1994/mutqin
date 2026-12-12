@@ -32,8 +32,15 @@ function syncCsrfHeaders(config = {}) {
   const headers = { ...(config.headers || {}) }
   const meta = readCsrfToken()
   const xsrf = readXsrfCookie()
-  if (meta) headers['X-CSRF-TOKEN'] = meta
-  if (xsrf) headers['X-XSRF-TOKEN'] = xsrf
+  // Laravel gives X-CSRF-TOKEN priority; an old page token must not mask
+  // the fresh cookie after login/session rotation or a 419 retry.
+  if (xsrf) {
+    delete headers['X-CSRF-TOKEN']
+    delete headers['x-csrf-token']
+    headers['X-XSRF-TOKEN'] = xsrf
+  } else if (meta) {
+    headers['X-CSRF-TOKEN'] = meta
+  }
   return { ...config, headers }
 }
 
@@ -43,7 +50,7 @@ async function ensureCsrfCookie({ force = false } = {}) {
   if (!force && readXsrfCookie()) return
   if (!csrfCookiePromise) {
     csrfCookiePromise = axios
-      .get('/sanctum/csrf-cookie', { withCredentials: true })
+      .get('/sanctum/csrf-cookie', { withCredentials: true, timeout: 10000 })
       .catch(() => null)
       .finally(() => {
         csrfCookiePromise = null
@@ -80,6 +87,11 @@ function isSessionMutation(config = {}) {
 }
 
 http.interceptors.request.use(async (config) => {
+  if (authRedirectStarted && /^\/?teacher(?:\/|$)/.test(String(config.url || ''))) {
+    throw Object.assign(new Error('Authentication required'), {
+      config, response: { status: 401 },
+    })
+  }
   const method = String(config.method || 'get').toLowerCase()
   // Session start/save/pause are CSRF-sensitive; refresh cookie when missing so a
   // stale page meta token alone cannot produce a hard 419 failure.
@@ -109,7 +121,11 @@ http.interceptors.response.use(
       // (or been invalidated in another tab). Send the user back through login
       // instead of leaving several protected API requests failing in place.
       authRedirectStarted = true
-      window.location.replace('/login')
+      if (window.location.pathname.startsWith('/teacher')) {
+        window.dispatchEvent(new CustomEvent('mutqin:teacher-session-expired'))
+      } else {
+        window.location.replace('/login')
+      }
     }
     if (status === 429 && error?.response?.data?.reason === 'daily_limit' && typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('mutqin:upgrade-required', { detail: error.response.data }))
@@ -168,6 +184,19 @@ export function createDebouncer(fn, wait = 1500) {
   debounced.pending = () => timer !== null
 
   return debounced
+}
+
+// Share concurrent reads between section startup, navigation and polling.
+// Entries are removed when settled; this is not a cache of authenticated data.
+const teacherReads = new Map()
+function teacherRead(url, config = {}) {
+  const params = Object.entries(config.params || {}).sort(([a], [b]) => a.localeCompare(b))
+  const key = JSON.stringify([url, params])
+  if (!teacherReads.has(key)) {
+    const request = http.get(url, config).finally(() => teacherReads.delete(key))
+    teacherReads.set(key, request)
+  }
+  return teacherReads.get(key)
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -1030,7 +1059,10 @@ export const learningApi = {
     return data
   },
   async getTeacherOverview(days = 30) {
-    const { data } = await http.get('/teacher/overview', { params: { days } })
+    // Keep the initial dashboard from sitting on its full-page skeleton while
+    // the aggregated overview endpoint is slow or unreachable. Axios rejects
+    // on timeout, allowing the dashboard's existing retry/error state to show.
+    const { data } = await http.get('/teacher/overview', { params: { days }, timeout: 12000 })
     return data
   },
   async dismissTeacherGuidance() {
@@ -1038,11 +1070,11 @@ export const learningApi = {
     return data
   },
   async getTeacherStudents(params = {}) {
-    const { data } = await http.get('/teacher/students', { params })
+    const { data } = await teacherRead('/teacher/students', { params })
     return data
   },
   async getTeacherAttendance(params = {}) {
-    const { data } = await http.get('/teacher/attendance', { params })
+    const { data } = await teacherRead('/teacher/attendance', { params })
     return data
   },
   async scheduleTeacherLesson(groupId, date, title = '') {
@@ -1440,7 +1472,7 @@ export const learningApi = {
     return data
   },
   async getTeacherGroups() {
-    const { data } = await http.get('/teacher/groups')
+    const { data } = await teacherRead('/teacher/groups')
     return data
   },
   async createTeacherGroup(name) {
@@ -1460,7 +1492,7 @@ export const learningApi = {
     return data
   },
   async getTeacherAssignments() {
-    const { data } = await http.get('/teacher/assignments')
+    const { data } = await teacherRead('/teacher/assignments')
     return data
   },
   async createTeacherAssignment(payload, recordings = {}) {
@@ -1521,7 +1553,7 @@ export const learningApi = {
     return data
   },
   async getTeacherLearningPlans(studentId = null) {
-    const { data } = await http.get('/teacher/learning-plans', {
+    const { data } = await teacherRead('/teacher/learning-plans', {
       params: studentId ? { student_id: studentId } : {},
     })
     return data

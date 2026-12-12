@@ -5,7 +5,7 @@
   >
     <header class="teacher-attendance__page-head" data-tour="teacher-attendance">
       <div class="teacher-page-header">
-        <h1 class="teacher-page-header__title">{{ t('teacher.nav_attendance') }}</h1>
+        <h1 class="teacher-page-header__title">{{ t('teacher.nav_attendance') }}<BetaTeacherTip section="attendance" /></h1>
         <p class="teacher-page-header__hint">{{ t('teacher.attendance_intro') }}</p>
       </div>
       <div class="teacher-attendance__page-actions">
@@ -43,8 +43,8 @@
       </div>
     </header>
 
-    <p v-if="error" class="alert alert-danger" role="alert">{{ error }}</p>
-    <TeacherWorkspaceSkeleton v-if="loading" variant="attendance" />
+    <TeacherFeedback :message="error" retry :busy="loading" @retry="load" />
+    <TeacherWorkspaceSkeleton v-if="loading && !loaded" variant="attendance" />
 
     <div v-else-if="!groups.length" class="teacher-attendance__empty">
       <p>{{ t('teacher.attendance_no_group') }}</p>
@@ -225,7 +225,7 @@
         <span class="teacher-notice__timer" aria-hidden="true"></span>
       </p>
 
-      <p v-if="panelError" class="alert alert-danger teacher-attendance__panel-error" role="alert">{{ panelError }}</p>
+      <TeacherFeedback :message="panelError" />
 
       <div v-if="panelMode === 'register' && focusDay" class="teacher-attendance__register">
         <p v-if="!registerRows.length" class="teacher-attendance__filter-empty">{{ t('teacher.attendance_filter_empty') }}</p>
@@ -492,6 +492,8 @@
 </template>
 
 <script>
+import TeacherFeedback from './TeacherFeedback.vue'
+import BetaTeacherTip from './BetaTeacherTip.vue'
 import ProfileAvatar from '../shared/ProfileAvatar.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
@@ -517,7 +519,7 @@ const ATTENDANCE_TABLE_PAGE_SIZE = 20
 
 export default {
   name: 'TeacherAttendanceSection',
-  components: { DashIconButton, ProfileAvatar, TeacherDialog, TeacherMushafManualMarkPanel, TeacherPagination, TeacherWorkspaceSkeleton },
+  components: { TeacherFeedback, BetaTeacherTip, DashIconButton, ProfileAvatar, TeacherDialog, TeacherMushafManualMarkPanel, TeacherPagination, TeacherWorkspaceSkeleton },
   mixins: [i18nMixin, teacherViewportMixin],
   props: {
     refreshKey: { type: Number, default: 0 },
@@ -551,6 +553,7 @@ export default {
       markFrom: 1,
       markTo: 1,
       loading: true,
+      loaded: false,
       error: '',
       panelError: '',
       requestId: 0,
@@ -935,6 +938,7 @@ export default {
           ...student,
           notes: student.notes || {},
         }))
+        this.loaded = true
         this.selectDefaultDay()
       } catch {
         if (id === this.requestId) this.error = this.t('teacher.attendance_load_error')

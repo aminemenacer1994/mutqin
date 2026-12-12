@@ -1,7 +1,7 @@
 <template>
   <div class="teacher-plan-workspace" :class="{ 'is-for-student': Boolean(studentId) }">
-    <p v-if="error && !composerOpen && !detailPlan" class="alert alert-danger teacher-notice mb-2" role="alert">{{ error }}<span class="teacher-notice__timer" aria-hidden="true"></span></p>
-    <p v-if="success && !detailPlan" class="alert alert-success teacher-notice mb-2" role="status">{{ success }}<span class="teacher-notice__timer" aria-hidden="true"></span></p>
+<TeacherFeedback :message="!composerOpen && !detailPlan ? error : ''" retry :busy="loading" @retry="reload" />
+<TeacherFeedback :message="success" kind="success" />
 
     <div v-if="!embedded" class="teacher-plan-workspace__toolbar">
       <button type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="openComposer()">
@@ -67,7 +67,7 @@
       </ul>
     </section>
 
-    <p v-if="loading" class="teacher-loading-inline" role="status">{{ t('teacher.loading') }}</p>
+    <p v-if="loading && !loaded" class="teacher-loading-inline" role="status">{{ t('teacher.loading') }}</p>
     <div v-else-if="!visiblePlans.length" class="teacher-empty-panel">
       <TeacherEmpty icon="bi bi-calendar-week" :message="plans.length ? t('teacher.plan_no_matches') : (studentId ? t('teacher.plan_empty') : t('teacher.plans_global_empty'))" />
     </div>
@@ -200,7 +200,7 @@
       :close-label="t('teacher.close')"
       @close="detailId = null"
     >
-      <p v-if="error" class="alert alert-danger" role="alert">{{ error }}</p>
+      <p v-if="error" class="teacher-inline-feedback" role="alert">{{ error }}</p>
       <p v-if="success" class="alert alert-success" role="status">{{ success }}</p>
       <TeacherAssignmentSuggestion
         v-if="planSuggestion"
@@ -339,8 +339,8 @@
       :close-label="t('teacher.close')"
       @close="closeComposer"
     >
-      <p v-if="error" class="alert alert-danger" role="alert">{{ error }}</p>
-      <p v-if="stepError" class="alert alert-danger" role="alert">{{ stepError }}</p>
+      <p v-if="error" class="teacher-inline-feedback" role="alert">{{ error }}</p>
+      <p v-if="stepError" class="teacher-inline-feedback" role="alert">{{ stepError }}</p>
       <section class="teacher-plan-section" :aria-label="t('teacher.plan_step_details')">
       <div class="teacher-plan-modal__fields">
         <label v-if="!studentId" class="teacher-plan-modal__field teacher-plan-modal__field--wide">
@@ -488,7 +488,7 @@
 
       </section>
 
-      <p v-if="activationConflict" class="alert alert-warning mb-0" role="status">{{ activationConflict }}</p>
+      <p v-if="activationConflict" class="teacher-inline-feedback mb-0" role="status">{{ activationConflict }}</p>
 
       <template #footer>
         <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="$refs.dialog.requestClose()">{{ t('teacher.cancel') }}</button>
@@ -525,6 +525,8 @@
 </template>
 
 <script>
+import TeacherFeedback from '../TeacherFeedback.vue'
+import { teacherErrorMessage } from '../../../scripts/teacher/errors'
 import { i18nMixin } from '../../../mixins/i18nMixin'
 import { assignmentAttemptHelp, assignmentRequirementLabel } from '../../../scripts/teacher/formatters'
 import { assignmentDisplayLabel } from '../../../scripts/teacher/taskTypes'
@@ -628,7 +630,7 @@ function uniquePlans(list) {
 
 export default {
   name: 'TeacherStudentProfilePlan',
-  components: { TeacherAssignmentSuggestion, TeacherDialog, TeacherEmpty, TeacherHifzProgress, TeacherPagination, TeacherRecitationPlaybackReview, TeacherSurahSelect, TeacherVoiceNoteControls, TeacherAudioFeedbackPlayer },
+  components: { TeacherFeedback, TeacherAssignmentSuggestion, TeacherDialog, TeacherEmpty, TeacherHifzProgress, TeacherPagination, TeacherRecitationPlaybackReview, TeacherSurahSelect, TeacherVoiceNoteControls, TeacherAudioFeedbackPlayer },
   inject: { teacherSurahs: { default: () => [] } },
   emits: ['updated', 'leave', 'created', 'open-task', 'assign-next'],
   mixins: [i18nMixin, teacherSuggestionMixin],
@@ -649,6 +651,7 @@ export default {
   data() {
     return {
       loading: true,
+      loaded: false,
       busy: false,
       error: '',
       success: '',
@@ -813,7 +816,7 @@ export default {
     },
   },
   watch: {
-    studentId: { immediate: true, handler() { this.reload() } },
+    studentId: { immediate: true, handler() { this.loaded = false; this.reload() } },
     focusPlanId: { immediate: true, handler(id) { if (id) this.detailId = Number(id) } },
     statusFilter() {
       this.plansPage = 1
@@ -993,10 +996,11 @@ export default {
         this.plans = uniquePlans(plansRes?.data)
         this.templates = Array.isArray(templatesRes?.data) ? templatesRes.data : []
         this.recommendations = Array.isArray(recommendationsRes?.recommendations) ? recommendationsRes.recommendations : []
+        this.loaded = true
         this.keepVisibleDetail()
       } catch (error) {
         if (requestId !== this.requestId) return
-        this.error = error?.response?.data?.message || this.t('teacher.plan_load_error')
+        this.error = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         if (requestId === this.requestId) this.loading = false
       }
@@ -1224,7 +1228,7 @@ export default {
         this.success = this.t('teacher.plan_status_updated')
         await this.reload()
       } catch (error) {
-        this.error = error?.response?.data?.message || this.t('teacher.plan_save_error')
+        this.error = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.busy = false
       }
@@ -1284,7 +1288,7 @@ export default {
         })
         await this.reload()
       } catch (error) {
-        this.error = error?.response?.data?.message || this.t('teacher.plan_save_error')
+        this.error = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.busy = false
       }
@@ -1308,9 +1312,7 @@ export default {
         await this.reload()
         this.$emit('updated')
       } catch (error) {
-        this.error = error?.response?.data?.message
-          || Object.values(error?.response?.data?.errors || {})?.[0]?.[0]
-          || this.t('teacher.plan_save_error')
+        this.error = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.busy = false
       }
@@ -1323,7 +1325,7 @@ export default {
         const data = await learningApi.getTeacherLearningPlanSuggestions(studentId)
         this.suggestions = Array.isArray(data?.suggestions) ? data.suggestions : []
       } catch (error) {
-        this.stepError = error?.response?.data?.message || this.t('teacher.plan_load_error')
+        this.stepError = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.suggestionsLoading = false
       }
@@ -1417,9 +1419,7 @@ export default {
         if (String(studentId) === String(this.studentId)) await this.reload()
         this.$emit('updated')
       } catch (error) {
-        this.error = error?.response?.data?.message
-          || Object.values(error?.response?.data?.errors || {})?.[0]?.[0]
-          || this.t('teacher.plan_save_error')
+        this.error = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.busy = false
       }
@@ -1433,9 +1433,7 @@ export default {
         await this.reload()
         this.$emit('updated')
       } catch (error) {
-        this.error = error?.response?.data?.message
-          || Object.values(error?.response?.data?.errors || {})?.[0]?.[0]
-          || this.t('teacher.plan_save_error')
+        this.error = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.busy = false
       }
@@ -1486,7 +1484,7 @@ export default {
         await this.reload()
         this.$emit('updated')
       } catch (error) {
-        this.error = error?.response?.data?.message || this.t('teacher.plan_save_error')
+        this.error = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.busy = false
       }
@@ -1499,7 +1497,7 @@ export default {
         this.success = this.t('teacher.plan_suggestion_approved')
         await this.reload()
       } catch (error) {
-        this.error = error?.response?.data?.message || this.t('teacher.plan_save_error')
+        this.error = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.busy = false
       }
@@ -1510,7 +1508,7 @@ export default {
         await learningApi.skipTeacherLearningPlanItem(item.id)
         await this.reload()
       } catch (error) {
-        this.error = error?.response?.data?.message || this.t('teacher.plan_save_error')
+        this.error = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.busy = false
       }
@@ -1549,7 +1547,7 @@ export default {
         voice?.discardRecording?.()
         this.success = this.t('teacher.plan_feedback_sent')
       } catch (error) {
-        this.error = error?.response?.data?.message || this.t('teacher.plan_save_error')
+        this.error = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.busy = false
       }
@@ -1562,9 +1560,7 @@ export default {
         this.success = this.t('teacher.plan_attempt_requested')
         await this.reload()
       } catch (error) {
-        this.error = error?.response?.data?.message
-          || Object.values(error?.response?.data?.errors || {})?.[0]?.[0]
-          || this.t('teacher.plan_save_error')
+        this.error = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.busy = false
       }
@@ -1585,9 +1581,7 @@ export default {
         await this.reload()
         this.$emit('updated')
       } catch (error) {
-        this.error = error?.response?.data?.message
-          || Object.values(error?.response?.data?.errors || {})?.[0]?.[0]
-          || this.t('teacher.plan_save_error')
+        this.error = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.busy = false
       }
@@ -1606,9 +1600,7 @@ export default {
         await this.reload()
         this.$emit('updated')
       } catch (error) {
-        this.error = error?.response?.data?.message
-          || Object.values(error?.response?.data?.errors || {})?.[0]?.[0]
-          || this.t('teacher.plan_save_error')
+        this.error = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.busy = false
       }
@@ -1637,7 +1629,7 @@ export default {
         const templatesRes = await learningApi.getTeacherLearningPlanTemplates()
         this.templates = Array.isArray(templatesRes?.data) ? templatesRes.data : []
       } catch (error) {
-        this.error = error?.response?.data?.message || this.t('teacher.plan_save_error')
+        this.error = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.busy = false
       }

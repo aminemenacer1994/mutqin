@@ -12823,5 +12823,41 @@
     "avatar_preset_teal": "Teal",
     "avatar_child_title": "Child profile photo",
     "avatar_child_hint": "Manage your linked child’s profile photo."
+  },
+  "beta_setup": {
+    "step": "Step {current} of 2",
+    "greeting": "Assalamu Alaikum",
+    "welcome": "Welcome to Mutqin. Let’s get your teacher workspace ready.",
+    "name": "Your name",
+    "environment": "Where do you teach? (optional)",
+    "optional": "Choose or leave blank",
+    "independent": "Independently",
+    "institution": "Within an institution",
+    "continue": "Continue",
+    "saving": "Saving…",
+    "students": "Your students",
+    "students_help": "Add a student or import a CSV. You can use a sample name or skip this for now.",
+    "add": "Add student",
+    "import": "Import students",
+    "student_name": "Student name",
+    "students_ready": "Your students are ready. You can add more later.",
+    "finish": "Go to dashboard",
+    "skip": "Skip for now",
+    "student_added": "Student added.",
+    "imported": "Students imported.",
+    "completed": "You’re ready to teach.",
+    "restart": "Restart teacher guidance",
+    "help": "Section guidance",
+    "dismiss": "Dismiss guidance",
+    "got_it": "Got it",
+    "tips": {
+      "overview": "See your class at a glance. Start an assignment or open a student from here.",
+      "students": "Manage your class and open each student’s record. Import a CSV to add several students at once.",
+      "assignments": "Create practice tasks and review completed work. Choose students and a due date to get started.",
+      "plans": "Organise lessons into a learning plan. Track each student’s next steps here.",
+      "attendance": "Record who attended each lesson. Select your class and lesson to mark attendance.",
+      "progress": "Follow this student’s practice and learning progress. Use the reports to decide what to teach next.",
+      "messages": "Keep student conversations in one place. Select a student to read or send a message."
+    }
   }
 }

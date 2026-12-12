@@ -1,0 +1,172 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\LearningGroup;
+use App\Models\StudentImportBatch;
+use App\Models\TeacherBetaInvitation;
+use App\Models\User;
+use App\Services\Auth\TeacherBetaInvitationService;
+use App\Support\BetaTeacherOnboarding;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class BetaTeacherOnboardingTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->enableTeacherFeatures();
+        config(['app.url' => 'https://beta.mutqin.ai', 'mutqin.teacher_beta.enabled' => true, 'mutqin.teacher_beta.host' => 'beta.mutqin.ai']);
+        URL::forceRootUrl('https://beta.mutqin.ai');
+        $this->withServerVariables(['HTTP_HOST' => 'beta.mutqin.ai']);
+        Storage::fake('student_imports');
+    }
+
+    private function teacher(): User
+    {
+        $result = app(TeacherBetaInvitationService::class)->invite(Str::uuid().'@school.test', 'Amina Teacher');
+        $teacher = $result['user'];
+        $this->actingAs($teacher)->get('/teacher/onboarding')->assertOk()
+            ->assertViewHas('onboarding', fn ($data) => $data['name'] === 'Amina Teacher' && $data['state']['step'] === 'welcome');
+
+        $teacher = $teacher->fresh();
+        $this->actingAs($teacher);
+
+        return $teacher;
+    }
+
+    private function continue(): void
+    {
+        $this->patchJson('/api/teacher/onboarding', ['action' => 'continue', 'name' => 'Amina Teacher'])
+            ->assertOk()->assertJsonPath('state.step', 'students')->assertJsonPath('state.completed', false);
+    }
+
+    public function test_registration_is_invite_only_and_forces_teacher_role(): void
+    {
+        $form = ['name' => 'Invited Teacher', 'email' => 'invited@school.test', 'password' => 'Secret-pass-123', 'password_confirmation' => 'Secret-pass-123', 'account_role' => 'parent'];
+        $this->post('/register', $form)->assertSessionHasErrors('email');
+        $this->assertDatabaseMissing('users', ['email' => $form['email']]);
+        TeacherBetaInvitation::query()->create(['email' => $form['email']]);
+        $this->post('/register', $form)->assertRedirect(route('teacher.onboarding'));
+        $user = User::where('email', $form['email'])->firstOrFail();
+        $this->assertTrue($user->isTeacher());
+        $this->assertFalse($user->isParent());
+        $this->assertFalse($user->isStudent());
+        $this->get('/register')->assertRedirect(route('teacher.onboarding'));
+    }
+
+    public function test_suspended_or_expired_invitation_cannot_register(): void
+    {
+        foreach ([['suspended_at' => now()], ['access_expires_at' => now()->subDay()], ['revoked_at' => now()]] as $flags) {
+            TeacherBetaInvitation::query()->updateOrCreate(['email' => 'blocked@school.test'], ['suspended_at' => null, 'revoked_at' => null, 'access_expires_at' => null, ...$flags]);
+            $this->post('/register', ['name' => 'Blocked', 'email' => 'blocked@school.test', 'password' => 'Secret-pass-123', 'password_confirmation' => 'Secret-pass-123'])->assertSessionHasErrors('email');
+        }
+        $this->assertDatabaseMissing('users', ['email' => 'blocked@school.test']);
+    }
+
+    public function test_skip_resume_and_completed_setup_are_idempotent(): void
+    {
+        $teacher = $this->teacher();
+        $this->patchJson('/api/teacher/onboarding', ['action' => 'complete'])->assertUnprocessable();
+        $this->patchJson('/api/teacher/onboarding', ['action' => 'continue', 'name' => ''])->assertUnprocessable();
+        $this->continue();
+        $this->post('/sign-out');
+        $teacher->update(['password' => 'Secret-pass-123']);
+        $this->post('/login', ['email' => $teacher->email, 'password' => 'Secret-pass-123'])->assertRedirect(route('teacher.onboarding'));
+        $this->get('/teacher/onboarding')->assertViewHas('onboarding', fn ($data) => $data['state']['step'] === 'students');
+        $this->continue(); // Double submission must not complete the second step.
+        $this->patchJson('/api/teacher/onboarding', ['action' => 'complete'])->assertOk()->assertJsonPath('state.completed', true);
+        $completed = $teacher->fresh()->teacher_onboarding['completed_at'];
+        $this->travel(1)->minutes();
+        $this->patchJson('/api/teacher/onboarding', ['action' => 'complete'])->assertOk();
+        $this->assertSame($completed, $teacher->fresh()->teacher_onboarding['completed_at']);
+        $this->assertDatabaseCount('student_import_batches', 0);
+        $this->assertDatabaseCount('users', 1);
+        $this->actingAs($teacher->fresh())->get('/teacher/onboarding')->assertRedirect(route('teacher.dashboard'));
+        $this->get('/teacher')->assertOk();
+        $this->post('/sign-out');
+        $this->post('/login', ['email' => $teacher->email, 'password' => 'Secret-pass-123'])->assertRedirect(route('teacher.dashboard'));
+    }
+
+    public function test_name_creation_reuses_import_and_retries_do_not_duplicate_records(): void
+    {
+        $teacher = $this->teacher();
+        $this->continue();
+        $payload = ['student_name' => 'Sample Student', 'request_id' => (string) Str::uuid()];
+        $this->postJson('/api/teacher/onboarding/students', $payload)->assertCreated();
+        $this->postJson('/api/teacher/onboarding/students', $payload)->assertOk();
+        $this->assertDatabaseCount('student_import_batches', 1);
+        $this->assertDatabaseCount('users', 2);
+        $this->assertFalse(BetaTeacherOnboarding::state($teacher->fresh())['completed']);
+        $this->postJson('/api/teacher/onboarding/students', [...$payload, 'request_id' => (string) Str::uuid()])->assertUnprocessable();
+        $this->assertDatabaseCount('users', 2);
+        $student = User::where('name', 'Sample Student')->firstOrFail();
+        $this->getJson(route('api.teacher.students.show', $student))->assertOk();
+        $this->patchJson('/api/teacher/onboarding', ['action' => 'complete'])->assertOk();
+        $this->postJson('/api/teacher/onboarding/students', $payload)->assertOk();
+        $this->postJson('/api/teacher/onboarding/students', ['student_name' => 'Too Late', 'request_id' => (string) Str::uuid()])->assertConflict();
+    }
+
+    public function test_csv_template_review_and_commit_work_during_onboarding(): void
+    {
+        config(['mutqin.teacher_beta.real_student_imports' => true]);
+        $teacher = $this->teacher();
+        $this->continue();
+        $this->get('/api/teacher/imports/samples/csv')->assertOk()->assertDownload('mutqin-students-sample.csv');
+        $group = LearningGroup::where('organisation_id', $teacher->organisation_id)->firstOrFail();
+        $response = $this->postJson(route('api.teacher.groups.imports.store', $group), [
+            'files' => [UploadedFile::fake()->createWithContent('students.csv', "name,email\nSample Learner,sample@school.test\n")],
+        ])->assertCreated();
+        $batch = StudentImportBatch::findOrFail($response->json('id'));
+        $this->postJson(route('api.teacher.imports.commit', $batch), ['run_async' => false])->assertOk();
+        $this->assertDatabaseHas('users', ['email' => 'sample@school.test']);
+        $this->postJson(route('api.teacher.imports.commit', $batch), ['run_async' => false]);
+        $this->assertSame(1, User::where('email', 'sample@school.test')->count());
+        $this->assertFalse(BetaTeacherOnboarding::state($teacher->fresh())['completed']);
+    }
+
+    public function test_dismissals_are_account_scoped_and_profile_restarts_only_guidance(): void
+    {
+        $teacher = $this->teacher();
+        $this->continue();
+        $this->patchJson('/api/teacher/onboarding', ['action' => 'complete'])->assertOk();
+        foreach (BetaTeacherOnboarding::SECTIONS as $section) {
+            $this->patchJson('/api/teacher/onboarding', ['action' => 'dismiss', 'section' => $section])->assertOk();
+        }
+        $this->patchJson('/api/teacher/onboarding', ['action' => 'dismiss', 'section' => 'bogus'])->assertUnprocessable();
+        $this->assertCount(7, BetaTeacherOnboarding::state($teacher->fresh())['dismissed']);
+        $other = $this->teacher();
+        $this->assertSame([], BetaTeacherOnboarding::state($other)['dismissed']);
+        $this->actingAs($teacher->fresh())->get('/profile')->assertOk()->assertSee('Restart teacher guidance');
+        $this->post('/teacher/onboarding', ['action' => 'restart'])->assertRedirect(route('teacher.dashboard'));
+        $state = BetaTeacherOnboarding::state($teacher->fresh());
+        $this->assertSame([], $state['dismissed']);
+        $this->assertTrue($state['completed']);
+    }
+
+    public function test_existing_completed_teachers_do_not_restart_and_classroom_creation_is_idempotent(): void
+    {
+        $teacher = $this->teacher();
+        $teacher->storeTeacherOnboarding(['status' => 'completed', 'completed_at' => now()->subMonth()->toIso8601String(), 'step' => 'migration']);
+        $this->actingAs($teacher)->get('/teacher/onboarding')->assertRedirect(route('teacher.dashboard'));
+        $this->get('/teacher')->assertOk();
+        $this->get('/teacher')->assertOk();
+        $this->assertSame(1, LearningGroup::where('organisation_id', $teacher->organisation_id)->count());
+        $this->assertTrue(BetaTeacherOnboarding::state($teacher->fresh())['completed']);
+    }
+
+    public function test_private_beta_endpoints_are_unavailable_to_public_teachers(): void
+    {
+        $teacher = $this->teacher();
+        config(['mutqin.teacher_beta.enabled' => false]);
+        $this->actingAs($teacher)->patchJson('/api/teacher/onboarding', ['action' => 'restart'])->assertForbidden();
+        $this->postJson('/api/teacher/onboarding/students', ['student_name' => 'Sample', 'request_id' => (string) Str::uuid()])->assertForbidden();
+    }
+}

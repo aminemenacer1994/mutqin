@@ -19,7 +19,7 @@
       </div>
     </dl>
     <p v-if="summary.reason" class="teacher-suggestion__reason">{{ summary.reason }}</p>
-    <p v-if="error" class="alert alert-danger mb-0" role="alert">{{ error }}</p>
+    <TeacherFeedback :message="error" />
     <div class="teacher-suggestion__actions">
       <button type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="$emit('use', suggestion)">{{ t('teacher.suggestion_use') }}</button>
       <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="busy" @click="$emit('edit', suggestion)">{{ t('teacher.suggestion_edit') }}</button>
@@ -30,6 +30,7 @@
 </template>
 
 <script>
+import TeacherFeedback from './TeacherFeedback.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { describeSuggestion } from '../../scripts/teacher/assignmentSuggestion'
 import { ayahRangeLabel } from '../../scripts/teacher/formatters'
@@ -37,6 +38,7 @@ import { assignmentDisplayLabel } from '../../scripts/teacher/taskTypes'
 import { formatLearnerDisplayDate } from '../../utils/learnerDisplayDate'
 
 export default {
+  components: { TeacherFeedback },
   name: 'TeacherAssignmentSuggestion',
   mixins: [i18nMixin],
   props: {

@@ -46,12 +46,14 @@
         </button>
       </div>
     </div>
-    <p v-if="error" class="alert alert-danger py-1 px-2 mb-0" role="alert">{{ error }}</p>
-    <p v-else-if="success" class="alert alert-success py-1 px-2 mb-0" role="status">{{ success }}</p>
+    <TeacherFeedback :message="error" />
+    <TeacherFeedback :message="error ? '' : success" kind="success" />
   </section>
 </template>
 
 <script>
+import { teacherErrorMessage } from '../../scripts/teacher/errors'
+import TeacherFeedback from './TeacherFeedback.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { learningApi } from '../../scripts/api/learning'
 import TeacherVoiceNoteControls from './TeacherVoiceNoteControls.vue'
@@ -61,7 +63,7 @@ import autoGrow from '../../directives/autoGrow.js'
 export default {
   name: 'TeacherAudioFeedbackComposer',
   directives: { autoGrow },
-  components: { TeacherVoiceNoteControls, TeacherTaskConversation },
+  components: { TeacherFeedback, TeacherVoiceNoteControls, TeacherTaskConversation },
   mixins: [i18nMixin],
   props: {
     studentId: { type: [Number, String], required: true },
@@ -173,7 +175,7 @@ export default {
         this.successTimer = window.setTimeout(() => { this.success = '' }, 2800)
         this.$emit('sent', message)
       } catch (err) {
-        this.error = err?.response?.data?.message || this.t('teacher.action_failed')
+        this.error = teacherErrorMessage(err, this.t.bind(this))
       } finally {
         this.saving = false
       }

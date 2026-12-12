@@ -13,7 +13,7 @@
         </div>
         <span class="teacher-priority-card__status">{{ revisionStatus }}</span>
       </header>
-      <p v-if="revisionError" class="alert alert-danger mb-0 teacher-priority-card__alert" role="alert">{{ revisionError }}</p>
+      <p v-if="revisionError" class="teacher-inline-feedback mb-0 teacher-priority-card__alert" role="alert">{{ revisionError }}</p>
       <div class="teacher-priority-card__foot">
         <div class="teacher-priority-card__actions">
           <button
@@ -142,6 +142,7 @@
 </template>
 
 <script>
+import { teacherErrorMessage } from '../../../scripts/teacher/errors'
 import { i18nMixin } from '../../../mixins/i18nMixin'
 import { learningApi } from '../../../scripts/api/learning'
 import { teacherSuggestionMixin } from '../../../scripts/teacher/suggestionHost'
@@ -383,7 +384,7 @@ export default {
         const id = Number(this.profile?.student?.id)
         if (id) this.loadRevision(id)
       } catch (error) {
-        this.revisionError = error?.response?.data?.message || this.t('teacher.action_failed')
+        this.revisionError = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.revisionBusy = false
       }

@@ -135,7 +135,7 @@ export default {
         this.annotations = [...this.annotations, row]
         this.composerOpen = false
       } catch (err) {
-        this.error = err?.message || this.t('teacher.playback_load_failed')
+        this.error = this.t('teacher.playback_load_failed')
       } finally {
         this.saving = false
       }

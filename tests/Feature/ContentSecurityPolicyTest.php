@@ -72,6 +72,7 @@ class ContentSecurityPolicyTest extends TestCase
 
         $this->assertStringContainsString("form-action 'self'", $policy);
         $this->assertStringContainsString('http://localhost:8000', $policy);
+        $this->assertStringNotContainsString('[::1]', $policy);
     }
 
     public function test_build_policy_includes_required_asset_hosts(): void

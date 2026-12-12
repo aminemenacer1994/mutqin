@@ -213,6 +213,7 @@
 </template>
 
 <script>
+import { teacherErrorMessage } from '../../../scripts/teacher/errors'
 import { i18nMixin } from '../../../mixins/i18nMixin'
 import { learningApi } from '../../../scripts/api/learning'
 import {
@@ -705,7 +706,7 @@ export default {
         this.actionNotice = this.t('teacher.task_rescheduled')
         this.$emit('refresh')
       } catch (error) {
-        this.actionError = error?.response?.data?.message || this.t('teacher.action_failed')
+        this.actionError = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.actionBusy = ''
       }
@@ -727,7 +728,7 @@ export default {
         this.actionNotice = this.t('teacher.task_completed_notice')
         this.$emit('refresh')
       } catch (error) {
-        this.actionError = error?.response?.data?.message || this.t('teacher.action_failed')
+        this.actionError = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.actionBusy = ''
       }
@@ -741,7 +742,7 @@ export default {
         this.actionNotice = this.t('teacher.task_revision_notice')
         this.$emit('refresh')
       } catch (error) {
-        this.actionError = error?.response?.data?.message || this.t('teacher.action_failed')
+        this.actionError = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.actionBusy = ''
       }

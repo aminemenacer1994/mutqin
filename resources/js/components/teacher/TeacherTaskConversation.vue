@@ -166,7 +166,7 @@
       </div>
       <div v-else class="teacher-task-conversation__composer-foot">
         <div class="teacher-task-conversation__composer-tools">
-          <span v-if="errorText" class="alert alert-danger py-1 px-2 mb-0" role="alert">{{ errorText }}</span>
+          <span v-if="errorText" class="teacher-inline-feedback py-1 px-2 mb-0" role="alert">{{ errorText }}</span>
           <span v-else-if="sent" class="alert alert-success py-1 px-2 mb-0" role="status"><i class="bi bi-check2-circle" aria-hidden="true"></i>{{ t('teacher.message_sent') }}</span>
         </div>
         <div class="teacher-task-conversation__composer-actions">
@@ -195,6 +195,7 @@
 </template>
 
 <script>
+import { teacherErrorMessage } from '../../scripts/teacher/errors'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import DashIconButton from '../shared/DashIconButton.vue'
 import MessageBubble from '../dashboard/MessageBubble.vue'
@@ -439,7 +440,7 @@ export default {
       try {
         await this.onDelete(message)
       } catch (error) {
-        this.errorText = error?.response?.data?.message || error?.message || this.t('teacher.action_failed')
+        this.errorText = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.deletingId = null
       }
@@ -485,7 +486,7 @@ export default {
         this.beginCooldown()
         this.$nextTick(() => this.scrollThread())
       } catch (error) {
-        this.errorText = error?.response?.data?.message || error?.message || this.t('teacher.action_failed')
+        this.errorText = teacherErrorMessage(error, this.t.bind(this))
       } finally {
         this.saving = false
       }
@@ -506,7 +507,7 @@ export default {
         this.sent = true
         this.beginCooldown()
       } catch (error) {
-        this.errorText = error?.response?.data?.message || error?.message || this.t('teacher.action_failed')
+        this.errorText = teacherErrorMessage(error, this.t.bind(this))
       } finally { this.saving = false }
     },
     async startRecording() {

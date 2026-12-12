@@ -182,6 +182,13 @@
     @endphp
 
     <section class="container-fluid shell profile-page" v-pre>
+        @if (\App\Support\TeacherBeta::enforced() && $user->isTeacher())
+            <form method="POST" action="{{ route('teacher.onboarding.update') }}" class="mb-3">
+                @csrf
+                <input type="hidden" name="action" value="restart">
+                <button class="btn btn-outline-secondary btn-sm">{{ __('ui.beta_restart_guidance') }}</button>
+            </form>
+        @endif
         @include('partials.individual-account-body')
     </section>
 
@@ -578,10 +585,12 @@
             }
 
             function jsonHeaders() {
+                const cookieToken = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
+                const xsrf = cookieToken ? decodeURIComponent(cookieToken[1]) : '';
                 return {
                     'Content-Type': 'application/json',
                     Accept: 'application/json',
-                    ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}),
+                    ...(xsrf ? { 'X-XSRF-TOKEN': xsrf } : (csrf ? { 'X-CSRF-TOKEN': csrf } : {})),
                 };
             }
 
@@ -771,7 +780,6 @@
             }
 
             const localeSelect = document.querySelector('[data-profile-locale]');
-            const localeError = document.querySelector('[data-locale-error]');
             if (localeSelect) {
                 localeSelect.addEventListener('change', async function () {
                     const locale = localeSelect.value;
