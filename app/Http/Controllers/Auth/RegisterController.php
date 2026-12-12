@@ -99,11 +99,6 @@ class RegisterController extends Controller
                 'unique:users',
                 Rule::unique('users', 'pending_email'),
                 Rule::notIn(AdminEmails::reserved()),
-                function ($attribute, $value, $fail) {
-                    if (TeacherBeta::enforced() && ! TeacherBeta::emailHasActiveInvitation((string) $value)) {
-                        $fail(TeacherBeta::deniedMessage());
-                    }
-                },
             ],
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
             ...RegistrationProfile::rules($data),

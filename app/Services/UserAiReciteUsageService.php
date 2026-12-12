@@ -138,7 +138,7 @@ class UserAiReciteUsageService
             return null;
         }
 
-        if (TeacherBeta::enforced() && TeacherBeta::isInvitedTeacher($user)) {
+        if (TeacherBeta::enforced() && TeacherBeta::isBetaTeacher($user)) {
             $personal = TeacherBeta::personalAiDailyLimit($user);
             if ($personal !== null) {
                 return $personal > 0 ? $personal : 0;
@@ -178,7 +178,7 @@ class UserAiReciteUsageService
 
     public function learnerMessageForReason(?string $reason, ?User $user = null): string
     {
-        if ($reason === self::REASON_DAILY && $user instanceof User && TeacherBeta::enforced() && TeacherBeta::isInvitedTeacher($user)) {
+        if ($reason === self::REASON_DAILY && $user instanceof User && TeacherBeta::enforced() && TeacherBeta::isBetaTeacher($user)) {
             return __('ui.teacher_beta_ai_daily_limit', [
                 'limit' => TeacherBeta::aiReciteDailyLimit(),
             ]);

@@ -309,7 +309,7 @@ class TeacherBetaInvitationService
 
     public function syncAfterAuthentication(User $user): User
     {
-        if (! TeacherBeta::enforced() || ! TeacherBeta::emailHasActiveInvitation((string) $user->email)) {
+        if (! TeacherBeta::enforced() || ! $user->isTeacher()) {
             return $user;
         }
 
@@ -353,7 +353,7 @@ class TeacherBetaInvitationService
     }
 
     /**
-     * Reserve beta access for a teacher who registered on beta.mutqin.ai.
+     * Set up beta access for a teacher who registered on beta.mutqin.ai.
      */
     public function provisionSelfRegisteredTeacher(User $user): User
     {
@@ -372,19 +372,17 @@ class TeacherBetaInvitationService
             ->where('email', $email)
             ->first();
 
-        if (! TeacherBeta::emailHasActiveInvitation($email)) {
-            throw ValidationException::withMessages(['email' => TeacherBeta::deniedMessage()]);
-        }
-
         return DB::transaction(function () use ($user, $existing) {
             $user = $this->ensureTeacherRole($user);
             TeacherOnboarding::offer($user->fresh());
 
-            $existing->forceFill([
-                'user_id' => $user->id,
-                'name' => (string) $user->name,
-                'accepted_at' => $existing->accepted_at ?? now(),
-            ])->save();
+            if ($existing instanceof TeacherBetaInvitation) {
+                $existing->forceFill([
+                    'user_id' => $user->id,
+                    'name' => (string) $user->name,
+                    'accepted_at' => $existing->accepted_at ?? now(),
+                ])->save();
+            }
 
             return $this->ensurePersonalClassroom($user->fresh() ?? $user);
         });

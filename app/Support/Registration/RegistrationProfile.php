@@ -93,7 +93,9 @@ final class RegistrationProfile
         $input ??= [];
 
         if (! isset($input['account_role']) || $input['account_role'] === '' || $input['account_role'] === null) {
-            $input['account_role'] = AccountRole::Individual->value;
+            $input['account_role'] = TeacherBeta::enforced()
+                ? AccountRole::Teacher->value
+                : AccountRole::Individual->value;
         }
 
         $input = self::normalize($input);

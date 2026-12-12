@@ -182,6 +182,13 @@ final class TeacherBeta
         return self::emailHasActiveInvitation((string) $user->email);
     }
 
+    public static function isBetaTeacher(User $user): bool
+    {
+        return $user->isTeacher()
+            && self::enforced()
+            && self::isWithinProgramWindow();
+    }
+
     public static function blocksBillingFor(?User $user): bool
     {
         if (! self::enforced() || ! self::billingDisabled()) {
@@ -200,7 +207,7 @@ final class TeacherBeta
         return self::enforced()
             && self::billingDisabled()
             && $user instanceof User
-            && (self::isInvitedTeacher($user) || self::isBetaAdministrator($user));
+            && (self::isBetaTeacher($user) || self::isBetaAdministrator($user));
     }
 
     /**
@@ -247,13 +254,12 @@ final class TeacherBeta
             return true;
         }
 
-        return self::emailHasActiveInvitation((string) $user->email) && $user->isTeacher();
+        return $user->isTeacher() && self::isWithinProgramWindow();
     }
 
     public static function emailMayAuthenticate(string $email): bool
     {
-        return self::emailIsAuthorisedAdministrator($email)
-            || self::emailHasActiveInvitation($email);
+        return AdminEmails::normalize($email) !== '' && self::isWithinProgramWindow();
     }
 
     public static function emailHasActiveInvitation(string $email): bool

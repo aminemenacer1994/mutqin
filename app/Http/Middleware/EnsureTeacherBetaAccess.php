@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * On beta.mutqin.ai, only invited teachers and authorised beta administrators
- * may enter. Student, parent, institution, and unauthorised admin surfaces 404.
+ * On beta.mutqin.ai, teacher accounts and authorised beta administrators may
+ * enter. Student, parent, institution, and unauthorised admin surfaces 404.
  * Other hosts skip this middleware entirely.
  */
 class EnsureTeacherBetaAccess
@@ -33,7 +33,7 @@ class EnsureTeacherBetaAccess
         }
 
         $user = $request->user();
-        if ($user instanceof User && TeacherBeta::emailHasActiveInvitation((string) $user->email)) {
+        if ($user instanceof User && $user->isTeacher()) {
             $user = $this->invitations->syncAfterAuthentication($user);
             Auth::setUser($user);
         }
