@@ -59,17 +59,6 @@ final class TeacherBeta
         return __('ui.teacher_beta_denied');
     }
 
-    public static function maxTeachers(): int
-    {
-        $configured = self::settings()?->max_teachers;
-
-        if (is_int($configured) && $configured > 0) {
-            return $configured;
-        }
-
-        return max(1, (int) config('mutqin.teacher_beta.max_teachers', 50));
-    }
-
     public static function aiReciteDailyLimit(): int
     {
         $configured = self::settings()?->ai_daily_limit;
@@ -114,18 +103,6 @@ final class TeacherBeta
             ->value('ai_daily_limit');
 
         return $limit === null ? null : max(0, (int) $limit);
-    }
-
-    public static function effectiveInviteCap(): int
-    {
-        $cap = self::maxTeachers();
-        $group = self::currentGroup();
-
-        if ($group instanceof TeacherBetaGroup && $group->participant_limit > 0) {
-            return min($cap, (int) $group->participant_limit);
-        }
-
-        return $cap;
     }
 
     public static function currentGroup(): ?TeacherBetaGroup
@@ -332,11 +309,6 @@ final class TeacherBeta
         return TeacherBetaInvitation::query()
             ->whereNull('revoked_at')
             ->count();
-    }
-
-    public static function canInviteAdditionalTeachers(): bool
-    {
-        return self::reservedTeacherSlots() < self::effectiveInviteCap();
     }
 
     public static function isBetaAdministrator(User $user): bool

@@ -356,8 +356,6 @@ export function useTeacherDashboard(authRef) {
     else if (fromReviews) assignmentEntryFilter.value = 'submitted'
     if (nextView === 'plans') {
       if (!options.keepPlanStudent) plansStudentId.value = ''
-    } else {
-      plansStudentId.value = ''
     }
     if (nextView !== 'student') profileRequestId += 1
     const changed = view.value !== nextView
@@ -1212,13 +1210,15 @@ export function useTeacherDashboard(authRef) {
     }
   }
 
+  // Resolve direct section URLs before Vue paints the initial overview shell.
+  if (typeof window !== 'undefined') bootstrapFromUrl()
+
   onMounted(() => {
     refreshRecentStudentsFromStorage()
     if (!featuresEnabled.value || !teacherUserId.value) {
       loading.value = false
       return
     }
-    bootstrapFromUrl()
     bootstrapData()
     window.addEventListener('popstate', onHistoryNavigation)
   })

@@ -279,6 +279,7 @@ import { teacherMobileMoreNav, teacherMobilePrimaryNav } from '../scripts/teache
 import { teacherDeskCounts } from '../scripts/teacher/formatters'
 import { teacherAssignmentsNavCount } from '../scripts/teacher/taskState'
 import { useTeacherViewport } from '../scripts/teacher/viewport'
+import { createResourceCache } from '../scripts/navigation/resourceCache'
 
 export default {
   name: 'TeacherDashboard',
@@ -320,6 +321,14 @@ export default {
       },
     })
     const dashboard = useTeacherDashboard(props.auth)
+    // Snapshots belong to this authenticated workspace, never browser storage.
+    // Components still unmount normally, releasing dialogs and microphone tracks.
+    const sectionSnapshots = createResourceCache(Infinity)
+    provide('teacherWorkspaceState', {
+      read: (key) => dashboard.sessionExpired.value ? null : sectionSnapshots.read(key),
+      write: (key, value) => { if (!dashboard.sessionExpired.value) sectionSnapshots.write(key, value) },
+      invalidate: (key = '') => sectionSnapshots.invalidate(key),
+    })
     const { isMobileShell, viewport: teacherViewport } = useTeacherViewport()
     provide('teacherIsMobileShell', isMobileShell)
     const deskCounts = computed(() => teacherDeskCounts(dashboard.overview.value))
@@ -352,6 +361,7 @@ export default {
       studentImportResumeId.value = null
     }
     async function onStudentImportFinished() {
+      sectionSnapshots.invalidate()
       rosterRefreshKey.value += 1
       await Promise.all([
         dashboard.loadStudents(1),
@@ -383,6 +393,7 @@ export default {
 
     const onSessionExpired = () => {
       dashboard.sessionExpired.value = true
+      sectionSnapshots.invalidate()
       dashboard.loading.value = false
     }
     onMounted(() => {

@@ -631,7 +631,7 @@ function uniquePlans(list) {
 export default {
   name: 'TeacherStudentProfilePlan',
   components: { TeacherFeedback, TeacherAssignmentSuggestion, TeacherDialog, TeacherEmpty, TeacherHifzProgress, TeacherPagination, TeacherRecitationPlaybackReview, TeacherSurahSelect, TeacherVoiceNoteControls, TeacherAudioFeedbackPlayer },
-  inject: { teacherSurahs: { default: () => [] } },
+  inject: { teacherSurahs: { default: () => [] }, teacherWorkspaceState: { default: null } },
   emits: ['updated', 'leave', 'created', 'open-task', 'assign-next'],
   mixins: [i18nMixin, teacherSuggestionMixin],
   props: {
@@ -816,7 +816,19 @@ export default {
     },
   },
   watch: {
-    studentId: { immediate: true, handler() { this.loaded = false; this.reload() } },
+    studentId: { immediate: true, handler() {
+      // Restore before the first paint, including an authorised empty list.
+      this.requestId += 1
+      const saved = this.teacherWorkspaceState?.read(`plan-data:${this.studentId || 'all'}`)
+      this.loaded = Boolean(saved)
+      this.loading = !saved
+      if (saved) {
+        this.plans = saved.plans
+        this.templates = saved.templates
+        this.recommendations = saved.recommendations
+      }
+      if (!saved || Date.now() - saved.loadedAt >= 60000) this.reload()
+    } },
     focusPlanId: { immediate: true, handler(id) { if (id) this.detailId = Number(id) } },
     statusFilter() {
       this.plansPage = 1
@@ -853,6 +865,7 @@ export default {
     window.addEventListener('resize', this._planMenuDismiss)
   },
   beforeUnmount() {
+    this.requestId += 1
     this.releaseReviewSuggestion()
     window.clearTimeout(this.successTimer)
     if (this._planMenuDocClick) document.removeEventListener('click', this._planMenuDocClick, true)
@@ -983,6 +996,8 @@ export default {
     },
     async reload() {
       const requestId = ++this.requestId
+      // Explicit reloads also follow mutations: invalidate other student/all views.
+      this.teacherWorkspaceState?.invalidate('plan-data')
       this.loading = true
       this.error = ''
       try {
@@ -997,6 +1012,10 @@ export default {
         this.templates = Array.isArray(templatesRes?.data) ? templatesRes.data : []
         this.recommendations = Array.isArray(recommendationsRes?.recommendations) ? recommendationsRes.recommendations : []
         this.loaded = true
+        this.teacherWorkspaceState?.write(`plan-data:${this.studentId || 'all'}`, {
+          plans: this.plans, templates: this.templates, recommendations: this.recommendations,
+          loadedAt: Date.now(),
+        })
         this.keepVisibleDetail()
       } catch (error) {
         if (requestId !== this.requestId) return

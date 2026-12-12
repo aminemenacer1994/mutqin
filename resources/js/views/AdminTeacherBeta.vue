@@ -6,7 +6,7 @@
         <h1>{{ t('admin.teacher_beta.title') }}</h1>
         <p>{{ t('admin.teacher_beta.description') }}</p>
         <p v-if="limits" class="afb-metrics-inline">
-          {{ t('admin.teacher_beta.slots', { remaining: limits.remaining_slots, max: limits.effective_cap || limits.max_teachers }) }}
+          {{ t('admin.teacher_beta.invites_unlimited') }}
           · {{ limits.ai_recite_daily_limit }} AI Recite / teacher / day
         </p>
         <p v-if="metrics" class="afb-metrics-inline">
@@ -46,10 +46,6 @@
 
     <section v-if="limits" class="afb-toolbar">
       <label class="afb-field">
-        <span>{{ t('admin.teacher_beta.max_teachers') }}</span>
-        <input v-model.number="settings.max_teachers" type="number" min="1" class="afb-input" />
-      </label>
-      <label class="afb-field">
         <span>{{ t('admin.teacher_beta.ai_limit') }}</span>
         <input v-model.number="settings.ai_daily_limit" type="number" min="0" class="afb-input" />
       </label>
@@ -71,8 +67,7 @@
     <section v-if="groups.length" class="afb-toolbar">
       <div v-for="group in groups" :key="group.id" class="afb-field">
         <span>{{ group.name }}<template v-if="group.current"> · current</template></span>
-        <input v-model.number="group.participant_limit" type="number" min="1" class="afb-input" />
-        <button type="button" class="afb-btn" :disabled="busy" @click="saveGroup(group)">Save limit</button>
+        <span>{{ t('admin.teacher_beta.invites_unlimited') }}</span>
       </div>
     </section>
 
@@ -172,7 +167,7 @@ export default {
       metrics: null,
       groups: [],
       bulkEmails: '',
-      settings: { max_teachers: 50, ai_daily_limit: 5, active: true, real_student_imports: false },
+      settings: { ai_daily_limit: 5, active: true, real_student_imports: false },
       invite: { email: '', name: '' },
     };
   },
@@ -193,7 +188,6 @@ export default {
         this.metrics = data.metrics || null;
         this.groups = data.groups || [];
         if (data.limits) {
-          this.settings.max_teachers = data.limits.max_teachers;
           this.settings.ai_daily_limit = data.limits.ai_recite_daily_limit;
           this.settings.real_student_imports = Boolean(data.limits.real_student_imports);
           this.settings.active = data.window?.active !== false;
@@ -252,22 +246,7 @@ export default {
         this.busy = false;
       }
     },
-    async saveGroup(group) {
-      this.busy = true;
-      try {
-        await window.axios.put(`${this.apiBase()}/groups/${group.id}`, {
-          name: group.name,
-          participant_limit: group.participant_limit,
-          starts_at: group.starts_at,
-          ends_at: group.ends_at,
-        });
-        await this.load();
-      } catch (error) {
-        this.error = error?.response?.data?.message || this.t('admin.teacher_beta.load_error');
-      } finally {
-        this.busy = false;
-      }
-    },
+
     async saveSettings() {
       this.busy = true;
       try {

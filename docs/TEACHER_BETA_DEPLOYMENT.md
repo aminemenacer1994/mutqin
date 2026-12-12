@@ -39,7 +39,9 @@ Set these on the **beta** app only, then **Deploy** (config is cached at deploy)
 
 Leave `MUTQIN_TEACHER_BETA_ENABLED=false` on **production** `mutqin.ai`.
 
-**Runtime:** Node **22** (Settings → General → Runtime). Build commands:
+**Runtime:** PHP **8.3 or later** and Node **22** (Settings → General → Runtime).
+The locked backup and spreadsheet dependencies require PHP 8.3; PHP 8.2 fails
+during Composer installation before the release can deploy. Build commands:
 
 ```bash
 composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
@@ -59,6 +61,14 @@ php artisan migrate --force
 ```bash
 php artisan mutqin:verify-teacher-beta-deploy
 ```
+
+Check that the beta environment deploys `main` from the intended repository and
+that the latest successful Cloud deployment contains the intended commit.
+A GitHub push or passing local tests does not confirm deployment. If the public
+login page still has the previous `mutqin-build` marker and `app.js?id=` hash,
+inspect the Cloud build/deploy log before retrying; clearing browser storage
+cannot replace an old release. GitHub Actions in this repository run tests and
+do not deploy to Cloud.
 
 Smoke as a guest on `https://beta.mutqin.ai`:
 

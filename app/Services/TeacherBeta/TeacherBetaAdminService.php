@@ -39,10 +39,11 @@ class TeacherBetaAdminService
         return [
             'window' => $window,
             'limits' => [
-                'max_teachers' => TeacherBeta::maxTeachers(),
-                'effective_cap' => TeacherBeta::effectiveInviteCap(),
+                'max_teachers' => null,
+                'invitations_unlimited' => true,
+                'effective_cap' => null,
                 'reserved_slots' => TeacherBeta::reservedTeacherSlots(),
-                'remaining_slots' => max(0, TeacherBeta::effectiveInviteCap() - TeacherBeta::reservedTeacherSlots()),
+                'remaining_slots' => null,
                 'ai_recite_daily_limit' => TeacherBeta::aiReciteDailyLimit(),
                 'billing_disabled' => TeacherBeta::billingDisabled(),
                 'real_student_imports' => TeacherBeta::realStudentImportsEnabled(),
@@ -61,7 +62,7 @@ class TeacherBetaAdminService
             'groups' => TeacherBetaGroup::query()->orderBy('sort_order')->get()->map(fn (TeacherBetaGroup $group) => [
                 'id' => (int) $group->id,
                 'name' => $group->name,
-                'participant_limit' => (int) $group->participant_limit,
+                'participant_limit' => null,
                 'starts_at' => $group->starts_at?->toIso8601String(),
                 'ends_at' => $group->ends_at?->toIso8601String(),
                 'current' => TeacherBeta::currentGroup()?->id === $group->id,
@@ -116,7 +117,7 @@ class TeacherBetaAdminService
         $settings = TeacherBetaSetting::query()->first() ?? new TeacherBetaSetting;
         $settings->fill([
             'active' => (bool) ($input['active'] ?? true),
-            'max_teachers' => $input['max_teachers'] ?? null,
+            'max_teachers' => null,
             'starts_at' => $input['starts_at'] ?? null,
             'ends_at' => $input['ends_at'] ?? null,
             'invite_ttl_hours' => $input['invite_ttl_hours'] ?? null,
@@ -142,7 +143,6 @@ class TeacherBetaAdminService
 
         $group->fill([
             'name' => $input['name'] ?? $group->name,
-            'participant_limit' => $input['participant_limit'] ?? $group->participant_limit,
             'starts_at' => $input['starts_at'] ?? $group->starts_at,
             'ends_at' => $input['ends_at'] ?? $group->ends_at,
         ])->save();
@@ -150,7 +150,7 @@ class TeacherBetaAdminService
         return [
             'id' => (int) $group->id,
             'name' => $group->name,
-            'participant_limit' => (int) $group->participant_limit,
+            'participant_limit' => null,
             'starts_at' => $group->starts_at?->toIso8601String(),
             'ends_at' => $group->ends_at?->toIso8601String(),
         ];
@@ -189,7 +189,7 @@ class TeacherBetaAdminService
         return $this->presentInvitation($invitation->fresh());
     }
 
-  /**
+    /**
      * @return array{user: User, invitation: array<string, mixed>, password: string|null, invite_url: string|null}
      */
     public function store(string $email, ?string $name, ?User $actor): array

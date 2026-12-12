@@ -53,6 +53,33 @@ async function main() {
     await page.goForward()
     assert.ok(await nav.evaluate(node => node.isConnected))
 
+    // Re-entering data-heavy sections must retain loaded (including empty) data.
+    // Delaying every API response exposes skeletons that a fast local server hides.
+    await page.goto(`${base}/teacher`)
+    await page.waitForLoadState('networkidle')
+    const sectionReads = { attendance: 0, plans: 0 }
+    await page.route('**/api/teacher/**', async route => {
+      const path = new URL(route.request().url()).pathname
+      if (path === '/api/teacher/attendance') sectionReads.attendance++
+      if (path === '/api/teacher/learning-plans') sectionReads.plans++
+      await new Promise(resolve => setTimeout(resolve, 700))
+      await route.continue()
+    })
+    for (const view of ['plans', 'attendance']) {
+      await page.locator(`[data-sandbox-tour=nav-${view}]:visible`).click()
+      await page.waitForLoadState('networkidle')
+      const count = sectionReads[view]
+      assert.equal(count, 1, `${view}: one initial data request`)
+      if (view === 'plans') await page.locator('.teacher-plan-toolbar input[type=search]').fill('remember this filter')
+      await page.locator('[data-sandbox-tour=nav-overview]:visible').click()
+      await page.locator(`[data-sandbox-tour=nav-${view}]:visible`).click()
+      await page.waitForTimeout(100)
+      assert.equal(await page.locator('.teacher-workspace-skeleton:visible, .teacher-loading-inline:visible').count(), 0, `${view}: no repeat loading flash`)
+      assert.equal(sectionReads[view], count, `${view}: fresh data is reused`)
+      if (view === 'plans') assert.equal(await page.locator('.teacher-plan-toolbar input[type=search]').inputValue(), 'remember this filter')
+    }
+    await page.unroute('**/api/teacher/**')
+
     await page.goto(`${base}/teacher?view=plans`)
     await page.waitForLoadState('networkidle')
     const planTip = page.getByRole('button', { name: 'Got it', exact: true })

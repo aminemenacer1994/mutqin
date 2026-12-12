@@ -55,7 +55,6 @@ return [
             static fn (string $email): string => strtolower(trim($email)),
             explode(',', (string) env('MUTQIN_TEACHER_BETA_ADMIN_EMAILS', ''))
         ))),
-        'max_teachers' => max(1, (int) env('MUTQIN_TEACHER_BETA_MAX_TEACHERS', 50)),
         'ai_recite_daily_limit' => max(0, (int) env('MUTQIN_TEACHER_BETA_AI_RECITE_DAILY_LIMIT', 5)),
         'starts_at' => env('MUTQIN_TEACHER_BETA_STARTS_AT'),
         'ends_at' => env('MUTQIN_TEACHER_BETA_ENDS_AT'),

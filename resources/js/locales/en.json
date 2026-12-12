@@ -8492,6 +8492,7 @@
       }
     },
     "teacher_beta": {
+      "invites_unlimited": "Unlimited teacher invitations",
       "title": "Teacher private beta",
       "description": "Invite teachers, monitor AI usage, and manage beta access.",
       "slots": "{remaining} of {max} invite slots remaining",

@@ -83,9 +83,6 @@ class TeacherBetaController extends Controller
         ]);
         $emails = preg_split('/[\s,;]+/', (string) $validated['emails']) ?: [];
         $emails = array_values(array_unique(array_filter(array_map('trim', $emails))));
-        if (count($emails) > 50) {
-            $emails = array_slice($emails, 0, 50);
-        }
 
         return response()->json([
             'results' => $beta->storeMany($emails, $validated['name'] ?? null, $actor),
@@ -138,7 +135,6 @@ class TeacherBetaController extends Controller
         $this->assertBetaAdmin($request);
         $validated = $request->validate([
             'active' => ['required', 'boolean'],
-            'max_teachers' => ['nullable', 'integer', 'min:1', 'max:500'],
             'starts_at' => ['nullable', 'date'],
             'ends_at' => ['nullable', 'date'],
             'invite_ttl_hours' => ['nullable', 'integer', 'min:1', 'max:720'],
@@ -156,7 +152,6 @@ class TeacherBetaController extends Controller
         $this->assertBetaAdmin($request);
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:80'],
-            'participant_limit' => ['required', 'integer', 'min:1', 'max:500'],
             'starts_at' => ['nullable', 'date'],
             'ends_at' => ['nullable', 'date'],
         ]);

@@ -60,17 +60,6 @@ class TeacherBetaInvitationService
 
         $password = Str::password(24);
 
-        $existingSlot = TeacherBetaInvitation::query()
-            ->where('email', $email)
-            ->whereNull('revoked_at')
-            ->exists();
-
-        if (! $existingSlot && ! TeacherBeta::canInviteAdditionalTeachers()) {
-            throw ValidationException::withMessages([
-                'email' => 'This beta is limited to '.TeacherBeta::effectiveInviteCap().' invited teachers in the current group.',
-            ]);
-        }
-
         $result = DB::transaction(function () use ($email, $displayName, $password, $invitedBy) {
             $existing = User::withTrashed()
                 ->whereRaw('LOWER(email) = ?', [$email])

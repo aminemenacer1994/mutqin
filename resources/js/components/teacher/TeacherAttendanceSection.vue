@@ -516,15 +516,23 @@ import { registerMobileRefreshHandler } from '../../scripts/mobile/mobileRefresh
 import { setMobileRefreshGuard } from '../../scripts/mobile/mobileRefreshGuards'
 
 const ATTENDANCE_TABLE_PAGE_SIZE = 20
+const ATTENDANCE_SNAPSHOT_FIELDS = [
+  'groups', 'groupId', 'periodSummary', 'panelMode', 'historyStatus', 'historyFrom',
+  'historyTo', 'historyStudentQuery', 'registerStatusFilter', 'days', 'focusDay',
+  'calendarMonth', 'students', 'lessons', 'selectedLessonId', 'studentQuery',
+  'registerPage', 'historyPage', 'loadedAt',
+]
 
 export default {
   name: 'TeacherAttendanceSection',
   components: { TeacherFeedback, BetaTeacherTip, DashIconButton, ProfileAvatar, TeacherDialog, TeacherMushafManualMarkPanel, TeacherPagination, TeacherWorkspaceSkeleton },
   mixins: [i18nMixin, teacherViewportMixin],
+  inject: { teacherWorkspaceState: { default: null } },
   props: {
     refreshKey: { type: Number, default: 0 },
   },
   data() {
+    const saved = this.teacherWorkspaceState?.read('attendance') || {}
     return {
       groups: [],
       groupId: null,
@@ -574,6 +582,9 @@ export default {
       undoTimer: null,
       undoRunning: false,
       studentUndoEpoch: {},
+      loadedAt: 0,
+      snapshotRefreshKey: this.refreshKey,
+      ...saved,
     }
   },
   computed: {
@@ -799,18 +810,26 @@ export default {
     lessonTitle() { this.syncAttendanceRefreshGuards() },
   },
   mounted() {
-    this.focusDay = this.today
-    this.calendarMonth = this.today.slice(0, 7)
+    if (!this.loaded) {
+      this.focusDay = this.today
+      this.calendarMonth = this.today.slice(0, 7)
+      const historyStart = this.localDate(this.today)
+      historyStart.setDate(historyStart.getDate() - 6)
+      this.historyFrom = this.dateString(historyStart)
+      this.historyTo = this.today
+    }
     this.lessonDate = this.today
-    const historyStart = this.localDate(this.today)
-    historyStart.setDate(historyStart.getDate() - 6)
-    this.historyFrom = this.dateString(historyStart)
-    this.historyTo = this.today
     this._unregisterMobileRefresh = registerMobileRefreshHandler('teacher-attendance', () => this.load())
     this.syncAttendanceRefreshGuards()
-    this.load()
+    if (!this.loaded || Date.now() - this.loadedAt >= 60000 || this.snapshotRefreshKey !== this.refreshKey) this.load()
   },
   beforeUnmount() {
+    this.requestId += 1
+    if (this.loaded && !this.loading && !this.error) this.teacherWorkspaceState?.write('attendance', {
+      ...Object.fromEntries(ATTENDANCE_SNAPSHOT_FIELDS.map(key => [key, this[key]])),
+      loaded: true, loading: false, snapshotRefreshKey: this.refreshKey,
+    })
+    else this.teacherWorkspaceState?.invalidate('attendance')
     window.clearTimeout(this.undoTimer)
     this._unregisterMobileRefresh?.()
     this._unregisterMobileRefresh = null
@@ -939,6 +958,7 @@ export default {
           notes: student.notes || {},
         }))
         this.loaded = true
+        this.loadedAt = Date.now()
         this.selectDefaultDay()
       } catch {
         if (id === this.requestId) this.error = this.t('teacher.attendance_load_error')

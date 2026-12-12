@@ -98,8 +98,10 @@ export default {
   },
   inject: {
     openTeacherStudent: { default: null },
+    teacherWorkspaceState: { default: null },
   },
   data() {
+    const saved = this.teacherWorkspaceState?.read('plan-hub') || {}
     return {
       loading: true,
       loaded: false,
@@ -110,6 +112,9 @@ export default {
       sort: 'recent',
       focusPlanId: null,
       error: '',
+      loadedAt: 0,
+      ...saved,
+      ...(this.initialStudentId ? { studentId: String(this.initialStudentId) } : {}),
     }
   },
   computed: {
@@ -129,7 +134,15 @@ export default {
       this.focusPlanId = null
     },
   },
-  mounted() { this.load() },
+  mounted() {
+    if (!this.loaded || Date.now() - this.loadedAt >= 60000) this.load()
+  },
+  beforeUnmount() {
+    if (this.loaded) this.teacherWorkspaceState?.write('plan-hub', {
+      students: this.students, studentId: this.studentId, status: this.status,
+      query: this.query, sort: this.sort, loaded: true, loading: false, loadedAt: this.loadedAt,
+    })
+  },
   methods: {
     async load() {
       if (this._loadPending) return
@@ -145,6 +158,7 @@ export default {
           this.students.push(...(next?.data || []))
         }
         this.loaded = true
+        this.loadedAt = Date.now()
       } catch (error) {
         this.error = teacherErrorMessage(error, this.t.bind(this))
       } finally {
