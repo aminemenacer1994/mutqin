@@ -11636,7 +11636,10 @@
         "action": "Ouvrir les plans"
       },
       "feedback": "Un point à éclaircir ? Donnez votre avis",
-      "teacher_note": "Lorsqu’une récitation est prête, ouvrez la fiche de l’élève pour écouter, évaluer et commenter."
+      "teacher_note": "Lorsqu’une récitation est prête, ouvrez la fiche de l’élève pour écouter, évaluer et commenter.",
+      "view_steps": "Voir les étapes",
+      "less": "Réduire",
+      "all_done": "Vous avez découvert l’essentiel."
     },
     "tips": {
       "overview": "Consultez votre classe en un coup d’œil. Créez un devoir ou ouvrez la fiche d’un élève.",
@@ -11646,6 +11649,16 @@
       "attendance": "Notez les présences. Sélectionnez votre classe et la leçon pour commencer.",
       "progress": "Suivez la pratique et les progrès de l’élève. Utilisez les rapports pour préparer la suite.",
       "messages": "Retrouvez les échanges avec vos élèves. Sélectionnez un élève pour lire ou envoyer un message."
+    },
+    "reopen_help": "Retrouvez cette aide avec le bouton ?.",
+    "tip_titles": {
+      "overview": "Votre classe en un coup d’œil",
+      "students": "Vos élèves",
+      "assignments": "Exercices et devoirs",
+      "plans": "Plans d’apprentissage",
+      "attendance": "Présence aux leçons",
+      "progress": "Progrès de l’élève",
+      "messages": "Échanges avec les élèves"
     }
   }
 }

@@ -199,7 +199,7 @@ function addStudent() {
 .beta-setup__footer { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: .72rem; color: var(--text-subtle); margin-top: 34px; padding-bottom: 16px; text-align: center; }
 .beta-setup :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .beta-setup button:disabled { opacity: .6; cursor: not-allowed; }
-:global([dir=rtl]) .beta-setup .bi-arrow-right, :global([dir=rtl]) .beta-setup .bi-chevron-right { transform: scaleX(-1); }
+[dir="rtl"] .beta-setup .bi-arrow-right, [dir="rtl"] .beta-setup .bi-chevron-right { transform: scaleX(-1); }
 @media (max-width: 900px) { .beta-setup__layout { gap: 28px; } .beta-setup__environments { flex-direction: column; } }
 @media (max-width: 680px) { .beta-setup { width: calc(100% - 32px); margin-top: 22px; } .beta-setup__layout { grid-template-columns: 1fr; gap: 24px; } .beta-setup__content { padding: 0; } .beta-setup__steps { gap: 22px; margin-block: 22px; padding-bottom: 18px; } .beta-setup__environments { flex-direction: row; } .beta-setup__lede { margin-bottom: 24px; } }
 @media (max-width: 380px) { .beta-setup__environments { flex-direction: column; } .beta-setup__time { font-size: .65rem; } }

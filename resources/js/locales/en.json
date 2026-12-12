@@ -12938,7 +12938,20 @@
         "action": "Open plans"
       },
       "feedback": "Something unclear? Share feedback",
-      "teacher_note": "When a recitation is ready, open the student’s record to listen, review and give feedback."
+      "teacher_note": "When a recitation is ready, open the student’s record to listen, review and give feedback.",
+      "view_steps": "View steps",
+      "less": "Show less",
+      "all_done": "You’ve explored the essentials."
+    },
+    "reopen_help": "You can reopen this help with the ? button.",
+    "tip_titles": {
+      "overview": "Your class at a glance",
+      "students": "Your students",
+      "assignments": "Practice and assignments",
+      "plans": "Learning plans",
+      "attendance": "Lesson attendance",
+      "progress": "Student progress",
+      "messages": "Student conversations"
     }
   }
 }

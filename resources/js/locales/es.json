@@ -11623,7 +11623,10 @@
         "action": "Abrir planes"
       },
       "feedback": "¿Algo no está claro? Danos tu opinión",
-      "teacher_note": "Cuando una recitación esté lista, abre la ficha del alumno para escuchar, revisar y comentar."
+      "teacher_note": "Cuando una recitación esté lista, abre la ficha del alumno para escuchar, revisar y comentar.",
+      "view_steps": "Ver pasos",
+      "less": "Ver menos",
+      "all_done": "Ya conoces lo esencial."
     },
     "tips": {
       "overview": "Consulta tu clase de un vistazo. Crea una tarea o abre la ficha de un alumno.",
@@ -11633,6 +11636,16 @@
       "attendance": "Registra quién asiste a cada lección. Selecciona tu clase y la lección para empezar.",
       "progress": "Sigue la práctica y el progreso del alumno. Usa los informes para decidir qué enseñar después.",
       "messages": "Mantén las conversaciones en un solo lugar. Selecciona un alumno para leer o enviar un mensaje."
+    },
+    "reopen_help": "Puedes volver a abrir esta ayuda con el botón ?.",
+    "tip_titles": {
+      "overview": "Tu clase de un vistazo",
+      "students": "Tus alumnos",
+      "assignments": "Práctica y tareas",
+      "plans": "Planes de aprendizaje",
+      "attendance": "Asistencia a las lecciones",
+      "progress": "Progreso del alumno",
+      "messages": "Conversaciones con alumnos"
     }
   }
 }
