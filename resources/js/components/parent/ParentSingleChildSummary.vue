@@ -14,12 +14,11 @@
 
     <div class="parent-child-summary__boards">
       <section class="parent-child-board" :aria-label="t('parent.single_child_homework')">
-        <header class="parent-child-board__head">
-          <h3>{{ t('parent.single_child_homework') }}</h3>
-          <span v-if="upcoming.length" class="parent-child-board__count">{{ upcoming.length }}</span>
-        </header>
         <p v-if="!upcoming.length" class="parent-child-board__empty">{{ t('parent.homework_empty_desc') }}</p>
         <div v-else class="parent-child-table-wrap">
+          <header class="parent-child-board__head">
+            <h3>{{ t('parent.single_child_homework') }}</h3>
+          </header>
           <table class="parent-child-table">
             <thead>
               <tr>
@@ -37,10 +36,10 @@
                 </td>
                 <td class="parent-child-table__due" :data-label="t('parent.homework_table_due')">{{ taskDue(row) }}</td>
                 <td class="parent-child-table__status" :data-label="t('parent.homework_table_status')">
-                  <span :class="{ 'is-late': row.overdue }">{{ taskStatusLabel(row) }}</span>
+                  <span class="parent-status" :class="taskStatusClass(row)">{{ taskStatusLabel(row) }}</span>
                 </td>
                 <td class="parent-child-table__action">
-                  <button type="button" class="parent-row-action" @click="$emit('open-learning', child.id, row.id)">
+                  <button type="button" class="parent-row-action" :class="taskStatusClass(row)" @click="$emit('open-learning', child.id, row.id)">
                     {{ t('parent.open_learning') }}
                     <i class="bi bi-arrow-right" aria-hidden="true"></i>
                   </button>
@@ -49,21 +48,14 @@
             </tbody>
           </table>
         </div>
-        <div class="parent-child-board__foot">
-          <button type="button" class="parent-home-link" @click="$emit('open-learning', child.id)">
-            {{ t('parent.home_view_homework') }}
-            <i class="bi bi-arrow-right" aria-hidden="true"></i>
-          </button>
-        </div>
       </section>
 
       <section class="parent-child-board" :aria-label="t('parent.overview_activity')">
-        <header class="parent-child-board__head">
-          <h3>{{ t('parent.overview_activity') }}</h3>
-          <span v-if="recentActivity.length" class="parent-child-board__count">{{ recentActivity.length }}</span>
-        </header>
         <p v-if="!recentActivity.length" class="parent-child-board__empty">{{ t('parent.reports_practice_empty') }}</p>
         <div v-else class="parent-child-table-wrap">
+          <header class="parent-child-board__head">
+            <h3>{{ t('parent.overview_activity') }}</h3>
+          </header>
           <table class="parent-child-table">
             <thead>
               <tr>
@@ -79,7 +71,7 @@
                 </td>
                 <td class="parent-child-table__due" :data-label="t('parent.table_due')">{{ formatWhen(row.at) }}</td>
                 <td class="parent-child-table__action">
-                  <button type="button" class="parent-row-action" @click="$emit('open-progress', child.id)">
+                  <button type="button" class="parent-row-action is-quiet" @click="$emit('open-progress', child.id)">
                     {{ t('parent.attention_open_progress') }}
                     <i class="bi bi-arrow-right" aria-hidden="true"></i>
                   </button>
@@ -87,12 +79,6 @@
               </tr>
             </tbody>
           </table>
-        </div>
-        <div class="parent-child-board__foot">
-          <button type="button" class="parent-home-link" @click="$emit('open-progress', child.id)">
-            {{ t('parent.attention_open_progress') }}
-            <i class="bi bi-arrow-right" aria-hidden="true"></i>
-          </button>
         </div>
       </section>
     </div>
@@ -109,6 +95,7 @@ import {
 } from '../../scripts/parent/dashboard'
 import {
   homeworkForChild,
+  homeworkRowStatusClass,
   upcomingHomeworkRows,
 } from '../../scripts/parent/homeDashboard'
 import { homeworkRowStatusLabelKey } from '../../scripts/parent/familyLearning'
@@ -148,6 +135,9 @@ export default {
       return this.t(homeworkRowStatusLabelKey({
         display_status: row.display_status || row.status || 'pending',
       }))
+    },
+    taskStatusClass(row) {
+      return homeworkRowStatusClass(row)
     },
     activityLine(row) {
       if (row.kind === 'practice') {

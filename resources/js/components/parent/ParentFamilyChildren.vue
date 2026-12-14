@@ -4,7 +4,6 @@
       <div>
         <p class="teacher-kicker">{{ t('parent.workspace_label') }}</p>
         <h1 class="teacher-page-header__title">{{ t('parent.nav_children') }}</h1>
-        <p class="teacher-page-header__hint">{{ t('parent.children_hint') }}</p>
       </div>
     </header>
 

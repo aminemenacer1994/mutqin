@@ -2,7 +2,6 @@
   <section v-if="shown" class="teacher-homework-detail__instructions published-mushaf-passage" :class="`is-${part}`">
     <template v-if="part !== 'notes'">
       <h3 v-if="part === 'all'">{{ title }}</h3>
-      <p v-if="part === 'all' && hint" class="teacher-homework-detail__note">{{ hint }}</p>
       <TeacherMushafMarkingWorkspace
         v-if="hasRange"
         class="published-mushaf-passage__page"
@@ -13,9 +12,7 @@
         :ayah-to="ayahTo"
         :annotation-overlays="overlays"
       />
-      <p v-if="part === 'all'" class="teacher-homework-detail__note">{{ t('teacher.mushaf_legend_teacher_short') }}</p>
     </template>
-    <p v-if="part === 'notes' && hint" class="teacher-homework-detail__note">{{ hint }}</p>
     <ul v-if="part !== 'page' && rows.length" class="parent-homework-mushaf-list">
       <li
         v-for="row in rows"

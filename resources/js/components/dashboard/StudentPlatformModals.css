@@ -385,8 +385,13 @@
 
 .teacher-dialog.student-platform-modal .published-mushaf-passage,
 .teacher-dialog.student-platform-modal .published-mushaf-passage__page {
+  box-sizing: border-box;
   min-width: 0;
   max-width: 100%;
+  overflow-x: hidden;
+}
+.teacher-dialog.student-platform-modal .published-mushaf-passage__page {
+  padding: 0.9rem 1.15rem;
 }
 
 /* Utility drawers keep their own width. */

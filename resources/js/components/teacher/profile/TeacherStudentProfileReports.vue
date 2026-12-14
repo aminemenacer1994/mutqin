@@ -56,7 +56,6 @@
                 </option>
               </select>
             </label>
-            <p v-if="heroMeta" class="teacher-progress-reports__hero-meta">{{ heroMeta }}</p>
           </div>
           <div class="teacher-progress-reports__actions">
             <a
@@ -79,16 +78,18 @@
           </div>
         </header>
 
-        <details class="teacher-progress-reports__summary card-body" :open="summaryOpen" @toggle="onSummaryToggle">
-          <summary class="teacher-progress-reports__summary-toggle">{{ t('teacher.report_progress_summary') }}</summary>
-          <dl v-if="progressFacts.length" class="teacher-progress-reports__facts">
-            <div v-for="fact in progressFacts" :key="fact.id">
-              <dt>{{ fact.label }}</dt>
-              <dd>{{ fact.value }}</dd>
-            </div>
-          </dl>
-          <p v-else class="teacher-progress-reports__context mb-0">{{ t('teacher.progress_reports_sparse_data') }}</p>
-        </details>
+        <div v-if="overviewStats.length" class="card-body teacher-progress-reports__overview">
+          <div v-for="fact in overviewStats" :key="fact.id" class="teacher-progress-reports__stat">
+            <span>{{ fact.label }}</span>
+            <strong>{{ fact.value }}</strong>
+          </div>
+        </div>
+        <div v-if="chartPanels.length" class="card-body teacher-progress-reports__insight">
+          <section v-for="panel in chartPanels" :key="panel.key" class="teacher-progress-reports__chart-compact">
+            <h5>{{ panel.title }}</h5>
+            <ParentSimpleBarChart :bars="panel.bars" :aria-label="panel.title" />
+          </section>
+        </div>
       </article>
     </div>
   </section>
@@ -99,9 +100,11 @@ import { teacherErrorMessage } from '../../../scripts/teacher/errors'
 import { shallowRef } from 'vue'
 import { i18nMixin } from '../../../mixins/i18nMixin'
 import { learningApi } from '../../../scripts/api/learning'
+import ParentSimpleBarChart from '../../parent/ParentSimpleBarChart.vue'
 
 export default {
   name: 'TeacherStudentProfileReports',
+  components: { ParentSimpleBarChart },
   mixins: [i18nMixin],
   props: {
     studentId: { type: Number, required: true },
@@ -121,7 +124,6 @@ export default {
       from: '',
       to: '',
       notes: '',
-      summaryOpen: true,
       notesId: `teacher-progress-notes-${uid}`,
     }
   },
@@ -163,15 +165,64 @@ export default {
       }
       const feedback = this.strengths.map((item) => (typeof item === 'string' ? item : item?.label)).filter(Boolean).join(' · ')
       if (feedback) facts.push({ id: 'feedback', label: this.t('teacher.feedback'), value: feedback })
-      const recitation = this.wordingLine || (Number(this.summary.scored_checks || 0) >= 2 ? this.wordingMetric(this.summary) : '')
+      const recitation = Number(this.summary.scored_checks || 0) >= 2 ? this.wordingMetric(this.summary) : ''
       if (recitation) facts.push({ id: 'recitation', label: this.t('teacher.ai_word_match'), value: recitation })
       return facts
     },
-    heroMeta() {
-      const parts = []
-      if (this.active?.shared_with_parents) parts.push(this.t('teacher.progress_reports_shared_parents'))
-      if (this.payload.insufficient) parts.push(this.t('teacher.progress_reports_sparse_data'))
-      return parts.join(' · ')
+    overviewStats() {
+      return this.progressFacts.filter((fact) => !['homework', 'feedback'].includes(fact.id))
+    },
+    chartPanels() {
+      const panels = []
+      const bar = (key, label, value, tone) => ({
+        key,
+        label,
+        value: Number(value || 0),
+        display: String(Number(value || 0)),
+        tone,
+      })
+      const categories = this.payload.categories || {}
+      const memorisation = categories.memorisation || categories.sabaq
+      if (memorisation && Number(memorisation.assigned || 0) > 0) {
+        const done = Number(memorisation.completed || 0)
+        const open = Math.max(0, Number(memorisation.assigned || 0) - done)
+        panels.push({
+          key: 'memorisation',
+          title: this.t('teacher.progress_reports_memorisation'),
+          bars: [
+            bar('done', this.t('teacher.task_filter_completed'), done, 'ok'),
+            bar('open', this.t('parent.reports_chart_open'), open, 'neutral'),
+          ].filter((row) => row.value > 0),
+        })
+      }
+      const revision = categories.sabqi || categories.manzil
+      if (revision && Number(revision.assigned || 0) > 0) {
+        const done = Number(revision.completed || 0)
+        const open = Math.max(0, Number(revision.assigned || 0) - done)
+        panels.push({
+          key: 'revision',
+          title: this.t('teacher.activity_revision'),
+          bars: [
+            bar('done', this.t('teacher.task_filter_completed'), done, 'ok'),
+            bar('open', this.t('parent.reports_chart_open'), open, 'neutral'),
+          ].filter((row) => row.value > 0),
+        })
+      }
+      const attendance = this.summary.attendance || {}
+      const attendanceBars = [
+        bar('present', this.t('teacher.attendance_present'), attendance.present, 'ok'),
+        bar('late', this.t('teacher.attendance_late'), attendance.late, 'warn'),
+        bar('absent', this.t('teacher.attendance_absent'), attendance.absent, 'warn'),
+        bar('excused', this.t('teacher.attendance_excused'), attendance.excused, 'neutral'),
+      ].filter((row) => row.value > 0)
+      if (attendanceBars.length) {
+        panels.push({
+          key: 'attendance',
+          title: this.t('teacher.nav_attendance'),
+          bars: attendanceBars,
+        })
+      }
+      return panels
     },
     contextLine() {
       const parts = []
@@ -209,9 +260,6 @@ export default {
     this.loadList()
   },
   methods: {
-    onSummaryToggle(event) {
-      this.summaryOpen = Boolean(event.target?.open)
-    },
     wordingMetric(summary) {
       const checks = Number(summary?.scored_checks || 0)
       const average = summary?.ai_word_match_average

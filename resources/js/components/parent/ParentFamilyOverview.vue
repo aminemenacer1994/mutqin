@@ -61,15 +61,6 @@
               <dd>{{ stat.value }}</dd>
             </div>
           </dl>
-          <div class="parent-home-section-foot">
-            <button
-              type="button"
-              class="parent-home-link"
-              @click="$emit('open-learning', focusChild?.id || selectedChildId || (children.length === 1 ? children[0].id : null))"
-            >
-              {{ t('parent.home_view_homework') }}<i class="bi bi-arrow-right" aria-hidden="true"></i>
-            </button>
-          </div>
         </section>
       </div>
     </template>

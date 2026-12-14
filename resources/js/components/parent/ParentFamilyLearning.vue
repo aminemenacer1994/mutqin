@@ -9,7 +9,7 @@
 
     <div
       v-if="children.length && shared"
-      class="parent-homework-status"
+      class="parent-pills parent-homework-status-tabs"
       role="group"
       :aria-label="t('parent.filter_status')"
     >
@@ -17,7 +17,6 @@
         v-for="item in statusFilters"
         :key="item.id"
         type="button"
-        class="parent-homework-status__pill"
         :class="{ 'is-active': filters.status === item.id }"
         :aria-pressed="filters.status === item.id ? 'true' : 'false'"
         @click="updateFilter('status', item.id)"
@@ -95,11 +94,12 @@
             class="parent-homework-group"
             :aria-labelledby="`parent-homework-group-${group.key}`"
           >
-            <h2 :id="`parent-homework-group-${group.key}`" class="parent-homework-group__title">
-              {{ groupTitle(group.key) }}
-              <span class="parent-homework-group__count">{{ group.rows.length }}</span>
-            </h2>
             <div class="parent-homework-table-wrap">
+              <header class="parent-homework-group__head">
+                <h2 :id="`parent-homework-group-${group.key}`" class="parent-homework-group__title">
+                  {{ groupTitle(group.key) }}
+                </h2>
+              </header>
               <table class="parent-homework-table">
                 <thead>
                   <tr>
@@ -118,12 +118,12 @@
                     <td :data-label="t('parent.homework_table_activity')">{{ categoryLabel(item) }}</td>
                     <td :data-label="t('parent.homework_table_due')">{{ dueLabel(item) }}</td>
                     <td :data-label="t('parent.homework_table_status')">
-                      <span class="parent-homework-table__status" :class="{ 'is-urgent': statusClass(item.display_status) === 'is-late' }">
+                      <span class="parent-status" :class="statusClass(item.display_status)">
                         {{ statusLabel(item.display_status) }}
                       </span>
                     </td>
                     <td class="parent-homework-table__action">
-                      <button type="button" class="parent-row-action" @click="openDetail(item)">
+                      <button type="button" class="parent-row-action" :class="statusClass(item.display_status)" @click="openDetail(item)">
                         {{ t('parent.open_learning') }}
                         <i class="bi bi-arrow-right" aria-hidden="true"></i>
                       </button>
@@ -152,7 +152,7 @@
           <p class="parent-homework-read__lead">
             <span v-if="active.child_name" :dir="titleDir(active)">{{ taskTitle(active) }}</span>
             <span v-if="categoryLabel(active)">{{ categoryLabel(active) }}</span>
-            <span>{{ statusLabel(active.display_status) }}</span>
+            <span class="parent-status" :class="statusClass(active.display_status)">{{ statusLabel(active.display_status) }}</span>
           </p>
 
           <div v-if="detailWide" class="parent-homework-read__page" dir="rtl">

@@ -12751,8 +12751,8 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
 .teacher-playback__legend .is-skipped::before { background: var(--teacher-text-soft); }
 .teacher-playback__legend .is-teacher-mark::before { width: 14px; height: 0; border-radius: 0; background: transparent; border-bottom: 3px solid var(--teacher-danger); }
 .teacher-playback__legend .is-ai-mark::before { width: 14px; height: 0; border-radius: 0; background: transparent; border-bottom: 2px dashed var(--teacher-warning); }
-.teacher-playback__mushaf { display: flex; flex-direction: column; flex: 1 1 auto; align-items: stretch; width: 100%; min-width: 0; min-height: 180px; max-height: min(52vh, 520px); overflow: hidden; padding: 10px 10px 12px; border: 1px solid var(--teacher-line); border-radius: 8px; background: var(--teacher-surface-soft); direction: ltr; }
-.teacher-playback__mushaf-body { display: flex; flex: 1 1 auto; align-items: safe center; justify-content: center; min-height: 0; width: 100%; overflow: auto; overscroll-behavior: contain; padding-top: 8px; }
+.teacher-playback__mushaf { display: flex; flex-direction: column; flex: 1 1 auto; align-items: stretch; width: 100%; min-width: 0; min-height: 180px; max-height: min(52vh, 520px); overflow: hidden; padding: 16px 22px 18px; border: 1px solid var(--teacher-line); border-radius: 8px; background: var(--teacher-surface-soft); direction: ltr; }
+.teacher-playback__mushaf-body { display: flex; flex: 1 1 auto; align-items: safe center; justify-content: center; box-sizing: border-box; min-height: 0; width: 100%; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 8px 10px 4px; }
 .teacher-mushaf-review__chrome { width: 100%; padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--teacher-line); }
 .teacher-mushaf-review__row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .teacher-segmented { display: inline-flex; padding: 2px; gap: 1px; border: 1px solid var(--teacher-line); border-radius: 8px; background: var(--teacher-surface); }
@@ -12909,7 +12909,7 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
 .teacher-recite-mushaf { container-type: inline-size; direction: rtl; text-align: right; color: var(--teacher-text); font-family: var(--quran-font, "KFGQPC Uthmanic Script HAFS", "Noto Naskh Arabic", serif); }
 .teacher-recite-mushaf__line { display: flex; flex-wrap: nowrap; flex-direction: row; justify-content: flex-start; align-items: baseline; -moz-column-gap: 0; column-gap: 0; width: 100%; margin: 0; padding: .15em 0; font-size: clamp(20px, 3.35cqi, 34px); font-weight: 400; line-height: 1.85; direction: rtl; overflow: visible; white-space: nowrap; }
 .teacher-recite-mushaf.is-lines .teacher-recite-mushaf__line { font-size: var(--mushaf-fit, clamp(20px, 3.35cqi, 34px)); }
-.teacher-playback__mushaf .teacher-recite-mushaf.is-lines { display: flex; flex-flow: row wrap; justify-content: center; align-items: baseline; align-content: center; width: 100%; -moz-column-gap: 0; column-gap: 0; row-gap: .15em; font-size: clamp(28px, 4.6cqi, 34px); line-height: 1.85; }
+.teacher-playback__mushaf .teacher-recite-mushaf.is-lines { display: flex; flex-flow: row wrap; justify-content: center; align-items: baseline; align-content: center; box-sizing: border-box; width: 100%; padding-inline: 0.65rem; -moz-column-gap: 0; column-gap: 0; row-gap: .15em; font-size: clamp(28px, 4.6cqi, 34px); line-height: 1.85; }
 .teacher-playback__mushaf .teacher-recite-mushaf.is-lines .teacher-recite-mushaf__line { display: contents; }
 .teacher-playback__mushaf .teacher-recite-mushaf.is-lines .teacher-recite-mushaf__word { font-size: clamp(28px, 4.6cqi, 34px); line-height: 1.85; }
 .teacher-recite-mushaf.is-lines .teacher-recite-mushaf__line:not(.is-centered) { justify-content: space-between; }
@@ -15706,7 +15706,7 @@ html[data-theme] [data-platform-shell="parent"] .parent-stats.parent-progress-ov
 [data-platform-shell="parent"] .parent-child-messages .teacher-direct-thread__bubble {
   width: -moz-fit-content;
   width: fit-content;
-  max-width: min(80%, 28rem);
+  max-width: min(94%, 46rem);
   padding: 10px 14px;
   border-radius: 16px;
 }
@@ -17200,9 +17200,12 @@ html[data-theme="dark"] [data-platform-shell="parent"] .teacher-account.card {
   margin: 0;
 }
 .published-mushaf-passage__page {
+  box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  overflow: auto;
+  padding: 12px 18px;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 .parent-homework-mushaf-list {
   display: grid;
@@ -18479,7 +18482,8 @@ html[data-theme="dark"] .teacher-dashboard {
 .teacher-dashboard .teacher-tabs__tab.nav-link,
 .teacher-dashboard .teacher-profile .teacher-tabs__tab.nav-link {
   border: 0 !important;
-  border-radius: 8px;
+  border-radius: 10px !important;
+  padding: 8px 16px !important;
   background: transparent !important;
   box-shadow: none !important;
   color: var(--teacher-text-soft);
@@ -19828,7 +19832,7 @@ html[data-theme] :is(.teacher-dashboard, .learner-workspace) :focus-visible {
 
   .teacher-direct-thread__bubble,
   .teacher-task-conversation__bubble {
-    max-width: min(100%, 20rem);
+    max-width: min(94%, 36rem);
   }
 
   .teacher-dialog.modal {
@@ -20446,6 +20450,23 @@ html[data-theme] [data-platform-shell="parent"] .parent-chart__value {
   color: var(--teacher-text);
   flex-shrink: 0;
 }
+html[data-theme] [data-platform-shell="parent"] .parent-report-ring {
+  display: grid;
+  place-items: center;
+  width: 7.25rem;
+  height: 7.25rem;
+  margin: 4px auto 2px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle closest-side, var(--teacher-surface) 66%, transparent 67%),
+    conic-gradient(var(--teacher-accent) calc(var(--rate) * 1%), color-mix(in srgb, var(--teacher-line) 75%, transparent) 0);
+}
+html[data-theme] [data-platform-shell="parent"] .parent-report-ring strong {
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
 html[data-theme] [data-platform-shell="parent"] .parent-reports-chart-panel .parent-report__subhead--chart {
   margin: 0 0 10px;
   font-size: 13px;
@@ -20504,9 +20525,33 @@ html[data-theme] [data-platform-shell="parent"] .parent-homework-breakdown {
   background: transparent;
 }
 html[data-theme] [data-platform-shell="parent"] .parent-homework-breakdown > h2 { padding: 0; margin: 0; }
-html[data-theme] [data-platform-shell="parent"] .parent-homework-group { margin: 0; padding: 0; border: 0; background: transparent; }
-html[data-theme] [data-platform-shell="parent"] .parent-homework-group__title {
-  margin: 0 0 12px;
+html[data-theme] [data-platform-shell="parent"] .parent-homework-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+html[data-theme] [data-platform-shell="parent"] .parent-homework-group + .parent-homework-group {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+html[data-theme] [data-platform-shell="parent"] .parent-homework-group__head,
+html[data-theme] [data-platform-shell="parent"] .parent-child-board__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--teacher-line);
+  background: color-mix(in srgb, var(--teacher-surface-soft) 72%, var(--teacher-surface));
+}
+html[data-theme] [data-platform-shell="parent"] .parent-child-board__head {
+  margin: 0;
+}
+html[data-theme] [data-platform-shell="parent"] .parent-homework-group__title,
+html[data-theme] [data-platform-shell="parent"] .parent-child-board__head h3 {
+  margin: 0;
   padding: 0;
   border: 0;
   background: transparent;
@@ -20515,15 +20560,6 @@ html[data-theme] [data-platform-shell="parent"] .parent-homework-group__title {
   font-size: 16px;
   font-weight: 650;
   letter-spacing: -0.02em;
-}
-html[data-theme] [data-platform-shell="parent"] .parent-homework-group__count {
-  min-width: 0;
-  padding: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--teacher-text-soft);
-  font-size: 14px;
-  font-weight: 600;
 }
 html[data-theme] [data-platform-shell="parent"] .parent-homework-list { display: block; margin: 0; }
 html[data-theme] [data-platform-shell="parent"] .parent-homework-card {
@@ -20554,7 +20590,33 @@ html[data-theme] [data-platform-shell="parent"] .parent-progress-summary .parent
 html[data-theme] [data-platform-shell="parent"] .parent-progress-hifz-terms { margin: 12px 0; font-size: 13px; }
 html[data-theme] [data-platform-shell="parent"] .parent-report-metrics { gap: 0; margin: 12px 0; }
 html[data-theme] [data-platform-shell="parent"] .parent-report-metrics li { padding: 10px 0; border: 0; border-bottom: 1px solid var(--teacher-line); border-radius: 0; background: transparent; }
-html[data-theme] [data-platform-shell="parent"] .parent-report-stack { gap: 20px; }
+html[data-theme] [data-platform-shell="parent"] .parent-report-stack { gap: 24px; width: 100%; max-width: none; }
+html[data-theme] [data-platform-shell="parent"] .parent-report-overview { padding: 20px 24px; }
+html[data-theme] [data-platform-shell="parent"] .parent-reports-charts {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 900px) {
+  html[data-theme] [data-platform-shell="parent"] .parent-reports-charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  html[data-theme] [data-platform-shell="parent"] .parent-report-ring-panel {
+    grid-column: span 1;
+  }
+}
+@media (min-width: 1280px) {
+  html[data-theme] [data-platform-shell="parent"] .parent-reports-charts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+html[data-theme] [data-platform-shell="parent"] .parent-reports-chart-panel {
+  padding: 18px 20px;
+  min-height: 0;
+}
+html[data-theme] [data-platform-shell="parent"] .parent-stats--attendance {
+  margin-top: -4px;
+}
 html[data-theme] [data-platform-shell="parent"] .parent-report__head h2 { font-size: 20px; }
 html[data-theme] [data-platform-shell="parent"] .parent-report-support__body { display: grid; gap: 20px; }
 html[data-theme] [data-platform-shell="parent"] .parent-report-support__body > .parent-panel { padding: 0 0 20px; border: 0; border-bottom: 1px solid var(--teacher-line); border-radius: 0; }
@@ -20716,7 +20778,7 @@ html[data-theme] [data-platform-shell="parent"] .parent-messages-search input { 
 }
 [data-platform-shell="parent"].teacher-dashboard .teacher-dashboard__shell.container {
   width: 100%;
-  max-width: 1140px;
+  max-width: min(1360px, calc(100vw - 32px));
   margin-inline: auto;
   padding-left: max(16px, env(safe-area-inset-left));
   padding-right: max(16px, env(safe-area-inset-right));
@@ -20925,29 +20987,13 @@ html[data-theme] [data-platform-shell="parent"] .parent-homework-detail__summary
   margin-top: 16px;
 }
 
-[data-platform-shell="parent"] .parent-homework-status {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 20px;
-  padding-bottom: 2px;
-  border-bottom: 1px solid var(--teacher-line);
+[data-platform-shell="parent"] .parent-homework-status-tabs {
+  width: 100%;
+  max-width: none;
 }
-[data-platform-shell="parent"] .parent-homework-status__pill {
-  min-height: 40px;
-  padding: 8px 2px 10px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  background: transparent;
-  color: var(--teacher-text-soft);
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
-}
-[data-platform-shell="parent"] .parent-homework-status__pill.is-active {
-  border-bottom-color: var(--teacher-accent);
-  background: transparent;
-  color: var(--teacher-text);
+[data-platform-shell="parent"] .parent-homework-status-tabs button {
+  flex: 0 1 auto;
+  white-space: nowrap;
 }
 [data-platform-shell="parent"] .parent-homework-toolbar {
   align-items: center;
@@ -21064,11 +21110,21 @@ html[data-theme] [data-platform-shell="parent"] .parent-homework-detail__summary
 }
 .teacher-dialog.parent-homework-detail .parent-homework-read__page {
   min-width: 0;
-  padding: 40px 36px 32px;
+  padding: 36px clamp(28px, 4vw, 52px) 32px;
   border: 1px solid var(--teacher-line);
   border-radius: 16px;
   background: var(--teacher-surface-soft);
   container-type: inline-size;
+  overflow-x: auto;
+  overflow-y: visible;
+}
+.teacher-dialog.parent-homework-detail .published-mushaf-passage__page {
+  overflow-x: visible;
+  overflow-y: visible;
+  padding: 8px clamp(12px, 2vw, 24px) 12px;
+}
+.teacher-dialog.parent-homework-detail .teacher-mushaf-marking__spread,
+.teacher-dialog.parent-homework-detail .qpc-madani-line {
   overflow: visible;
 }
 .teacher-dialog.parent-homework-detail .teacher-mushaf-marking {
@@ -21210,35 +21266,12 @@ html[data-theme] [data-platform-shell="parent"] .parent-child-summary__boards {
 html[data-theme] [data-platform-shell="parent"] .parent-child-board {
   display: grid;
   align-content: start;
-  gap: 16px;
+  gap: 12px;
   min-width: 0;
   padding: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
-}
-html[data-theme] [data-platform-shell="parent"] .parent-child-board__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-html[data-theme] [data-platform-shell="parent"] .parent-child-board__head h3 {
-  margin: 0;
-  color: var(--teacher-text);
-  font-family: inherit;
-  font-size: 15px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-}
-html[data-theme] [data-platform-shell="parent"] .parent-child-board__count {
-  min-width: 0;
-  padding: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--teacher-text-soft);
-  font-size: 13px;
-  font-weight: 600;
 }
 html[data-theme] [data-platform-shell="parent"] .parent-child-board__empty {
   margin: 0;
@@ -21246,15 +21279,13 @@ html[data-theme] [data-platform-shell="parent"] .parent-child-board__empty {
   font-size: 14px;
   line-height: 1.5;
 }
-html[data-theme] [data-platform-shell="parent"] .parent-child-board__foot {
-  display: flex;
-  justify-content: flex-end;
-}
 html[data-theme] [data-platform-shell="parent"] :is(.parent-child-table-wrap, .parent-homework-table-wrap) {
   overflow-x: auto;
+  overflow-y: hidden;
   border: 1px solid var(--teacher-line);
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--teacher-surface);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--teacher-line) 65%, transparent);
 }
 html[data-theme] [data-platform-shell="parent"] :is(.parent-child-table, .parent-homework-table) {
   width: 100%;
@@ -21265,7 +21296,7 @@ html[data-theme] [data-platform-shell="parent"] :is(.parent-child-table, .parent
   line-height: 1.45;
 }
 html[data-theme] [data-platform-shell="parent"] :is(.parent-child-table th, .parent-homework-table th) {
-  padding: 14px 18px;
+  padding: 16px 20px;
   background: color-mix(in srgb, var(--teacher-surface-soft) 70%, var(--teacher-surface));
   color: var(--teacher-text-soft);
   font-size: 12px;
@@ -21275,7 +21306,7 @@ html[data-theme] [data-platform-shell="parent"] :is(.parent-child-table th, .par
   text-transform: uppercase;
 }
 html[data-theme] [data-platform-shell="parent"] :is(.parent-child-table td, .parent-homework-table td) {
-  padding: 16px 18px;
+  padding: 18px 20px;
   border-top: 1px solid var(--teacher-line);
   color: var(--teacher-text);
   vertical-align: middle;
@@ -21288,17 +21319,19 @@ html[data-theme] [data-platform-shell="parent"] .parent-child-table__task small 
   display: block;
 }
 html[data-theme] [data-platform-shell="parent"] .parent-child-table__task small,
-html[data-theme] [data-platform-shell="parent"] .parent-child-table__due,
-html[data-theme] [data-platform-shell="parent"] .parent-child-table__status,
-html[data-theme] [data-platform-shell="parent"] .parent-homework-table__status {
+html[data-theme] [data-platform-shell="parent"] .parent-child-table__due {
   color: var(--teacher-text-soft);
   font-size: 14px;
   font-weight: 550;
 }
-html[data-theme] [data-platform-shell="parent"] :is(.parent-child-table__status .is-late, .parent-homework-table__status.is-urgent) {
-  color: var(--teacher-danger);
+html[data-theme] [data-platform-shell="parent"] :is(.parent-child-table__status, .parent-homework-table td) .parent-status {
+  margin-top: 0;
+  font-size: 12px;
   font-weight: 650;
-  background: transparent;
+  letter-spacing: 0.01em;
+}
+html[data-theme] [data-platform-shell="parent"] .parent-homework-read__lead .parent-status {
+  margin-top: 0;
 }
 html[data-theme] [data-platform-shell="parent"] :is(.parent-child-table__action, .parent-homework-table__action) {
   width: 1%;
@@ -21329,6 +21362,41 @@ html[data-theme] [data-platform-shell="parent"] .parent-row-action:hover {
 html[data-theme] [data-platform-shell="parent"] .parent-row-action:focus-visible {
   outline: 2px solid var(--teacher-accent);
   outline-offset: 2px;
+}
+html[data-theme] [data-platform-shell="parent"] .parent-row-action.is-ok {
+  border-color: color-mix(in srgb, #246246 28%, var(--teacher-line));
+  background: color-mix(in srgb, #e7f3ec 88%, var(--teacher-surface));
+  color: #246246;
+}
+html[data-theme] [data-platform-shell="parent"] .parent-row-action.is-wait {
+  border-color: color-mix(in srgb, #1d4f86 24%, var(--teacher-line));
+  background: color-mix(in srgb, #e7f1fb 90%, var(--teacher-surface));
+  color: #1d4f86;
+}
+html[data-theme] [data-platform-shell="parent"] .parent-row-action.is-submitted,
+html[data-theme] [data-platform-shell="parent"] .parent-row-action.is-open {
+  border-color: color-mix(in srgb, #8a5a16 26%, var(--teacher-line));
+  background: color-mix(in srgb, #fbf1dc 92%, var(--teacher-surface));
+  color: #8a5a16;
+}
+html[data-theme] [data-platform-shell="parent"] .parent-row-action.is-late {
+  border-color: color-mix(in srgb, #9b3d3d 30%, var(--teacher-line));
+  background: color-mix(in srgb, #fbeaea 92%, var(--teacher-surface));
+  color: #9b3d3d;
+}
+html[data-theme] [data-platform-shell="parent"] .parent-row-action.is-quiet {
+  border-color: var(--teacher-line);
+  background: var(--teacher-surface);
+  color: var(--teacher-accent-ink);
+}
+html[data-theme] [data-platform-shell="parent"] .parent-row-action.is-revision {
+  border-color: color-mix(in srgb, #9a4b12 28%, var(--teacher-line));
+  background: color-mix(in srgb, #fde8d8 92%, var(--teacher-surface));
+  color: #9a4b12;
+}
+html[data-theme] [data-platform-shell="parent"] .parent-row-action:is(.is-ok, .is-wait, .is-submitted, .is-open, .is-late, .is-quiet, .is-revision):hover {
+  filter: brightness(0.98);
+  background-image: linear-gradient(color-mix(in srgb, var(--teacher-text) 4%, transparent), color-mix(in srgb, var(--teacher-text) 4%, transparent));
 }
 html[data-theme] [data-platform-shell="parent"] .parent-report-modes {
   display: flex;
@@ -21363,8 +21431,26 @@ html[data-theme] [data-platform-shell="parent"] .parent-report-modes__hint { mar
 }
 [data-platform-shell="parent"] .parent-messages .teacher-direct-thread--chat .teacher-direct-thread__bubble,
 [data-platform-shell="parent"] .parent-child-messages .teacher-direct-thread--chat .teacher-direct-thread__bubble {
-  max-width: min(78%, 36rem);
+  max-width: min(92%, 52rem);
   padding: 14px 16px 12px;
+}
+[data-platform-shell="parent"] .parent-child-messages__thread,
+[data-platform-shell="parent"] .parent-child-messages__thread .teacher-direct-thread--chat {
+  width: 100%;
+  max-width: none;
+}
+[data-platform-shell="parent"] .parent-messages-workspace {
+  width: 100%;
+  max-width: none;
+}
+@media (min-width: 992px) {
+  [data-platform-shell="parent"] .parent-messages-workspace:not(.is-empty-inbox) {
+    grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+  }
+  [data-platform-shell="parent"] .parent-messages .teacher-direct-thread--chat .teacher-direct-thread__bubble,
+  [data-platform-shell="parent"] .parent-child-messages .teacher-direct-thread--chat .teacher-direct-thread__bubble {
+    max-width: min(88%, 58rem);
+  }
 }
 [data-platform-shell="parent"] .parent-messages .teacher-direct-thread__bubble-text,
 [data-platform-shell="parent"] .parent-child-messages .teacher-direct-thread__bubble-text {
@@ -21394,13 +21480,12 @@ html[data-theme] [data-platform-shell="parent"] .parent-report-modes__hint { mar
   color: var(--teacher-text);
 }
 @media (max-width: 700px) {
-  html[data-theme] [data-platform-shell="parent"] :is(.parent-homework-status, .parent-report-modes) {
+  html[data-theme] [data-platform-shell="parent"] :is(.parent-homework-status-tabs, .parent-report-modes) {
     flex-wrap: nowrap;
-    gap: 16px;
     overflow-x: auto;
     scrollbar-width: none;
   }
-  html[data-theme] [data-platform-shell="parent"] :is(.parent-homework-status__pill, .parent-report-modes button) {
+  html[data-theme] [data-platform-shell="parent"] :is(.parent-homework-status-tabs button, .parent-report-modes button) {
     flex: 0 0 auto;
   }
 }
@@ -21450,14 +21535,6 @@ html[data-theme] [data-platform-shell="parent"] .parent-report-modes__hint { mar
   }
   html[data-theme] [data-platform-shell="parent"] .parent-row-action {
     width: 100%;
-  }
-  html[data-theme] [data-platform-shell="parent"] .parent-child-board__foot {
-    justify-content: stretch;
-  }
-  html[data-theme] [data-platform-shell="parent"] .parent-child-board__foot .parent-home-link {
-    width: 100%;
-    min-height: 44px;
-    justify-content: center;
   }
 }
 

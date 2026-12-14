@@ -100,22 +100,6 @@
                   </p>
                   <button v-if="canRequestRecording" type="button" class="btn btn-primary btn-sm" @click="requestAnotherRecording">{{ t('teacher.recording_request') }}</button>
                 </div>
-                <div class="teacher-playback__legend" :aria-label="t('teacher.playback_follow')">
-                  <span class="is-correct">{{ t('teacher.word_status_correct') }}</span>
-                  <span class="is-uncertain">
-                    {{ t('teacher.playback_legend_uncertain') }}
-                    <span class="visually-hidden">{{ t('teacher.playback_uncertain_help') }}</span>
-                  </span>
-                  <span class="is-flagged" :title="t('teacher.playback_legend_flagged')">
-                    {{ t('teacher.playback_legend_flagged_short') }}
-                    <span class="visually-hidden">{{ t('teacher.playback_legend_flagged') }}</span>
-                  </span>
-                  <span class="is-skipped">{{ t('teacher.word_status_skipped') }}</span>
-                  <template v-if="mushafSurface === 'page'">
-                    <span class="is-teacher-mark">{{ t('teacher.mushaf_legend_teacher_short') }}</span>
-                    <span class="is-ai-mark">{{ t('teacher.mushaf_legend_ai_short') }}</span>
-                  </template>
-                </div>
               </div>
               </div>
 

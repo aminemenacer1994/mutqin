@@ -2288,8 +2288,8 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
 .teacher-playback__legend .is-skipped::before { background: var(--teacher-text-soft); }
 .teacher-playback__legend .is-teacher-mark::before { width: 14px; height: 0; border-radius: 0; background: transparent; border-bottom: 3px solid var(--teacher-danger); }
 .teacher-playback__legend .is-ai-mark::before { width: 14px; height: 0; border-radius: 0; background: transparent; border-bottom: 2px dashed var(--teacher-warning); }
-.teacher-playback__mushaf { display: flex; flex-direction: column; flex: 1 1 auto; align-items: stretch; width: 100%; min-width: 0; min-height: 180px; max-height: min(52vh, 520px); overflow: hidden; padding: 10px 10px 12px; border: 1px solid var(--teacher-line); border-radius: 8px; background: var(--teacher-surface-soft); direction: ltr; }
-.teacher-playback__mushaf-body { display: flex; flex: 1 1 auto; align-items: safe center; justify-content: center; min-height: 0; width: 100%; overflow: auto; overscroll-behavior: contain; padding-top: 8px; }
+.teacher-playback__mushaf { display: flex; flex-direction: column; flex: 1 1 auto; align-items: stretch; width: 100%; min-width: 0; min-height: 180px; max-height: min(52vh, 520px); overflow: hidden; padding: 16px 22px 18px; border: 1px solid var(--teacher-line); border-radius: 8px; background: var(--teacher-surface-soft); direction: ltr; }
+.teacher-playback__mushaf-body { display: flex; flex: 1 1 auto; align-items: safe center; justify-content: center; box-sizing: border-box; min-height: 0; width: 100%; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 8px 10px 4px; }
 .teacher-mushaf-review__chrome { width: 100%; padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--teacher-line); }
 .teacher-mushaf-review__row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .teacher-segmented { display: inline-flex; padding: 2px; gap: 1px; border: 1px solid var(--teacher-line); border-radius: 8px; background: var(--teacher-surface); }
@@ -2446,7 +2446,7 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
 .teacher-recite-mushaf { container-type: inline-size; direction: rtl; text-align: right; color: var(--teacher-text); font-family: var(--quran-font, "KFGQPC Uthmanic Script HAFS", "Noto Naskh Arabic", serif); }
 .teacher-recite-mushaf__line { display: flex; flex-wrap: nowrap; flex-direction: row; justify-content: flex-start; align-items: baseline; column-gap: 0; width: 100%; margin: 0; padding: .15em 0; font-size: clamp(20px, 3.35cqi, 34px); font-weight: 400; line-height: 1.85; direction: rtl; overflow: visible; white-space: nowrap; }
 .teacher-recite-mushaf.is-lines .teacher-recite-mushaf__line { font-size: var(--mushaf-fit, clamp(20px, 3.35cqi, 34px)); }
-.teacher-playback__mushaf .teacher-recite-mushaf.is-lines { display: flex; flex-flow: row wrap; justify-content: center; align-items: baseline; align-content: center; width: 100%; column-gap: 0; row-gap: .15em; font-size: clamp(28px, 4.6cqi, 34px); line-height: 1.85; }
+.teacher-playback__mushaf .teacher-recite-mushaf.is-lines { display: flex; flex-flow: row wrap; justify-content: center; align-items: baseline; align-content: center; box-sizing: border-box; width: 100%; padding-inline: 0.65rem; column-gap: 0; row-gap: .15em; font-size: clamp(28px, 4.6cqi, 34px); line-height: 1.85; }
 .teacher-playback__mushaf .teacher-recite-mushaf.is-lines .teacher-recite-mushaf__line { display: contents; }
 .teacher-playback__mushaf .teacher-recite-mushaf.is-lines .teacher-recite-mushaf__word { font-size: clamp(28px, 4.6cqi, 34px); line-height: 1.85; }
 .teacher-recite-mushaf.is-lines .teacher-recite-mushaf__line:not(.is-centered) { justify-content: space-between; }
@@ -5242,7 +5242,7 @@ html[data-theme] [data-platform-shell="parent"] .parent-stats.parent-progress-ov
 [data-platform-shell="parent"] .parent-messages .teacher-direct-thread__bubble,
 [data-platform-shell="parent"] .parent-child-messages .teacher-direct-thread__bubble {
   width: fit-content;
-  max-width: min(80%, 28rem);
+  max-width: min(94%, 46rem);
   padding: 10px 14px;
   border-radius: 16px;
 }
@@ -6730,9 +6730,12 @@ html[data-theme="dark"] [data-platform-shell="parent"] .teacher-account.card {
   margin: 0;
 }
 .published-mushaf-passage__page {
+  box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  overflow: auto;
+  padding: 12px 18px;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 .parent-homework-mushaf-list {
   display: grid;
@@ -8006,7 +8009,8 @@ html[data-theme="dark"] .teacher-dashboard {
 .teacher-dashboard .teacher-tabs__tab.nav-link,
 .teacher-dashboard .teacher-profile .teacher-tabs__tab.nav-link {
   border: 0 !important;
-  border-radius: 8px;
+  border-radius: 10px !important;
+  padding: 8px 16px !important;
   background: transparent !important;
   box-shadow: none !important;
   color: var(--teacher-text-soft);

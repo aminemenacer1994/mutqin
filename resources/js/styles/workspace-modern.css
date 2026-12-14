@@ -699,7 +699,7 @@ html[data-theme] :is(.teacher-dashboard, .learner-workspace) :focus-visible {
 
   .teacher-direct-thread__bubble,
   .teacher-task-conversation__bubble {
-    max-width: min(100%, 20rem);
+    max-width: min(94%, 36rem);
   }
 
   .teacher-dialog.modal {

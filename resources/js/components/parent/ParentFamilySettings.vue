@@ -4,7 +4,6 @@
       <div>
         <p class="teacher-kicker">{{ t('parent.workspace_label') }}</p>
         <h1 class="teacher-page-header__title">{{ t('parent.nav_profile') }}</h1>
-        <p class="teacher-page-header__hint">{{ t('parent.profile_page_hint') }}</p>
       </div>
     </header>
 
@@ -109,34 +108,6 @@
             {{ t('parent.profile_sign_out') }}
           </button>
         </form>
-      </section>
-
-      <!-- 2. Children & Connections -->
-      <section v-show="settingsSection === 'children'" :id="`${uid}-panel-children`" class="card teacher-account parent-settings__card" :aria-labelledby="childrenHeadingId">
-        <div class="teacher-account__section-head">
-          <span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-people"></i></span>
-          <div>
-            <h2 :id="childrenHeadingId">{{ t('parent.settings_children_title') }}</h2>
-            <p>{{ t('parent.settings_children_hint') }}</p>
-          </div>
-        </div>
-
-        <ul v-if="approvedConnectionLinks.length" class="teacher-account__member-list">
-          <li v-for="link in approvedConnectionLinks" :key="link.id">
-            <span>
-              <strong>{{ link.child?.name || ('#' + link.id) }}</strong>
-              <small>{{ link.status }}{{ link.relationship ? ` · ${link.relationship}` : '' }}</small>
-            </span>
-          </li>
-        </ul>
-        <p v-else class="teacher-account__empty">{{ t('ui.connections_empty') }}</p>
-
-        <div class="parent-settings__inline-actions">
-          <button type="button" class="btn btn-outline-secondary btn-sm teacher-account__action" @click="$emit('open-children')">
-            {{ t('parent.open_children') }}
-          </button>
-          <a class="btn btn-outline-secondary btn-sm teacher-account__action" href="/onboarding/connections">{{ t('ui.connections_connect_action') }}</a>
-        </div>
 
         <details class="parent-settings__details">
           <summary>{{ t('parent.invite_title') }}</summary>
@@ -257,11 +228,9 @@ export default {
       settingsSection: 'profile',
       settingsSections: [
         { id: 'profile', label: 'parent.settings_account_title', icon: 'bi bi-person' },
-        { id: 'children', label: 'parent.nav_children', icon: 'bi bi-people' },
         { id: 'workspace', label: 'parent.profile_preferences', icon: 'bi bi-sliders' },
       ],
       profileHeadingId: `${uid}-profile`,
-      childrenHeadingId: `${uid}-children`,
       noticeHeadingId: `${uid}-notice`,
       workspaceHeadingId: `${uid}-workspace`,
       nameFieldId: `${uid}-name`,
@@ -350,12 +319,6 @@ export default {
       const token = String(this.inviteToken || '').trim()
       if (token.length < 16 || token.length > 80) return false
       return /^[A-Za-z0-9_-]+$/.test(token)
-    },
-    approvedConnectionLinks() {
-      return (this.connectionLinks || []).filter((link) => {
-        const status = String(link?.status || '').toLowerCase()
-        return status === 'approved' && link?.child?.name
-      })
     },
   },
   watch: {

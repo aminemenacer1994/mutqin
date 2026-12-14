@@ -4,7 +4,6 @@
       <div>
         <p class="teacher-kicker">{{ t('parent.workspace_label') }}</p>
         <h1 class="teacher-page-header__title">{{ t('parent.reports_title') }}</h1>
-        <p class="teacher-page-header__hint">{{ t('parent.reports_hint') }}</p>
       </div>
     </header>
 
@@ -19,7 +18,6 @@
         role="group"
         :aria-label="t('parent.reports_teacher_shared')"
       >
-        <p class="parent-stat__hint">{{ t('parent.reports_teacher_shared_hint') }}</p>
         <div class="parent-pills">
           <button
             v-for="row in teacherReports"
@@ -54,8 +52,6 @@
     <NetworkFallback v-else-if="error" @retry="load" />
 
     <template v-else>
-      <p v-if="!selectedId && family?.plain" class="parent-lead">{{ t('parent.reports_family_hint') }}</p>
-
       <ul v-if="!selectedId && family?.children?.length" class="parent-tasks">
         <li v-for="child in family.children" :key="child.child_id" class="parent-task">
           <button type="button" @click="$emit('select-child', child.child_id)">
@@ -99,116 +95,86 @@
           </a>
         </header>
 
-        <div class="parent-report-modes" role="tablist" :aria-label="t('parent.reports_mode_label')">
-          <button type="button" role="tab" :class="{ 'is-active': reportMode === 'basic' }" :aria-selected="reportMode === 'basic' ? 'true' : 'false'" @click="reportMode = 'basic'">{{ t('parent.reports_mode_basic') }}</button>
-          <button type="button" role="tab" :class="{ 'is-active': reportMode === 'advanced' }" :aria-selected="reportMode === 'advanced' ? 'true' : 'false'" @click="reportMode = 'advanced'">{{ t('parent.reports_mode_advanced') }}</button>
+        <section v-if="summaryLines.length" class="parent-panel parent-report-overview">
+          <h2 class="parent-report__subhead">{{ t('parent.progress_summary_title') }}</h2>
+          <ul class="parent-report-parent-list parent-report-parent-list--overview">
+            <li v-for="(line, index) in summaryLines" :key="`${line}-${index}`">{{ line }}</li>
+          </ul>
+          <p v-if="practiceSummaryLine" class="parent-report-prose parent-reports-chart-panel__hint">{{ practiceSummaryLine }}</p>
+        </section>
+
+        <div v-if="kpiCards.length" class="parent-stats parent-stats--reports" role="list">
+          <article v-for="card in kpiCards" :key="card.key" class="parent-stat" role="listitem">
+            <span aria-hidden="true"><i :class="card.icon"></i></span>
+            <strong>{{ card.value }}</strong>
+            <small>{{ card.label }}</small>
+          </article>
         </div>
-        <p class="parent-stat__hint parent-report-modes__hint">{{ reportMode === 'basic' ? t('parent.reports_mode_basic_hint') : t('parent.reports_mode_advanced_hint') }}</p>
 
-        <template v-if="reportMode === 'basic'">
-          <section v-if="summaryLines.length" class="parent-panel parent-reports-parent-focus">
-            <h2 class="parent-report__subhead parent-report__subhead--chart">{{ t('parent.reports_parent_summary') }}</h2>
-            <ul class="parent-report-parent-list parent-report-parent-list--overview">
-              <li v-for="(line, index) in summaryLines" :key="`summary-${index}`">{{ line }}</li>
-            </ul>
-          </section>
+        <div v-if="attendanceCards.length" class="parent-stats parent-stats--reports parent-stats--attendance" role="list">
+          <article v-for="card in attendanceCards" :key="card.key" class="parent-stat parent-stat--compact" role="listitem">
+            <span aria-hidden="true"><i :class="card.icon"></i></span>
+            <strong>{{ card.value }}</strong>
+            <small>{{ card.label }}</small>
+          </article>
+        </div>
 
-          <section v-if="assignmentItems.length" class="parent-panel">
-            <h2><i class="bi bi-journal-check" aria-hidden="true"></i>{{ t('parent.reports_section_homework') }}</h2>
-            <div class="parent-homework-table-wrap">
-              <table class="parent-homework-table">
-                <thead>
-                  <tr>
-                    <th scope="col">{{ t('parent.homework_table_task') }}</th>
-                    <th scope="col">{{ t('parent.homework_table_status') }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="(item, index) in assignmentItems" :key="`${item.label}-${index}`">
-                    <td class="parent-homework-table__task">{{ item.label }}</td>
-                    <td><span class="parent-status" :class="statusClass(assignmentStatus(item))">{{ statusLabel(assignmentStatus(item)) }}</span></td>
-                  </tr>
-                </tbody>
-              </table>
+        <div v-if="chartPanels.length || attendanceRate != null" class="parent-reports-charts">
+          <section v-if="attendanceRate != null" class="parent-panel parent-reports-chart-panel parent-report-ring-panel">
+            <h2 class="parent-report__subhead parent-report__subhead--chart">{{ t('parent.progress_attendance_rate') }}</h2>
+            <div class="parent-report-ring" :style="{ '--rate': attendanceRate }" role="img" :aria-label="`${attendanceRate}%`">
+              <strong>{{ attendanceRate }}%</strong>
             </div>
           </section>
-
-          <section v-if="feedbackNotes.length" class="parent-panel">
-            <h2><i class="bi bi-chat-left-quote" aria-hidden="true"></i>{{ t('parent.reports_feedback') }}</h2>
-            <ul class="parent-report-feedback">
-              <li v-for="(note, index) in feedbackNotes" :key="`${note.teacher}-${index}`">
-                <blockquote v-if="note.excerpt">
-                  <p>“{{ note.excerpt }}”</p>
-                  <footer>
-                    {{ note.teacher }}
-                    <template v-if="noteWhen(note.at)"> · {{ noteWhen(note.at) }}</template>
-                  </footer>
-                </blockquote>
-                <p v-else class="parent-report-prose">{{ t('teacher.voice_feedback') }}</p>
-                <TeacherAudioFeedbackPlayer
-                  v-if="note.audio?.available && note.audio?.url"
-                  :src="note.audio.url"
-                  :duration-ms="note.audio.duration_ms"
-                  compact
-                />
-              </li>
-            </ul>
+          <section v-for="panel in chartPanels" :key="panel.key" class="parent-panel parent-reports-chart-panel">
+            <h2 class="parent-report__subhead parent-report__subhead--chart">{{ panel.title }}</h2>
+            <ParentSimpleBarChart :bars="panel.bars" :aria-label="panel.title" />
           </section>
+        </div>
+        <p v-else-if="active && !chartPanels.length && attendanceRate == null" class="parent-report-prose parent-reports-chart-panel__hint">
+          {{ practiceSummaryLine || t('parent.reports_practice_empty') }}
+        </p>
 
-          <p v-if="!summaryLines.length && !assignmentItems.length && !feedbackNotes.length" class="parent-report-prose">{{ t('parent.reports_empty') }}</p>
-        </template>
-
-        <template v-else>
-          <div v-if="kpiCards.length" class="parent-stats parent-stats--reports" role="list">
-            <article v-for="card in kpiCards" :key="card.key" class="parent-stat" role="listitem">
-              <span aria-hidden="true"><i :class="card.icon"></i></span>
-              <strong>{{ card.value }}</strong>
-              <small>{{ card.label }}</small>
-              <p class="parent-stat__hint">{{ card.hint }}</p>
-            </article>
+        <section v-if="assignmentItems.length" class="parent-panel">
+          <h2><i class="bi bi-journal-check" aria-hidden="true"></i>{{ t('parent.reports_section_homework') }}</h2>
+          <div class="parent-homework-table-wrap">
+            <table class="parent-homework-table">
+              <thead>
+                <tr>
+                  <th scope="col">{{ t('parent.homework_table_task') }}</th>
+                  <th scope="col">{{ t('parent.homework_table_status') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(item, index) in assignmentItems" :key="`${item.label}-${index}`">
+                  <td class="parent-homework-table__task">{{ item.label }}</td>
+                  <td><span class="parent-status" :class="statusClass(assignmentStatus(item))">{{ statusLabel(assignmentStatus(item)) }}</span></td>
+                </tr>
+              </tbody>
+            </table>
           </div>
+        </section>
 
-          <div v-if="chartPanels.length" class="parent-reports-charts">
-            <section v-for="panel in chartPanels" :key="panel.key" class="parent-panel parent-reports-chart-panel">
-              <h2 class="parent-report__subhead parent-report__subhead--chart">{{ panel.title }}</h2>
-              <p v-if="panel.hint" class="parent-stat__hint parent-reports-chart-panel__hint">{{ panel.hint }}</p>
-              <ParentSimpleBarChart :bars="panel.bars" :aria-label="panel.title" />
-            </section>
-          </div>
-
-          <section v-if="lifetimeStats.length" class="parent-panel">
-            <h2 class="parent-report__subhead">{{ t('parent.reports_lifetime_stats') }}</h2>
-            <ul class="parent-report-metrics">
-              <li v-for="row in lifetimeStats" :key="row.key">
-                <span>{{ row.label }}</span>
-                <strong>{{ row.value }}</strong>
-              </li>
-            </ul>
-          </section>
-
-          <section v-if="active.comparison?.plain" class="parent-panel">
-            <h2 class="parent-report__subhead">{{ t('parent.reports_compare') }}</h2>
-            <p class="parent-report-prose">{{ active.comparison.plain }}</p>
-          </section>
-
-          <section v-if="hasAttention" class="parent-panel">
-            <h2 class="parent-report__subhead">{{ t('parent.reports_attention') }}</h2>
-            <ul class="parent-report-list">
-              <li v-for="(item, index) in active.attention" :key="`${item.kind}-${index}`">{{ item.label }}</li>
-            </ul>
-          </section>
-
-          <section v-if="attendanceCards.length" class="parent-panel">
-            <h2><i class="bi bi-calendar-week" aria-hidden="true"></i>{{ t('parent.reports_section_attendance') }}</h2>
-            <div class="parent-stats parent-stats--compact" role="list">
-              <article v-for="card in attendanceCards" :key="card.key" class="parent-stat parent-stat--compact" role="listitem">
-                <span aria-hidden="true"><i :class="card.icon"></i></span>
-                <strong>{{ card.value }}</strong>
-                <small>{{ card.label }}</small>
-              </article>
-            </div>
-          </section>
-        </template>
+        <section v-if="feedbackNotes.length" class="parent-panel">
+          <h2><i class="bi bi-chat-left-quote" aria-hidden="true"></i>{{ t('parent.reports_feedback') }}</h2>
+          <ul class="parent-report-feedback">
+            <li v-for="(note, index) in feedbackNotes" :key="`${note.teacher}-${index}`">
+              <blockquote v-if="note.excerpt">
+                <p>“{{ note.excerpt }}”</p>
+                <footer>
+                  {{ note.teacher }}
+                  <template v-if="noteWhen(note.at)"> · {{ noteWhen(note.at) }}</template>
+                </footer>
+              </blockquote>
+              <TeacherAudioFeedbackPlayer
+                v-if="note.audio?.available && note.audio?.url"
+                :src="note.audio.url"
+                :duration-ms="note.audio.duration_ms"
+                compact
+              />
+            </li>
+          </ul>
+        </section>
       </div>
     </template>
   </section>
@@ -247,7 +213,6 @@ export default {
       teacherReports: [],
       activeTeacherId: null,
       teacherReportDetail: null,
-      reportMode: 'basic',
     }
   },
   computed: {
@@ -288,7 +253,6 @@ export default {
           icon: 'bi bi-journal-check',
           label: this.t('parent.reports_kpi_homework'),
           value: assigned ? `${completed}/${assigned}` : String(completed),
-          hint: this.t('parent.reports_kpi_homework_hint'),
         })
       }
       if (this.active.activity) {
@@ -298,7 +262,6 @@ export default {
           icon: 'bi bi-activity',
           label: this.t('parent.reports_kpi_practice'),
           value: String(practice),
-          hint: this.t('parent.reports_kpi_practice_hint'),
         })
         const revision = Number(this.active.activity.revision_sessions || 0)
         cards.push({
@@ -306,8 +269,16 @@ export default {
           icon: 'bi bi-arrow-repeat',
           label: this.t('parent.reports_kpi_revision'),
           value: String(revision),
-          hint: this.t('parent.reports_kpi_revision_hint'),
         })
+        const memorised = this.active.activity.current_memorised
+        if (memorised !== null && memorised !== undefined) {
+          cards.push({
+            key: 'memorised',
+            icon: 'bi bi-stars',
+            label: this.t('parent.reports_chart_memorised'),
+            value: String(memorised),
+          })
+        }
       }
       if (this.active.assignments) {
         const overdue = Number(this.active.assignments.overdue || 0)
@@ -316,7 +287,6 @@ export default {
           icon: 'bi bi-exclamation-circle',
           label: this.t('parent.reports_kpi_outstanding'),
           value: String(overdue),
-          hint: this.t('parent.reports_kpi_outstanding_hint'),
         })
       }
       return cards
@@ -372,6 +342,12 @@ export default {
     },
     showMonitoring() {
       return Boolean(this.active?.homework_monitoring?.plain)
+    },
+    attendanceRate() {
+      const rate = this.active?.attendance?.rate_percent
+      if (rate === null || rate === undefined || rate === '') return null
+      const value = Number(rate)
+      return Number.isFinite(value) ? Math.max(0, Math.min(100, Math.round(value))) : null
     },
     attendanceCards() {
       const counts = this.active?.attendance?.counts
@@ -438,7 +414,6 @@ export default {
         panels.push({
           key: 'homework',
           title: this.t('parent.reports_chart_homework_title'),
-          hint: this.t('parent.reports_chart_homework_hint'),
           bars: homeworkBars,
         })
       }
@@ -447,7 +422,6 @@ export default {
         panels.push({
           key: 'practice',
           title: this.t('parent.reports_chart_practice_title'),
-          hint: this.t('parent.reports_chart_practice_hint'),
           bars: practiceBars,
         })
       }
@@ -456,7 +430,6 @@ export default {
         panels.push({
           key: 'attendance',
           title: this.t('parent.reports_chart_attendance_title'),
-          hint: this.t('parent.reports_chart_attendance_hint'),
           bars: attendanceBars,
         })
       }
