@@ -114,6 +114,7 @@
               @queue-search="queueStudentSearch"
               @page="loadStudents"
               @open-student="(id, section) => openStudent(id, section || 'tasks')"
+              @add-student="studentAddOpen = true; loadTeacherGroups()"
               @assign-selected="beginAssignStudents"
               @assign-revision="openAssignRevision"
               @import-students="openStudentImport"
@@ -131,6 +132,8 @@
               :loading="studentsLoading"
               :format-when="formatWhen"
               :teacher-beta="teacherBeta"
+              :initial-student-id="messageStudentId"
+              @focus-change="focusedConversation = $event"
             />
 
             <TeacherStudentProfileSection
@@ -150,6 +153,7 @@
               :issue-label="issueLabel"
               :format-when="formatWhen"
               :memorisation-url="memorisationUrl"
+              @message-student="messageStudentId = $event; openView('messages')"
               @back="openView('students')"
               @change-section="onProfileSection"
               @clear-focus="profileFocus = null"
@@ -158,6 +162,7 @@
               @refresh="refreshStudentProfile"
               @set-monitor-period="setMonitorPeriod"
               @edit-task="beginEditStudentTask"
+              @remove="removeAssignment"
               @open-plans="openPlans"
               :run-archive-student="onArchiveStudent"
               :run-restore-student="onRestoreStudent"
@@ -207,6 +212,7 @@
         </div>
 
         <TeacherNav
+          v-show="!assignmentFormOpen && !focusedConversation && !studentAddOpen && !studentImportOpen"
           variant="mobile"
           :items="teacherMobilePrimary"
           :admin-items="teacherMobileMore"
@@ -222,6 +228,7 @@
           @select="openView"
         />
 
+        <TeacherAddStudent :open="studentAddOpen" :groups="teacherGroups.filter(group => group.teaches !== false)" :allowed="auth?.beta_real_student_imports !== false" @close="studentAddOpen = false" @created="onStudentImportFinished" />
         <TeacherStudentImportWizard
           :open="studentImportOpen"
           :groups="teacherGroups"
@@ -270,6 +277,7 @@ import TeacherMessagesSection from '../components/teacher/TeacherMessagesSection
 import TeacherAssignmentSuggestion from '../components/teacher/TeacherAssignmentSuggestion.vue'
 import TeacherAssignmentsSection from '../components/teacher/TeacherAssignmentsSection.vue'
 import TeacherPlansView from '../components/teacher/TeacherPlansView.vue'
+import TeacherAddStudent from '../components/teacher/TeacherAddStudent.vue'
 import TeacherHero from '../components/teacher/TeacherHero.vue'
 import TeacherNav from '../components/teacher/TeacherNav.vue'
 import TeacherOverviewSection from '../components/teacher/TeacherOverviewSection.vue'
@@ -299,6 +307,7 @@ export default {
     TeacherAssignmentSuggestion,
     TeacherAssignmentsSection,
     TeacherPlansView,
+    TeacherAddStudent,
     TeacherHero,
     TeacherNav,
     TeacherOverviewSection,
@@ -353,6 +362,9 @@ export default {
       if (assignments > 0) badges.assignments = assignments
       return badges
     })
+    const studentAddOpen = ref(false)
+    const focusedConversation = ref(false)
+    const messageStudentId = ref(null)
     const studentImportOpen = ref(false)
     const studentImportResumeId = ref(null)
     const rosterRefreshKey = ref(0)
@@ -524,6 +536,7 @@ export default {
       studentImportResumeId,
       rosterRefreshKey,
       defaultImportGroupId,
+      studentAddOpen, focusedConversation, messageStudentId,
       openStudentImport,
       closeStudentImport,
       onStudentImportFinished,

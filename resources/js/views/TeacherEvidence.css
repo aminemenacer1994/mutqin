@@ -2537,3 +2537,56 @@ html[data-theme="dark"] .teacher-dialog .teacher-attendance__schedule-form input
 .teacher-dashboard .teacher-mushaf-manual__form {
   padding: 16px;
 }
+
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__nav-card,
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-card,
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__history .teacher-attendance__scroll {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-row,
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-row:hover {
+  background: transparent;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-row::before { display: none; }
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__history {
+  border-top: 1px solid var(--teacher-line);
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__history > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 12px 0;
+  cursor: pointer;
+  font-weight: 650;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__history-day {
+  min-height: 44px;
+  padding: 0;
+  color: var(--teacher-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+@media (max-width: 720px) {
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__table--history thead { display: none; }
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__table--history,
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__table--history tbody,
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__table--history tr,
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__table--history th,
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__table--history td {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__table--history tr {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--teacher-line);
+  }
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__table--history th {
+    position: static;
+    padding-bottom: 2px !important;
+    font-size: 0.95rem;
+  }
+}

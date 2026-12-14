@@ -1,5 +1,5 @@
 <template>
-  <section class="teacher-stack teacher-messages-desk">
+  <section class="teacher-stack teacher-messages-desk" :class="{ 'teacher-messages-desk--focused': mobileShell && threadOpen }" :style="mobileShell && threadOpen ? viewportStyle : undefined">
     <header class="teacher-page-header teacher-page-header--actions" data-tour="teacher-messages">
       <div>
         <p class="teacher-kicker">{{ t('teacher.workspace_label') }}</p>
@@ -188,6 +188,8 @@
 </template>
 
 <script>
+import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
+import { setModalScrollLock } from '../../utils/modalScrollLock'
 import TeacherFeedback from './TeacherFeedback.vue'
 import BetaTeacherTip from './BetaTeacherTip.vue'
 import ProfileAvatar from '../shared/ProfileAvatar.vue'
@@ -204,21 +206,23 @@ import { registerMobileRefreshHandler } from '../../scripts/mobile/mobileRefresh
 export default {
   name: 'TeacherMessagesSection',
   components: { TeacherFeedback, BetaTeacherTip, ProfileAvatar, GuardianConversation, TeacherEmpty, TeacherSectionPane, TeacherStudentProfileMessages },
-  mixins: [i18nMixin],
+  mixins: [i18nMixin, teacherViewportMixin],
   props: {
+    initialStudentId: { type: [Number, String], default: null },
     students: { type: Array, default: () => [] },
     loading: { type: Boolean, default: false },
     formatWhen: { type: Function, required: true },
     teacherBeta: { type: Boolean, default: false },
   },
-  emits: ['open-student'],
+  emits: ['open-student', 'focus-change'],
   data() {
     return {
+      viewportStyle: {},
       activeTab: 'students',
       studentQuery: '',
       studentQueryDebounced: '',
       studentSearchDebouncer: createStudentSearchDebouncer(280),
-      activeStudentId: null,
+      activeStudentId: this.initialStudentId || null,
       parentThreads: [],
       parentLoading: false,
       parentLoadError: '',
@@ -232,6 +236,8 @@ export default {
     }
   },
   computed: {
+    focused() { return this.mobileShell && this.threadOpen },
+    threadOpen() { return Boolean(this.activeTab === 'students' ? this.activeStudent : this.activeParent) },
     inboxLabel() {
       return this.activeTab === 'students'
         ? this.t('teacher.messages_tab_students')
@@ -275,6 +281,7 @@ export default {
     },
   },
   watch: {
+    focused: { immediate: true, handler(value) { this.$emit('focus-change', value); setModalScrollLock(this, value); this.syncViewport() } },
     students() {
       if (this.activeStudentId && !this.activeStudent) this.activeStudentId = null
     },
@@ -283,14 +290,26 @@ export default {
     this.studentQueryDebounced = this.studentQuery
   },
   mounted() {
+    this.$emit('focus-change', this.focused)
+    this.syncViewport()
+    window.visualViewport?.addEventListener('resize', this.syncViewport)
+    window.visualViewport?.addEventListener('scroll', this.syncViewport)
     this._unregisterMobileRefresh = registerMobileRefreshHandler('teacher-messages', () => this.refreshMobileWorkspace())
   },
   beforeUnmount() {
+    this.$emit('focus-change', false)
+    setModalScrollLock(this, false)
+    window.visualViewport?.removeEventListener('resize', this.syncViewport)
+    window.visualViewport?.removeEventListener('scroll', this.syncViewport)
     this.studentSearchDebouncer.cancel()
     this._unregisterMobileRefresh?.()
     this._unregisterMobileRefresh = null
   },
   methods: {
+    syncViewport() {
+      const viewport = window.visualViewport
+      this.viewportStyle = { '--teacher-thread-height': `${viewport?.height || window.innerHeight}px`, '--teacher-thread-top': `${viewport?.offsetTop || 0}px` }
+    },
     async refreshMobileWorkspace() {
       this.parentLoaded = false
       if (this.activeTab === 'parents') {
@@ -321,11 +340,13 @@ export default {
       return Number.isFinite(parsed) ? parsed : 0
     },
     selectStudent(student) {
+      this.threadReturnFocus = document.activeElement
       this.activeStudentId = Number(student?.id) || null
     },
     closeThread() {
       this.activeStudentId = null
       this.activeParentKey = null
+      this.$nextTick(() => this.threadReturnFocus?.focus({ preventScroll: true }))
     },
     openParentsTab() {
       this.activeTab = 'parents'

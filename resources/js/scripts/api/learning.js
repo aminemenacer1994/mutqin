@@ -1532,6 +1532,10 @@ export const learningApi = {
     const { data } = await http.post(`/teacher/assignment-recipients/${recipientId}/cancel`, { note: note || undefined })
     return data
   },
+  async reopenTeacherAssignmentRecipient(recipientId, payload) {
+    const { data } = await http.post(`/teacher/assignment-recipients/${recipientId}/reopen`, payload)
+    return data
+  },
   async reassignTeacherAssignmentRecipient(recipientId, payload = {}) {
     const { data } = await http.post(`/teacher/assignment-recipients/${recipientId}/reassign`, payload)
     return data

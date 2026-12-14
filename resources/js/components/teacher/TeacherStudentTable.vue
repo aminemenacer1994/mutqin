@@ -2,42 +2,15 @@
   <div class="teacher-table-shell teacher-table-shell--students" :class="{ 'is-compact': compact }">
     <div class="teacher-student-cards" role="list" :aria-label="t('teacher.nav_students')">
       <article v-for="student in students" :key="`mobile-${student.id}`" class="teacher-student-card" :class="rowClasses(student)" role="listitem">
-        <div class="teacher-student-card__main">
-          <ProfileAvatar
-            class="teacher-table__avatar"
-            :name="student.name"
-            :email="student.email"
-            :avatar-url="student.avatar_url"
-            :initials="student.avatar_initials"
-            size="md"
-          />
-          <span class="teacher-student-card__identity">
-            <strong>{{ student.name }}</strong>
-            <small v-if="showColumn('status')" class="teacher-learning-status" :class="statusClass(student)">{{ statusLabel(student) }}</small>
+        <button type="button" class="teacher-mobile-student-row" :aria-label="t('teacher.open_profile_for', { name: student.name })" @click="$emit('open', student.id)">
+          <ProfileAvatar :name="student.name" :avatar-url="student.avatar_url" :initials="student.avatar_initials" size="sm" />
+          <span class="teacher-mobile-student-row__copy">
+            <strong dir="auto">{{ student.name }}</strong>
+            <small>{{ mobileLearningLabel(student) }}</small>
           </span>
-        </div>
-        <dl class="teacher-student-card__metrics">
-          <div><dt>{{ homeworkColumnLabel }}</dt><dd>{{ taskRatio(student) }}</dd></div>
-          <div><dt>{{ openColumnLabel }}</dt><dd>{{ outstandingLabel(student) }}</dd></div>
-        </dl>
-        <details class="teacher-student-card__details">
-          <summary>{{ t('teacher.tab_progress') }}<i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
-          <dl class="teacher-student-card__metrics">
-            <div v-if="showColumn('status')"><dt>{{ t('teacher.performance_col_status') }}</dt><dd><span class="teacher-learning-status" :class="statusClass(student)">{{ statusLabel(student) }}</span></dd></div>
-            <div v-if="showColumn('revision')"><dt>{{ revisionColumnLabel }}</dt><dd>{{ revisionLabel(student) }}</dd></div>
-            <div v-if="showColumn('attendance')"><dt>{{ attendanceColumnLabel }}</dt><dd>{{ attendanceLabel(student) }}</dd></div>
-            <div v-if="showColumn('mistakes')"><dt>{{ mistakesColumnLabel }}</dt><dd>{{ weak(student) }}</dd></div>
-            <div v-if="showColumn('assessment')"><dt>{{ assessmentColumnLabel }}</dt><dd>{{ assessmentLabel(student) }}</dd></div>
-          </dl>
-          <p v-if="statusReason(student)" class="teacher-student-card__status-reason">{{ statusReason(student) }}</p>
-        </details>
-        <div class="teacher-student-card__actions">
-          <span class="teacher-student-card__last">{{ t('teacher.last') }}: {{ lastSeen(student) }}</span>
-          <button v-if="archivedView" type="button" class="btn btn-outline-primary btn-sm" @click="$emit('restore', student.id)">{{ t('teacher.student_restore') }}</button>
-          <button type="button" class="btn btn-primary btn-sm" :aria-label="t('teacher.open_profile_for', { name: student.name })" :title="t('teacher.open_profile')" @click="$emit('open', student.id)">
-            {{ t('teacher.open_profile') }}<i class="bi bi-arrow-up-right" aria-hidden="true"></i>
-          </button>
-        </div>
+          <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </button>
+        <button v-if="archivedView" type="button" class="btn btn-outline-secondary btn-sm" @click="$emit('restore', student.id)">{{ t('teacher.student_restore') }}</button>
       </article>
     </div>
   <div class="teacher-table-wrap" role="region" :aria-label="t('teacher.student_table_region')">
@@ -127,6 +100,7 @@
 </template>
 
 <script>
+import { TEACHER_TASK_TYPES } from '../../scripts/teacher/taskTypes'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import ProfileAvatar from '../shared/ProfileAvatar.vue'
 import { attentionReasonTags, scoreBadgeTone, studentInitial } from '../../scripts/teacher/formatters'
@@ -177,6 +151,10 @@ export default {
   },
   emits: ['open', 'toggle', 'restore', 'view-homework', 'view-history', 'view-mistakes', 'contact-parent', 'review', 'remind', 'assign'],
   methods: {
+    mobileLearningLabel(student) {
+      const type = TEACHER_TASK_TYPES.find(type => type.id === student.lesson_context?.task_type)
+      return type ? this.t(type.labelKey) : this.outstandingLabel(student)
+    },
     initial: studentInitial,
     lastSeen(student) {
       return student.last_activity_at ? this.formatWhen(student.last_activity_at) : this.t('teacher.no_activity')

@@ -2802,6 +2802,143 @@ class TeacherDashboardTest extends TestCase
         $this->actingAs($otherStudent)->getJson(route('api.me.assignments.show', $todayId))->assertNotFound();
     }
 
+    public function test_reopening_preserves_history_and_requires_a_new_submission_cycle(): void
+    {
+        [$teacher, $student, $recipient] = $this->approvedHomeworkForReopening();
+        $body = ['note' => 'Practise again.', 'review_version' => 1, 'client_request_id' => (string) \Illuminate\Support\Str::uuid()];
+        $url = route('api.teacher.assignment-recipients.reopen', $recipient);
+        $this->actingAs($teacher)->postJson($url, $body)->assertOk()
+            ->assertJsonPath('recipient.review_state', 'needs_correction')
+            ->assertJsonPath('recipient.review_version', 2)
+            ->assertJsonPath('recipient.progress.completed', 0)
+            ->assertJsonPath('recipient.completed_at', null)
+            ->assertJsonPath('recipient.completion_evidence.reviews.0.kind', 'approved')
+            ->assertJsonPath('recipient.completion_evidence.reviews.1.kind', 'reopened')
+            ->assertJsonPath('recipient.completion_evidence.reviews.1.teacher_id', $teacher->id);
+        $this->postJson($url, $body)->assertOk()->assertJsonPath('recipient.review_version', 2);
+        $this->postJson(route('api.teacher.assignment-recipients.approve', $recipient))->assertUnprocessable();
+        $this->actingAs($student)->postJson(route('api.me.assignments.complete', $recipient))->assertUnprocessable();
+        app(\App\Services\Teacher\TeacherAssignmentService::class)->refreshStatuses($teacher, [$student->id]);
+        $this->assertSame(AssignmentStatus::InProgress, $recipient->fresh()->status);
+        AiReciteAttempt::query()->create([
+            'user_id' => $student->id, 'teacher_assignment_recipient_id' => $recipient->id,
+            'attempt_number' => 2, 'accuracy_percent' => 95, 'band' => 'strong',
+            'ayah_range' => ['surah' => 1, 'from' => 1, 'to' => 3],
+        ]);
+        $this->postJson(route('api.me.assignments.complete', $recipient))->assertOk();
+        $this->actingAs($teacher)->postJson(route('api.teacher.assignment-recipients.approve', $recipient))
+            ->assertOk()->assertJsonPath('recipient.review_state', 'approved')->assertJsonPath('recipient.review_version', 3);
+        // A delayed retry of the first reopening must never undo the new approval.
+        $this->postJson($url, $body)->assertOk()->assertJsonPath('recipient.review_state', 'approved');
+        $body['client_request_id'] = (string) \Illuminate\Support\Str::uuid();
+        $this->postJson($url, $body)->assertUnprocessable();
+        $body['review_version'] = 3;
+        $this->postJson($url, $body)->assertOk()->assertJsonPath('recipient.review_version', 4)
+            ->assertJsonPath('recipient.progress.completed', 0);
+        $this->assertCount(2, $recipient->fresh()->completion_evidence['submissions']);
+    }
+
+    public function test_reopening_requires_owner_consent_and_completed_state(): void
+    {
+        [$teacher, $student, $recipient] = $this->approvedHomeworkForReopening();
+        $body = ['review_version' => 1, 'client_request_id' => (string) \Illuminate\Support\Str::uuid()];
+        $url = route('api.teacher.assignment-recipients.reopen', $recipient);
+        $other = User::factory()->create(['account_role' => AccountRole::Teacher->value]);
+        $this->actingAs($other)->postJson($url, $body)->assertNotFound();
+        $this->actingAs($student)->postJson($url, $body)->assertForbidden();
+        $this->actingAs($teacher)->postJson($url, ['review_version' => 1])->assertUnprocessable();
+        $recipient->forceFill(['status' => AssignmentStatus::AwaitingConfirmation])->save();
+        $this->postJson($url, $body)->assertUnprocessable();
+        $recipient->forceFill(['status' => AssignmentStatus::Completed])->save();
+        GroupMembership::query()->where('user_id', $student->id)->update(['analytics_consent_status' => AnalyticsConsentStatus::Revoked->value]);
+        $this->postJson($url, $body)->assertNotFound();
+        $this->assertSame(AssignmentStatus::Completed, $recipient->fresh()->status);
+    }
+
+    public function test_reopening_preserves_task_specific_audio_requirement(): void
+    {
+        Storage::fake('local');
+        [$teacher, $student, $recipient] = $this->approvedHomeworkForReopening();
+        $recipient->assignment->forceFill(['recording_required' => true])->save();
+        $this->actingAs($teacher)->postJson(route('api.teacher.assignment-recipients.reopen', $recipient), [
+            'review_version' => 1, 'client_request_id' => (string) \Illuminate\Support\Str::uuid(),
+        ])->assertOk();
+        $attempt = AiReciteAttempt::query()->create([
+            'user_id' => $student->id, 'teacher_assignment_recipient_id' => $recipient->id,
+            'attempt_number' => 2, 'accuracy_percent' => 95, 'band' => 'strong',
+            'ayah_range' => ['surah' => 1, 'from' => 1, 'to' => 3],
+        ]);
+        $this->actingAs($student)->postJson(route('api.me.assignments.complete', $recipient))
+            ->assertUnprocessable()->assertJsonValidationErrors('audio');
+        $bytes = DemoRecitationAudio::silentWavBytes(800);
+        Storage::disk('local')->put('reopen.wav', $bytes);
+        $attempt->forceFill(['audio_disk' => 'local', 'audio_path' => 'reopen.wav', 'audio_mime' => 'audio/wav',
+            'audio_bytes' => strlen($bytes), 'audio_duration_ms' => 800, 'audio_expires_at' => now()->addDay()])->save();
+        $this->postJson(route('api.me.assignments.complete', $recipient))->assertOk();
+    }
+
+    public function test_reopening_reactivates_completed_plan_and_reminder(): void
+    {
+        [$teacher, $student, $recipient] = $this->approvedHomeworkForReopening();
+        $plan = new \App\Models\LearningPlan;
+        $plan->forceFill(['teacher_id' => $teacher->id, 'student_id' => $student->id,
+            'organisation_id' => $teacher->organisation_id, 'title' => 'Reopening plan',
+            'cadence' => 'weekly', 'starts_on' => today(), 'status' => 'completed'])->save();
+        $recipient->assignment->forceFill(['learning_plan_id' => $plan->id])->save();
+        $reminders = app(\App\Services\RevisionReminders\RevisionReminderSyncService::class);
+        $reminder = \App\Models\RevisionReminder::query()->where('teacher_assignment_recipient_id', $recipient->id)->firstOrFail();
+        $this->assertSame('completed', $reminder->status->value);
+        $this->actingAs($teacher)->postJson(route('api.teacher.assignment-recipients.reopen', $recipient), [
+            'review_version' => 1, 'client_request_id' => (string) \Illuminate\Support\Str::uuid(),
+        ])->assertOk();
+        $this->assertSame('active', $plan->fresh()->status->value);
+        $this->assertTrue($reminder->fresh()->isOpen());
+        $this->assertNull($reminder->fresh()->completed_at);
+    }
+
+    public function test_reopening_does_not_activate_two_plans_or_unarchive_an_old_plan(): void
+    {
+        [$teacher, $student, $recipient] = $this->approvedHomeworkForReopening();
+        $plan = new \App\Models\LearningPlan;
+        $plan->forceFill(['teacher_id' => $teacher->id, 'student_id' => $student->id,
+            'organisation_id' => $teacher->organisation_id, 'title' => 'Old plan',
+            'cadence' => 'weekly', 'starts_on' => today(), 'status' => 'completed'])->save();
+        $active = $plan->replicate();
+        $active->forceFill(['title' => 'Current plan', 'status' => 'active'])->save();
+        $recipient->assignment->forceFill(['learning_plan_id' => $plan->id])->save();
+        $this->actingAs($teacher)->postJson(route('api.teacher.assignment-recipients.reopen', $recipient), [
+            'review_version' => 1, 'client_request_id' => (string) \Illuminate\Support\Str::uuid(),
+        ])->assertOk();
+        $this->assertSame('paused', $plan->fresh()->status->value);
+        $this->assertSame('active', $active->fresh()->status->value);
+        $plan->forceFill(['status' => 'archived'])->save();
+        $recipient->refresh()->forceFill(['status' => AssignmentStatus::Completed, 'completed_at' => now()])->save();
+        $this->postJson(route('api.teacher.assignment-recipients.reopen', $recipient), [
+            'review_version' => 2, 'client_request_id' => (string) \Illuminate\Support\Str::uuid(),
+        ])->assertOk();
+        $this->assertSame('archived', $plan->fresh()->status->value);
+    }
+
+    private function approvedHomeworkForReopening(): array
+    {
+        [$teacher, $student] = $this->classroom();
+        $created = $this->actingAs($teacher)->postJson(route('api.teacher.assignments.store'), [
+            'kind' => 'ai_recite', 'hifz_category' => 'sabaq', 'student_id' => $student->id,
+            'surah_number' => 1, 'ayah_start' => 1, 'ayah_end' => 3,
+            'due_at' => today()->addDays(3)->toDateString(), 'recording_required' => false,
+        ])->assertCreated()->json();
+        $recipient = TeacherAssignmentRecipient::findOrFail($created['recipients'][0]['id']);
+        AiReciteAttempt::query()->create([
+            'user_id' => $student->id, 'teacher_assignment_recipient_id' => $recipient->id,
+            'attempt_number' => 1, 'accuracy_percent' => 90, 'band' => 'strong',
+            'ayah_range' => ['surah' => 1, 'from' => 1, 'to' => 3],
+        ]);
+        $this->actingAs($student)->postJson(route('api.me.assignments.complete', $recipient))->assertOk();
+        $this->actingAs($teacher)->postJson(route('api.teacher.assignment-recipients.approve', $recipient))->assertOk();
+
+        return [$teacher, $student, $recipient->fresh()->load('assignment')];
+    }
+
     /**
      * @return array{0: User, 1: User, 2: User, 3: LearningGroup}
      */

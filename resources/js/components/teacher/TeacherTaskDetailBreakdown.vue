@@ -1,7 +1,7 @@
 <template>
   <section class="teacher-task-breakdown" :aria-labelledby="breakdownId">
-    <header class="teacher-task-breakdown__hero">
-      <p :id="breakdownId" class="visually-hidden">{{ t('teacher.task_detail_breakdown_title') }}</p>
+    <p :id="breakdownId" class="visually-hidden">{{ t('teacher.task_detail_breakdown_title') }}</p>
+    <header v-if="!compact" class="teacher-task-breakdown__hero">
       <p v-if="statusSummary" class="teacher-task-breakdown__status">{{ statusSummary }}</p>
       <p v-if="nextStepHint" class="teacher-task-breakdown__next">{{ nextStepHint }}</p>
     </header>
@@ -16,14 +16,14 @@
       </div>
     </dl>
 
-    <ul v-if="badges.length" class="teacher-task-breakdown__badges">
+    <ul v-if="!compact && badges.length" class="teacher-task-breakdown__badges">
       <li v-for="badge in badges" :key="badgeLabel(badge)">
         <i v-if="badgeIcon(badge)" :class="`bi ${badgeIcon(badge)}`" aria-hidden="true"></i>
         {{ badgeLabel(badge) }}
       </li>
     </ul>
 
-    <div class="teacher-task-breakdown__layout">
+    <div v-if="!compact" class="teacher-task-breakdown__layout">
       <div class="teacher-task-breakdown__main">
         <article
           v-if="progressPercent !== null && progressLabel"
@@ -69,7 +69,7 @@
       </aside>
     </div>
 
-    <details v-if="attemptLog.length" class="teacher-task-breakdown__attempts">
+    <details v-if="!compact && attemptLog.length" class="teacher-task-breakdown__attempts">
       <summary>{{ t('teacher.task_attempt_log_title') }}</summary>
       <ul>
         <li v-for="attempt in attemptLog" :key="attempt.key">
@@ -108,6 +108,7 @@ export default {
     breakdownId: { type: String, default: 'teacher-task-breakdown' },
     meta: { type: Array, default: () => [] },
     badges: { type: Array, default: () => [] },
+    compact: { type: Boolean, default: false },
   },
   computed: {
     isAiRecite() {

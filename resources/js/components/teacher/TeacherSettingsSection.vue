@@ -101,51 +101,6 @@
       </section>
 
       <section
-        v-else-if="selectedSection === 'connections'"
-        class="card teacher-account teacher-account__connections"
-        :aria-labelledby="connectionsHeadingId"
-      >
-        <div class="teacher-account__section-head">
-          <span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-diagram-3"></i></span>
-          <div>
-            <h2 :id="connectionsHeadingId">{{ t('ui.connections_my_title') }}</h2>
-            <p>{{ t('ui.connections_connect_lede') }}</p>
-          </div>
-        </div>
-        <p class="teacher-meta mb-2">
-          {{ teacher?.organisation?.name ? t('ui.connections_status_connected') : t('ui.connections_status_none') }}
-        </p>
-        <p v-if="teacher?.organisation?.name" class="teacher-account__org mb-2">
-          <i class="bi bi-building" aria-hidden="true"></i>{{ teacher.organisation.name }}
-        </p>
-        <ul v-if="organisationMemberships.length" class="teacher-account__classes mb-2">
-          <li v-for="membership in organisationMemberships" :key="membership.id">
-            <span class="teacher-account__link-text">
-              <span class="teacher-account__link-title">{{ membership.organisation?.name }}</span>
-              <span class="teacher-account__link-desc">{{ membership.status }}{{ membership.active ? ' · active' : '' }}</span>
-            </span>
-            <button
-              v-if="membership.status === 'approved' && !membership.active && membership.organisation?.id"
-              type="button"
-              class="btn btn-link btn-sm"
-              :disabled="orgBusy"
-              @click="switchOrganisation(membership.organisation.id)"
-            >{{ t('ui.connections_org_switch') }}</button>
-          </li>
-        </ul>
-        <ul v-if="pendingOrgMemberships.length" class="teacher-account__member-list mb-2">
-          <li v-for="request in pendingOrgMemberships" :key="request.id">
-            <strong>{{ request.user?.name }}</strong>
-            <span class="teacher-account__member-actions">
-              <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="orgBusy" @click="reviewOrgMembership(request.id, 'reject')">{{ t('teacher.reject') }}</button>
-              <button type="button" class="btn btn-primary btn-sm" :disabled="orgBusy" @click="reviewOrgMembership(request.id, 'approve')">{{ t('teacher.approve') }}</button>
-            </span>
-          </li>
-        </ul>
-        <a class="btn btn-outline-secondary btn-sm teacher-account__action" href="/onboarding/connections">{{ t('ui.connections_connect_action') }}</a>
-      </section>
-
-      <section
         v-else-if="selectedSection === 'photo'"
         class="card teacher-account teacher-account__photo"
       >
@@ -249,7 +204,6 @@ export default {
   computed: {
     csrfToken() { return document.querySelector('meta[name="csrf-token"]')?.content || '' },
     accountTabs() {
-      if (!this.teacherBeta) return TEACHER_ACCOUNT_TABS
       return TEACHER_ACCOUNT_TABS.filter((tab) => tab.id !== 'connections')
     },
     classes() { return this.groups.filter((group) => group.teaches === true) },
@@ -281,7 +235,6 @@ export default {
     },
   },
   mounted() {
-    if (!this.teacherBeta) this.loadOrganisationConnections()
     const section = new URL(window.location.href).searchParams.get('account_section')
     if (section && this.accountTabs.some((tab) => tab.id === section)) {
       this.selectedSection = section

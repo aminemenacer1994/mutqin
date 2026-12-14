@@ -72,6 +72,7 @@
         <div
           v-if="variant === 'mobile' && adminMobileOpen"
           ref="adminMobileSheet"
+          id="teacher-mobile-more"
           class="teacher-nav__admin-sheet"
           role="dialog"
           aria-modal="true"
@@ -125,7 +126,7 @@
                 class="teacher-nav__link teacher-nav__admin-toggle nav-link d-flex align-items-center gap-2 text-start"
                 :class="[linkClass, { 'is-active': adminSectionActive, 'is-open': adminOpen }]"
                 :aria-expanded="(variant === 'mobile' ? adminMobileOpen : adminExpanded) ? 'true' : 'false'"
-                aria-controls="teacher-nav-admin-children"
+                :aria-controls="variant === 'mobile' ? 'teacher-mobile-more' : 'teacher-nav-admin-children'"
                 @click="toggleAdmin"
               >
                 <i :class="adminIcon" aria-hidden="true"></i>
@@ -287,10 +288,20 @@ export default {
       },
     },
     adminMobileOpen(open) {
-      if (!open) return
+      if (!open) { this.$nextTick(() => this.$el.querySelector('.teacher-nav__admin-toggle')?.focus({ preventScroll: true })); return }
       this.$nextTick(() => this.$refs.adminMobileSheet?.focus?.({ preventScroll: true }))
     },
   },
+  mounted() {
+    if (this.variant !== 'mobile' || !this.$el.closest('[data-platform-shell="teacher"]') || !window.ResizeObserver) return
+    this.navResize = new ResizeObserver(() => {
+      const root = this.$el.closest('[data-platform-shell="teacher"]')
+      const height = this.$el.getBoundingClientRect().height
+      if (height > 0 && window.innerWidth < 992) root?.style.setProperty('--teacher-mobile-nav-offset', `${Math.ceil(height)}px`)
+    })
+    this.navResize.observe(this.$el)
+  },
+  beforeUnmount() { this.navResize?.disconnect() },
   methods: {
     onAdminSheetKeydown(event) {
       handleModalKeydown(event, {

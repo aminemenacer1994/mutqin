@@ -443,7 +443,7 @@ class TeacherDashboardController extends Controller
             ->with(['recipients' => function ($query) use ($ids) {
                 $query->whereIn('student_id', $ids === [] ? [0] : $ids)->with(['student:id,name', 'latestSelfAssessment']);
             }, 'learningGroup:id,name', 'notes.teacher:id,name'])
-            ->orderByDesc('due_at')
+            ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->get()
             ->map(function (TeacherAssignment $assignment) use ($assignments, $teacher) {
@@ -642,6 +642,21 @@ class TeacherDashboardController extends Controller
             'note' => ['nullable', 'string', 'max:2000'],
         ]);
         $updated = $assignments->requestCorrectionByTeacher($teacher, $recipient, $data['note'] ?? null);
+
+        return $this->json([
+            'recipient' => $assignments->presentRecipient($updated, false, null, null, null, (int) $teacher->id),
+        ]);
+    }
+
+    public function reopenAssignmentRecipient(Request $request, TeacherAssignmentRecipient $recipient, TeacherAssignmentService $assignments): JsonResponse
+    {
+        $teacher = $this->teacher($request);
+        $data = $request->validate([
+            'note' => ['nullable', 'string', 'max:2000'],
+            'review_version' => ['required', 'integer', 'min:0'],
+            'client_request_id' => ['required', 'uuid'],
+        ]);
+        $updated = $assignments->reopenByTeacher($teacher, $recipient, $data);
 
         return $this->json([
             'recipient' => $assignments->presentRecipient($updated, false, null, null, null, (int) $teacher->id),

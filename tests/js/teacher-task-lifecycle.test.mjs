@@ -37,7 +37,7 @@ assert.equal(resolveBaseTaskState(revision), TASK_STATE.NEEDS_CORRECTION)
 assert.equal(resolveTaskLifecycle(completedLate), TASK_LIFECYCLE.COMPLETED)
 assert.equal(taskIsOverdue(completedLate), false)
 assert.equal(studentTaskMatchesFilter(needsReview, 'needs_review'), true)
-assert.equal(studentTaskMatchesFilter(needsReview, 'submitted'), false)
+assert.equal(studentTaskMatchesFilter(needsReview, 'submitted'), true)
 assert.equal(studentTaskMatchesFilter(needsReview, 'overdue'), true)
 
 const counts = summarizeStudentTaskCounts([notStarted, overdueOpen, inProgress, submitted, needsReview, revision, completedLate])
@@ -83,5 +83,16 @@ assert.equal(revisionStep?.detail, 'Repeat ayah 3')
 assert.equal(revisionStep?.state, 'is-done')
 assert.equal(revisionStep?.when, '2026-02-01')
 
+
+const reopenedTimeline = teacherTaskDetailTimeline({
+  status: 'in_progress', review_state: 'needs_correction', student_submitted_at: '2026-02-01T12:00:00Z',
+  assignment: {}, completion_evidence: { reviews: [{
+    kind: 'reopened', note: 'Another practice', at: '2026-02-04T12:00:00Z',
+    previous_approved_at: '2026-02-03T12:00:00Z',
+  }] },
+}, t, formatWhen)
+assert.equal(reopenedTimeline.find(step => step.id === 'previous-approval-0')?.when, '2026-02-03')
+assert.equal(reopenedTimeline.find(step => step.id === 'revision-0')?.label, t('teacher.task_step_reopened'))
+assert.equal(reopenedTimeline.find(step => step.id === 'revision-0')?.state, 'is-current')
 
 console.log('teacher-task-lifecycle.test.mjs: ok')

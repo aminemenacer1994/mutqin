@@ -179,13 +179,13 @@
               <p v-if="actionError" class="teacher-playback__alert" role="alert">{{ actionError }}</p>
               <p v-else-if="actionMessage" class="teacher-playback__saved" role="status">{{ actionMessage }}</p>
 
-              <ol v-if="payload" class="teacher-plan-steps teacher-playback__steps" :aria-label="t('teacher.playback_steps_label')">
+              <ol v-if="payload && !mobileShell" class="teacher-plan-steps teacher-playback__steps" :aria-label="t('teacher.playback_steps_label')">
                 <li v-for="item in workflowSteps" :key="item.id" :class="workflowStepClass(item.id)">
                   <button type="button" :disabled="Boolean(saving)" @click="goToWorkflowStep(item.id)">{{ item.id }}. {{ item.label }}</button>
                 </li>
               </ol>
 
-              <div v-show="workflowStep === 1" class="teacher-playback__step-pane">
+              <div v-show="mobileShell || workflowStep === 1" class="teacher-playback__step-pane">
               <p v-if="!selectedKey && mushafInteractionMode === 'marking' && mushafSurface === 'page'" class="teacher-playback__hint" role="status">{{ t('teacher.mushaf_pick_word') }}</p>
 
               <TeacherPlaybackSideSection
@@ -298,37 +298,6 @@
               >
                 <p v-if="checkerScore" class="teacher-playback__score">{{ checkerScore }}</p>
                 <p class="teacher-playback__hint">{{ t('teacher.playback_ai_wording_only') }}</p>
-                <details v-if="payload.tajweed_practice_suggestion" class="teacher-playback__panel teacher-playback__practice-aid">
-                  <summary>{{ t('teacher.playback_tajweed_practice_title') }}</summary>
-                  <p class="teacher-playback__hint">{{ t('teacher.playback_tajweed_practice_disclaimer') }}</p>
-                  <p v-if="payload.tajweed_practice_suggestion.headline" class="teacher-playback__saved">{{ payload.tajweed_practice_suggestion.headline }}</p>
-                  <p v-if="payload.tajweed_practice_suggestion.summary">{{ payload.tajweed_practice_suggestion.summary }}</p>
-                  <ul v-if="practiceAidSegments.length" class="teacher-playback__history">
-                    <li v-for="(seg, index) in practiceAidSegments" :key="`${seg.rule_key}-${seg.word_index}-${index}`">
-                      <span v-if="seg.word">{{ seg.word }}</span>
-                      <span class="teacher-playback__hint"> · {{ seg.rule_key || seg.outcome }}</span>
-                      <span v-if="seg.hold && seg.hold !== 'na'" class="teacher-playback__hint"> · {{ seg.hold }}</span>
-                    </li>
-                  </ul>
-                </details>
-                <details v-if="payload.acoustic_tajweed_experiment" class="teacher-playback__panel teacher-playback__practice-aid">
-                  <summary>{{ t('teacher.playback_acoustic_tajweed_title') }}</summary>
-                  <p class="teacher-playback__hint">{{ t('teacher.playback_acoustic_tajweed_disclaimer') }}</p>
-                  <p class="teacher-playback__hint">
-                    {{ t('teacher.playback_acoustic_tajweed_meta', {
-                      provider: payload.acoustic_tajweed_experiment.provider || '—',
-                      count: payload.acoustic_tajweed_experiment.finding_count || 0,
-                    }) }}
-                  </p>
-                  <ul v-if="acousticExperimentFindings.length" class="teacher-playback__history">
-                    <li v-for="(item, index) in acousticExperimentFindings" :key="`acoustic-${item.mistake_kind}-${item.word_index}-${index}`">
-                      <span v-if="item.ayah">{{ item.ayah }}:{{ item.word_index }}</span>
-                      <span class="teacher-playback__hint"> · {{ item.mistake_kind }}</span>
-                      <span v-if="item.start_sec != null" class="teacher-playback__hint"> · {{ formatTime(item.start_sec) }}</span>
-                      <p v-if="item.corrective_hint" class="teacher-playback__hint">{{ item.corrective_hint }}</p>
-                    </li>
-                  </ul>
-                </details>
                 <p v-if="hasAudio && !audioError" class="teacher-playback__hint">{{ t('teacher.playback_listen_first') }}</p>
                 <div class="teacher-playback__summary" :aria-label="t('teacher.playback_wording_summary')">
                   <dl v-if="assessedWords.length" class="teacher-playback__summary-counts">
@@ -428,7 +397,7 @@
               </TeacherPlaybackSideSection>
               </div>
 
-              <div v-show="workflowStep === 2" class="teacher-playback__step-pane">
+              <div v-show="mobileShell || workflowStep === 2" class="teacher-playback__step-pane">
               <TeacherPlaybackSideSection
                 v-model:open="sidePanelOpen.assessment"
                 :title="t('teacher.playback_teacher_assessment')"
@@ -556,8 +525,8 @@
               </div>
 
               <div v-if="payload" class="teacher-playback__step-nav" role="group" :aria-label="t('teacher.playback_steps_nav')">
-                <button v-if="workflowStep > 1" type="button" class="btn btn-outline-secondary btn-sm" :disabled="Boolean(saving)" @click="goToWorkflowStep(workflowStep - 1)">{{ t('teacher.playback_step_back') }}</button>
-                <button v-if="workflowStep < 2" type="button" class="btn btn-primary btn-sm" :disabled="Boolean(saving)" @click="goToWorkflowStep(workflowStep + 1)">{{ t('teacher.playback_step_next') }}</button>
+                <button v-if="!mobileShell && workflowStep > 1" type="button" class="btn btn-outline-secondary btn-sm" :disabled="Boolean(saving)" @click="goToWorkflowStep(workflowStep - 1)">{{ t('teacher.playback_step_back') }}</button>
+                <button v-if="!mobileShell && workflowStep < 2" type="button" class="btn btn-primary btn-sm" :disabled="Boolean(saving)" @click="goToWorkflowStep(workflowStep + 1)">{{ t('teacher.playback_step_next') }}</button>
               </div>
             </aside>
           </div>
@@ -577,7 +546,7 @@
             {{ t('teacher.playback_next') }}
           </button>
           <button
-            v-if="!reviewed && workflowStep === 2"
+            v-if="!reviewed && (mobileShell || workflowStep === 2)"
             type="button"
             class="btn btn-primary teacher-playback__mark"
             :disabled="Boolean(saving) || voiceState.active || wordVoiceState.active || segmentVoiceState.active"
@@ -604,6 +573,8 @@
 
 <script>
 import { teacherErrorMessage } from '../../scripts/teacher/errors'
+import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
+import { readTeacherMobileShell } from '../../scripts/teacher/viewport'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { learningApi, createClientMessageId } from '../../scripts/api/learning'
 import { ayahRangeLabel } from '../../scripts/teacher/formatters'
@@ -642,7 +613,7 @@ let playbackUid = 0
 export default {
   name: 'TeacherRecitationPlaybackReview',
   components: { MushafLetterPicker, TeacherAudioFeedbackPlayer, TeacherDialog, TeacherMushafMarkingWorkspace, TeacherPlaybackSideSection, TeacherReciteMushafAyahs, TeacherVoiceNoteControls, TeacherWordingMatch },
-  mixins: [i18nMixin],
+  mixins: [i18nMixin, teacherViewportMixin],
   props: {
     open: { type: Boolean, default: false },
     stacked: { type: Boolean, default: false },
@@ -676,7 +647,6 @@ export default {
       },
       assessmentAreas: [
         { id: 'memorisation', label: 'teacher.assessment_memorisation' },
-        { id: 'tajweed', label: 'teacher.assessment_tajweed' },
         { id: 'pronunciation', label: 'teacher.assessment_pronunciation' },
         { id: 'fluency', label: 'teacher.assessment_fluency' },
       ],
@@ -736,12 +706,12 @@ export default {
       workflowStep: 1,
       sidePanelOpen: {
         word: true,
-        wording: true,
+        wording: !readTeacherMobileShell(),
         attention: true,
         assessment: true,
-        segments: true,
+        segments: !readTeacherMobileShell(),
         revision: true,
-        response: false,
+        response: readTeacherMobileShell(),
         private: false,
       },
     }

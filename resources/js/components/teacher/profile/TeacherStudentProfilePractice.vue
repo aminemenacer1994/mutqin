@@ -12,22 +12,6 @@
       <p v-if="focusLoading && activeSubview === 'revision'" class="teacher-loading-inline" role="status">{{ t('teacher.loading') }}</p>
 
       <template v-if="activeSubview === 'memorisation'">
-        <section class="teacher-beginner-tool" :aria-labelledby="`${sectionId}-beginner-tool`">
-          <div class="teacher-beginner-tool__copy">
-            <span class="teacher-beginner-tool__icon" aria-hidden="true"><i class="bi bi-eye-slash"></i></span>
-            <div>
-              <h3 :id="`${sectionId}-beginner-tool`">{{ t('teacher.beginner_tools_title') }}</h3>
-              <p>{{ t('teacher.progressive_hiding_description') }}</p>
-            </div>
-          </div>
-          <div class="teacher-beginner-tool__action">
-            <a v-if="progressiveHidingHref" class="btn btn-outline-secondary btn-sm" :href="progressiveHidingHref">
-              <i class="bi bi-play-circle" aria-hidden="true"></i>
-              {{ t('teacher.progressive_hiding_launch') }}
-            </a>
-            <p>{{ t('teacher.progressive_hiding_scope') }}</p>
-          </div>
-        </section>
         <div v-if="sessionGroups.length" class="teacher-learn__split">
           <div class="teacher-learn__passages" role="listbox" :aria-label="t('teacher.learning_memorisation')">
             <button

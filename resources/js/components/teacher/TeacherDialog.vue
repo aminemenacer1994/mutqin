@@ -6,7 +6,7 @@
         ref="root"
         v-bind="$attrs"
         class="modal fade show d-block teacher-dialog"
-        :class="{ 'is-compact': compact, 'has-footer': hasFooter, 'is-stacked': stacked, 'is-keyboard': Boolean(keyboardFrame) }"
+        :class="{ 'is-compact': compact, 'has-footer': hasFooter, 'is-stacked': stacked, 'is-keyboard': Boolean(keyboardFrame), 'teacher-dialog--full-mobile': size !== 'sm' }"
         :style="keyboardFrame"
         role="dialog"
         aria-modal="true"

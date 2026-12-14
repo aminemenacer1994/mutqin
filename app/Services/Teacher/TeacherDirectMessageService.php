@@ -40,9 +40,7 @@ class TeacherDirectMessageService
                     ->orWhere(fn ($same) => $same->where('created_at', $cursor->created_at)->where('id', '<', $cursor->id));
             });
         }
-        $notes = $limit === null
-            ? $query->orderBy('created_at')->orderBy('id')->limit(100)->get()
-            : $query->orderByDesc('created_at')->orderByDesc('id')->limit($limit)->get()->reverse()->values();
+        $notes = $query->orderByDesc('created_at')->orderByDesc('id')->limit($limit ?? 100)->get()->reverse()->values();
 
         if ($markRead) {
             $unreadIds = $notes

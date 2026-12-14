@@ -23,7 +23,7 @@
       @keydown.esc="onEscape"
     >
     <ul v-if="expanded" :id="`${inputId}-options`" class="teacher-surah-select__options" role="listbox">
-      <li v-for="(surah, index) in filtered" :id="`${inputId}-option-${index}`" :key="surah.number" role="option" :aria-selected="index === active" :class="{ 'is-highlighted': index === active }" @mousedown.prevent="choose(surah)">{{ surah.number }}. {{ surah.name }}</li>
+      <li v-for="(surah, index) in filtered" :id="`${inputId}-option-${index}`" :key="surah.number" role="option" :aria-selected="index === active" :class="{ 'is-highlighted': index === active }" @mousedown.prevent @click.prevent="choose(surah)">{{ surah.number }}. {{ surah.name }}</li>
       <li v-if="!filtered.length" class="teacher-surah-select__empty">{{ t('teacher.no_surah_results') }}</li>
     </ul>
   </div>

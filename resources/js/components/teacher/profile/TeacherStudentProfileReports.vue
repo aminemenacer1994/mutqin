@@ -80,28 +80,16 @@
         </header>
 
         <div class="card-body teacher-progress-reports__body">
-          <section v-if="kpiCards.length" class="teacher-progress-reports__overview" :aria-label="t('teacher.report_progress_summary')">
-            <div v-for="card in kpiCards" :key="card.key" class="teacher-progress-reports__stat">
-              <span>{{ card.label }}</span>
-              <strong>{{ card.value }}</strong>
-            </div>
-          </section>
-
-          <p v-if="contextLine" class="teacher-progress-reports__context">{{ contextLine }}</p>
-
-          <section v-if="!activityEmpty || homeworkInsight" class="teacher-progress-reports__insight">
-            <div v-if="!activityEmpty" class="teacher-progress-reports__chart-compact">
-              <h5>{{ t('teacher.activity') }}</h5>
-              <div class="teacher-progress-reports__chart-wrap">
-                <Bar :data="activityChartData" :options="barOptions" />
+          <details class="border rounded px-3 py-2">
+            <summary class="fw-semibold">{{ t('teacher.report_progress_summary') }}</summary>
+            <dl v-if="progressFacts.length" class="row row-cols-1 row-cols-md-2 g-2 mt-2 mb-0">
+              <div v-for="fact in progressFacts" :key="fact.id" class="col">
+                <dt class="text-body-secondary small mb-0">{{ fact.label }}</dt>
+                <dd class="mb-0">{{ fact.value }}</dd>
               </div>
-            </div>
-            <div v-if="homeworkInsight" class="teacher-progress-reports__chart-compact">
-              <h5>{{ homeworkInsight.title }}</h5>
-              <ParentSimpleBarChart :bars="homeworkInsight.bars" :aria-label="homeworkInsight.title" />
-            </div>
-          </section>
-
+            </dl>
+            <p v-else class="teacher-progress-reports__context mb-0 mt-2">{{ t('teacher.progress_reports_sparse_data') }}</p>
+          </details>
         </div>
       </article>
     </div>
@@ -110,23 +98,12 @@
 
 <script>
 import { teacherErrorMessage } from '../../../scripts/teacher/errors'
-import { BarElement, CategoryScale, Chart as ChartJS, LinearScale, Tooltip } from 'chart.js'
-import { Bar } from 'vue-chartjs'
 import { shallowRef } from 'vue'
 import { i18nMixin } from '../../../mixins/i18nMixin'
 import { learningApi } from '../../../scripts/api/learning'
-import { reportHomeworkChart } from '../../../scripts/parent/reportCharts'
-import { cssThemeColor } from '../../../scripts/teacher/formatters'
-import ParentSimpleBarChart from '../../parent/ParentSimpleBarChart.vue'
-
-ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip)
 
 export default {
   name: 'TeacherStudentProfileReports',
-  components: {
-    Bar,
-    ParentSimpleBarChart,
-  },
   mixins: [i18nMixin],
   props: {
     studentId: { type: Number, required: true },
@@ -155,22 +132,40 @@ export default {
     summary() {
       return this.payload.summary || {}
     },
-    kpiCards() {
-      const summary = this.summary
-      return [
-        { key: 'sessions', label: this.t('teacher.sessions'), value: Number(summary.sessions_recorded || 0) },
-        { key: 'checks', label: this.t('teacher.scored_checks'), value: Number(summary.scored_checks || 0) },
-        {
-          key: 'wording',
-          label: this.t('teacher.ai_word_match'),
-          value: this.wordingMetric(summary),
-        },
-        {
-          key: 'tajweed',
-          label: this.t('teacher.progress_reports_teacher_tajweed'),
-          value: summary.teacher_tajweed_average == null ? '—' : summary.teacher_tajweed_average,
-        },
-      ]
+    progressFacts() {
+      const facts = []
+      const homework = this.payload.assignments?.plain
+      if (homework) facts.push({ id: 'homework', label: this.t('teacher.task_filter_completed'), value: homework })
+      const categories = this.payload.categories || {}
+      const memorisation = categories.memorisation || categories.sabaq
+      if (memorisation && Number(memorisation.assigned || 0) > 0) {
+        facts.push({
+          id: 'memorisation',
+          label: this.t('teacher.progress_reports_memorisation'),
+          value: `${memorisation.completed || 0}/${memorisation.assigned}`,
+        })
+      }
+      const revision = categories.sabqi || categories.manzil
+      if (revision && Number(revision.assigned || 0) > 0) {
+        facts.push({
+          id: 'revision',
+          label: this.t('teacher.activity_revision'),
+          value: `${revision.completed || 0}/${revision.assigned}`,
+        })
+      }
+      const attendance = this.summary.attendance || {}
+      if (attendance.rate_percent != null && Number(attendance.total || 0) > 0) {
+        facts.push({
+          id: 'attendance',
+          label: this.t('teacher.nav_attendance'),
+          value: this.t('teacher.attendance_rate_percent', { rate: attendance.rate_percent }),
+        })
+      }
+      const feedback = this.strengths.map((item) => (typeof item === 'string' ? item : item?.label)).filter(Boolean).join(' · ')
+      if (feedback) facts.push({ id: 'feedback', label: this.t('teacher.feedback'), value: feedback })
+      const recitation = this.wordingLine || (Number(this.summary.scored_checks || 0) >= 2 ? this.wordingMetric(this.summary) : '')
+      if (recitation) facts.push({ id: 'recitation', label: this.t('teacher.ai_word_match'), value: recitation })
+      return facts
     },
     heroMeta() {
       const parts = []
@@ -190,77 +185,15 @@ export default {
       if (homework) parts.push(homework)
       return parts.join(' ')
     },
-    categoryRows() {
-      const categories = this.payload.categories || {}
-      const labels = {
-        sabaq: 'Sabaq',
-        sabqi: 'Sabqi',
-        manzil: 'Manzil',
-        nazra: 'Nazra',
-        tajweed: 'Tajweed',
-        memorisation: this.t('teacher.progress_reports_memorisation'),
-      }
-      return Object.keys(labels).map((key) => {
-        const row = categories[key] || {}
-        const assigned = Number(row.assigned || 0)
-        const completed = Number(row.completed || 0)
-        return {
-          key,
-          label: labels[key],
-          assigned,
-          completed,
-          evidence: row.evidence || 'unassessed',
-          tasksLabel: assigned > 0 ? `${completed}/${assigned}` : '—',
-        }
-      })
-    },
     strengths() {
       return Array.isArray(this.payload.strengths) ? this.payload.strengths : []
     },
     targets() {
       return Array.isArray(this.payload.next_targets) ? this.payload.next_targets : []
     },
-    activityEmpty() {
-      return Boolean(this.summary.activity_chart?.is_empty)
-    },
     attendanceEmpty() {
       const attendance = this.summary.attendance || {}
       return !['present', 'absent', 'late', 'excused'].some((key) => Number(attendance[key] || 0) > 0)
-    },
-    activityChartData() {
-      const points = this.summary.activity_chart?.points || []
-      const color = cssThemeColor('--accent', '#3f6f6d')
-      return {
-        labels: points.map((point) => point.date.slice(5)),
-        datasets: [{
-          label: this.t('teacher.sessions'),
-          data: points.map((point) => point.sessions),
-          backgroundColor: color,
-          borderRadius: 6,
-          maxBarThickness: 10,
-        }],
-      }
-    },
-    barOptions() {
-      const muted = cssThemeColor('--teacher-text-soft', '#6b635a')
-      const grid = cssThemeColor('--teacher-line', 'rgba(120, 100, 70, 0.12)')
-      return {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          x: { ticks: { color: muted, maxRotation: 0, autoSkip: true, maxTicksLimit: 8, font: { size: 9 } }, grid: { display: false } },
-          y: { beginAtZero: true, ticks: { color: muted, precision: 0, font: { size: 9 } }, grid: { color: grid } },
-        },
-      }
-    },
-    homeworkInsight() {
-      const bars = reportHomeworkChart(this.t, this.payload.assignments)
-      if (!bars.length) return null
-      return {
-        title: this.t('parent.reports_chart_homework_title'),
-        bars,
-      }
     },
     wordingLine() {
       const wording = this.payload.wording || {}

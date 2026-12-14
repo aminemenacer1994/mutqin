@@ -73,77 +73,99 @@
     </div>
 
     <TeacherDialog
-      :open="Boolean(selectedAssignment) && !composing && !playbackAttemptId"
+      :open="Boolean(selectedAssignment) && !playbackAttemptId && !removeTarget"
       class="teacher-task-detail-dialog"
+      compact
       :title="selectedTitle"
       size="lg"
       :close-label="t('teacher.close')"
       @close="closeTask"
     >
+      <template v-if="selectedView" #pills>
+        <span class="teacher-homework-detail__student" dir="auto">{{ profile.student.name }}</span>
+        <span class="teacher-badge" :class="`teacher-badge--${selectedView.tone}`">{{ detailStatusLabel }}</span>
+      </template>
     <article v-if="selectedAssignment" class="teacher-student-tasks__detail" :aria-label="selectedTitle">
-      <header class="teacher-student-tasks__detail-head">
-        <p class="teacher-student-tasks__type"><i :class="selectedView.icon" aria-hidden="true"></i>{{ selectedView.typeLabel }}</p>
-        <div class="teacher-student-tasks__status">
-          <span class="teacher-badge" :class="`teacher-badge--${selectedView.tone}`">{{ selectedView.statusLabel }}</span>
-          <span v-if="selectedView.showOverdueBadge" class="teacher-badge teacher-badge--danger">{{ t('teacher.overdue') }}</span>
+      <section class="teacher-homework-detail__section" :aria-label="t('teacher.task_detail_breakdown_title')">
+        <h3>{{ t('teacher.task_detail_breakdown_title') }}</h3>
+        <p v-if="selectedView" class="teacher-student-tasks__type">{{ selectedView.typeLabel }}</p>
+        <TeacherTaskDetailBreakdown
+          compact
+          :recipient="selectedAssignment"
+          :format-when="formatWhen"
+          :breakdown-id="`teacher-task-breakdown-${selectedTaskKey}`"
+          :meta="detailMetaFacts"
+        />
+        <div v-if="selectedInstructions" class="teacher-student-tasks__instructions">
+          <span>{{ t('teacher.assignment_instructions_label') }}</span>
+          <p>{{ selectedInstructions }}</p>
         </div>
-      </header>
-
-      <TeacherTaskDetailBreakdown
-        :recipient="selectedAssignment"
-        :format-when="formatWhen"
-        :breakdown-id="`teacher-task-breakdown-${selectedTaskKey}`"
-        :meta="detailMetaFacts"
-      />
-
-      <p v-if="detailFocus && detailFocus.lead" class="teacher-student-tasks__focus-lead">{{ detailFocus.lead }}</p>
-
-      <div v-if="selectedInstructions" class="teacher-student-tasks__instructions">
-        <span>{{ t('teacher.assignment_instructions_label') }}</span>
-        <p>{{ selectedInstructions }}</p>
-      </div>
-      <section
-        v-if="selectedMemorisationSummary"
-        class="teacher-student-tasks__memorisation-summary"
-        :aria-label="t('teacher.assignment_hiding_review_title')"
-      >
-        <h4>{{ t('teacher.assignment_hiding_review_title') }}</h4>
-        <p class="text-body-secondary small mb-2">{{ t('teacher.assignment_hiding_review_disclaimer') }}</p>
-        <dl class="teacher-student-tasks__facts">
-          <div v-if="selectedMemorisationSummary.session_count != null">
-            <dt>{{ t('teacher.assignment_hiding_sessions') }}</dt>
-            <dd>{{ selectedMemorisationSummary.session_count }}</dd>
-          </div>
-          <div v-if="selectedMemorisationSummary.repetitions_recorded">
-            <dt>{{ t('teacher.assignment_session_repetitions') }}</dt>
-            <dd>{{ selectedMemorisationSummary.repetitions_recorded }}</dd>
-          </div>
-          <div v-if="selectedMemorisationSummary.ai_assessment?.scored">
-            <dt>{{ t('teacher.assignment_hiding_ai_check') }}</dt>
-            <dd>{{ selectedMemorisationSummary.ai_assessment.accuracy_percent }}%</dd>
-          </div>
-        </dl>
       </section>
 
-      <section v-if="selectedSelfAssessment" class="teacher-student-tasks__self-assessment" :aria-label="t('teacher.assignment_self_assessment')">
-        <div>
-          <span>{{ t('teacher.assignment_self_assessment') }}</span>
-          <strong>{{ selfAssessmentFeelingLabel(selectedSelfAssessment.feeling) }}</strong>
-          <p v-if="selectedSelfAssessment.note || selectedSelfAssessment.help_request">{{ selectedSelfAssessment.note || selectedSelfAssessment.help_request }}</p>
-          <small>{{ t('teacher.assignment_self_assessment_score_note') }}</small>
-        </div>
-        <button
-          v-if="['difficult', 'need_help'].includes(selectedSelfAssessment.feeling)"
-          type="button"
-          class="btn btn-outline-secondary btn-sm"
-          @click="$emit('assign-revision', assessmentRevisionPayload)"
-        >{{ t('teacher.assignment_self_assessment_assign_revision') }}</button>
+      <section
+        v-if="selectedAssignment.evidence?.audio?.url"
+        class="teacher-homework-detail__section"
+        :aria-label="t('teacher.review_listen_title')"
+      >
+        <h3>{{ t('teacher.review_listen_title') }}</h3>
+        <TeacherAudioFeedbackPlayer
+          :src="selectedAssignment.evidence.audio.url"
+          :duration-ms="selectedAssignment.evidence.audio.duration_ms"
+          compact
+        />
+      </section>
+
+      <section
+        v-if="detailPhase === 'submitted' || detailPhase === 'done'"
+        class="teacher-homework-detail__section"
+        :aria-label="t('teacher.task_view_feedback')"
+      >
+        <h3>{{ t('teacher.task_view_feedback') }}</h3>
+        <section v-if="detailPhase === 'submitted' && selectedSelfAssessment" class="teacher-student-tasks__self-assessment" :aria-label="t('teacher.assignment_self_assessment')">
+          <div>
+            <span>{{ t('teacher.assignment_self_assessment') }}</span>
+            <strong>{{ selfAssessmentFeelingLabel(selectedSelfAssessment.feeling) }}</strong>
+            <p v-if="selectedSelfAssessment.note || selectedSelfAssessment.help_request">{{ selectedSelfAssessment.note || selectedSelfAssessment.help_request }}</p>
+          </div>
+        </section>
+        <label v-if="detailPhase === 'submitted' && canRequestRevision" class="teacher-homework-review__label" :for="`teacher-profile-revision-${selectedAssignment.id}`">{{ t('teacher.correction_feedback_label') }}</label>
+        <textarea
+          v-if="detailPhase === 'submitted' && canRequestRevision"
+          :id="`teacher-profile-revision-${selectedAssignment.id}`"
+          v-model="revisionNote"
+          class="form-control form-control-sm"
+          rows="2"
+          maxlength="2000"
+          :placeholder="t('teacher.correction_feedback_placeholder')"
+        ></textarea>
+        <TeacherAudioFeedbackComposer
+          v-if="detailPhase === 'submitted' && selectedAssignment"
+          :key="selectedAssignment.id"
+          ref="composer"
+          :show-heading="false"
+          :show-history="false"
+          :messages="selectedMessages"
+          :student-id="profile.student.id"
+          :recipient-id="selectedAssignment.id"
+          :assignment-id="selectedAssignment.assignment?.id"
+          :surah-number="selectedAssignment.assignment?.surah_number"
+          :ayah-start="selectedAssignment.assignment?.ayah_start"
+          :ayah-end="selectedAssignment.assignment?.ayah_end"
+          @sent="onFeedbackSent"
+          @draft-change="onDraftChange"
+        />
+        <p v-if="lifecycle === 'completed' && selectedAssignment.completed_at" class="teacher-student-tasks__meta">
+          {{ t('teacher.learner_assignments_completed_at', { date: formatWhen(selectedAssignment.completed_at) }) }}
+        </p>
+        <template v-if="lifecycle === 'completed'">
+          <p v-for="message in selectedMessages" :key="message.id">{{ message.body }}</p>
+        </template>
       </section>
 
       <p v-if="actionError" class="teacher-student-tasks__alert" role="alert">{{ actionError }}</p>
       <p v-else-if="actionNotice" class="teacher-student-tasks__notice" role="status">{{ actionNotice }}</p>
       <TeacherAssignmentSuggestion
-        v-if="taskSuggestion"
+        v-if="detailPhase === 'submitted' && taskSuggestion"
         :suggestion="taskSuggestion"
         :busy="reviewSuggestionBusy"
         :error="reviewSuggestionError"
@@ -159,40 +181,30 @@
       </form>
 
     </article>
-      <template #footer>
-        <button v-if="detailFocus" type="button" class="btn btn-primary" @click="detailFocus.onClick">{{ detailFocus.action }}</button>
-        <button v-else-if="canComplete" type="button" class="btn btn-primary" :disabled="Boolean(actionBusy)" @click="markComplete">{{ t('teacher.task_mark_complete') }}</button>
-        <button v-else-if="canGiveFeedback" type="button" class="btn btn-primary" @click="toggleFeedback">{{ t('teacher.task_give_feedback') }}</button>
+      <template v-if="detailPhase === 'submitted' && canComplete && lifecycle !== 'revision_requested'" #footer>
+        <button type="button" class="btn btn-outline-secondary" :disabled="Boolean(actionBusy)" @click="requestRevision">{{ t('teacher.task_request_correction') }}</button>
+        <button type="button" class="btn btn-primary" :disabled="Boolean(actionBusy)" @click="markComplete">{{ t('teacher.task_mark_complete') }}</button>
+      </template>
+      <template v-else-if="detailPhase === 'todo'" #footer>
+        <button type="button" class="btn btn-outline-secondary" @click="removeTarget = selectedAssignment">{{ t('teacher.task_remove') }}</button>
+        <button type="button" class="btn btn-primary" @click="$emit('edit-task', selectedAssignment)">{{ t('teacher.task_edit') }}</button>
       </template>
     </TeacherDialog>
 
     <TeacherDialog
-      class="teacher-feedback-dialog"
-      :open="composing && Boolean(selectedAssignment)"
-      :title="t('teacher.task_give_feedback')"
-      :eyebrow="selectedTitle"
-      size="md"
-      :dirty="feedbackUnsent"
+      :open="Boolean(removeTarget)"
+      size="sm"
+      :title="t('teacher.task_remove_title')"
       :close-label="t('teacher.close')"
-      @close="closeFeedback"
+      @close="removeTarget = null"
     >
-      <TeacherAudioFeedbackComposer
-        v-if="composerReady && selectedAssignment"
-        :key="selectedAssignment.id"
-        ref="composer"
-        :show-heading="false"
-        :show-history="false"
-        :messages="selectedMessages"
-        :student-id="profile.student.id"
-        :recipient-id="selectedAssignment.id"
-        :assignment-id="selectedAssignment.assignment?.id"
-        :surah-number="selectedAssignment.assignment?.surah_number"
-        :ayah-start="selectedAssignment.assignment?.ayah_start"
-        :ayah-end="selectedAssignment.assignment?.ayah_end"
-        @sent="onFeedbackSent"
-        @draft-change="onDraftChange"
-      />
+      <p class="mb-0">{{ t('teacher.task_remove_confirm') }}</p>
+      <template #footer>
+        <button type="button" class="btn btn-outline-secondary" @click="removeTarget = null">{{ t('teacher.cancel') }}</button>
+        <button type="button" class="btn btn-danger" @click="confirmRemoveTask">{{ t('teacher.task_remove') }}</button>
+      </template>
     </TeacherDialog>
+
 
     <TeacherRecitationPlaybackReview
       :open="Boolean(playbackAttemptId)"
@@ -236,6 +248,7 @@ import {
 import TeacherAssignmentSuggestion from '../TeacherAssignmentSuggestion.vue'
 import TeacherTaskDetailBreakdown from '../TeacherTaskDetailBreakdown.vue'
 import TeacherAudioFeedbackComposer from '../TeacherAudioFeedbackComposer.vue'
+import TeacherAudioFeedbackPlayer from '../TeacherAudioFeedbackPlayer.vue'
 import { teacherSuggestionMixin } from '../../../scripts/teacher/suggestionHost'
 import TeacherDialog from '../TeacherDialog.vue'
 import TeacherEmpty from '../TeacherEmpty.vue'
@@ -247,6 +260,7 @@ export default {
   components: {
     TeacherAssignmentSuggestion,
     TeacherAudioFeedbackComposer,
+    TeacherAudioFeedbackPlayer,
     TeacherDialog,
     TeacherEmpty,
     TeacherRecitationPlaybackReview,
@@ -262,7 +276,7 @@ export default {
     ready: { type: Boolean, default: true },
     returnToMessages: { type: Boolean, default: false },
   },
-  emits: ['assign-revision', 'refresh', 'edit-task', 'open-messages', 'open-plan', 'unsent-change', 'return-to-messages'],
+  emits: ['assign-revision', 'refresh', 'edit-task', 'remove', 'open-messages', 'open-plan', 'unsent-change', 'return-to-messages'],
   data() {
     return {
       activeFilter: 'all',
@@ -275,11 +289,13 @@ export default {
       actionBusy: '',
       actionError: '',
       actionNotice: '',
+      revisionNote: '',
       playbackAttemptId: null,
       filterReady: false,
       pendingTaskId: null,
       pendingClose: false,
       missingTask: false,
+      removeTarget: null,
       dueFieldId: `teacher-task-due-${Math.random().toString(36).slice(2, 8)}`,
     }
   },
@@ -294,16 +310,15 @@ export default {
       return [
         { id: 'all', label: this.t('teacher.task_filter_all'), count: this.counts.all },
         { id: 'todo', label: this.t('teacher.task_filter_todo'), count: this.counts.todo },
-        { id: 'submitted', label: this.t('teacher.task_filter_submitted'), count: this.counts.submitted },
-        { id: 'needs_review', label: this.t('teacher.task_filter_needs_review'), count: this.counts.needs_review },
+        { id: 'submitted', label: this.t('teacher.task_filter_submitted'), count: this.counts.submitted + this.counts.needs_review },
         { id: 'completed', label: this.t('teacher.task_filter_completed'), count: this.counts.completed },
       ]
     },
     taskRows() {
       return [...this.assignments]
         .sort((a, b) => {
-          const aAt = Date.parse(a.assignment?.due_at || a.assignment?.created_at || a.created_at || '') || 0
-          const bAt = Date.parse(b.assignment?.due_at || b.assignment?.created_at || b.created_at || '') || 0
+          const aAt = Date.parse(a.assignment?.created_at || a.created_at || a.assignment?.due_at || '') || 0
+          const bAt = Date.parse(b.assignment?.created_at || b.created_at || b.assignment?.due_at || '') || 0
           return bAt - aAt || Number(b.id) - Number(a.id)
         })
         .map((item) => this.presentRow(item))
@@ -347,6 +362,16 @@ export default {
     },
     lifecycle() {
       return this.selectedAssignment ? resolveTaskLifecycle(this.selectedAssignment) : ''
+    },
+    detailPhase() {
+      if (this.lifecycle === TASK_LIFECYCLE.COMPLETED) return 'done'
+      if (this.lifecycle === TASK_LIFECYCLE.SUBMITTED || this.lifecycle === TASK_LIFECYCLE.NEEDS_REVIEW) return 'submitted'
+      return 'todo'
+    },
+    detailStatusLabel() {
+      if (!this.selectedView) return ''
+      if (this.selectedView.overdue) return `${this.selectedView.statusLabel} · ${this.t('teacher.overdue')}`
+      return this.selectedView.statusLabel
     },
     canEdit() {
       const item = this.selectedAssignment
@@ -448,7 +473,6 @@ export default {
       if (!this.selectedAssignment) return []
       const assigned = this.selectedAssignment?.assignment?.created_at
       const facts = [
-        { id: 'student', icon: 'bi-person', label: this.t('teacher.student'), value: this.profile.student.name },
         { id: 'due', icon: 'bi-calendar-event', label: this.t('teacher.due'), value: this.selectedDue },
       ]
       if (assigned) {
@@ -650,14 +674,19 @@ export default {
       else this.openTask(next)
     },
     rowPrimaryLabel(row) {
-      if (row.primary === 'review') return this.t('teacher.playback_open')
-      if (row.primary === 'feedback') return this.t('teacher.task_give_feedback')
-      return this.t('teacher.reviews_open')
+      if (row.primary === 'review' || row.primary === 'feedback') return this.t('teacher.task_give_feedback')
+      return this.t('teacher.task_view')
     },
     runRowPrimary(row) {
-      if (row.primary === 'review') this.openTask(row.key, { review: row.source?.evidence?.attempt_id })
-      else if (row.primary === 'feedback') this.openTask(row.key, { feedback: true })
+      if (row.primary === 'review' || row.primary === 'feedback') this.openTask(row.key, { feedback: true })
       else this.chooseTask(row.key)
+    },
+    confirmRemoveTask() {
+      const id = this.removeTarget?.assignment?.id
+      this.removeTarget = null
+      this.selectedTaskKey = null
+      this.composing = false
+      if (id) this.$emit('remove', id)
     },
     openReview(attemptId) {
       if (attemptId) this.playbackAttemptId = attemptId
@@ -726,6 +755,8 @@ export default {
         await learningApi.approveTeacherAssignmentRecipient(recipientId)
         this.queueReviewSuggestion(studentId, recipientId)
         this.actionNotice = this.t('teacher.task_completed_notice')
+        this.composing = false
+        this.revisionNote = ''
         this.$emit('refresh')
       } catch (error) {
         this.actionError = teacherErrorMessage(error, this.t.bind(this))
@@ -735,11 +766,18 @@ export default {
     },
     async requestRevision() {
       if (!this.canRequestRevision || this.actionBusy) return
+      const note = this.revisionNote.trim()
+      if (!note) {
+        this.actionError = this.t('teacher.correction_feedback_placeholder')
+        return
+      }
       this.actionBusy = 'revision'
       this.actionError = ''
       try {
-        await learningApi.requestTeacherAssignmentCorrection(this.selectedAssignment.id)
+        await learningApi.requestTeacherAssignmentCorrection(this.selectedAssignment.id, note)
         this.actionNotice = this.t('teacher.task_revision_notice')
+        this.composing = false
+        this.revisionNote = ''
         this.$emit('refresh')
       } catch (error) {
         this.actionError = teacherErrorMessage(error, this.t.bind(this))

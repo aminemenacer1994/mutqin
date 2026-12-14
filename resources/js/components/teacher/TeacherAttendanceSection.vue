@@ -6,31 +6,8 @@
     <header class="teacher-attendance__page-head" data-tour="teacher-attendance">
       <div class="teacher-page-header">
         <h1 class="teacher-page-header__title">{{ t('teacher.nav_attendance') }}<BetaTeacherTip section="attendance" /></h1>
-        <p class="teacher-page-header__hint">{{ t('teacher.attendance_intro') }}</p>
       </div>
       <div class="teacher-attendance__page-actions">
-        <div class="teacher-attendance__range" role="tablist" :aria-label="t('teacher.attendance_status')">
-          <button
-            type="button"
-            role="tab"
-            :class="{ 'is-active': panelMode === 'register' }"
-            :aria-selected="panelMode === 'register' ? 'true' : 'false'"
-            @click="panelMode = 'register'"
-          >
-            <i class="bi bi-clipboard-check" aria-hidden="true"></i>
-            <span>{{ t('teacher.attendance_day_view') }}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            :class="{ 'is-active': panelMode === 'history' }"
-            :aria-selected="panelMode === 'history' ? 'true' : 'false'"
-            @click="panelMode = 'history'"
-          >
-            <i class="bi bi-clock-history" aria-hidden="true"></i>
-            <span>{{ t('teacher.attendance_recent') }}</span>
-          </button>
-        </div>
         <button
           v-if="groupId"
           type="button"
@@ -54,10 +31,7 @@
     </div>
 
     <template v-else>
-      <div
-        v-if="panelMode === 'register'"
-        class="teacher-attendance__nav-card"
-      >
+      <div class="teacher-attendance__nav-card">
         <div class="teacher-attendance__toolbar teacher-attendance__toolbar--register" role="group" :aria-label="t('teacher.filters')" tabindex="0">
           <label v-if="groups.length > 1" class="teacher-attendance__field">
             <span class="teacher-attendance__field-label">{{ t('teacher.attendance_group') }}</span>
@@ -73,30 +47,17 @@
               </option>
             </select>
           </label>
-          <p v-else-if="lessonsOnFocusDay.length === 1" class="teacher-attendance__lesson-pill" role="status">
-            <i class="bi bi-bookmark" aria-hidden="true"></i>
-            {{ lessonsOnFocusDay[0].title || t('teacher.attendance_lesson_untitled') }}
-          </p>
-          <div class="teacher-attendance__filters">
-          <label class="teacher-attendance__field teacher-attendance__field--grow">
-            <span class="visually-hidden">{{ t('teacher.attendance_filter_student') }}</span>
+          <label class="teacher-attendance__field">
+            <span class="visually-hidden">{{ t('teacher.attendance_schedule_date') }}</span>
             <input
-              v-model.trim="studentQuery"
-              type="search"
+              :value="focusDay"
+              type="date"
               class="form-control form-control-sm"
-              :placeholder="t('teacher.attendance_filter_student_placeholder')"
-              autocomplete="off"
+              :max="today"
+              @change="onDatePicked($event.target.value)"
             >
           </label>
-          <label class="teacher-attendance__field">
-            <span class="visually-hidden">{{ t('teacher.attendance_status') }}</span>
-            <select v-model="registerStatusFilter" class="form-select form-select-sm">
-              <option value="">{{ t('teacher.task_filter_all') }}</option>
-              <option value="unmarked">{{ t('teacher.attendance_unmarked') }}</option>
-              <option v-for="option in registerStatusOptions" :key="option.id" :value="option.id">{{ t(option.label) }}</option>
-            </select>
-          </label>
-          </div>
+          <button type="button" class="btn btn-link teacher-attendance__today" @click="goToday">{{ t('teacher.attendance_today') }}</button>
           <button
             type="button"
             class="btn btn-outline-secondary btn-sm teacher-attendance__mark-all"
@@ -108,103 +69,6 @@
             {{ t('teacher.attendance_mark_all_present') }}
           </button>
         </div>
-        <div class="teacher-attendance__week">
-          <div class="teacher-attendance__week-caption">
-            <strong>{{ weekLabel }}</strong>
-            <div class="teacher-attendance__weekbar-actions">
-              <button type="button" class="btn btn-link teacher-attendance__today" @click="goToday">{{ t('teacher.attendance_today') }}</button>
-              <DashIconButton
-                :label="t('teacher.attendance_calendar')"
-                icon="bi-calendar3"
-                button-class="btn btn-outline-secondary teacher-attendance__icon-btn"
-                @click="monthOpen = true"
-              />
-            </div>
-          </div>
-          <div class="teacher-attendance__week-days">
-            <DashIconButton
-              :label="t('teacher.attendance_previous_week')"
-              icon="bi-chevron-left"
-              button-class="btn btn-outline-secondary teacher-attendance__icon-btn"
-              @click="shiftWeek(-1)"
-            />
-            <div class="teacher-attendance__day-strip" role="group" :aria-label="t('teacher.attendance_week_days')">
-              <button
-                v-for="day in weekDays"
-                :key="day.date"
-                type="button"
-                :class="{
-                  'is-active': day.date === focusDay,
-                  'is-today': day.date === today,
-                  'is-future': !canMark(day.date),
-                  'has-lesson': lessonDates.has(day.date),
-                  'has-marks': day.marked,
-                }"
-                :disabled="!canMark(day.date)"
-                :aria-pressed="day.date === focusDay ? 'true' : 'false'"
-                @click="pickDay(day.date)"
-              >
-                <span>{{ day.weekday }}</span>
-                <strong>{{ day.dayNum }}</strong>
-              </button>
-            </div>
-            <DashIconButton
-              :label="t('teacher.attendance_next_week')"
-              icon="bi-chevron-right"
-              button-class="btn btn-outline-secondary teacher-attendance__icon-btn"
-              @click="shiftWeek(1)"
-            />
-          </div>
-        </div>
-        <div v-if="focusDay" class="teacher-attendance__metrics" role="status">
-          <div class="teacher-attendance__metric-row">
-            <div v-for="chip in metricChips" :key="chip.id" class="teacher-attendance__metric" :class="chip.className">
-              <strong>{{ chip.value }}</strong>
-              <span>{{ chip.label }}</span>
-            </div>
-          </div>
-          <div class="teacher-attendance__completion">
-            <span>{{ t('teacher.attendance_register_completion', { marked: rosterCounts.marked, total: rosterCounts.total }) }}</span>
-            <div class="teacher-attendance__progress" :aria-valuenow="rosterCounts.marked" :aria-valuemin="0" :aria-valuemax="rosterCounts.total" role="progressbar">
-              <i :style="{ width: `${completionPercent}%` }"></i>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div
-        v-if="panelMode === 'history'"
-        class="teacher-attendance__toolbar teacher-attendance__toolbar--history"
-      >
-        <label class="teacher-attendance__field">
-          <span class="teacher-attendance__field-label">{{ t('teacher.attendance_schedule_date') }}</span>
-          <input v-model="historyFrom" type="date" class="form-control form-control-sm">
-        </label>
-        <label class="teacher-attendance__field">
-          <span class="teacher-attendance__field-label">{{ t('teacher.attendance_history_to') }}</span>
-          <input v-model="historyTo" type="date" class="form-control form-control-sm">
-        </label>
-        <label class="teacher-attendance__field">
-          <span class="teacher-attendance__field-label">{{ t('teacher.attendance_filter_student') }}</span>
-          <input
-            v-model.trim="historyStudentQuery"
-            type="search"
-            class="form-control form-control-sm"
-            :placeholder="t('teacher.attendance_filter_student_placeholder')"
-            autocomplete="off"
-          >
-        </label>
-        <label class="teacher-attendance__field">
-          <span class="teacher-attendance__field-label">{{ t('teacher.attendance_status') }}</span>
-          <select v-model="historyStatus" class="form-select form-select-sm">
-            <option value="">{{ t('teacher.task_filter_all') }}</option>
-            <option v-for="option in registerStatusOptions" :key="option.id" :value="option.id">{{ t(option.label) }}</option>
-          </select>
-        </label>
-        <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="!filteredHistoryRows.length" @click="exportCsv">
-          <i class="bi bi-download" aria-hidden="true"></i>
-          {{ t('teacher.attendance_export_csv') }}
-        </button>
       </div>
 
       <p
@@ -227,15 +91,9 @@
 
       <TeacherFeedback :message="panelError" />
 
-      <div v-if="panelMode === 'register' && focusDay" class="teacher-attendance__register">
+      <div v-if="focusDay" class="teacher-attendance__register">
         <p v-if="!registerRows.length" class="teacher-attendance__filter-empty">{{ t('teacher.attendance_filter_empty') }}</p>
         <div v-else class="teacher-attendance__scroll teacher-attendance__roster-card" data-mobile-ptr-root data-mobile-scroll-pane="attendance-register">
-          <header class="teacher-attendance__roster-head">
-            <div>
-              <strong>{{ formatDay(focusDay) }}</strong>
-              <span>{{ t('teacher.attendance_register_completion', { marked: rosterCounts.marked, total: rosterCounts.total }) }}</span>
-            </div>
-          </header>
           <div class="teacher-attendance__roster-columns" aria-hidden="true">
             <span>{{ t('teacher.col_name') }}</span>
             <span>{{ t('teacher.attendance_status') }}</span>
@@ -249,16 +107,8 @@
               :class="`is-${rowStatus(student)}`"
             >
               <div class="teacher-attendance__student">
-                <ProfileAvatar
-                  class="teacher-attendance__avatar"
-                  :name="student.name"
-                  :avatar-url="student.avatar_url"
-                  :initials="student.avatar_initials"
-                  size="md"
-                />
                 <span class="teacher-attendance__student-copy">
-                  <span class="teacher-attendance__student-name">{{ student.name }}</span>
-                  <span v-if="rowNote(student)" class="teacher-attendance__note-preview">{{ rowNote(student) }}</span>
+                  <span class="teacher-attendance__student-name" dir="auto">{{ student.name }}</span>
                   <span v-if="isRowSaving(student.id)" class="teacher-attendance__saving" role="status">{{ t('teacher.loading') }}</span>
                 </span>
               </div>
@@ -300,47 +150,10 @@
           root-class="teacher-attendance__pagination"
           @page="registerPage = $event"
         />
-        <section v-if="activeLesson" class="teacher-attendance__lesson-mark" :aria-label="t('teacher.mushaf_manual_mark_title')">
-          <h2 class="h6 mb-2">{{ t('teacher.mushaf_manual_mark_title') }}</h2>
-          <p class="teacher-playback__hint">{{ activeLesson.title || t('teacher.attendance_lesson_untitled') }}</p>
-          <div class="teacher-attendance__toolbar">
-            <label class="teacher-attendance__field">
-              <span class="teacher-attendance__field-label">{{ t('teacher.student') }}</span>
-              <select v-model="markStudentId" class="form-select form-select-sm">
-                <option v-for="student in students" :key="student.id" :value="student.id">{{ student.name }}</option>
-              </select>
-            </label>
-            <label class="teacher-attendance__field">
-              <span class="teacher-attendance__field-label">{{ t('teacher.surah') }}</span>
-              <input v-model.number="markSurah" class="form-control form-control-sm" type="number" min="1" max="114" inputmode="numeric">
-            </label>
-            <label class="teacher-attendance__field">
-              <span class="teacher-attendance__field-label">{{ t('teacher.from') }}</span>
-              <input v-model.number="markFrom" class="form-control form-control-sm" type="number" min="1" max="286" inputmode="numeric">
-            </label>
-            <label class="teacher-attendance__field">
-              <span class="teacher-attendance__field-label">{{ t('teacher.to') }}</span>
-              <input v-model.number="markTo" class="form-control form-control-sm" type="number" min="1" max="286" inputmode="numeric">
-            </label>
-          </div>
-          <p v-if="markStudentId && !markRangeValid" class="teacher-playback__alert" role="alert">{{ t('teacher.ayah_range_order_error') }}</p>
-          <TeacherMushafManualMarkPanel
-            v-if="markStudentId && markRangeValid"
-            :key="lessonMarkKey"
-            :student-id="markStudentId"
-            :surah="Number(markSurah)"
-            :ayah-from="Number(markFrom)"
-            :ayah-to="Number(markTo)"
-            context-type="teacher_lesson"
-            :context-id="activeLesson.id"
-          />
-        </section>
       </div>
 
-      <div v-else-if="panelMode === 'history'" class="teacher-attendance__history">
-        <p v-if="periodSummary.total" class="teacher-attendance__period-summary" role="status">
-          {{ t('teacher.attendance_period_summary', periodSummary) }}
-        </p>
+      <details class="teacher-attendance__history" :open="historyOpen" @toggle="onHistoryToggle">
+        <summary>{{ t('teacher.attendance_recent') }}</summary>
         <p v-if="!filteredHistoryRows.length" class="teacher-attendance__empty">{{ t('teacher.attendance_not_marked') }}</p>
         <div v-else class="teacher-attendance__scroll" data-mobile-ptr-root data-mobile-scroll-pane="attendance-history">
           <table class="teacher-attendance__table teacher-attendance__table--history">
@@ -353,9 +166,11 @@
               </tr>
             </thead>
             <tbody>
-              <tr v-for="row in pagedHistoryRows" :key="`${row.studentId}-${row.date}`" :class="`is-${row.status}`">
-                <th scope="row">{{ row.studentName }}</th>
-                <td>{{ formatDay(row.date) }}</td>
+              <tr v-for="row in pagedHistoryRows" :key="`${row.studentId}-${row.date}`">
+                <th scope="row" dir="auto">{{ row.studentName }}</th>
+                <td>
+                  <button type="button" class="btn btn-link teacher-attendance__history-day" @click="editHistoryDay(row.date)">{{ formatDay(row.date) }}</button>
+                </td>
                 <td><span class="teacher-status-pill" :class="`is-${row.status}`">{{ statusLabel(row.status) }}</span></td>
                 <td class="teacher-attendance__history-note" :class="{ 'is-empty': !historyNoteText(row) }">{{ historyNoteText(row) || '—' }}</td>
               </tr>
@@ -371,7 +186,7 @@
           root-class="teacher-attendance__pagination"
           @page="historyPage = $event"
         />
-      </div>
+      </details>
     </template>
 
     <TeacherDialog
@@ -494,15 +309,12 @@
 <script>
 import TeacherFeedback from './TeacherFeedback.vue'
 import BetaTeacherTip from './BetaTeacherTip.vue'
-import ProfileAvatar from '../shared/ProfileAvatar.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
 import { learningApi } from '../../scripts/api/learning'
-import { formatTeacherWhen, studentInitial } from '../../scripts/teacher/formatters'
+import { formatTeacherWhen } from '../../scripts/teacher/formatters'
 import TeacherDialog from './TeacherDialog.vue'
-import TeacherMushafManualMarkPanel from './TeacherMushafManualMarkPanel.vue'
 import TeacherPagination from './TeacherPagination.vue'
-import DashIconButton from '../shared/DashIconButton.vue'
 import { tablePageCount, tablePageSlice } from '../../scripts/teacher/tablePagination.js'
 import {
   ATTENDANCE_UNDO_NOTICE_MS,
@@ -525,7 +337,7 @@ const ATTENDANCE_SNAPSHOT_FIELDS = [
 
 export default {
   name: 'TeacherAttendanceSection',
-  components: { TeacherFeedback, BetaTeacherTip, DashIconButton, ProfileAvatar, TeacherDialog, TeacherMushafManualMarkPanel, TeacherPagination, TeacherWorkspaceSkeleton },
+  components: { TeacherFeedback, BetaTeacherTip, TeacherDialog, TeacherPagination, TeacherWorkspaceSkeleton },
   mixins: [i18nMixin, teacherViewportMixin],
   inject: { teacherWorkspaceState: { default: null } },
   props: {
@@ -585,6 +397,7 @@ export default {
       loadedAt: 0,
       snapshotRefreshKey: this.refreshKey,
       ...saved,
+      historyOpen: (saved.panelMode || 'register') === 'history',
     }
   },
   computed: {
@@ -844,7 +657,16 @@ export default {
       const scheduling = Boolean(this.scheduleOpen && (this.lessonDate || String(this.lessonTitle || '').trim()))
       setMobileRefreshGuard('teacher-attendance-form', noteDirty || scheduling || this.monthOpen)
     },
-    studentInitial,
+    onHistoryToggle(event) {
+      const open = Boolean(event?.target?.open)
+      this.historyOpen = open
+      this.panelMode = open ? 'history' : 'register'
+    },
+    editHistoryDay(date) {
+      if (!date || !this.canMark(date)) return
+      this.focusDay = date
+      this.calendarMonth = String(date).slice(0, 7)
+    },
     statusLabel(status) {
       if (status === 'present') return this.t('teacher.attendance_present')
       if (status === 'absent') return this.t('teacher.attendance_absent')
@@ -892,6 +714,9 @@ export default {
       const marked = present + absent + late + excused > 0
       const tone = absent > present ? 'absent' : late > 0 ? 'late' : present > 0 ? 'present' : excused > 0 ? 'excused' : ''
       return { marked, tone }
+    },
+    onDatePicked(value) {
+      this.pickDay(value)
     },
     pickDay(day) {
       if (!day || !this.canMark(day)) return

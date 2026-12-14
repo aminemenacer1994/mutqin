@@ -1021,8 +1021,8 @@ html[data-theme="sepia"] .individual-progress__stat,
   min-height: 26px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--teacher-accent, var(--accent)) 12%, var(--teacher-surface, #fff));
-  color: var(--teacher-accent-ink, var(--teacher-text));
+  background: transparent;
+  color: var(--teacher-text-soft, var(--ip-muted));
   font-size: 12px;
   font-weight: 650;
   line-height: 1.2;
@@ -2500,11 +2500,12 @@ html[data-theme="sepia"] .individual-progress__stat,
   width: fit-content;
   max-width: 100%;
   gap: 6px;
-  padding: 6px;
+  padding: 0;
   overflow-x: auto;
-  border: 1px solid var(--ip-line);
-  border-radius: 16px;
-  background: var(--ip-wash);
+  border: 0;
+  border-bottom: 1px solid var(--ip-line);
+  border-radius: 0;
+  background: transparent;
 }
 .individual-progress .individual-progress__sections .teacher-tabs__tab.nav-link {
   display: inline-flex;
@@ -2521,19 +2522,19 @@ html[data-theme="sepia"] .individual-progress__stat,
   white-space: nowrap;
 }
 .individual-progress .individual-progress__sections .teacher-tabs__tab.nav-link.is-active {
-  border-color: color-mix(in srgb, var(--accent) 18%, var(--ip-line));
-  color: var(--teacher-accent-ink, var(--accent)) !important;
-  background: var(--ip-surface) !important;
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--ip-ink) 7%, transparent);
+  border-color: transparent;
+  color: var(--ip-ink) !important;
+  background: color-mix(in srgb, var(--ip-ink) 7%, var(--ip-surface)) !important;
+  box-shadow: none;
 }
 .individual-progress .individual-progress__sections .workspace-filter-tabs__icon { font-size: 1rem; }
 .individual-progress .individual-progress__learning-track--memorisation {
-  background: radial-gradient(100% 100% at 0% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 56%), linear-gradient(135deg, var(--ip-wash), var(--ip-surface) 74%);
+  background: var(--ip-surface);
 }
 .individual-progress .individual-progress__learning-track--revision {
   background: radial-gradient(90% 100% at 100% 0%, color-mix(in srgb, var(--teacher-positive, #2d6a4f) 8%, transparent), transparent 55%), var(--ip-surface);
 }
-.individual-progress .individual-progress__learning-stats .individual-progress__stat:nth-child(1) { background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 8%, var(--ip-surface)), var(--ip-surface) 72%); }
+.individual-progress .individual-progress__learning-stats .individual-progress__stat:nth-child(1) { background: var(--ip-surface); }
 .individual-progress .individual-progress__learning-stats .individual-progress__stat:nth-child(2) { background: linear-gradient(145deg, color-mix(in srgb, var(--teacher-positive, #2d6a4f) 7%, var(--ip-surface)), var(--ip-surface) 72%); }
 .individual-progress .individual-progress__learning-stats .individual-progress__stat:nth-child(3) { background: linear-gradient(145deg, color-mix(in srgb, var(--warning, #9a6207) 7%, var(--ip-surface)), var(--ip-surface) 72%); }
 .individual-progress .individual-progress__learning-chart { gap: 14px; padding: 22px 24px; border-color: color-mix(in srgb, var(--accent) 15%, var(--ip-line)); background: radial-gradient(80% 130% at 100% 0%, color-mix(in srgb, var(--accent) 5%, transparent), transparent 62%), var(--ip-surface); }

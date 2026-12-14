@@ -5,7 +5,7 @@
     aria-labelledby="teacher-overview-heading"
   >
     <h2 id="teacher-overview-heading" class="visually-hidden">{{ t('teacher.nav_overview') }}</h2>
-    <TeacherKpiGrid :cards="kpiCards" compact selectable @select="$emit('select-kpi', $event)" />
+    <TeacherKpiGrid v-if="!mobileShell" :cards="kpiCards" compact selectable @select="$emit('select-kpi', $event)" />
 
     <TeacherNextStep
       :guidance="overview?.guidance || null"
@@ -17,9 +17,9 @@
       @dismiss="$emit('dismiss-guidance')"
     />
 
-    <TeacherSectionPane v-if="actionQueue.length" class="teacher-overview-queue" :title="t('teacher.overview_action_queue')" icon="bi bi-lightning" flat>
+    <TeacherSectionPane v-for="group in queueGroups" :key="group.title" class="teacher-overview-queue" :title="group.title" icon="bi bi-lightning" flat>
       <ul class="teacher-activity-list">
-        <li v-for="item in actionQueue" :key="`${item.kind}-${item.recordId}`">
+        <li v-for="item in group.items" :key="`${item.kind}-${item.recordId}`">
           <button type="button" :aria-label="queueAria(item)" @click="openQueueItem(item)">
             <ProfileAvatar
               class="teacher-activity-list__avatar"
@@ -35,10 +35,21 @@
         </li>
       </ul>
     </TeacherSectionPane>
-    <p v-else class="teacher-overview-clear" role="status">{{ t('teacher.overview_action_queue_empty') }}</p>
+    <p v-if="!actionQueue.length" class="teacher-overview-clear" role="status">{{ t('teacher.overview_action_queue_empty') }}</p>
 
     <TeacherSectionPane v-if="attentionRows.length" :title="t('teacher.overview_need_look')" icon="bi bi-exclamation-circle" tone="warn" flat>
       <TeacherAttentionList :rows="attentionRows" :format-when="formatWhen" @open-student="openStudent" @assign-revision="$emit('assign-revision', $event)" />
+    </TeacherSectionPane>
+    <TeacherSectionPane v-if="mobileShell && overview.recently_active?.length" :title="t('teacher.overview_recent_activity')" flat>
+      <ul class="teacher-activity-list">
+        <li v-for="student in overview.recently_active.slice(0, 5)" :key="student.id">
+          <button type="button" @click="openStudent(student.id, 'progress')">
+            <ProfileAvatar :name="student.name" :avatar-url="student.avatar_url" size="sm" />
+            <span class="teacher-activity-list__copy"><strong dir="auto">{{ student.name }}</strong><small>{{ student.last_activity_at ? formatWhen(student.last_activity_at) : t('teacher.no_activity') }}</small></span>
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+          </button>
+        </li>
+      </ul>
     </TeacherSectionPane>
   </section>
 </template>
@@ -84,6 +95,13 @@ export default {
     },
     actionQueue() {
       return teacherActionQueue(this.overview, this.attentionSource)
+    },
+    queueGroups() {
+      if (!this.mobileShell) return this.actionQueue.length ? [{ title: this.t('teacher.overview_action_queue'), items: this.actionQueue }] : []
+      return [
+        { title: this.t('teacher.overview_action_queue'), items: this.actionQueue.filter(item => !['overdue', 'attention'].includes(item.kind)) },
+        { title: this.t('teacher.overview_need_look'), items: this.actionQueue.filter(item => ['overdue', 'attention'].includes(item.kind)) },
+      ].filter(group => group.items.length)
     },
     attentionRows() {
       const queued = new Set(this.actionQueue.map((item) => item.studentId))

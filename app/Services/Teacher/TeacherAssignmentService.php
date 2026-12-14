@@ -896,6 +896,76 @@ class TeacherAssignmentService
         return $fresh;
     }
 
+    /** Explicitly start another submission cycle without erasing prior approvals. */
+    public function reopenByTeacher(User $teacher, TeacherAssignmentRecipient $recipient, array $input): TeacherAssignmentRecipient
+    {
+        TeacherFeatures::abortUnlessEnabled();
+        $changed = false;
+        $fresh = DB::transaction(function () use ($teacher, $recipient, $input, &$changed) {
+            $locked = TeacherAssignmentRecipient::query()->with(['assignment', 'student'])->lockForUpdate()->findOrFail($recipient->id);
+            $assignment = $locked->assignment;
+            if (! $assignment || (int) $assignment->teacher_id !== (int) $teacher->id
+                || ! $teacher->isTeacher() || ! $this->access->allows($teacher, $locked->student)) {
+                abort(404);
+            }
+            $evidence = is_array($locked->completion_evidence) ? $locked->completion_evidence : [];
+            $reviews = is_array($evidence['reviews'] ?? null) ? $evidence['reviews'] : [];
+            // A lost response can be retried, even after the student has moved on.
+            foreach ($reviews as $review) {
+                if (($review['kind'] ?? null) === 'reopened'
+                    && ($review['client_request_id'] ?? null) === $input['client_request_id']) {
+                    return $locked;
+                }
+            }
+            if ($this->lifecycleStatus($locked) !== AssignmentStatus::Completed->value) {
+                throw ValidationException::withMessages(['assignment' => 'Only completed homework can be reopened.']);
+            }
+            if (count($reviews) !== (int) $input['review_version']) {
+                throw ValidationException::withMessages(['assignment' => 'This homework has changed. Refresh it before reopening.']);
+            }
+            $at = now()->toIso8601String();
+            $note = $this->nullableText($input['note'] ?? null);
+            // Include practice done after approval: reopening always requires new work.
+            $evidence['correction_activity_baseline'] = (int) $this->progressForRecipient($locked)['lifetime_activity_count'];
+            $evidence['correction_requested_at'] = $at;
+            $evidence['correction_note'] = $note;
+            $evidence = $this->appendReviewRecord($evidence, 'reopened', $note, $at);
+            $index = array_key_last($evidence['reviews']);
+            $evidence['reviews'][$index] += [
+                'teacher_id' => (int) $teacher->id,
+                'previous_approved_at' => $locked->completed_at?->toIso8601String(),
+                'client_request_id' => $input['client_request_id'],
+            ];
+            unset($evidence['teacher_reviewed_at']);
+            $locked->forceFill([
+                'status' => AssignmentStatus::InProgress->value,
+                'completed_at' => null,
+                // Legacy completed records may lack a separate submission timestamp.
+                'student_completed_at' => $locked->student_completed_at ?? $locked->completed_at ?? now(),
+                'completion_evidence' => $evidence,
+            ])->save();
+            if ($assignment->learning_plan_id) {
+                $conflict = LearningPlan::query()->where('teacher_id', $teacher->id)
+                    ->where('student_id', $locked->student_id)
+                    ->where('id', '!=', $assignment->learning_plan_id)
+                    ->where('status', LearningPlanStatus::Active->value)->lockForUpdate()->exists();
+                LearningPlan::query()->whereKey($assignment->learning_plan_id)
+                    ->where('status', LearningPlanStatus::Completed->value)
+                    ->update(['status' => $conflict ? LearningPlanStatus::Paused->value : LearningPlanStatus::Active->value]);
+            }
+            app(RevisionReminderSyncService::class)->syncTeacherAssignmentRecipient($locked, reopenCompleted: true);
+            $changed = true;
+
+            return $locked->refresh()->load(['assignment', 'student']);
+        });
+        TeacherOverviewCache::forget((int) $teacher->id);
+        if ($changed) {
+            $this->notifyLearningEvent(fn () => app(LearningTaskNotifier::class)->assignmentReviewed($fresh->student, $fresh, 'reopened'));
+        }
+
+        return $fresh;
+    }
+
     public function addLearnerMessage(
         User $student,
         TeacherAssignmentRecipient $recipient,
@@ -1036,8 +1106,8 @@ class TeacherAssignmentService
     /**
      * A recipient is the source of truth for whether linked work may be added.
      * Do not let a stale browser tab attach more activity after submission.
-     * Approved work may be practised again, but cannot be resubmitted or
-     * moved back into the assignment workflow.
+     * Approved work may be practised again, but cannot be resubmitted unless
+     * its teacher explicitly reopens it into a new submission cycle.
      */
     private function assertStudentCanWorkOn(
         User $student,
@@ -1409,6 +1479,7 @@ class TeacherAssignmentService
             'student_id' => (int) $recipient->student_id,
             'status' => $status,
             'review_state' => $this->reviewState($recipient),
+            'review_version' => count($recipient->completion_evidence['reviews'] ?? []),
             'student_submitted_at' => $recipient->student_completed_at?->toIso8601String(),
             'teacher_approved_at' => $status === AssignmentStatus::Completed->value && $recipient->completed_at !== null
                 ? $recipient->completed_at->toIso8601String()

@@ -248,10 +248,12 @@ final class LearningTaskNotifier
     {
         $stamp = $recipient->updated_at?->getTimestamp() ?? now()->getTimestamp();
         $approved = $decision === 'approved';
-        $this->once($student, 'assignment-review:'.$recipient->id.':'.$stamp, [
+        $reopened = $decision === 'reopened';
+        $key = $reopened ? 'assignment-reopen:'.$recipient->id.':'.count($recipient->completion_evidence['reviews'] ?? []) : 'assignment-review:'.$recipient->id.':'.$stamp;
+        $this->once($student, $key, [
             'type' => $approved ? 'assignment_approved' : 'assignment_correction',
-            'title' => $approved ? 'Task reviewed' : 'Correction requested',
-            'body' => $approved ? 'A teacher reviewed submitted work.' : 'A teacher asked for a correction.',
+            'title' => $reopened ? 'Homework reopened' : ($approved ? 'Task reviewed' : 'Correction requested'),
+            'body' => $reopened ? 'Your teacher reopened this homework. Practise and submit it again.' : ($approved ? 'A teacher reviewed submitted work.' : 'A teacher asked for a correction.'),
             'href' => $this->dashboardHref([
                 'tab' => 'learning',
                 'assignment_recipient' => (int) $recipient->id,

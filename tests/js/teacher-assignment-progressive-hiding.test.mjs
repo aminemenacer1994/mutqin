@@ -22,7 +22,7 @@ const merged = mergeProgressiveHidingIntoSessionSettings({
 assert.equal(merged.ok, true)
 assert.equal(merged.session_settings.technique, 'blur')
 
-assert.match(task, /TeacherAssignmentProgressiveHidingFields/)
+assert.doesNotMatch(task, /TeacherAssignmentProgressiveHidingFields/)
 assert.match(hidingFields, /teacher-form-field--full/)
 assert.match(hidingFields, /assignment_progressive_hiding_enable/)
 assert.match(hidingFields, /assignment_hiding_preview/)

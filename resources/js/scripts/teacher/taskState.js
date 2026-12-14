@@ -367,7 +367,7 @@ export function studentTaskMatchesFilter(row, filter) {
   if (filter === 'overdue') return taskIsOverdue(row)
   if (filter === 'completed') return lifecycle === TASK_LIFECYCLE.COMPLETED
   if (filter === 'needs_review') return lifecycle === TASK_LIFECYCLE.NEEDS_REVIEW
-  if (filter === 'submitted') return lifecycle === TASK_LIFECYCLE.SUBMITTED
+  if (filter === 'submitted') return lifecycle === TASK_LIFECYCLE.SUBMITTED || lifecycle === TASK_LIFECYCLE.NEEDS_REVIEW
   if (filter === 'todo') {
     return lifecycle === TASK_LIFECYCLE.NOT_STARTED
       || lifecycle === TASK_LIFECYCLE.IN_PROGRESS
@@ -481,15 +481,21 @@ export function teacherTaskDetailTimeline(row, t, formatWhen) {
   })
 
   const correctionReviews = (Array.isArray(row.completion_evidence?.reviews) ? row.completion_evidence.reviews : [])
-    .filter((item) => item && typeof item === 'object' && item.kind === 'correction')
+    .filter((item) => item && typeof item === 'object' && ['correction', 'reopened'].includes(item.kind))
   if (correctionReviews.length) {
     correctionReviews.forEach((review, index) => {
       const note = String(review.note || '').trim()
       const current = lifecycle === TASK_LIFECYCLE.REVISION_REQUESTED && index === correctionReviews.length - 1
+      if (review.kind === 'reopened' && review.previous_approved_at) {
+        steps.push({
+          id: `previous-approval-${index}`, icon: 'bi-patch-check', label: t('teacher.task_step_reviewed'),
+          when: formatWhen(review.previous_approved_at), iso: review.previous_approved_at, state: 'is-done',
+        })
+      }
       steps.push({
         id: `revision-${index}`,
         icon: 'bi-arrow-counterclockwise',
-        label: t('teacher.task_step_revision'),
+        label: t(review.kind === 'reopened' ? 'teacher.task_step_reopened' : 'teacher.task_step_revision'),
         detail: note || t('teacher.task_detail_status_revision'),
         when: review.at ? formatWhen(review.at) : '',
         iso: review.at || '',

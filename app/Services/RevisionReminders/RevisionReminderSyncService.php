@@ -134,7 +134,7 @@ final class RevisionReminderSyncService
         ]);
     }
 
-    public function syncTeacherAssignmentRecipient(TeacherAssignmentRecipient $recipient): ?RevisionReminder
+    public function syncTeacherAssignmentRecipient(TeacherAssignmentRecipient $recipient, bool $reopenCompleted = false): ?RevisionReminder
     {
         $recipient->loadMissing('assignment', 'student');
         $assignment = $recipient->assignment;
@@ -169,6 +169,7 @@ final class RevisionReminderSyncService
         return $this->upsertOpen($student, [
             'source_type' => RevisionReminderSource::TeacherAssignment->value,
             'source_key' => $sourceKey,
+            'reopen_completed' => $reopenCompleted,
             'surah_number' => (int) $assignment->surah_number,
             'ayah_start' => (int) $assignment->ayah_start,
             'ayah_end' => (int) $assignment->ayah_end,
@@ -667,8 +668,9 @@ final class RevisionReminderSyncService
                 [RevisionReminderStatus::Completed->value, RevisionReminderStatus::Cancelled->value],
                 true
             )) {
-                // Re-open only when due date moved forward for a new cycle.
-                if ($existing->completed_at && $dueAt->lessThanOrEqualTo($existing->due_at)) {
+                // A teacher reopening the task explicitly starts a new cycle;
+                // ordinary sync still requires the due date to move forward.
+                if (empty($attributes['reopen_completed']) && $existing->completed_at && $dueAt->lessThanOrEqualTo($existing->due_at)) {
                     return $existing;
                 }
             }
@@ -692,6 +694,9 @@ final class RevisionReminderSyncService
                     'status' => $status,
                     'snoozed_until' => null,
                 ]);
+                if (! empty($attributes['reopen_completed'])) {
+                    $fill += ['completed_at' => null, 'completed_via' => null, 'notified_in_app_at' => null, 'emailed_at' => null];
+                }
                 if (! $keepNotify) {
                     $fill['notified_in_app_at'] = $attributes['notified_in_app_at'];
                     $fill['emailed_at'] = $attributes['emailed_at'] ?? null;

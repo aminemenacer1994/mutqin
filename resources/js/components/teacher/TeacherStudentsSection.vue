@@ -3,6 +3,7 @@
     <header class="teacher-page-header teacher-page-header--actions">
       <div><p class="teacher-kicker">{{ t('teacher.workspace_label') }}</p><h1 class="teacher-page-header__title">{{ t('teacher.nav_students') }}<BetaTeacherTip section="students" /></h1></div>
       <div class="teacher-page-header__aside d-flex flex-wrap align-items-center gap-2">
+        <button type="button" class="btn btn-primary btn-sm" @click="$emit('add-student')"><i class="bi bi-person-plus" aria-hidden="true"></i>{{ t('beta_setup.add') }}</button>
         <span class="teacher-page-count">{{ meta.total || students.length }} {{ t('teacher.kpi_students') }}</span>
         <button type="button" class="btn btn-outline-secondary btn-sm" data-tour="teacher-import-students" @click="$emit('import-students')">
           <i class="bi bi-upload" aria-hidden="true"></i>
@@ -31,7 +32,7 @@
         class="teacher-student-toolbar__divider"
         aria-hidden="true"
       ></span>
-      <div class="teacher-student-toolbar__group">
+      <TeacherMobileFilters class="teacher-student-toolbar__group">
       <div
         class="teacher-student-toolbar__fields d-flex gap-2"
       >
@@ -99,7 +100,7 @@
       >
         {{ viewingArchived ? t('teacher.student_roster_active') : t('teacher.student_roster_archived') }}
       </button>
-      </div>
+      </TeacherMobileFilters>
     </div>
 
     <TeacherWorkspaceSkeleton v-if="showBlockingLoad" variant="students" />
@@ -148,6 +149,7 @@
 </template>
 
 <script>
+import TeacherMobileFilters from './TeacherMobileFilters.vue'
 import BetaTeacherTip from './BetaTeacherTip.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
@@ -165,7 +167,7 @@ import {
 
 export default {
   name: 'TeacherStudentsSection',
-  components: { BetaTeacherTip, DashIconButton, TeacherStudentSearch, TeacherEmpty, TeacherPagination, TeacherStudentTable, TeacherWorkspaceSkeleton },
+  components: { TeacherMobileFilters, BetaTeacherTip, DashIconButton, TeacherStudentSearch, TeacherEmpty, TeacherPagination, TeacherStudentTable, TeacherWorkspaceSkeleton },
   mixins: [i18nMixin, teacherViewportMixin],
   props: {
     filters: { type: Object, required: true },
@@ -178,7 +180,7 @@ export default {
     formatWhen: { type: Function, required: true },
     directoryStudents: { type: Array, default: () => [] },
   },
-  emits: ['update:filters', 'search', 'queue-search', 'page', 'open-student', 'assign-revision', 'assign-selected', 'import-students', 'open-messages', 'restore-student'],
+  emits: ['add-student', 'update:filters', 'search', 'queue-search', 'page', 'open-student', 'assign-revision', 'assign-selected', 'import-students', 'open-messages', 'restore-student'],
   data() {
     return { compactView: true, visibleColumns: loadPerformanceColumns() }
   },

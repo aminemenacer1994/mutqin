@@ -2,7 +2,6 @@
   <section class="teacher-stack teacher-plan-hub" data-feature="learning-plans" data-tour="teacher-plans">
     <header class="teacher-page-header teacher-page-header--actions">
       <div>
-        <p class="teacher-kicker">{{ t('teacher.workspace_label') }}</p>
         <h1 class="teacher-page-header__title">{{ t('teacher.nav_plans') }}<BetaTeacherTip section="plans" /></h1>
       </div>
       <div class="teacher-page-header__aside d-flex flex-wrap align-items-center gap-2">
@@ -25,40 +24,13 @@
           autocomplete="off"
         >
       </label>
-      <div class="teacher-plan-toolbar__filters">
-      <div class="teacher-student-toolbar__fields d-flex gap-2">
-        <label class="teacher-field teacher-field--inline teacher-student-toolbar__field">
-          <span class="visually-hidden">{{ t('teacher.student') }}</span>
-          <select ref="picker" v-model="studentId" class="form-select form-select-sm">
-            <option value="">{{ t('teacher.all_students') }}</option>
-            <option v-for="student in students" :key="student.id" :value="String(student.id)">{{ student.name }}</option>
-          </select>
-        </label>
-        <label class="teacher-field teacher-field--inline teacher-student-toolbar__field">
-          <span class="visually-hidden">{{ t('teacher.plan_sort') }}</span>
-          <select v-model="sort" class="form-select form-select-sm">
-            <option value="recent">{{ t('teacher.plan_sort_recent') }}</option>
-            <option value="due">{{ t('teacher.plan_sort_due') }}</option>
-            <option value="progress">{{ t('teacher.plan_sort_progress') }}</option>
-          </select>
-        </label>
-      </div>
-      <div class="teacher-task-filter-shell">
-        <div class="btn-group btn-group-sm teacher-task-filters" role="group" :aria-label="t('teacher.col_status')">
-          <button
-            v-for="filter in statusFilters"
-            :key="filter.id"
-            type="button"
-            class="btn btn-outline-secondary btn-sm"
-            :class="{ 'is-active': status === filter.id }"
-            :aria-pressed="status === filter.id ? 'true' : 'false'"
-            @click="status = filter.id"
-          >
-            {{ filter.label }}
-          </button>
-        </div>
-      </div>
-      </div>
+      <label class="teacher-field teacher-field--inline teacher-student-toolbar__field">
+        <span class="visually-hidden">{{ t('teacher.student') }}</span>
+        <select ref="picker" v-model="studentId" class="form-select form-select-sm">
+          <option value="">{{ t('teacher.all_students') }}</option>
+          <option v-for="student in students" :key="student.id" :value="String(student.id)">{{ student.name }}</option>
+        </select>
+      </label>
     </div>
 
     <TeacherFeedback :message="error" retry :busy="loading" @retry="load" />
@@ -116,17 +88,6 @@ export default {
       ...saved,
       ...(this.initialStudentId ? { studentId: String(this.initialStudentId) } : {}),
     }
-  },
-  computed: {
-    statusFilters() {
-      return [
-        { id: 'all', label: this.t('teacher.plan_filter_all') },
-        { id: 'active', label: this.t('teacher.plan_status_active') },
-        { id: 'draft', label: this.t('teacher.plan_filter_drafts') },
-        { id: 'paused', label: this.t('teacher.plan_status_paused') },
-        { id: 'completed', label: this.t('teacher.plan_status_completed') },
-      ]
-    },
   },
   watch: {
     initialStudentId(value) {

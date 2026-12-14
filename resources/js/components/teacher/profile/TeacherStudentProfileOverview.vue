@@ -234,10 +234,8 @@ export default {
     },
     assessmentLine() {
       const row = this.latestAssessment
-      if (!row || row.tajweed_score === null || row.tajweed_score === undefined) return ''
-      const when = row.assessed_at ? this.formatWhen(row.assessed_at) : ''
-      const score = this.t('teacher.profile_assessment_score', { score: row.tajweed_score })
-      return when ? `${score} · ${when}` : score
+      if (!row?.assessed_at) return ''
+      return this.formatWhen(row.assessed_at)
     },
     assessmentNote() {
       return this.latestAssessment?.note || ''

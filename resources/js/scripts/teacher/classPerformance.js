@@ -53,10 +53,7 @@ export function learningStatusLabel(key, t) {
 export function lastAssessmentLabel(student, formatWhen, t) {
   const assessment = student?.last_teacher_assessment
   if (!assessment?.assessed_at) return t('teacher.performance_no_assessment')
-  const score = assessment.tajweed_score
-  const when = formatWhen(assessment.assessed_at)
-  if (score == null) return when
-  return t('teacher.performance_assessment_score', { score, when })
+  return formatWhen(assessment.assessed_at)
 }
 
 const REMOVED_PERFORMANCE_COLUMNS = new Set(['class', 'tracks', 'homework', 'ai'])

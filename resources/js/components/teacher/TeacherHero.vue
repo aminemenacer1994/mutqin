@@ -15,20 +15,13 @@
       </div>
       <div class="teacher-hero__actions">
         <button type="button" class="btn btn-primary" data-sandbox-tour="teacher-new-assignment" @click="$emit('create-assignment')">
-          <i class="bi bi-plus-lg" aria-hidden="true"></i>{{ t('teacher.assign_task') }}
+          <i class="bi bi-plus-lg" aria-hidden="true"></i>{{ t(mobileShell ? 'teacher.profile_assign_homework' : 'teacher.assign_task') }}
         </button>
-        <button
-          v-if="mobileShell"
-          type="button"
-          class="btn btn-outline-secondary teacher-hero__attendance"
-          @click="$emit('open-attendance')"
-        >
-          <i class="bi bi-calendar-check" aria-hidden="true"></i>{{ t('teacher.nav_attendance') }}
-        </button>
+
       </div>
     </div>
     <ConnectPrompt
-      v-if="!organisationName && !teacherBeta"
+      v-if="!mobileShell && !organisationName && !teacherBeta"
       storage-key="mutqin_connect_prompt_teacher"
       :title="t('ui.connections_connect_title')"
       :body="t('ui.connections_prompt_teacher')"

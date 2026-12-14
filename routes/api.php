@@ -426,6 +426,7 @@ Route::middleware('auth:sanctum')->group(function () {
                 Route::delete('/notes/{note}', [TeacherDashboardController::class, 'destroyAssignmentMessage'])->name('api.teacher.notes.destroy');
                 Route::post('/assignment-recipients/{recipient}/approve', [TeacherDashboardController::class, 'approveAssignmentRecipient'])->name('api.teacher.assignment-recipients.approve');
                 Route::post('/assignment-recipients/{recipient}/correction', [TeacherDashboardController::class, 'requestAssignmentCorrection'])->name('api.teacher.assignment-recipients.correction');
+                Route::post('/assignment-recipients/{recipient}/reopen', [TeacherDashboardController::class, 'reopenAssignmentRecipient'])->name('api.teacher.assignment-recipients.reopen');
                 Route::post('/assignment-recipients/{recipient}/cancel', [TeacherDashboardController::class, 'cancelAssignmentRecipient'])->name('api.teacher.assignment-recipients.cancel');
                 Route::post('/assignment-recipients/{recipient}/reassign', [TeacherDashboardController::class, 'reassignAssignmentRecipient'])->name('api.teacher.assignment-recipients.reassign');
                 Route::post('/assignments/{assignment}/duplicate', [TeacherDashboardController::class, 'duplicateAssignment'])->name('api.teacher.assignments.duplicate');

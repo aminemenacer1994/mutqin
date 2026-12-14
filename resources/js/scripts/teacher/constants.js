@@ -14,7 +14,7 @@ export const TEACHER_NAV = [
     id: 'assignments',
     label: 'teacher.nav_assignments_desk',
     shortLabel: 'teacher.nav_assignments_short',
-    mobileLabel: 'teacher.nav_tasks_short',
+    mobileLabel: 'teacher.tab_homework',
     icon: 'bi bi-journal-text',
   },
   { id: 'plans', label: 'teacher.nav_plans', shortLabel: 'teacher.nav_plans_short', icon: 'bi bi-calendar-week', mobile: false },
@@ -53,7 +53,6 @@ export { canonicalTeacherProfileSection, teacherProfileFetchSection } from './pr
 export const TEACHER_ACCOUNT_TABS = [
   { id: 'profile', label: 'teacher.tab_profile', icon: 'bi bi-person' },
   { id: 'classes', label: 'teacher.account_classes', icon: 'bi bi-people' },
-  { id: 'connections', label: 'ui.connections_my_title', icon: 'bi bi-diagram-3' },
   { id: 'photo', label: 'dashboard.settings_photo_tab', icon: 'bi bi-camera' },
 ]
 

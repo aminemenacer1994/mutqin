@@ -1,5 +1,24 @@
 # Mutqin 2.0 — Implementation progress
 
+## Explicit homework reopening (14 Dec 2026)
+
+- User authorized a new reopening workflow. Added a confirmed Reopen homework action to completed Homework and student-profile details, sharing one component and teacher API endpoint.
+- Reopening records the teacher, prior approval date and optional note; earlier submissions and feedback stay saved. Fresh linked practice and another student submission are required before approval. Task-specific audio requirements remain unchanged.
+- Owner/consent checks, a request UUID and review-version checks prevent unauthorized, duplicate and stale reopening requests. Completed linked plans and reminders return to an appropriate open state; an existing active plan is respected and archived plans stay archived.
+- Five API tests pass (60 assertions), covering the full repeated submission cycle, permission failures, stale retries, audio requirements, reminders and plan conflicts. The timeline regression also passes. Reopening passed browser save/reload and confirmation checks at 320/390/768/1440 in light/dark. The expanded PHP regression has 115 passes and the same 6 baseline failures (121 tests, 1,601 assertions). Full browser/build verification is recorded in the [mobile audit](MOBILE_TEACHER_OVERHAUL.md).
+
+
+## Mobile teacher overhaul (13 Dec 2026)
+
+- Implemented the mobile Home, Students, Homework, student profile, Attendance, Learning Plans, Messages and More layouts using the existing teacher shell and tokens. Complex teacher dialogs now fill the phone viewport; desktop tables and sidebar remain available above the existing 992px breakpoint.
+- Simplified student/plan rows and homework actions, added a direct Add student form through the existing import/enrolment service, retained bulk homework selection, and added profile shortcuts to plans and messages. The five bottom destinations are Home, Students, Homework, Messages and More; the header avatar opens Profile.
+- Fixed long-name wrapping, cramped audio transport controls, mobile disclosure defaults, touch selection, More-menu focus restoration, bottom-navigation overlap, and the message composer at short viewport heights. Audio remains required only on tasks configured to require it, as explicitly requested.
+- Production build, theme CSS gate, five focused JavaScript test files, and mobile browser validation passed. The matrix covers 320, 360, 375, 390, 393, 412, 430, 480, 768, 1024 and 1440px, light/dark mode, landscape, and separate 200% text checks. Registration/onboarding and CSV import passed at 390/768/1440px.
+- Actual local workflows exercised: student creation/double-click protection, profile messaging, text and synthetic voice feedback, recording playback, bulk homework assignment, review completion, return for correction, resubmission/approval, attendance persistence, and plan creation/editing. Empty/loading/error/retry states and avatar navigation passed.
+- Backend regression: 102 of 108 tests passed (1,490 assertions); all six failures also reproduce on an isolated unchanged HEAD checkout. They concern two audio URL responses, a learner endpoint, revoked-beta login redirect, and two invite-registration expectations. These failures were present before the reopening backend addition documented above.
+- Remaining scope decisions: attendance retains its existing automatic saves; no duplicate Save button was added. The reopening rule conflict was resolved by explicit user authorization on 14 December; see the update above. Physical iOS Safari/Android keyboard and safe-area behavior still require device QA.
+- Full route/component audit, reproduction notes, and evidence: [MOBILE_TEACHER_OVERHAUL.md](MOBILE_TEACHER_OVERHAUL.md).
+
 ## Teacher mobile simplification (10 Dec 2026)
 
 - Reduced the first screen of Students, Assignments, Plans, and Attendance by keeping search and primary actions visible while moving secondary filters into expandable controls on mobile. Desktop filters stay visible.

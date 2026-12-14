@@ -9,7 +9,8 @@
   >
     <div class="teacher-messages-layout teacher-messages-layout--profile">
     <section class="teacher-direct-thread teacher-direct-thread--chat teacher-direct-thread--full" :aria-label="profile.student && profile.student.name ? profile.student.name : t('teacher.messages')">
-      <header class="teacher-direct-thread__head">
+      <details class="teacher-direct-thread__head" :open="!mobileShell">
+        <summary v-if="mobileShell">{{ t('teacher.message_search') }}</summary>
         <label class="teacher-direct-thread__search">
           <span class="visually-hidden">{{ t('teacher.message_search') }}</span>
           <input v-model="search" type="search" :placeholder="t('teacher.message_search')">
@@ -22,7 +23,10 @@
             {{ t('teacher.messages_related_tasks') }}
           </button>
         </div>
-      </header>
+        <div v-if="mobileShell" class="teacher-direct-thread__replies" role="group" :aria-label="t('teacher.message_replies')">
+          <button v-for="key in quickReplies" :key="key" type="button" class="btn btn-sm btn-outline-secondary" :disabled="saving" @click="useReply(key)">{{ t(key) }}</button>
+        </div>
+      </details>
 
       <p v-if="taskContext?.title" class="teacher-direct-thread__context">
         <span>{{ t('teacher.messages_about_task', { task: taskContext.title }) }}</span>
@@ -86,9 +90,10 @@
       </div>
 
       <form class="teacher-direct-thread__composer" :aria-busy="saving ? 'true' : 'false'" @submit.prevent="send">
-        <div class="teacher-direct-thread__replies" role="group" :aria-label="t('teacher.message_replies')">
+        <details v-if="!mobileShell" class="teacher-direct-thread__reply-options" open><summary>{{ t('teacher.message_replies') }}</summary><div class="teacher-direct-thread__replies" role="group" :aria-label="t('teacher.message_replies')">
           <button v-for="key in quickReplies" :key="key" type="button" class="btn btn-sm btn-outline-secondary" :disabled="saving" @click="useReply(key)">{{ t(key) }}</button>
         </div>
+        </details>
         <label class="visually-hidden" for="teacher-direct-reply">{{ t('teacher.message') }}</label>
         <textarea
           id="teacher-direct-reply"
@@ -121,6 +126,7 @@
 
 <script>
 import { teacherErrorMessage } from '../../../scripts/teacher/errors'
+import { teacherViewportMixin } from '../../../mixins/teacherViewportMixin'
 import { i18nMixin } from '../../../mixins/i18nMixin'
 import { learningApi } from '../../../scripts/api/learning'
 import TeacherAudioFeedbackPlayer from '../TeacherAudioFeedbackPlayer.vue'
@@ -138,7 +144,7 @@ export default {
   name: 'TeacherStudentProfileMessages',
   directives: { autoGrow },
   components: { TeacherAudioFeedbackPlayer, TeacherSectionPane, TeacherVoiceNoteControls },
-  mixins: [i18nMixin],
+  mixins: [i18nMixin, teacherViewportMixin],
   props: {
     profile: { type: Object, required: true },
     formatWhen: { type: Function, required: true },

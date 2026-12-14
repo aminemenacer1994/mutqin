@@ -18,6 +18,13 @@
       </p>
       <p v-if="passagePreview" class="teacher-homework-form__preview">{{ passagePreview }}</p>
       <div class="teacher-form-grid teacher-form-grid--task">
+        <details v-if="!editing" class="teacher-form-field teacher-form-field--full teacher-bulk-picker">
+          <summary>{{ t('teacher.mobile_multiple_students') }}<span v-if="bulkStudents.length"> ({{ bulkStudents.length }})</span></summary>
+          <label class="teacher-field"><span>{{ t('teacher.search') }}</span><input v-model="bulkQuery" class="form-control" type="search"></label>
+          <div class="teacher-bulk-picker__list">
+            <label v-for="student in bulkOptions" :key="student.id"><input type="checkbox" :checked="selectedStudentIds.includes(Number(student.id))" @change="toggleBulkStudent(student, $event.target.checked)"><span dir="auto">{{ student.name }}</span></label>
+          </div>
+        </details>
         <div v-if="bulkStudents.length" class="teacher-form-field teacher-form-field--full">
           <p class="form-label mb-1">{{ t('teacher.task_bulk_selected', { n: bulkStudents.length }) }}</p>
           <p class="mb-2">{{ t('teacher.task_bulk_confirm') }}</p>
@@ -38,6 +45,7 @@
               role="combobox"
               aria-autocomplete="list"
               :aria-controls="`${formId}-student-options`"
+              :aria-activedescendant="studentOptionsOpen && filteredStudents[highlightedStudent] ? `${formId}-student-option-${highlightedStudent}` : undefined"
               :aria-expanded="studentOptionsOpen ? 'true' : 'false'"
               :placeholder="t('teacher.student_search_placeholder')"
               :disabled="editing"
@@ -51,7 +59,7 @@
               @blur="closeStudentOptions"
             >
             <ul v-if="studentOptionsOpen && !editing" :id="`${formId}-student-options`" class="teacher-task-modal__student-options" role="listbox">
-              <li v-for="(student, index) in filteredStudents" :key="student.id" role="option" :aria-selected="index === highlightedStudent" :class="{ 'is-highlighted': index === highlightedStudent }" @mousedown.prevent="chooseStudent(student)">{{ student.name }}</li>
+              <li v-for="(student, index) in filteredStudents" :key="student.id" :id="`${formId}-student-option-${index}`" role="option" :aria-selected="index === highlightedStudent" :class="{ 'is-highlighted': index === highlightedStudent }" @mousedown.prevent @click.prevent="chooseStudent(student)">{{ student.name }}</li>
               <li v-if="!filteredStudents.length" class="teacher-task-modal__student-no-results">{{ t('teacher.student_no_results') }}</li>
             </ul>
           </div>
@@ -63,14 +71,6 @@
             <option v-for="type in taskTypes" :key="type.id" :value="type.id">{{ t(type.labelKey) }}</option>
           </select>
           <p v-if="workflowNote" class="text-body-secondary small mb-0 mt-1">{{ workflowNote }}</p>
-        </div>
-        <div v-if="showHifzStage" class="teacher-form-field teacher-form-field--half">
-          <label class="form-label" :for="`${formId}-stage`">{{ t('teacher.hifz_stage') }}</label>
-          <select :id="`${formId}-stage`" class="form-select" :value="form.hifz_category || 'sabaq'" @change="patch('hifz_category', $event.target.value)">
-            <option value="sabaq">{{ t('teacher.hifz_sabaq') }}</option>
-            <option value="sabqi">{{ t('teacher.hifz_sabqi') }}</option>
-            <option value="manzil">{{ t('teacher.hifz_manzil') }}</option>
-          </select>
         </div>
         <div class="teacher-form-field teacher-form-field--half">
           <label class="form-label" :for="`${formId}-surah`">{{ t('teacher.surah') }}</label>
@@ -87,13 +87,7 @@
         <div v-if="rangeError" class="teacher-form-field teacher-form-field--full">
           <p :id="`${formId}-range-error`" class="text-danger small mb-0" role="alert">{{ rangeError }}</p>
         </div>
-        <TeacherAssignmentExaminationFields
-          :form-id="formId"
-          :form="form"
-          :saving="saving"
-          @update:form="$emit('update:form', $event)"
-        />
-        <div v-if="!isExaminationTask" class="teacher-form-field teacher-form-field--half teacher-form-field--reps">
+        <div v-if="!isExaminationTask && showTargetError" class="teacher-form-field teacher-form-field--half teacher-form-field--reps">
           <label class="form-label" :for="`${formId}-reps`">{{ requirementLabel }}</label>
           <input :id="`${formId}-reps`" class="form-control" :class="{ 'is-invalid': showTargetError }" :value="form.repetition_target" type="number" min="1" max="50" inputmode="numeric" required :aria-invalid="showTargetError ? 'true' : 'false'" :aria-describedby="showTargetError ? `${formId}-reps-error` : undefined" @input="patch('repetition_target', $event.target.value)">
           <p v-if="showTargetError" :id="`${formId}-reps-error`" class="text-danger small mb-0 mt-1" role="alert">{{ targetError }}</p>
@@ -122,28 +116,7 @@
           >
           <p v-if="showDueError" :id="`${formId}-due-error`" class="text-danger small mb-0 mt-1" role="alert">{{ dueError }}</p>
         </div>
-        <div class="teacher-form-field teacher-form-field--half teacher-form-field--priority">
-          <label class="form-label" :for="`${formId}-priority`">{{ t('teacher.priority') }}</label>
-          <select :id="`${formId}-priority`" class="form-select" :value="form.priority || 'normal'" @change="patch('priority', $event.target.value)">
-            <option value="low">{{ t('teacher.priority_low') }}</option>
-            <option value="normal">{{ t('teacher.priority_normal') }}</option>
-            <option value="high">{{ t('teacher.priority_high') }}</option>
-          </select>
         </div>
-        </div>
-        <TeacherAssignmentListeningFields
-          :form-id="formId"
-          :form="form"
-          :saving="saving"
-          @update:form="$emit('update:form', $event)"
-        />
-        <TeacherAssignmentProgressiveHidingFields
-          :form-id="formId"
-          :form="form"
-          :saving="saving"
-          :memorisation-url="memorisationUrl"
-          @update:form="$emit('update:form', $event)"
-        />
         <div class="teacher-form-field teacher-form-field--full">
           <label class="form-label" :for="`${formId}-feedback`">{{ t('teacher.feedback') }} <span class="text-body-secondary fw-normal">{{ t('teacher.optional_short') }}</span></label>
           <textarea :id="`${formId}-feedback`" class="form-control" :value="form.feedback" rows="2" maxlength="2000" :placeholder="t('teacher.task_message_prompt')" @input="patch('feedback', $event.target.value)"></textarea>
@@ -191,9 +164,6 @@
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
 import TeacherDialog from './TeacherDialog.vue'
-import TeacherAssignmentListeningFields from './TeacherAssignmentListeningFields.vue'
-import TeacherAssignmentExaminationFields from './TeacherAssignmentExaminationFields.vue'
-import TeacherAssignmentProgressiveHidingFields from './TeacherAssignmentProgressiveHidingFields.vue'
 import TeacherSurahSelect from './TeacherSurahSelect.vue'
 import TeacherVoiceNoteControls from './TeacherVoiceNoteControls.vue'
 import TeacherAudioFeedbackPlayer from './TeacherAudioFeedbackPlayer.vue'
@@ -214,9 +184,6 @@ export default {
   name: 'TeacherTaskSheet',
   components: {
     TeacherDialog,
-    TeacherAssignmentListeningFields,
-    TeacherAssignmentExaminationFields,
-    TeacherAssignmentProgressiveHidingFields,
     TeacherSurahSelect,
     TeacherVoiceNoteControls,
     TeacherAudioFeedbackPlayer,
@@ -240,6 +207,7 @@ export default {
     const uid = sheetUid
     return {
       formId: `teacher-task-form-${uid}`,
+      bulkQuery: '',
       studentQuery: '',
       studentOptionsOpen: false,
       highlightedStudent: 0,
@@ -287,6 +255,8 @@ export default {
       if (!query) return (this.students || []).slice(0, 10)
       return filterStudentDirectory(this.students, this.studentQuery, { limit: 10 })
     },
+    selectedStudentIds() { return (this.form.student_ids?.length ? this.form.student_ids : [this.form.student_id]).map(Number).filter(Boolean) },
+    bulkOptions() { return this.bulkQuery.trim() ? filterStudentDirectory(this.students, this.bulkQuery, { limit: this.students.length }) : this.students },
     bulkStudents() {
       const ids = Array.isArray(this.form.student_ids) ? this.form.student_ids : []
       if (ids.length < 2) return []
@@ -316,10 +286,6 @@ export default {
     },
     isExaminationTask() {
       return this.form.task_type === 'hifz_examination' || this.form.activity === 'examination'
-    },
-    showHifzStage() {
-      if (this.isExaminationTask) return false
-      return this.form.task_type === 'hifz' || this.form.task_type === 'new_memorisation'
     },
     showRecordingOption() {
       return ['hifz', 'tajweed', 'recitation_check'].includes(this.form.task_type)
@@ -400,6 +366,12 @@ export default {
     },
   },
   methods: {
+    toggleBulkStudent(student, checked) {
+      const ids = this.selectedStudentIds.filter(id => id !== Number(student.id))
+      if (checked) ids.push(Number(student.id))
+      this.$emit('update:form', { ...this.form, student_ids: ids.length > 1 ? ids : [], student_id: ids[0] || '' })
+      if (ids.length <= 1) this.studentQuery = this.students.find(row => Number(row.id) === ids[0])?.name || ''
+    },
     openStudentOptions() {
       window.clearTimeout(this.studentBlurTimer)
       if (!this.editing) this.studentOptionsOpen = true

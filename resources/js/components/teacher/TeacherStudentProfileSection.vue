@@ -68,6 +68,10 @@
         </div>
       </header>
 
+      <div class="teacher-profile-shortcuts">
+        <button type="button" class="btn btn-outline-secondary" @click="$emit('open-plans', profile.student.id)"><i class="bi bi-calendar-week" aria-hidden="true"></i>{{ t('teacher.nav_plans') }}</button>
+        <button type="button" class="btn btn-outline-secondary" @click="$emit('message-student', profile.student.id)"><i class="bi bi-chat-dots" aria-hidden="true"></i>{{ t('teacher.messages') }}</button>
+      </div>
       <div
         :id="tabsId"
         ref="tabStrip"
@@ -110,6 +114,7 @@
             @assign-revision="$emit('assign-revision', $event)"
             @refresh="$emit('refresh')"
             @edit-task="$emit('edit-task', $event)"
+            @remove="$emit('remove', $event)"
             @open-plan="$emit('open-plans', profile.student && profile.student.id)"
             @unsent-change="unsent.tasks = $event"
           />
@@ -242,7 +247,7 @@ export default {
     runArchiveStudent: { type: Function, default: null },
     runRestoreStudent: { type: Function, default: null },
   },
-  emits: ['back', 'change-section', 'assign-revision', 'mark-reviewed', 'refresh', 'edit-task', 'clear-focus', 'set-monitor-period', 'open-plans', 'archive-student', 'restore-student', 'prefill-recommendation'],
+  emits: ['message-student','back', 'change-section', 'assign-revision', 'mark-reviewed', 'refresh', 'edit-task', 'remove', 'clear-focus', 'set-monitor-period', 'open-plans', 'archive-student', 'restore-student', 'prefill-recommendation'],
   data() {
     const uid = Math.random().toString(36).slice(2, 9)
     return {

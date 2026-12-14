@@ -1206,7 +1206,7 @@ export function useTeacherDashboard(authRef) {
     const params = new URLSearchParams(window.location.search)
     if (sessionExpired.value || epoch !== navigationEpoch) return
     if (view.value === 'student' && params.get('student')) {
-      await loadProfile(params.get('student'), params.get('section') || 'ai', false, { force: Boolean(profileFocus.value) })
+      await loadProfile(params.get('student'), params.get('section') || 'tasks', false, { force: Boolean(profileFocus.value) })
     }
   }
 

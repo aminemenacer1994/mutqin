@@ -59,7 +59,7 @@ export default {
   data() {
     return {
       interactionMode: 'marking',
-      categoryOptions: MUSHAF_ANNOTATION_CATEGORIES,
+      categoryOptions: MUSHAF_ANNOTATION_CATEGORIES.filter(([id]) => id !== 'tajweed'),
       annotations: [],
       composerOpen: false,
       saving: false,

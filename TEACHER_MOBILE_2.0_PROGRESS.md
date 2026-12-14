@@ -1,5 +1,7 @@
 # MUTQIN 2.0 — Teacher mobile reconstruction progress
 
+> Historical November baseline. The current implementation and December validation are documented in [the mobile teacher overhaul audit](docs/mutqin-2.0/MOBILE_TEACHER_OVERHAUL.md).
+
 **Date:** 27 Nov 2026  
 **Scope:** Phases 1–14 from the master mobile-first teacher brief (incremental delivery).
 
