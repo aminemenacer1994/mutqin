@@ -5,7 +5,8 @@
     :close-label="t('common.close')"
     :busy="sending"
     :dirty="false"
-    class="learner-task-thread-modal"
+    class="learner-task-thread-modal student-platform-modal"
+    size="lg"
     :dir="textDirection"
     @close="close"
   >

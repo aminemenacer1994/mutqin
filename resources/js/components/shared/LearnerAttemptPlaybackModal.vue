@@ -5,7 +5,7 @@
     :title="t('teacher.learner_playback_title')"
     :eyebrow="subtitle"
     :close-label="t('dashboard.drawer_close')"
-    class="learner-playback-modal"
+    class="learner-playback-modal student-platform-modal"
     data-testid="learner-playback-modal"
     @close="close"
   >

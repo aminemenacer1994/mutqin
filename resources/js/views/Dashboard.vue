@@ -1304,7 +1304,7 @@
       :eyebrow="drawerSubtitle"
       :close-label="t('dashboard.drawer_close')"
       size="lg"
-      class="learner-utility-drawer"
+      class="learner-utility-drawer student-platform-modal"
       :class="drawerMode ? `learner-utility-drawer--${drawerMode}` : ''"
       @close="closeDrawer"
     >
@@ -1606,7 +1606,7 @@
       :busy="reflectionSaving"
       :dirty="reflectionFeeling !== reflectionInitialFeeling || reflectionHelp !== reflectionInitialHelp"
       size="md"
-      class="learner-self-assessment"
+      class="learner-self-assessment student-platform-modal"
       @close="closeSelfAssessment"
     >
       <template #pills><span class="teacher-meta">{{ reflectionPrompt?.title }}</span></template>

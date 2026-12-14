@@ -14,6 +14,8 @@ const taskThread = read('resources/js/components/teacher/LearnerTaskThreadPanel.
 const dashboard = read('resources/js/views/Dashboard.vue')
 const settings = read('resources/js/components/teacher/LearnerSettingsSection.vue')
 
+assert.match(learnerSection, /student-platform-modal/, 'Assignment dialogs use the shared student modal shell')
+assert.match(learnerSection, /StudentModalStatusHero/, 'Assignment detail uses the status hero')
 assert.match(learnerSection, /data-testid="learner-assignment-detail-modal"/, 'Assignment detail uses the shared dialog')
 assert.match(learnerSection, /data-testid="learner-submission-modal"/, 'Submission detail uses the shared dialog')
 assert.match(learnerSection, /data-testid="learner-results-modal"/, 'Results detail uses the shared dialog')
@@ -42,7 +44,7 @@ assert.doesNotMatch(taskThread, /class="user-dashboard learner-task-thread-modal
 
 assert.match(dashboard, /TeacherDialog[\s\S]*learner-self-assessment/, 'Self-assessment uses the shared dialog')
 assert.match(dashboard, /#footer/, 'Self-assessment keeps its actions in the dialog footer')
-assert.match(dashboard, /class="learner-utility-drawer"/, 'Utility drawer uses TeacherDialog')
+assert.match(dashboard, /learner-utility-drawer student-platform-modal/, 'Utility drawer uses the shared student modal shell')
 assert.doesNotMatch(dashboard, /dash-drawer-root user-dashboard teacher-dialog/, 'Utility drawer no longer uses a hand-rolled shell')
 
 assert.match(settings, /dashboard\.jump_profile/, 'Profile page uses the profile title')

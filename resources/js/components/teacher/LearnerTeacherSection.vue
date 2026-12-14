@@ -232,45 +232,68 @@
 
     <TeacherDialog
       :open="Boolean(detailItem)"
-      :title="detailItem ? passageLabel(detailItem) : ''"
+      :title="detailItem ? detailModalTitle(detailItem) : ''"
       :close-label="t('common.close')"
-      size="xl"
-      class="learner-assignment-modal"
+      size="md"
+      class="learner-assignment-modal student-platform-modal"
+      :class="{ 'is-rich': detailItem && detailIsRich(detailItem) }"
       data-testid="learner-assignment-detail-modal"
       @close="closeAssignmentDetail"
     >
       <template #default>
         <div v-if="detailItem" class="learner-assignment-modal__body student-homework-detail">
-          <div class="student-homework-detail__banner" :class="`is-${homeworkFamily(detailItem)}`">
-            <i :class="homeworkFamilyIcon(detailItem)" aria-hidden="true"></i>
-            <div>
-              <strong>{{ homeworkFamilyLabel(detailItem) }}</strong>
-              <span>{{ cardStatusText(detailItem) }}</span>
-            </div>
+          <StudentModalStatusHero
+            :family="homeworkFamily(detailItem)"
+            :icon="homeworkFamilyIcon(detailItem)"
+            :title="homeworkFamilyLabel(detailItem)"
+            :status="cardStatusText(detailItem)"
+            :phase="detailPhase(detailItem)"
+          />
+          <StudentModalFactGrid>
+            <StudentModalFact v-if="teacherName(detailItem)" :label="t('teacher.teacher')" :value="teacherName(detailItem)" />
+            <StudentModalFact v-if="classFact(detailItem).className" :label="t('dashboard.student_area_class')" :value="classFact(detailItem).className" />
+            <StudentModalFact v-if="classFact(detailItem).school" :label="t('ui.connections_teacher_institution')" :value="classFact(detailItem).school" />
+            <StudentModalFact
+              v-if="detailPhase(detailItem) === 'todo' || detailPhase(detailItem) === 'revision'"
+              :label="t('teacher.due')"
+              :value="dueValue(detailItem) || t('teacher.unavailable')"
+            />
+            <StudentModalFact
+              v-if="detailPhase(detailItem) === 'submitted' && displayDate(detailItem.student_submitted_at)"
+              :label="t('teacher.learner_submitted_on')"
+              :value="displayDate(detailItem.student_submitted_at)"
+            />
+            <StudentModalFact
+              v-if="detailPhase(detailItem) === 'completed' && completedWhen(detailItem)"
+              :label="t('dashboard.learning_status_completed')"
+              :value="completedWhen(detailItem)"
+            />
+            <StudentModalFact
+              v-if="progressLabel(detailItem)"
+              :label="attemptFactLabel(detailItem)"
+              :value="progressLabel(detailItem)"
+            />
+          </StudentModalFactGrid>
+          <div
+            v-if="detailPhase(detailItem) !== 'completed' && showProgressBar(detailItem)"
+            class="student-modal-meter"
+            aria-hidden="true"
+          >
+            <span class="student-modal-meter__track">
+              <span :style="{ width: `${progressPercent(detailItem)}%` }"></span>
+            </span>
           </div>
-          <dl class="student-homework-detail__facts">
-            <div v-if="teacherName(detailItem)"><dt>{{ t('teacher.teacher') }}</dt><dd>{{ teacherName(detailItem) }}</dd></div>
-            <div v-if="classFact(detailItem).className"><dt>{{ t('dashboard.student_area_class') }}</dt><dd>{{ classFact(detailItem).className }}</dd></div>
-            <div v-if="classFact(detailItem).school"><dt>{{ t('ui.connections_teacher_institution') }}</dt><dd>{{ classFact(detailItem).school }}</dd></div>
-            <div v-if="detailPhase(detailItem) === 'todo' || detailPhase(detailItem) === 'revision'">
-              <dt>{{ t('teacher.due') }}</dt>
-              <dd>{{ dueValue(detailItem) || t('teacher.unavailable') }}</dd>
-            </div>
-            <div v-if="detailPhase(detailItem) === 'submitted' && displayDate(detailItem.student_submitted_at)">
-              <dt>{{ t('teacher.learner_submitted_on') }}</dt>
-              <dd>{{ displayDate(detailItem.student_submitted_at) }}</dd>
-            </div>
-            <div v-if="detailPhase(detailItem) === 'completed' && completedWhen(detailItem)">
-              <dt>{{ t('dashboard.learning_status_completed') }}</dt>
-              <dd>{{ completedWhen(detailItem) }}</dd>
-            </div>
-            <div v-if="progressLabel(detailItem)"><dt>{{ attemptFactLabel(detailItem) }}</dt><dd>{{ progressLabel(detailItem) }}</dd></div>
-          </dl>
-          <p v-if="detailPhase(detailItem) === 'submitted'" class="student-homework-detail__note">
-            {{ assignmentStatusRationale(detailItem) || t('dashboard.learning_teacher_will_review') }}
-          </p>
-          <section v-if="instructionText(detailItem) || instructionVoice(detailItem)?.available || recitationDemoVoice(detailItem)?.available" class="learner-assignment-modal__section">
-            <h3>{{ t('teacher.assignment_instructions_label') }}</h3>
+          <p
+            v-if="detailPhase(detailItem) === 'completed' && isTeacherApproved(detailItem)"
+            class="student-modal-affirmation"
+          >{{ t('teacher.learner_completion_teacher_reviewed') }}</p>
+          <StudentModalCallout v-if="showDetailCallout(detailItem)" :tone="detailStatusCalloutTone(detailItem)">
+            {{ detailStatusCallout(detailItem) }}
+          </StudentModalCallout>
+          <StudentModalSection
+            v-if="instructionText(detailItem) || instructionVoice(detailItem)?.available || recitationDemoVoice(detailItem)?.available"
+            :title="t('teacher.assignment_instructions_label')"
+          >
             <p v-if="instructionText(detailItem)">{{ instructionText(detailItem) }}</p>
             <TeacherAudioFeedbackPlayer
               v-if="instructionVoice(detailItem)?.available && instructionVoice(detailItem)?.url"
@@ -289,7 +312,7 @@
               :play-label="t('teacher.assignment_recitation_demo_label')"
               :pause-label="t('teacher.pause_recording')"
             />
-          </section>
+          </StudentModalSection>
           <PublishedMushafPassage
             :annotations="detailItem.mushaf_annotations || []"
             :surah="Number(detailItem.assignment?.surah_number || 0)"
@@ -322,9 +345,6 @@
               hide-perfect-banner
             />
           </section>
-          <section v-if="detailPhase(detailItem) !== 'completed' && showProgressBar(detailItem)" class="learner-assignment-modal__section">
-            <span class="learner-teacher__progress" aria-hidden="true"><span :style="{ width: `${progressPercent(detailItem)}%` }"></span></span>
-          </section>
           <section v-if="detailPhase(detailItem) !== 'todo' && detailAttempts(detailItem).length" class="learner-assignment-modal__section">
             <h3>{{ t('teacher.learner_attempt_history_title') }}</h3>
             <ul class="learner-teacher__attempt-history list-unstyled mb-0">
@@ -347,8 +367,8 @@
             <p>{{ retryScoreLine(detailItem) }}</p>
             <p v-if="retryTeacherNote(detailItem)">{{ retryTeacherNote(detailItem) }}</p>
           </section>
-          <section v-if="detailPhase(detailItem) === 'completed' && completionResult(detailItem)" class="learner-assignment-modal__section">
-            <h3>{{ completionHeadline(detailItem) || t('teacher.learner_view_results') }}</h3>
+          <section v-if="detailShowsCompletion(detailItem)" class="learner-assignment-modal__section">
+            <h3 v-if="completionAiScoreRow(detailItem)">{{ completionHeadline(detailItem) }}</h3>
             <p v-if="completionAiScoreRow(detailItem)">{{ completionAiScoreRow(detailItem).percent }}% {{ completionAiScoreContext(detailItem) }}</p>
             <button
               v-if="completionRecordingUrl(detailItem)"
@@ -404,18 +424,30 @@
     />
     </Teleport>
 
-    <TeacherDialog :open="Boolean(selectedSubmission)" :title="selectedSubmission?.title || ''" :close-label="t('common.close')" size="xl" class="learner-submission-modal" data-testid="learner-submission-modal" @close="closeSubmission">
+    <TeacherDialog
+      :open="Boolean(selectedSubmission)"
+      :title="selectedSubmission?.title || ''"
+      :eyebrow="selectedSubmission ? submissionModalEyebrow(selectedSubmission) : ''"
+      :close-label="t('common.close')"
+      size="md"
+      class="learner-submission-modal student-platform-modal"
+      data-testid="learner-submission-modal"
+      @close="closeSubmission"
+    >
       <template #default>
         <div v-if="selectedSubmission" class="learner-teacher__submission-detail student-homework-detail">
-          <div class="student-homework-detail__banner" :class="`is-${submissionBanner(selectedSubmission).family}`">
-            <i :class="submissionBanner(selectedSubmission).icon" aria-hidden="true"></i>
-            <div>
-              <strong>{{ submissionBanner(selectedSubmission).title }}</strong>
-              <span v-if="submissionBanner(selectedSubmission).subtitle">{{ submissionBanner(selectedSubmission).subtitle }}</span>
-            </div>
-          </div>
-          <section v-if="selectedSubmission.teacher_feedback" class="learner-assignment-modal__section" :aria-label="t('dashboard.submission_feedback')">
-            <h3>{{ t('dashboard.submission_feedback') }}</h3>
+          <StudentModalStatusHero
+            :family="submissionBanner(selectedSubmission).family"
+            :icon="submissionBanner(selectedSubmission).icon"
+            :title="submissionBanner(selectedSubmission).title"
+            :status="submissionBanner(selectedSubmission).subtitle"
+            phase="submitted"
+          />
+          <StudentModalSection
+            v-if="selectedSubmission.teacher_feedback"
+            :title="t('dashboard.submission_feedback')"
+            :aria-label="t('dashboard.submission_feedback')"
+          >
             <p v-if="selectedSubmission.teacher_feedback.body">{{ selectedSubmission.teacher_feedback.body }}</p>
             <TeacherAudioFeedbackPlayer
               v-if="selectedSubmission.teacher_feedback.audio?.available && selectedSubmission.teacher_feedback.audio?.url"
@@ -423,18 +455,41 @@
               :duration-ms="selectedSubmission.teacher_feedback.audio.duration_ms"
               compact
             />
-          </section>
-          <dl class="student-homework-detail__facts">
-            <div v-if="selectedSubmission.submitted_at"><dt>{{ t('teacher.learner_submitted_on') }}</dt><dd>{{ submissionWhen(selectedSubmission.submitted_at) }}</dd></div>
-            <div><dt>{{ t('teacher.teacher') }}</dt><dd>{{ selectedSubmission.teacher_name || t('teacher.unavailable') }}</dd></div>
-            <div v-if="submissionClassName(selectedSubmission)"><dt>{{ t('dashboard.student_area_class') }}</dt><dd>{{ submissionClassName(selectedSubmission) }}</dd></div>
-            <div v-if="submissionRangeLabel(selectedSubmission) !== selectedSubmission.title"><dt>{{ t('teacher.learner_submission_range') }}</dt><dd>{{ submissionRangeLabel(selectedSubmission) }}</dd></div>
-            <div><dt>{{ attemptFactLabel(submissionAssignmentRow(selectedSubmission)) }}</dt><dd>{{ submissionAttemptsLabel(selectedSubmission) }}</dd></div>
-            <div v-if="selectedSubmission.teacher_instructions" class="is-stacked"><dt>{{ t('teacher.assignment_instructions_label') }}</dt><dd>{{ selectedSubmission.teacher_instructions }}</dd></div>
-          </dl>
-          <p v-if="selectedSubmission.review_state !== 'approved' && selectedSubmission.review_state !== 'needs_correction'" class="student-homework-detail__note">
+          </StudentModalSection>
+          <StudentModalFactGrid>
+            <StudentModalFact
+              v-if="selectedSubmission.submitted_at"
+              :label="t('teacher.learner_submitted_on')"
+              :value="submissionWhen(selectedSubmission.submitted_at)"
+            />
+            <StudentModalFact :label="t('teacher.teacher')" :value="selectedSubmission.teacher_name || t('teacher.unavailable')" />
+            <StudentModalFact
+              v-if="submissionClassName(selectedSubmission)"
+              :label="t('dashboard.student_area_class')"
+              :value="submissionClassName(selectedSubmission)"
+            />
+            <StudentModalFact
+              v-if="submissionRangeLabel(selectedSubmission) !== selectedSubmission.title"
+              :label="t('teacher.learner_submission_range')"
+              :value="submissionRangeLabel(selectedSubmission)"
+            />
+            <StudentModalFact
+              :label="attemptFactLabel(submissionAssignmentRow(selectedSubmission))"
+              :value="submissionAttemptsLabel(selectedSubmission)"
+            />
+            <StudentModalFact
+              v-if="selectedSubmission.teacher_instructions"
+              wide
+              :label="t('teacher.assignment_instructions_label')"
+              :value="selectedSubmission.teacher_instructions"
+            />
+          </StudentModalFactGrid>
+          <StudentModalCallout
+            v-if="selectedSubmission.review_state !== 'approved' && selectedSubmission.review_state !== 'needs_correction'"
+            tone="info"
+          >
             {{ t('dashboard.learning_teacher_will_review') }}
-          </p>
+          </StudentModalCallout>
           <p v-if="selectedSubmission.teacher_correction" class="learner-teacher__card-note is-correction">
             {{ selectedSubmission.teacher_correction }}
           </p>
@@ -459,8 +514,10 @@
     <TeacherDialog
       :open="Boolean(mistakeDrawerRow)"
       :title="t('teacher.learner_view_results')"
+      :eyebrow="mistakeDrawerRow ? passageRangeSubtitle(mistakeDrawerRow) : ''"
       :close-label="t('common.close')"
-      class="learner-results-modal"
+      size="lg"
+      class="learner-results-modal student-platform-modal"
       data-testid="learner-results-modal"
       @close="closeMistakeDrawer"
     >
@@ -494,10 +551,22 @@
 <script>
 import './LearnerTeacherWorkspace.css'
 import './LearnerFeedbackModal.css'
+import '../dashboard/StudentPlatformModals.css'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { setModalScrollLock } from '../../utils/modalScrollLock.js'
 import TeacherDialog from './TeacherDialog.vue'
-import { assignmentCountLabel, assignmentCountsScoredChecks, assignmentProgressLabel, learnerRecitationReviewRow } from '../../scripts/teacher/formatters'
+import { assignmentCountsScoredChecks, learnerRecitationReviewRow } from '../../scripts/teacher/formatters'
+import {
+  learnerAssignmentProgressLabel,
+  learnerAttemptsFactLabel,
+  learnerAssignmentActivityCount,
+  learnerSubmissionAttemptsSummary,
+} from '../../scripts/dashboard/learnerModalCopy.js'
+import StudentModalStatusHero from '../dashboard/studentModals/StudentModalStatusHero.vue'
+import StudentModalFactGrid from '../dashboard/studentModals/StudentModalFactGrid.vue'
+import StudentModalFact from '../dashboard/studentModals/StudentModalFact.vue'
+import StudentModalCallout from '../dashboard/studentModals/StudentModalCallout.vue'
+import StudentModalSection from '../dashboard/studentModals/StudentModalSection.vue'
 import {
   TASK_STATE,
   formatTaskDueUrgency,
@@ -580,6 +649,11 @@ export default {
     LearnerTaskThreadPanel,
     TeacherWorkspaceSkeleton,
     TeacherEmpty,
+    StudentModalStatusHero,
+    StudentModalFactGrid,
+    StudentModalFact,
+    StudentModalCallout,
+    StudentModalSection,
   },
   mixins: [i18nMixin],
   props: {
@@ -1263,14 +1337,10 @@ export default {
     taskAttemptCountLabel(row) {
       const n = this.taskAttemptCount(row)
       if (!n) return ''
-      return assignmentCountLabel(row?.assignment, n, this.t.bind(this), this.formatterLocale)
+      return learnerAssignmentActivityCount(row?.assignment, n, this.t.bind(this), this.formatterLocale)
     },
     submissionAttemptsLabel(item) {
-      const attempts = assignmentCountLabel({ kind: item?.kind }, Number(item?.attempt_count || 0), this.t.bind(this), this.formatterLocale)
-      const submissions = Number(item?.submission_count || 1) === 1
-        ? this.t('teacher.learner_submission_count_one', { n: 1 })
-        : this.t('teacher.learner_submission_count_other', { n: Number(item?.submission_count || 0) })
-      return `${attempts} · ${submissions}`
+      return learnerSubmissionAttemptsSummary(item, this.t.bind(this), this.formatterLocale)
     },
     selfAssessmentFeelingLabel(feeling) {
       const key = `dashboard.assignment_self_assessment_${feeling}`
@@ -1543,14 +1613,14 @@ export default {
       if (className && school && className !== school) return { className, school }
       return { className: className || school, school: '' }
     },
-    attemptFactLabel() {
-      return this.t('teacher.learner_submission_attempts_label')
+    attemptFactLabel(row) {
+      return learnerAttemptsFactLabel(row, this.t.bind(this))
     },
     listContextLine(row) {
       const teacher = this.teacherName(row)
       const className = this.classFact(row).className
       if (this.detailPhase(row) === 'submitted') return teacher
-      return [teacher, className].filter(Boolean).join(' · ')
+      return [teacher, className].filter(Boolean).join(', ')
     },
     submissionAssignmentRow(item) {
       return this.assignments.find((row) => Number(row.id) === Number(item?.recipient_id)) || null
@@ -1713,13 +1783,92 @@ export default {
       if (this.isTeacherApproved(row)) return 'bi-check2-circle'
       return taskStateIcon(resolveDisplayTaskState(row))
     },
-    passageLabel(row) {
+    passageSurahTitle(row) {
+      const name = String(row?.assignment?.surah_name || '').trim()
+      return name || this.rangeLabel(row)
+    },
+    detailModalTitle(row) {
+      const name = String(row?.assignment?.surah_name || '').trim()
+      const assignment = row?.assignment
+      const from = Number(assignment?.ayah_start || 0)
+      const to = Number(assignment?.ayah_end || from)
+      if (!name) return this.passageSurahTitle(row)
+      if (!from) return name
+      const range = from === to ? String(from) : `${from}\u2013${to}`
+      return `${name} \u00b7 ${range}`
+    },
+    detailShowsCompletion(row) {
+      if (this.detailPhase(row) !== 'completed' || !this.completionResult(row)) return false
+      return Boolean(
+        this.completionAiScoreRow(row)
+        || this.completionRecordingUrl(row)
+        || this.completionLink(row)?.opensMistakeDetails,
+      )
+    },
+    detailIsRich(row) {
+      if (!row) return false
+      const notes = Array.isArray(row.mushaf_annotations) ? row.mushaf_annotations.length : 0
+      if (notes) return true
+      if (this.instructionText(row) || this.instructionVoice(row)?.available || this.recitationDemoVoice(row)?.available) return true
+      if (this.correctionNote(row) || this.archivedCorrectionNotes(row).length) return true
+      if (this.detailAttempts(row).length) return true
+      if (this.detailShowsCompletion(row)) return true
+      if (this.detailPhase(row) === 'revision' && this.retryContextVisible(row)) return true
+      return false
+    },
+    showDetailCallout(row) {
+      if (!this.detailStatusCallout(row)) return false
+      const phase = this.detailPhase(row)
+      if (phase === 'completed') return false
+      if (phase === 'revision' && this.correctionNote(row)) return false
+      return true
+    },
+    passageRangeSubtitle(row) {
       const assignment = row?.assignment
       if (!assignment) return ''
       const from = Number(assignment.ayah_start || 0)
       const to = Number(assignment.ayah_end || from)
-      const ayahs = from ? (from === to ? String(from) : `${from}–${to}`) : ''
-      return [assignment.surah_name, ayahs].filter(Boolean).join(' · ')
+      if (!from) return ''
+      if (from === to) return this.t('dashboard.ayah_n', { n: from })
+      return this.t('teacher.ayahs_range', { from, to })
+    },
+    passageLabel(row) {
+      const title = this.passageSurahTitle(row)
+      const range = this.passageRangeSubtitle(row)
+      if (title && range && title !== range) return `${title}, ${range}`
+      return title || range
+    },
+    submissionModalEyebrow(item) {
+      const range = this.submissionRangeLabel(item)
+      const label = this.submissionStateLabel(item)
+      if (range && range !== item?.title) return `${range}, ${label}`
+      return label
+    },
+    detailStatusCallout(row) {
+      if (!row) return ''
+      const phase = this.detailPhase(row)
+      if (phase === 'submitted') {
+        return this.assignmentStatusRationale(row) || this.t('dashboard.learning_teacher_will_review')
+      }
+      if (phase === 'completed' && this.isTeacherApproved(row)) {
+        return this.t('dashboard.learning_modal_teacher_reviewed')
+      }
+      if (phase === 'revision' && this.correctionNote(row)) {
+        return this.correctionNote(row)
+      }
+      if (phase === 'todo' && this.progressLabel(row)) {
+        return assignmentCountsScoredChecks(row?.assignment)
+          ? this.t('dashboard.learning_modal_help_word_checks')
+          : this.t('dashboard.learning_modal_help_practice')
+      }
+      return ''
+    },
+    detailStatusCalloutTone(row) {
+      const phase = this.detailPhase(row)
+      if (phase === 'completed') return 'success'
+      if (phase === 'revision') return 'warning'
+      if (phase === 'submitted') return 'info'
+      return 'neutral'
     },
     rangeLabel(row) {
       const assignment = row?.assignment
@@ -1736,7 +1885,7 @@ export default {
       return row?.assignment?.kind === 'ai_recite' ? 'bi bi-mic' : 'bi bi-book'
     },
     progressLabel(row) {
-      return row?.progress ? assignmentProgressLabel(row, this.t.bind(this), this.formatterLocale) : ''
+      return row?.progress ? learnerAssignmentProgressLabel(row, this.t.bind(this), this.formatterLocale) : ''
     },
     requirementHelp(row) {
       return this.t(assignmentCountsScoredChecks(row?.assignment)

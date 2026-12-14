@@ -4180,30 +4180,7 @@ body.teacher-recite-modal-open { overflow: hidden; }
   color: color-mix(in srgb, var(--warning) 85%, var(--dash-ink));
 }
 
-/* Legacy student dialog shells are retired. Live modals use TeacherDialog. */
-.teacher-dialog.learner-assignment-modal .modal-body,
-.teacher-dialog .learner-assignment-modal__body {
-  display: grid;
-  gap: 1.25rem;
-}
-
-.teacher-dialog .learner-assignment-modal__section {
-  display: grid;
-  gap: 0.5rem;
-}
-
-.teacher-dialog .learner-assignment-modal__section h3 {
-  margin: 0;
-  font-size: 0.95rem;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-}
-
-.teacher-dialog .learner-assignment-modal__section p {
-  margin: 0;
-  line-height: 1.55;
-  color: var(--teacher-text);
-}
+/* Student modal presentation lives in StudentPlatformModals.css. */
 
 .teacher-dialog .learner-teacher__facts-compact {
   display: grid;
@@ -4236,106 +4213,9 @@ body.teacher-recite-modal-open { overflow: hidden; }
   line-height: 1.4;
 }
 
-.teacher-dialog.learner-assignment-modal .modal-title,
-.teacher-dialog.learner-submission-modal .modal-title,
-.teacher-dialog.learner-results-modal .modal-title {
-  font-size: 1.45rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--teacher-text);
-}
-
-.teacher-dialog .student-homework-detail {
-  display: grid;
-  gap: 1.35rem;
-}
-
-.teacher-dialog .student-homework-detail__banner {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-  padding: 0.9rem 1rem;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--teacher-accent-soft, #f3e4d4) 70%, var(--teacher-surface, #fff));
-  color: var(--teacher-text);
-}
-
-.teacher-dialog .student-homework-detail__banner i {
-  display: grid;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 999px;
-  background: var(--teacher-surface, #fff);
-  font-size: 1.15rem;
-}
-
-.teacher-dialog .student-homework-detail__banner.is-recitation,
 .learner-workspace .learner-teacher__family.is-recitation {
-  background: #e5f3ee;
-  color: #1f5c49;
-}
-
-.teacher-dialog .student-homework-detail__banner.is-status {
-  background: color-mix(in srgb, var(--teacher-surface-soft, #f6f1ea) 88%, var(--teacher-accent-soft, #f3e4d4));
-}
-
-.teacher-dialog .student-homework-detail__banner strong,
-.teacher-dialog .student-homework-detail__banner span {
-  display: block;
-}
-
-.teacher-dialog .student-homework-detail__banner strong {
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-
-.teacher-dialog .student-homework-detail__banner span {
-  margin-top: 0.15rem;
-  font-size: 0.95rem;
-  color: var(--teacher-text);
-}
-
-.teacher-dialog .student-homework-detail__facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-  gap: 1.1rem 1.5rem;
-  margin: 0;
-}
-
-.teacher-dialog .student-homework-detail__facts > div {
-  display: grid;
-  gap: 0.25rem;
-  min-width: 0;
-}
-
-.teacher-dialog .student-homework-detail__facts > div.is-stacked {
-  grid-column: 1 / -1;
-}
-
-.teacher-dialog .student-homework-detail__facts dt {
-  margin: 0;
-  font-size: 0.95rem;
-  font-weight: 650;
-  color: var(--teacher-text-soft, #5c4d40);
-}
-
-.teacher-dialog .student-homework-detail__facts dd,
-.teacher-dialog .student-homework-detail__note,
-.teacher-dialog .learner-assignment-modal__section p {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 650;
-  line-height: 1.45;
-  color: var(--teacher-text, #241c16);
-}
-
-.teacher-dialog .learner-assignment-modal__section h3 {
-  font-size: 1.05rem;
-}
-
-.teacher-dialog .student-homework-detail__note {
-  font-weight: 550;
+  background: color-mix(in srgb, var(--sem-success-bg, #e5f3ee) 78%, #fff);
+  color: var(--sem-success-ink, #1f5c49);
 }
 
 .learner-workspace .learner-teacher__family {
@@ -7692,19 +7572,6 @@ html[data-theme="dark"] .user-dashboard .teacher-task-conversation.is-learner .m
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
-}
-
-.learner-workspace .teacher-dialog.learner-assignment-modal .modal-dialog.modal-xl,
-.learner-workspace .teacher-dialog.learner-submission-modal .modal-dialog.modal-xl,
-.learner-workspace .teacher-dialog.learner-results-modal .modal-dialog.modal-xl {
-  width: min(52rem, calc(100vw - 2rem));
-  max-width: min(52rem, calc(100vw - 2rem));
-  max-height: min(90dvh, 52rem);
-}
-
-.learner-workspace .teacher-dialog.learner-assignment-modal .modal-body,
-.learner-workspace .teacher-dialog.learner-submission-modal .modal-body {
-  padding: 1.35rem 1.5rem 1.5rem;
 }
 
 .learner-workspace .teacher-dialog .published-mushaf-passage.is-notes {
