@@ -449,27 +449,45 @@
       :data-session-signature="mushafSessionSignature || null"
     >
       <div class="content">
-        <button
-          v-if="showDashboardReturn"
-          type="button"
-          class="workspace-dashboard-back"
-          data-testid="workspace-dashboard-back"
-          :disabled="leavingDashboardEntry"
-          @click="leaveDashboardEntry"
+        <div
+          v-if="showDashboardReturn && auth.is_student"
+          class="workspace-practice-banner"
+          data-testid="workspace-practice-banner"
         >
-          <i class="bi bi-chevron-left" aria-hidden="true"></i>
-          <span>{{ t('memorisation.back_to_progress') }}</span>
-        </button>
-        <p
-          v-if="teacherAssignmentRecipientId"
-          class="workspace-session-context"
-          data-testid="workspace-session-context"
-        >{{ t('memorisation.assignment_session_note') }}</p>
-        <p
-          v-else-if="showDashboardReturn && auth.is_student"
-          class="workspace-session-context is-practice"
-          data-testid="workspace-session-context"
-        >{{ t('memorisation.practice_session_note') }}</p>
+          <button
+            type="button"
+            class="workspace-dashboard-back"
+            data-testid="workspace-dashboard-back"
+            :disabled="leavingDashboardEntry"
+            @click="leaveDashboardEntry"
+          >
+            <i class="bi bi-chevron-left" aria-hidden="true"></i>
+            <span>{{ t('memorisation.back_to_progress') }}</span>
+          </button>
+          <p
+            v-if="teacherAssignmentRecipientId"
+            class="workspace-session-context"
+            data-testid="workspace-session-context"
+          >{{ t('memorisation.assignment_session_note') }}</p>
+        </div>
+        <template v-else>
+          <button
+            v-if="showDashboardReturn"
+            type="button"
+            class="workspace-dashboard-back"
+            data-testid="workspace-dashboard-back"
+            :disabled="leavingDashboardEntry"
+            @click="leaveDashboardEntry"
+          >
+            <i class="bi bi-chevron-left" aria-hidden="true"></i>
+            <span>{{ t('memorisation.back_to_progress') }}</span>
+          </button>
+          <p
+            v-if="teacherAssignmentRecipientId"
+            class="workspace-session-context"
+            data-testid="workspace-session-context"
+          >{{ t('memorisation.assignment_session_note') }}</p>
+        </template>
         <!-- Verses Grid -->
         <div class="workspace">
         <section
@@ -1985,10 +2003,6 @@
           v-if="teacherAssignmentRecipientId"
           class="workspace-session-context"
         >{{ t('memorisation.assignment_session_note') }}</p>
-        <p
-          v-else-if="showDashboardReturn && auth.is_student"
-          class="workspace-session-context is-practice"
-        >{{ t('memorisation.practice_session_note') }}</p>
         <div class="tools-topbar">
           <div class="tools-title">
             <h3 id="memorisationToolsTitle" class="tools-title__heading">{{ controlsPanelTitle }}</h3>

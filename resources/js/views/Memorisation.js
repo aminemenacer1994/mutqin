@@ -14820,6 +14820,39 @@ export default {
           return true
         }
 
+        if (entry.resume) {
+          const preferredSessionId = Number(entry.sessionId || 0) || null
+          let invalidRequested = false
+          if (preferredSessionId && this.learningBackendEnabled()) {
+            try {
+              const result = await this.validateSessionLifecycleAgainstBackend({ preferredSessionId })
+              invalidRequested = !!result?.invalidRequested
+            } catch (_) { /* local resume candidates remain */ }
+            const gate = resolvePreferredSessionResumeGate({
+              preferredSessionId,
+              snapshot: this.backendSessionSnapshot,
+              unfinished: !!this.backendUnfinishedSession,
+              invalidRequested: invalidRequested || this.sessionLifecycleError === 'resume_invalid',
+            })
+            if (!gate.ok) {
+              this.showBanner?.(
+                this.t('toasts.sessionResumeUnavailable')
+                  || 'That session is no longer available to resume.',
+                'warning',
+                3600
+              )
+              this.markDashboardEntryIntentConsumed()
+              return true
+            }
+          } else {
+            this.syncWelcomeBackResumeFromBackend()
+          }
+          await this.welcomeBackContinueSession({ preferredSessionId })
+          this.finishDashboardMadaniEntry(entry)
+          this.markDashboardEntryIntentConsumed()
+          return true
+        }
+
         if (entry.review && entry.surah > 0 && entry.from > 0) {
           // Muraja'ah revision: load the range on the mushaf — never open tools offcanvas.
           this._suppressEmptyWorkspaceTools = true
@@ -14861,39 +14894,6 @@ export default {
             if (dashboardContext.readingViewMode === 'madani_mushaf') void this.bootstrapQpcMadaniViewer()
           }
           this.showTools = false
-          this.finishDashboardMadaniEntry(entry)
-          this.markDashboardEntryIntentConsumed()
-          return true
-        }
-
-        if (entry.resume) {
-          const preferredSessionId = Number(entry.sessionId || 0) || null
-          let invalidRequested = false
-          if (preferredSessionId && this.learningBackendEnabled()) {
-            try {
-              const result = await this.validateSessionLifecycleAgainstBackend({ preferredSessionId })
-              invalidRequested = !!result?.invalidRequested
-            } catch (_) { /* local resume candidates remain */ }
-            const gate = resolvePreferredSessionResumeGate({
-              preferredSessionId,
-              snapshot: this.backendSessionSnapshot,
-              unfinished: !!this.backendUnfinishedSession,
-              invalidRequested: invalidRequested || this.sessionLifecycleError === 'resume_invalid',
-            })
-            if (!gate.ok) {
-              this.showBanner?.(
-                this.t('toasts.sessionResumeUnavailable')
-                  || 'That session is no longer available to resume.',
-                'warning',
-                3600
-              )
-              this.markDashboardEntryIntentConsumed()
-              return true
-            }
-          } else {
-            this.syncWelcomeBackResumeFromBackend()
-          }
-          await this.welcomeBackContinueSession({ preferredSessionId })
           this.finishDashboardMadaniEntry(entry)
           this.markDashboardEntryIntentConsumed()
           return true

@@ -62,8 +62,9 @@
   padding: 8px 14px;
   border: 1px solid var(--teacher-line, var(--dash-border));
   border-radius: 999px;
-  background: var(--teacher-surface-soft, var(--surface-strong));
+  background: var(--teacher-surface, var(--dash-card-bg));
   color: var(--teacher-text-soft, var(--dash-muted));
+  box-shadow: none;
 }
 
 [data-platform-shell="student"] .learner-messages-search input {

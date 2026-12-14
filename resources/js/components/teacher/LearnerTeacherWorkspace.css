@@ -520,6 +520,124 @@
   justify-content: flex-end;
   gap: 8px;
 }
+
+.learner-workspace.user-dashboard #dash-my-learning .learner-teacher__task-row__cta-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.learner-workspace.user-dashboard #dash-my-learning .learner-teacher__task-row__status--actions {
+  flex: 0 0 auto;
+  min-width: 7.25rem;
+  margin-inline-end: 0;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.learner-workspace.user-dashboard #dash-my-learning .learner-teacher__task-rows--status {
+  gap: 0;
+}
+
+.learner-workspace.user-dashboard #dash-my-learning .learner-teacher__task-rows--status > li + li .learner-teacher__task-row {
+  border-top: 1px solid var(--dash-ds-line);
+}
+
+.learner-workspace.user-dashboard #dash-my-learning .learner-teacher__task-rows--status .learner-teacher__task-row {
+  align-items: center;
+  min-height: 76px;
+  padding: 14px 16px;
+  gap: 16px;
+}
+
+.learner-workspace.user-dashboard #dash-my-learning .learner-teacher__task-rows--status .learner-teacher__task-row__head {
+  flex-wrap: nowrap;
+}
+
+.learner-workspace.user-dashboard #dash-my-learning .learner-teacher__task-rows--status .learner-teacher__task-row__actions {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.learner-workspace.user-dashboard #dash-my-learning .learner-teacher__task-rows--status .learner-teacher__task-row__status--actions {
+  flex: 0 0 7.25rem;
+  justify-content: center;
+  min-width: 7.25rem;
+  max-width: 7.25rem;
+  text-align: center;
+}
+
+.learner-workspace.user-dashboard #dash-my-learning .learner-teacher__task-rows--status .learner-teacher__task-row__cta-group {
+  display: grid;
+  grid-template-columns: minmax(8.25rem, max-content) minmax(5.75rem, max-content);
+  gap: 8px;
+  align-items: center;
+  justify-items: stretch;
+}
+
+.learner-workspace.user-dashboard #dash-my-learning .learner-teacher__task-rows--status .learner-teacher__task-row__cta-primary {
+  grid-column: 1;
+  justify-self: stretch;
+  min-width: 0;
+}
+
+.learner-workspace.user-dashboard #dash-my-learning .learner-teacher__task-rows--status .learner-teacher__task-row__cta-details {
+  grid-column: 2;
+  justify-self: stretch;
+  min-width: 0;
+}
+
+.learner-workspace.user-dashboard #dash-my-learning .learner-teacher__task-rows--status .learner-teacher__task-row__cta-group:has(.learner-teacher__task-row__cta-listen) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: 22rem;
+}
+
+.learner-workspace.user-dashboard #dash-my-learning .learner-teacher__task-rows--status .learner-teacher__task-row__cta-group:has(.learner-teacher__task-row__cta-listen) .dash-btn {
+  flex: 0 1 auto;
+  min-width: min(8.25rem, 100%);
+}
+
+.learner-workspace.user-dashboard #dash-my-learning .student-assignment-search {
+  display: flex;
+  flex: 1 1 14rem;
+  align-items: center;
+  gap: 8px;
+  min-width: min(16rem, 100%);
+  padding: 8px 14px;
+  border: 1px solid var(--dash-ds-line);
+  border-radius: 999px;
+  background: var(--dash-ds-surface);
+  color: var(--dash-ds-text-muted);
+}
+
+.learner-workspace.user-dashboard #dash-my-learning .student-assignment-search__input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--dash-ds-text);
+  font: inherit;
+}
+
+.learner-workspace.user-dashboard #dash-my-learning .student-assignment-search__input:focus {
+  outline: none;
+}
+
+.learner-workspace.user-dashboard #dash-my-learning .student-assignment-search:focus-within {
+  outline: 2px solid color-mix(in srgb, var(--dash-ds-accent) 55%, transparent);
+  outline-offset: 2px;
+}
+
+.learner-workspace.user-dashboard #dash-my-learning .learner-teacher__task-row__due.is-neutral {
+  color: var(--dash-ds-text-muted);
+  font-weight: 500;
+}
 @media (max-width: 767.98px) {
   .learner-workspace.user-dashboard #dash-my-learning .learner-teacher__assignments-toolbar__row {
     flex-direction: column;
@@ -542,7 +660,27 @@
     width: 100%;
     justify-content: stretch;
   }
-  .learner-workspace.user-dashboard #dash-my-learning .learner-teacher__task-row__actions .dash-btn {
+  .learner-workspace.user-dashboard #dash-my-learning .learner-teacher__task-row__cta-group {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .learner-workspace.user-dashboard #dash-my-learning .learner-teacher__task-row__cta-group .dash-btn {
     flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+  }
+  .learner-workspace.user-dashboard #dash-my-learning .learner-teacher__task-rows--status .learner-teacher__task-row__actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .learner-workspace.user-dashboard #dash-my-learning .learner-teacher__task-rows--status .learner-teacher__task-row__status--actions {
+    flex: 0 0 auto;
+    max-width: none;
+    width: fit-content;
+    justify-content: flex-start;
+    text-align: start;
   }
 }

@@ -56,6 +56,7 @@
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { mushafCategoryHelp } from '../../scripts/parent/familyLearning'
 import { buildMushafAnnotationOverlayMap } from '../../scripts/teacher/mushafAnnotationOverlays'
+import { isStudentVisibleMushafAnnotation } from '../../scripts/teacher/mushafAnnotationCategories'
 import TeacherAudioFeedbackPlayer from '../teacher/TeacherAudioFeedbackPlayer.vue'
 import TeacherMushafMarkingWorkspace from '../teacher/TeacherMushafMarkingWorkspace.vue'
 
@@ -78,7 +79,12 @@ export default {
   },
   computed: {
     rows() {
-      return this.annotations.filter((row) => row && row.is_published !== false && !row.is_draft)
+      return this.annotations.filter((row) => (
+        row
+        && row.is_published !== false
+        && !row.is_draft
+        && isStudentVisibleMushafAnnotation(row)
+      ))
     },
     hasRange() {
       return this.surah > 0 && this.ayahFrom > 0

@@ -115,7 +115,8 @@ export default {
       return isPerfectCompletionResult(this.result) && this.groups.length === 0
     },
     groups() {
-      return groupMistakesByAyah(this.mistakes)
+      const visible = (this.mistakes || []).filter((row) => String(row?.type || '').toLowerCase() !== 'tajweed')
+      return groupMistakesByAyah(visible)
     },
   },
   watch: {

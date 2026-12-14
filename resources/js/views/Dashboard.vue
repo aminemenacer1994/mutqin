@@ -267,22 +267,6 @@
             </div>
           </section>
 
-          <section v-if="secondaryRevisionAction" class="teacher-pane learner-home__needs-revision" aria-labelledby="home-revision-title">
-            <header class="teacher-pane__head learner-home__section-head">
-              <div>
-                <h2 id="home-revision-title" class="teacher-pane__title">{{ t('dashboard.home_needs_revision') }}</h2>
-              </div>
-            </header>
-            <div class="teacher-pane__body">
-              <div class="learner-home__revision-row learner-home__needs-revision-row">
-                <div class="learner-home__revision-main">
-                  <strong class="learner-home__revision-title">{{ secondaryRevisionAction.title }}</strong>
-                </div>
-                <a class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm" :href="secondaryRevisionAction.href">{{ t('dashboard.review_now') }}</a>
-              </div>
-            </div>
-          </section>
-
           <LearnerStudentNotifications
             v-if="studentPlatform"
             ref="homeStudentNotifications"
@@ -1029,7 +1013,6 @@
             <template v-else>
               <section class="student-progress__block student-progress__panel" :aria-label="t('dashboard.progress_teacher_assessments')">
                 <h3 class="student-progress__subhead">{{ t('dashboard.progress_teacher_assessments') }}</h3>
-                <p class="student-progress__hint">{{ t('dashboard.progress_teacher_tajweed_note') }}</p>
                 <p v-if="progressTeacherAverage" class="dash-section__hint">{{ progressTeacherAverage }}</p>
                 <TeacherEmpty
                   v-if="!progressTeacherAssessments.length"
@@ -1040,7 +1023,6 @@
                 <ul v-else class="teacher-mini-list">
                   <li v-for="item in progressTeacherAssessments" :key="item.id">
                     <strong>{{ item.label || item.teacher_name }}</strong>
-                    <span v-if="item.tajweed_score != null">{{ t('dashboard.progress_teacher_score', { n: item.tajweed_score }) }}</span>
                     <span v-if="item.note">{{ item.note }}</span>
                     <button v-if="item.recipient_id" type="button" class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" @click="openProgressAssignment(item.recipient_id)">{{ t('dashboard.progress_feedback_open') }}</button>
                   </li>
@@ -2267,21 +2249,14 @@ export default {
     },
     navBadges() {
       void this.feedbackReadVersion
-      const raw = Array.isArray(this.support?.learning?.feedback_inbox) ? this.support.learning.feedback_inbox : []
-      const threadTeachers = new Set(this.studentDirectThreads.map(thread => Number(thread.teacher_id)))
-      const feedbackUnread = mergeFeedbackReadState(raw, readFeedbackReadMap()).filter((item) => item.unread && !threadTeachers.has(Number(item.teacher_id))).length
       const dmUnread = this.studentDirectThreads.reduce(
         (sum, thread) => sum + (thread.unread_count ?? (thread.messages || []).filter((message) => message.unread && message.sender === 'teacher').length),
         0,
       )
-      const total = feedbackUnread + dmUnread
       const badges = {}
-      if (total > 0) badges.messages = total
+      if (dmUnread > 0) badges.messages = dmUnread
       const notices = Number(this.studentNoticeUnread || 0)
-      if (notices > 0) {
-        badges.home = notices
-        if (this.messagingEnabled) badges.messages = Number(badges.messages || 0) + notices
-      }
+      if (notices > 0) badges.home = notices
       return badges
     },
     freshMemoriseHref() {
@@ -2533,7 +2508,7 @@ export default {
     },
     practiceTeacherCorrection() {
       const published = item => Array.isArray(item?.mushaf_annotations)
-        && item.mushaf_annotations.some(mark => mark?.is_published !== false && !mark?.is_draft)
+        && item.mushaf_annotations.some(mark => mark?.is_published !== false && !mark?.is_draft && mark?.category !== 'tajweed')
       const row = this.supportAssignments.find(item => item?.review_state === 'needs_correction' && published(item))
         || this.supportAssignments.find(published)
         || this.supportAssignments.find(item => item?.review_state === 'needs_correction')
@@ -2545,7 +2520,9 @@ export default {
         surah: Number(assignment.surah_number || 0),
         from: Number(assignment.ayah_start || 0),
         to: Number(assignment.ayah_end || assignment.ayah_start || 0),
-        annotations: Array.isArray(row.mushaf_annotations) ? row.mushaf_annotations.filter(mark => mark?.is_published !== false && !mark?.is_draft) : [],
+        annotations: Array.isArray(row.mushaf_annotations)
+          ? row.mushaf_annotations.filter(mark => mark?.is_published !== false && !mark?.is_draft && mark?.category !== 'tajweed')
+          : [],
       }
     },
     mushafReaderHref() {
@@ -3859,13 +3836,15 @@ export default {
       ]
     },
     activityPageAreas() {
-      return [
+      const areas = [
         { key: 'all', label: this.t('dashboard.activity_filter_all') },
         { key: 'nazra', label: this.t('dashboard.activity_area_nazra') },
         { key: 'hifz', label: this.t('dashboard.activity_area_hifz') },
         { key: 'tajweed', label: this.t('dashboard.activity_area_tajweed') },
         { key: 'revision', label: this.t('dashboard.activity_area_revision') },
       ]
+      if (this.studentPlatform) return areas.filter((row) => row.key !== 'tajweed')
+      return areas
     },
     activityPageStatuses() {
       return [

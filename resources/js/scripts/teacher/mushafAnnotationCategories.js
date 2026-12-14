@@ -14,6 +14,13 @@ export const MUSHAF_ANNOTATION_CATEGORIES = [
   ['other', 'teacher.mushaf_category_other'],
 ]
 
+/** Hidden on learner homework / feedback surfaces (teacher-only Tajweed marks). */
+export const MUSHAF_STUDENT_HIDDEN_CATEGORIES = new Set(['tajweed'])
+
+export function isStudentVisibleMushafAnnotation(row) {
+  return !MUSHAF_STUDENT_HIDDEN_CATEGORIES.has(resolveMushafAnnotationCategory(row))
+}
+
 export const MUSHAF_ANNOTATION_SEVERITIES = [
   ['minor', 'teacher.mushaf_severity_minor'],
   ['moderate', 'teacher.mushaf_severity_moderate'],

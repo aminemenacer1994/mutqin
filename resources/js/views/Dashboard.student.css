@@ -2427,8 +2427,7 @@ html[data-theme="dark"] [data-platform-shell="student"] .dash-word.is-unassessed
 .user-dashboard .student-assignment-filter-fields > label { flex: 1 1 8rem; }
 .user-dashboard.teacher-dialog .student-assignment-filter-fields { display: grid; gap: var(--space-3); }
 .user-dashboard .student-assignment-filters .student-assignment-search { flex: 2 1 13rem; }
-.user-dashboard .student-assignment-filters .form-select,
-.user-dashboard .student-assignment-filters .form-control { width: 100%; min-height: var(--teacher-control-height); }
+.user-dashboard .student-assignment-filters .form-select { width: 100%; min-height: var(--teacher-control-height); }
 
 .user-dashboard .learner-self-assessment__choice:focus-within {
   outline: 2px solid var(--teacher-accent);

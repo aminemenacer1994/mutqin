@@ -72787,15 +72787,32 @@ html body .post-session-simple.workspace-recite-result.post-session-simple--prem
   }
 }
 
+.workspace-practice-banner {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.35rem 0.75rem 0.65rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--accent-strong, #765035) 18%, transparent);
+  background: color-mix(in srgb, var(--accent-light, #f1e9e1) 65%, var(--surface, #fff));
+}
+
+.workspace-practice-banner .workspace-dashboard-back {
+  margin: 0;
+  padding: 0;
+}
+
 .workspace-session-context {
-  margin: 0.15rem 0.75rem 0.35rem;
+  margin: 0;
   color: var(--accent-strong, #765035);
-  font: 600 0.8125rem/1.35 var(--font-ui, "SF Pro Text", "Segoe UI", system-ui, sans-serif);
+  font: 600 0.8125rem/1.4 var(--font-ui, "SF Pro Text", "Segoe UI", system-ui, sans-serif);
 }
 
 .workspace-session-context.is-practice {
   color: var(--text-muted, #6b5c4f);
   font-weight: 500;
+  font-size: 0.8125rem;
+  line-height: 1.45;
 }
 
 .practice-mic-status {
