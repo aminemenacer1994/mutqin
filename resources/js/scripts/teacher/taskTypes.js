@@ -1,6 +1,8 @@
 import { HAFS_AYAH_COUNTS_PER_SURAH } from '../mutashabihat/hafsAyahCounts.js'
 
 /** Coaching activities mapped onto the existing practice and recitation flows. */
+export const TEACHER_HIDDEN_TASK_TYPE_IDS = new Set(['tajweed', 'hifz_examination'])
+
 export const TEACHER_TASK_TYPES = [
   {
     id: 'nazra',
@@ -64,6 +66,8 @@ export const TEACHER_TASK_TYPES = [
     helpKey: 'teacher.task_type_recite_help',
     kind: 'ai_recite',
     hifz_category: 'sabqi',
+    recordingRequired: true,
+    recordingLocked: true,
     legacy: true,
     matches: [
       { kind: 'ai_recite', hifz_category: 'sabqi' },
@@ -74,13 +78,6 @@ export const TEACHER_TASK_TYPES = [
 ]
 
 export const TEACHER_FINDING_FOCI = [
-  ['makharij', 'teacher.focus_makharij'],
-  ['sifaat', 'teacher.focus_sifaat'],
-  ['madd', 'teacher.focus_madd'],
-  ['ghunnah', 'teacher.focus_ghunnah'],
-  ['noon_meem', 'teacher.focus_noon_meem'],
-  ['qalqalah', 'teacher.focus_qalqalah'],
-  ['waqf', 'teacher.focus_waqf'],
   ['pronunciation', 'teacher.focus_pronunciation'],
   ['memorisation', 'teacher.focus_memorisation'],
   ['other', 'teacher.focus_other'],
@@ -149,6 +146,14 @@ export function applyRecordingRequirement(form, required) {
 export function teacherTaskTypeLabel(typeId, t) {
   const type = TEACHER_TASK_TYPES.find((entry) => entry.id === typeId)
   return type ? t(type.labelKey) : t('teacher.hifz_uncategorized')
+}
+
+export function teacherTaskTypesForForm(currentTypeId = '') {
+  return TEACHER_TASK_TYPES.filter((type) => {
+    if (type.id === currentTypeId) return true
+    if (TEACHER_HIDDEN_TASK_TYPE_IDS.has(type.id)) return false
+    return type.id !== 'new_memorisation'
+  })
 }
 
 const HIFZ_STAGE_KEYS = {

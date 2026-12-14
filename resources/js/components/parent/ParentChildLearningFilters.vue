@@ -68,7 +68,7 @@ export default {
   emits: ['activity', 'status', 'from', 'to'],
   data() {
     return {
-      activities: ['nazra', 'hifz', 'tajweed', 'revision'],
+      activities: ['nazra', 'hifz', 'revision'],
       statuses: ['all', 'pending', 'in_progress', 'awaiting_confirmation', 'overdue', 'completed'],
     }
   },

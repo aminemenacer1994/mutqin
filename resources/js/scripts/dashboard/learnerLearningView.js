@@ -7,7 +7,7 @@ const CATEGORY_BY_TYPE = Object.freeze({
   nazra: 'nazra',
   hifz: 'hifz',
   new_memorisation: 'hifz',
-  tajweed: 'tajweed',
+  tajweed: 'revision',
   revision: 'revision',
   recitation_check: 'revision',
 })
@@ -21,7 +21,7 @@ export function learningCategory(assignment) {
 /** Stage labels apply to memorisation/revision, never legacy defaults on reading or Tajweed. */
 export function learnerAssignmentCategoryLabel(assignment, t) {
   const activity = assignment?.activity
-  if (!['nazra', 'hifz', 'tajweed', 'revision'].includes(activity)) return assignmentDisplayLabel(assignment, t)
+  if (!['nazra', 'hifz', 'revision'].includes(activity)) return assignmentDisplayLabel(assignment, t)
   const label = t(`dashboard.activity_area_${activity}`)
   const stage = hifzStageTerm(t, assignment?.hifz_category)
   return stage && ['hifz', 'revision'].includes(activity) ? `${label} · ${stage}` : label
@@ -266,7 +266,7 @@ export function normaliseHomeworkStatus(status) {
   return HOMEWORK_STATUS_ALIASES[status] || 'actionable'
 }
 const DUE_FILTER_IDS = new Set(['all', 'today', 'upcoming', 'overdue'])
-const CATEGORY_FILTER_IDS = new Set(['all', 'nazra', 'hifz', 'tajweed', 'revision'])
+const CATEGORY_FILTER_IDS = new Set(['all', 'nazra', 'hifz', 'revision'])
 
 /** @returns {{ status?: string, due?: string, category?: string } | null} */
 export function readLearnerMyLearningFilters(storage = typeof sessionStorage !== 'undefined' ? sessionStorage : null) {

@@ -26,8 +26,11 @@
       <article v-for="row in openRecommendations" :key="row.id" class="teacher-plan-revisions__row">
         <div>
           <p class="teacher-hifz__lead">{{ row.label }}</p>
-          <p class="teacher-hifz__quiet">{{ recommendationEvidenceLabel(row) }} · {{ revisionStageLabel(row) }}</p>
-          <p class="teacher-hifz__quiet">{{ lastReviewedLabel(row) }} · {{ dueLabel(row) }}</p>
+          <p class="teacher-plan-revisions__context">{{ recommendationEvidenceLabel(row) }} · {{ revisionStageLabel(row) }}</p>
+          <p class="teacher-plan-revisions__dates">
+            <span>{{ lastReviewedLabel(row) }}</span>
+            <span>{{ dueLabel(row) }}</span>
+          </p>
         </div>
         <div class="teacher-plan-revisions__actions">
           <button type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="assignRecommendation(row)">{{ t('teacher.playback_assign_revision') }}</button>
@@ -209,108 +212,46 @@
         @dismiss="dismissVisibleSuggestion"
       />
       <article v-if="detailPlan" class="teacher-plan-detail">
-        <dl class="teacher-plan-detail__facts teacher-plan-card__stats teacher-plan-card__stats--lean">
-          <div><dt>{{ t('teacher.plan_student') }}</dt><dd dir="auto">{{ detailPlan.student?.name || studentLabel }}</dd></div>
-          <div><dt>{{ t('teacher.plan_goal_label') }}</dt><dd>{{ learningTarget(detailPlan) }}</dd></div>
-          <div><dt>{{ t('teacher.plan_cadence') }}</dt><dd>{{ cadenceLabel(detailPlan.cadence) }}</dd></div>
-          <div><dt>{{ t('teacher.learner_plan_progress') }}</dt><dd>{{ planProgressText(detailPlan) }}</dd></div>
-          <div><dt>{{ t('teacher.col_status') }}</dt><dd>{{ badge(detailPlan).label }}</dd></div>
-        </dl>
-        <p v-if="detailPlan.notes" class="teacher-plan-detail__notes">{{ detailPlan.notes }}</p>
-        <h3 v-if="detailPlan.items.length" class="teacher-plan-detail__activities">{{ t('teacher.plan_activities') }}</h3>
-        <div v-if="detailPlan.items.length" class="teacher-plan-items-table is-compact">
-          <table class="table align-middle mb-0 teacher-table teacher-table--plan-items" :aria-label="t('teacher.plan_activities')">
-            <thead>
-              <tr>
-                <th scope="col">{{ t('teacher.plan_col_passage') }}</th>
-                <th scope="col">{{ t('teacher.plan_kind') }}</th>
-                <th scope="col">{{ t('teacher.col_status') }}</th>
-                <th scope="col">{{ t('teacher.due') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <template v-for="item in pagedDetailItems" :key="item.id">
-                <tr class="teacher-plan-items__row">
-                  <td class="teacher-plan-items__passage">
-                    <strong>{{ item.label }}</strong>
-                    <span v-if="item.is_milestone" class="teacher-plan-card__badge is-assigned">{{ t('teacher.plan_milestone') }}</span>
-                  </td>
-                  <td>{{ activityLabel(item) }}</td>
-                  <td>
-                    <span class="teacher-plan-card__badge" :class="`is-${item.display_status}`">{{ displayStatusLabel(item.display_status) }}</span>
-                  </td>
-                  <td class="teacher-table__cell--meta" :class="{ 'is-overdue': item.display_status === 'overdue' }">
-                    {{ item.due_on ? formatDate(item.due_on) : t('teacher.plan_no_due') }}
-                  </td>
-                </tr>
-                <tr class="teacher-plan-items__followup">
-                  <td colspan="4">
-                    <p v-if="item.instructions" class="teacher-plan-detail__notes">{{ item.instructions }}</p>
-                    <TeacherAudioFeedbackPlayer
-                      v-if="item.voice_instructions?.instruction?.available && item.voice_instructions?.instruction?.url"
-                      :src="item.voice_instructions.instruction.url"
-                      :duration-ms="item.voice_instructions.instruction.duration_ms"
-                      compact
-                      :play-label="t('teacher.assignment_voice_instruction_label')"
-                      :pause-label="t('teacher.pause_recording')"
-                    />
-                    <TeacherAudioFeedbackPlayer
-                      v-if="item.voice_instructions?.recitation_demo?.available && item.voice_instructions?.recitation_demo?.url"
-                      class="mt-2"
-                      :src="item.voice_instructions.recitation_demo.url"
-                      :duration-ms="item.voice_instructions.recitation_demo.duration_ms"
-                      compact
-                      :play-label="t('teacher.assignment_recitation_demo_label')"
-                      :pause-label="t('teacher.pause_recording')"
-                    />
-                    <p class="teacher-plan-detail__notes">{{ completionCriteriaLabel(item) }}</p>
-                    <div v-if="item.origin === 'suggested' && item.item_status !== 'released' && item.item_status !== 'skipped'" class="teacher-plan-detail__actions">
-                      <button type="button" class="btn btn-sm btn-primary" :disabled="busy" @click="approveItem(item)">{{ t('teacher.plan_approve') }}</button>
-                      <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="busy" @click="skipItem(item)">{{ t('teacher.plan_skip') }}</button>
-                    </div>
-                    <div v-else-if="item.display_status === 'submitted'" class="teacher-plan-detail__actions">
-                      <button type="button" class="btn btn-sm btn-primary" :disabled="busy" @click="completeActivity(item)">{{ t('teacher.plan_mark_activity') }}</button>
-                      <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="busy" @click="requestAttempt(item)">{{ t('teacher.plan_request_attempt') }}</button>
-                    </div>
-                    <details v-if="item.origin !== 'suggested' || item.item_status === 'released'" class="teacher-plan-detail__change">
-                      <summary>{{ t('teacher.plan_change') }}</summary>
-                      <div class="teacher-plan-detail__actions">
-                        <label class="teacher-plan-detail__date">
-                          <span class="visually-hidden">{{ t('teacher.plan_reschedule') }}</span>
-                          <input v-model="rescheduleDrafts[item.id]" class="form-control" type="date">
-                        </label>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="busy || !rescheduleDrafts[item.id]" @click="rescheduleItem(item)">{{ t('teacher.plan_reschedule') }}</button>
-                        <a v-if="item.recipient_id" class="teacher-plan-detail__link" :href="reviewHref">{{ t('teacher.plan_review_recitation') }}</a>
-                      </div>
-                      <label v-if="item.recipient_id" class="teacher-plan-detail__feedback">
-                        <span>{{ t('teacher.plan_feedback') }}</span>
-                        <textarea v-model="feedbackDrafts[item.id]" class="form-control" rows="2" maxlength="2000"></textarea>
-                      </label>
-                      <TeacherVoiceNoteControls
-                        v-if="item.recipient_id"
-                        :ref="el => setPlanVoiceRef(item.id, el)"
-                        :disabled="busy"
-                        @state-change="setPlanVoiceState(item.id, $event)"
-                      />
-                      <div v-if="item.recipient_id" class="teacher-plan-detail__actions">
-                        <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="busy || !canSendPlanFeedback(item)" @click="sendFeedback(item)">{{ t('teacher.plan_send_feedback') }}</button>
-                      </div>
-                    </details>
-                  </td>
-                </tr>
-              </template>
-            </tbody>
-          </table>
+        <div class="teacher-plan-detail__summary">
+          <p class="teacher-plan-detail__who" dir="auto">{{ detailPlan.student?.name || studentLabel }}</p>
+          <p class="teacher-plan-detail__meta">
+            <span class="teacher-plan-card__badge" :class="`is-${badge(detailPlan).key}`">{{ badge(detailPlan).label }}</span>
+            <span>{{ cadenceLabel(detailPlan.cadence) }}</span>
+            <span v-if="planPeriodCompact(detailPlan)">{{ planPeriodCompact(detailPlan) }}</span>
+          </p>
+          <div class="teacher-plan-card__stats teacher-plan-card__stats--lean">
+            <div><span>{{ t('teacher.learner_plan_progress') }}</span><strong>{{ planProgressText(detailPlan) }}</strong></div>
+            <div><span>{{ t('teacher.plan_goal_label') }}</span><strong>{{ learningTarget(detailPlan) }}</strong></div>
+          </div>
+          <p v-if="detailPlan.notes" class="teacher-plan-detail__notes">{{ detailPlan.notes }}</p>
         </div>
-        <TeacherPagination
-          v-if="detailPlan?.items?.length"
-          :current-page="detailItemsPage"
-          :page-count="detailItemsPageCount"
-          :total="detailPlan.items.length"
-          :loading="busy"
-          summary-mode="rows"
-          @page="detailItemsPage = $event"
-        />
+        <section v-if="detailPlanVoiceItem?.recipient_id" class="teacher-plan-detail__voice" :aria-label="t('teacher.assignment_voice_instruction_label')">
+          <h3 class="teacher-plan-detail__voice-title">{{ t('teacher.assignment_voice_instruction_label') }}</h3>
+          <p v-if="detailPlanVoiceItem.instructions" class="teacher-plan-detail__notes">{{ detailPlanVoiceItem.instructions }}</p>
+          <TeacherAudioFeedbackPlayer
+            v-if="detailPlanVoiceItem.voice_instructions?.instruction?.available && detailPlanVoiceItem.voice_instructions?.instruction?.url"
+            :src="detailPlanVoiceItem.voice_instructions.instruction.url"
+            :duration-ms="detailPlanVoiceItem.voice_instructions.instruction.duration_ms"
+            compact
+            :play-label="t('teacher.assignment_voice_instruction_label')"
+            :pause-label="t('teacher.pause_recording')"
+          />
+          <div class="teacher-plan-detail__voice-record">
+            <TeacherVoiceNoteControls
+              :ref="el => setPlanVoiceRef(detailPlanVoiceItem.id, el)"
+              :disabled="busy"
+              @state-change="setPlanVoiceState(detailPlanVoiceItem.id, $event)"
+            />
+            <button
+              type="button"
+              class="btn btn-outline-secondary btn-sm"
+              :disabled="busy || !canSendPlanFeedback(detailPlanVoiceItem)"
+              @click="sendFeedback(detailPlanVoiceItem)"
+            >
+              {{ t('teacher.plan_send_feedback') }}
+            </button>
+          </div>
+        </section>
       </article>
       <template #footer>
         <button type="button" class="btn btn-primary" :disabled="busy" @click="editDetailPlan">{{ t('teacher.plan_edit') }}</button>
@@ -493,7 +434,6 @@ const PLAN_ITEMS_TABLE_PAGE_SIZE = 10
 const ACTIVITY_TYPES = [
   { id: 'nazra', kind: 'practice', hifz_category: 'sabqi', label: 'teacher.activity_nazra' },
   { id: 'hifz', kind: 'ai_recite', hifz_category: 'sabaq', label: 'teacher.activity_hifz' },
-  { id: 'tajweed', kind: 'ai_recite', hifz_category: 'sabqi', label: 'teacher.activity_tajweed' },
   { id: 'revision', kind: 'practice', hifz_category: 'sabqi', label: 'teacher.activity_revision' },
   { id: 'sabqi', kind: 'practice', hifz_category: 'sabqi', label: 'teacher.activity_revision', legacy: true },
   { id: 'manzil', kind: 'practice', hifz_category: 'manzil', label: 'teacher.activity_revision', legacy: true },
@@ -675,6 +615,10 @@ export default {
       return `/teacher?view=student&student=${id}&section=ai`
     },
     detailPlan() { return this.plans.find((plan) => Number(plan.id) === Number(this.detailId)) || null },
+    detailPlanVoiceItem() {
+      const items = this.detailPlan?.items || []
+      return items.find((item) => item.recipient_id) || items[0] || null
+    },
     openRecommendations() {
       const rows = this.recommendations.filter((row) => row.status === 'pending' || row.status === 'accepted')
       const byPassage = new Map()
@@ -685,7 +629,7 @@ export default {
         const current = byPassage.get(key)
         if (!current || this.recommendationOutranks(row, current)) byPassage.set(key, row)
       })
-      return [...byPassage.values()]
+      return [...byPassage.values()].sort((a, b) => String(b.due_on || '').localeCompare(String(a.due_on || '')) || Number(b.id) - Number(a.id))
     },
     historyRecommendations() {
       return this.recommendations.filter((row) => row.status === 'dismissed' || row.status === 'assigned')
@@ -699,11 +643,13 @@ export default {
         if (!groups.has(key)) groups.set(key, [])
         groups.get(key).push(item)
       })
-      return [...groups.entries()].map(([key, rows]) => ({
-        key,
-        label: key === 'none' ? this.t('teacher.hifz_week_undated') : this.t('teacher.hifz_week_of', { date: key }),
-        items: rows,
-      }))
+      return [...groups.entries()]
+        .sort(([left], [right]) => String(right).localeCompare(String(left)))
+        .map(([key, rows]) => ({
+          key,
+          label: key === 'none' ? this.t('teacher.hifz_week_undated') : this.t('teacher.hifz_week_of', { date: key }),
+          items: rows.slice().sort((a, b) => String(b.due_on || '').localeCompare(String(a.due_on || ''))),
+        }))
     },
     visiblePlans() {
       const query = this.query.trim().toLowerCase()
@@ -714,7 +660,7 @@ export default {
         return name.includes(query) || String(plan.title || '').toLowerCase().includes(query)
       })
       const due = (plan) => String(this.nextOf(plan)?.due_on || '9999-99-99')
-      if (this.sort === 'due') return rows.slice().sort((a, b) => due(a).localeCompare(due(b)))
+      if (this.sort === 'due') return rows.slice().sort((a, b) => due(b).localeCompare(due(a)))
       if (this.sort === 'progress') return rows.slice().sort((a, b) => this.planPercent(a) - this.planPercent(b))
       return rows.slice().sort((a, b) => Number(b.id) - Number(a.id))
     },
@@ -725,11 +671,14 @@ export default {
       return tablePageSlice(this.visiblePlans, this.plansPage, PLAN_TABLE_PAGE_SIZE)
     },
     detailItemsPageCount() {
-      return tablePageCount(this.detailPlan?.items?.length || 0, PLAN_ITEMS_TABLE_PAGE_SIZE)
+      return tablePageCount(this.sortedDetailItems.length, PLAN_ITEMS_TABLE_PAGE_SIZE)
+    },
+    sortedDetailItems() {
+      const items = this.detailPlan?.items || []
+      return items.slice().sort((a, b) => String(b.due_on || '').localeCompare(String(a.due_on || '')) || Number(b.id) - Number(a.id))
     },
     pagedDetailItems() {
-      const items = this.detailPlan?.items || []
-      return tablePageSlice(items, this.detailItemsPage, PLAN_ITEMS_TABLE_PAGE_SIZE)
+      return tablePageSlice(this.sortedDetailItems, this.detailItemsPage, PLAN_ITEMS_TABLE_PAGE_SIZE)
     },
     composerReviewPageCount() {
       return tablePageCount(this.form.items.length, PLAN_ITEMS_TABLE_PAGE_SIZE)

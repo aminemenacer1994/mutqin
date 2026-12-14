@@ -301,7 +301,7 @@ export default {
           reviewActionLabel: this.t('teacher.mark_reviewed'),
           reviewActionPayload: { id: plan.id, studentId: this.profile.student.id },
         }))
-        .sort((a, b) => Number(b.overdue) - Number(a.overdue) || String(a.reviewAt).localeCompare(String(b.reviewAt)))
+        .sort((a, b) => Number(b.overdue) - Number(a.overdue) || String(b.reviewAt).localeCompare(String(a.reviewAt)))
     },
   },
   methods: {

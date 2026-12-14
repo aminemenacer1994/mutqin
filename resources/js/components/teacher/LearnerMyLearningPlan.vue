@@ -138,7 +138,6 @@ export default {
         manzil: 'teacher.plan_type_manzil',
         nazra: 'teacher.plan_type_nazra',
         ai_recite: 'teacher.plan_type_ai',
-        tajweed: 'teacher.assignment_activity_tajweed',
       }[item?.activity]
       return this.t(key || (item?.kind === 'ai_recite' ? 'teacher.plan_type_ai' : 'teacher.plan_kind_practice'))
     },

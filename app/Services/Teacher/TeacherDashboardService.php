@@ -662,7 +662,7 @@ class TeacherDashboardService
             ? $requestedSort
             : (((string) ($filters['attention'] ?? '') === '1') ? 'attention' : 'newest');
         $rows = match ($sort) {
-            'newest' => $rows->sortByDesc(fn (array $row) => ($row['joined_at'] ?? '').'|'.str_pad((string) ($row['id'] ?? 0), 12, '0', STR_PAD_LEFT))->values(),
+            'newest' => $rows->sortByDesc(fn (array $row) => ($row['last_activity_at'] ?? '').'|'.str_pad((string) ($row['id'] ?? 0), 12, '0', STR_PAD_LEFT))->values(),
             'score' => $rows->sortByDesc(fn (array $row) => $row['ai_success_rate'] ?? -1)->values(),
             'last_seen' => $rows->sortByDesc(fn (array $row) => $row['last_activity_at'] ?? '')->values(),
             'attention' => $rows->sortBy(fn (array $row) => [

@@ -8,7 +8,9 @@ const parentDash = fs.readFileSync(new URL('../../resources/js/views/ParentDashb
 const teacherDash = fs.readFileSync(new URL('../../resources/js/views/TeacherDashboard.vue', import.meta.url), 'utf8')
 
 assert.match(dashboard, /LearnerStudentNotifications/)
-assert.match(dashboard, /studentPane === 'messages'[\s\S]*LearnerStudentNotifications/, 'Messages pane includes the notifications inbox')
+const messagesPane = dashboard.match(/studentPane === 'messages'[\s\S]*?showLearnerSettings/)?.[0] || ''
+assert.ok(messagesPane.length > 0, 'Messages pane block is present')
+assert.doesNotMatch(messagesPane, /LearnerStudentNotifications/, 'Messages pane does not include the notifications inbox')
 assert.match(dashboard, /openStudentNotice/)
 assert.match(dashboard, /studentNoticeUnread/)
 assert.match(api, /getStudentNotifications/)

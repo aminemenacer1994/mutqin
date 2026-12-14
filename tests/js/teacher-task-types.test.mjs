@@ -18,7 +18,7 @@ assert.deepEqual(
     ['hifz', 'hifz', 'ai_recite', 'sabaq', true],
     ['tajweed', 'tajweed', 'ai_recite', 'sabqi', true],
     ['revision', 'revision', 'practice', 'sabqi', false],
-    ['recitation_check', null, 'ai_recite', 'sabqi', false],
+    ['recitation_check', null, 'ai_recite', 'sabqi', true],
   ],
 )
 

@@ -260,16 +260,22 @@
       </template>
       <template v-if="detailItem && detailItem.recipientPayload">
         <section class="teacher-homework-detail__section" :aria-label="t('teacher.task_detail_breakdown_title')">
-          <h3>{{ t('teacher.task_detail_breakdown_title') }}</h3>
+          <p class="visually-hidden">{{ t('teacher.task_detail_breakdown_title') }}</p>
           <TeacherTaskDetailBreakdown
-            compact
             :recipient="detailItem.recipientPayload"
             :format-when="formatAssignmentWhen"
             :breakdown-id="`teacher-homework-breakdown-${detailItem.key}`"
             :meta="detailMeta"
+            :badges="detailBadges"
           />
+          <ul v-if="detailSignals.length" class="teacher-homework-detail__signals">
+            <li v-for="signal in detailSignals" :key="signal.label">
+              <i :class="`bi ${signal.icon}`" aria-hidden="true"></i>
+              {{ signal.label }}
+            </li>
+          </ul>
           <div v-if="detailItem.instructions" class="teacher-homework-detail__instructions">
-            <h3>{{ t('teacher.assignment_instructions_label') }}</h3>
+            <h3 class="teacher-homework-detail__instructions-title">{{ t('teacher.assignment_instructions_label') }}</h3>
             <p>{{ detailItem.instructions }}</p>
           </div>
         </section>
@@ -753,7 +759,7 @@ export default {
         if (this.sortOrder === 'due') {
           const dateA = Date.parse(a.assignment?.due_at || '') || 0
           const dateB = Date.parse(b.assignment?.due_at || '') || 0
-          return dateA - dateB || String(b.key).localeCompare(String(a.key), undefined, { numeric: true })
+          return dateB - dateA || String(b.key).localeCompare(String(a.key), undefined, { numeric: true })
         }
         const createdA = Date.parse(a.createdAt || '') || 0
         const createdB = Date.parse(b.createdAt || '') || 0
@@ -789,6 +795,7 @@ export default {
       const item = this.detailItem
       if (!item) return []
       const facts = [
+        { id: 'type', icon: 'bi-journal-bookmark', label: this.t('teacher.hifz_task_type'), value: item.categoryLabel || '—' },
         {
           id: 'due',
           icon: 'bi-calendar-event',
@@ -796,8 +803,15 @@ export default {
           value: item.dueOn || '—',
           tone: item.dueOn && item.dueTone !== 'neutral' ? item.dueTone : '',
         },
-        { id: 'type', icon: 'bi-journal-bookmark', label: this.t('teacher.hifz_task_type'), value: item.categoryLabel || '—' },
       ]
+      if (item.createdAt) {
+        facts.push({
+          id: 'assigned',
+          icon: 'bi-send',
+          label: this.t('teacher.task_detail_assigned'),
+          value: formatTeacherWhen(item.createdAt, this.localeCode, this.viewerTimezone),
+        })
+      }
       if (item.taskStateBase === TASK_STATE.DONE && item.recipientPayload?.completed_at) {
         facts.push({
           id: 'completed',
@@ -807,6 +821,11 @@ export default {
         })
       }
       return facts
+    },
+    detailBadges() {
+      const item = this.detailItem
+      if (!item) return []
+      return [item.statusLabel, this.priorityLabel(item)].filter(Boolean)
     },
     detailSignals() {
       const item = this.detailItem

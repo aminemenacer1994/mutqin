@@ -18,21 +18,7 @@
       </p>
       <p v-if="passagePreview" class="teacher-homework-form__preview">{{ passagePreview }}</p>
       <div class="teacher-form-grid teacher-form-grid--task">
-        <details v-if="!editing" class="teacher-form-field teacher-form-field--full teacher-bulk-picker">
-          <summary>{{ t('teacher.mobile_multiple_students') }}<span v-if="bulkStudents.length"> ({{ bulkStudents.length }})</span></summary>
-          <label class="teacher-field"><span>{{ t('teacher.search') }}</span><input v-model="bulkQuery" class="form-control" type="search"></label>
-          <div class="teacher-bulk-picker__list">
-            <label v-for="student in bulkOptions" :key="student.id"><input type="checkbox" :checked="selectedStudentIds.includes(Number(student.id))" @change="toggleBulkStudent(student, $event.target.checked)"><span dir="auto">{{ student.name }}</span></label>
-          </div>
-        </details>
-        <div v-if="bulkStudents.length" class="teacher-form-field teacher-form-field--full">
-          <p class="form-label mb-1">{{ t('teacher.task_bulk_selected', { n: bulkStudents.length }) }}</p>
-          <p class="mb-2">{{ t('teacher.task_bulk_confirm') }}</p>
-          <ul class="mb-0">
-            <li v-for="student in bulkStudents" :key="student.id">{{ student.name }}</li>
-          </ul>
-        </div>
-        <div v-else class="teacher-form-field teacher-form-field--half">
+        <div class="teacher-form-field teacher-form-field--half">
           <label class="form-label" :for="`${formId}-student`">{{ t('teacher.student') }}</label>
           <div class="teacher-task-modal__student-picker">
             <input
@@ -70,7 +56,6 @@
             <option value="" disabled>{{ t('teacher.hifz_choose_type') }}</option>
             <option v-for="type in taskTypes" :key="type.id" :value="type.id">{{ t(type.labelKey) }}</option>
           </select>
-          <p v-if="workflowNote" class="text-body-secondary small mb-0 mt-1">{{ workflowNote }}</p>
         </div>
         <div class="teacher-form-field teacher-form-field--half">
           <label class="form-label" :for="`${formId}-surah`">{{ t('teacher.surah') }}</label>
@@ -93,11 +78,10 @@
           <p v-if="showTargetError" :id="`${formId}-reps-error`" class="text-danger small mb-0 mt-1" role="alert">{{ targetError }}</p>
         </div>
         <div v-if="showRecordingOption" class="teacher-form-field teacher-form-field--full teacher-task-form__recording">
-          <label v-if="!selectedTaskType?.recordingLocked" class="form-check" :for="`${formId}-recording`">
+          <label class="form-check" :for="`${formId}-recording`">
             <input :id="`${formId}-recording`" class="form-check-input" type="checkbox" :checked="Boolean(form.recording_required)" :disabled="saving" @change="onRecordingChange($event.target.checked)">
             <span class="form-check-label">{{ t('teacher.recording_required') }}</span>
           </label>
-          <p v-else class="mb-0 fw-medium"><i class="bi bi-mic" aria-hidden="true"></i> {{ t('teacher.recording_required') }}</p>
         </div>
         <div class="teacher-form-pair">
         <div class="teacher-form-field teacher-form-field--due">
@@ -129,18 +113,18 @@
               :play-label="t('teacher.assignment_voice_instruction_label')"
               :pause-label="t('teacher.pause_recording')"
             />
-            <div class="d-flex flex-wrap align-items-center gap-2">
+            <div class="teacher-task-form__voice-actions">
               <TeacherVoiceNoteControls ref="instructionVoice" :disabled="saving" @state-change="instructionVoiceState = $event" />
               <button
                 v-if="savedInstructionAudio?.available && !instructionVoiceState?.hasRecording && !instructionVoiceState?.active"
                 type="button"
-                class="btn btn-link btn-sm p-0"
+                class="btn btn-link btn-sm teacher-task-form__voice-remove"
                 :disabled="saving"
                 @click="clearSavedInstruction = true"
               >
                 {{ t('teacher.remove_voice_note') }}
               </button>
-              <button v-if="clearSavedInstruction" type="button" class="btn btn-link btn-sm p-0" :disabled="saving" @click="clearSavedInstruction = false">
+              <button v-if="clearSavedInstruction" type="button" class="btn btn-link btn-sm teacher-task-form__voice-remove" :disabled="saving" @click="clearSavedInstruction = false">
                 {{ t('teacher.cancel') }}
               </button>
             </div>
@@ -171,10 +155,11 @@ import { assignmentRequirementLabel } from '../../scripts/teacher/formatters'
 import { defaultExaminationSettings } from '../../scripts/teacher/assignmentExaminationSettings'
 import { applyStudentLessonContext } from '../../scripts/teacher/lessonContext.js'
 import {
-  TEACHER_TASK_TYPES,
   applyRecordingRequirement,
   applyTeacherTaskType,
   defaultAyahRange,
+  teacherTaskTypesForForm,
+  TEACHER_TASK_TYPES,
 } from '../../scripts/teacher/taskTypes'
 import { filterStudentDirectory, normalizeStudentSearchQuery } from '../../scripts/teacher/studentDirectory'
 
@@ -207,7 +192,6 @@ export default {
     const uid = sheetUid
     return {
       formId: `teacher-task-form-${uid}`,
-      bulkQuery: '',
       studentQuery: '',
       studentOptionsOpen: false,
       highlightedStudent: 0,
@@ -239,7 +223,7 @@ export default {
           submit.focus({ preventScroll: true })
           return
         }
-        if (this.entryFocus === 'controls' || this.editing || this.bulkStudents.length) {
+        if (this.entryFocus === 'controls' || this.editing) {
           this.$refs.categoryField?.focus({ preventScroll: true })
           return
         }
@@ -255,13 +239,6 @@ export default {
       if (!query) return (this.students || []).slice(0, 10)
       return filterStudentDirectory(this.students, this.studentQuery, { limit: 10 })
     },
-    selectedStudentIds() { return (this.form.student_ids?.length ? this.form.student_ids : [this.form.student_id]).map(Number).filter(Boolean) },
-    bulkOptions() { return this.bulkQuery.trim() ? filterStudentDirectory(this.students, this.bulkQuery, { limit: this.students.length }) : this.students },
-    bulkStudents() {
-      const ids = Array.isArray(this.form.student_ids) ? this.form.student_ids : []
-      if (ids.length < 2) return []
-      return ids.map((id) => this.students.find((student) => String(student.id) === String(id)) || { id, name: String(id) })
-    },
     selectedSurah() {
       return this.surahs.find((surah) => String(surah.number) === String(this.form.surah_number)) || null
     },
@@ -274,12 +251,7 @@ export default {
       return name ? `${name} ${this.form.ayah_start}–${this.form.ayah_end}` : ''
     },
     taskTypes() {
-      const hidden = new Set(['tajweed', 'hifz_examination'])
-      return TEACHER_TASK_TYPES.filter((type) => {
-        if (type.id === this.form.task_type) return true
-        if (hidden.has(type.id)) return false
-        return type.id !== 'new_memorisation'
-      })
+      return teacherTaskTypesForForm(this.form.task_type)
     },
     selectedTaskType() {
       return TEACHER_TASK_TYPES.find((type) => type.id === this.form.task_type) || null
@@ -288,15 +260,10 @@ export default {
       return this.form.task_type === 'hifz_examination' || this.form.activity === 'examination'
     },
     showRecordingOption() {
-      return ['hifz', 'tajweed', 'recitation_check'].includes(this.form.task_type)
+      return this.form.task_type === 'hifz'
     },
     requirementLabel() {
       return assignmentRequirementLabel({ kind: this.form.kind }, this.t.bind(this))
-    },
-    workflowNote() {
-      if (this.form.task_type === 'tajweed') return this.t('teacher.activity_tajweed_help')
-      if (this.form.task_type === 'recitation_check') return this.t('teacher.task_type_recite_help')
-      return ''
     },
     minDueDate() {
       const today = new Date()
@@ -339,7 +306,7 @@ export default {
     },
     submitHint() {
       if (this.voiceRecordingActive) return this.t('teacher.finish_voice_note_before_save')
-      if (!this.form.student_id && !this.bulkStudents.length) return this.t('teacher.task_submit_choose_student')
+      if (!this.form.student_id) return this.t('teacher.task_submit_choose_student')
       if (!this.form.task_type) return this.t('teacher.task_submit_choose_type')
       if (!this.form.surah_number || !this.form.ayah_start || !this.form.ayah_end || this.rangeError) return this.t('teacher.task_submit_choose_passage')
       if (!this.isExaminationTask && this.targetError) return this.t('teacher.task_submit_choose_target')
@@ -351,7 +318,7 @@ export default {
       const targetOk = this.isExaminationTask
         || (Number.isInteger(target) && target >= 1 && target <= 50)
       return Boolean(
-        (this.form.student_id || this.bulkStudents.length)
+        this.form.student_id
         && this.form.task_type
         && this.form.hifz_category
         && this.form.surah_number
@@ -366,12 +333,6 @@ export default {
     },
   },
   methods: {
-    toggleBulkStudent(student, checked) {
-      const ids = this.selectedStudentIds.filter(id => id !== Number(student.id))
-      if (checked) ids.push(Number(student.id))
-      this.$emit('update:form', { ...this.form, student_ids: ids.length > 1 ? ids : [], student_id: ids[0] || '' })
-      if (ids.length <= 1) this.studentQuery = this.students.find(row => Number(row.id) === ids[0])?.name || ''
-    },
     openStudentOptions() {
       window.clearTimeout(this.studentBlurTimer)
       if (!this.editing) this.studentOptionsOpen = true

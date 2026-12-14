@@ -67,7 +67,7 @@
 
 <script>
 import { i18nMixin } from '../../../mixins/i18nMixin'
-import { ayahRangeLabel, scoreBadgeTone, teacherAttemptHasPlayableRecording, teacherRecitationEvidenceRow } from '../../../scripts/teacher/formatters'
+import { ayahRangeLabel, compareTeacherRecitationNewest, scoreBadgeTone, teacherAttemptHasPlayableRecording, teacherRecitationEvidenceRow } from '../../../scripts/teacher/formatters'
 import TeacherEmpty from '../TeacherEmpty.vue'
 import TeacherRecitationPlaybackReview from '../TeacherRecitationPlaybackReview.vue'
 import TeacherRecordList from '../TeacherRecordList.vue'
@@ -114,10 +114,12 @@ export default {
       return choices.length > 1 ? filters : []
     },
     attemptRows() {
-      return this.attempts.map((attempt) => this.attemptRow(attempt)).sort((a, b) => (Date.parse(b.sortAt) || 0) - (Date.parse(a.sortAt) || 0))
+      return this.attempts.map((attempt) => this.attemptRow(attempt)).sort(compareTeacherRecitationNewest)
     },
     dateOptions() {
-      return [...new Set(this.attemptRows.map((row) => row.dateLabel).filter(Boolean))]
+      const unique = [...new Set(this.attemptRows.map((row) => row.dateLabel).filter(Boolean))]
+      const order = new Map(this.attemptRows.map((row, index) => [row.dateLabel, index]))
+      return unique.sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0))
     },
     filteredRows() {
       const query = this.query.trim().toLocaleLowerCase()
@@ -131,7 +133,10 @@ export default {
     },
     needsReview() {
       if (this.statusFilter !== 'all' && this.statusFilter !== 'pending') return []
-      return this.filteredRows.filter((row) => row.reviewState === 'pending')
+      return this.filteredRows
+        .filter((row) => row.reviewState === 'pending')
+        .slice()
+        .sort(compareTeacherRecitationNewest)
     },
     showFilters() {
       return this.statusFilters.length > 0 || this.attemptGroups.length > 1 || this.attempts.length > 6
@@ -160,16 +165,17 @@ export default {
     },
     listenRows() {
       if (!this.singlePassage) return this.needsReview
-      return this.needsReview.map((row) => ({
+      return this.needsReview.slice().sort(compareTeacherRecitationNewest).map((row) => ({
         ...row,
         title: row.dateLabel || row.title,
         pills: (row.pills || []).filter((pill) => pill.label !== row.dateLabel),
       }))
     },
     historyRows() {
+      let rows = this.filteredRows
       if (this.statusFilter === 'pending') return []
-      if (this.statusFilter === 'all') return this.filteredRows.filter((row) => row.reviewState !== 'pending')
-      return this.filteredRows
+      if (this.statusFilter === 'all') rows = rows.filter((row) => row.reviewState !== 'pending')
+      return [...rows].sort(compareTeacherRecitationNewest)
     },
     activeFocusId() {
       return this.queuedAttemptId || this.focusAttemptId
@@ -254,10 +260,11 @@ export default {
         ? `${this.t('teacher.ai_word_match')} ${accuracy}%`
         : this.t('teacher.recite_not_assessed')
       const when = this.formatWhen(attempt.created_at)
+      const sortTs = Date.parse(attempt.created_at) || Number(attempt.id) || 0
       const scoreTone = { good: 'good', mid: 'attention', revision: 'revision' }[scoreBadgeTone(attempt.accuracy_percent)] || 'neutral'
       const pills = [
         when ? { label: when, tone: 'neutral' } : null,
-        { label: score, tone: typeof attempt.accuracy_percent === 'number' ? scoreTone : 'neutral' },
+        { label: score, tone: typeof attempt.accuracy_percent === 'number' ? scoreTone : 'neutral', wording: typeof attempt.accuracy_percent === 'number' },
         issueHint ? { label: issueHint, tone: 'revision' } : null,
       ].filter(Boolean)
       const status = {
@@ -268,6 +275,7 @@ export default {
       return teacherRecitationEvidenceRow({
         key: attempt.id,
         sortAt: attempt.created_at,
+        sortTs,
         attemptId: attempt.id,
         studentId: this.profile.student?.id,
         passageKey: passage,

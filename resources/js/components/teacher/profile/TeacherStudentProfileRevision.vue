@@ -78,7 +78,14 @@ export default {
       }))
     },
     planRows() {
-      return (this.profile.payload.plans || []).map((plan) => ({
+      return (this.profile.payload.plans || [])
+        .slice()
+        .sort((a, b) => {
+          const aAt = Date.parse(a.recommended_review_at || a.due_on || '') || 0
+          const bAt = Date.parse(b.recommended_review_at || b.due_on || '') || 0
+          return bAt - aAt || Number(b.id) - Number(a.id)
+        })
+        .map((plan) => ({
         key: plan.id,
         icon: 'bi bi-journal-bookmark',
         iconTone: plan.overdue ? 'warn' : 'accent',

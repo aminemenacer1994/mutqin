@@ -5,7 +5,7 @@
     class="teacher-playback-studio"
     :class="{ 'is-unavailable': !loading && !payload }"
     size="xl"
-    :title="heading"
+    :title="dialogTitle"
     compact
     :close-label="t('teacher.playback_close')"
     :back-label="t('teacher.playback_back')"
@@ -14,8 +14,7 @@
     @close="$emit('close')"
   >
     <template #pills>
-      <span v-if="passageLabel" class="teacher-playback__crumb">{{ passageLabel }}</span>
-      <TeacherWordingMatch v-if="payload && checkerScore" class="teacher-playback__crumb" :class="scoreTone">{{ t('teacher.playback_wording_score', { n: checkerScore }) }}</TeacherWordingMatch>
+      <span v-if="heading" class="teacher-playback__crumb teacher-playback__crumb--meta">{{ heading }}</span>
       <span v-if="payload" class="teacher-playback__crumb" :class="reviewTone">{{ reviewLabel }}</span>
     </template>
     <div class="teacher-playback">
@@ -318,10 +317,9 @@
                   <p v-else class="teacher-empty-line">{{ t('teacher.playback_no_assessment') }}</p>
                   <p v-if="assessedWords.length && unassessedWordCount" class="teacher-playback__hint">{{ unassessedWordCount }} · {{ t('teacher.playback_word_unassessed') }}</p>
                 </div>
-                <div v-if="payload.review_summary" class="teacher-playback__rollup" :aria-label="t('teacher.playback_review_summary_title')">
-                  <h3>{{ t('teacher.playback_review_summary_title') }}</h3>
-                  <p class="teacher-playback__hint">{{ t('teacher.playback_review_summary_help') }}</p>
-                  <dl class="teacher-playback__summary-counts">
+                <details v-if="payload.review_summary" class="teacher-playback__rollup" :aria-label="t('teacher.playback_review_summary_title')">
+                  <summary>{{ t('teacher.playback_review_summary_title') }}</summary>
+                  <dl class="teacher-playback__summary-counts teacher-playback__summary-counts--compact">
                     <div>
                       <dt>{{ t('teacher.playback_summary_ai_unverified') }}</dt>
                       <dd>{{ payload.review_summary.ai_flags?.unverified_suggestions ?? 0 }}</dd>
@@ -346,7 +344,7 @@
                   <p v-if="payload.review_summary.revision?.title" class="teacher-playback__hint">
                     {{ t('teacher.playback_revision_sent') }}: {{ payload.review_summary.revision.title }}
                   </p>
-                </div>
+                </details>
                 <details v-if="payload.history?.previous_review" class="teacher-playback__panel">
                   <summary>{{ t('teacher.playback_previous_review') }}</summary>
                   <p v-if="payload.history.previous_review.accuracy_percent != null" class="teacher-playback__hint">{{ t('teacher.playback_previous_wording', { n: payload.history.previous_review.accuracy_percent }) }}</p>
@@ -875,7 +873,10 @@ export default {
       ]
     },
     heading() {
-      return this.payload?.student?.name || this.t('teacher.playback_review_title')
+      return this.payload?.student?.name || ''
+    },
+    dialogTitle() {
+      return this.passageLabel || this.t('teacher.playback_review_title')
     },
     seekMax() {
       if (this.duration > 0) return this.duration

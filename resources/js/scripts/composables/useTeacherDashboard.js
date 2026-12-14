@@ -1189,8 +1189,12 @@ export function useTeacherDashboard(authRef) {
       : null
     const days = Number(params.get('days'))
     chartDays.value = TEACHER_CHART_DAY_OPTIONS.includes(days) ? days : 30
+    const defaults = defaultStudentFilters()
     filters.value = Object.fromEntries(
-      Object.keys(defaultStudentFilters()).map((key) => [key, params.get(key) || '']),
+      Object.keys(defaults).map((key) => {
+        const value = params.get(key)
+        return [key, value != null && value !== '' ? value : defaults[key]]
+      }),
     )
   }
 

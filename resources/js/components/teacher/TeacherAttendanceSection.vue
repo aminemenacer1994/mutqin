@@ -5,7 +5,10 @@
   >
     <header class="teacher-attendance__page-head" data-tour="teacher-attendance">
       <div class="teacher-page-header">
-        <h1 class="teacher-page-header__title">{{ t('teacher.nav_attendance') }}<BetaTeacherTip section="attendance" /></h1>
+        <div>
+          <h1 class="teacher-page-header__title">{{ t('teacher.nav_attendance') }}<BetaTeacherTip section="attendance" /></h1>
+          <p class="teacher-page-header__hint">{{ t('teacher.attendance_intro') }}</p>
+        </div>
       </div>
       <div class="teacher-attendance__page-actions">
         <button
@@ -31,8 +34,117 @@
     </div>
 
     <template v-else>
-      <div class="teacher-attendance__nav-card">
-        <div class="teacher-attendance__toolbar teacher-attendance__toolbar--register" role="group" :aria-label="t('teacher.filters')" tabindex="0">
+      <div class="teacher-attendance__nav-card teacher-attendance__planner">
+        <div class="teacher-attendance__planner-top">
+          <div class="teacher-attendance__planner-title">
+            <p class="teacher-attendance__planner-kicker">{{ t('teacher.attendance_week') }}</p>
+            <h2 class="teacher-attendance__planner-date">{{ formatDay(focusDay) }}</h2>
+            <p v-if="activeLesson" class="teacher-attendance__lesson-pill">
+              <i class="bi bi-book" aria-hidden="true"></i>
+              <span>{{ activeLesson.title || t('teacher.attendance_lesson_untitled') }}</span>
+            </p>
+          </div>
+          <div class="teacher-attendance__planner-actions">
+            <button type="button" class="btn btn-outline-secondary btn-sm" @click="goToday">{{ t('teacher.attendance_today') }}</button>
+            <button
+              type="button"
+              class="btn btn-outline-secondary btn-sm teacher-attendance__icon-btn"
+              :aria-label="t('teacher.attendance_calendar')"
+              @click="monthOpen = true"
+            >
+              <i class="bi bi-calendar3" aria-hidden="true"></i>
+            </button>
+            <button
+              type="button"
+              class="btn btn-sm teacher-attendance__mark-all"
+              :disabled="!canMark(focusDay) || markAllSaving || !registerRows.length"
+              :title="markAllScopeLabel"
+              @click="markAllPresent"
+            >
+              <i class="bi bi-check2-all" aria-hidden="true"></i>
+              {{ t('teacher.attendance_mark_all_present') }}
+            </button>
+          </div>
+        </div>
+
+        <div class="teacher-attendance__week-days" :aria-label="t('teacher.attendance_week_days')">
+          <button
+            type="button"
+            class="btn btn-outline-secondary btn-sm teacher-attendance__icon-btn"
+            :aria-label="t('teacher.attendance_previous_week')"
+            @click="shiftWeek(-1)"
+          >
+            <i class="bi bi-chevron-left" aria-hidden="true"></i>
+          </button>
+          <div
+            class="teacher-attendance__day-strip"
+            role="group"
+            :aria-label="weekLabel"
+          >
+            <button
+              v-for="day in weekDays"
+              :key="day.date"
+              type="button"
+              :class="{
+                'is-active': day.date === focusDay,
+                'is-today': day.date === today,
+                'is-future': !canMark(day.date),
+                'has-marks': day.marked,
+                'is-lesson': lessonDates.has(day.date),
+              }"
+              :disabled="!canMark(day.date)"
+              :aria-pressed="day.date === focusDay ? 'true' : 'false'"
+              :aria-current="day.date === today ? 'date' : null"
+              @click="pickDay(day.date)"
+            >
+              <span>{{ day.weekday }}</span>
+              <strong>{{ day.dayNum }}</strong>
+            </button>
+          </div>
+          <button
+            type="button"
+            class="btn btn-outline-secondary btn-sm teacher-attendance__icon-btn"
+            :aria-label="t('teacher.attendance_next_week')"
+            @click="shiftWeek(1)"
+          >
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div
+          v-if="focusDay"
+          class="teacher-attendance__metrics"
+          role="status"
+          :aria-label="daySummaryLabel"
+        >
+          <div class="teacher-attendance__metric-row">
+            <div
+              v-for="chip in rosterMetricChips"
+              :key="chip.id"
+              class="teacher-attendance__metric"
+              :class="chip.className"
+            >
+              <strong :class="metricStrongClass(chip)">{{ chip.value }}</strong>
+              <span>{{ chip.label }}</span>
+            </div>
+          </div>
+          <div class="teacher-attendance__completion">
+            <span>{{ t('teacher.attendance_register_completion', { marked: rosterCounts.marked, total: rosterCounts.total }) }}</span>
+            <div
+              class="teacher-attendance__progress"
+              role="progressbar"
+              :aria-valuenow="completionPercent"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              <i :style="{ width: `${completionPercent}%` }" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="teacher-attendance__roster-panel">
+        <div class="teacher-attendance__toolbar teacher-attendance__toolbar--register" role="group" :aria-label="t('teacher.filters')">
           <label v-if="groups.length > 1" class="teacher-attendance__field">
             <span class="teacher-attendance__field-label">{{ t('teacher.attendance_group') }}</span>
             <select v-model="groupId" class="form-select form-select-sm" @change="load">
@@ -47,8 +159,26 @@
               </option>
             </select>
           </label>
+          <label class="teacher-attendance__field teacher-attendance__field--grow">
+            <span class="teacher-attendance__field-label">{{ t('teacher.attendance_filter_student') }}</span>
+            <input
+              v-model.trim="studentQuery"
+              type="search"
+              class="form-control form-control-sm"
+              :placeholder="t('teacher.attendance_filter_student_placeholder')"
+              autocomplete="off"
+            >
+          </label>
           <label class="teacher-attendance__field">
-            <span class="visually-hidden">{{ t('teacher.attendance_schedule_date') }}</span>
+            <span class="teacher-attendance__field-label">{{ t('teacher.attendance_status') }}</span>
+            <select v-model="registerStatusFilter" class="form-select form-select-sm">
+              <option value="">{{ t('teacher.task_filter_all') }}</option>
+              <option value="unmarked">{{ t('teacher.attendance_unmarked') }}</option>
+              <option v-for="option in registerStatusOptions" :key="option.id" :value="option.id">{{ t(option.label) }}</option>
+            </select>
+          </label>
+          <label v-if="mobileShell" class="teacher-attendance__field">
+            <span class="teacher-attendance__field-label">{{ t('teacher.attendance_schedule_date') }}</span>
             <input
               :value="focusDay"
               type="date"
@@ -57,19 +187,7 @@
               @change="onDatePicked($event.target.value)"
             >
           </label>
-          <button type="button" class="btn btn-link teacher-attendance__today" @click="goToday">{{ t('teacher.attendance_today') }}</button>
-          <button
-            type="button"
-            class="btn btn-outline-secondary btn-sm teacher-attendance__mark-all"
-            :disabled="!canMark(focusDay) || markAllSaving || !registerRows.length"
-            :title="markAllScopeLabel"
-            @click="markAllPresent"
-          >
-            <i class="bi bi-check2-all" aria-hidden="true"></i>
-            {{ t('teacher.attendance_mark_all_present') }}
-          </button>
         </div>
-      </div>
 
       <p
         v-if="undoNotice"
@@ -91,9 +209,10 @@
 
       <TeacherFeedback :message="panelError" />
 
-      <div v-if="focusDay" class="teacher-attendance__register">
+        <div v-if="focusDay" class="teacher-attendance__register">
         <p v-if="!registerRows.length" class="teacher-attendance__filter-empty">{{ t('teacher.attendance_filter_empty') }}</p>
         <div v-else class="teacher-attendance__scroll teacher-attendance__roster-card" data-mobile-ptr-root data-mobile-scroll-pane="attendance-register">
+          <p class="teacher-attendance__roster-lead">{{ t('teacher.attendance_register_hint') }}</p>
           <div class="teacher-attendance__roster-columns" aria-hidden="true">
             <span>{{ t('teacher.col_name') }}</span>
             <span>{{ t('teacher.attendance_status') }}</span>
@@ -107,6 +226,13 @@
               :class="`is-${rowStatus(student)}`"
             >
               <div class="teacher-attendance__student">
+                <ProfileAvatar
+                  class="teacher-attendance__avatar"
+                  :name="student.name"
+                  :avatar-url="student.avatar_url"
+                  :initials="student.avatar_initials"
+                  size="sm"
+                />
                 <span class="teacher-attendance__student-copy">
                   <span class="teacher-attendance__student-name" dir="auto">{{ student.name }}</span>
                   <span v-if="isRowSaving(student.id)" class="teacher-attendance__saving" role="status">{{ t('teacher.loading') }}</span>
@@ -150,6 +276,7 @@
           root-class="teacher-attendance__pagination"
           @page="registerPage = $event"
         />
+        </div>
       </div>
 
       <details class="teacher-attendance__history" :open="historyOpen" @toggle="onHistoryToggle">
@@ -324,6 +451,7 @@ import {
 } from '../../scripts/teacher/attendanceUndo.js'
 import { studentMatchesQuery } from '../../scripts/teacher/studentDirectory'
 import TeacherWorkspaceSkeleton from './TeacherWorkspaceSkeleton.vue'
+import ProfileAvatar from '../shared/ProfileAvatar.vue'
 import { registerMobileRefreshHandler } from '../../scripts/mobile/mobileRefreshHub'
 import { setMobileRefreshGuard } from '../../scripts/mobile/mobileRefreshGuards'
 
@@ -337,7 +465,7 @@ const ATTENDANCE_SNAPSHOT_FIELDS = [
 
 export default {
   name: 'TeacherAttendanceSection',
-  components: { TeacherFeedback, BetaTeacherTip, TeacherDialog, TeacherPagination, TeacherWorkspaceSkeleton },
+  components: { TeacherFeedback, BetaTeacherTip, TeacherDialog, TeacherPagination, TeacherWorkspaceSkeleton, ProfileAvatar },
   mixins: [i18nMixin, teacherViewportMixin],
   inject: { teacherWorkspaceState: { default: null } },
   props: {
@@ -493,6 +621,16 @@ export default {
       if (!this.rosterCounts.total) return 0
       return Math.round((this.rosterCounts.marked / this.rosterCounts.total) * 100)
     },
+    daySummaryLabel() {
+      const counts = this.rosterCounts
+      return this.t('teacher.attendance_day_summary', {
+        present: counts.present,
+        absent: counts.absent,
+        late: counts.late,
+        excused: counts.excused,
+        unmarked: counts.unmarked,
+      })
+    },
     metricChips() {
       const c = this.rosterCounts
       return [
@@ -503,6 +641,9 @@ export default {
         { id: 'excused', value: c.excused, label: this.t('teacher.attendance_excused'), className: 'is-excused' },
         { id: 'unmarked', value: c.unmarked, label: this.t('teacher.attendance_unmarked'), className: 'is-muted' },
       ]
+    },
+    rosterMetricChips() {
+      return this.metricChips.filter((chip) => chip.id !== 'total')
     },
     markAllScopeLabel() {
       if (this.studentQuery.trim() || this.registerStatusFilter) {
@@ -649,6 +790,12 @@ export default {
     setMobileRefreshGuard('teacher-attendance-form', false)
   },
   methods: {
+    metricStrongClass(chip) {
+      if (!chip?.className) return ''
+      if (chip.className === 'is-muted') return 'is-muted'
+      const tone = String(chip.className).replace(/^is-/, '')
+      return ['present', 'absent', 'late', 'excused'].includes(tone) ? `is-${tone}` : ''
+    },
     syncAttendanceRefreshGuards() {
       const noteDirty = Boolean(
         this.noteStudent

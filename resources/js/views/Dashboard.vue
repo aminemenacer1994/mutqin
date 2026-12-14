@@ -1258,17 +1258,6 @@
             {{ t('ui.connections_settings_teachers_hint') }}
             <button type="button" class="btn btn-link dash-text-link" @click="openStudentConnectionsSettings">{{ t('ui.connections_settings_manage') }}</button>
           </p>
-          <LearnerStudentNotifications
-            v-if="messagingEnabled"
-            ref="messagesStudentNotifications"
-            hide-when-empty
-            compact
-            :limit="2"
-            @expand="homeNotificationsExpanded = true; openStudentNav('home')"
-            @open="openStudentNotice"
-            @unread-change="studentNoticeUnread = $event"
-            @changed="onStudentNotificationsChanged('messages')"
-          />
           <LearnerStudentMessages
             v-if="messagingEnabled"
             ref="studentMessages"
@@ -4520,7 +4509,7 @@ export default {
       if (this.taskReadyToSubmit(task)) {
         return task?.review_state === 'needs_correction'
           ? this.t('teacher.resubmit_correction')
-          : this.t('teacher.mark_complete')
+          : this.t('teacher.learner_submit_homework')
       }
       if (task?.review_state === 'needs_correction') return this.t('teacher.practise_correction')
       const key = learnerPrimaryActionKey(task)
@@ -4549,12 +4538,10 @@ export default {
       })
     },
     onStudentNotificationsChanged(source) {
-      const target = source === 'home' ? this.$refs.messagesStudentNotifications : this.$refs.homeStudentNotifications
-      target?.refreshNotifications?.()
+      if (source === 'home') this.$refs.homeStudentNotifications?.refreshNotifications?.()
     },
     async openStudentNotice(item) {
       this.$refs.homeStudentNotifications?.refreshNotifications?.()
-      this.$refs.messagesStudentNotifications?.refreshNotifications?.()
       const href = String(item?.href || '').trim()
       if (!href) return
       if (href.startsWith('/memorisation')) {

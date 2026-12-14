@@ -1,8 +1,8 @@
 <template>
-  <section class="teacher-stack teacher-progress-reports">
+  <section class="teacher-stack teacher-progress-reports" :class="{ 'teacher-progress-reports--embedded': embedded }">
     <div class="teacher-progress-reports__toolbar card">
       <div class="card-body teacher-progress-reports__toolbar-inner">
-        <header class="teacher-progress-reports__intro">
+        <header v-if="!embedded" class="teacher-progress-reports__intro">
           <h3>{{ t('teacher.progress_reports_title') }}</h3>
         </header>
 
@@ -34,7 +34,7 @@
     </div>
 
     <p v-if="error" class="teacher-inline-feedback" role="alert">{{ error }}</p>
-    <p v-if="message" class="alert alert-success" role="status">{{ message }}</p>
+    <p v-if="message" class="teacher-progress-reports__notice" role="status">{{ message }}</p>
 
     <div v-if="loading" class="teacher-loading-inline" role="status">{{ t('teacher.loading') }}</div>
 
@@ -79,18 +79,16 @@
           </div>
         </header>
 
-        <div class="card-body teacher-progress-reports__body">
-          <details class="border rounded px-3 py-2">
-            <summary class="fw-semibold">{{ t('teacher.report_progress_summary') }}</summary>
-            <dl v-if="progressFacts.length" class="row row-cols-1 row-cols-md-2 g-2 mt-2 mb-0">
-              <div v-for="fact in progressFacts" :key="fact.id" class="col">
-                <dt class="text-body-secondary small mb-0">{{ fact.label }}</dt>
-                <dd class="mb-0">{{ fact.value }}</dd>
-              </div>
-            </dl>
-            <p v-else class="teacher-progress-reports__context mb-0 mt-2">{{ t('teacher.progress_reports_sparse_data') }}</p>
-          </details>
-        </div>
+        <details class="teacher-progress-reports__summary card-body" :open="summaryOpen" @toggle="onSummaryToggle">
+          <summary class="teacher-progress-reports__summary-toggle">{{ t('teacher.report_progress_summary') }}</summary>
+          <dl v-if="progressFacts.length" class="teacher-progress-reports__facts">
+            <div v-for="fact in progressFacts" :key="fact.id">
+              <dt>{{ fact.label }}</dt>
+              <dd>{{ fact.value }}</dd>
+            </div>
+          </dl>
+          <p v-else class="teacher-progress-reports__context mb-0">{{ t('teacher.progress_reports_sparse_data') }}</p>
+        </details>
       </article>
     </div>
   </section>
@@ -107,6 +105,7 @@ export default {
   mixins: [i18nMixin],
   props: {
     studentId: { type: Number, required: true },
+    embedded: { type: Boolean, default: false },
   },
   data() {
     const uid = Math.random().toString(36).slice(2, 9)
@@ -122,6 +121,7 @@ export default {
       from: '',
       to: '',
       notes: '',
+      summaryOpen: true,
       notesId: `teacher-progress-notes-${uid}`,
     }
   },
@@ -209,6 +209,9 @@ export default {
     this.loadList()
   },
   methods: {
+    onSummaryToggle(event) {
+      this.summaryOpen = Boolean(event.target?.open)
+    },
     wordingMetric(summary) {
       const checks = Number(summary?.scored_checks || 0)
       const average = summary?.ai_word_match_average

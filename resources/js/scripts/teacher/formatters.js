@@ -10,6 +10,21 @@ export function formatTeacherWhen(value, locale = 'en', timeZone) {
   return formatUnambiguousDate(value, locale, timeZone, { withYear: true })
 }
 
+function recitationRowSortKey(row) {
+  const ts = Number(row?.sortTs)
+  if (Number.isFinite(ts) && ts > 0) return ts
+  const parsed = Date.parse(row?.sortAt)
+  if (Number.isFinite(parsed)) return parsed
+  return Number(row?.attemptId ?? row?.key ?? 0)
+}
+
+/** Newest recitation / progress rows first; attempt id breaks ties when timestamps match. */
+export function compareTeacherRecitationNewest(a, b) {
+  const diff = recitationRowSortKey(b) - recitationRowSortKey(a)
+  if (diff !== 0) return diff
+  return Number(b?.attemptId ?? b?.key ?? 0) - Number(a?.attemptId ?? a?.key ?? 0)
+}
+
 export function practiceMinutes(seconds) {
   if (seconds === null || seconds === undefined) return null
   return Math.ceil(Math.max(0, Number(seconds) || 0) / 60)

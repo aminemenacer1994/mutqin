@@ -68,10 +68,6 @@
         </div>
       </header>
 
-      <div class="teacher-profile-shortcuts">
-        <button type="button" class="btn btn-outline-secondary" @click="$emit('open-plans', profile.student.id)"><i class="bi bi-calendar-week" aria-hidden="true"></i>{{ t('teacher.nav_plans') }}</button>
-        <button type="button" class="btn btn-outline-secondary" @click="$emit('message-student', profile.student.id)"><i class="bi bi-chat-dots" aria-hidden="true"></i>{{ t('teacher.messages') }}</button>
-      </div>
       <div
         :id="tabsId"
         ref="tabStrip"
@@ -119,35 +115,24 @@
             @unsent-change="unsent.tasks = $event"
           />
         </KeepAlive>
-        <div v-if="section === 'progress' && !sectionRefreshing" class="teacher-stack">
-            <header class="teacher-student-tasks__head">
-              <div class="teacher-student-tasks__intro">
-                <h2>{{ t('teacher.tab_progress') }}<BetaTeacherTip section="progress" /></h2>
-              </div>
-              <button
-                v-if="profile.student"
-                type="button"
-                class="btn btn-outline-secondary btn-sm"
-                :aria-expanded="reportsOpen ? 'true' : 'false'"
-                @click="reportsOpen = !reportsOpen"
-              >
-                <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
-                {{ t('teacher.progress_reports_title') }}
-              </button>
+        <div v-if="section === 'progress' && !sectionRefreshing" class="teacher-stack teacher-profile-progress">
+            <header class="teacher-profile-progress__head">
+              <h2 class="teacher-profile-progress__title">{{ t('teacher.tab_progress') }}<BetaTeacherTip section="progress" /></h2>
+              <p class="teacher-profile-progress__lead">{{ t('teacher.ai_assessment_history') }}</p>
             </header>
-            <TeacherStudentProfileAi
-              :profile="tabProfile"
-              :issue-label="issueLabel"
-              :format-when="formatWhen"
-              :focus-attempt-id="taskFocus && taskFocus.attemptId ? taskFocus.attemptId : null"
-              @assign-revision="$emit('assign-revision', $event)"
-              @clear-focus="$emit('clear-focus')"
-              @reviewed="$emit('refresh')"
-            />
-            <TeacherStudentProfileReports
-              v-if="reportsOpen && profile.student"
-              :student-id="Number(profile.student.id)"
-            />
+            <div class="teacher-profile-progress__body card">
+              <div class="card-body">
+                <TeacherStudentProfileAi
+                  :profile="tabProfile"
+                  :issue-label="issueLabel"
+                  :format-when="formatWhen"
+                  :focus-attempt-id="taskFocus && taskFocus.attemptId ? taskFocus.attemptId : null"
+                  @assign-revision="$emit('assign-revision', $event)"
+                  @clear-focus="$emit('clear-focus')"
+                  @reviewed="$emit('refresh')"
+                />
+              </div>
+            </div>
           </div>
           <TeacherStudentProfileAttendance
             v-if="section === 'attendance' && !sectionRefreshing"
@@ -208,7 +193,6 @@ import TeacherEmpty from './TeacherEmpty.vue'
 import TeacherStudentProfileAi from './profile/TeacherStudentProfileAi.vue'
 import TeacherStudentProfileAttendance from './profile/TeacherStudentProfileAttendance.vue'
 import TeacherStudentProfileDetails from './profile/TeacherStudentProfileDetails.vue'
-import TeacherStudentProfileReports from './profile/TeacherStudentProfileReports.vue'
 import TeacherStudentProfileTasks from './profile/TeacherStudentProfileTasks.vue'
 import TeacherWorkspaceSkeleton from './TeacherWorkspaceSkeleton.vue'
 import { setMobileRefreshGuard } from '../../scripts/mobile/mobileRefreshGuards'
@@ -223,7 +207,6 @@ export default {
     TeacherStudentProfileAi,
     TeacherStudentProfileAttendance,
     TeacherStudentProfileDetails,
-    TeacherStudentProfileReports,
     TeacherStudentProfileTasks,
     TeacherWorkspaceSkeleton,
   },
@@ -257,7 +240,6 @@ export default {
       leaveConfirm: false,
       focusTaskId: null,
       unsent: { tasks: false },
-      reportsOpen: false,
       menuOpen: false,
       archiveConfirm: false,
       rosterBusy: false,

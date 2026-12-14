@@ -87,17 +87,15 @@
       </template>
     <article v-if="selectedAssignment" class="teacher-student-tasks__detail" :aria-label="selectedTitle">
       <section class="teacher-homework-detail__section" :aria-label="t('teacher.task_detail_breakdown_title')">
-        <h3>{{ t('teacher.task_detail_breakdown_title') }}</h3>
-        <p v-if="selectedView" class="teacher-student-tasks__type">{{ selectedView.typeLabel }}</p>
+        <p class="visually-hidden">{{ t('teacher.task_detail_breakdown_title') }}</p>
         <TeacherTaskDetailBreakdown
-          compact
           :recipient="selectedAssignment"
           :format-when="formatWhen"
           :breakdown-id="`teacher-task-breakdown-${selectedTaskKey}`"
           :meta="detailMetaFacts"
         />
-        <div v-if="selectedInstructions" class="teacher-student-tasks__instructions">
-          <span>{{ t('teacher.assignment_instructions_label') }}</span>
+        <div v-if="selectedInstructions" class="teacher-homework-detail__instructions">
+          <h3 class="teacher-homework-detail__instructions-title">{{ t('teacher.assignment_instructions_label') }}</h3>
           <p>{{ selectedInstructions }}</p>
         </div>
       </section>
@@ -317,8 +315,11 @@ export default {
     taskRows() {
       return [...this.assignments]
         .sort((a, b) => {
-          const aAt = Date.parse(a.assignment?.created_at || a.created_at || a.assignment?.due_at || '') || 0
-          const bAt = Date.parse(b.assignment?.created_at || b.created_at || b.assignment?.due_at || '') || 0
+          const aDue = Date.parse(a.assignment?.due_at || '') || 0
+          const bDue = Date.parse(b.assignment?.due_at || '') || 0
+          if (aDue || bDue) return bDue - aDue || Number(b.id) - Number(a.id)
+          const aAt = Date.parse(a.assignment?.created_at || a.created_at || '') || 0
+          const bAt = Date.parse(b.assignment?.created_at || b.created_at || '') || 0
           return bAt - aAt || Number(b.id) - Number(a.id)
         })
         .map((item) => this.presentRow(item))
@@ -472,7 +473,14 @@ export default {
     detailMetaFacts() {
       if (!this.selectedAssignment) return []
       const assigned = this.selectedAssignment?.assignment?.created_at
+      const assignment = this.selectedAssignment?.assignment || {}
       const facts = [
+        {
+          id: 'type',
+          icon: 'bi-journal-bookmark',
+          label: this.t('teacher.hifz_task_type'),
+          value: assignmentDisplayLabel(assignment, this.t.bind(this)) || '—',
+        },
         { id: 'due', icon: 'bi-calendar-event', label: this.t('teacher.due'), value: this.selectedDue },
       ]
       if (assigned) {

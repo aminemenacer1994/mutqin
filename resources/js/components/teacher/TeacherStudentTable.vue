@@ -103,7 +103,7 @@
 import { TEACHER_TASK_TYPES } from '../../scripts/teacher/taskTypes'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import ProfileAvatar from '../shared/ProfileAvatar.vue'
-import { attentionReasonTags, scoreBadgeTone, studentInitial } from '../../scripts/teacher/formatters'
+import { attentionReasonTags, studentInitial } from '../../scripts/teacher/formatters'
 import { metricScopeText, monitorAttendanceKey, monitorOutstanding, monitorRatio, withMetricScope } from '../../scripts/teacher/homeworkMonitor'
 import {
   lastAssessmentLabel,
@@ -160,16 +160,7 @@ export default {
       return student.last_activity_at ? this.formatWhen(student.last_activity_at) : this.t('teacher.no_activity')
     },
     rowClasses(student) {
-      const concern = this.concern(student)
-      const tone = typeof student.ai_success_rate === 'number'
-        ? scoreBadgeTone(student.ai_success_rate)
-        : 'muted'
-      const statusTone = learningStatusTone(student.learning_status?.key)
-      return [
-        concern ? `is-${concern.tone}` : 'is-quiet',
-        `is-performance-${tone}`,
-        student.learning_status?.key ? `is-learning-${statusTone}` : '',
-      ]
+      return []
     },
     showColumn(key) {
       return (this.visibleColumns || []).includes(key)

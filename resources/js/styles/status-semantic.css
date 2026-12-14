@@ -153,6 +153,13 @@ html[data-theme="dark"] .teacher-dialog,
   border-color: color-mix(in srgb, var(--sem-urgent-ink) 28%, transparent);
 }
 
+/* Student roster rows stay neutral; urgency only appears in cell badges. */
+.teacher-dashboard .teacher-table--students tbody tr {
+  background: transparent !important;
+  color: var(--teacher-text) !important;
+  border-color: transparent;
+}
+
 /* Awaiting review / attention: amber, distinct from genuine urgency. */
 .is-attention,
 .is-warn:not(.teacher-table__score--warn),

@@ -303,11 +303,6 @@
               :pause-label="t('teacher.pause_recording')"
             />
           </section>
-          <section v-if="homeworkFamily(detailItem) === 'memorisation' && recommendedReciterLine(detailItem)" class="learner-assignment-modal__section">
-            <h3>{{ t('teacher.assignment_recommended_reciter') }}</h3>
-            <p>{{ recommendedReciterLine(detailItem) }}</p>
-            <p v-if="recommendedListeningLine(detailItem)">{{ recommendedListeningLine(detailItem) }}</p>
-          </section>
           <PublishedMushafPassage
             :annotations="detailItem.mushaf_annotations || []"
             :surah="Number(detailItem.assignment?.surah_number || 0)"
@@ -860,7 +855,7 @@ export default {
     },
     showCategoryFilters() {
       const counts = this.categoryCounts
-      const present = ['nazra', 'hifz', 'tajweed', 'revision'].filter((id) => counts[id] > 0)
+      const present = ['nazra', 'hifz', 'revision'].filter((id) => counts[id] > 0)
       return present.length > 1 || this.activeCategory !== 'all'
     },
     showPlanSlot() {
@@ -877,14 +872,12 @@ export default {
         all: this.ldt('teacher.learner_category_all'),
         nazra: this.t('dashboard.activity_area_nazra'),
         hifz: this.t('dashboard.activity_area_hifz'),
-        tajweed: this.t('dashboard.activity_area_tajweed'),
         revision: this.t('dashboard.activity_area_revision'),
       }
       return [
         { id: 'all', label: label.all, count: counts.all },
         { id: 'nazra', label: label.nazra, count: counts.nazra },
         { id: 'hifz', label: label.hifz, count: counts.hifz },
-        { id: 'tajweed', label: label.tajweed, count: counts.tajweed },
         { id: 'revision', label: label.revision, count: counts.revision },
       ].filter((item) => item.id === 'all' || item.count > 0 || item.id === this.activeCategory)
     },
@@ -1153,7 +1146,7 @@ export default {
       this.changeAssignmentFilters()
     },
     setCategory(id) {
-      const known = ['all', 'nazra', 'hifz', 'tajweed', 'revision']
+      const known = ['all', 'nazra', 'hifz', 'revision']
       this.activeCategory = known.includes(id) ? id : 'all'
       this.visibleLimit = this.listLimit
       this.changeAssignmentFilters()
@@ -1867,7 +1860,7 @@ export default {
         return { label, icon: this.actionIcon(row), emit: 'start' }
       }
       if (this.canConfirm(row) && !this.isSubmitted(row)) {
-        return { label: this.t('teacher.mark_complete'), icon: 'bi-check2-circle', emit: 'complete' }
+        return { label: this.t('teacher.learner_submit_homework'), icon: 'bi-check2-circle', emit: 'complete' }
       }
       const label = this.actionLabel(row)
       return { label, icon: this.actionIcon(row), emit: 'start' }

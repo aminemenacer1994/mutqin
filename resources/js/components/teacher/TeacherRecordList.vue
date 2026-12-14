@@ -126,11 +126,11 @@
     v-if="layout === 'table'"
     :current-page="listPage"
     :page-count="listPageCount"
-    :total="rows.length"
+    :total="orderedRows.length"
     summary-mode="rows"
     @page="listPage = $event"
   />
-  <TeacherMore v-else :remaining="rows.length - shown" :shown="shown" :initial="5" @more="shown += 5" @less="shown = 5" />
+  <TeacherMore v-else :remaining="orderedRows.length - shown" :shown="shown" :initial="5" @more="shown += 5" @less="shown = 5" />
   <TeacherAudioDrawer :open="Boolean(activeEvidence)" :row="activeEvidence" :mode="evidenceMode" :text-evidence-in-drawer="!mushafReviewModal" @close="activeEvidence = null" />
   <TeacherRecitationPlaybackReview
     :open="Boolean(playbackRow)"
@@ -161,6 +161,7 @@ import QuranAyahDisplay from './QuranAyahDisplay.vue'
 import TeacherAudioDrawer from './TeacherAudioDrawer.vue'
 import TeacherMore from './TeacherMore.vue'
 import TeacherPagination from './TeacherPagination.vue'
+import { compareTeacherRecitationNewest } from '../../scripts/teacher/formatters'
 import { tablePageCount, tablePageSlice } from '../../scripts/teacher/tablePagination.js'
 
 const RECORD_TABLE_PAGE_SIZE = 10
@@ -198,17 +199,23 @@ export default {
     }
   },
   computed: {
+    orderedRows() {
+      if (!this.rows.length) return []
+      const sortable = this.rows.some((row) => row?.sortAt != null || row?.sortTs != null || row?.attemptId != null)
+      if (!sortable) return this.rows
+      return [...this.rows].sort(compareTeacherRecitationNewest)
+    },
     visibleRows() {
-      return this.rows.slice(0, this.shown)
+      return this.orderedRows.slice(0, this.shown)
     },
     listPageCount() {
-      return tablePageCount(this.rows.length, RECORD_TABLE_PAGE_SIZE)
+      return tablePageCount(this.orderedRows.length, RECORD_TABLE_PAGE_SIZE)
     },
     tableRows() {
-      return tablePageSlice(this.rows, this.listPage, RECORD_TABLE_PAGE_SIZE)
+      return tablePageSlice(this.orderedRows, this.listPage, RECORD_TABLE_PAGE_SIZE)
     },
     playbackQueue() {
-      return this.rows
+      return this.orderedRows
         .filter((row) => row?.attemptId && row?.studentId)
         .map((row) => ({ studentId: row.studentId, attemptId: row.attemptId }))
     },
