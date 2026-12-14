@@ -16,7 +16,7 @@ const viewports = [
 ]
 
 const parentNav = [
-  { id: 'overview', pattern: /home/i },
+  { id: 'children', pattern: /children/i },
   { id: 'learning', pattern: /homework/i },
   { id: 'messages', pattern: /messages/i },
   { id: 'profile', pattern: /profile/i },

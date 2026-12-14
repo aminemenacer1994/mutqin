@@ -561,7 +561,38 @@ class ParentChildLearningService
             'has_recording' => $audioAllowed,
             'recording_url' => $audioAllowed ? '/api/ai-recite-attempts/'.$attempt->id.'/audio' : null,
             'at' => $attempt->created_at?->toIso8601String(),
+            'color_counts' => is_array($attempt->color_counts) ? $attempt->color_counts : null,
+            'words' => $this->presentAssessmentWords($attempt),
         ];
+    }
+
+    /**
+     * Slim word colours for the parent review modal. Location plus result only.
+     *
+     * @return list<array{ayah: int, word_index: int, status: string, visual_status: string}>
+     */
+    private function presentAssessmentWords(AiReciteAttempt $attempt): array
+    {
+        $rows = is_array($attempt->word_statuses) ? $attempt->word_statuses : [];
+        $words = [];
+        foreach (array_slice($rows, 0, 400) as $word) {
+            if (! is_array($word)) {
+                continue;
+            }
+            $ayah = (int) ($word['ayah_number'] ?? $word['ayah'] ?? 0);
+            $index = $word['ayah_word_index'] ?? $word['word_index'] ?? null;
+            if ($ayah < 1 || $index === null || $index === '') {
+                continue;
+            }
+            $words[] = [
+                'ayah' => $ayah,
+                'word_index' => (int) $index,
+                'status' => (string) ($word['status'] ?? ''),
+                'visual_status' => (string) ($word['visual_status'] ?? $word['highlight'] ?? ''),
+            ];
+        }
+
+        return $words;
     }
 
     private function teacherAssessmentNote(?TeacherRecitationAssessment $human): ?string

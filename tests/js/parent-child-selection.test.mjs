@@ -14,8 +14,8 @@ const children = [
   { id: 7, name: 'Sara', avatar_url: '/a.png', avatar_initials: 'S' },
 ]
 
-test('parentShowsChildSelector covers home, homework, reports, and messages', () => {
-  assert.equal(parentShowsChildSelector('overview'), true)
+test('parentShowsChildSelector covers homework, reports, and messages', () => {
+  assert.equal(parentShowsChildSelector('overview'), false)
   assert.equal(parentShowsChildSelector('learning'), true)
   assert.equal(parentShowsChildSelector('reports'), true)
   assert.equal(parentShowsChildSelector('messages'), true)
@@ -23,8 +23,8 @@ test('parentShowsChildSelector covers home, homework, reports, and messages', ()
   assert.equal(parentShowsChildSelector('settings'), false)
 })
 
-test('home, homework, and messages can show every child', () => {
-  assert.equal(parentChildSelectorAllowsAll('overview'), true)
+test('homework and messages can show every child', () => {
+  assert.equal(parentChildSelectorAllowsAll('overview'), false)
   assert.equal(parentChildSelectorAllowsAll('learning'), true)
   assert.equal(parentChildSelectorAllowsAll('messages'), true)
   assert.equal(parentChildSelectorAllowsAll('progress'), false)

@@ -7,7 +7,7 @@
     :data-keyboard="keyboardOpen ? 'open' : 'closed'"
     tabindex="-1"
   >
-    <div class="container-fluid user-dashboard__shell teacher-dashboard__shell">
+    <div class="container user-dashboard__shell teacher-dashboard__shell">
       <div v-if="loading && !shell" class="teacher-skeletons" role="status" aria-live="polite">
         <div v-for="n in 4" :key="n" class="teacher-skeleton"></div>
         <span class="visually-hidden">{{ t('parent.loading') }}</span>
@@ -53,27 +53,9 @@
           </div>
 
           <div class="teacher-dashboard__main dash-reveal" style="--dash-delay: 80ms">
-            <ParentChildContextBar
-              v-if="showChildContext"
-              :children="children"
-              :selected-id="selectedChildId"
-              :allow-all="childSelectorAllowsAll"
-              @select="selectChild"
-            />
             <div :key="view" class="teacher-view-stage">
-              <ParentFamilyOverview
-                v-if="view === 'overview'"
-                :first-name="firstName"
-                :children="children"
-                :selected-child-id="selectedChildId"
-                @open-child="openChild"
-                @open-children="openView('children')"
-                @open-learning="(id, assignmentId) => openLearning(id, assignmentId)"
-                @open-messages="openMessages"
-                @open-settings="openView('settings')"
-              />
               <ParentFamilyChildren
-                v-else-if="view === 'children'"
+                v-if="view === 'children'"
                 :children="children"
                 :homework="shell?.homework || []"
                 :activity="visibleActivity"
@@ -220,7 +202,6 @@ import { startVisiblePoll } from '../scripts/teacher/pollWhenVisible'
 import { resetLearningFilters, sortLearningRows } from '../scripts/parent/familyLearning'
 import TeacherNav from '../components/teacher/TeacherNav.vue'
 import NetworkFallback from '../components/NetworkFallback.vue'
-import ParentFamilyOverview from '../components/parent/ParentFamilyOverview.vue'
 import ParentFamilyChildren from '../components/parent/ParentFamilyChildren.vue'
 import ParentFamilyLearning from '../components/parent/ParentFamilyLearning.vue'
 import ParentFamilyProgress from '../components/parent/ParentFamilyProgress.vue'
@@ -230,7 +211,6 @@ import ParentChildProfile from '../components/parent/ParentChildProfile.vue'
 import ParentFamilyReports from '../components/parent/ParentFamilyReports.vue'
 import ParentFamilyMore from '../components/parent/ParentFamilyMore.vue'
 import ParentChildMessages from '../components/parent/ParentChildMessages.vue'
-import ParentChildContextBar from '../components/parent/ParentChildContextBar.vue'
 import {
   PARENT_MOBILE_NAV,
   PARENT_NAV,
@@ -240,7 +220,6 @@ import {
   parentChildSelectorAllowsAll,
   parentMobileNavActiveView,
   parentNavActiveView,
-  parentShowsChildSelector,
   readStoredParentChildId,
   writeStoredParentChildId,
 } from '../scripts/parent/constants'
@@ -252,7 +231,6 @@ export default {
   components: {
     TeacherNav,
     NetworkFallback,
-    ParentFamilyOverview,
     ParentFamilyChildren,
     ParentFamilyLearning,
     ParentFamilyProgress,
@@ -262,7 +240,6 @@ export default {
     ParentFamilyReports,
     ParentFamilyMore,
     ParentChildMessages,
-    ParentChildContextBar,
   },
   mixins: [i18nMixin],
   props: {
@@ -272,7 +249,7 @@ export default {
     return {
       PARENT_NAV,
       PARENT_MOBILE_NAV,
-      view: 'overview',
+      view: 'children',
       navCompact: false,
       navIsTablet: false,
       keyboardOpen: false,
@@ -316,10 +293,6 @@ export default {
   computed: {
     featuresEnabled() {
       return Boolean(this.auth?.parent_features_enabled)
-    },
-    firstName() {
-      const name = String(this.shell?.parent?.name || this.auth?.name || '').trim()
-      return name.split(/\s+/)[0] || name || 'Parent'
     },
     children() {
       return Array.isArray(this.shell?.children) ? this.shell.children : []
@@ -381,12 +354,6 @@ export default {
       if (count > 0) badges.learning = count
       if (unread > 0) badges.messages = unread
       return badges
-    },
-    childSelectorAllowsAll() {
-      return parentChildSelectorAllowsAll(this.view)
-    },
-    showChildContext() {
-      return this.children.length > 0 && parentShowsChildSelector(this.view)
     },
     parentUserId() {
       return Number(this.shell?.parent?.id || this.auth?.id || 0)

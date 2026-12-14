@@ -102,6 +102,26 @@ export function parentHomeworkPresentation(t, row) {
   }
 }
 
+export function homeworkModalMode(status) {
+  const key = homeworkIndicatorFromDisplayStatus(status)
+  if (key === 'overdue') return 'overdue'
+  if (key === 'in_progress') return 'active'
+  if (key === 'submitted') return 'submitted'
+  if (key === 'reviewed') return 'reviewed'
+  return 'waiting'
+}
+
+/** Word-colour category for a saved recitation check. */
+export function reviewWordCategory(word) {
+  const visual = String(word?.visual_status || word?.highlight || '').toLowerCase()
+  const status = String(word?.status || '').toLowerCase()
+  if (visual === 'green' || status === 'correct' || status === 'matched') return 'matched'
+  if (visual === 'amber' || visual === 'yellow' || ['uncertain', 'partial', 'minor_mistake'].includes(status)) return 'uncertain'
+  if (visual === 'black' || ['missing', 'skipped', 'omitted'].includes(status)) return 'missing'
+  if (visual === 'red' || ['wrong', 'mismatch', 'incorrect'].includes(status)) return 'flagged'
+  return ''
+}
+
 export function passageTitleDirection(text) {
   return ARABIC_RE.test(String(text || '')) ? 'rtl' : 'ltr'
 }

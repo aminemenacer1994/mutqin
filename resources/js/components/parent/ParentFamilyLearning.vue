@@ -99,33 +99,39 @@
               {{ groupTitle(group.key) }}
               <span class="parent-homework-group__count">{{ group.rows.length }}</span>
             </h2>
-            <ul class="parent-tasks parent-homework-list">
-              <li
-                v-for="(item, index) in group.rows"
-                :key="item.id"
-                class="parent-task parent-homework-card"
-                :style="{ '--parent-i': index }"
-              >
-                <article>
-                  <button
-                    type="button"
-                    class="parent-homework-card__hit"
-                    :aria-label="viewLabel(item)"
-                    @click="openDetail(item)"
-                  >
-                    <span class="parent-homework-card__body">
-                      <strong class="parent-homework-card__title" :dir="titleDir(item)">{{ taskTitle(item) }}</strong>
-                      <small class="parent-homework-card__meta">{{ cardMeta(item) }}</small>
-                    </span>
-                    <span class="parent-status" :class="statusClass(item.display_status)">
-                      <i :class="statusIcon(item.display_status)" aria-hidden="true"></i>
-                      {{ statusLabel(item.display_status) }}
-                    </span>
-                    <i class="bi bi-chevron-right parent-homework-card__go" aria-hidden="true"></i>
-                  </button>
-                </article>
-              </li>
-            </ul>
+            <div class="parent-homework-table-wrap">
+              <table class="parent-homework-table">
+                <thead>
+                  <tr>
+                    <th v-if="children.length > 1" scope="col">{{ t('parent.table_child') }}</th>
+                    <th scope="col">{{ t('parent.homework_table_task') }}</th>
+                    <th scope="col">{{ t('parent.homework_table_activity') }}</th>
+                    <th scope="col">{{ t('parent.homework_table_due') }}</th>
+                    <th scope="col">{{ t('parent.homework_table_status') }}</th>
+                    <th scope="col"><span class="visually-hidden">{{ t('parent.table_actions') }}</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="item in group.rows" :key="item.id">
+                    <td v-if="children.length > 1" :data-label="t('parent.table_child')">{{ item.child_name }}</td>
+                    <td class="parent-homework-table__task" :dir="titleDir(item)" :data-label="t('parent.homework_table_task')">{{ taskTitle(item) }}</td>
+                    <td :data-label="t('parent.homework_table_activity')">{{ categoryLabel(item) }}</td>
+                    <td :data-label="t('parent.homework_table_due')">{{ dueLabel(item) }}</td>
+                    <td :data-label="t('parent.homework_table_status')">
+                      <span class="parent-homework-table__status" :class="{ 'is-urgent': statusClass(item.display_status) === 'is-late' }">
+                        {{ statusLabel(item.display_status) }}
+                      </span>
+                    </td>
+                    <td class="parent-homework-table__action">
+                      <button type="button" class="parent-row-action" @click="openDetail(item)">
+                        {{ t('parent.open_learning') }}
+                        <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </section>
         </div>
       </template>
@@ -141,16 +147,14 @@
       :close-label="t('parent.modal_close')"
       @close="closeDetail"
     >
-      <template v-if="active" #pills>
-        <span v-if="active.child_name" class="parent-homework-read__passage" :dir="titleDir(active)">{{ taskTitle(active) }}</span>
-        <span class="parent-status" :class="statusClass(active.display_status)">
-          <i :class="statusIcon(active.display_status)" aria-hidden="true"></i>
-          {{ statusLabel(active.display_status) }}
-        </span>
-        <span v-if="categoryLabel(active)" class="parent-homework-read__category">{{ categoryLabel(active) }}</span>
-      </template>
       <template v-if="active">
         <div class="parent-homework-read" :class="{ 'is-stacked': !detailWide }">
+          <p class="parent-homework-read__lead">
+            <span v-if="active.child_name" :dir="titleDir(active)">{{ taskTitle(active) }}</span>
+            <span v-if="categoryLabel(active)">{{ categoryLabel(active) }}</span>
+            <span>{{ statusLabel(active.display_status) }}</span>
+          </p>
+
           <div v-if="detailWide" class="parent-homework-read__page" dir="rtl">
             <PublishedMushafPassage
               part="page"
@@ -161,6 +165,7 @@
               :title="t('parent.homework_mushaf_title')"
             />
           </div>
+
           <div class="parent-homework-read__side" :aria-label="taskTitle(active)">
             <dl v-if="dialogFields(active).length" class="parent-homework-read__facts">
               <div v-for="field in dialogFields(active)" :key="field.key" class="parent-homework-read__fact">
@@ -211,6 +216,11 @@
               />
             </section>
 
+            <section v-if="submissionRecording(active)" class="parent-homework-read__section">
+              <h3>{{ t('parent.recording_label') }}</h3>
+              <audio class="w-100" controls :src="submissionRecording(active)" preload="none">{{ t('parent.recording_label') }}</audio>
+            </section>
+
             <section v-if="hasMushafNotes(active)" class="parent-homework-read__section">
               <h3>{{ t('parent.homework_mushaf_title') }}</h3>
               <PublishedMushafPassage
@@ -253,7 +263,6 @@ import {
   assignmentVoiceInstruction,
   homeworkDetailHasContent,
   homeworkDisplayStatusClass,
-  homeworkDisplayStatusIcon,
   learningTermHelp,
   passageTitleDirection,
   resetLearningFilters,
@@ -264,7 +273,6 @@ import {
 } from '../../scripts/parent/familyLearning'
 import {
   homeworkIndicatorFromDisplayStatus,
-  homeworkStatusBadgeTone,
   homeworkStatusLabelKey,
 } from '../../scripts/learning/homeworkStatus'
 import { groupHomeworkRows, historyLabelKey } from '../../scripts/parent/homeworkGroups'
@@ -378,9 +386,6 @@ export default {
     dialogFields(item) {
       return this.detailFields(item).filter((field) => field.key !== 'passage' && field.key !== 'activity')
     },
-    statusTone(status) {
-      return homeworkStatusBadgeTone(homeworkIndicatorFromDisplayStatus(status))
-    },
     detailTitle(item) {
       return item?.child_name || this.taskTitle(item)
     },
@@ -406,6 +411,15 @@ export default {
     openDetail(item) {
       this.active = item
       this.$emit('focus-cleared')
+    },
+    dueLabel(item) {
+      const due = item?.assignment?.due_at
+      return due ? formatWhen(due) : this.t('parent.not_yet')
+    },
+    submissionRecording(item) {
+      const assessment = item?.latest_assessment
+      if (!assessment?.has_recording || !assessment?.recording_url) return ''
+      return assessment.recording_url
     },
     closeDetail() {
       this.active = null
@@ -476,9 +490,6 @@ export default {
     },
     statusClass(status) {
       return homeworkDisplayStatusClass(status)
-    },
-    statusIcon(status) {
-      return homeworkDisplayStatusIcon(status)
     },
   },
 }

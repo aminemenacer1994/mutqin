@@ -226,23 +226,37 @@ html[data-theme] [data-platform-shell="parent"] .parent-home-feedback { list-sty
 html[data-theme] [data-platform-shell="parent"] .parent-home-feedback > li { padding: 0; border: 0; background: transparent; box-shadow: none; }
 html[data-theme] [data-platform-shell="parent"] .parent-home-feedback blockquote { margin: 10px 0; padding: 12px 16px; border-radius: 8px; background: var(--teacher-surface-soft); }
 html[data-theme] [data-platform-shell="parent"] .parent-home-feedback__head p { margin: 0; }
-/* Homework uses the same divided-row structure as Teacher assignments. */
+/* Homework groups sit on the page. The table is the only surface. */
 html[data-theme] [data-platform-shell="parent"] .parent-homework-breakdown {
+  display: grid;
+  gap: 36px;
   padding: 0;
-  border: 1px solid var(--teacher-line);
-  border-radius: var(--teacher-radius);
-  overflow: hidden;
-  background: var(--teacher-surface);
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+  background: transparent;
 }
-html[data-theme] [data-platform-shell="parent"] .parent-homework-breakdown > h2 { padding: 16px 20px; margin: 0; }
-html[data-theme] [data-platform-shell="parent"] .parent-homework-group { margin: 0; padding: 0; border: 0; }
+html[data-theme] [data-platform-shell="parent"] .parent-homework-breakdown > h2 { padding: 0; margin: 0; }
+html[data-theme] [data-platform-shell="parent"] .parent-homework-group { margin: 0; padding: 0; border: 0; background: transparent; }
 html[data-theme] [data-platform-shell="parent"] .parent-homework-group__title {
-  margin: 0;
-  padding: 10px 20px;
-  border-block: 1px solid var(--teacher-line);
-  background: var(--teacher-surface-soft);
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--teacher-text);
+  font-family: var(--dash-font, "Plus Jakarta Sans", "Source Sans 3", system-ui, sans-serif);
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+html[data-theme] [data-platform-shell="parent"] .parent-homework-group__count {
+  min-width: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--teacher-text-soft);
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 600;
 }
 html[data-theme] [data-platform-shell="parent"] .parent-homework-list { display: block; margin: 0; }
 html[data-theme] [data-platform-shell="parent"] .parent-homework-card {
@@ -432,12 +446,12 @@ html[data-theme] [data-platform-shell="parent"] .parent-messages-search input { 
 [data-platform-shell="parent"] .teacher-hero__title {
   font-size: clamp(22px, 1.1vw + 16px, 34px);
 }
-[data-platform-shell="parent"].teacher-dashboard .teacher-dashboard__shell.container-fluid {
+[data-platform-shell="parent"].teacher-dashboard .teacher-dashboard__shell.container {
   width: 100%;
-  max-width: none;
-  margin-inline: 0;
-  padding-left: max(12px, env(safe-area-inset-left));
-  padding-right: max(12px, env(safe-area-inset-right));
+  max-width: 1140px;
+  margin-inline: auto;
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
 }
 [data-platform-shell="parent"] .parent-sidebar {
   display: grid;
@@ -463,7 +477,7 @@ html[data-theme] [data-platform-shell="parent"] .parent-messages-search input { 
   min-height: 44px;
 }
 @media (min-width: 768px) {
-  [data-platform-shell="parent"].teacher-dashboard .teacher-dashboard__shell.container-fluid {
+  [data-platform-shell="parent"].teacher-dashboard .teacher-dashboard__shell.container {
     padding-left: max(20px, env(safe-area-inset-left));
     padding-right: max(20px, env(safe-area-inset-right));
   }
@@ -507,7 +521,7 @@ html[data-theme] [data-platform-shell="parent"] .parent-messages-search input { 
 }
 @media (min-width: 1200px) {
   [data-platform-shell="parent"].teacher-dashboard { --teacher-nav-width: 208px; }
-  [data-platform-shell="parent"].teacher-dashboard .teacher-dashboard__shell.container-fluid {
+  [data-platform-shell="parent"].teacher-dashboard .teacher-dashboard__shell.container {
     padding-left: max(32px, env(safe-area-inset-left));
     padding-right: max(32px, env(safe-area-inset-right));
   }
@@ -646,22 +660,26 @@ html[data-theme] [data-platform-shell="parent"] .parent-homework-detail__summary
 [data-platform-shell="parent"] .parent-homework-status {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 4px 20px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--teacher-line);
 }
 [data-platform-shell="parent"] .parent-homework-status__pill {
-  min-height: 36px;
-  padding: 6px 14px;
-  border: 1px solid var(--teacher-line);
-  border-radius: 999px;
-  background: var(--teacher-surface);
-  color: var(--teacher-text);
-  font-size: 13px;
-  font-weight: 650;
+  min-height: 40px;
+  padding: 8px 2px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--teacher-text-soft);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
 }
 [data-platform-shell="parent"] .parent-homework-status__pill.is-active {
-  border-color: transparent;
-  background: var(--teacher-accent-soft);
-  color: var(--teacher-accent-ink);
+  border-bottom-color: var(--teacher-accent);
+  background: transparent;
+  color: var(--teacher-text);
 }
 [data-platform-shell="parent"] .parent-homework-toolbar {
   align-items: center;
@@ -724,69 +742,75 @@ html[data-theme] [data-platform-shell="parent"] .parent-homework-detail__summary
   margin-top: 8px;
 }
 
+.teacher-dialog.parent-homework-detail {
+  font-family: var(--dash-font, "Plus Jakarta Sans", "Source Sans 3", system-ui, sans-serif);
+}
 .teacher-dialog.parent-homework-detail .modal-dialog {
-  width: min(1040px, calc(100vw - 48px));
-  max-width: min(1040px, calc(100vw - 48px));
+  width: min(1080px, calc(100vw - 48px));
+  max-width: min(1080px, calc(100vw - 48px));
 }
 .teacher-dialog.parent-homework-detail .modal-content {
-  border: 0;
-  border-radius: 20px;
+  border: 1px solid var(--teacher-line);
+  border-radius: var(--radius-dialog, 16px);
+  background: var(--teacher-surface);
+  color: var(--teacher-text);
 }
 .teacher-dialog.parent-homework-detail .modal-header {
-  padding: 24px 32px 0;
-  border-bottom: 0;
+  padding: 22px 28px 16px;
+  border-bottom: 1px solid var(--teacher-line);
+  background: var(--teacher-surface);
 }
 .teacher-dialog.parent-homework-detail .modal-title {
-  font-size: 22px;
-  font-weight: 650;
+  font-family: var(--teacher-display, "Source Serif 4", Georgia, serif);
+  font-size: 1.35rem;
+  font-weight: 560;
+  letter-spacing: -0.02em;
   line-height: 1.3;
 }
-.teacher-dialog.parent-homework-detail .modal-header .d-flex {
-  align-items: center;
-  gap: 10px 14px;
-  margin-top: 12px;
-}
 .teacher-dialog.parent-homework-detail .modal-body {
-  padding: 20px 32px 32px;
+  padding: 28px;
 }
-.teacher-dialog.parent-homework-detail .parent-homework-read__passage,
-.teacher-dialog.parent-homework-detail .parent-homework-read__category {
-  color: var(--teacher-text-soft);
-  font-size: 14px;
-  font-weight: 650;
-}
-.teacher-dialog.parent-homework-detail .parent-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin: 0;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: #f4efe8;
-  color: #5c4a3a;
-  font-size: 12.5px;
-  font-weight: 700;
-}
-.teacher-dialog.parent-homework-detail .parent-status.is-late { background: #fbeaea; color: #9b3d3d; }
-.teacher-dialog.parent-homework-detail .parent-status.is-ok { background: #e7f3ec; color: #246246; }
-.teacher-dialog.parent-homework-detail .parent-status.is-wait,
-.teacher-dialog.parent-homework-detail .parent-status.is-open,
-.teacher-dialog.parent-homework-detail .parent-status.is-submitted { background: #fbf1dc; color: #8a5a16; }
 .teacher-dialog.parent-homework-detail .parent-homework-read {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.72fr);
-  gap: 32px;
+  grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
+  gap: 28px 40px;
   align-items: start;
 }
 .teacher-dialog.parent-homework-detail .parent-homework-read.is-stacked {
   grid-template-columns: minmax(0, 1fr);
 }
+.teacher-dialog.parent-homework-detail .parent-homework-read__lead {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  margin: 0;
+  color: var(--teacher-text-soft);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.teacher-dialog.parent-homework-detail .parent-homework-read__lead > span + span::before {
+  content: "·";
+  margin-inline: 0.55rem;
+  color: var(--teacher-text-faint, var(--teacher-text-soft));
+}
 .teacher-dialog.parent-homework-detail .parent-homework-read__page {
   min-width: 0;
-  padding: 28px 16px 20px;
+  padding: 40px 36px 32px;
   border: 1px solid var(--teacher-line);
-  border-radius: 18px;
-  background: var(--teacher-surface);
+  border-radius: 16px;
+  background: var(--teacher-surface-soft);
+  container-type: inline-size;
+  overflow: visible;
+}
+.teacher-dialog.parent-homework-detail .teacher-mushaf-marking {
+  --qpc-word-size: clamp(22px, 2.8cqi, 32px);
+  --qpc-line-height: 2.15;
+  --qpc-line-min-height: 2.35;
+  --qpc-line-gap: 0.42;
+}
+.teacher-dialog.parent-homework-detail .qpc-madani-line {
+  overflow: visible;
 }
 .teacher-dialog.parent-homework-detail .parent-homework-read__side {
   display: grid;
@@ -802,9 +826,9 @@ html[data-theme] [data-platform-shell="parent"] .parent-homework-detail__summary
 }
 .teacher-dialog.parent-homework-detail .parent-homework-read__fact {
   min-width: 0;
-  padding: 16px 18px;
-  border-radius: 14px;
-  background: var(--teacher-surface-soft);
+  padding: 0 0 4px;
+  border-radius: 0;
+  background: transparent;
 }
 .teacher-dialog.parent-homework-detail .parent-homework-read__fact dt {
   margin: 0;
@@ -877,15 +901,294 @@ html[data-theme] [data-platform-shell="parent"] .parent-homework-detail__summary
 }
 @media (max-width: 800px) {
   .teacher-dialog.parent-homework-detail .modal-dialog {
-    width: min(100vw - 24px, 1040px);
-    max-width: calc(100vw - 24px);
+    width: min(100vw - 16px, 1080px);
+    max-width: calc(100vw - 16px);
   }
   .teacher-dialog.parent-homework-detail .modal-header,
   .teacher-dialog.parent-homework-detail .modal-body {
-    padding-inline: 18px;
+    padding-inline: 16px;
   }
   .teacher-dialog.parent-homework-detail .parent-homework-read,
   .teacher-dialog.parent-homework-detail .parent-homework-read__facts {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .teacher-dialog.parent-homework-detail .parent-homework-read__page {
+    padding: 20px 12px 16px;
+  }
+}
+
+html[data-theme] [data-platform-shell="parent"] .parent-child-summary {
+  display: grid;
+  gap: 32px;
+  padding: 28px 32px 24px;
+  font-family: var(--dash-font, "Plus Jakarta Sans", "Source Sans 3", system-ui, sans-serif);
+}
+html[data-theme] [data-platform-shell="parent"] .parent-child-summary__head {
+  align-items: center;
+  gap: 16px;
+}
+html[data-theme] [data-platform-shell="parent"] .parent-child-summary__title {
+  font-family: var(--teacher-display, "Source Serif 4", Georgia, serif);
+  font-size: clamp(1.45rem, 2vw, 1.85rem);
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+html[data-theme] [data-platform-shell="parent"] .parent-child-summary__boards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 36px;
+}
+html[data-theme] [data-platform-shell="parent"] .parent-child-board {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+html[data-theme] [data-platform-shell="parent"] .parent-child-board__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+html[data-theme] [data-platform-shell="parent"] .parent-child-board__head h3 {
+  margin: 0;
+  color: var(--teacher-text);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+html[data-theme] [data-platform-shell="parent"] .parent-child-board__count {
+  min-width: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--teacher-text-soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+html[data-theme] [data-platform-shell="parent"] .parent-child-board__empty {
+  margin: 0;
+  color: var(--teacher-text-soft);
+  font-size: 14px;
+  line-height: 1.5;
+}
+html[data-theme] [data-platform-shell="parent"] .parent-child-board__foot {
+  display: flex;
+  justify-content: flex-end;
+}
+html[data-theme] [data-platform-shell="parent"] :is(.parent-child-table-wrap, .parent-homework-table-wrap) {
+  overflow-x: auto;
+  border: 1px solid var(--teacher-line);
+  border-radius: 14px;
+  background: var(--teacher-surface);
+}
+html[data-theme] [data-platform-shell="parent"] :is(.parent-child-table, .parent-homework-table) {
+  width: 100%;
+  min-width: 0;
+  border-collapse: collapse;
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.45;
+}
+html[data-theme] [data-platform-shell="parent"] :is(.parent-child-table th, .parent-homework-table th) {
+  padding: 14px 18px;
+  background: color-mix(in srgb, var(--teacher-surface-soft) 70%, var(--teacher-surface));
+  color: var(--teacher-text-soft);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-align: start;
+  text-transform: uppercase;
+}
+html[data-theme] [data-platform-shell="parent"] :is(.parent-child-table td, .parent-homework-table td) {
+  padding: 16px 18px;
+  border-top: 1px solid var(--teacher-line);
+  color: var(--teacher-text);
+  vertical-align: middle;
+}
+html[data-theme] [data-platform-shell="parent"] :is(.parent-child-table__task, .parent-homework-table__task) {
+  font-weight: 650;
+}
+html[data-theme] [data-platform-shell="parent"] .parent-child-table__task strong,
+html[data-theme] [data-platform-shell="parent"] .parent-child-table__task small {
+  display: block;
+}
+html[data-theme] [data-platform-shell="parent"] .parent-child-table__task small,
+html[data-theme] [data-platform-shell="parent"] .parent-child-table__due,
+html[data-theme] [data-platform-shell="parent"] .parent-child-table__status,
+html[data-theme] [data-platform-shell="parent"] .parent-homework-table__status {
+  color: var(--teacher-text-soft);
+  font-size: 14px;
+  font-weight: 550;
+}
+html[data-theme] [data-platform-shell="parent"] :is(.parent-child-table__status .is-late, .parent-homework-table__status.is-urgent) {
+  color: var(--teacher-danger);
+  font-weight: 650;
+  background: transparent;
+}
+html[data-theme] [data-platform-shell="parent"] :is(.parent-child-table__action, .parent-homework-table__action) {
+  width: 1%;
+  text-align: end;
+  white-space: nowrap;
+}
+html[data-theme] [data-platform-shell="parent"] .parent-row-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--teacher-line);
+  border-radius: 10px;
+  background: var(--teacher-surface);
+  color: var(--teacher-accent-ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.2;
+  cursor: pointer;
+}
+html[data-theme] [data-platform-shell="parent"] .parent-row-action:hover {
+  background: var(--teacher-accent-soft);
+  border-color: var(--teacher-line-strong);
+}
+html[data-theme] [data-platform-shell="parent"] .parent-row-action:focus-visible {
+  outline: 2px solid var(--teacher-accent);
+  outline-offset: 2px;
+}
+html[data-theme] [data-platform-shell="parent"] .parent-report-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--teacher-line);
+}
+html[data-theme] [data-platform-shell="parent"] .parent-report-modes button {
+  min-height: 40px;
+  padding: 8px 2px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--teacher-text-soft);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+html[data-theme] [data-platform-shell="parent"] .parent-report-modes button.is-active {
+  border-bottom-color: var(--teacher-accent);
+  background: transparent;
+  color: var(--teacher-text);
+}
+html[data-theme] [data-platform-shell="parent"] .parent-report-modes__hint { margin: 0; }
+[data-platform-shell="parent"] .parent-messages .teacher-direct-thread--chat .teacher-direct-thread__list,
+[data-platform-shell="parent"] .parent-child-messages .teacher-direct-thread--chat .teacher-direct-thread__list {
+  max-height: none;
+  min-height: 320px;
+  background: var(--teacher-surface-soft);
+}
+[data-platform-shell="parent"] .parent-messages .teacher-direct-thread--chat .teacher-direct-thread__bubble,
+[data-platform-shell="parent"] .parent-child-messages .teacher-direct-thread--chat .teacher-direct-thread__bubble {
+  max-width: min(78%, 36rem);
+  padding: 14px 16px 12px;
+}
+[data-platform-shell="parent"] .parent-messages .teacher-direct-thread__bubble-text,
+[data-platform-shell="parent"] .parent-child-messages .teacher-direct-thread__bubble-text {
+  color: var(--teacher-text);
+  font-size: 15.5px;
+  line-height: 1.55;
+  margin: 0 0 8px;
+}
+[data-platform-shell="parent"] .parent-messages .teacher-direct-thread__bubble.is-student,
+[data-platform-shell="parent"] .parent-child-messages .teacher-direct-thread__bubble.is-student {
+  background: var(--teacher-surface);
+  border: 1px solid var(--teacher-line);
+  color: var(--teacher-text);
+  box-shadow: none;
+}
+[data-platform-shell="parent"] .parent-messages .teacher-direct-thread__bubble.is-own,
+[data-platform-shell="parent"] .parent-child-messages .teacher-direct-thread__bubble.is-own {
+  background: var(--teacher-accent-soft);
+  border-color: transparent;
+  color: var(--teacher-text);
+}
+[data-platform-shell="parent"] .parent-messages .teacher-direct-thread__composer textarea,
+[data-platform-shell="parent"] .parent-child-messages .teacher-direct-thread__composer textarea {
+  border: 1px solid var(--teacher-line);
+  border-radius: 12px;
+  background: var(--teacher-surface);
+  color: var(--teacher-text);
+}
+@media (max-width: 700px) {
+  html[data-theme] [data-platform-shell="parent"] :is(.parent-homework-status, .parent-report-modes) {
+    flex-wrap: nowrap;
+    gap: 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  html[data-theme] [data-platform-shell="parent"] :is(.parent-homework-status__pill, .parent-report-modes button) {
+    flex: 0 0 auto;
+  }
+}
+@media (max-width: 900px) {
+  html[data-theme] [data-platform-shell="parent"] .parent-child-summary {
+    gap: 24px;
+    padding: 20px 16px;
+  }
+  html[data-theme] [data-platform-shell="parent"] .parent-child-summary__boards {
+    gap: 28px;
+  }
+  html[data-theme] [data-platform-shell="parent"] :is(.parent-child-table, .parent-homework-table) thead {
+    display: none;
+  }
+  html[data-theme] [data-platform-shell="parent"] :is(.parent-child-table, .parent-homework-table),
+  html[data-theme] [data-platform-shell="parent"] :is(.parent-child-table tbody, .parent-homework-table tbody),
+  html[data-theme] [data-platform-shell="parent"] :is(.parent-child-table tr, .parent-homework-table tr),
+  html[data-theme] [data-platform-shell="parent"] :is(.parent-child-table td, .parent-homework-table td) {
+    display: block;
+    width: 100%;
+  }
+  html[data-theme] [data-platform-shell="parent"] :is(.parent-child-table tr, .parent-homework-table tr) {
+    padding: 4px 0 14px;
+  }
+  html[data-theme] [data-platform-shell="parent"] :is(.parent-child-table tr, .parent-homework-table tr) + tr {
+    border-top: 1px solid var(--teacher-line);
+  }
+  html[data-theme] [data-platform-shell="parent"] :is(.parent-child-table td, .parent-homework-table td) {
+    padding: 8px 16px 0;
+    border-top: 0;
+  }
+  html[data-theme] [data-platform-shell="parent"] :is(.parent-child-table td, .parent-homework-table td)[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    color: var(--teacher-text-soft);
+    font-size: 11px;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  html[data-theme] [data-platform-shell="parent"] :is(.parent-child-table__action, .parent-homework-table__action) {
+    width: auto;
+    padding: 12px 16px 4px;
+    text-align: start;
+    white-space: normal;
+  }
+  html[data-theme] [data-platform-shell="parent"] .parent-row-action {
+    width: 100%;
+  }
+  html[data-theme] [data-platform-shell="parent"] .parent-child-board__foot {
+    justify-content: stretch;
+  }
+  html[data-theme] [data-platform-shell="parent"] .parent-child-board__foot .parent-home-link {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
   }
 }

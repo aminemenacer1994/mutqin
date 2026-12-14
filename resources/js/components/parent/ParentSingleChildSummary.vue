@@ -9,77 +9,108 @@
             <i class="bi bi-chevron-right" aria-hidden="true"></i>
           </button>
         </h2>
-        <p class="parent-child-summary__meta">{{ teacherLine }}</p>
-        <p v-if="homeworkHeader" class="parent-child-summary__meta">{{ homeworkHeader }}</p>
-        <p v-if="learningLine" class="parent-child-summary__meta">{{ learningLine }}</p>
-        <span class="parent-status" :class="`is-${homeworkPill.tone}`">
-          <i v-if="homeworkPill.icon" :class="homeworkPill.icon" aria-hidden="true"></i>
-          {{ homeworkPill.text }}
-        </span>
       </div>
     </header>
 
-  <div v-if="statCards.length" class="parent-stats parent-child-summary__stats" role="list">
-      <article v-for="card in statCards" :key="card.key" class="parent-stat" role="listitem">
-        <span aria-hidden="true"><i :class="card.icon"></i></span>
-        <strong>{{ card.value }}</strong>
-        <small>{{ card.label }}</small>
-      </article>
+    <div class="parent-child-summary__boards">
+      <section class="parent-child-board" :aria-label="t('parent.single_child_homework')">
+        <header class="parent-child-board__head">
+          <h3>{{ t('parent.single_child_homework') }}</h3>
+          <span v-if="upcoming.length" class="parent-child-board__count">{{ upcoming.length }}</span>
+        </header>
+        <p v-if="!upcoming.length" class="parent-child-board__empty">{{ t('parent.homework_empty_desc') }}</p>
+        <div v-else class="parent-child-table-wrap">
+          <table class="parent-child-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ t('parent.homework_table_task') }}</th>
+                <th scope="col">{{ t('parent.homework_table_due') }}</th>
+                <th scope="col">{{ t('parent.homework_table_status') }}</th>
+                <th scope="col"><span class="visually-hidden">{{ t('parent.table_actions') }}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in upcoming" :key="row.id">
+                <td class="parent-child-table__task" :data-label="t('parent.homework_table_task')">
+                  <strong>{{ taskTitle(row) }}</strong>
+                  <small v-if="row.teacher_name">{{ row.teacher_name }}</small>
+                </td>
+                <td class="parent-child-table__due" :data-label="t('parent.homework_table_due')">{{ taskDue(row) }}</td>
+                <td class="parent-child-table__status" :data-label="t('parent.homework_table_status')">
+                  <span :class="{ 'is-late': row.overdue }">{{ taskStatusLabel(row) }}</span>
+                </td>
+                <td class="parent-child-table__action">
+                  <button type="button" class="parent-row-action" @click="$emit('open-learning', child.id, row.id)">
+                    {{ t('parent.open_learning') }}
+                    <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="parent-child-board__foot">
+          <button type="button" class="parent-home-link" @click="$emit('open-learning', child.id)">
+            {{ t('parent.home_view_homework') }}
+            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+          </button>
+        </div>
+      </section>
+
+      <section class="parent-child-board" :aria-label="t('parent.overview_activity')">
+        <header class="parent-child-board__head">
+          <h3>{{ t('parent.overview_activity') }}</h3>
+          <span v-if="recentActivity.length" class="parent-child-board__count">{{ recentActivity.length }}</span>
+        </header>
+        <p v-if="!recentActivity.length" class="parent-child-board__empty">{{ t('parent.reports_practice_empty') }}</p>
+        <div v-else class="parent-child-table-wrap">
+          <table class="parent-child-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ t('parent.overview_activity') }}</th>
+                <th scope="col">{{ t('parent.table_due') }}</th>
+                <th scope="col"><span class="visually-hidden">{{ t('parent.table_actions') }}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in recentActivity" :key="row.id">
+                <td class="parent-child-table__task" :data-label="t('parent.overview_activity')">
+                  <strong>{{ activityLine(row) }}</strong>
+                </td>
+                <td class="parent-child-table__due" :data-label="t('parent.table_due')">{{ formatWhen(row.at) }}</td>
+                <td class="parent-child-table__action">
+                  <button type="button" class="parent-row-action" @click="$emit('open-progress', child.id)">
+                    {{ t('parent.attention_open_progress') }}
+                    <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="parent-child-board__foot">
+          <button type="button" class="parent-home-link" @click="$emit('open-progress', child.id)">
+            {{ t('parent.attention_open_progress') }}
+            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+          </button>
+        </div>
+      </section>
     </div>
-
-    <section v-if="upcoming.length" class="parent-child-summary__section" :aria-label="t('parent.single_child_homework')">
-      <h3><i class="bi bi-journal-check" aria-hidden="true"></i>{{ t('parent.single_child_homework') }}</h3>
-      <ul class="teacher-activity-list">
-        <li v-for="row in upcoming" :key="row.id">
-          <button type="button" @click="$emit('open-learning', child.id, row.id)">
-            <span class="teacher-activity-list__avatar" aria-hidden="true"><i :class="activityIcon(row.activity)"></i></span>
-            <span class="teacher-activity-list__copy">
-              <strong>{{ taskTitle(row) }}</strong>
-              <small>{{ taskMeta(row) }}</small>
-            </span>
-            <span class="parent-status" :class="taskStatusClass(row)">{{ taskStatusLabel(row) }}</span>
-            <i class="bi bi-chevron-right" aria-hidden="true"></i>
-          </button>
-        </li>
-      </ul>
-    </section>
-
-    <section v-if="recentActivity.length" class="parent-child-summary__section" :aria-label="t('parent.overview_activity')">
-      <h3><i class="bi bi-activity" aria-hidden="true"></i>{{ t('parent.overview_activity') }}</h3>
-      <ul class="teacher-activity-list">
-        <li v-for="row in recentActivity" :key="row.id">
-          <button type="button" @click="$emit('open-progress', child.id)">
-            <span class="teacher-activity-list__avatar" aria-hidden="true"><i class="bi bi-file-earmark-text"></i></span>
-            <span class="teacher-activity-list__copy">
-              <strong>{{ activityLine(row) }}</strong>
-              <small>{{ formatWhen(row.at) }}</small>
-            </span>
-            <i class="bi bi-chevron-right" aria-hidden="true"></i>
-          </button>
-        </li>
-      </ul>
-    </section>
-
   </article>
 </template>
 
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
 import {
-  activityIcon,
   activityName,
   formatWhen,
   initial,
-  learningLabel,
   passageLabel,
 } from '../../scripts/parent/dashboard'
 import {
-  childHomeworkPill,
   homeworkForChild,
-  homeworkRowStatusClass,
   upcomingHomeworkRows,
 } from '../../scripts/parent/homeDashboard'
-import { metricScopeText, studentHomeworkHeaderLine, withMetricScope } from '../../scripts/teacher/homeworkMonitor'
 import { homeworkRowStatusLabelKey } from '../../scripts/parent/familyLearning'
 
 export default {
@@ -92,63 +123,24 @@ export default {
   },
   emits: ['open-learning', 'open-progress', 'open-messages', 'open-profile'],
   computed: {
-    teacherLine() {
-      const name = this.child.teachers?.[0]?.name
-      return name ? this.t('parent.teacher_named', { name }) : this.t('parent.teachers_empty')
-    },
-    learningLine() {
-      if (!this.child.permissions?.progress) return ''
-      return learningLabel(this.t, this.child.learning) || ''
-    },
-    homeworkHeader() {
-      if (!this.child.monitoring?.tasks) return ''
-      const period = this.child.monitoring.period === 'month' ? 'month' : 'week'
-      return studentHomeworkHeaderLine(this.t.bind(this), this.child.monitoring, period)
-    },
-    homeworkPill() {
-      return childHomeworkPill(this.t, this.child, this.homework)
+    childRows() {
+      return homeworkForChild(this.homework, this.child.id)
     },
     upcoming() {
-      return upcomingHomeworkRows(homeworkForChild(this.homework, this.child.id), 3)
+      return upcomingHomeworkRows(this.childRows, 4)
     },
     recentActivity() {
-      return (this.activity || []).filter((row) => Number(row.child_id) === Number(this.child.id)).slice(0, 3)
-    },
-    statCards() {
-      const cards = []
-      const summary = this.child.assignments
-      if (this.child.permissions?.progress && this.child.progress?.recent_ayahs != null) {
-        cards.push({
-          key: 'practice',
-          label: this.t('parent.kpi_practice'),
-          value: this.child.progress.recent_ayahs,
-          icon: 'bi bi-activity',
-        })
-      }
-      if (this.child.permissions?.assignments && summary) {
-        cards.push(
-          { key: 'active', label: withMetricScope(this.t('parent.kpi_active'), metricScopeText(this.t.bind(this), 'all')), value: summary.active || 0, icon: 'bi bi-journal-text' },
-          { key: 'attention', label: withMetricScope(this.t('parent.kpi_attention'), metricScopeText(this.t.bind(this), 'all')), value: summary.needs_attention || 0, icon: 'bi bi-exclamation-circle' },
-        )
-      }
-      return cards.slice(0, 3)
+      return (this.activity || []).filter((row) => Number(row.child_id) === Number(this.child.id)).slice(0, 4)
     },
   },
   methods: {
     initial,
     formatWhen,
-    activityIcon,
     taskTitle(row) {
       return [activityName(this.t, row.activity), passageLabel(row)].filter(Boolean).join(' · ') || this.t('parent.nav_learning')
     },
-    taskMeta(row) {
-      return [
-        row.teacher_name,
-        row.due_at ? this.t('parent.homework_due_short', { when: formatWhen(row.due_at) }) : '',
-      ].filter(Boolean).join(' · ')
-    },
-    taskStatusClass(row) {
-      return homeworkRowStatusClass(row)
+    taskDue(row) {
+      return row.due_at ? formatWhen(row.due_at) : this.t('parent.not_yet')
     },
     taskStatusLabel(row) {
       if (row.overdue) return this.t('learning.homework_status_overdue')

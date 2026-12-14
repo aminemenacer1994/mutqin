@@ -54,7 +54,7 @@
 
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
-import { mushafCategoryHelp } from '../../scripts/parent/familyLearning'
+import { mushafCategoryHelp, reviewWordCategory } from '../../scripts/parent/familyLearning'
 import { buildMushafAnnotationOverlayMap } from '../../scripts/teacher/mushafAnnotationOverlays'
 import { isStudentVisibleMushafAnnotation } from '../../scripts/teacher/mushafAnnotationCategories'
 import TeacherAudioFeedbackPlayer from '../teacher/TeacherAudioFeedbackPlayer.vue'
@@ -73,6 +73,7 @@ export default {
     hint: { type: String, default: '' },
     playLabel: { type: String, default: '' },
     part: { type: String, default: 'all' },
+    reviewWords: { type: Array, default: () => [] },
   },
   data() {
     return { openId: null }
@@ -95,12 +96,24 @@ export default {
       return this.rows.length > 0
     },
     overlays() {
-      return buildMushafAnnotationOverlayMap({
+      const map = buildMushafAnnotationOverlayMap({
         surah: this.surah,
         manualAnnotations: this.rows,
         publishedOnly: true,
         includeAiFlags: false,
       })
+      const surah = Number(this.surah)
+      for (const word of this.reviewWords) {
+        const ayah = Number(word?.ayah || word?.ayah_number || 0)
+        const index = Number(word?.word_index ?? word?.ayah_word_index)
+        if (!Number.isInteger(surah) || surah < 1 || ayah < 1 || !Number.isInteger(index) || index < 0) continue
+        const key = `${surah}:${ayah}:${index + 1}`
+        if (map[key]?.source === 'teacher') continue
+        const category = reviewWordCategory(word)
+        if (!category) continue
+        map[key] = { category, source: 'ai_word_match', tentative: false }
+      }
+      return map
     },
   },
   watch: {

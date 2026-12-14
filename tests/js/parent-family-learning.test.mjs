@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 
 import {
   DEFAULT_LEARNING_FILTERS,
+  homeworkModalMode,
+  reviewWordCategory,
   hasLearningFiltersActive,
   homeworkDetailHasContent,
   homeworkDisplayStatusClass,
@@ -104,4 +106,19 @@ test('publishedHomeworkFeedback surfaces voice-only published notes', () => {
   }
   assert.deepEqual(publishedHomeworkFeedback(row), row.published_feedback)
   assert.equal(homeworkDetailHasContent(row), true)
+})
+
+test('homework modals map each status to its own interaction', () => {
+  assert.equal(homeworkModalMode('pending'), 'waiting')
+  assert.equal(homeworkModalMode('in_progress'), 'active')
+  assert.equal(homeworkModalMode('awaiting_confirmation'), 'submitted')
+  assert.equal(homeworkModalMode('completed'), 'reviewed')
+  assert.equal(homeworkModalMode('overdue'), 'overdue')
+})
+
+test('review word colours follow the recitation check', () => {
+  assert.equal(reviewWordCategory({ visual_status: 'green', status: 'correct' }), 'matched')
+  assert.equal(reviewWordCategory({ visual_status: 'amber', status: 'uncertain' }), 'uncertain')
+  assert.equal(reviewWordCategory({ visual_status: 'red', status: 'wrong' }), 'flagged')
+  assert.equal(reviewWordCategory({ visual_status: 'black', status: 'missing' }), 'missing')
 })

@@ -8,7 +8,7 @@ const childFilter = readFileSync(new URL('../../resources/js/components/parent/P
 const messages = readFileSync(new URL('../../resources/js/components/parent/ParentFamilyMessages.vue', import.meta.url), 'utf8')
 const overview = readFileSync(new URL('../../resources/js/components/parent/ParentFamilyOverview.vue', import.meta.url), 'utf8')
 
-assert.match(nav, /id: 'overview'/, 'Parent nav includes Home')
+assert.doesNotMatch(nav, /id: 'overview'/, 'Parent nav no longer includes Home')
 assert.match(nav, /id: 'children'/, 'Parent nav includes My Children')
 assert.match(nav, /id: 'learning'/, 'Parent nav includes Homework')
 assert.doesNotMatch(nav, /id: 'progress'/, 'Parent nav no longer includes Progress')
@@ -22,13 +22,13 @@ assert.match(nav, /parentNavActiveView/, 'Parent nav active state maps child det
 assert.match(nav, /PARENT_CHILD_STORAGE_KEY/, 'Child selection persists across navigation')
 assert.match(nav, /parentChildSelectorAllowsAll/, 'Child selector mode adapts by view')
 
-assert.match(dashboard, /ParentChildContextBar/, 'Shell exposes persistent child context')
+assert.doesNotMatch(dashboard, /ParentChildContextBar|ParentFamilyOverview/, 'Home and the child name pill are not mounted')
 assert.match(childFilter, /parent-child-select/, 'Child selector is a compact dropdown')
 assert.match(childFilter, /ProfileAvatar/, 'Child selector shows avatars')
 assert.doesNotMatch(messages, /parent\.child_all/, 'Messages inbox does not duplicate shell child selector')
 assert.match(dashboard, /:show-account="false"/, 'Account settings stay in primary nav')
 assert.match(dashboard, /readStoredParentChildId/, 'Child selection restores from persistent storage')
-assert.match(dashboard, /parentShowsChildSelector/, 'Child selector appears on relevant parent views')
+assert.doesNotMatch(dashboard, /parentShowsChildSelector/, 'Child name pills are not rendered above page titles')
 
 const homeHero = overview.match(/parent-home-hero[\s\S]*?<\/header>/)?.[0] || ''
 assert.doesNotMatch(homeHero, /parent-hub-actions/, 'Home hero does not duplicate sidebar destinations')
@@ -39,9 +39,8 @@ assert.match(overview, /overview_homework/, 'Home keeps the homework overview')
 assert.doesNotMatch(overview, /monitor_attendance/, 'Home no longer shows attendance')
 assert.doesNotMatch(overview, /home_recent_homework/, 'Home no longer shows recent homework')
 assert.doesNotMatch(overview, /overview_feedback/, 'Home no longer shows teacher feedback')
-const homeView = dashboard.match(/view === 'overview'[\s\S]*?v-else-if="view === 'children'/)?.[0] || ''
-assert.ok(homeView.length > 0, 'Home view block is present')
-assert.doesNotMatch(homeView, /NotificationCentre/, 'Home no longer mounts the notifications inbox')
+assert.match(dashboard, /v-if="view === 'children'"/, 'Children is the landing view')
+assert.doesNotMatch(dashboard, /view === 'overview'/, 'Home view is not mounted')
 const messagesView = dashboard.match(/<ParentFamilyMessages[\s\S]*?view === 'messages'[\s\S]*?\/>/)?.[0] || ''
 assert.ok(messagesView.length > 0, 'Messages view is present')
 assert.doesNotMatch(messagesView, /NotificationCentre/, 'Messages no longer mount the notifications inbox')
