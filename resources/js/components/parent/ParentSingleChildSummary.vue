@@ -1,17 +1,5 @@
 <template>
   <article class="parent-child-summary">
-    <header class="parent-child-summary__head">
-      <span class="parent-avatar parent-avatar--lg" aria-hidden="true">{{ initial(child.name) }}</span>
-      <div class="parent-child-summary__identity">
-        <h2 class="parent-child-summary__title">
-          <button type="button" class="parent-child-summary__profile-link" @click="$emit('open-profile', child.id)">
-            {{ child.name }}
-            <i class="bi bi-chevron-right" aria-hidden="true"></i>
-          </button>
-        </h2>
-      </div>
-    </header>
-
     <div class="parent-child-summary__boards">
       <section class="parent-child-board" :aria-label="t('parent.single_child_homework')">
         <p v-if="!upcoming.length" class="parent-child-board__empty">{{ t('parent.homework_empty_desc') }}</p>
@@ -60,7 +48,6 @@ import { i18nMixin } from '../../mixins/i18nMixin'
 import {
   activityName,
   formatWhen,
-  initial,
   passageLabel,
 } from '../../scripts/parent/dashboard'
 import {
@@ -87,7 +74,6 @@ export default {
     },
   },
   methods: {
-    initial,
     formatWhen,
     taskTitle(row) {
       return [activityName(this.t, row.activity), passageLabel(row)].filter(Boolean).join(' · ') || this.t('parent.nav_learning')

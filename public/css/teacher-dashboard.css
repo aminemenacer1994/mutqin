@@ -21278,6 +21278,27 @@ html[data-theme] [data-platform-shell="parent"] .parent-homework-detail__summary
   color: inherit !important;
   -webkit-text-fill-color: inherit !important;
 }
+.teacher-dialog.parent-homework-detail.teacher-playback-studio.is-studio .teacher-playback__mushaf.parent-homework-studio__mushaf {
+  overflow: visible;
+  max-height: min(72vh, 760px);
+}
+.teacher-dialog.parent-homework-detail.teacher-playback-studio.is-studio .parent-homework-studio__mushaf .teacher-playback__mushaf-body {
+  overflow-x: hidden;
+  overflow-y: auto;
+  align-items: safe center;
+  padding: 14px 12px 10px;
+}
+.teacher-dialog.parent-homework-detail.teacher-playback-studio.is-studio .parent-homework-studio__mushaf .teacher-mushaf-marking {
+  width: 100%;
+}
+.teacher-dialog.parent-homework-detail.teacher-playback-studio.is-studio .parent-homework-studio__mushaf .qpc-madani-surah-name {
+  margin-top: 0.35em;
+  padding-top: 0.15em;
+  line-height: 1.35;
+}
+.teacher-dialog.parent-homework-detail .parent-homework-studio__colours {
+  margin: 0 0 10px;
+}
 .teacher-dialog.parent-homework-detail .qpc-madani-line {
   justify-content: center;
   box-sizing: border-box;

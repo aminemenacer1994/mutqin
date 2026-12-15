@@ -135,35 +135,30 @@
 
     <TeacherDialog
       class="parent-homework-detail student-platform-modal"
+      :class="{ 'teacher-playback-studio is-studio': studioOpen }"
       data-testid="parent-homework-detail-modal"
       :open="Boolean(active)"
-      :title="active ? detailTitle(active) : ''"
-      :title-dir="active && !active.child_name ? titleDir(active) : ''"
-      :size="detailWide ? 'xl' : 'lg'"
+      :title="active ? modalTitle(active) : ''"
+      :title-dir="active ? titleDir(active) : ''"
+      :size="studioOpen ? 'xl' : 'lg'"
+      compact
       :close-label="t('parent.modal_close')"
       @close="closeDetail"
     >
-      <template v-if="active">
-        <div class="parent-homework-read" :class="{ 'is-stacked': !detailWide }">
+      <template v-if="active && studioOpen" #pills>
+        <span class="teacher-playback__crumb" :class="statusTone(active)">{{ statusLabel(active.display_status) }}</span>
+      </template>
+
+      <ParentHomeworkStudioRead v-if="active && studioOpen" :item="active" />
+
+      <template v-else-if="active">
+        <div class="parent-homework-read is-stacked">
           <p class="parent-homework-read__lead">
             <span v-if="active.child_name" :dir="titleDir(active)">{{ taskTitle(active) }}</span>
             <span v-if="categoryLabel(active)">{{ categoryLabel(active) }}</span>
             <span class="parent-status" :class="statusClass(active.display_status)">{{ statusLabel(active.display_status) }}</span>
             <span v-if="reportScore(active) !== null" class="parent-homework-read__score">{{ reportScore(active) }}%</span>
           </p>
-
-          <div v-if="detailWide" class="parent-homework-read__page" dir="rtl">
-            <PublishedMushafPassage
-              part="page"
-              explain-colours
-              :annotations="active.mushaf_annotations || []"
-              :review-words="passageWords(active)"
-              :surah="passageSurah(active)"
-              :ayah-from="passageFrom(active)"
-              :ayah-to="passageTo(active)"
-              :title="t('parent.homework_mushaf_title')"
-            />
-          </div>
 
           <div class="parent-homework-read__side" :aria-label="taskTitle(active)">
             <StudentModalFactGrid v-if="dialogFields(active).length">
@@ -245,6 +240,23 @@
           </div>
         </div>
       </template>
+
+      <template v-if="active && studioOpen" #footer>
+        <div class="teacher-playback__review-status">
+          <p v-if="studioQueueLabel" class="teacher-playback__queue">{{ studioQueueLabel }}</p>
+          <p class="teacher-playback__review-copy">
+            <strong>{{ statusLabel(active.display_status) }}</strong>
+          </p>
+          <div v-if="studioQueue.length > 1" class="teacher-playback__review-actions">
+            <button type="button" class="btn btn-outline-secondary" :disabled="!studioHasPrevious" @click="openStudioSibling(-1)">
+              {{ t('teacher.playback_previous') }}
+            </button>
+            <button type="button" class="btn btn-outline-secondary" :disabled="!studioHasNext" @click="openStudioSibling(1)">
+              {{ t('teacher.playback_next') }}
+            </button>
+          </div>
+        </div>
+      </template>
     </TeacherDialog>
   </section>
 </template>
@@ -275,7 +287,10 @@ import StudentModalFact from '../dashboard/studentModals/StudentModalFact.vue'
 import StudentModalFactGrid from '../dashboard/studentModals/StudentModalFactGrid.vue'
 import StudentModalSection from '../dashboard/studentModals/StudentModalSection.vue'
 import PublishedMushafPassage from '../shared/PublishedMushafPassage.vue'
+import ParentHomeworkStudioRead from './ParentHomeworkStudioRead.vue'
 import ParentChildLearningFilters from './ParentChildLearningFilters.vue'
+import { parentHomeworkStudioRows } from '../../scripts/parent/homeworkPlayback'
+import { productTerm } from '../../scripts/mutqin/productGlossary'
 import TeacherDialog from '../teacher/TeacherDialog.vue'
 import TeacherEmpty from '../teacher/TeacherEmpty.vue'
 import TeacherAudioFeedbackPlayer from '../teacher/TeacherAudioFeedbackPlayer.vue'
@@ -285,6 +300,7 @@ export default {
   name: 'ParentFamilyLearning',
   components: {
     PublishedMushafPassage,
+    ParentHomeworkStudioRead,
     ParentChildLearningFilters,
     StudentModalFact,
     StudentModalFactGrid,
@@ -358,8 +374,29 @@ export default {
       if (this.filtersActive) return this.t('parent.homework_empty_filter_desc')
       return this.t('parent.homework_empty_desc')
     },
-    detailWide() {
+    studioOpen() {
       return this.passageSurah(this.active) > 0 && this.passageFrom(this.active) > 0
+    },
+    studioQueue() {
+      return parentHomeworkStudioRows(this.sortedRows)
+    },
+    studioQueueIndex() {
+      if (!this.active) return -1
+      return this.studioQueue.findIndex((row) => Number(row.id) === Number(this.active.id))
+    },
+    studioHasPrevious() {
+      return this.studioQueueIndex > 0
+    },
+    studioHasNext() {
+      return this.studioQueueIndex >= 0 && this.studioQueueIndex < this.studioQueue.length - 1
+    },
+    studioQueueLabel() {
+      if (this.studioQueue.length < 2 || this.studioQueueIndex < 0) return ''
+      return this.t('teacher.playback_queue_position', {
+        n: this.studioQueueIndex + 1,
+        total: this.studioQueue.length,
+        label: productTerm(this.t, 'assignment'),
+      })
     },
   },
   methods: {
@@ -377,10 +414,6 @@ export default {
     },
     dialogFields(item) {
       return this.detailFields(item).filter((field) => !['passage', 'activity', 'review', 'score'].includes(field.key))
-    },
-    passageWords(item) {
-      const words = item?.latest_assessment?.words
-      return Array.isArray(words) ? words : []
     },
     feedbackCopy(item) {
       const published = String(this.publishedFeedback(item)?.body || '').trim()
@@ -424,8 +457,20 @@ export default {
         || this.historyRows(item).length > 1,
       )
     },
-    detailTitle(item) {
-      return item?.child_name || this.taskTitle(item)
+    modalTitle(item) {
+      return this.taskTitle(item)
+    },
+    openStudioSibling(delta) {
+      const next = this.studioQueue[this.studioQueueIndex + delta]
+      if (next) this.active = next
+    },
+    statusTone(item) {
+      const status = typeof item === 'string' ? item : item?.display_status
+      const key = homeworkIndicatorFromDisplayStatus(status)
+      if (key === 'submitted') return 'is-partial'
+      if (key === 'reviewed') return 'is-score'
+      if (key === 'overdue') return 'is-flagged'
+      return ''
     },
     passageSurah(item) {
       return Number(item?.assignment?.surah_number || 0)
