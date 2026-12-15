@@ -14,10 +14,10 @@ const children = [
   { id: 7, name: 'Sara', avatar_url: '/a.png', avatar_initials: 'S' },
 ]
 
-test('parentShowsChildSelector covers homework, reports, and messages', () => {
+test('parentShowsChildSelector covers homework and messages', () => {
   assert.equal(parentShowsChildSelector('overview'), false)
   assert.equal(parentShowsChildSelector('learning'), true)
-  assert.equal(parentShowsChildSelector('reports'), true)
+  assert.equal(parentShowsChildSelector('reports'), false)
   assert.equal(parentShowsChildSelector('messages'), true)
   assert.equal(parentShowsChildSelector('progress'), false)
   assert.equal(parentShowsChildSelector('settings'), false)

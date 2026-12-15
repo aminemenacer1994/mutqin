@@ -87,6 +87,7 @@
           :tajweed-html-by-location="tajweedHtmlByLocation"
           :annotation-overlays="annotationOverlays"
           :mushaf-interaction-mode="mushafInteractionMode"
+          :max-word-size="maxWordSize"
           @select="onWordSelect"
           @ayah-enter="onAyahEnter"
           @ayah-leave="onAyahLeave"
@@ -176,6 +177,7 @@ export default {
     tajweedHtmlByLocation: { type: Object, default: null },
     annotationOverlays: { type: Object, default: null },
     mushafInteractionMode: { type: String, default: '' },
+    maxWordSize: { type: Number, default: 0 },
   },
   data() {
     return {

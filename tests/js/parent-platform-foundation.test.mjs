@@ -33,7 +33,7 @@ assert.match(dashboard, /data-parent-nav/, 'tablet sidebar can collapse')
 assert.match(dashboard, /X-Mutqin-Platform'\] = 'parent'/, 'parent requests name their role')
 assert.doesNotMatch(dashboard, /admin-items/, 'parent phone bar does not reuse the teacher more menu')
 
-assert.match(css, /max-width:\s*1140px/, 'parent shell uses a page container width')
+assert.match(css, /max-width:\s*min\(1360px/, 'parent shell uses a page container width')
 assert.match(css, /min-width:\s*768px\) and \(max-width:\s*1199\.98px/, 'tablet keeps a sidebar')
 assert.match(css, /data-keyboard="open"/, 'keyboard can dismiss the phone bar')
 assert.match(css, /safe-area-inset-left/, 'parent shell respects device safe areas')

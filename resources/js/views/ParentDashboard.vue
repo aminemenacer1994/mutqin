@@ -58,7 +58,6 @@
                 v-if="view === 'children'"
                 :children="children"
                 :homework="shell?.homework || []"
-                :activity="visibleActivity"
                 :loading="loading && !shell"
                 @open-learning="(id, assignmentId) => openLearning(id, assignmentId)"
                 @open-progress="(id, attemptId) => openProgress(id, attemptId)"
@@ -124,19 +123,12 @@
                 @reload="reloadProgressAndAttendance"
                 @open-learning="(id, assignmentId) => openLearning(id, assignmentId)"
                 @open-messages="openMessages"
-                @open-reports="openReports"
               />
               <ParentFamilyMore
                 v-else-if="view === 'more'"
                 :children-count="children.length"
                 :attention-count="shell?.summary?.needs_attention || 0"
                 @open="openView"
-              />
-              <ParentFamilyReports
-                v-else-if="view === 'reports'"
-                :children="children"
-                :selected-id="selectedChildId"
-                @select-child="selectChild"
               />
               <ParentFamilyMessages
                 v-else-if="view === 'messages'"
@@ -161,16 +153,7 @@
                 :csrf-token="auth.csrf_token || ''"
                 :children-count="children.length"
                 :connection-links="connectionLinks"
-                :invite-token="inviteToken"
-                :link-code="linkCode"
-                :acting="acting"
-                :notice="actionNotice"
-                :error="actionError"
                 @open-children="openView('children')"
-                @accept-invite="acceptInvite"
-                @reject-invite="rejectInvite"
-                @create-code="createCode"
-                @update:invite-token="inviteToken = $event"
                 @profile-updated="loadShell"
               />
             </div>
@@ -208,7 +191,6 @@ import ParentFamilyProgress from '../components/parent/ParentFamilyProgress.vue'
 import ParentFamilyMessages from '../components/parent/ParentFamilyMessages.vue'
 import ParentFamilySettings from '../components/parent/ParentFamilySettings.vue'
 import ParentChildProfile from '../components/parent/ParentChildProfile.vue'
-import ParentFamilyReports from '../components/parent/ParentFamilyReports.vue'
 import ParentFamilyMore from '../components/parent/ParentFamilyMore.vue'
 import ParentChildMessages from '../components/parent/ParentChildMessages.vue'
 import {
@@ -237,7 +219,6 @@ export default {
     ParentFamilyMessages,
     ParentFamilySettings,
     ParentChildProfile,
-    ParentFamilyReports,
     ParentFamilyMore,
     ParentChildMessages,
   },
@@ -257,11 +238,6 @@ export default {
       loading: true,
       error: false,
       shell: null,
-      acting: false,
-      actionNotice: '',
-      actionError: '',
-      inviteToken: '',
-      linkCode: '',
       learningFilters: { activity: null, status: 'all', from: '', to: '' },
       learningRows: [],
       learningLoading: false,
@@ -432,7 +408,6 @@ export default {
     })
     this.bindParentShell()
     this.stopLiveRefresh = startVisiblePoll(() => {
-      if (this.acting) return
       this.loadShell({ quiet: true })
     }, 15000)
   },
@@ -556,7 +531,8 @@ export default {
       if (alreadyLearning) this.loadLearningDetail()
     },
     openProgress(id) {
-      this.openReports(id)
+      this.selectedChildId = id || this.selectedChildId || (this.children.length === 1 ? this.children[0].id : null)
+      this.openView('children')
     },
     openMessages(id) {
       this.selectedChildId = id
@@ -568,7 +544,7 @@ export default {
       if (childId > 0) this.selectedChildId = childId
       if (!href) {
         if (item?.type?.includes('message')) this.openView('messages')
-        else if (item?.type?.includes('attendance')) this.openReports(childId || this.selectedChildId)
+        else if (item?.type?.includes('attendance')) this.openView('children')
         else this.openView('learning')
         return
       }
@@ -590,22 +566,15 @@ export default {
           this.openMessages(child || null)
           return
         }
-        if (view === 'progress' || item?.type === 'parent_attendance') {
-          this.openReports(child || this.selectedChildId)
-          return
-        }
-        if (view === 'reports') {
-          this.openReports(child || null)
+        if (view === 'progress' || view === 'reports' || item?.type === 'parent_attendance') {
+          if (child > 0) this.selectedChildId = child
+          this.openView('children')
           return
         }
         if (view) this.openView(normalizeParentView(view))
       } catch (_) {
         window.location.assign(href)
       }
-    },
-    openReports(id) {
-      this.selectedChildId = id || this.selectedChildId || (this.children.length === 1 ? this.children[0].id : null)
-      this.openView('reports')
     },
     openProfile(id) {
       this.selectedChildId = id
@@ -841,41 +810,6 @@ export default {
       if (this.selectedChildId && this.view !== 'child-messages') url.searchParams.set('child', String(this.selectedChildId))
       else url.searchParams.delete('child')
       window.history.replaceState({}, '', url)
-    },
-    async acceptInvite() {
-      await this.postInvite('accept', 'parent.invite_accepted')
-    },
-    async rejectInvite() {
-      await this.postInvite('reject', 'parent.invite_rejected')
-    },
-    async postInvite(action, noticeKey) {
-      this.acting = true
-      this.actionNotice = ''
-      this.actionError = ''
-      try {
-        await axios.post(`${this.auth.api_url}/invitations/${action}`, { token: this.inviteToken })
-        this.inviteToken = ''
-        this.actionNotice = this.t(noticeKey)
-        await this.loadShell()
-      } catch (error) {
-        this.actionError = error?.response?.data?.errors?.token?.[0] || this.t('parent.invite_failed')
-      } finally {
-        this.acting = false
-      }
-    },
-    async createCode() {
-      this.acting = true
-      this.actionNotice = ''
-      this.actionError = ''
-      try {
-        const { data } = await axios.post(`${this.auth.api_url}/link-codes`)
-        this.linkCode = data.code || ''
-        this.actionNotice = this.t('parent.code_once')
-      } catch (error) {
-        this.actionError = error?.response?.data?.errors?.code?.[0] || this.t('parent.code_failed')
-      } finally {
-        this.acting = false
-      }
     },
     async loadShell(options = {}) {
       const quiet = options.quiet === true

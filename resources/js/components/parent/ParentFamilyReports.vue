@@ -95,24 +95,8 @@
           </a>
         </header>
 
-        <section v-if="summaryLines.length" class="parent-panel parent-report-overview">
-          <h2 class="parent-report__subhead">{{ t('parent.progress_summary_title') }}</h2>
-          <ul class="parent-report-parent-list parent-report-parent-list--overview">
-            <li v-for="(line, index) in summaryLines" :key="`${line}-${index}`">{{ line }}</li>
-          </ul>
-          <p v-if="practiceSummaryLine" class="parent-report-prose parent-reports-chart-panel__hint">{{ practiceSummaryLine }}</p>
-        </section>
-
         <div v-if="kpiCards.length" class="parent-stats parent-stats--reports" role="list">
           <article v-for="card in kpiCards" :key="card.key" class="parent-stat" role="listitem">
-            <span aria-hidden="true"><i :class="card.icon"></i></span>
-            <strong>{{ card.value }}</strong>
-            <small>{{ card.label }}</small>
-          </article>
-        </div>
-
-        <div v-if="attendanceCards.length" class="parent-stats parent-stats--reports parent-stats--attendance" role="list">
-          <article v-for="card in attendanceCards" :key="card.key" class="parent-stat parent-stat--compact" role="listitem">
             <span aria-hidden="true"><i :class="card.icon"></i></span>
             <strong>{{ card.value }}</strong>
             <small>{{ card.label }}</small>
@@ -131,12 +115,27 @@
             <ParentSimpleBarChart :bars="panel.bars" :aria-label="panel.title" />
           </section>
         </div>
-        <p v-else-if="active && !chartPanels.length && attendanceRate == null" class="parent-report-prose parent-reports-chart-panel__hint">
-          {{ practiceSummaryLine || t('parent.reports_practice_empty') }}
-        </p>
 
-        <section v-if="assignmentItems.length" class="parent-panel">
-          <h2><i class="bi bi-journal-check" aria-hidden="true"></i>{{ t('parent.reports_section_homework') }}</h2>
+        <section v-if="showAttendance" class="parent-panel parent-report-attendance">
+          <h2 class="parent-report__subhead">{{ t('parent.reports_section_attendance') }}</h2>
+          <div v-if="attendanceCards.length" class="parent-stats parent-stats--reports parent-stats--attendance" role="list">
+            <article v-for="card in attendanceCards" :key="card.key" class="parent-stat parent-stat--compact" role="listitem">
+              <span aria-hidden="true"><i :class="card.icon"></i></span>
+              <strong>{{ card.value }}</strong>
+              <small>{{ card.label }}</small>
+            </article>
+          </div>
+        </section>
+
+        <section v-if="summaryLines.length" class="parent-panel parent-report-overview">
+          <h2 class="parent-report__subhead">{{ t('parent.progress_summary_title') }}</h2>
+          <ul class="parent-report-parent-list parent-report-parent-list--overview">
+            <li v-for="(line, index) in summaryLines" :key="`${line}-${index}`">{{ line }}</li>
+          </ul>
+        </section>
+
+        <section v-if="assignmentItems.length" class="parent-panel parent-report-homework">
+          <h2 class="parent-report__subhead">{{ t('parent.reports_section_homework') }}</h2>
           <div class="parent-homework-table-wrap">
             <table class="parent-homework-table">
               <thead>
@@ -148,15 +147,30 @@
               <tbody>
                 <tr v-for="(item, index) in assignmentItems" :key="`${item.label}-${index}`">
                   <td class="parent-homework-table__task">{{ item.label }}</td>
-                  <td><span class="parent-status" :class="statusClass(assignmentStatus(item))">{{ statusLabel(assignmentStatus(item)) }}</span></td>
+                  <td>
+                    <span class="parent-status" :class="statusClass(assignmentStatus(item))">
+                      {{ statusLabel(assignmentStatus(item)) }}
+                    </span>
+                  </td>
                 </tr>
               </tbody>
             </table>
           </div>
         </section>
 
+        <section v-if="showHomePractice" class="parent-panel">
+          <h2 class="parent-report__subhead">{{ t('parent.reports_home_practice') }}</h2>
+          <ul v-if="homePracticeItems.length" class="parent-suggest">
+            <li v-for="(item, index) in homePracticeItems" :key="`${item.label}-${index}`">
+              <strong v-if="item.label">{{ item.label }}</strong>
+              <span v-if="item.text">{{ item.text }}</span>
+            </li>
+          </ul>
+          <p v-else class="parent-report-prose">{{ t('parent.reports_home_practice_empty') }}</p>
+        </section>
+
         <section v-if="feedbackNotes.length" class="parent-panel">
-          <h2><i class="bi bi-chat-left-quote" aria-hidden="true"></i>{{ t('parent.reports_feedback') }}</h2>
+          <h2 class="parent-report__subhead">{{ t('parent.reports_feedback') }}</h2>
           <ul class="parent-report-feedback">
             <li v-for="(note, index) in feedbackNotes" :key="`${note.teacher}-${index}`">
               <blockquote v-if="note.excerpt">
@@ -175,6 +189,15 @@
             </li>
           </ul>
         </section>
+
+        <p v-if="sourceLabels.length" class="parent-stat__hint parent-report-evidence">{{ t('parent.reports_evidence_note') }}</p>
+
+        <TeacherEmpty
+          v-if="!kpiCards.length && !chartPanels.length && attendanceRate == null && !assignmentItems.length && !feedbackNotes.length && !summaryLines.length && !showHomePractice && !showAttendance"
+          icon="bi bi-calendar2"
+          :title="t('parent.reports_empty_title')"
+          :description="t('parent.reports_empty')"
+        />
       </div>
     </template>
   </section>
@@ -186,7 +209,7 @@ import { learningApi } from '../../scripts/api/learning'
 import { formatWhen } from '../../scripts/parent/dashboard'
 import { homeworkDisplayStatusClass } from '../../scripts/parent/familyLearning.js'
 import { homeworkStatusLabelKey, homeworkIndicatorFromDisplayStatus } from '../../scripts/learning/homeworkStatus.js'
-import { mapTeacherProgressReportForParent, periodMetricRowsFromReport, proseNeedsFold, prosePreview } from '../../scripts/parent/reportsView'
+import { mapTeacherProgressReportForParent } from '../../scripts/parent/reportsView'
 import { reportAttendanceChart, reportHomeworkChart, reportParentHighlights, reportPracticeChart } from '../../scripts/parent/reportCharts'
 import TeacherEmpty from '../teacher/TeacherEmpty.vue'
 import TeacherAudioFeedbackPlayer from '../teacher/TeacherAudioFeedbackPlayer.vue'
@@ -291,36 +314,9 @@ export default {
       }
       return cards
     },
-    showOverview() {
-      if (!this.active) return false
-      return Boolean(
-        this.periodStats.length
-          || this.lifetimeStats.length
-          || this.active.comparison?.plain
-          || this.active.goals?.plain
-          || this.sourceLabels.length
-          || this.hasAttention,
-      )
-    },
-    periodStats() {
-      if (!this.active || this.kpiCards.length) return []
-      return periodMetricRowsFromReport(this.t, this.active)
-    },
-    lifetimeStats() {
-      const current = this.active?.activity?.current_memorised
-      if (current === null || current === undefined) return []
-      return [{
-        key: 'memorised_total',
-        label: this.t('parent.reports_lifetime_memorised'),
-        value: String(current),
-      }]
-    },
     sourceLabels() {
       if (!Array.isArray(this.active?.sources)) return []
       return this.active.sources.map((source) => source.label).filter(Boolean)
-    },
-    hasAttention() {
-      return Array.isArray(this.active?.attention) && this.active.attention.length > 0
     },
     assignmentItems() {
       const items = this.active?.assignments?.items
@@ -340,9 +336,6 @@ export default {
     showAttendance() {
       return Boolean(this.active?.attendance && (this.active.attendance.plain || this.attendanceCards.length))
     },
-    showMonitoring() {
-      return Boolean(this.active?.homework_monitoring?.plain)
-    },
     attendanceRate() {
       const rate = this.active?.attendance?.rate_percent
       if (rate === null || rate === undefined || rate === '') return null
@@ -352,34 +345,22 @@ export default {
     attendanceCards() {
       const counts = this.active?.attendance?.counts
       if (!counts) return []
-      const cards = []
-      if (this.active.attendance.rate_percent !== null && this.active.attendance.rate_percent !== undefined) {
-        cards.push({
-          key: 'rate',
-          icon: 'bi bi-percent',
-          label: this.t('parent.progress_attendance_rate'),
-          value: `${this.active.attendance.rate_percent}%`,
-        })
-      }
       const chips = [
         { key: 'present', icon: 'bi bi-check-circle', label: this.t('teacher.attendance_present'), field: 'present' },
         { key: 'late', icon: 'bi bi-clock', label: this.t('teacher.attendance_late'), field: 'late' },
         { key: 'absent', icon: 'bi bi-x-circle', label: this.t('teacher.attendance_absent'), field: 'absent' },
         { key: 'excused', icon: 'bi bi-slash-circle', label: this.t('teacher.attendance_excused'), field: 'excused' },
       ]
-      for (const chip of chips) {
-        const value = Number(counts[chip.field] || 0)
-        if (value > 0) {
-          cards.push({ key: chip.key, icon: chip.icon, label: chip.label, value: String(value) })
-        }
-      }
-      return cards
-    },
-    showHomework() {
-      return Boolean(this.active?.assignments && (this.active.assignments.plain || this.assignmentItems.length))
-    },
-    showPractice() {
-      return Boolean(this.active?.activity?.plain)
+      return chips
+        .map((chip) => ({
+          key: chip.key,
+          icon: chip.icon,
+          label: chip.label,
+          value: String(Number(counts[chip.field] || 0)),
+          raw: Number(counts[chip.field] || 0),
+        }))
+        .filter((chip) => chip.raw > 0)
+        .map(({ key, icon, label, value }) => ({ key, icon, label, value }))
     },
     parentHighlights() {
       return reportParentHighlights(this.t, this.active)
@@ -391,20 +372,6 @@ export default {
     summaryLines() {
       if (this.narrativeLines.length) return this.narrativeLines
       return this.parentHighlights
-    },
-    practiceSummaryLine() {
-      const activity = this.active?.activity
-      if (!activity) return ''
-      const practice = Number(activity.practice_rows || 0)
-      const revision = Number(activity.revision_sessions || 0)
-      if (!practice && !revision) return this.t('parent.reports_practice_empty')
-      const bits = []
-      if (practice > 0) bits.push(this.t('parent.reports_highlight_practice', { count: practice }))
-      if (revision > 0) bits.push(this.t('parent.reports_chart_revision') + `: ${revision}`)
-      return bits.join(' · ')
-    },
-    parentFirstLayout() {
-      return this.parentHighlights.length > 0 || this.chartPanels.length > 0
     },
     chartPanels() {
       if (!this.active) return []
@@ -434,9 +401,6 @@ export default {
         })
       }
       return panels
-    },
-    showFeedback() {
-      return this.active?.feedback !== null && this.active?.feedback !== undefined
     },
   },
   watch: {
@@ -511,12 +475,6 @@ export default {
     },
     statusClass(status) {
       return homeworkDisplayStatusClass(status)
-    },
-    needsFold(text) {
-      return proseNeedsFold(text)
-    },
-    prosePreview(text) {
-      return prosePreview(text)
     },
   },
 }

@@ -101,7 +101,6 @@ export function homeworkDetailFields(t, item) {
       label: t('parent.modal_due'),
       value: assignment.due_at ? formatWhen(assignment.due_at) : t('parent.not_yet'),
     },
-    { key: 'teacher', label: t('parent.modal_teacher'), value: item.teacher_name || '—' },
   ]
   if (assignment.activity === 'hifz' && assignment.hifz_category) {
     const catKey = `teacher.hifz_${assignment.hifz_category}`
@@ -112,6 +111,7 @@ export function homeworkDetailFields(t, item) {
       value: cat && cat !== catKey ? cat : assignment.hifz_category,
     })
   }
+  fields.push({ key: 'teacher', label: t('parent.modal_teacher'), value: item.teacher_name || '—' })
   if (item.review_state) {
     const stateKey = `parent.homework_review_${item.review_state}`
     const stateLabel = t(stateKey)

@@ -117,9 +117,19 @@ export function reviewWordCategory(word) {
   const status = String(word?.status || '').toLowerCase()
   if (visual === 'green' || status === 'correct' || status === 'matched') return 'matched'
   if (visual === 'amber' || visual === 'yellow' || ['uncertain', 'partial', 'minor_mistake'].includes(status)) return 'uncertain'
-  if (visual === 'black' || ['missing', 'skipped', 'omitted'].includes(status)) return 'missing'
+  if (visual === 'black' || visual === 'grey' || visual === 'gray' || ['missing', 'skipped', 'omitted'].includes(status)) return 'missing'
   if (visual === 'red' || ['wrong', 'mismatch', 'incorrect'].includes(status)) return 'flagged'
   return ''
+}
+
+/** Collapse teacher marks and word-check results onto the parent colour key. */
+export function parentColourTone(category) {
+  const key = String(category || '').toLowerCase()
+  if (['matched', 'correct'].includes(key)) return 'matched'
+  if (['uncertain', 'hesitation', 'fluency', 'partial', 'tajweed', 'makharij'].includes(key)) return 'uncertain'
+  if (['missing', 'missing_word', 'skipped', 'omitted', 'other'].includes(key)) return 'missing'
+  if (!key) return ''
+  return 'flagged'
 }
 
 export function passageTitleDirection(text) {

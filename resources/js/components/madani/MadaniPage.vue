@@ -222,6 +222,10 @@ export default {
       type: String,
       default: '',
     },
+    maxWordSize: {
+      type: Number,
+      default: 0,
+    },
   },
   emits: ['select', 'ayah-enter', 'ayah-leave', 'peek-enter', 'peek-leave', 'peek-touchstart', 'peek-touchend', 'peek-touchcancel', 'fit-word-size'],
   data() {
@@ -986,6 +990,10 @@ export default {
       ) {
         probe = Math.min(syncedSize, Math.round(Number(this.spreadUnifiedWordSize)))
       }
+      const wordCap = Number(this.maxWordSize)
+      if (Number.isFinite(wordCap) && wordCap >= 8) {
+        probe = Math.min(probe, Math.round(wordCap))
+      }
       // Whole-pixel sizes avoid COLR / QCF glyph clipping in WebKit.
       let pageNatural = this.shrinkWordSizeToFit(root, sheet, probe, targets)
       if (mobile) pageNatural = clampMobileMushafWordSize(pageNatural)
@@ -1005,6 +1013,9 @@ export default {
       // Tajweed COLR measures tighter — bump so rows fill like plain.
       if (mobile && this.tajweedEnabled) {
         size = clampMobileMushafWordSize(size + 2)
+      }
+      if (Number.isFinite(wordCap) && wordCap >= 8) {
+        size = Math.min(size, Math.round(wordCap))
       }
       root.style.setProperty('--qpc-word-size', `${size}px`)
       if (mobile) this.applyMobileEdgeToEdgeChrome(root, sheet)

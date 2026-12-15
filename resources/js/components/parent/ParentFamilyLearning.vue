@@ -69,12 +69,6 @@
     </div>
     <NetworkFallback v-else-if="error" @retry="$emit('reload')" />
     <template v-else>
-      <div v-if="filtersActive" class="parent-homework-toolbar__meta">
-        <p class="parent-count">{{ listHint }}</p>
-        <button v-if="filtersActive" type="button" class="parent-homework-reset" @click="resetFilters">
-          {{ t('parent.filter_reset') }}
-        </button>
-      </div>
       <p v-if="truncated" class="parent-note">{{ t('parent.homework_truncated') }}</p>
       <div v-if="!sortedRows.length" class="parent-homework-empty">
         <TeacherEmpty
@@ -94,13 +88,14 @@
             class="parent-homework-group"
             :aria-labelledby="`parent-homework-group-${group.key}`"
           >
-            <div class="parent-homework-table-wrap">
+            <div class="teacher-table-shell teacher-homework-table-shell parent-homework-table-wrap">
               <header class="parent-homework-group__head">
                 <h2 :id="`parent-homework-group-${group.key}`" class="parent-homework-group__title">
                   {{ groupTitle(group.key) }}
                 </h2>
               </header>
-              <table class="parent-homework-table">
+              <div class="teacher-table-wrap">
+              <table class="teacher-table parent-homework-table">
                 <thead>
                   <tr>
                     <th v-if="children.length > 1" scope="col">{{ t('parent.table_child') }}</th>
@@ -123,7 +118,7 @@
                       </span>
                     </td>
                     <td class="parent-homework-table__action">
-                      <button type="button" class="parent-row-action" :class="statusClass(item.display_status)" @click="openDetail(item)">
+                      <button type="button" class="btn btn-sm btn-primary" @click="openDetail(item)">
                         {{ t('parent.open_learning') }}
                         <i class="bi bi-arrow-right" aria-hidden="true"></i>
                       </button>
@@ -131,6 +126,7 @@
                   </tr>
                 </tbody>
               </table>
+              </div>
             </div>
           </section>
         </div>
@@ -138,7 +134,7 @@
     </template>
 
     <TeacherDialog
-      class="parent-homework-detail"
+      class="parent-homework-detail student-platform-modal"
       data-testid="parent-homework-detail-modal"
       :open="Boolean(active)"
       :title="active ? detailTitle(active) : ''"
@@ -153,12 +149,15 @@
             <span v-if="active.child_name" :dir="titleDir(active)">{{ taskTitle(active) }}</span>
             <span v-if="categoryLabel(active)">{{ categoryLabel(active) }}</span>
             <span class="parent-status" :class="statusClass(active.display_status)">{{ statusLabel(active.display_status) }}</span>
+            <span v-if="reportScore(active) !== null" class="parent-homework-read__score">{{ reportScore(active) }}%</span>
           </p>
 
           <div v-if="detailWide" class="parent-homework-read__page" dir="rtl">
             <PublishedMushafPassage
               part="page"
+              explain-colours
               :annotations="active.mushaf_annotations || []"
+              :review-words="passageWords(active)"
               :surah="passageSurah(active)"
               :ayah-from="passageFrom(active)"
               :ayah-to="passageTo(active)"
@@ -167,37 +166,36 @@
           </div>
 
           <div class="parent-homework-read__side" :aria-label="taskTitle(active)">
-            <dl v-if="dialogFields(active).length" class="parent-homework-read__facts">
-              <div v-for="field in dialogFields(active)" :key="field.key" class="parent-homework-read__fact">
-                <dt>{{ field.label }}</dt>
-                <dd>{{ field.value }}</dd>
-              </div>
-            </dl>
+            <StudentModalFactGrid v-if="dialogFields(active).length">
+              <StudentModalFact
+                v-for="field in dialogFields(active)"
+                :key="field.key"
+                :label="field.label"
+                :value="field.value"
+              />
+            </StudentModalFactGrid>
 
-            <section v-if="reviewedAssessment(active)" class="parent-homework-read__section">
-              <h3>
-                {{ t('parent.assessment_heading') }}
-                <span v-if="reportScore(active) !== null">{{ reportScore(active) }}%</span>
-              </h3>
-              <ParentAssessmentCard :assessment="reviewedAssessment(active)" />
-            </section>
-
-            <section v-if="publishedFeedback(active)" class="parent-homework-read__section">
-              <h3>{{ t('parent.teacher_feedback') }}</h3>
-              <p v-if="publishedFeedback(active).body" dir="auto">{{ publishedFeedback(active).body }}</p>
+            <StudentModalSection v-if="feedbackCopy(active) || feedbackAudio(active) || extraFeedbackSegments(active).length" :title="t('parent.teacher_feedback')">
+              <p v-if="feedbackCopy(active)" dir="auto">{{ feedbackCopy(active) }}</p>
               <TeacherAudioFeedbackPlayer
-                v-if="publishedFeedback(active).audio?.available && publishedFeedback(active).audio?.url"
-                :src="publishedFeedback(active).audio.url"
-                :duration-ms="publishedFeedback(active).audio.duration_ms"
+                v-if="feedbackAudio(active)"
+                :src="feedbackAudio(active).url"
+                :duration-ms="feedbackAudio(active).duration_ms"
                 compact
               />
-            </section>
+              <div v-for="(segment, index) in extraFeedbackSegments(active)" :key="segment.id || index" class="parent-homework-read__extra">
+                <p v-if="segment.body && segment.body !== feedbackCopy(active)" dir="auto">{{ segment.body }}</p>
+                <TeacherAudioFeedbackPlayer
+                  v-if="segment.audio?.available && segment.audio?.url && segment.audio.url !== feedbackAudio(active)?.url"
+                  :src="segment.audio.url"
+                  :duration-ms="segment.audio.duration_ms"
+                  compact
+                />
+              </div>
+            </StudentModalSection>
 
-            <section v-if="hasInstructions(active)" class="parent-homework-read__section">
-              <h3>{{ t('parent.instructions') }}</h3>
-              <p v-if="active.instructions" dir="auto">{{ active.instructions }}</p>
-              <p v-if="assignmentFeedback(active)" dir="auto">{{ assignmentFeedback(active) }}</p>
-              <p v-if="termHelp(active)" class="parent-homework-read__note">{{ termHelp(active) }}</p>
+            <StudentModalSection v-if="hasInstructions(active)" :title="t('parent.instructions')">
+              <p v-if="instructionText(active)" dir="auto">{{ instructionText(active) }}</p>
               <TeacherAudioFeedbackPlayer
                 v-if="assignmentVoiceInstruction(active)?.available && assignmentVoiceInstruction(active)?.url"
                 :src="assignmentVoiceInstruction(active).url"
@@ -214,15 +212,13 @@
                 :play-label="t('teacher.assignment_recitation_demo_label')"
                 :pause-label="t('teacher.pause_recording')"
               />
-            </section>
+            </StudentModalSection>
 
-            <section v-if="submissionRecording(active)" class="parent-homework-read__section">
-              <h3>{{ t('parent.recording_label') }}</h3>
+            <StudentModalSection v-if="submissionRecording(active)" :title="t('parent.recording_label')">
               <audio class="w-100" controls :src="submissionRecording(active)" preload="none">{{ t('parent.recording_label') }}</audio>
-            </section>
+            </StudentModalSection>
 
-            <section v-if="hasMushafNotes(active)" class="parent-homework-read__section">
-              <h3>{{ t('parent.homework_mushaf_title') }}</h3>
+            <StudentModalSection v-if="hasMushafNotes(active)" :title="t('parent.homework_mushaf_title')">
               <PublishedMushafPassage
                 part="notes"
                 :annotations="active.mushaf_annotations || []"
@@ -231,22 +227,21 @@
                 :ayah-to="passageTo(active)"
                 :title="t('parent.homework_mushaf_title')"
               />
-            </section>
+            </StudentModalSection>
 
-            <section v-if="historyRows(active).length" class="parent-homework-read__section">
-              <h3>{{ t('parent.homework_timeline') }}</h3>
+            <StudentModalSection v-if="historyRows(active).length > 1" :title="t('parent.homework_timeline')">
               <ol class="parent-homework-timeline">
                 <li v-for="(step, index) in historyRows(active)" :key="`${step.label}-${index}`">
                   <span class="parent-homework-timeline__dot" aria-hidden="true"></span>
                   <div>
-                    <strong>{{ step.label }}</strong>
+                    <span class="parent-homework-timeline__label">{{ step.label }}</span>
                     <time v-if="step.when" :datetime="step.when">{{ step.whenLabel }}</time>
                   </div>
                 </li>
               </ol>
-            </section>
+            </StudentModalSection>
 
-            <p v-if="!detailHasContent(active) && !detailWide" class="parent-homework-read__note">{{ t('parent.task_no_note') }}</p>
+            <p v-if="!sideHasContent(active)" class="parent-homework-read__note">{{ t('parent.task_no_note') }}</p>
           </div>
         </div>
       </template>
@@ -261,9 +256,7 @@ import {
   hasLearningFiltersActive,
   assignmentRecitationDemo,
   assignmentVoiceInstruction,
-  homeworkDetailHasContent,
   homeworkDisplayStatusClass,
-  learningTermHelp,
   passageTitleDirection,
   resetLearningFilters,
   publishedHomeworkFeedback,
@@ -277,8 +270,11 @@ import {
 } from '../../scripts/learning/homeworkStatus'
 import { groupHomeworkRows, historyLabelKey } from '../../scripts/parent/homeworkGroups'
 import { homeworkDetailFields } from '../../scripts/parent/homeworkBreakdown'
+import '../dashboard/StudentPlatformModals.css'
+import StudentModalFact from '../dashboard/studentModals/StudentModalFact.vue'
+import StudentModalFactGrid from '../dashboard/studentModals/StudentModalFactGrid.vue'
+import StudentModalSection from '../dashboard/studentModals/StudentModalSection.vue'
 import PublishedMushafPassage from '../shared/PublishedMushafPassage.vue'
-import ParentAssessmentCard from './ParentAssessmentCard.vue'
 import ParentChildLearningFilters from './ParentChildLearningFilters.vue'
 import TeacherDialog from '../teacher/TeacherDialog.vue'
 import TeacherEmpty from '../teacher/TeacherEmpty.vue'
@@ -289,8 +285,10 @@ export default {
   name: 'ParentFamilyLearning',
   components: {
     PublishedMushafPassage,
-    ParentAssessmentCard,
     ParentChildLearningFilters,
+    StudentModalFact,
+    StudentModalFactGrid,
+    StudentModalSection,
     TeacherAudioFeedbackPlayer,
     TeacherDialog,
     TeacherEmpty,
@@ -351,12 +349,6 @@ export default {
     filtersActive() {
       return hasLearningFiltersActive(this.filters)
     },
-    listHint() {
-      const count = this.sortedRows.length
-      return count === 1
-        ? this.t('parent.homework_showing_one')
-        : this.t('parent.homework_showing', { count })
-    },
     emptyTitle() {
       return this.filtersActive
         ? this.t('parent.homework_empty_filter')
@@ -384,7 +376,53 @@ export default {
       return homeworkDetailFields(this.t, item)
     },
     dialogFields(item) {
-      return this.detailFields(item).filter((field) => field.key !== 'passage' && field.key !== 'activity')
+      return this.detailFields(item).filter((field) => !['passage', 'activity', 'review', 'score'].includes(field.key))
+    },
+    passageWords(item) {
+      const words = item?.latest_assessment?.words
+      return Array.isArray(words) ? words : []
+    },
+    feedbackCopy(item) {
+      const published = String(this.publishedFeedback(item)?.body || '').trim()
+      if (published) return published
+      const note = String(this.reviewedAssessment(item)?.teacher_note || '').trim()
+      if (note) return note
+      return this.assignmentFeedback(item)
+    },
+    feedbackAudio(item) {
+      const audio = this.publishedFeedback(item)?.audio
+      if (audio?.available && audio?.url) return audio
+      return null
+    },
+    extraFeedbackSegments(item) {
+      const primary = this.feedbackCopy(item)
+      const audioUrl = this.feedbackAudio(item)?.url || ''
+      const segments = this.reviewedAssessment(item)?.feedback_segments
+      if (!Array.isArray(segments)) return []
+      return segments.filter((segment) => {
+        const text = String(segment?.body || '').trim()
+        const url = segment?.audio?.available ? segment.audio.url : ''
+        if (text && text === primary && (!url || url === audioUrl)) return false
+        if (!text && (!url || url === audioUrl)) return false
+        return Boolean(text || url)
+      })
+    },
+    instructionText(item) {
+      const text = String(item?.instructions || '').trim()
+      if (!text || text === this.feedbackCopy(item)) return ''
+      return text
+    },
+    sideHasContent(item) {
+      return Boolean(
+        this.dialogFields(item).length
+        || this.feedbackCopy(item)
+        || this.feedbackAudio(item)
+        || this.extraFeedbackSegments(item).length
+        || this.hasInstructions(item)
+        || this.submissionRecording(item)
+        || this.hasMushafNotes(item)
+        || this.historyRows(item).length > 1,
+      )
     },
     detailTitle(item) {
       return item?.child_name || this.taskTitle(item)
@@ -399,7 +437,7 @@ export default {
       return Number(item?.assignment?.ayah_end || item?.assignment?.ayah_start || 0)
     },
     hasInstructions(item) {
-      return Boolean(item?.instructions || this.assignmentFeedback(item) || this.assignmentVoiceInstruction(item) || this.assignmentRecitationDemo(item) || this.termHelp(item))
+      return Boolean(this.instructionText(item) || this.assignmentVoiceInstruction(item) || this.assignmentRecitationDemo(item))
     },
     hasMushafNotes(item) {
       return (item?.mushaf_annotations || []).some((row) => row && row.is_published !== false && !row.is_draft)
@@ -424,9 +462,6 @@ export default {
     closeDetail() {
       this.active = null
       this.$emit('focus-cleared')
-    },
-    termHelp(item) {
-      return learningTermHelp(this.t, item)
     },
     groupTitle(key) {
       const labelKey = `parent.homework_group_${key}`
@@ -482,7 +517,6 @@ export default {
     assignmentRecitationDemo,
     publishedFeedback: publishedHomeworkFeedback,
     reviewedAssessment: sharedReviewedAssessment,
-    detailHasContent: homeworkDetailHasContent,
     statusLabel(status) {
       const key = homeworkStatusLabelKey(homeworkIndicatorFromDisplayStatus(status))
       const label = this.t(key)

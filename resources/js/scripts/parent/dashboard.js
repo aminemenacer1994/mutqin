@@ -4,7 +4,7 @@ import {
 } from '../../utils/appDateTime.js'
 
 export function formatWhen(value, locale = 'en', timeZone) {
-  return formatUnambiguousDate(value, locale, timeZone, { withYear: false })
+  return formatUnambiguousDate(value, locale, timeZone, { withYear: true })
 }
 
 export function formatConversationWhen(value, locale = 'en', timeZone) {

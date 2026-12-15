@@ -1,6 +1,7 @@
 <template>
-  <div class="parent-children-table-wrap">
-    <table v-if="!loading && rows.length" class="parent-children-table">
+  <div class="teacher-table-shell parent-children-table-wrap">
+    <div class="teacher-table-wrap">
+    <table v-if="!loading && rows.length" class="teacher-table parent-children-table">
       <thead>
         <tr>
           <th scope="col">{{ t('parent.table_child') }}</th>
@@ -41,7 +42,7 @@
             <div class="parent-children-table__actions-inner">
               <button
                 type="button"
-                class="parent-children-table__action"
+                class="btn btn-sm btn-outline-secondary parent-children-table__action"
                 :aria-label="t('parent.home_homework')"
                 @click.stop="$emit('open-learning', child.id)"
               >
@@ -50,7 +51,7 @@
               <button
                 v-if="child.permissions?.messages"
                 type="button"
-                class="parent-children-table__action"
+                class="btn btn-sm btn-outline-secondary parent-children-table__action"
                 :aria-label="t('parent.home_message')"
                 @click.stop="$emit('open-messages', child.id)"
               >
@@ -61,17 +62,7 @@
         </tr>
       </tbody>
     </table>
-    <TeacherPagination
-      v-if="!loading && rows.length"
-      :current-page="page"
-      :page-count="pageCount"
-      :total="rows.length"
-      :loading="loading"
-      summary-mode="rows"
-      @page="page = $event"
-    />
-
-    <table v-else-if="loading" class="parent-children-table parent-children-table--skeleton" aria-busy="true">
+    <table v-else-if="loading" class="teacher-table parent-children-table parent-children-table--skeleton" aria-busy="true">
       <thead>
         <tr>
           <th scope="col">{{ t('parent.table_child') }}</th>
@@ -87,6 +78,16 @@
         </tr>
       </tbody>
     </table>
+    </div>
+    <TeacherPagination
+      v-if="!loading && rows.length"
+      :current-page="page"
+      :page-count="pageCount"
+      :total="rows.length"
+      :loading="loading"
+      summary-mode="rows"
+      @page="page = $event"
+    />
   </div>
 </template>
 

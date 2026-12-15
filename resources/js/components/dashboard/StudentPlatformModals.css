@@ -393,6 +393,48 @@
 .teacher-dialog.student-platform-modal .published-mushaf-passage__page {
   padding: 0.9rem 1.15rem;
 }
+.teacher-dialog.student-platform-modal .published-mushaf-colour-codes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 0.85rem 0 0;
+  padding: 0.85rem 0 0;
+  border-top: 1px solid color-mix(in srgb, var(--teacher-line, #e6ddd4) 80%, transparent);
+  list-style: none;
+}
+.teacher-dialog.student-platform-modal .published-mushaf-colour-codes__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 4px 10px 4px 8px;
+  border: 1px solid var(--teacher-line, #e6ddd4);
+  border-radius: 999px;
+  background: var(--teacher-surface, #fff);
+  color: var(--teacher-text, #2b2118);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.teacher-dialog.student-platform-modal .published-mushaf-colour-codes__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #5c6773;
+  flex: 0 0 auto;
+}
+.teacher-dialog.student-platform-modal .published-mushaf-colour-codes__item.is-memorisation .published-mushaf-colour-codes__swatch,
+.teacher-dialog.student-platform-modal .published-mushaf-colour-codes__item.is-missing_word .published-mushaf-colour-codes__swatch,
+.teacher-dialog.student-platform-modal .published-mushaf-colour-codes__item.is-substituted_word .published-mushaf-colour-codes__swatch,
+.teacher-dialog.student-platform-modal .published-mushaf-colour-codes__item.is-extra_word .published-mushaf-colour-codes__swatch,
+.teacher-dialog.student-platform-modal .published-mushaf-colour-codes__item.is-repeated_word .published-mushaf-colour-codes__swatch,
+.teacher-dialog.student-platform-modal .published-mushaf-colour-codes__item.is-ayah_transition .published-mushaf-colour-codes__swatch { background: #c45c26; }
+.teacher-dialog.student-platform-modal .published-mushaf-colour-codes__item.is-tajweed .published-mushaf-colour-codes__swatch { background: #2a6f4e; }
+.teacher-dialog.student-platform-modal .published-mushaf-colour-codes__item.is-makharij .published-mushaf-colour-codes__swatch { background: #5b4aa8; }
+.teacher-dialog.student-platform-modal .published-mushaf-colour-codes__item.is-pronunciation .published-mushaf-colour-codes__swatch { background: #b42318; }
+.teacher-dialog.student-platform-modal .published-mushaf-colour-codes__item.is-hesitation .published-mushaf-colour-codes__swatch { background: #9a6b00; }
+.teacher-dialog.student-platform-modal .published-mushaf-colour-codes__item.is-fluency .published-mushaf-colour-codes__swatch { background: #1a6b8a; }
+.teacher-dialog.student-platform-modal .published-mushaf-colour-codes__item.is-other .published-mushaf-colour-codes__swatch { background: #5c6773; }
 
 /* Utility drawers keep their own width. */
 .teacher-dialog.student-platform-modal.learner-utility-drawer .modal-dialog {

@@ -213,31 +213,31 @@ export default {
       }
       return null
     },
-    annotationOverlayClass() {
-      if (!this.annotationOverlay) return null
+    annotationOverlayClasses() {
+      if (!this.annotationOverlay) return []
       const category = this.annotationOverlay.category || 'other'
       const source = this.annotationOverlay.source === 'ai_word_match' ? 'is-ai' : 'is-teacher'
-      const tentative = this.annotationOverlay.tentative ? 'is-tentative' : ''
       return [
         'mushaf-annotation-overlay',
         `mushaf-annotation--${String(category).replace(/[^a-z_]/g, '') || 'other'}`,
         source,
-        tentative,
-      ].filter(Boolean).join(' ')
+        this.annotationOverlay.tentative ? 'is-tentative' : '',
+      ].filter(Boolean)
     },
     wordClass() {
-      return {
+      const classes = {
         'is-selected': this.selected,
         'qpc-madani-word--tajweed-glyph': this.glyphPresentation.useTajweedFont,
         'qpc-madani-word--indopak': this.isIndopakLayout,
         'qpc-madani-word--indopak-tajweed': !!this.indopakTajweedHtml,
         'qpc-madani-word--ornament': !!this.word?.isEnd,
-        [this.annotationOverlayClass]: !!this.annotationOverlayClass,
         'mushaf-annotation--marking-disabled': this.mushafInteractionMode === 'reading',
         ...madaniWordVisualClass(this.visualState),
         ...madaniQpcWordTechniqueClass(this.techniqueState),
         ...qpcMadaniWordProgressClass(this.progressState),
       }
+      for (const name of this.annotationOverlayClasses) classes[name] = true
+      return classes
     },
     annotationAriaLabel() {
       if (!this.annotationOverlay) return undefined

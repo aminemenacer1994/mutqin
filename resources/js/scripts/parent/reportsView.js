@@ -68,12 +68,19 @@ export function mapTeacherProgressReportForParent(report) {
       rate_percent: summaryAttendance.rate_percent ?? null,
     }
   }
+  const narrative = payload.narrative && typeof payload.narrative === 'object'
+    ? {
+        lines: Array.isArray(payload.narrative.lines) ? payload.narrative.lines : [],
+        plain: typeof payload.narrative.plain === 'string' ? payload.narrative.plain : null,
+      }
+    : null
+
   return {
     id: report.id,
     kind: 'teacher_approved',
     period_label: report.period_label,
     generated_at: report.approved_at || report.generated_at,
-    narrative: null,
+    narrative,
     assignments: payload.assignments ?? null,
     activity: payload.activity ?? null,
     goals: payload.goals ?? null,
@@ -83,6 +90,7 @@ export function mapTeacherProgressReportForParent(report) {
     wording: payload.wording ?? null,
     attendance,
     home_practice: payload.home_practice ?? null,
+    homework_monitoring: payload.homework_monitoring ?? null,
     improve: payload.improve ?? null,
     sources: Array.isArray(payload.sources) ? payload.sources : [],
     insufficient: Boolean(payload.insufficient),

@@ -1,5 +1,5 @@
 [data-platform-shell="student"] .learner-messages-workspace {
-  --learner-messages-pane-height: calc(100dvh - 13.5rem - var(--teacher-mobile-nav-offset, 0px));
+  --learner-messages-pane-height: calc(100dvh - 10.5rem - var(--teacher-mobile-nav-offset, 0px));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;

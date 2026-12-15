@@ -18,6 +18,7 @@
         :active-ayah="activeAyahKey"
         :annotation-overlays="annotationOverlays"
         :mushaf-interaction-mode="interactionMode"
+        :max-word-size="maxWordSize"
         @select="onWordSelect"
       />
     </template>
@@ -42,6 +43,7 @@ export default {
     ayahTo: { type: Number, required: true },
     interactionMode: { type: String, default: 'reading' },
     annotationOverlays: { type: Object, default: () => ({}) },
+    maxWordSize: { type: Number, default: 0 },
     activeAyah: { type: Number, default: null },
     activeWordIndex: { type: Number, default: null },
     pageLayoutMode: { type: String, default: '' },

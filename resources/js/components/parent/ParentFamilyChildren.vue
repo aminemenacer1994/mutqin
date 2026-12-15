@@ -36,7 +36,6 @@
       v-else-if="children.length === 1"
       :child="children[0]"
       :homework="homework"
-      :activity="activity"
       @open-learning="(id, assignmentId) => $emit('open-learning', id, assignmentId)"
       @open-progress="$emit('open-progress', $event)"
       @open-messages="$emit('open-messages', $event)"
@@ -70,7 +69,6 @@ export default {
   props: {
     children: { type: Array, default: () => [] },
     homework: { type: Array, default: () => [] },
-    activity: { type: Array, default: () => [] },
     loading: { type: Boolean, default: false },
   },
   emits: ['open-learning', 'open-progress', 'open-profile', 'open-messages', 'open-settings'],

@@ -2,7 +2,6 @@ import { PARENT_CHILD_STORAGE_KEY } from './navigation.js'
 
 export const PARENT_CHILD_SELECTOR_VIEWS = Object.freeze([
   'learning',
-  'reports',
   'messages',
 ])
 

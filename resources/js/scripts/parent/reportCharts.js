@@ -5,7 +5,7 @@ export function reportHomeworkChart(t, assignments) {
   const overdue = Number(assignments.overdue || 0)
   const open = Math.max(0, assigned - completed)
   if (!assigned && !completed && !overdue) return []
-  return [
+  const rows = [
     {
       key: 'completed',
       label: t('parent.reports_chart_done'),
@@ -27,7 +27,9 @@ export function reportHomeworkChart(t, assignments) {
       display: String(overdue),
       tone: 'warn',
     },
-  ].filter((row) => row.value > 0)
+  ]
+  const positive = rows.filter((row) => row.value > 0)
+  return positive.length ? positive : rows.slice(0, 2)
 }
 
 export function reportPracticeChart(t, activity) {

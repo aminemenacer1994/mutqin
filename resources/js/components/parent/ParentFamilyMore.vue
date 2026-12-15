@@ -58,13 +58,6 @@ export default {
           badge: attention > 0 ? String(attention) : '',
         },
         {
-          id: 'reports',
-          label: 'parent.nav_reports',
-          hint: 'parent.more_reports_hint',
-          icon: 'bi bi-file-earmark-text',
-          badge: '',
-        },
-        {
           id: 'profile',
           label: 'parent.nav_profile',
           hint: 'parent.more_settings_hint',

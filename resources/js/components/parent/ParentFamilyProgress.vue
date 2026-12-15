@@ -65,13 +65,10 @@
           <button
             v-if="assignmentsShared"
             type="button"
-            class="parent-home-link"
+            class="btn btn-sm btn-primary"
             @click="$emit('open-learning', childId)"
           >
             {{ t('parent.open_learning') }}<i class="bi bi-arrow-right" aria-hidden="true"></i>
-          </button>
-          <button type="button" class="parent-home-link" @click="$emit('open-reports', childId)">
-            <i class="bi bi-download" aria-hidden="true"></i>{{ t('parent.progress_open_report') }}
           </button>
         </div>
       </section>
@@ -244,7 +241,7 @@ export default {
     attendanceShared: { type: Boolean, default: false },
     focusAttemptId: { type: Number, default: null },
   },
-  emits: ['window', 'reload', 'open-learning', 'open-messages', 'open-reports'],
+  emits: ['window', 'reload', 'open-learning', 'open-messages'],
   data() {
     return {
       activityFilter: null,

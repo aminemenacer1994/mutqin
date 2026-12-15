@@ -1,5 +1,5 @@
 <template>
-  <article class="card parent-child-summary">
+  <article class="parent-child-summary">
     <header class="parent-child-summary__head">
       <span class="parent-avatar parent-avatar--lg" aria-hidden="true">{{ initial(child.name) }}</span>
       <div class="parent-child-summary__identity">
@@ -15,11 +15,12 @@
     <div class="parent-child-summary__boards">
       <section class="parent-child-board" :aria-label="t('parent.single_child_homework')">
         <p v-if="!upcoming.length" class="parent-child-board__empty">{{ t('parent.homework_empty_desc') }}</p>
-        <div v-else class="parent-child-table-wrap">
+        <div v-else class="teacher-table-shell parent-child-table-wrap">
           <header class="parent-child-board__head">
             <h3>{{ t('parent.single_child_homework') }}</h3>
           </header>
-          <table class="parent-child-table">
+          <div class="teacher-table-wrap">
+          <table class="teacher-table parent-child-table">
             <thead>
               <tr>
                 <th scope="col">{{ t('parent.homework_table_task') }}</th>
@@ -31,7 +32,7 @@
             <tbody>
               <tr v-for="row in upcoming" :key="row.id">
                 <td class="parent-child-table__task" :data-label="t('parent.homework_table_task')">
-                  <strong>{{ taskTitle(row) }}</strong>
+                  <span class="parent-child-table__task-title">{{ taskTitle(row) }}</span>
                   <small v-if="row.teacher_name">{{ row.teacher_name }}</small>
                 </td>
                 <td class="parent-child-table__due" :data-label="t('parent.homework_table_due')">{{ taskDue(row) }}</td>
@@ -39,7 +40,7 @@
                   <span class="parent-status" :class="taskStatusClass(row)">{{ taskStatusLabel(row) }}</span>
                 </td>
                 <td class="parent-child-table__action">
-                  <button type="button" class="parent-row-action" :class="taskStatusClass(row)" @click="$emit('open-learning', child.id, row.id)">
+                  <button type="button" class="btn btn-sm btn-primary" @click="$emit('open-learning', child.id, row.id)">
                     {{ t('parent.open_learning') }}
                     <i class="bi bi-arrow-right" aria-hidden="true"></i>
                   </button>
@@ -47,38 +48,7 @@
               </tr>
             </tbody>
           </table>
-        </div>
-      </section>
-
-      <section class="parent-child-board" :aria-label="t('parent.overview_activity')">
-        <p v-if="!recentActivity.length" class="parent-child-board__empty">{{ t('parent.reports_practice_empty') }}</p>
-        <div v-else class="parent-child-table-wrap">
-          <header class="parent-child-board__head">
-            <h3>{{ t('parent.overview_activity') }}</h3>
-          </header>
-          <table class="parent-child-table">
-            <thead>
-              <tr>
-                <th scope="col">{{ t('parent.overview_activity') }}</th>
-                <th scope="col">{{ t('parent.table_due') }}</th>
-                <th scope="col"><span class="visually-hidden">{{ t('parent.table_actions') }}</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="row in recentActivity" :key="row.id">
-                <td class="parent-child-table__task" :data-label="t('parent.overview_activity')">
-                  <strong>{{ activityLine(row) }}</strong>
-                </td>
-                <td class="parent-child-table__due" :data-label="t('parent.table_due')">{{ formatWhen(row.at) }}</td>
-                <td class="parent-child-table__action">
-                  <button type="button" class="parent-row-action is-quiet" @click="$emit('open-progress', child.id)">
-                    {{ t('parent.attention_open_progress') }}
-                    <i class="bi bi-arrow-right" aria-hidden="true"></i>
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          </div>
         </div>
       </section>
     </div>
@@ -106,7 +76,6 @@ export default {
   props: {
     child: { type: Object, required: true },
     homework: { type: Array, default: () => [] },
-    activity: { type: Array, default: () => [] },
   },
   emits: ['open-learning', 'open-progress', 'open-messages', 'open-profile'],
   computed: {
@@ -115,9 +84,6 @@ export default {
     },
     upcoming() {
       return upcomingHomeworkRows(this.childRows, 4)
-    },
-    recentActivity() {
-      return (this.activity || []).filter((row) => Number(row.child_id) === Number(this.child.id)).slice(0, 4)
     },
   },
   methods: {
@@ -138,14 +104,6 @@ export default {
     },
     taskStatusClass(row) {
       return homeworkRowStatusClass(row)
-    },
-    activityLine(row) {
-      if (row.kind === 'practice') {
-        const count = Number(row.recent_ayahs || 0)
-        return count === 1 ? this.t('parent.activity_practice_one') : this.t('parent.activity_practice', { count })
-      }
-      const task = [activityName(this.t, row.activity), passageLabel(row)].filter(Boolean).join(' · ')
-      return this.t('parent.activity_completed', { task: task || this.t('parent.nav_learning') })
     },
   },
 }

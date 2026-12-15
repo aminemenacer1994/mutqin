@@ -25,7 +25,6 @@ const parentNav = [
 const parentMoreDestinations = [
   { id: 'children', pattern: /children/i },
   { id: 'learning', pattern: /homework|learning/i },
-  { id: 'reports', pattern: /reports/i },
   { id: 'profile', pattern: /profile/i },
 ]
 

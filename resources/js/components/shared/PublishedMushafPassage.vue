@@ -2,6 +2,20 @@
   <section v-if="shown" class="teacher-homework-detail__instructions published-mushaf-passage" :class="`is-${part}`">
     <template v-if="part !== 'notes'">
       <h3 v-if="part === 'all'">{{ title }}</h3>
+      <div v-if="explainColours" class="published-mushaf-colour-guide">
+        <p class="published-mushaf-colour-guide__help">{{ t('parent.ayah_colour_help') }}</p>
+        <ul class="published-mushaf-colour-codes" :aria-label="t('parent.ayah_colour_help')">
+          <li
+            v-for="code in wordColourGuide"
+            :key="code.key"
+            class="published-mushaf-colour-codes__item"
+            :class="`is-${code.key}`"
+          >
+            <span class="published-mushaf-colour-codes__swatch" aria-hidden="true"></span>
+            <span>{{ code.label }}</span>
+          </li>
+        </ul>
+      </div>
       <TeacherMushafMarkingWorkspace
         v-if="hasRange"
         class="published-mushaf-passage__page"
@@ -11,7 +25,23 @@
         :ayah-from="ayahFrom"
         :ayah-to="ayahTo"
         :annotation-overlays="overlays"
+        :max-word-size="explainColours ? 26 : 0"
       />
+      <ul
+        v-if="!explainColours && colourCodes.length"
+        class="published-mushaf-colour-codes"
+        :aria-label="t('teacher.mushaf_legend_title')"
+      >
+        <li
+          v-for="code in colourCodes"
+          :key="code.key"
+          class="published-mushaf-colour-codes__item"
+          :class="`is-${code.key}`"
+        >
+          <span class="published-mushaf-colour-codes__swatch" aria-hidden="true"></span>
+          <span>{{ code.label }}</span>
+        </li>
+      </ul>
     </template>
     <ul v-if="part !== 'page' && rows.length" class="parent-homework-mushaf-list">
       <li
@@ -33,7 +63,6 @@
           <span v-if="row.letter_text" class="parent-homework-note__glyph" dir="rtl" lang="ar">{{ row.letter_text }}</span>
         </button>
         <div v-if="openId === row.id" class="parent-homework-note__body">
-          <p v-if="help(row)" class="teacher-playback__hint">{{ help(row) }}</p>
           <p v-if="row.guidance" dir="auto">{{ row.guidance }}</p>
           <TeacherAudioFeedbackPlayer
             v-if="row.audio?.available && row.audio?.url"
@@ -51,9 +80,12 @@
 
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
-import { mushafCategoryHelp, reviewWordCategory } from '../../scripts/parent/familyLearning'
+import { parentColourTone, reviewWordCategory } from '../../scripts/parent/familyLearning'
 import { buildMushafAnnotationOverlayMap } from '../../scripts/teacher/mushafAnnotationOverlays'
-import { isStudentVisibleMushafAnnotation } from '../../scripts/teacher/mushafAnnotationCategories'
+import {
+  isStudentVisibleMushafAnnotation,
+  resolveMushafAnnotationCategory,
+} from '../../scripts/teacher/mushafAnnotationCategories'
 import TeacherAudioFeedbackPlayer from '../teacher/TeacherAudioFeedbackPlayer.vue'
 import TeacherMushafMarkingWorkspace from '../teacher/TeacherMushafMarkingWorkspace.vue'
 
@@ -71,6 +103,7 @@ export default {
     playLabel: { type: String, default: '' },
     part: { type: String, default: 'all' },
     reviewWords: { type: Array, default: () => [] },
+    explainColours: { type: Boolean, default: false },
   },
   data() {
     return { openId: null }
@@ -110,7 +143,42 @@ export default {
         if (!category) continue
         map[key] = { category, source: 'ai_word_match', tentative: false }
       }
+      if (!this.explainColours) return map
+      for (const key of Object.keys(map)) {
+        const tone = parentColourTone(map[key]?.category)
+        if (!tone) continue
+        map[key] = { ...map[key], category: tone, tentative: false }
+      }
       return map
+    },
+    wordColourGuide() {
+      return [
+        { key: 'matched', label: this.t('parent.ayah_colour_green') },
+        { key: 'uncertain', label: this.t('parent.ayah_colour_yellow') },
+        { key: 'flagged', label: this.t('parent.ayah_colour_red') },
+        { key: 'missing', label: this.t('parent.ayah_colour_grey') },
+      ]
+    },
+    colourCodes() {
+      if (this.part === 'notes') return []
+      const seen = new Set()
+      const codes = []
+      const push = (category) => {
+        const key = String(category || '').replace(/[^a-z_]/g, '') || 'other'
+        if (!key || seen.has(key)) return
+        seen.add(key)
+        const labelKey = `teacher.mushaf_category_${key}`
+        const label = this.t(labelKey)
+        codes.push({
+          key,
+          label: label && label !== labelKey ? label : key.replace(/_/g, ' '),
+        })
+      }
+      for (const row of this.rows) push(resolveMushafAnnotationCategory(row))
+      for (const overlay of Object.values(this.overlays || {})) {
+        if (overlay?.category) push(overlay.category)
+      }
+      return codes
     },
   },
   watch: {
@@ -123,9 +191,6 @@ export default {
       const key = row?.category ? `teacher.mushaf_category_${row.category}` : ''
       const label = key ? this.t(key) : ''
       return label && label !== key ? label : (row?.category || '—')
-    },
-    help(row) {
-      return mushafCategoryHelp(this.t, row?.category)
     },
     cardPlace(row) {
       const ayah = Number(row?.ayah || 0)

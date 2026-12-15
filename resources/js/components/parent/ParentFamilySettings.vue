@@ -7,9 +7,6 @@
       </div>
     </header>
 
-    <p v-if="notice" class="parent-settings__flash alert alert-success mb-0" role="status">{{ notice }}</p>
-    <p v-if="error" class="parent-settings__flash alert alert-danger mb-0" role="alert">{{ error }}</p>
-
     <nav class="nav nav-tabs teacher-tabs teacher-tabs--scroll" :aria-label="t('parent.nav_profile')">
       <button
         v-for="item in settingsSections"
@@ -108,38 +105,6 @@
             {{ t('parent.profile_sign_out') }}
           </button>
         </form>
-
-        <details class="parent-settings__details">
-          <summary>{{ t('parent.invite_title') }}</summary>
-          <p class="parent-settings__help">{{ t('parent.invite_hint') }}</p>
-          <form class="parent-settings__invite" novalidate @submit.prevent="submitInvite">
-            <div class="parent-settings__field">
-              <label class="parent-settings__label" :for="inviteFieldId">{{ t('parent.invite_token') }}</label>
-              <input
-                :id="inviteFieldId"
-                :value="inviteToken"
-                class="form-control"
-                :disabled="acting"
-                :aria-invalid="inviteTokenError ? 'true' : 'false'"
-                :aria-describedby="inviteTokenError ? inviteErrorId : inviteHelpId"
-                @input="onInviteInput"
-              >
-              <p :id="inviteHelpId" class="parent-settings__help">{{ t('parent.settings_invite_help') }}</p>
-              <p v-if="inviteTokenError" :id="inviteErrorId" class="parent-settings__error" role="alert">{{ inviteTokenError }}</p>
-            </div>
-            <div v-if="showInviteActions" class="parent-settings__inline-actions">
-              <button type="submit" class="btn btn-primary btn-sm" :disabled="acting">{{ t('parent.invite_accept') }}</button>
-              <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="acting" @click="$emit('reject-invite')">{{ t('parent.invite_reject') }}</button>
-            </div>
-          </form>
-        </details>
-
-        <details class="parent-settings__details">
-          <summary>{{ t('parent.code_title') }}</summary>
-          <p class="parent-settings__help">{{ t('parent.code_hint') }}</p>
-          <button type="button" class="btn btn-primary btn-sm" :disabled="acting" @click="$emit('create-code')">{{ t('parent.code_create') }}</button>
-          <p v-if="linkCode" class="teacher-meta mb-0">{{ t('parent.code_once') }} <strong>{{ linkCode }}</strong></p>
-        </details>
       </section>
 
       <!-- Appearance & language -->
@@ -210,17 +175,12 @@ export default {
     profileUrl: { type: String, default: '' },
     childrenCount: { type: Number, default: 0 },
     connectionLinks: { type: Array, default: () => [] },
-    inviteToken: { type: String, default: '' },
-    linkCode: { type: String, default: '' },
-    acting: { type: Boolean, default: false },
-    notice: { type: String, default: '' },
-    error: { type: String, default: '' },
     csrfToken: { type: String, default: '' },
     logoutUrl: { type: String, default: '/sign-out' },
     locale: { type: String, default: 'en' },
     theme: { type: String, default: '' },
   },
-  emits: ['open-children', 'accept-invite', 'reject-invite', 'create-code', 'update:inviteToken', 'profile-updated'],
+  emits: ['open-children', 'profile-updated'],
   data() {
     const uid = `parent-settings-${Math.random().toString(36).slice(2, 9)}`
     return {
@@ -231,14 +191,10 @@ export default {
         { id: 'workspace', label: 'parent.profile_preferences', icon: 'bi bi-sliders' },
       ],
       profileHeadingId: `${uid}-profile`,
-      noticeHeadingId: `${uid}-notice`,
       workspaceHeadingId: `${uid}-workspace`,
       nameFieldId: `${uid}-name`,
       nameHelpId: `${uid}-name-help`,
       nameErrorId: `${uid}-name-error`,
-      inviteFieldId: `${uid}-invite`,
-      inviteHelpId: `${uid}-invite-help`,
-      inviteErrorId: `${uid}-invite-error`,
       localeFieldId: `${uid}-locale`,
       profileDraft: { name: '' },
       profileBaseline: { name: '' },
@@ -246,7 +202,6 @@ export default {
       profileNotice: '',
       profileSaveError: '',
       profileNameError: '',
-      inviteTokenError: '',
       accountHasPassword: true,
       passwordDraft: { current_password: '', password: '', password_confirmation: '' },
       passwordSaving: false,
@@ -312,14 +267,6 @@ export default {
       return this.workspaceDraft.locale !== this.workspaceBaseline.locale
         || this.workspaceDraft.theme !== this.workspaceBaseline.theme
     },
-    showInviteActions() {
-      return this.inviteLooksValid && !this.acting
-    },
-    inviteLooksValid() {
-      const token = String(this.inviteToken || '').trim()
-      if (token.length < 16 || token.length > 80) return false
-      return /^[A-Za-z0-9_-]+$/.test(token)
-    },
   },
   watch: {
     parentName(name) {
@@ -327,9 +274,6 @@ export default {
       if (this.profileDirty) return
       this.profileDraft.name = next
       this.profileBaseline.name = next
-    },
-    inviteToken() {
-      this.validateInviteToken(false)
     },
   },
   mounted() {
@@ -350,27 +294,6 @@ export default {
       if (label && label !== key) return label
       const fallback = this.t(`dashboard.language.locales.${code}`)
       return fallback && fallback !== `dashboard.language.locales.${code}` ? fallback : code
-    },
-    onInviteInput(event) {
-      this.inviteTokenError = ''
-      this.$emit('update:inviteToken', event.target.value)
-    },
-    submitInvite() {
-      if (!this.validateInviteToken(true)) return
-      this.$emit('accept-invite')
-    },
-    validateInviteToken(markTouched = true) {
-      const token = String(this.inviteToken || '').trim()
-      if (!token) {
-        if (markTouched) this.inviteTokenError = ''
-        return false
-      }
-      if (token.length < 16 || token.length > 80 || !/^[A-Za-z0-9_-]+$/.test(token)) {
-        if (markTouched) this.inviteTokenError = this.t('parent.settings_invite_invalid')
-        return false
-      }
-      this.inviteTokenError = ''
-      return true
     },
     async saveProfile() {
       const name = this.profileDraft.name.trim()
