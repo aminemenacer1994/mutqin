@@ -21,8 +21,8 @@ export const THEME_MODES = Object.freeze([
     preference: 'light',
     icon: 'bi-sun',
     labelKey: 'theme_light',
-    themeColor: '#8b5e3c',
-    backgroundColor: '#f6f3ee',
+    themeColor: '#16382f',
+    backgroundColor: '#f6f7f6',
     colorScheme: 'light',
   },
   {
@@ -30,8 +30,8 @@ export const THEME_MODES = Object.freeze([
     preference: 'sepia',
     icon: 'bi-sunset',
     labelKey: 'theme_sepia',
-    themeColor: '#8b5e3c',
-    backgroundColor: '#f4ecd8',
+    themeColor: '#16382f',
+    backgroundColor: '#f4f1ea',
     colorScheme: 'light',
   },
   {
@@ -39,8 +39,8 @@ export const THEME_MODES = Object.freeze([
     preference: 'dark',
     icon: 'bi-moon-stars',
     labelKey: 'theme_dark',
-    themeColor: '#14110f',
-    backgroundColor: '#14110f',
+    themeColor: '#10241f',
+    backgroundColor: '#10241f',
     colorScheme: 'dark',
   },
 ]);

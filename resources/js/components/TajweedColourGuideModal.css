@@ -63,7 +63,7 @@
 
 /* calm-v2 forces a light cream gradient on all themes — override for this modal */
 .tajweed-colour-guide.post-session-simple--calm-v2 .post-session-simple__dialog {
-  background: var(--mutqin-modal-surface-bg, #fffaf3) !important;
+  background: var(--mutqin-modal-surface-bg, #f6f7f6) !important;
   border-color: color-mix(in srgb, var(--border) 72%, transparent);
   box-shadow: var(--mutqin-modal-shadow, 0 24px 64px rgba(20, 35, 28, 0.16));
   color: var(--text);
@@ -148,7 +148,7 @@
   --guide-muted: var(--text-muted, #5a5048);
   --guide-line: color-mix(in srgb, var(--border) 72%, transparent);
   --guide-card: color-mix(in srgb, var(--zone-elevated, var(--surface)) 88%, #fff 12%);
-  --guide-well: color-mix(in srgb, var(--surface) 78%, var(--zone-canvas, #f6f3ee));
+  --guide-well: color-mix(in srgb, var(--surface) 78%, var(--zone-canvas, #f6f7f6));
   display: grid;
   gap: 0.55rem;
   min-width: 0;
@@ -350,28 +350,26 @@
 
 .tajweed-colour-guide.post-session-simple--calm-v2[data-theme="dark"],
 html[data-theme="dark"] .tajweed-colour-guide.post-session-simple--calm-v2 {
-  --guide-ink: #f7efe5;
-  --guide-muted: color-mix(in srgb, #f7ebdf 68%, transparent);
-  --guide-card: #2a2420;
-  --guide-well: #171411;
-  --guide-line: rgba(247, 234, 219, 0.14);
-  color: #f7ebdf;
+  --guide-ink: var(--text);
+  --guide-muted: var(--text-muted);
+  --guide-card: var(--surface-strong);
+  --guide-well: var(--bg);
+  --guide-line: var(--border);
+  color: var(--text);
 }
 
 .tajweed-colour-guide.post-session-simple--calm-v2[data-theme="dark"] .post-session-simple__dialog,
 html[data-theme="dark"] .tajweed-colour-guide.post-session-simple--calm-v2 .post-session-simple__dialog {
-  background: linear-gradient(180deg, #2a2420 0%, #1f1a17 46%, #181412 100%) !important;
-  border-color: color-mix(in srgb, rgba(247, 234, 219, 0.16) 88%, transparent);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.04),
-    0 16px 40px rgba(0, 0, 0, 0.48);
-  color: #f7ebdf;
+  background: var(--mutqin-modal-surface-bg, var(--surface)) !important;
+  border-color: var(--border);
+  box-shadow: var(--shadow-md);
+  color: var(--text);
 }
 
 .tajweed-colour-guide.post-session-simple--calm-v2[data-theme="dark"] .post-session-simple__header,
 html[data-theme="dark"] .tajweed-colour-guide.post-session-simple--calm-v2 .post-session-simple__header {
-  background: #2a2420 !important;
-  border-bottom-color: rgba(247, 234, 219, 0.12);
+  background: var(--surface-strong) !important;
+  border-bottom-color: var(--border);
 }
 
 .tajweed-colour-guide.post-session-simple--calm-v2[data-theme="dark"] .post-session-simple__body,
@@ -382,25 +380,25 @@ html[data-theme="dark"] .tajweed-colour-guide.post-session-simple--calm-v2 .post
 
 .tajweed-colour-guide.post-session-simple--calm-v2[data-theme="dark"] .post-session-simple__footer,
 html[data-theme="dark"] .tajweed-colour-guide.post-session-simple--calm-v2 .post-session-simple__footer {
-  background: linear-gradient(180deg, #1f1a17 0%, #2a2420 100%) !important;
-  border-top-color: rgba(247, 234, 219, 0.12);
+  background: var(--bg) !important;
+  border-top-color: var(--border);
 }
 
 .tajweed-colour-guide.post-session-simple--calm-v2[data-theme="dark"] .post-session-simple__title,
 html[data-theme="dark"] .tajweed-colour-guide.post-session-simple--calm-v2 .post-session-simple__title {
-  color: #fff8f0;
+  color: var(--text);
 }
 
 .tajweed-colour-guide.post-session-simple--calm-v2[data-theme="dark"] .post-session-simple__subtitle,
 html[data-theme="dark"] .tajweed-colour-guide.post-session-simple--calm-v2 .post-session-simple__subtitle {
-  color: color-mix(in srgb, #f7ebdf 74%, transparent);
+  color: var(--text-muted);
 }
 
 .tajweed-colour-guide.post-session-simple--calm-v2[data-theme="dark"] .tajweed-colour-guide__close,
 html[data-theme="dark"] .tajweed-colour-guide.post-session-simple--calm-v2 .tajweed-colour-guide__close {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 236, 216, 0.14);
-  color: #f7ebdf;
+  background: var(--toolbar-control-muted-bg, color-mix(in srgb, var(--surface-strong) 65%, transparent));
+  border-color: var(--border);
+  color: var(--text);
 }
 
 .tajweed-colour-guide.post-session-simple--calm-v2[data-theme="dark"] .tajweed-colour-guide__close:hover,
@@ -413,20 +411,20 @@ html[data-theme="dark"] .tajweed-colour-guide.post-session-simple--calm-v2 .tajw
 .post-session-simple[data-theme="dark"] .tajweed-colour-guide__card,
 .tajweed-colour-guide.post-session-simple--calm-v2[data-theme="dark"] .tajweed-colour-guide__card,
 html[data-theme="dark"] .tajweed-colour-guide.post-session-simple--calm-v2 .tajweed-colour-guide__card {
-  --guide-ink: #f7efe5;
-  --guide-muted: color-mix(in srgb, #f7ebdf 68%, transparent);
-  --guide-card: #2a2420;
-  --guide-well: #171411;
-  --guide-line: rgba(247, 234, 219, 0.14);
-  box-shadow: inset 0 1px 0 rgba(255, 244, 230, 0.04);
+  --guide-ink: var(--text);
+  --guide-muted: var(--text-muted);
+  --guide-card: var(--surface-strong);
+  --guide-well: var(--bg);
+  --guide-line: var(--border);
+  box-shadow: none;
 }
 
 [data-theme="dark"] .tajweed-colour-guide__card:hover,
 .post-session-simple[data-theme="dark"] .tajweed-colour-guide__card:hover,
 .tajweed-colour-guide.post-session-simple--calm-v2[data-theme="dark"] .tajweed-colour-guide__card:hover,
 html[data-theme="dark"] .tajweed-colour-guide.post-session-simple--calm-v2 .tajweed-colour-guide__card:hover {
-  border-color: rgba(247, 234, 219, 0.22);
-  background: #322c27 !important;
+  border-color: var(--border-strong);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface-strong)) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 244, 230, 0.05),
     0 10px 24px rgba(0, 0, 0, 0.28);

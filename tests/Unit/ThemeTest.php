@@ -30,8 +30,8 @@ class ThemeTest extends TestCase
         $this->assertSame('dark', Theme::toDataTheme('dark'));
         $this->assertSame('light', Theme::toDataTheme('unknown'));
 
-        $this->assertSame('#14110f', Theme::chrome('dark')['theme_color']);
-        $this->assertSame('#f6f3ee', Theme::chrome('light')['background_color']);
+        $this->assertSame('#10241f', Theme::chrome('dark')['theme_color']);
+        $this->assertSame('#f6f7f6', Theme::chrome('light')['background_color']);
         $this->assertSame('light', Theme::chrome('light')['color_scheme']);
         $this->assertSame('bi-moon-stars', Theme::mode('dark')['icon']);
     }

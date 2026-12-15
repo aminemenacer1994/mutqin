@@ -34,8 +34,8 @@ final class Theme
             'preference' => 'light',
             'icon' => 'bi-sun',
             'label_key' => 'theme_light',
-            'theme_color' => '#8b5e3c',
-            'background_color' => '#f6f3ee',
+            'theme_color' => '#16382f',
+            'background_color' => '#f6f7f6',
             'color_scheme' => 'light',
         ],
         'sepia' => [
@@ -43,8 +43,8 @@ final class Theme
             'preference' => 'sepia',
             'icon' => 'bi-sunset',
             'label_key' => 'theme_sepia',
-            'theme_color' => '#8b5e3c',
-            'background_color' => '#f4ecd8',
+            'theme_color' => '#16382f',
+            'background_color' => '#f4f1ea',
             'color_scheme' => 'light',
         ],
         'dark' => [
@@ -52,8 +52,8 @@ final class Theme
             'preference' => 'dark',
             'icon' => 'bi-moon-stars',
             'label_key' => 'theme_dark',
-            'theme_color' => '#14110f',
-            'background_color' => '#14110f',
+            'theme_color' => '#10241f',
+            'background_color' => '#10241f',
             'color_scheme' => 'dark',
         ],
     ];

@@ -17,7 +17,7 @@
 .sandbox-walkthrough__spotlight {
   position: absolute;
   box-shadow: 0 0 0 9999px color-mix(in srgb, #1a120c 48%, transparent);
-  outline: 2px solid color-mix(in srgb, #d4a574 82%, #fff);
+  outline: 2px solid color-mix(in srgb, #d7ebe0 82%, #fff);
   outline-offset: 2px;
   pointer-events: none;
   transition:

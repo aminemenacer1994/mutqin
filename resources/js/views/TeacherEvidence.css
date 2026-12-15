@@ -24,7 +24,7 @@
 .teacher-audio-drawer {
   --teacher-surface: var(--surface, #fff);
   --teacher-surface-raised: var(--surface-strong, #fff);
-  --teacher-surface-soft: color-mix(in srgb, var(--surface, #fff) 84%, var(--bg, #f6f3ee));
+  --teacher-surface-soft: color-mix(in srgb, var(--surface, #fff) 84%, var(--bg, #f6f7f6));
   --teacher-text: var(--text);
   --teacher-text-soft: color-mix(in srgb, var(--text) 82%, var(--surface, #fff));
   --teacher-line: var(--border);
@@ -1093,7 +1093,7 @@ body.teacher-recite-modal-open { overflow: hidden; }
 }
 .teacher-quran-ayah__word.is-coaching-focus {
   border-radius: 0.2em;
-  outline: 2px solid var(--teacher-accent, #8b5e3c);
+  outline: 2px solid var(--teacher-accent, #16382f);
   outline-offset: 0.08em;
 }
 .teacher-dialog .teacher-recite-modal {

@@ -6,8 +6,8 @@
   --wrr-ink: var(--ps-ink, #1f1a17);
   --wrr-muted: var(--ps-muted, #6b6560);
   --wrr-line: var(--ps-line, rgba(78, 58, 38, 0.18));
-  --wrr-surface: var(--ps-card, #fffaf3);
-  --wrr-accent: #8b5e3c;
+  --wrr-surface: var(--ps-card, #f6f7f6);
+  --wrr-accent: #16382f;
   --wrr-ui: var(--font-ui, "SF Pro Text", "Segoe UI", system-ui, sans-serif);
   --wrr-text: 0.875rem;
   font-family: var(--wrr-ui);
@@ -269,7 +269,7 @@
 
 .workspace-recite-result--refresh .wrr-analysis-card--weak {
   padding: 0.85rem 0.9rem 0.95rem !important;
-  background: color-mix(in srgb, #fffaf3 92%, var(--wrr-surface)) !important;
+  background: color-mix(in srgb, #f6f7f6 92%, var(--wrr-surface)) !important;
 }
 
 .workspace-recite-result--refresh .wrr-analysis-card__head {
@@ -764,7 +764,7 @@ html body .post-session-simple.workspace-recite-result.workspace-recite-result--
   gap: 0.25rem !important;
   padding: 0.4rem 0.8rem calc(0.5rem + env(safe-area-inset-bottom, 0px)) !important;
   border-top: 1px solid var(--wrr-line);
-  background: var(--wrr-surface, #fffaf3);
+  background: var(--wrr-surface, #f6f7f6);
 }
 
 .workspace-recite-result--refresh .post-session-simple__actions--2 {
@@ -798,9 +798,9 @@ html body .post-session-simple.workspace-recite-result.workspace-recite-result--
 }
 
 .workspace-recite-result--refresh .post-session-simple__btn--primary {
-  background: linear-gradient(145deg, #c4a484 0%, #8b5e3c 48%, #5c3b24 100%) !important;
-  border-color: #5c3b24 !important;
-  color: #fffaf5 !important;
+  background: linear-gradient(145deg, #8fb3a2 0%, #16382f 48%, #10241f 100%) !important;
+  border-color: #10241f !important;
+  color: #ffffff !important;
   box-shadow: none !important;
 }
 
@@ -942,7 +942,7 @@ html body .post-session-simple.workspace-recite-result.workspace-recite-result--
   border-radius: 50%;
   background:
     radial-gradient(circle at center, #fffdf8 58%, transparent 59%),
-    conic-gradient(#8b5e3c calc(var(--wrr-ring-p) * 1%), rgba(36, 28, 22, 0.1) 0);
+    conic-gradient(#16382f calc(var(--wrr-ring-p) * 1%), rgba(36, 28, 22, 0.1) 0);
 }
 
 html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .wrr-score[data-tone="weak"] {
@@ -1105,9 +1105,9 @@ html body .post-session-simple.workspace-recite-result.workspace-recite-result--
 html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh[data-theme="dark"] .post-session-simple__dialog,
 html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh[data-theme="dark"] .post-session-simple__dialog--lg {
   background:
-    radial-gradient(80% 40% at 100% 0%, rgba(242, 189, 107, 0.12), transparent 55%),
-    linear-gradient(180deg, #2a241f 0%, #1c1815 100%) !important;
-  color: #f7eadb !important;
+    radial-gradient(80% 40% at 100% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 55%),
+    linear-gradient(180deg, var(--surface-strong) 0%, var(--bg) 100%) !important;
+  color: var(--text) !important;
 }
 
 html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh[data-theme="dark"] .wrr-weak,

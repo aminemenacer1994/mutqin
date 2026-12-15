@@ -485,7 +485,7 @@ export default {
   width: min(100%, 32rem);
   max-height: min(92dvh, 44rem);
   overflow: hidden;
-  background: var(--surface, #fffaf3);
+  background: var(--surface, #f6f7f6);
   border: 1px solid color-mix(in srgb, var(--border, #d8d2c8) 85%, transparent);
   border-radius: 1.1rem;
   box-shadow: 0 24px 64px rgba(20, 16, 12, 0.2);

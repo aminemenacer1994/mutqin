@@ -103,7 +103,7 @@
             padding: 1.05rem 1.15rem !important;
             border: 1px solid color-mix(in srgb, var(--border, #d8d2c8) 82%, transparent) !important;
             border-radius: 1rem !important;
-            background: color-mix(in srgb, var(--surface, #fffaf3) 97%, #fff) !important;
+            background: color-mix(in srgb, var(--surface, #f6f7f6) 97%, #fff) !important;
         }
         .profile-hero-photo-link {
             display: inline-flex;

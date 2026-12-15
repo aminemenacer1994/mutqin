@@ -33,8 +33,8 @@ function sliceVariant(name) {
 
 // Shared semantic tokens live on the global theme. Bootstrap custom danger (#b55041), not plain #dc3545/#c0392b.
 {
-  assert.match(appScss, /--accent:\s*#8b5e3c/)
-  assert.match(appScss, /--success:\s*#2d6a4f/)
+  assert.match(appScss, /--accent:\s*#16382f/)
+  assert.match(appScss, /--success:\s*#1f6b45/)
   assert.match(appScss, /--bs-danger:\s*#b55041/)
   assert.match(appScss, /--danger:\s*#b55041/)
   assert.match(appScss, /--destructive:\s*var\(--danger\)/)

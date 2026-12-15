@@ -94,12 +94,12 @@ html[data-theme="sepia"] .user-dashboard {
 
 html[data-theme="dark"] .user-dashboard,
 [data-theme="dark"] .user-dashboard {
-  --dash-border: rgba(230, 207, 181, 0.14);
-  --dash-border-strong: rgba(230, 207, 181, 0.22);
+  --dash-border: var(--border);
+  --dash-border-strong: var(--border-strong);
   --dash-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.22), 0 4px 14px rgba(0, 0, 0, 0.18);
   --dash-shadow: 0 2px 8px rgba(0, 0, 0, 0.28), 0 14px 28px rgba(0, 0, 0, 0.22);
   --dash-inset: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  --dash-card-bg: #221d19;
+  --dash-card-bg: var(--surface-soft);
   --dash-teal: #84b0ad;
   --dash-gold: #e0b45a;
   --dash-sky: #93b0c9;
@@ -2423,7 +2423,7 @@ body.dash-drawer-open {
 .dash-drawer-root {
   /* Teleported to body — cannot rely on .user-dashboard scoped tokens */
   --dash-bg: var(--bg, #f7f2ea);
-  --dash-surface: var(--surface-strong, var(--surface, #fffaf3));
+  --dash-surface: var(--surface-strong, var(--surface, #f6f7f6));
   --dash-surface-muted: var(--surface-soft, var(--surface, #fff6eb));
   --dash-ink: var(--text, #1f1a17);
   --dash-muted: color-mix(in srgb, var(--text-muted, #6b5c4f) 92%, var(--text, #1f1a17));
@@ -2432,7 +2432,7 @@ body.dash-drawer-open {
   --dash-accent-light: var(--accent-light, #f3e4d4);
   --dash-border: rgba(78, 58, 38, 0.14);
   --dash-border-strong: rgba(78, 58, 38, 0.22);
-  --dash-on-accent: var(--text-on-accent, #fffaf3);
+  --dash-on-accent: var(--text-on-accent, #f6f7f6);
   --dash-radius: clamp(12px, 1.4vw, 16px);
   --dash-radius-sm: clamp(10px, 1.2vw, 12px);
   --dash-shadow-sm: 0 1px 2px rgba(31, 24, 18, 0.04), 0 4px 10px rgba(31, 24, 18, 0.03);
@@ -5006,7 +5006,7 @@ a.dash-ai-results__attempt {
   padding: 0.58rem 0.7rem 0.58rem 0.9rem;
   border: 1px solid var(--border-strong, rgba(78, 58, 38, 0.24));
   border-radius: 999px;
-  background: var(--surface-strong, #fffaf3);
+  background: var(--surface-strong, #f6f7f6);
   color: var(--text, #1f1a17);
   box-shadow: 0 12px 34px rgba(31, 24, 18, 0.22);
   font-family: var(--font-ui, "Avenir Next", "Segoe UI", sans-serif);
@@ -5486,7 +5486,7 @@ a.dash-ai-results__attempt {
   align-content: start;
   border: 1px solid color-mix(in srgb, var(--dash-border, var(--border)) 88%, transparent);
   border-radius: 10px;
-  background: color-mix(in srgb, var(--dash-card-bg, var(--surface-strong, #fffaf3)) 94%, #fff);
+  background: color-mix(in srgb, var(--dash-card-bg, var(--surface-strong, #f6f7f6)) 94%, #fff);
   color: var(--dash-ink, var(--text, #1c1917));
   box-shadow: none;
   text-align: start;
@@ -5809,7 +5809,7 @@ a.dash-ai-results__attempt {
 
 .user-dashboard--progress a.dash-history__link:hover,
 .user-dashboard--progress a.dash-history__link:focus-visible {
-  background: color-mix(in srgb, var(--dash-accent, #8b5e3c) 7%, transparent);
+  background: color-mix(in srgb, var(--dash-accent, #16382f) 7%, transparent);
 }
 
 .user-dashboard--progress .dash-history__copy {
@@ -5958,7 +5958,7 @@ a.dash-ai-results__attempt {
   place-items: center;
   border-radius: 0.85rem;
   background: var(--dash-accent);
-  color: var(--dash-on-accent, #fffaf3);
+  color: var(--dash-on-accent, #f6f7f6);
   font-size: 1.05rem;
   box-shadow: 0 0.55rem 1.2rem color-mix(in srgb, var(--dash-accent) 22%, transparent);
 }
@@ -7371,7 +7371,7 @@ a.dash-ai-results__attempt {
 
 .dash-advanced-analytics__cta:hover {
   border-color: color-mix(in srgb, var(--dash-accent, var(--accent)) 40%, var(--dash-border, var(--border)));
-  background: color-mix(in srgb, var(--dash-accent-light, var(--accent-light)) 55%, var(--dash-surface, #fffaf3));
+  background: color-mix(in srgb, var(--dash-accent-light, var(--accent-light)) 55%, var(--dash-surface, #f6f7f6));
 }
 
 .dash-advanced-analytics__icon {

@@ -8,10 +8,10 @@
   --hp-glow: color-mix(in srgb, var(--accent) 14%, transparent);
   --hp-border: color-mix(in srgb, var(--accent) 12%, var(--border));
   --hp-focus: color-mix(in srgb, var(--accent) 20%, transparent);
-  --pricing-emerald: #8b5e3c;
-  --pricing-emerald-deep: #5c3d26;
-  --pricing-forest: #6b4423;
-  --pricing-mint: #f3eadf;
+  --pricing-emerald: #16382f;
+  --pricing-emerald-deep: #10241f;
+  --pricing-forest: #14332c;
+  --pricing-mint: #e7f0ea;
   --pricing-card-bg: color-mix(in srgb, var(--surface-strong) 96%, #fff);
   --pricing-card-fill: linear-gradient(
     168deg,
@@ -47,20 +47,20 @@
   );
   --pricing-switch-active-bg: linear-gradient(
     145deg,
-    #c4a484 0%,
-    #8b5e3c 55%,
-    #5c3b24 100%
+    #8fb3a2 0%,
+    #16382f 55%,
+    #10241f 100%
   );
   --pricing-switch-active-bg-hover: linear-gradient(
     145deg,
-    #d2b494 0%,
-    #8b5e3c 48%,
-    #4a2e1c 100%
+    #a8c4b6 0%,
+    #16382f 48%,
+    #0e221c 100%
   );
-  --pricing-switch-active-ink: #fffaf5;
-  --pricing-switch-focus: 0 0 0 3px color-mix(in srgb, var(--accent, #8b5e3c) 28%, transparent);
-  --pricing-btn-premium: linear-gradient(145deg, #c4a484 0%, #8b5e3c 48%, #5c3b24 100%);
-  --pricing-btn-plus: linear-gradient(145deg, #d4b896 0%, #a47148 46%, #6b4226 100%);
+  --pricing-switch-active-ink: #ffffff;
+  --pricing-switch-focus: 0 0 0 3px color-mix(in srgb, var(--accent, #16382f) 28%, transparent);
+  --pricing-btn-premium: linear-gradient(145deg, #8fb3a2 0%, #16382f 48%, #10241f 100%);
+  --pricing-btn-plus: linear-gradient(145deg, #b7d0c4 0%, #245c40 46%, #14332c 100%);
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -138,7 +138,7 @@
   height: 2.15rem;
   border-radius: 999px;
   background: var(--accent);
-  color: var(--text-on-accent, #fffaf5);
+  color: var(--text-on-accent, #ffffff);
   flex-shrink: 0;
 }
 
@@ -637,10 +637,10 @@
   white-space: nowrap;
   line-height: 1.2;
   overflow: visible;
-  color: #fffaf5;
+  color: #ffffff;
   background: var(--pricing-btn-premium);
   box-shadow:
-    0 2px 8px color-mix(in srgb, var(--accent, #8b5e3c) 26%, transparent),
+    0 2px 8px color-mix(in srgb, var(--accent, #16382f) 26%, transparent),
     inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent);
 }
 
@@ -787,8 +787,8 @@
 .pricing-page .pricing-card--featured .btn--premium,
 .pricing-page .pricing-card--featured .btn--primary {
   background: var(--pricing-btn-premium);
-  border-color: #5c3b24;
-  color: #fffaf5;
+  border-color: #10241f;
+  color: #ffffff;
   box-shadow:
     0 2px 6px color-mix(in srgb, var(--pricing-emerald-deep) 22%, transparent),
     0 10px 22px color-mix(in srgb, var(--success, #059669) 28%, transparent),
@@ -797,8 +797,8 @@
 
 .pricing-page .pricing-card--featured .btn--premium:hover,
 .pricing-page .pricing-card--featured .btn--primary:hover {
-  background: linear-gradient(145deg, #d2b494 0%, #8b5e3c 48%, #4a2e1c 100%);
-  color: #fffaf5;
+  background: linear-gradient(145deg, #a8c4b6 0%, #16382f 48%, #0e221c 100%);
+  color: #ffffff;
   box-shadow:
     0 4px 10px color-mix(in srgb, var(--pricing-emerald-deep) 24%, transparent),
     0 14px 28px color-mix(in srgb, var(--success, #059669) 32%, transparent),
@@ -1032,7 +1032,7 @@
 .pricing-page .pricing-card--plus .btn--plus {
   background: var(--pricing-btn-plus);
   border-color: #6b4226;
-  color: #fffaf5;
+  color: #ffffff;
   box-shadow:
     0 2px 6px color-mix(in srgb, #0a4f3a 24%, transparent),
     0 10px 22px color-mix(in srgb, var(--pricing-forest) 26%, transparent),
@@ -1040,7 +1040,7 @@
 }
 
 .pricing-page .pricing-card--plus .btn--plus:hover {
-  background: linear-gradient(145deg, #e0c7a4 0%, #a47148 48%, #5c3b24 100%);
+  background: linear-gradient(145deg, #b7d0c4 0%, #245c40 48%, #10241f 100%);
   box-shadow:
     0 4px 10px color-mix(in srgb, #0a4f3a 26%, transparent),
     0 14px 28px color-mix(in srgb, var(--pricing-forest) 30%, transparent),
@@ -1407,7 +1407,7 @@ html[data-theme='sepia'] .pricing-switch,
 .pricing-audience__cta.is-solid {
   border-color: transparent;
   background: var(--accent);
-  color: var(--text-on-accent, #fffaf5);
+  color: var(--text-on-accent, #ffffff);
 }
 
 .pricing-audience__cta:hover,

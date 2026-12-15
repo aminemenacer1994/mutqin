@@ -100,7 +100,7 @@
 
 .about-btn--primary {
   background: var(--accent);
-  color: var(--text-on-accent, #fffaf5);
+  color: var(--text-on-accent, #ffffff);
   border: 1px solid transparent;
 }
 

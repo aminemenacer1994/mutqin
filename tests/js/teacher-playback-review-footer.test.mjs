@@ -36,7 +36,7 @@ const html = `<!doctype html>
         --teacher-danger-soft: #fdeceb;
         --teacher-accent-ink: #6b4a32;
         --teacher-accent-soft: #f3ebe3;
-        --accent: #8b5e3c;
+        --accent: #16382f;
         --accent-strong: #6b4a32;
         --teacher-radius-sm: 8px;
         --radius-dialog: 16px;

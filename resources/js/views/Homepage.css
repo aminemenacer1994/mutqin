@@ -1069,11 +1069,11 @@ html[dir="rtl"] .demo__rail-item.is-active .demo__rail-btn {
 }
 
 .homepage[data-theme="dark"] .practice-types {
-  background: #1b1714;
+  background: color-mix(in srgb, var(--accent-light) 28%, var(--bg));
 }
 
 .homepage[data-theme="sepia"] .practice-types {
-  background: #f3e6d0;
+  background: color-mix(in srgb, var(--accent-light) 38%, var(--bg));
 }
 
 .practice-types__grid {

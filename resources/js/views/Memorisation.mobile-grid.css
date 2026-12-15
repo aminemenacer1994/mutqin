@@ -461,7 +461,7 @@
 
   [data-theme="dark"] .workspace-shell-progress-pill {
     border-color: color-mix(in srgb, var(--border) 90%, transparent);
-    background: color-mix(in srgb, var(--surface) 88%, #1a1613);
+    background: color-mix(in srgb, var(--surface) 88%, #14332c);
     color: color-mix(in srgb, var(--text) 78%, transparent);
   }
 
@@ -1395,7 +1395,7 @@
     margin-top: 8px;
     padding: 3px !important;
     border-radius: 14px !important;
-    background: color-mix(in srgb, var(--border) 28%, var(--zone-elevated, #fffaf3)) !important;
+    background: color-mix(in srgb, var(--border) 28%, var(--zone-elevated, #f6f7f6)) !important;
     overflow: hidden !important;
   }
 
@@ -5271,7 +5271,7 @@ html[data-theme="dark"] .workspace-shell-actions .action-buttons-group .post-ses
     padding: 0.52rem 0.58rem !important;
     border: 1px solid color-mix(in srgb, var(--border) 82%, transparent) !important;
     border-radius: 11px !important;
-    background: color-mix(in srgb, var(--zone-elevated, #fffaf3) 92%, var(--surface) 8%) !important;
+    background: color-mix(in srgb, var(--zone-elevated, #f6f7f6) 92%, var(--surface) 8%) !important;
     box-shadow: 0 1px 2px color-mix(in srgb, var(--border) 22%, transparent) !important;
   }
 
@@ -5517,7 +5517,7 @@ html[data-theme="dark"] .workspace-shell-actions .action-buttons-group .post-ses
     font-weight: 700 !important;
     letter-spacing: 0.06em !important;
     margin-bottom: 0.28rem !important;
-    color: var(--accent, #c48a4a) !important;
+    color: var(--accent, #245c40) !important;
   }
 
   .verses-grid .verse-translation,
@@ -5874,7 +5874,7 @@ html[data-theme="dark"] .workspace-shell-actions .action-buttons-group .post-ses
     min-height: 1.7rem !important;
     padding: 0.22rem 0.65rem !important;
     border-radius: 999px !important;
-    background: var(--accent, #c48a4a) !important;
+    background: var(--accent, #245c40) !important;
     color: #fff !important;
     -webkit-text-fill-color: #fff !important;
     font-size: 0.78rem !important;
@@ -5903,7 +5903,7 @@ html[data-theme="dark"] .workspace-shell-actions .action-buttons-group .post-ses
     font-weight: 740 !important;
     letter-spacing: 0.05em !important;
     text-transform: uppercase !important;
-    color: var(--accent, #c48a4a) !important;
+    color: var(--accent, #245c40) !important;
     margin-bottom: 0.3rem !important;
   }
 
@@ -6692,7 +6692,7 @@ html body .app .tools .tools-tabs {
   width: 100% !important;
   padding: 3px !important;
   border-radius: 14px !important;
-  background: color-mix(in srgb, var(--border) 28%, var(--zone-elevated, #fffaf3)) !important;
+  background: color-mix(in srgb, var(--border) 28%, var(--zone-elevated, #f6f7f6)) !important;
   overflow: hidden !important;
 }
 
@@ -7455,7 +7455,7 @@ html body .app .tools .tools-tabs > button {
   padding: 0.55rem 0.62rem !important;
   border: 1px solid color-mix(in srgb, var(--border) 52%, transparent) !important;
   border-radius: 11px !important;
-  background: color-mix(in srgb, var(--zone-elevated, #fffaf3) 92%, var(--surface) 8%) !important;
+  background: color-mix(in srgb, var(--zone-elevated, #f6f7f6) 92%, var(--surface) 8%) !important;
   box-shadow: 0 1px 2px color-mix(in srgb, var(--border) 12%, transparent) !important;
 }
 
@@ -8228,9 +8228,9 @@ html[data-theme="dark"] body .app .top-card-icon-controls :is(
   .view-mode-btn,
   .workspace-layout-btn
 ) {
-  background: #18181b !important;
-  border-color: rgba(245, 242, 234, 0.14) !important;
-  color: #f4f4f5 !important;
+  background: var(--toolbar-control-bg, var(--surface-strong)) !important;
+  border-color: var(--toolbar-control-border, var(--border)) !important;
+  color: var(--toolbar-control-fg, var(--text)) !important;
 }
 
 html[data-theme="dark"] body .app .top-card-icon-controls :is(
@@ -8247,9 +8247,9 @@ html[data-theme="dark"] body .app .top-card-icon-controls :is(
   .view-mode-btn,
   .workspace-layout-btn
 ):hover {
-  background: #27272a !important;
-  border-color: rgba(245, 242, 234, 0.22) !important;
-  color: #f4f4f5 !important;
+  background: var(--toolbar-control-hover-bg, color-mix(in srgb, var(--surface-strong) 80%, var(--accent) 20%)) !important;
+  border-color: var(--border-strong) !important;
+  color: var(--text) !important;
 }
 } /* end desktop matched circular header icons */
 
@@ -9822,7 +9822,7 @@ html body .app .workspace-recite-dock__button:hover {
     padding: 0.3rem 0.6rem !important;
     border: 1px solid color-mix(in srgb, var(--accent, #c49a6c) 22%, transparent) !important;
     border-radius: 999px !important;
-    background: color-mix(in srgb, var(--surface, #221d19) 12%, transparent) !important;
+    background: color-mix(in srgb, var(--surface, var(--bg)) 12%, transparent) !important;
     color: var(--text, #f5efe7) !important;
     line-height: 1.2 !important;
     box-shadow: 0 1px 0 color-mix(in srgb, #fff 12%, transparent) !important;

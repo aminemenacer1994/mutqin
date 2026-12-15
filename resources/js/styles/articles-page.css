@@ -42,9 +42,9 @@ html[data-theme="sepia"] .articles-page {
 html[data-theme="dark"] .articles-page {
   --hp-glow: color-mix(in srgb, var(--accent) 22%, transparent);
   --hp-border: color-mix(in srgb, var(--border-strong) 70%, var(--accent) 18%);
-  --card-bg: #1c1916;
-  --search-bg: #1c1916;
-  --empty-bg: color-mix(in srgb, #1c1916 82%, var(--bg));
+  --card-bg: var(--surface-strong);
+  --search-bg: var(--surface-strong);
+  --empty-bg: color-mix(in srgb, var(--surface) 82%, var(--bg));
   --card-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
 }
 
@@ -1224,7 +1224,7 @@ html[data-theme="dark"] .article-highlight {
 }
 
 .walkthrough-card__hit:focus-visible {
-  outline: 2px solid var(--focus-ring-color, #8b5e3c);
+  outline: 2px solid var(--focus-ring-color, #16382f);
   outline-offset: 3px;
 }
 
@@ -1426,13 +1426,13 @@ html[data-theme="sepia"] .how-it-works-page .walkthrough-card__media {
 }
 
 html[data-theme="dark"] .how-it-works-page {
-  background: #14110f;
+  background: #10241f;
 }
 
 html[data-theme="dark"] .how-it-works-page .section-kicker {
   background: rgba(232, 191, 143, 0.12);
   border-color: rgba(232, 191, 143, 0.32);
-  color: #e8bf8f;
+  color: #eef6f1;
 }
 
 html[data-theme="dark"] .how-it-works-page .articles-title {
@@ -1478,7 +1478,7 @@ html[data-theme="dark"] .how-it-works-page .walkthrough-card__step {
 }
 
 html[data-theme="dark"] .how-it-works-page .walkthrough-card__media {
-  background: #1a1613;
+  background: #14332c;
 }
 
 .walkthrough-video-overlay {
@@ -1579,7 +1579,7 @@ html[data-theme="dark"] .how-it-works-page .walkthrough-card__media {
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: 0.9rem;
-  background: #14110f;
+  background: #10241f;
 }
 
 .walkthrough-video-dialog__frame,
@@ -1643,14 +1643,14 @@ html[data-theme="dark"] .walkthrough-video-overlay {
 }
 
 html[data-theme="dark"] .walkthrough-video-dialog {
-  background: #1c1916;
-  border-color: rgba(255, 255, 255, 0.12);
-  color: rgba(255, 255, 255, 0.94);
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
   box-shadow: 0 32px 70px -24px rgba(0, 0, 0, 0.75);
 }
 
 html[data-theme="dark"] .walkthrough-video-dialog__kicker {
-  color: #e8bf8f;
+  color: #eef6f1;
 }
 
 html[data-theme="dark"] .walkthrough-video-dialog__title {

@@ -102,19 +102,28 @@
     white-space: normal;
   }
 
+  /* Five status filters stay one row. Extra chips scroll instead of wrapping under the first three. */
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-stats {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    overflow: visible;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 8px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    padding-bottom: 2px;
   }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-stats::-webkit-scrollbar { display: none; }
 
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-stat {
+    flex: 0 0 auto;
     min-width: 0;
     min-height: 44px;
-    flex-wrap: wrap;
+    scroll-snap-align: start;
   }
 
-  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-stat__label { white-space: normal; }
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-stat__label { white-space: nowrap; }
 
   [data-platform-shell="teacher"].teacher-dashboard .teacher-attendance--workspace .teacher-attendance__toolbar--register,
   [data-platform-shell="teacher"].teacher-dashboard .teacher-attendance--workspace .teacher-attendance__toolbar--register .teacher-attendance__filters {
@@ -211,9 +220,7 @@
   [data-platform-shell="teacher"] .teacher-homework-card .teacher-task-row__meta-extra { display: none; }
   [data-platform-shell="teacher"] .teacher-homework-card .teacher-task-row__meta .badge { border: 0 !important; padding: 0; background: transparent !important; font-size: .875rem; line-height: 1.5; }
   [data-platform-shell="teacher"] .teacher-homework-card .teacher-task-row__meta { gap: 8px; }
-  [data-platform-shell="teacher"] .teacher-homework-stats { display: flex !important; flex-wrap: wrap; gap: 4px; border: 0; padding: 0; background: transparent; }
-  [data-platform-shell="teacher"] .teacher-homework-stat { flex: 1 1 auto; justify-content: center; padding: 8px; border-radius: 8px; font-size: .875rem; }
-  [data-platform-shell="teacher"] .teacher-homework-stat__value { font-size: .875rem; }
+  [data-platform-shell="teacher"] .teacher-homework-stats { border: 0; background: transparent; }
   [data-platform-shell="teacher"] :is(.teacher-student-toolbar, .teacher-homework-toolbar, .teacher-plan-toolbar) { padding: 0 !important; border: 0; background: transparent; }
   [data-platform-shell="teacher"] :is(.teacher-profile-hero, .teacher-profile .teacher-tab-panel, .teacher-account) { border: 0; border-radius: 0; box-shadow: none; }
   [data-platform-shell="teacher"] .teacher-profile-hero .card-body { padding: 0; }

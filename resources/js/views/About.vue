@@ -108,7 +108,7 @@ button{
 
 .primary{
   background:var(--accent);
-  color:var(--text-on-accent, #fffaf5);
+  color:var(--text-on-accent, #ffffff);
   font-weight:600;
 }
 

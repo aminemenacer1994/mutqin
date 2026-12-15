@@ -152,7 +152,7 @@
         padding: 0.25rem 0.3rem;
     }
     [data-theme="dark"] .auth-page--compact .auth-role__option:has(input:checked) .auth-role__mark {
-        box-shadow: inset 0 0 0 3px #1a1714;
+        box-shadow: inset 0 0 0 3px #14332c;
     }
     @media (max-width: 640px) {
         .auth-page--compact {

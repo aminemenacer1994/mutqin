@@ -41,14 +41,14 @@ function formatDelta(value, { points = false } = {}, t) {
 function themeColors({ forPrint = false } = {}) {
   const color = (token, fallback) => forPrint ? fallback : cssThemeColor(token, fallback)
   return {
-    accent: color('--accent', '#8b5e3c'),
+    accent: color('--accent', '#16382f'),
     accentStrong: color('--accent-strong', '#765035'),
     accentFill: color('--accent-light', 'rgba(139, 94, 60, 0.12)'),
     text: color('--text', '#1f1a17'),
     muted: color('--text-muted', '#554c45'),
     border: color('--border', 'rgba(120, 100, 70, 0.18)'),
     surface: color('--surface-strong', '#ffffff'),
-    memorisation: color('--accent', '#8b5e3c'),
+    memorisation: color('--accent', '#16382f'),
     revision: color('--warning-strong', '#7a4d05'),
     recitation: '#4a6d8c',
     matched: color('--success', '#2d6a4f'),

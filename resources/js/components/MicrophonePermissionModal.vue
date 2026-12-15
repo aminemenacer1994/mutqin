@@ -182,10 +182,10 @@ export default {
   flex: 0 0 2.75rem;
   width: 2.75rem;
   height: 2.75rem;
-  border: 1px solid color-mix(in srgb, #8b5e3c 28%, transparent);
+  border: 1px solid color-mix(in srgb, #16382f 28%, transparent);
   border-radius: 0.9rem;
   background: color-mix(in srgb, #b77a45 14%, transparent);
-  color: #8b5e3c;
+  color: #16382f;
   font-size: 1.1rem;
 }
 
@@ -249,7 +249,7 @@ export default {
 }
 
 .mic-permission-continue:focus-visible {
-  outline: 3px solid var(--focus-ring-color, #8b5e3c);
+  outline: 3px solid var(--focus-ring-color, #16382f);
   outline-offset: 3px;
   border-radius: 0.45rem;
 }

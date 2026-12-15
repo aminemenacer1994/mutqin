@@ -1242,7 +1242,7 @@
   margin: 0.15rem 0 0;
   font-size: 0.82rem;
   font-weight: 700;
-  color: #8b5e3c;
+  color: #16382f;
 }
 
 .amd-header-aside {
@@ -1810,9 +1810,9 @@
   box-sizing: border-box;
   padding: 0.55rem 0.7rem;
   border-radius: 0.55rem;
-  background: color-mix(in srgb, var(--accent, #8b5e3c) 7%, var(--surface, #fff));
-  border: 1px solid color-mix(in srgb, var(--accent, #8b5e3c) 22%, transparent);
-  color: color-mix(in srgb, var(--text, #1c1917) 78%, var(--accent, #8b5e3c) 22%);
+  background: color-mix(in srgb, var(--accent, #16382f) 7%, var(--surface, #fff));
+  border: 1px solid color-mix(in srgb, var(--accent, #16382f) 22%, transparent);
+  color: color-mix(in srgb, var(--text, #1c1917) 78%, var(--accent, #16382f) 22%);
   white-space: normal;
   overflow: visible;
   text-overflow: clip;
@@ -1838,7 +1838,7 @@
   padding: 1rem 1rem 0.95rem;
   border: 0;
   border-radius: 1.25rem;
-  background: color-mix(in srgb, var(--surface, #fff) 88%, #f6f3ee);
+  background: color-mix(in srgb, var(--surface, #fff) 88%, #f6f7f6);
   color: var(--text, #1c1917);
   cursor: pointer;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border, #e7e5e4) 80%, transparent);
@@ -3235,13 +3235,13 @@
 
 .amd-recite-mode__card:hover:not(:disabled),
 .amd-recite-mode__card:focus-visible {
-  border-color: color-mix(in srgb, var(--accent, #8b5e3c) 42%, #d4c8b6);
+  border-color: color-mix(in srgb, var(--accent, #16382f) 42%, #d4c8b6);
 }
 
 .amd-recite-mode__card.is-selected {
-  border-color: color-mix(in srgb, var(--accent, #8b5e3c) 58%, #d4c8b6);
-  background: color-mix(in srgb, var(--accent, #8b5e3c) 8%, #fff);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent, #8b5e3c) 18%, transparent);
+  border-color: color-mix(in srgb, var(--accent, #16382f) 58%, #d4c8b6);
+  background: color-mix(in srgb, var(--accent, #16382f) 8%, #fff);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent, #16382f) 18%, transparent);
 }
 
 .amd-recite-mode__card:disabled {
@@ -7694,14 +7694,14 @@ html body .app .top-card-icon-controls .top-card-fullscreen-trigger.is-featured 
   background:
     linear-gradient(
       165deg,
-      color-mix(in srgb, var(--accent, #c48a4a) 22%, #ffffff),
-      color-mix(in srgb, var(--accent, #c48a4a) 12%, #fff8f0)
+      color-mix(in srgb, var(--accent, #245c40) 22%, #ffffff),
+      color-mix(in srgb, var(--accent, #245c40) 12%, #fff8f0)
     ) !important;
-  border: 1.5px solid color-mix(in srgb, var(--accent, #c48a4a) 48%, transparent) !important;
+  border: 1.5px solid color-mix(in srgb, var(--accent, #245c40) 48%, transparent) !important;
   color: var(--accent-strong, #8a5a2b) !important;
   box-shadow:
     0 1px 0 color-mix(in srgb, #ffffff 70%, transparent) inset,
-    0 4px 12px color-mix(in srgb, var(--accent, #c48a4a) 22%, transparent) !important;
+    0 4px 12px color-mix(in srgb, var(--accent, #245c40) 22%, transparent) !important;
   width: 2.55rem !important;
   height: 2.55rem !important;
   min-width: 2.55rem !important;
@@ -7751,15 +7751,15 @@ html body .app .top-card-icon-controls .top-card-fullscreen-trigger.is-featured:
   background:
     linear-gradient(
       165deg,
-      color-mix(in srgb, var(--accent, #c48a4a) 32%, #ffffff),
-      color-mix(in srgb, var(--accent, #c48a4a) 18%, #fff3e6)
+      color-mix(in srgb, var(--accent, #245c40) 32%, #ffffff),
+      color-mix(in srgb, var(--accent, #245c40) 18%, #fff3e6)
     ) !important;
   border-color: color-mix(in srgb, var(--accent-strong, #8a5a2b) 55%, transparent) !important;
   color: var(--accent-strong, #6f4520) !important;
   box-shadow:
     0 1px 0 color-mix(in srgb, #ffffff 75%, transparent) inset,
-    0 6px 16px color-mix(in srgb, var(--accent, #c48a4a) 30%, transparent),
-    0 0 0 3px color-mix(in srgb, var(--accent, #c48a4a) 18%, transparent) !important;
+    0 6px 16px color-mix(in srgb, var(--accent, #245c40) 30%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--accent, #245c40) 18%, transparent) !important;
 }
 
 html body .app .top-card-icon-controls .top-card-search-trigger .top-card-search-glyph {
@@ -7772,17 +7772,10 @@ html[data-theme="dark"] body .app .top-card-icon-controls .top-card-search-trigg
 .app[data-theme="dark"] .top-card-icon-controls .top-card-search-trigger.is-featured,
 html[data-theme="dark"] body .app .top-card-icon-controls .top-card-fullscreen-trigger.is-featured,
 .app[data-theme="dark"] .top-card-icon-controls .top-card-fullscreen-trigger.is-featured {
-  background:
-    linear-gradient(
-      165deg,
-      color-mix(in srgb, #d4af6e 34%, #2a241e),
-      color-mix(in srgb, #d4af6e 18%, #1c1916)
-    ) !important;
-  border-color: color-mix(in srgb, #e0c08a 48%, transparent) !important;
-  color: #f7efdf !important;
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.06) inset,
-    0 4px 14px rgba(0, 0, 0, 0.35) !important;
+  background: var(--toolbar-control-bg, var(--surface-strong)) !important;
+  border-color: var(--toolbar-control-border, var(--border)) !important;
+  color: var(--toolbar-control-fg, var(--text)) !important;
+  box-shadow: none !important;
 }
 
 html body .app .top-card-session-hr {
@@ -10057,7 +10050,7 @@ html body .app .tools .practice-group__lock {
   margin: 0 0.35rem 0.45rem !important;
   padding: 0.7rem 0.8rem !important;
   border-radius: 0.8rem !important;
-  background: color-mix(in srgb, var(--accent, #8b5e3c) 12%, var(--surface, #fff)) !important;
+  background: color-mix(in srgb, var(--accent, #16382f) 12%, var(--surface, #fff)) !important;
   color: var(--text) !important;
   font-size: 0.84rem !important;
 }
@@ -10067,8 +10060,8 @@ html body .app .tools .practice-group__unlock {
   border: 0 !important;
   border-radius: 999px !important;
   padding: 0.4rem 0.75rem !important;
-  background: linear-gradient(145deg, #c4a484 0%, #8b5e3c 48%, #5c3b24 100%) !important;
-  color: #fffaf5 !important;
+  background: linear-gradient(145deg, #8fb3a2 0%, #16382f 48%, #10241f 100%) !important;
+  color: #ffffff !important;
   font-weight: 700 !important;
   cursor: pointer !important;
 }

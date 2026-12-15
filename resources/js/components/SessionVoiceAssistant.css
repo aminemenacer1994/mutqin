@@ -54,13 +54,13 @@ html body .session-voice-overlay .session-voice-dialog.mutqin-modal-dialog {
 }
 
 .session-voice-overlay[data-theme="dark"] .session-voice-modal {
-  --sv-ink: #f7efe4;
-  --sv-muted: #c9bbaa;
-  --sv-line: rgba(232, 214, 186, 0.14);
-  --sv-accent: #e0b878;
-  --sv-accent-strong: #c89a58;
-  --sv-on-accent: #1c1814;
-  --sv-surface: #1c1814;
+  --sv-ink: var(--text);
+  --sv-muted: var(--text-muted);
+  --sv-line: var(--border);
+  --sv-accent: var(--accent);
+  --sv-accent-strong: var(--accent-strong);
+  --sv-on-accent: var(--text-on-accent);
+  --sv-surface: var(--surface);
   color-scheme: dark;
 }
 

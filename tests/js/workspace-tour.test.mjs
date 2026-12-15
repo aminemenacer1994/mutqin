@@ -91,7 +91,7 @@ function sliceMethod(source, name) {
   assert.doesNotMatch(hole, /workspace-tour-pulse/)
   assert.match(memorisationCss, /\.workspace-tour \{[\s\S]*?pointer-events:\s*auto/)
   assert.match(memorisationCss, /\.workspace-tour__tooltip \{[\s\S]*?pointer-events:\s*none/)
-  assert.match(memorisationCss, /\.workspace-tour__tooltip \{[\s\S]*?--tour-card:\s*#fffaf3/)
+  assert.match(memorisationCss, /\.workspace-tour__tooltip \{[\s\S]*?--tour-card:\s*#f6f7f6/)
   assert.match(memorisationCss, /\.workspace-tour__tooltip \{[\s\S]*?background:\s*var\(--tour-card\)/)
   assert.doesNotMatch(
     memorisationCss.slice(
@@ -440,7 +440,7 @@ function sliceMethod(source, name) {
   assert.match(sliceMethod(memorisationJs, 'shouldDockWorkspaceTourTooltip'), /key === 'dashboard'/)
   assert.match(
     memorisationCss,
-    /\[data-theme="dark"\] \.workspace-tour__dashboard-preview[\s\S]*?background:\s*#14110f/,
+    /\[data-theme="dark"\] \.workspace-tour__dashboard-preview[\s\S]*?background:\s*#10241f/,
   )
   assert.match(
     memorisationCss,
@@ -452,11 +452,11 @@ function sliceMethod(source, name) {
   )
   assert.match(
     memorisationCss,
-    /\[data-theme="dark"\] \.workspace-tour__dash-chip[\s\S]*?#1a1714/,
+    /\[data-theme="dark"\] \.workspace-tour__dash-chip[\s\S]*?#14332c/,
   )
   assert.match(
     memorisationCss,
-    /\[data-theme="dark"\] \.workspace-tour__dash-bar[\s\S]*?#1a1714/,
+    /\[data-theme="dark"\] \.workspace-tour__dash-bar[\s\S]*?#14332c/,
   )
 
   const complete = sliceMethod(memorisationJs, 'maybeCompleteAmdMemorisationTest')

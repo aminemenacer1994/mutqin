@@ -515,7 +515,7 @@ export default {
 <style scoped>
 .waiting-list-page {
   --wl-display: "Source Serif 4", "Iowan Old Style", Palatino, "Amiri", "Noto Naskh Arabic", Georgia, serif;
-  --wl-cta-fg: var(--text-on-accent, #fffaf5);
+  --wl-cta-fg: var(--text-on-accent, #ffffff);
   position: relative;
   min-height: calc(100dvh - var(--nav-h, 64px) - 2rem);
   display: grid;

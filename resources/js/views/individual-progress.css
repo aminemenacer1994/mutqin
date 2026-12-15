@@ -2157,7 +2157,7 @@ html[data-theme="sepia"] .individual-progress__stat,
   border: 0;
   border-radius: 14px;
   background:
-    radial-gradient(80% 80% at 100% 0%, color-mix(in srgb, var(--accent, #8b5e3c) 10%, transparent), transparent 60%),
+    radial-gradient(80% 80% at 100% 0%, color-mix(in srgb, var(--accent, #16382f) 10%, transparent), transparent 60%),
     var(--ip-wash, #f7f1e8);
   font-size: clamp(1.45rem, 2.4vw, 1.85rem);
   line-height: 2.15;
@@ -2192,7 +2192,7 @@ html[data-theme="sepia"] .individual-progress__stat,
   padding: 18px;
   border: 1px solid var(--ip-line, var(--dash-border));
   border-radius: 16px;
-  background: var(--ip-wash, color-mix(in srgb, var(--ip-surface, #fff) 92%, var(--accent, #8b5e3c)));
+  background: var(--ip-wash, color-mix(in srgb, var(--ip-surface, #fff) 92%, var(--accent, #16382f)));
 }
 
 .individual-progress .ip-chart-card h3 {

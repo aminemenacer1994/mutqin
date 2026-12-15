@@ -333,14 +333,17 @@ export default {
 <style scoped>
 .tutorials {
   --tutorial-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  min-width: 0;
+  color: var(--text);
+  font-family: var(--hp-text, var(--font-ui));
   border-block: 1px solid color-mix(in srgb, var(--accent) 11%, var(--border));
   background: color-mix(in srgb, var(--accent-light) 24%, var(--bg));
 }
 
 .wrap {
-  width: min(1240px, 100%);
+  width: min(1120px, 100%);
   margin-inline: auto;
-  padding-inline: clamp(1rem, 3vw, 1.5rem);
+  padding-inline: clamp(1.1rem, 3.6vw, 1.9rem);
   padding-block: clamp(2.6rem, 5.4vw, 4.25rem);
 }
 
@@ -429,14 +432,15 @@ export default {
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid rgba(78, 58, 38, 0.12);
-  border-radius: 1.05rem;
-  background: #fff;
-  box-shadow: 0 10px 24px -20px rgba(45, 32, 20, 0.35);
+  border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--border));
+  border-radius: var(--radius-card, 1.05rem);
+  background: var(--surface-strong);
+  box-shadow: var(--shadow-sm);
   transition:
     border-color 0.18s var(--tutorial-ease),
     transform 0.18s var(--tutorial-ease),
-    box-shadow 0.18s var(--tutorial-ease);
+    box-shadow 0.18s var(--tutorial-ease),
+    background-color 0.18s var(--tutorial-ease);
 }
 
 .tutorials__featured {
@@ -446,9 +450,9 @@ export default {
 
 .tutorials__card:hover,
 .tutorials__featured:hover {
-  border-color: rgba(139, 94, 60, 0.38);
-  transform: translateY(-6px);
-  box-shadow: 0 22px 36px -22px rgba(45, 32, 20, 0.4);
+  border-color: color-mix(in srgb, var(--accent) 36%, var(--border));
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
 }
 
 .tutorials__heading {
@@ -502,7 +506,7 @@ export default {
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: 0;
-  background: #ece7df;
+  background: color-mix(in srgb, var(--accent-light) 52%, var(--surface-soft, var(--surface)));
 }
 
 .tutorials__media::after {
@@ -553,14 +557,14 @@ export default {
   width: 2.85rem;
   height: 2.85rem;
   place-items: center;
-  border: 0;
+  border: 1px solid color-mix(in srgb, var(--accent) 12%, var(--border));
   border-radius: 999px;
-  background: #fff;
-  color: #6f4a2e;
+  background: var(--surface-strong);
+  color: var(--accent-strong);
   font-size: 1.25rem;
-  box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.55);
+  box-shadow: var(--shadow-sm);
   transform: translate(-50%, -50%);
-  transition: transform 0.45s var(--tutorial-ease), background 0.35s ease, color 0.35s ease;
+  transition: transform 0.45s var(--tutorial-ease), background 0.35s ease, color 0.35s ease, border-color 0.35s ease;
   pointer-events: none;
 }
 
@@ -571,8 +575,8 @@ export default {
   z-index: 1;
   padding: 0.12rem 0.4rem;
   border-radius: 0.35rem;
-  background: rgba(20, 16, 12, 0.72);
-  color: #fff;
+  background: color-mix(in srgb, var(--accent-strong) 84%, transparent);
+  color: var(--text-on-accent);
   font-size: 0.72rem;
   font-weight: 650;
   letter-spacing: 0.01em;
@@ -584,8 +588,10 @@ export default {
 }
 
 .tutorials__open:hover .tutorials__play {
-  transform: translate(-50%, -50%) scale(1.1);
-  background: #f6efe6;
+  transform: translate(-50%, -50%) scale(1.08);
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
+  background: color-mix(in srgb, var(--accent-light) 62%, var(--surface-strong));
+  color: var(--accent-strong);
 }
 
 .tutorials__tagline {
@@ -644,7 +650,8 @@ export default {
 <style>
 .tutorials-modal {
   z-index: 12060;
-  font-family: "Nunito", "Avenir Next", "Segoe UI", "Noto Naskh Arabic", system-ui, sans-serif;
+  font-family: var(--hp-text, var(--font-ui));
+  color: var(--text);
 }
 
 .tutorials-modal-backdrop {
@@ -658,12 +665,12 @@ export default {
 
 .tutorials-modal.modal .modal-content {
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
-  border-radius: 1.15rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--border));
+  border-radius: var(--radius-dialog, 1.15rem);
   background-color: var(--surface-strong);
   background-image: none;
   color: var(--text);
-  box-shadow: 0 24px 48px -28px color-mix(in srgb, var(--text) 55%, transparent);
+  box-shadow: var(--shadow-md);
 }
 
 .tutorials-modal .modal-header {
@@ -692,8 +699,8 @@ export default {
 
 .tutorials-modal .modal-title {
   margin: 0;
-  color: var(--text);
-  font-family: "Source Serif 4", "Iowan Old Style", Palatino, "Amiri", Georgia, serif;
+  color: var(--hp-heading, var(--text));
+  font-family: var(--hp-display, "Source Serif 4", Georgia, serif);
   font-size: clamp(1.35rem, 2vw, 1.7rem);
   font-weight: 600;
   letter-spacing: -0.025em;
@@ -724,28 +731,9 @@ export default {
   opacity: 1;
 }
 
-html[data-theme="dark"] .tutorials-modal .modal-content {
-  background: #1c1916;
-  border-color: rgba(255, 255, 255, 0.12);
-  color: rgba(255, 255, 255, 0.94);
-}
-
-html[data-theme="dark"] .tutorials-modal .modal-title {
-  color: rgba(255, 255, 255, 0.96);
-}
-
-html[data-theme="dark"] .tutorials-modal__kicker {
-  color: #e8bf8f;
-}
-
-html[data-theme="dark"] .tutorials-modal__lead,
-html[data-theme="dark"] .tutorials-modal__desc {
-  color: rgba(255, 255, 255, 0.74);
-}
-
 html[data-theme="dark"] .tutorials-modal .btn-close {
   filter: invert(1) grayscale(1);
-  background-color: rgba(255, 255, 255, 0.08);
+  background-color: color-mix(in srgb, var(--text-on-accent) 10%, transparent);
   opacity: 0.9;
 }
 
@@ -759,7 +747,7 @@ html[data-theme="dark"] .tutorials-modal .btn-close {
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: 0.85rem;
-  background: #14110f;
+  background: var(--accent-strong);
 }
 
 .tutorials-modal__mount,
@@ -819,50 +807,6 @@ html[data-theme="dark"] .tutorials-modal .btn-close {
   }
 }
 
-html[data-theme="light"] .tutorials-modal.modal .modal-content,
-html:not([data-theme]) .tutorials-modal.modal .modal-content {
-  background: #fff;
-  border-color: rgba(78, 58, 38, 0.14);
-  color: #1f1a17;
-}
-
-html[data-theme="light"] .tutorials-modal__kicker,
-html:not([data-theme]) .tutorials-modal__kicker {
-  color: #6f4a2e;
-}
-
-html[data-theme="light"] .tutorials-modal__lead,
-html[data-theme="light"] .tutorials-modal__desc,
-html:not([data-theme]) .tutorials-modal__lead,
-html:not([data-theme]) .tutorials-modal__desc {
-  color: #5c534c;
-}
-
-html[data-theme="sepia"] .tutorials-modal.modal .modal-content {
-  background: #fbf6ea;
-  border-color: #d9cbb0;
-  color: #3b2f20;
-}
-
-html[data-theme="sepia"] .tutorials-modal__kicker {
-  color: #6f4a2e;
-}
-
-html[data-theme="sepia"] .tutorials-modal .modal-title {
-  color: #3b2f20;
-}
-
-html[data-theme="sepia"] .tutorials-modal__lead,
-html[data-theme="sepia"] .tutorials-modal__desc {
-  color: #6b5b45;
-}
-
-html[data-theme="dark"] .tutorials-modal.modal .modal-content {
-  background: #1c1916;
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 28px 60px -24px rgba(0, 0, 0, 0.72);
-}
-
 @media (min-width: 992px) {
   .tutorials-modal.modal {
     position: fixed;
@@ -899,120 +843,6 @@ html[data-theme="dark"] .tutorials-modal.modal .modal-content {
   .tutorials-modal.modal.show .modal-content {
     width: 100%;
   }
-}
-
-.homepage[data-theme="light"] .tutorials,
-.homepage:not([data-theme]) .tutorials {
-  border-block-color: rgba(78, 58, 38, 0.1);
-  background: #ebe4d8;
-}
-
-.homepage[data-theme="light"] .tutorials__card,
-.homepage[data-theme="light"] .tutorials__featured,
-.homepage:not([data-theme]) .tutorials__card,
-.homepage:not([data-theme]) .tutorials__featured {
-  background: #fff;
-  border-color: rgba(78, 58, 38, 0.12);
-  color: #1f1a17;
-}
-
-.homepage[data-theme="light"] .tutorials__feature,
-.homepage:not([data-theme]) .tutorials__feature {
-  color: #1f1a17;
-}
-
-.homepage[data-theme="light"] .tutorials__tagline,
-.homepage:not([data-theme]) .tutorials__tagline {
-  color: #5c534c;
-}
-
-.homepage[data-theme="light"] .tutorials__all,
-.homepage:not([data-theme]) .tutorials__all {
-  background: #fff;
-  border-color: rgba(78, 58, 38, 0.16);
-  color: #6f4a2e;
-}
-
-.homepage[data-theme="sepia"] .tutorials {
-  border-block-color: #d9cbb0;
-  background: #e8dcc4;
-}
-
-.homepage[data-theme="sepia"] .tutorials__card,
-.homepage[data-theme="sepia"] .tutorials__featured {
-  background: #fbf6ea;
-  border-color: #d9cbb0;
-  box-shadow: 0 12px 24px -20px rgba(80, 56, 28, 0.35);
-}
-
-.homepage[data-theme="sepia"] .tutorials__card:hover,
-.homepage[data-theme="sepia"] .tutorials__featured:hover {
-  background: #fffaf0;
-  border-color: #c4ad8c;
-}
-
-.homepage[data-theme="sepia"] .tutorials__feature {
-  color: #3b2f20;
-}
-
-.homepage[data-theme="sepia"] .tutorials__tagline {
-  color: #6b5b45;
-}
-
-.homepage[data-theme="sepia"] .tutorials__all {
-  background: #fbf6ea;
-  border-color: #d9cbb0;
-  color: #6f4a2e;
-}
-
-.homepage[data-theme="sepia"] .tutorials__media {
-  background: #e7dcc4;
-}
-
-.homepage[data-theme="dark"] .tutorials {
-  border-block-color: rgba(232, 191, 143, 0.14);
-  background: #181412;
-}
-
-.homepage[data-theme="dark"] .tutorials__card,
-.homepage[data-theme="dark"] .tutorials__featured {
-  background: #221e1a;
-  border-color: rgba(255, 255, 255, 0.1);
-  box-shadow: 0 16px 28px -22px rgba(0, 0, 0, 0.7);
-}
-
-.homepage[data-theme="dark"] .tutorials__card:hover,
-.homepage[data-theme="dark"] .tutorials__featured:hover {
-  background: #2a241f;
-  border-color: rgba(232, 191, 143, 0.45);
-}
-
-.homepage[data-theme="dark"] .tutorials__duration {
-  background: rgba(0, 0, 0, 0.62);
-  color: #fff;
-}
-
-.homepage[data-theme="dark"] .tutorials__feature {
-  color: rgba(255, 255, 255, 0.96);
-}
-
-.homepage[data-theme="dark"] .tutorials__tagline {
-  color: rgba(255, 255, 255, 0.72);
-}
-
-.homepage[data-theme="dark"] .tutorials__all {
-  background: #221e1a;
-  border-color: rgba(232, 191, 143, 0.32);
-  color: #e8bf8f;
-}
-
-.homepage[data-theme="dark"] .tutorials__play {
-  background: #f6efe6;
-  color: #3b2f20;
-}
-
-.homepage[data-theme="dark"] .tutorials__media {
-  background: #1a1613;
 }
 
 html[dir="rtl"] .tutorials__all .bi-arrow-right {

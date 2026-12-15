@@ -6441,14 +6441,14 @@ html[data-theme="dark"] [data-platform-shell="parent"] .parent-status.is-revisio
 html[data-theme="dark"] [data-platform-shell="parent"] .parent-status.is-quiet { background: #342b24; color: #cbbbaa; }
 html[data-theme="dark"] [data-platform-shell="parent"] .parent-home-snapshot--featured.teacher-pane,
 html[data-theme="dark"] [data-platform-shell="parent"] .parent-progress-summary--featured {
-  background: linear-gradient(165deg, #1e1a17 0%, #171411 100%);
-  border-color: #3a322c;
+  background: linear-gradient(165deg, var(--workspace-surface-soft) 0%, var(--workspace-bg) 100%);
+  border-color: var(--workspace-line);
   box-shadow: none;
 }
 html[data-theme="dark"] [data-platform-shell="parent"] .parent-home-snapshot__chart,
 html[data-theme="dark"] [data-platform-shell="parent"] .parent-homework-breakdown__summary,
 html[data-theme="dark"] [data-platform-shell="parent"] .parent-reports-chart-panel {
-  background: #1a1714;
+  background: #14332c;
   border-color: #3a322c;
 }
 html[data-theme="dark"] [data-platform-shell="parent"] .parent-homework-card,

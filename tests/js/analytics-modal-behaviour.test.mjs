@@ -120,12 +120,12 @@ test('overlay owners retain document locking until the final open dialog closes'
 })
 
 test('PDF chart palette stays readable on paper independently of the screen theme', async () => {
-  const { load } = await loadAnalytics({ theme: { '--text': '#fff', '--text-muted': '#ddd', '--accent': '#d4a574', '--success': '#6aab88' } })
+  const { load } = await loadAnalytics({ theme: { '--text': '#fff', '--text-muted': '#ddd', '--accent': '#d7ebe0', '--success': '#6aab88' } })
   const builder = await load(path.join(root, 'resources/js/scripts/advancedAnalytics/buildReportView.js'))
   const { themeColors, buildAdvancedAnalyticsView } = builder.namespace
   assert.equal(themeColors().text, '#fff')
   assert.equal(themeColors({ forPrint: true }).text, '#1f1a17')
-  assert.equal(themeColors({ forPrint: true }).accent, '#8b5e3c')
+  assert.equal(themeColors({ forPrint: true }).accent, '#16382f')
   const report = { overview: { ai_checks: 2 }, series: { ai_performance: [{ date: '2026-11-01', accuracy: 80 }, { date: '2026-11-02', accuracy: null }] } }
   const view = buildAdvancedAnalyticsView(report, (key) => key, { forPrint: true })
   assert.equal(view.aiChart.data.datasets[0].data[0], 80)

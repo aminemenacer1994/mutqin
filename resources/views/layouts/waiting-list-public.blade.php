@@ -61,20 +61,20 @@
       }
       body.mutqin-waiting-list-public {
         min-height: 100dvh;
-        background: var(--bg, #14110f);
+        background: var(--bg, #10241f);
         color-scheme: dark;
       }
 
       html[data-theme="dark"],
       html[data-theme="dark"] body.mutqin-waiting-list-public {
-        background: var(--bg, #14110f);
+        background: var(--bg, #10241f);
       }
       .waiting-list-public-nav {
         position: sticky;
         top: 0;
         z-index: 20;
         border-bottom: 1px solid color-mix(in srgb, var(--border, rgba(255,255,255,.22)) 88%, transparent);
-        background: color-mix(in srgb, var(--bg, #14110f) 92%, transparent);
+        background: color-mix(in srgb, var(--bg, #10241f) 92%, transparent);
         backdrop-filter: blur(10px);
       }
       @media (min-width: 992px) {
@@ -132,7 +132,7 @@
         display: none;
       }
       :root {
-        --text-on-accent: #fffaf5;
+        --text-on-accent: #ffffff;
       }
       html[data-theme="dark"] {
         --text-on-accent: #1c140e;
@@ -195,10 +195,10 @@
           display: grid;
           grid-template-rows: auto minmax(0, 1fr);
           --bs-offcanvas-width: 100%;
-          --bs-offcanvas-bg: var(--bg, #14110f);
+          --bs-offcanvas-bg: var(--bg, #10241f);
           width: 100% !important;
           max-width: 100% !important;
-          background: var(--bg, #14110f) !important;
+          background: var(--bg, #10241f) !important;
           border-inline-start: 0;
         }
 
@@ -264,7 +264,7 @@
 
         .waiting-list-public-nav #earlyAccessNavbar .offcanvas-body .nav-link.active {
           color: var(--text, #f5efe8);
-          background: color-mix(in srgb, var(--success-text, #6fb896) 9%, var(--surface, #14110f) 91%);
+          background: color-mix(in srgb, var(--success-text, #6fb896) 9%, var(--surface, #10241f) 91%);
           border-color: color-mix(in srgb, var(--success-text, #6fb896) 24%, var(--border, rgba(255, 255, 255, 0.22)) 76%);
           box-shadow: inset 3px 0 0 var(--success-text, #6fb896);
         }

@@ -10,19 +10,19 @@ html[data-theme="light"] :is(
   .dash-student-dialog,
   .dash-student-dialog-root
 ) {
-  --workspace-bg: #f6f3ee;
+  --workspace-bg: #f6f7f6;
   --workspace-surface: #ffffff;
-  --workspace-surface-soft: #f7f1ea;
-  --workspace-ink: #2c241c;
-  --workspace-muted: #6b5b48;
-  --workspace-line: rgba(90, 64, 38, 0.14);
-  --workspace-accent: #8b5e3c;
-  --workspace-accent-strong: #6f4a2e;
-  --workspace-accent-soft: #f3e6d4;
-  --workspace-gradient: linear-gradient(135deg, #8b5e3c 0%, #7a5134 58%, #5c3d28 100%);
-  --workspace-on-gradient: #fffaf3;
-  --workspace-glow: rgba(139, 94, 60, 0.16);
-  --workspace-gold: rgba(166, 124, 50, 0.18);
+  --workspace-surface-soft: #f3f5f3;
+  --workspace-ink: #14332c;
+  --workspace-muted: #5c6b66;
+  --workspace-line: rgba(20, 51, 44, 0.14);
+  --workspace-accent: #16382f;
+  --workspace-accent-strong: #10241f;
+  --workspace-accent-soft: #e7f0ea;
+  --workspace-gradient: linear-gradient(135deg, #245c40 0%, #16382f 58%, #10241f 100%);
+  --workspace-on-gradient: #ffffff;
+  --workspace-glow: rgba(22, 56, 47, 0.16);
+  --workspace-gold: rgba(239, 106, 44, 0.16);
 }
 
 html[data-theme="sepia"] :is(
@@ -34,19 +34,19 @@ html[data-theme="sepia"] :is(
   .dash-student-dialog,
   .dash-student-dialog-root
 ) {
-  --workspace-bg: #f4ecdf;
-  --workspace-surface: #fffaf3;
-  --workspace-surface-soft: #f6efe4;
-  --workspace-ink: #3b2f20;
-  --workspace-muted: #6b5b45;
-  --workspace-line: rgba(90, 64, 38, 0.16);
-  --workspace-accent: #8b5e3c;
-  --workspace-accent-strong: #6f4a2e;
-  --workspace-accent-soft: #f3e6d4;
-  --workspace-gradient: linear-gradient(135deg, #8b5e3c 0%, #7a5134 58%, #5c3d28 100%);
-  --workspace-on-gradient: #fffaf3;
-  --workspace-glow: rgba(139, 94, 60, 0.16);
-  --workspace-gold: rgba(166, 124, 50, 0.2);
+  --workspace-bg: #f4f1ea;
+  --workspace-surface: #faf8f4;
+  --workspace-surface-soft: #f3f0e8;
+  --workspace-ink: #14332c;
+  --workspace-muted: #5c6b66;
+  --workspace-line: rgba(20, 51, 44, 0.16);
+  --workspace-accent: #16382f;
+  --workspace-accent-strong: #10241f;
+  --workspace-accent-soft: #e7f0ea;
+  --workspace-gradient: linear-gradient(135deg, #245c40 0%, #16382f 58%, #10241f 100%);
+  --workspace-on-gradient: #ffffff;
+  --workspace-glow: rgba(22, 56, 47, 0.16);
+  --workspace-gold: rgba(239, 106, 44, 0.16);
 }
 
 html[data-theme="dark"] :is(
@@ -58,19 +58,19 @@ html[data-theme="dark"] :is(
   .dash-student-dialog,
   .dash-student-dialog-root
 ) {
-  --workspace-bg: #14110f;
-  --workspace-surface: #1c1714;
-  --workspace-surface-soft: #241c17;
-  --workspace-ink: rgba(255, 248, 240, 0.94);
-  --workspace-muted: rgba(232, 214, 196, 0.72);
-  --workspace-line: rgba(232, 214, 196, 0.14);
-  --workspace-accent: #d4a574;
-  --workspace-accent-strong: #e8bf8f;
-  --workspace-accent-soft: rgba(212, 165, 116, 0.16);
-  --workspace-gradient: linear-gradient(135deg, #8b5e3c 0%, #7a5134 58%, #5c3d28 100%);
-  --workspace-on-gradient: #fffaf3;
-  --workspace-glow: rgba(212, 165, 116, 0.16);
-  --workspace-gold: rgba(212, 165, 116, 0.14);
+  --workspace-bg: #10241f;
+  --workspace-surface: #14332c;
+  --workspace-surface-soft: #16382f;
+  --workspace-ink: #e7f2ec;
+  --workspace-muted: rgba(231, 242, 236, 0.72);
+  --workspace-line: rgba(231, 242, 236, 0.14);
+  --workspace-accent: #d7ebe0;
+  --workspace-accent-strong: #eef6f1;
+  --workspace-accent-soft: rgba(215, 235, 224, 0.16);
+  --workspace-gradient: linear-gradient(135deg, #d7ebe0 0%, #8fbfa4 58%, #245c40 100%);
+  --workspace-on-gradient: #10241f;
+  --workspace-glow: rgba(215, 235, 224, 0.16);
+  --workspace-gold: rgba(239, 106, 44, 0.18);
 }
 
 :is(.teacher-dashboard, .teacher-dialog, .teacher-audio-drawer, .teacher-recite-modal) {
@@ -105,7 +105,7 @@ html[data-theme="dark"] :is(
   --dash-border-strong: var(--workspace-line);
   --dash-on-accent: var(--workspace-on-gradient);
   --dash-teal: var(--workspace-accent);
-  --dash-gold: #c6a15b;
+  --dash-gold: #ef6a2c;
   --dash-radius: 18px;
   --dash-radius-sm: 14px;
   --dash-shadow-sm: 0 1px 2px rgba(16, 42, 38, 0.04), 0 8px 20px rgba(16, 42, 38, 0.05);
@@ -173,7 +173,7 @@ html[data-theme="light"] :is(.teacher-metric, .teacher-pane, .teacher-dashboard 
 }
 
 html[data-theme="sepia"] :is(.teacher-metric, .teacher-pane, .teacher-dashboard .teacher-nav, .learner-home__today, .learner-home__checklist, .learner-home__feedback, .learner-home__upcoming, .learner-home__needs-revision, .learner-home__revisions) {
-  background: linear-gradient(180deg, #fffaf3 0%, #f8f1e6 100%);
+  background: linear-gradient(180deg, #f6f7f6 0%, #f8f1e6 100%);
 }
 
 html[data-theme="dark"] :is(.teacher-metric, .teacher-pane, .teacher-dashboard .teacher-nav, .learner-home__today, .learner-home__checklist, .learner-home__feedback, .learner-home__upcoming, .learner-home__needs-revision, .learner-home__revisions) {

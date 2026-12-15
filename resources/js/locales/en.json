@@ -763,14 +763,18 @@
         },
         "hero": {
           "title": "Qur'an learning that stays connected",
+          "kicker": "Stay connected",
           "line1": "Qur'an learning.",
           "line2": "Everyone stays connected.",
-          "subtitle": "Teachers set the lesson. Students practise. Parents see how it's going. You can memorise on your own on the same account."
+          "subtitle": "One place for lessons, practice, and family updates—on a single account.",
+          "chip": "See features",
+          "chipMeta": "Live",
+          "stripLabel": "Who Mutqin is for"
         },
         "features": {
           "kicker": "Features",
-          "title": "Class tools and personal practice in one place",
-          "subtitle": "Mutqin connects the teacher's lesson, the student's practice and the parent's view. Personal memorisation stays on the same login.",
+          "title": "Everything the class needs",
+          "subtitle": "Assign, practise, and follow progress without switching tools.",
           "items": {
             "classroom": {
               "title": "Class overview",
@@ -837,7 +841,7 @@
         "teachers": {
           "kicker": "Teachers",
           "title": "Your class, clear before you start",
-          "body": "See who needs you today, set a passage and a due date, then review the recitation and leave a short note.",
+          "body": "See who's due, assign a passage, and review recitations in one view.",
           "outcome": "You spend less time chasing status and more time on tajweed and feedback.",
           "points": {
             "see": "See who needs attention today",
@@ -849,7 +853,7 @@
         "students": {
           "kicker": "Students",
           "title": "The lesson is waiting when you open Mutqin",
-          "body": "Assignments show the passage, the due date and what your teacher asked you to practise.",
+          "body": "Open what's due, practise, and read your teacher's note.",
           "outcome": "You always know what is due and what to fix after the teacher reviews your recitation.",
           "points": {
             "open": "Open what is due",
@@ -862,7 +866,7 @@
         "parents": {
           "kicker": "Parents",
           "title": "See how the lesson is going",
-          "body": "The teacher sends an invitation. After you accept, you can follow progress and message them. There is no separate family account.",
+          "body": "Accept a teacher's invite to follow lesson progress and message them.",
           "outcome": "You see lesson progress without sitting in on every practice session.",
           "points": {
             "invite": "Accept the teacher's invitation",
@@ -874,7 +878,7 @@
         "individual": {
           "kicker": "Individual",
           "title": "Memorise at your own pace",
-          "body": "Use the Mushaf, audio and revision tools without a class, or alongside class work on one login.",
+          "body": "Memorise solo or alongside class work—same login, same tools.",
           "outcome": "Personal practice and classroom learning share progress and saved sessions.",
           "points": {
             "range": "Choose your own ayah range and repetitions",
@@ -885,8 +889,8 @@
         },
         "flow": {
           "kicker": "How a lesson moves",
-          "title": "One lesson. Everyone stays in the loop.",
-          "subtitle": "From the assignment to the family's update, it stays on the same account.",
+          "title": "One lesson. Everyone in the loop.",
+          "subtitle": "",
           "rolesTitle": "What each person does in Mutqin",
           "roles": {
             "teacher": {
@@ -966,7 +970,7 @@
         },
         "plans": {
           "title": "Simple pricing",
-          "subtitle": "Class learning stays free. Personal tools are optional.",
+          "subtitle": "Class tools are free. Personal practice is optional.",
           "compareLabel": "By role",
           "includesLabel": "What you get",
           "freePeriod": "free",

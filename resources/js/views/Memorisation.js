@@ -26349,7 +26349,7 @@ export default {
       h1 { margin: 0; font-size: 22px; letter-spacing: -0.01em; }
       p { margin: 6px 0 0 0; color: #555; }
       .meta { margin-top: 10px; color: #666; font-size: 12px; display: flex; gap: 12px; flex-wrap: wrap; }
-      .card { margin-top: 18px; border: 1px solid #e7e1d9; border-radius: 14px; padding: 16px; background: #fffaf3; }
+      .card { margin-top: 18px; border: 1px solid #e7e1d9; border-radius: 14px; padding: 16px; background: #f6f7f6; }
       table { width: 100%; border-collapse: collapse; margin-top: 6px; }
       td { padding: 10px 8px; border-bottom: 1px solid #eee7df; vertical-align: top; }
       td:first-child { width: 55%; color: #444; }

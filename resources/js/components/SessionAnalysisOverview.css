@@ -602,7 +602,7 @@ body.session-analysis-modal-open {
 }
 
 #sa-session-overview.session-analysis-modal-root .sa-ov__player {
-  --player-surface: color-mix(in srgb, var(--surface, #fffdf8) 88%, var(--bg, #f6f3ee));
+  --player-surface: color-mix(in srgb, var(--surface, #fffdf8) 88%, var(--bg, #f6f7f6));
   --player-line: color-mix(in srgb, var(--border, rgba(109, 77, 51, 0.18)) 70%, transparent);
   --player-ink: var(--text, #2a211a);
   --player-muted: var(--text-muted, #75695e);

@@ -44,8 +44,8 @@
             place-items: center;
             padding: clamp(1.25rem, 4vw, 2.75rem);
             background:
-                radial-gradient(920px 420px at 50% -8%, color-mix(in srgb, var(--accent, #8b5e3c) 12%, transparent), transparent 68%),
-                var(--bg, #f6f3ee);
+                radial-gradient(920px 420px at 50% -8%, color-mix(in srgb, var(--accent, #16382f) 12%, transparent), transparent 68%),
+                var(--bg, #f6f7f6);
             color: var(--text, #1f1812);
             font-family: var(--font-ui, "Avenir Next", system-ui, sans-serif);
         }
@@ -57,7 +57,7 @@
         }
         .mutqin-error-brand {
             margin: 0;
-            color: color-mix(in srgb, var(--text, #1f1812) 58%, var(--accent, #8b5e3c));
+            color: color-mix(in srgb, var(--text, #1f1812) 58%, var(--accent, #16382f));
             font-size: 0.78rem;
             font-weight: 700;
             letter-spacing: 0.16em;
@@ -72,7 +72,7 @@
             padding: 2.15rem 1.75rem 1.7rem;
             border-radius: 20px;
             border: 1px solid color-mix(in srgb, var(--border, #d6d0c6) 88%, transparent);
-            background: var(--surface-strong, #fffaf3);
+            background: var(--surface-strong, #f6f7f6);
             box-shadow: var(--shadow-md, 0 18px 44px rgba(45, 32, 20, 0.12));
         }
         .mutqin-error-card__icon {
@@ -92,7 +92,7 @@
         }
         .mutqin-error-card__icon.is-info {
             background: var(--accent-light, rgba(139, 94, 60, 0.12));
-            color: var(--accent, #8b5e3c);
+            color: var(--accent, #16382f);
         }
         .mutqin-error-card__copy {
             display: grid;
@@ -158,8 +158,8 @@
                 filter 160ms ease;
         }
         .mutqin-error-btn--primary {
-            background: var(--accent, #8b5e3c);
-            border-color: color-mix(in srgb, var(--accent, #8b5e3c) 72%, #000);
+            background: var(--accent, #16382f);
+            border-color: color-mix(in srgb, var(--accent, #16382f) 72%, #000);
             color: #fff;
         }
         .mutqin-error-btn--primary:hover,
@@ -173,13 +173,13 @@
         }
         .mutqin-error-btn--secondary:hover,
         .mutqin-error-btn--secondary:focus-visible {
-            border-color: color-mix(in srgb, var(--accent, #8b5e3c) 55%, var(--border, #d6d0c6));
-            color: var(--accent, #8b5e3c);
+            border-color: color-mix(in srgb, var(--accent, #16382f) 55%, var(--border, #d6d0c6));
+            color: var(--accent, #16382f);
         }
         .mutqin-error-card__actions a:focus-visible,
         .mutqin-error-card__actions button:focus-visible {
             outline: none;
-            box-shadow: var(--ring, 0 0 0 3px color-mix(in srgb, var(--accent, #8b5e3c) 48%, transparent));
+            box-shadow: var(--ring, 0 0 0 3px color-mix(in srgb, var(--accent, #16382f) 48%, transparent));
         }
         @media (max-width: 480px) {
             .mutqin-error-card__actions {
@@ -193,11 +193,11 @@
         }
         [data-theme="dark"] .mutqin-error-page {
             background:
-                radial-gradient(920px 420px at 50% -8%, color-mix(in srgb, var(--accent, #d4a574) 12%, transparent), transparent 68%),
-                var(--bg, #14110f);
+                radial-gradient(920px 420px at 50% -8%, color-mix(in srgb, var(--accent, #d7ebe0) 12%, transparent), transparent 68%),
+                var(--bg, #10241f);
         }
         [data-theme="dark"] .mutqin-error-brand {
-            color: color-mix(in srgb, var(--text, #f3eee7) 72%, var(--accent, #d4a574));
+            color: color-mix(in srgb, var(--text, #f3eee7) 72%, var(--accent, #d7ebe0));
         }
         [data-theme="dark"] .mutqin-error-btn--secondary {
             background: color-mix(in srgb, var(--surface, #121212) 92%, #fff);

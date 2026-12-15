@@ -3622,7 +3622,7 @@ export default {
         const value = getComputedStyle(root).getPropertyValue(name).trim()
         return value || fallback
       }
-      const accent = read('--accent', '#8b5e3c')
+      const accent = read('--accent', '#16382f')
       const accentStrong = read('--accent-strong', '#765035')
       const text = read('--text', '#1f1a17')
       const textMuted = read('--text-muted', '#554c45')

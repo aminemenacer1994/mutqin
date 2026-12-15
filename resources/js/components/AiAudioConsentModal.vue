@@ -182,17 +182,17 @@ export default {
   flex: 0 0 2.75rem;
   width: 2.75rem;
   height: 2.75rem;
-  border: 1px solid color-mix(in srgb, #8b5e3c 28%, transparent);
+  border: 1px solid color-mix(in srgb, #16382f 28%, transparent);
   border-radius: 0.9rem;
   background: color-mix(in srgb, #b77a45 14%, transparent);
-  color: #8b5e3c;
+  color: #16382f;
   font-size: 1.1rem;
 }
 
 .ai-audio-consent-eyebrow {
   display: block;
   margin-bottom: 0.2rem;
-  color: #8b5e3c;
+  color: #16382f;
   font-size: 0.68rem;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -220,7 +220,7 @@ export default {
   gap: 0.55rem;
   margin: 0.95rem 0 0;
   padding: 0.75rem 0.85rem;
-  border: 1px solid color-mix(in srgb, #8b5e3c 24%, transparent);
+  border: 1px solid color-mix(in srgb, #16382f 24%, transparent);
   border-radius: 0.85rem;
   background: color-mix(in srgb, #b77a45 9%, transparent);
   color: #5c4030;
@@ -232,7 +232,7 @@ export default {
 .ai-audio-consent-next-step i {
   flex: 0 0 auto;
   margin-top: 0.1rem;
-  color: #8b5e3c;
+  color: #16382f;
 }
 
 .ai-audio-consent-note {
@@ -247,7 +247,7 @@ export default {
   align-items: center;
   gap: 0.42rem;
   margin: 1rem 0 0;
-  color: #8b5e3c;
+  color: #16382f;
   font-size: 0.9rem;
   font-weight: 650;
 }

@@ -444,8 +444,10 @@
       [data-theme="dark"] .app .action-btn.btn-primary,
       [data-theme="dark"] .app .session-primary-action.btn-primary,
       [data-theme="dark"] .app .self-check-action-btn.btn-primary {
-        color: #1a120c !important;
-        background: linear-gradient(135deg, var(--accent), var(--accent-strong)) !important;
+        color: #10211c !important;
+        -webkit-text-fill-color: #10211c !important;
+        background: #e7f2ec !important;
+        background-image: none !important;
       }
       .app .mutqin-modal-btn--secondary {
         color: var(--text) !important;
@@ -935,8 +937,8 @@
       [data-theme="dark"] .app .workspace-shell--post-session-choice .post-session-choice-pair > .session-primary-action:hover,
       [data-theme="dark"] .app .workspace-shell--post-session-choice .post-session-choice-pair > .session-primary-action:hover span,
       [data-theme="dark"] .app .workspace-shell--post-session-choice .post-session-choice-pair > .session-primary-action:hover i {
-        color: #1a120c !important;
-        -webkit-text-fill-color: #1a120c !important;
+        color: #10211c !important;
+        -webkit-text-fill-color: #10211c !important;
       }
       [data-theme="dark"] .app .workspace-shell--post-session-choice .post-session-choice-pair > .post-session-choice-custom,
       [data-theme="dark"] .app .workspace-shell--post-session-choice .post-session-choice-pair > .post-session-choice-custom:hover {
@@ -1742,9 +1744,9 @@
         [data-theme="dark"] .app .top-card-icon-controls .top-card-controls-trigger,
         [data-theme="dark"] .app .top-card-icon-controls .top-card-dashboard-trigger,
         [data-theme="dark"] .app .top-card-icon-controls .top-card-ellipsis {
-          background: var(--toolbar-control-bg, #2a2521) !important;
+          background: var(--toolbar-control-bg, var(--surface-strong)) !important;
           border-color: var(--toolbar-control-border, rgba(245, 242, 234, 0.14)) !important;
-          color: var(--toolbar-control-fg, #f7ebdf) !important;
+          color: var(--toolbar-control-fg, var(--text)) !important;
         }
       }
       @media (min-width: 768px) {
@@ -1824,9 +1826,9 @@
         html[data-theme="dark"] body .app .workspace-shell-head > .top-card-icon-controls .top-card-dashboard-trigger,
         [data-theme="dark"] body .app .workspace-shell-head > .top-card-icon-controls .top-card-dashboard-trigger,
         body .app[data-theme="dark"] .workspace-shell-head > .top-card-icon-controls .top-card-dashboard-trigger {
-          background: var(--toolbar-control-bg, #2a2521) !important;
+          background: var(--toolbar-control-bg, var(--surface-strong)) !important;
           border: 1px solid var(--toolbar-control-border, rgba(245, 242, 234, 0.14)) !important;
-          color: var(--toolbar-control-fg, #f7ebdf) !important;
+          color: var(--toolbar-control-fg, var(--text)) !important;
         }
         .app .main.mushaf-mode-active .mushaf-workspace {
           margin: 0.55rem auto 1rem !important;
@@ -2032,23 +2034,31 @@
           --mushaf-reading-ink: var(--text);
         }
 
-        /* Dark mushaf chrome — scoped to memorisation body (inherits app.scss dark chroma). */
+        /* Dark memorisation workspace — same tokens as Memorisation.css (HTML ships even when built vue-styles is stale). */
         html[data-theme="dark"] body.memorisation-page {
+          --zone-canvas: var(--bg);
+          --zone-chrome-cream: var(--bg);
+          --zone-chrome: var(--bg);
+          --zone-reading: var(--surface);
+          --zone-panel: var(--bg);
+          --zone-elevated: var(--surface-strong);
+          --zone-divider: var(--border);
           --workspace-card-surface-dark:
             radial-gradient(circle at top right, color-mix(in srgb, var(--accent) 10%, transparent), transparent 36%),
-            linear-gradient(180deg, #221d19, color-mix(in srgb, #221d19 88%, #1a1714 12%));
-          --toolbar-header-bg: var(--workspace-card-surface-dark);
-          --toolbar-header-bg-solid: #221d19;
-          --toolbar-header-border: rgba(208, 160, 107, 0.22);
-          --toolbar-control-bg: #2a2521;
-          --toolbar-control-hover-bg: color-mix(in srgb, #2a2521 80%, var(--accent) 20%);
+            linear-gradient(180deg, var(--bg), color-mix(in srgb, var(--bg) 88%, var(--surface) 12%));
+          --workspace-card-surface: var(--workspace-card-surface-dark);
+          --toolbar-header-bg: var(--workspace-card-surface);
+          --toolbar-header-bg-solid: var(--bg);
+          --toolbar-header-border: var(--border);
+          --toolbar-control-bg: var(--surface-strong);
+          --toolbar-control-hover-bg: color-mix(in srgb, var(--surface-strong) 80%, var(--accent) 20%);
           --toolbar-control-active-bg: var(--accent);
-          --toolbar-control-active-fg: #1a1208;
-          --toolbar-control-border: rgba(245, 242, 234, 0.14);
-          --toolbar-control-fg: #f7ebdf;
-          --toolbar-control-muted-bg: rgba(255, 255, 255, 0.06);
-          --mushaf-reading-surface: #221d19;
-          --mushaf-reading-ink: #f7ebdf;
+          --toolbar-control-active-fg: var(--text-on-accent);
+          --toolbar-control-border: var(--border);
+          --toolbar-control-fg: var(--text);
+          --toolbar-control-muted-bg: color-mix(in srgb, var(--surface-strong) 65%, transparent);
+          --mushaf-reading-surface: var(--surface);
+          --mushaf-reading-ink: var(--text);
         }
         [data-theme="dark"] .app .main.mushaf-mode-active .mushaf-shell,
         [data-theme="dark"] .app .main.mushaf-mode-active .mushaf-shell,
@@ -2090,7 +2100,7 @@
         .app[data-theme="dark"] .main.mushaf-mode-active .mushaf-shell .mushaf-shell__btn:hover:not(:disabled),
         .app[data-theme="dark"] .main.mushaf-mode-active .mushaf-shell .mushaf-shell__btn:focus-visible {
           background: var(--toolbar-control-hover-bg) !important;
-          border-color: color-mix(in srgb, var(--toolbar-control-border) 55%, #d4a574) !important;
+          border-color: color-mix(in srgb, var(--toolbar-control-border) 55%, #d7ebe0) !important;
           color: var(--toolbar-control-fg) !important;
         }
         [data-theme="dark"] .app .main.mushaf-mode-active .mushaf-shell .mushaf-shell__btn.is-active,
@@ -2167,28 +2177,28 @@
         /* FINAL: dark Mushaf must match workspace-shell (beat late Vue CSS) */
         html[data-theme="dark"] .app .main.mushaf-mode-active .mushaf-shell,
         html[data-theme="dark"] body .app .main.mushaf-mode-active .mushaf-shell {
-          background: var(--workspace-card-surface-dark, #221d19) !important;
-          background-color: #221d19 !important;
-          color: #f7ebdf !important;
-          --mushaf-reading-surface: #221d19;
-          --mushaf-reading-ink: #f7ebdf;
-          --mushaf-bg: #221d19;
-          --mushaf-text: #f7ebdf;
+          background: var(--workspace-card-surface) !important;
+          background-color: var(--toolbar-header-bg-solid) !important;
+          color: var(--mushaf-reading-ink, var(--text)) !important;
+          --mushaf-reading-surface: var(--surface);
+          --mushaf-reading-ink: var(--text);
+          --mushaf-bg: var(--surface);
+          --mushaf-text: var(--text);
         }
         html[data-theme="dark"] .app .main.mushaf-mode-active .mushaf-shell .mushaf-shell__page,
         html[data-theme="dark"] .app .main.mushaf-mode-active .mushaf-page--madani {
           background: transparent !important;
-          color: #f7ebdf !important;
-          --mushaf-bg: #221d19;
-          --mushaf-text: #f7ebdf;
+          color: var(--mushaf-reading-ink, var(--text)) !important;
+          --mushaf-bg: var(--surface);
+          --mushaf-text: var(--text);
         }
         html[data-theme="dark"] .app .main.mushaf-mode-active .mushaf-page--madani .madani-page-sheet:not(.madani-page-sheet--tajweed) .madani-word:not(.highlighted):not(.phrase-highlighted),
         html[data-theme="dark"] .app .main.mushaf-mode-active .mushaf-page--madani .madani-page-sheet:not(.madani-page-sheet--tajweed) .madani-basmala,
         html[data-theme="dark"] .app .main.mushaf-mode-active .mushaf-page--madani .madani-page-sheet:not(.madani-page-sheet--tajweed) .madani-word--glyph:not(.highlighted):not(.phrase-highlighted),
         html[data-theme="dark"] .app .main.mushaf-mode-active .mushaf-page--madani .madani-page-sheet:not(.madani-page-sheet--tajweed) .madani-word--unicode:not(.highlighted):not(.phrase-highlighted),
         html[data-theme="dark"] .app .main.mushaf-mode-active .mushaf-page--madani .madani-page-sheet:not(.madani-page-sheet--tajweed) .madani-word--fallback:not(.highlighted):not(.phrase-highlighted) {
-          color: #f7ebdf !important;
-          -webkit-text-fill-color: #f7ebdf !important;
+          color: var(--mushaf-reading-ink, var(--text)) !important;
+          -webkit-text-fill-color: var(--mushaf-reading-ink, var(--text)) !important;
         }
                 [data-theme="dark"] .app .workspace-shell-metadata-pill,
         [data-theme="dark"] .app .workspace-shell-metadata-pill.is-readonly,
@@ -2781,7 +2791,7 @@
         --ps-muted: color-mix(in srgb, var(--text, #1f1a17) 62%, transparent) !important;
         --ps-label: var(--text, #1f1a17) !important;
         --ps-accent: var(--accent) !important;
-        --ps-card: color-mix(in srgb, var(--surface, #fffaf3) 96%, #fff) !important;
+        --ps-card: color-mix(in srgb, var(--surface, #f6f7f6) 96%, #fff) !important;
         --ps-line: var(--border, rgba(78, 58, 38, 0.22)) !important;
         --ps-check-bg: color-mix(in srgb, var(--success, #2e7d64) 14%, #fff) !important;
         --ps-check-ink: var(--success, #2e7d64) !important;
@@ -3463,7 +3473,7 @@
         display: grid;
         place-items: center;
         border-radius: 50%;
-        background: radial-gradient(circle at center, #fffdf8 58%, transparent 59%), conic-gradient(#8b5e3c calc(var(--wrr-ring-p, 0) * 1%), rgba(36, 28, 22, 0.1) 0);
+        background: radial-gradient(circle at center, #fffdf8 58%, transparent 59%), conic-gradient(#16382f calc(var(--wrr-ring-p, 0) * 1%), rgba(36, 28, 22, 0.1) 0);
       }
       html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .wrr-score strong {
         font-size: 0.95rem !important;
@@ -3904,9 +3914,9 @@
             --text-subtle: color-mix(in srgb, var(--text-muted) 82%, var(--text));
             --field-bg: color-mix(in srgb, var(--surface-strong) 92%, var(--bg));
             --field-bg-strong: var(--surface-strong);
-            --text-on-accent: #fffaf5;
-            --text-on-accent-muted: rgba(255, 250, 245, 0.82);
-            --overlay: rgba(17, 13, 10, 0.34);
+            --text-on-accent: #ffffff;
+            --text-on-accent-muted: rgba(255, 255, 255, 0.82);
+            --overlay: rgba(16, 36, 31, 0.4);
             --success-bg: rgba(45, 106, 79, 0.11);
             --success-text: var(--success, #2d6a4f);
             --danger-bg: rgba(181, 80, 65, 0.1);
@@ -3922,9 +3932,11 @@
             --text-subtle: rgba(255, 255, 255, 0.72);
             --field-bg: color-mix(in srgb, var(--surface-strong) 88%, var(--bg));
             --field-bg-strong: var(--surface-strong);
-            --text-on-accent: #fff4e6;
-            --text-on-accent-muted: rgba(255, 244, 230, 0.82);
-            --overlay: rgba(4, 4, 4, 0.52);
+            --btn-bg: #e7f2ec;
+            --btn-ink: #10211c;
+            --text-on-accent: #10211c;
+            --text-on-accent-muted: rgba(16, 36, 31, 0.72);
+            --overlay: rgba(8, 18, 16, 0.62);
             --success-bg: rgba(106, 171, 136, 0.18);
             --success-text: var(--success, #6aab88);
             --danger-bg: rgba(224, 138, 124, 0.18);
@@ -3938,9 +3950,9 @@
             --surface-elevated: var(--surface-strong);
             --field-bg: color-mix(in srgb, var(--surface-strong) 95%, var(--bg));
             --field-bg-strong: var(--surface-strong);
-            --text-on-accent: #fff7ec;
-            --text-on-accent-muted: rgba(255, 247, 236, 0.82);
-            --overlay: rgba(44, 31, 20, 0.24);
+            --text-on-accent: #ffffff;
+            --text-on-accent-muted: rgba(255, 255, 255, 0.82);
+            --overlay: rgba(16, 36, 31, 0.34);
             --success-bg: rgba(45, 106, 79, 0.12);
             --success-text: var(--success, #2d6a4f);
             --danger-bg: rgba(181, 80, 65, 0.12);
@@ -4141,7 +4153,7 @@
         }
 
         [data-theme="dark"] .app-navbar {
-            background: var(--surface-strong);
+            background: var(--bg);
         }
 
         [data-theme="sepia"] .app-navbar {
@@ -4190,6 +4202,8 @@
 
         html[data-theme="dark"] .app-navbar-logo--dark {
             display: inline;
+            /* Gold wordmark asset → landing dark logo ink (#e7f2ec). */
+            filter: brightness(0) saturate(100%) invert(93%) sepia(12%) saturate(280%) hue-rotate(80deg) brightness(1.05) !important;
         }
 
         .app-navbar-logo--mark {
@@ -4398,15 +4412,14 @@
             opacity: 0.7;
         }
 
-        /* Dark navigation needs its own ink contrast; the default muted token
-           is intentionally softer for content surfaces and is too dim here. */
+        /* Dark navigation stays on the same green canvas as page chrome. */
         html[data-theme="dark"] body nav.navbar.app-navbar,
         html[data-theme="dark"] body nav.navbar.app-navbar .navbar-shell,
         html[data-theme="dark"] body nav.navbar.app-navbar #primaryNavbar,
         html[data-theme="dark"] body nav.navbar.app-navbar #primaryNavbar .offcanvas-header,
         html[data-theme="dark"] body nav.navbar.app-navbar #primaryNavbar .offcanvas-body {
-            background-color: #171411 !important;
-            color: #f1ece6;
+            background-color: var(--bg) !important;
+            color: var(--text);
         }
 
         html[data-theme="dark"] body nav.navbar.app-navbar .nav-link,
@@ -4414,7 +4427,7 @@
         html[data-theme="dark"] body nav.navbar.app-navbar .navbar-toggler,
         html[data-theme="dark"] body nav.navbar.app-navbar .offcanvas-title,
         html[data-theme="dark"] body nav.navbar.app-navbar .btn-close {
-            color: #e4d9ce !important;
+            color: var(--text-muted) !important;
         }
 
         html[data-theme="dark"] body nav.navbar.app-navbar .nav-link:hover,
@@ -4424,7 +4437,7 @@
         html[data-theme="dark"] body nav.navbar.app-navbar .app-auth-link:focus-visible,
         html[data-theme="dark"] body nav.navbar.app-navbar .navbar-toggler:hover,
         html[data-theme="dark"] body nav.navbar.app-navbar .navbar-toggler:focus-visible {
-            color: #e7b77e !important;
+            color: var(--text) !important;
         }
 
         html[data-theme="dark"] body nav.navbar.app-navbar .app-auth-link--register,
@@ -4435,13 +4448,13 @@
 
         html[data-theme="dark"] body nav.navbar.app-navbar .nav-link.active::after,
         html[data-theme="dark"] body nav.navbar.app-navbar .nav-link:hover::after {
-            background: #e7b77e;
+            background: var(--accent);
             opacity: 1;
         }
 
         html[data-theme="dark"] body nav.navbar.app-navbar .app-auth-link:hover,
         html[data-theme="dark"] body nav.navbar.app-navbar .app-auth-link:focus-visible {
-            background: rgba(231, 183, 126, 0.12);
+            background: var(--accent-light);
         }
 
         .navbar,
@@ -9053,18 +9066,18 @@
             function findThemeMode(value) {
                 const raw = String(value || '').toLowerCase();
                 if (raw === 'dark' || raw === 'dark-mode') {
-                    return themeModes.find((mode) => mode.id === 'dark') || { id: 'dark', preference: 'dark', icon: 'bi-moon-stars', labelKey: 'theme_dark', themeColor: '#14110f', colorScheme: 'dark' };
+                    return themeModes.find((mode) => mode.id === 'dark') || { id: 'dark', preference: 'dark', icon: 'bi-moon-stars', labelKey: 'theme_dark', themeColor: '#10241f', colorScheme: 'dark' };
                 }
                 if (raw === 'sepia' || raw === 'sepia-mode') {
-                    return themeModes.find((mode) => mode.id === 'sepia') || { id: 'sepia', preference: 'sepia', icon: 'bi-sunset', labelKey: 'theme_sepia', themeColor: '#8b5e3c', backgroundColor: '#f4ecd8', colorScheme: 'light' };
+                    return themeModes.find((mode) => mode.id === 'sepia') || { id: 'sepia', preference: 'sepia', icon: 'bi-sunset', labelKey: 'theme_sepia', themeColor: '#16382f', backgroundColor: '#f4f1ea', colorScheme: 'light' };
                 }
                 if (raw === 'light' || raw === 'light-mode') {
-                    return themeModes.find((mode) => mode.id === 'light') || { id: 'light', preference: 'light', icon: 'bi-sun', labelKey: 'theme_light', themeColor: '#8b5e3c', colorScheme: 'light' };
+                    return themeModes.find((mode) => mode.id === 'light') || { id: 'light', preference: 'light', icon: 'bi-sun', labelKey: 'theme_light', themeColor: '#16382f', colorScheme: 'light' };
                 }
                 return themeModes.find((mode) => mode.id === raw || mode.preference === raw)
                     || themeModes.find((mode) => mode.id === defaultTheme)
                     || themeModes[0]
-                    || { id: defaultTheme, preference: defaultTheme, icon: 'bi-sun', labelKey: 'theme_light', themeColor: '#8b5e3c', colorScheme: 'light' };
+                    || { id: defaultTheme, preference: defaultTheme, icon: 'bi-sun', labelKey: 'theme_light', themeColor: '#16382f', colorScheme: 'light' };
             }
 
             function resolveThemeForLoad() {
@@ -9204,7 +9217,7 @@
                 }
                 var themeColorMeta = document.querySelector('meta[name="theme-color"]');
                 if (themeColorMeta) {
-                    themeColorMeta.setAttribute('content', mode.themeColor || '#8b5e3c');
+                    themeColorMeta.setAttribute('content', mode.themeColor || '#16382f');
                     themeColorMeta.removeAttribute('media');
                 }
                 var colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
@@ -11479,15 +11492,15 @@ body.session-analysis-modal-open {
 
     html body .madani-fullscreen-bar--mobile[data-theme="dark"] .madani-fullscreen-bar__icon--exit,
     html body .madani-fullscreen-bar--mobile[data-theme="dark"] .madani-fullscreen-bar__exit {
-      color: #f7ebdf !important;
+      color: var(--text) !important;
       background: transparent !important;
       border-color: transparent !important;
     }
 
     html body .madani-fullscreen-bar--mobile[data-theme="dark"] .madani-fullscreen-bar__icon--exit i,
     html body .madani-fullscreen-bar--mobile[data-theme="dark"] .madani-fullscreen-bar__exit i {
-      color: #f7ebdf !important;
-      -webkit-text-fill-color: #f7ebdf !important;
+      color: var(--text) !important;
+      -webkit-text-fill-color: var(--text) !important;
     }
 
     html body .madani-fullscreen-bar--mobile .madani-fullscreen-bar__icon--exit:hover,
@@ -13409,7 +13422,7 @@ body.session-analysis-modal-open {
       font-size: 1.08rem !important;
       letter-spacing: 0.01em !important;
       overflow: visible !important;
-      color: color-mix(in srgb, var(--text, #1f1a17) 88%, var(--accent, #8b5e3c) 12%) !important;
+      color: color-mix(in srgb, var(--text, #1f1a17) 88%, var(--accent, #16382f) 12%) !important;
       -webkit-font-smoothing: antialiased !important;
       text-rendering: optimizeLegibility !important;
     }
@@ -13538,9 +13551,9 @@ body.session-analysis-modal-open {
     ),
     html[data-theme="dark"] body .app .top-card-icon-controls .top-card-fullscreen-trigger.is-featured,
     html[data-theme="dark"] body .app .top-card-icon-controls .top-card-search-trigger.is-featured {
-      background: #1c1916 !important;
-      border-color: rgba(245, 242, 234, 0.18) !important;
-      color: #f7efdf !important;
+      background: var(--toolbar-control-bg, var(--surface-strong)) !important;
+      border-color: var(--toolbar-control-border, var(--border)) !important;
+      color: var(--toolbar-control-fg, var(--text)) !important;
       box-shadow: none !important;
     }
   }
@@ -14752,7 +14765,7 @@ body.session-analysis-modal-open {
     padding: 0.3rem 0.65rem !important;
     border: 1px solid color-mix(in srgb, var(--accent, #c49a6c) 22%, transparent) !important;
     border-radius: 999px !important;
-    background: color-mix(in srgb, var(--surface, #221d19) 12%, transparent) !important;
+    background: color-mix(in srgb, var(--surface, var(--bg)) 12%, transparent) !important;
     box-shadow: 0 1px 0 color-mix(in srgb, #fff 12%, transparent) !important;
     font-size: 0.74rem !important;
   }
@@ -15387,13 +15400,13 @@ body.session-analysis-modal-open {
             opacity: 1;
         }
         #mutqin-upgrade-cta {
-            background: linear-gradient(145deg, #c4a484 0%, #8b5e3c 48%, #5c3b24 100%);
-            border-color: #5c3b24;
-            color: #fffaf5;
+            background: linear-gradient(145deg, #8fb3a2 0%, #16382f 48%, #10241f 100%);
+            border-color: #10241f;
+            color: #ffffff;
         }
         #mutqin-upgrade-cta:hover {
-            background: linear-gradient(145deg, #d2b494 0%, #8b5e3c 48%, #4a2e1c 100%);
-            color: #fffaf5;
+            background: linear-gradient(145deg, #a8c4b6 0%, #16382f 48%, #0e221c 100%);
+            color: #ffffff;
         }
         .mutqin-upgrade-modal .modal-dialog { width: min(28rem, calc(100% - 1.5rem)); margin: 1rem auto; }
         .mutqin-upgrade-modal .modal-content {

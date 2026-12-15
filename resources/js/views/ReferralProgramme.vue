@@ -238,7 +238,7 @@ export default {
   gap: 0.35rem;
   padding: 0.95rem 1rem;
   border-radius: 0.75rem;
-  border: 1px solid color-mix(in srgb, var(--accent, #8b5e3c) 28%, var(--referral-line));
+  border: 1px solid color-mix(in srgb, var(--accent, #16382f) 28%, var(--referral-line));
   background: color-mix(in srgb, var(--accent-light, rgba(139, 94, 60, 0.12)) 65%, var(--referral-panel));
 }
 
@@ -314,7 +314,7 @@ export default {
   border-radius: 999px;
   display: grid;
   place-items: center;
-  background: color-mix(in srgb, var(--accent, #8b5e3c) 14%, var(--referral-panel));
+  background: color-mix(in srgb, var(--accent, #16382f) 14%, var(--referral-panel));
   color: var(--accent-strong, #765035);
   font-size: 0.72rem;
   font-weight: 700;
@@ -354,16 +354,16 @@ export default {
 
 .referral__input:focus {
   outline: none;
-  border-color: color-mix(in srgb, var(--accent, #8b5e3c) 55%, var(--referral-line));
-  box-shadow: var(--ring, 0 0 0 3px color-mix(in srgb, var(--accent, #8b5e3c) 45%, transparent));
+  border-color: color-mix(in srgb, var(--accent, #16382f) 55%, var(--referral-line));
+  box-shadow: var(--ring, 0 0 0 3px color-mix(in srgb, var(--accent, #16382f) 45%, transparent));
 }
 
 .referral__copy {
   flex: 0 0 auto;
   min-width: 5.5rem;
   border-radius: 0.6rem;
-  border: 1px solid color-mix(in srgb, var(--accent, #8b5e3c) 42%, transparent);
-  background: linear-gradient(135deg, var(--accent, #8b5e3c), var(--accent-strong, #765035));
+  border: 1px solid color-mix(in srgb, var(--accent, #16382f) 42%, transparent);
+  background: linear-gradient(135deg, var(--accent, #16382f), var(--accent-strong, #765035));
   color: #fff;
   padding: 0.65rem 1rem;
   font-size: 0.9rem;
@@ -378,7 +378,7 @@ export default {
 .referral__copy:focus-visible,
 .referral__thanks-btn:focus-visible {
   outline: none;
-  box-shadow: var(--ring, 0 0 0 3px color-mix(in srgb, var(--accent, #8b5e3c) 45%, transparent));
+  box-shadow: var(--ring, 0 0 0 3px color-mix(in srgb, var(--accent, #16382f) 45%, transparent));
 }
 
 .referral__hint {

@@ -41,10 +41,10 @@ assert.match(themeJs, /\/api\/profile\/theme/)
 assert.match(themeJs, /window\.mutqinAuthCheck/)
 assert.match(themeJs, /themeStorageKeyForOwner/)
 assert.match(themeJs, /isCurrentOwnerThemeStorageKey/)
-assert.match(themeJs, /themeColor:\s*'#8b5e3c'/)
-assert.match(themeJs, /themeColor:\s*'#14110f'/)
-assert.match(themeJs, /backgroundColor:\s*'#f6f3ee'/)
-assert.match(themeJs, /backgroundColor:\s*'#14110f'/)
+assert.match(themeJs, /themeColor:\s*'#16382f'/)
+assert.match(themeJs, /themeColor:\s*'#10241f'/)
+assert.match(themeJs, /backgroundColor:\s*'#f6f7f6'/)
+assert.match(themeJs, /backgroundColor:\s*'#10241f'/)
 assert.match(themeJs, /applyThemeChrome\(normalizedTheme\)/)
 assert.match(themeJs, /meta\[name="theme-color"\]/)
 
@@ -59,7 +59,7 @@ assert.match(appBlade, /data-theme-id/)
 assert.match(appBlade, /\$appThemeColor = \$appThemeChrome\['theme_color'\]/)
 assert.match(appBlade, /<meta name="theme-color" content="\{\{ \$appThemeColor \}\}">/)
 assert.match(appBlade, /<meta name="color-scheme" content="\{\{ \$appColorScheme \}\}">/)
-assert.doesNotMatch(appBlade, /theme-color" content="#8b5e3c" media="\(prefers-color-scheme/)
+assert.doesNotMatch(appBlade, /theme-color" content="#16382f" media="\(prefers-color-scheme/)
 assert.doesNotMatch(appBlade, /function cycleTheme\(/)
 assert.match(appBlade, /mode\.themeColor/)
 assert.match(appBlade, /Profile \/ marketing shell layout tokens/)
@@ -78,7 +78,7 @@ assert.doesNotMatch(errorBlade, /prefers-color-scheme/)
 assert.match(appScss, /:root \{[\s\S]*?color-scheme:\s*light/)
 assert.match(appScss, /html\[data-theme="light"\] \{[\s\S]*?color-scheme:\s*light/)
 assert.match(appScss, /html\[data-theme="dark"\] \{[\s\S]*?color-scheme:\s*dark/)
-assert.match(appScss, /html\[data-theme="dark"\] \{[\s\S]*?--bg:\s*#14110f/)
+assert.match(appScss, /html\[data-theme="dark"\] \{[\s\S]*?--bg:\s*#10241f/)
 assert.match(appScss, /html\.mutqin-pwa-standalone[\s\S]*?background:\s*var\(--bg\)/)
 
 assert.match(memorisationCss, /html\[data-theme="dark"\] body\.memorisation-page[\s\S]*?--workspace-card-surface:\s*var\(--workspace-card-surface-dark\)/)
@@ -99,7 +99,7 @@ assert.match(
   /html\[data-theme="light"\] body\.memorisation-page[\s\S]*?--mushaf-reading-surface:\s*var\(--surface-strong\)/,
 )
 assert.doesNotMatch(memorisationCss, /^:root \{[\s\S]*?--accent-strong:\s*#a86a3f/m)
-assert.doesNotMatch(memorisationCss, /html\[data-theme="dark"\] \{[\s\S]*?--bg:\s*#14110f/)
+assert.doesNotMatch(memorisationCss, /html\[data-theme="dark"\] \{[\s\S]*?--bg:\s*#10241f/)
 assert.match(
   memorisationCss,
   /\.main\.mushaf-mode-active \.mushaf-page--madani \{[\s\S]*?color:\s*var\(--mushaf-reading-ink\)/,
@@ -122,6 +122,16 @@ assert.match(
   memorisationCss,
   /html\[data-theme="dark"\] body\.memorisation-page nav\.navbar\.app-navbar[\s\S]*?var\(--bg/,
 )
+assert.doesNotMatch(
+  memorisationCss,
+  /html\[data-theme="dark"\] body\.memorisation-page[\s\S]*?--zone-chrome:\s*#221d19/,
+)
+assert.match(
+  memorisationCss,
+  /html\[data-theme="dark"\] body\.memorisation-page[\s\S]*?--zone-chrome:\s*var\(--bg\)/,
+)
+assert.doesNotMatch(appBlade, /background-color:\s*#171411/)
+assert.doesNotMatch(appBlade, /html\[data-theme="dark"\] body nav\.navbar\.app-navbar[\s\S]*?#e7b77e/)
 assert.match(appBlade, /\.app-navbar \.navbar-toggler \{[\s\S]*?appearance:\s*none/)
 assert.match(appBlade, /\.app-navbar \.navbar-toggler \{[\s\S]*?background:\s*transparent/)
 assert.match(
@@ -147,5 +157,5 @@ assert.doesNotMatch(
   /\.profile-card--password \.profile-signin-methods \{\s*margin-top:\s*auto/,
 )
 
-assert.equal(manifest.theme_color, '#8b5e3c')
-assert.equal(manifest.background_color, '#f6f3ee')
+assert.equal(manifest.theme_color, '#16382f')
+assert.equal(manifest.background_color, '#f6f7f6')

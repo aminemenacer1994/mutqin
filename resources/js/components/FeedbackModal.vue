@@ -368,7 +368,7 @@ export default {
   border-radius: var(--mutqin-modal-radius, 18px);
   background: var(--feedback-bg, var(--mutqin-modal-surface-bg, #fffaf4));
   color: var(--feedback-text);
-  border: 1px solid var(--feedback-border, var(--mutqin-modal-surface-border, color-mix(in srgb, var(--border, #d8cfc4) 62%, #8b5e3c 38%)));
+  border: 1px solid var(--feedback-border, var(--mutqin-modal-surface-border, color-mix(in srgb, var(--border, #d8cfc4) 62%, #16382f 38%)));
   box-shadow: var(--mutqin-modal-shadow, 0 24px 56px rgba(0, 0, 0, 0.22));
 }
 
@@ -616,7 +616,7 @@ export default {
 <style>
 /* Opaque theme tokens — global so html[data-theme] applies to teleported modal */
 .feedback-modal-shell {
-  --feedback-accent: #8b5e3c;
+  --feedback-accent: #16382f;
   --feedback-accent-strong: #6f4a2f;
   --feedback-accent-soft: #f3e8dc;
   --feedback-success: #15803d;
@@ -666,18 +666,18 @@ html[data-theme="sepia"] .feedback-modal-shell {
 }
 
 html[data-theme="dark"] .feedback-modal-shell {
-  --feedback-bg: #221d19;
-  --feedback-header-bg: #221d19;
-  --feedback-footer-bg: #1c1714;
-  --feedback-text: #f4ede4;
-  --feedback-muted: #b8a99a;
-  --feedback-border: rgba(255, 255, 255, 0.12);
-  --feedback-divider: rgba(255, 255, 255, 0.1);
-  --feedback-input-bg: #2a2420;
-  --feedback-input-border: rgba(255, 255, 255, 0.14);
-  --feedback-control-bg: #2f2823;
-  --feedback-control-hover: #3a322c;
-  --feedback-accent-soft: rgba(139, 94, 60, 0.22);
+  --feedback-bg: var(--surface);
+  --feedback-header-bg: var(--surface);
+  --feedback-footer-bg: var(--bg);
+  --feedback-text: var(--text);
+  --feedback-muted: var(--text-muted);
+  --feedback-border: var(--border);
+  --feedback-divider: var(--border);
+  --feedback-input-bg: var(--surface-strong);
+  --feedback-input-border: var(--border-strong);
+  --feedback-control-bg: var(--surface-strong);
+  --feedback-control-hover: color-mix(in srgb, var(--accent) 12%, var(--surface-strong));
+  --feedback-accent-soft: var(--accent-light);
   --feedback-error-bg: rgba(127, 29, 29, 0.35);
   --feedback-error-text: #fecaca;
   box-shadow:

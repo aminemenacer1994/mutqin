@@ -67,7 +67,7 @@
                     $x = 8 + ($index * $slot) + (($slot - $barW) / 2);
                     $y = 110 - $height;
                 @endphp
-                <rect x="{{ $x }}" y="{{ $y }}" width="{{ $barW }}" height="{{ max($height, $sessions > 0 ? 2 : 0) }}" rx="2" fill="#8b5e3c"></rect>
+                <rect x="{{ $x }}" y="{{ $y }}" width="{{ $barW }}" height="{{ max($height, $sessions > 0 ? 2 : 0) }}" rx="2" fill="#16382f"></rect>
             @endforeach
             <line x1="8" y1="110" x2="512" y2="110" stroke="#d2c8b9" stroke-width="1"></line>
             <text x="8" y="128" fill="#6b6560" font-size="9" font-family="Helvetica">{{ $practice[0]['label'] ?? '' }}</text>
@@ -88,7 +88,7 @@
         <h2>Recitation match trend</h2>
         <svg xmlns="http://www.w3.org/2000/svg" width="520" height="150" viewBox="0 0 520 150" role="img" aria-label="Recitation match trend">
             <line x1="8" y1="110" x2="512" y2="110" stroke="#d2c8b9" stroke-width="1"></line>
-            <polyline fill="none" stroke="#8b5e3c" stroke-width="2" points="{{ implode(' ', $coords) }}"></polyline>
+            <polyline fill="none" stroke="#16382f" stroke-width="2" points="{{ implode(' ', $coords) }}"></polyline>
             <text x="8" y="128" fill="#6b6560" font-size="9" font-family="Helvetica">{{ $accuracy[0]['date'] ?? '' }}</text>
             <text x="512" y="128" fill="#6b6560" font-size="9" font-family="Helvetica" text-anchor="end">{{ $accuracy[$count - 1]['date'] ?? '' }}</text>
         </svg>

@@ -32,30 +32,31 @@
 /* Global theme tokens (light/sepia/dark) — WCAG AA contrast targets */
 :root {
   color-scheme: light;
-  --bg: #f6f3ee;
-  --theme-color: #8b5e3c;
-  --surface: #fbfaf7;
-  --surface-soft: #f3f0ea;
+  --bg: #f6f7f6;
+  --theme-color: #16382f;
+  --surface: #ffffff;
+  --surface-soft: #f3f5f3;
   --surface-strong: #ffffff;
   --surface-2: color-mix(in srgb, var(--surface-soft) 68%, var(--surface-strong));
-  --border: rgba(78, 58, 38, 0.24);
-  --border-strong: rgba(78, 58, 38, 0.36);
-  --text: #1f1a17;
-  --text-muted: #554c45;
-  --text-subtle: #6a6158;
-  --text-disabled: #6e645c;
-  --accent: #8b5e3c;
-  --accent-strong: #765035;
-  --accent-light: rgba(139, 94, 60, 0.12);
+  --border: rgba(20, 51, 44, 0.16);
+  --border-strong: rgba(20, 51, 44, 0.28);
+  --text: #14332c;
+  --text-muted: #5c6b66;
+  --text-subtle: #6e7d77;
+  --text-disabled: #8a9691;
+  --accent: #16382f;
+  --accent-strong: #10241f;
+  --accent-light: rgba(22, 56, 47, 0.1);
+  --text-on-accent: #ffffff;
   /* Shared button colour semantics — Bootstrap custom danger (#b55041), not plain BS red */
   --bs-danger: #b55041;
   --bs-danger-rgb: 181, 80, 65;
-  --success: #2d6a4f;
-  --success-strong: #245a42;
-  --success-soft: rgba(45, 106, 79, 0.14);
-  --warning: #9a6207;
-  --warning-strong: #7a4d05;
-  --warning-soft: rgba(154, 98, 7, 0.14);
+  --success: #1f6b45;
+  --success-strong: #185538;
+  --success-soft: rgba(31, 107, 69, 0.14);
+  --warning: #c4531a;
+  --warning-strong: #9a3e12;
+  --warning-soft: rgba(239, 106, 44, 0.16);
   --danger: #b55041;
   --danger-strong: #9a4336;
   --danger-soft: rgba(181, 80, 65, 0.14);
@@ -66,9 +67,9 @@
   --destructive-strong: var(--danger-strong);
   --destructive-soft: var(--danger-soft);
   --control-disabled-opacity: 0.72;
-  --shadow-sm: 0 10px 22px rgba(45, 32, 20, 0.08);
-  --shadow-md: 0 18px 44px rgba(45, 32, 20, 0.12);
-  --shadow-lg: -40px 0 120px rgba(0, 0, 0, 0.18);
+  --shadow-sm: 0 10px 22px rgba(16, 36, 31, 0.08);
+  --shadow-md: 0 18px 44px rgba(16, 36, 31, 0.12);
+  --shadow-lg: -40px 0 120px rgba(16, 36, 31, 0.18);
   --radius: 16px;
   --font-ui: "Plus Jakarta Sans", "Plus Jakarta Sans Fallback", "Source Sans 3", "Source Sans 3 Fallback", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   --font-size-ui: 0.9375rem;
@@ -97,12 +98,12 @@
   --dur-slow: 260ms;
   --ring: 0 0 0 3px color-mix(in srgb, var(--accent) 58%, var(--bg));
   --focus-ring-color: var(--accent);
-  --callout-bg: #f3e7d6;
-  --callout-fg: #1f1a17;
-  --callout-icon: #6f4a2e;
-  --callout-border: #d9cbb0;
-  --info: #5c4a3a;
-  --overlay: rgba(31, 26, 23, 0.45);
+  --callout-bg: #e7f0ea;
+  --callout-fg: #14332c;
+  --callout-icon: #16382f;
+  --callout-border: rgba(20, 51, 44, 0.16);
+  --info: #3d524a;
+  --overlay: rgba(16, 36, 31, 0.45);
 }
 
 html[data-theme="light"] {
@@ -111,27 +112,28 @@ html[data-theme="light"] {
 
 html[data-theme="sepia"] {
   color-scheme: light;
-  --bg: #f4ecd8;
-  --theme-color: #8b5e3c;
-  --surface: #fbf5e6;
-  --surface-soft: #f3e6d0;
-  --surface-strong: #fbf6ea;
-  --surface-2: #f7edd9;
-  --border: #d9cbb0;
-  --border-strong: #c9b79a;
-  --text: #3b2f20;
-  --text-muted: #6b5b45;
-  --text-subtle: #7a684f;
-  --text-disabled: #8a7760;
-  --accent: #8b5e3c;
-  --accent-strong: #6f4a2e;
-  --accent-light: rgba(139, 94, 60, 0.14);
-  --success: #2f6b45;
-  --success-strong: #245536;
-  --success-soft: rgba(47, 107, 69, 0.14);
-  --warning: #8a5a12;
-  --warning-strong: #6e470c;
-  --warning-soft: rgba(138, 90, 18, 0.16);
+  --bg: #f4f1ea;
+  --theme-color: #16382f;
+  --surface: #faf8f4;
+  --surface-soft: #f3f0e8;
+  --surface-strong: #fffdf9;
+  --surface-2: #f7f3eb;
+  --border: rgba(20, 51, 44, 0.16);
+  --border-strong: rgba(20, 51, 44, 0.28);
+  --text: #14332c;
+  --text-muted: #5c6b66;
+  --text-subtle: #6e7d77;
+  --text-disabled: #8a9691;
+  --accent: #16382f;
+  --accent-strong: #10241f;
+  --accent-light: rgba(22, 56, 47, 0.1);
+  --text-on-accent: #ffffff;
+  --success: #1f6b45;
+  --success-strong: #185538;
+  --success-soft: rgba(31, 107, 69, 0.14);
+  --warning: #c4531a;
+  --warning-strong: #9a3e12;
+  --warning-soft: rgba(239, 106, 44, 0.16);
   --bs-danger: #9a4336;
   --bs-danger-rgb: 154, 67, 54;
   --danger: #9a4336;
@@ -143,43 +145,47 @@ html[data-theme="sepia"] {
   --destructive: var(--danger);
   --destructive-strong: var(--danger-strong);
   --destructive-soft: var(--danger-soft);
-  --info: #6b5344;
-  --overlay: rgba(59, 47, 32, 0.45);
-  --shadow-sm: 0 10px 22px rgba(80, 56, 28, 0.08);
-  --shadow-md: 0 18px 44px rgba(80, 56, 28, 0.12);
-  --shadow-lg: -40px 0 120px rgba(59, 47, 32, 0.16);
+  --info: #3d524a;
+  --overlay: rgba(16, 36, 31, 0.4);
+  --shadow-sm: 0 10px 22px rgba(16, 36, 31, 0.08);
+  --shadow-md: 0 18px 44px rgba(16, 36, 31, 0.12);
+  --shadow-lg: -40px 0 120px rgba(16, 36, 31, 0.16);
   --ring: 0 0 0 3px color-mix(in srgb, var(--accent) 55%, var(--bg));
-  --focus-ring-color: #6f4a2e;
-  --callout-bg: #efe2cc;
-  --callout-fg: #3b2f20;
-  --callout-icon: #6f4a2e;
-  --callout-border: #d9cbb0;
-  scrollbar-color: #c9b79a #f4ecd8;
+  --focus-ring-color: #16382f;
+  --callout-bg: #e7f0ea;
+  --callout-fg: #14332c;
+  --callout-icon: #16382f;
+  --callout-border: rgba(20, 51, 44, 0.16);
+  scrollbar-color: #b7c9c0 #f4f1ea;
 }
 
 html[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #14110f;
-  --theme-color: #14110f;
-  --surface: #121212;
-  --surface-soft: #1b1815;
-  --surface-strong: #24201c;
+  --bg: #10241f;
+  --theme-color: #10241f;
+  --surface: #14332c;
+  --surface-soft: #16382f;
+  --surface-strong: #1c4538;
   --surface-2: color-mix(in srgb, var(--surface-soft) 58%, var(--surface-strong));
-  --border: rgba(255, 255, 255, 0.22);
-  --border-strong: rgba(255, 255, 255, 0.34);
-  --text: rgba(255, 255, 255, 0.94);
-  --text-muted: rgba(255, 255, 255, 0.78);
-  --text-subtle: rgba(255, 255, 255, 0.72);
-  --text-disabled: rgba(255, 255, 255, 0.52);
-  --accent: #d4a574;
-  --accent-strong: #e8bf8f;
-  --accent-light: rgba(212, 165, 116, 0.16);
-  --success: #6aab88;
-  --success-strong: #7fbea0;
-  --success-soft: rgba(106, 171, 136, 0.18);
-  --warning: #e0b35a;
-  --warning-strong: #f0c56e;
-  --warning-soft: rgba(224, 179, 90, 0.18);
+  --border: rgba(231, 242, 236, 0.16);
+  --border-strong: rgba(231, 242, 236, 0.28);
+  --text: #e7f2ec;
+  --text-muted: rgba(231, 242, 236, 0.84);
+  --text-subtle: rgba(231, 242, 236, 0.72);
+  --text-disabled: rgba(231, 242, 236, 0.5);
+  --accent: #d7ebe0;
+  --accent-strong: #eef6f1;
+  --accent-light: rgba(215, 235, 224, 0.16);
+  /* Landing dark primary button: flat mint, forest ink. */
+  --btn-bg: #e7f2ec;
+  --btn-ink: #10211c;
+  --text-on-accent: #10211c;
+  --success: #8fbfa4;
+  --success-strong: #b7d7c6;
+  --success-soft: rgba(143, 191, 164, 0.18);
+  --warning: #f0a06a;
+  --warning-strong: #f6bc90;
+  --warning-soft: rgba(239, 106, 44, 0.2);
   --bs-danger: #e08a7c;
   --bs-danger-rgb: 224, 138, 124;
   --danger: #e08a7c;
@@ -197,13 +203,13 @@ html[data-theme="dark"] {
   --shadow-lg: -40px 0 120px rgba(0, 0, 0, 0.55);
   --ring: 0 0 0 3px color-mix(in srgb, var(--accent) 58%, transparent);
   --focus-ring-color: var(--accent);
-  --info: #e8d7c4;
+  --info: #d7ebe0;
   --overlay: rgba(0, 0, 0, 0.62);
-  --callout-bg: #3a2e24;
-  --callout-fg: #f6ede3;
-  --callout-icon: #e8bf8f;
-  --callout-border: rgba(232, 191, 143, 0.45);
-  scrollbar-color: #8a7564 #14110f;
+  --callout-bg: #1c4538;
+  --callout-fg: #e7f2ec;
+  --callout-icon: #d7ebe0;
+  --callout-border: rgba(215, 235, 224, 0.35);
+  scrollbar-color: #3d5c50 #10241f;
 }
 
 /* Keep UI type predictable; Arabic scripture remains explicitly scoped below. */
@@ -434,7 +440,7 @@ html[data-theme="sepia"] .app-navbar,
 }
 
 html[data-theme="dark"] .app-navbar {
-  background: var(--surface-strong);
+  background: var(--bg);
 }
 
 @media (max-width: 991.98px) {
@@ -514,6 +520,8 @@ html[data-theme="dark"] .app-navbar-logo--light {
 
 html[data-theme="dark"] .app-navbar-logo--dark {
   display: inline;
+  /* Recolor the gold wordmark to the landing dark logo (#e7f2ec). */
+  filter: brightness(0) saturate(100%) invert(93%) sepia(12%) saturate(280%) hue-rotate(80deg) brightness(1.05) !important;
 }
 
 .app-navbar-brand-text {
@@ -1757,20 +1765,20 @@ button.auth-link {
 }
 
 [data-theme="dark"] .auth-panel {
-  background: color-mix(in srgb, #1a1714 92%, #000);
+  background: color-mix(in srgb, #14332c 92%, #000);
   border-color: rgba(245, 245, 244, 0.1);
 }
 
 [data-theme="dark"] .auth-google,
 [data-theme="dark"] .auth-field .form-control,
 [data-theme="dark"] .auth-role__option {
-  background: color-mix(in srgb, #1a1714 94%, #000);
+  background: color-mix(in srgb, #14332c 94%, #000);
   border-color: rgba(245, 245, 244, 0.12);
   color: #f5f5f4;
 }
 
 [data-theme="dark"] .auth-role__option:has(input:checked) {
-  background: color-mix(in srgb, var(--accent-light) 80%, #1a1714);
+  background: color-mix(in srgb, var(--accent-light) 80%, #14332c);
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
@@ -1786,19 +1794,19 @@ button.auth-link {
 [data-theme="dark"] .auth-tester-notice,
 [data-theme="dark"] .tester-start-guide {
   border-color: color-mix(in srgb, var(--accent) 22%, rgba(255, 255, 255, 0.1));
-  background: color-mix(in srgb, var(--accent-light) 35%, #1a1714);
+  background: color-mix(in srgb, var(--accent-light) 35%, #14332c);
 }
 
 [data-theme="dark"] .auth-tester-notice__fill:hover,
 [data-theme="dark"] .auth-tester-notice__fill:focus-visible,
 [data-theme="dark"] .tester-start-guide__dismiss:hover,
 [data-theme="dark"] .tester-start-guide__dismiss:focus-visible {
-  background: color-mix(in srgb, var(--accent) 16%, #1a1714);
+  background: color-mix(in srgb, var(--accent) 16%, #14332c);
 }
 
 html[data-theme="sepia"] .auth-tester-notice,
 html[data-theme="sepia"] .tester-start-guide {
-  background: color-mix(in srgb, var(--accent-light) 38%, #fffaf3);
+  background: color-mix(in srgb, var(--accent-light) 38%, #f6f7f6);
 }
 
 @media (max-width: 480px) {
@@ -2042,7 +2050,7 @@ html[data-theme="dark"] .memorisation-boot-btn--primary {
   --mutqin-modal-radius: 26px;
   --mutqin-modal-backdrop: color-mix(in srgb, #0a100d 58%, transparent);
   --mutqin-modal-backdrop-blur: 10px;
-  --mutqin-modal-surface-border: color-mix(in srgb, var(--border, #d8cfc4) 62%, var(--accent, #8b5e3c) 38%);
+  --mutqin-modal-surface-border: color-mix(in srgb, var(--border, rgba(20, 51, 44, 0.16)) 62%, var(--accent, #16382f) 38%);
   --mutqin-modal-shadow:
     0 1px 0 color-mix(in srgb, #fff 62%, transparent) inset,
     0 22px 48px color-mix(in srgb, #0f1110 14%, transparent),
@@ -2140,9 +2148,19 @@ html[data-theme="dark"] .post-session-btn--primary,
 html[data-theme="dark"] .post-session-simple__btn--primary,
 html[data-theme="dark"] .welcome-back-btn--primary,
 html[data-theme="dark"] .onboarding-btn--primary {
-  color: #1a120c !important;
-  background: linear-gradient(135deg, var(--accent), var(--accent-strong)) !important;
-  border-color: color-mix(in srgb, var(--accent) 42%, transparent) !important;
+  color: var(--btn-ink, #10211c) !important;
+  -webkit-text-fill-color: var(--btn-ink, #10211c) !important;
+  background: var(--btn-bg, #e7f2ec) !important;
+  background-image: none !important;
+  border-color: transparent !important;
+}
+
+html[data-theme="dark"] .mutqin-modal-btn--primary:hover,
+html[data-theme="dark"] .btn-primary:hover,
+html[data-theme="dark"] .session-primary-action.btn-primary:hover,
+html[data-theme="dark"] .action-btn.btn-primary:hover {
+  background: color-mix(in srgb, var(--btn-bg, #e7f2ec) 86%, #000) !important;
+  color: var(--btn-ink, #10211c) !important;
 }
 
 .mutqin-modal-btn--secondary,
@@ -2346,7 +2364,7 @@ html[data-theme="dark"] .mutqin-ios-pwa__overlay {
 }
 
 html[data-theme="dark"] .mutqin-ios-pwa__surface {
-  background: color-mix(in srgb, #1a1714 94%, #000);
+  background: color-mix(in srgb, #14332c 94%, #000);
   border-color: rgba(245, 245, 244, 0.12);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
 }
@@ -2558,7 +2576,9 @@ html.mutqin-ios-pwa-open {
 }
 
 html[data-theme="dark"] .mutqin-pwa-install__btn--primary {
-  color: #1a120c;
+  color: #10211c;
+  background: #e7f2ec;
+  background-image: none;
 }
 
 .mutqin-pwa-install__btn--ghost {

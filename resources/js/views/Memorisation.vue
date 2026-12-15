@@ -6238,17 +6238,17 @@
   max-height: 42px !important;
   flex: 0 0 42px !important;
   color: var(--accent-strong, #8a5a2b) !important;
-  background: color-mix(in srgb, var(--accent, #c48a4a) 10%, #fff) !important;
-  border: 1.5px solid var(--accent, #c48a4a) !important;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #c48a4a) 24%, transparent) !important;
+  background: color-mix(in srgb, var(--accent, #245c40) 10%, #fff) !important;
+  border: 1.5px solid var(--accent, #245c40) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #245c40) 24%, transparent) !important;
 }
 
 .top-card-icon-controls .top-card-voice-trigger.top-card-icon-control:hover,
 .top-card-icon-controls .top-card-voice-trigger.top-card-icon-control:focus-visible,
 .top-card-icon-controls .top-card-voice-trigger.top-card-icon-control.is-open {
-  background: color-mix(in srgb, var(--accent, #c48a4a) 18%, #fff) !important;
+  background: color-mix(in srgb, var(--accent, #245c40) 18%, #fff) !important;
   border-color: var(--accent-strong, #8a5a2b) !important;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #c48a4a) 34%, transparent) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #245c40) 34%, transparent) !important;
   outline: none;
 }
 
@@ -6266,7 +6266,7 @@
   gap: 0.4rem;
   border-radius: 999px;
   border: 1px solid var(--line, rgba(138, 90, 43, 0.28));
-  background: color-mix(in srgb, var(--surface, #fff) 88%, var(--accent, #c48a4a));
+  background: color-mix(in srgb, var(--surface, #fff) 88%, var(--accent, #245c40));
   color: var(--ink, #2b2118);
   padding: 0.35rem 0.75rem;
   font: inherit;
@@ -6280,16 +6280,16 @@
 .verse-inline-download-btn.is-failed { color: var(--danger, #9b3a2f); }
 [data-theme="dark"] .offline-surah-bar__download,
 [data-theme="dark"] .offline-surah-bar__remove {
-  background: color-mix(in srgb, #18181b 88%, #d4af6e);
-  color: #f7efdf;
-  border-color: rgba(212, 175, 110, 0.4);
+  background: var(--surface-strong);
+  color: var(--text);
+  border-color: var(--border);
 }
 
 [data-theme="dark"] .top-card-icon-controls .top-card-voice-trigger.top-card-icon-control {
-  color: #f7efdf !important;
-  background: color-mix(in srgb, #d4af6e 16%, #18181b) !important;
-  border-color: #d4af6e !important;
-  box-shadow: 0 0 0 3px color-mix(in srgb, #d4af6e 28%, transparent) !important;
+  color: var(--toolbar-control-fg, var(--text)) !important;
+  background: var(--toolbar-control-bg, var(--surface-strong)) !important;
+  border-color: var(--toolbar-control-border, var(--border)) !important;
+  box-shadow: none !important;
 }
 
 </style>

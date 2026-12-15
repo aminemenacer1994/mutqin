@@ -1049,7 +1049,7 @@ export default {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--plan-accent-strong), color-mix(in srgb, var(--plan-accent) 46%, var(--text-on-accent, #fffaf5)));
+  background: linear-gradient(90deg, var(--plan-accent-strong), color-mix(in srgb, var(--plan-accent) 46%, var(--text-on-accent, #ffffff)));
   transition: width 180ms ease;
 }
 
@@ -1107,7 +1107,7 @@ export default {
 .hifz-plan-step-dot.active span,
 .hifz-plan-step-dot.complete span {
   background: var(--plan-accent);
-  color: var(--text-on-accent, #fffaf5);
+  color: var(--text-on-accent, #ffffff);
   border-color: var(--plan-accent);
 }
 
@@ -1178,7 +1178,7 @@ export default {
 
 .hifz-plan-choice.selected .hifz-plan-choice-icon {
   background: var(--plan-accent-strong);
-  color: var(--text-on-accent, #fffaf5);
+  color: var(--text-on-accent, #ffffff);
 }
 
 .hifz-plan-choice strong {

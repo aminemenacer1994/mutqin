@@ -42,7 +42,7 @@ html.mutqin-preview-sandbox-active .mutqin-preview-toolbar__cta:active {
 }
 
 html[data-sandbox-guided="1"].mutqin-preview-sandbox-active .mutqin-preview-toolbar__badge {
-  box-shadow: 0 0 0 2px color-mix(in srgb, #d4a574 55%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, #d7ebe0 55%, transparent);
 }
 
 html.mutqin-preview-sandbox-active[data-theme] {
