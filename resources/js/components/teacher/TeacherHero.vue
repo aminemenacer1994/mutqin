@@ -4,13 +4,11 @@
       <div class="teacher-hero__identity">
         <span v-if="!teacherBeta" class="teacher-hero__mark" aria-hidden="true"><i class="bi bi-mortarboard"></i></span>
         <div class="teacher-hero__copy">
-          <p class="teacher-hero__eyebrow">{{ t('teacher.workspace_label') }}</p>
           <h1 class="teacher-hero__title">{{ t('teacher.greeting', { name: firstName }) }}<BetaTeacherTip section="overview" /></h1>
           <p v-if="organisationName" class="teacher-meta">
             <i class="bi bi-building" aria-hidden="true"></i>
             {{ organisationName }}
           </p>
-          <p v-else-if="!teacherBeta" class="teacher-meta">{{ t('ui.connections_status_none') }}</p>
         </div>
       </div>
       <div class="teacher-hero__actions">

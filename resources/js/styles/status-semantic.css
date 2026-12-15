@@ -620,6 +620,14 @@ html[data-theme="dark"] .teacher-dialog,
   .teacher-messages-desk__list .teacher-pill.is-flagged) {
   color: var(--semantic-attention-text);
 }
+.teacher-dashboard .teacher-messages-desk__list .teacher-activity-list > li.has-unread {
+  background: var(--semantic-attention-bg);
+  box-shadow: inset 3px 0 0 var(--semantic-attention-text);
+}
+.teacher-dashboard .teacher-messages-desk__list .teacher-activity-list > li.has-unread strong {
+  color: var(--semantic-attention-text);
+  font-weight: 700;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .teacher-dashboard *,

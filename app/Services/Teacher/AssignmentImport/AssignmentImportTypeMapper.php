@@ -17,7 +17,6 @@ final class AssignmentImportTypeMapper
         'sabaq' => ['activity' => 'hifz', 'stage' => 'sabaq', 'recording' => true],
         'sabqi' => ['activity' => 'hifz', 'stage' => 'sabqi', 'recording' => true],
         'manzil' => ['activity' => 'hifz', 'stage' => 'manzil', 'recording' => true],
-        'tajweed' => ['activity' => 'tajweed', 'stage' => null, 'recording' => true],
         'revision' => ['activity' => 'revision', 'stage' => null, 'recording' => false],
     ];
 
@@ -30,7 +29,6 @@ final class AssignmentImportTypeMapper
         'sabaq' => ['sabaq', 'sabak', 'new lesson', 'new memorisation', 'new memorization', 'سبق', 'درس جديد'],
         'sabqi' => ['sabqi', 'sabakki', 'recent revision', 'سبقي', 'مراجعة قريبة'],
         'manzil' => ['manzil', 'منازل'],
-        'tajweed' => ['tajweed', 'tajwid', 'تجويد'],
         'revision' => ['revision', 'revise', 'murajaah', "muraja'ah", 'مراجعة'],
     ];
 
@@ -43,7 +41,6 @@ final class AssignmentImportTypeMapper
         'manzil' => ['manzil', 'منازل'],
         'nazra' => ['nazra', 'nazrah', 'نظرة', 'نظره'],
         'hifz' => ['hifz', 'hifdh', 'حفظ'],
-        'tajweed' => ['tajweed', 'tajwid', 'تجويد'],
         'revision' => ['revision', 'revise', 'murajaah', "muraja'ah", 'مراجعة'],
     ];
 
@@ -67,7 +64,7 @@ final class AssignmentImportTypeMapper
         $category = $categoryBlank ? null : $this->match(self::CATEGORY_ALIASES, (string) $categoryRaw);
 
         if (! $typeBlank && $type === null) {
-            $errors[] = 'Assignment type is not a supported Nazra, Hifz, Sabaq, Sabqi, Manzil, Tajweed, or Revision type.';
+            $errors[] = 'Assignment type is not a supported Nazra, Hifz, Sabaq, Sabqi, Manzil, or Revision type.';
         }
         if (! $categoryBlank && $category === null) {
             $errors[] = 'Learning category is not a supported category.';
@@ -94,7 +91,7 @@ final class AssignmentImportTypeMapper
 
         $spec = self::TYPES[$type];
         $categoryStage = in_array($category, ['sabaq', 'sabqi', 'manzil'], true) ? $category : null;
-        $categoryActivity = in_array($category, ['nazra', 'hifz', 'tajweed', 'revision'], true) ? $category : null;
+        $categoryActivity = in_array($category, ['nazra', 'hifz', 'revision'], true) ? $category : null;
 
         if ($spec['stage'] !== null && $categoryStage !== null && $spec['stage'] !== $categoryStage) {
             $errors[] = 'Assignment type and learning category name different stages.';

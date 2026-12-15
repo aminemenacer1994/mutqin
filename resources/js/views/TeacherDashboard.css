@@ -3516,7 +3516,7 @@ button.teacher-overview-facts__card:hover, button.teacher-overview-facts__card:f
 .teacher-student-tasks__submissions li { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--teacher-line); border-radius: 14px; }
 .teacher-student-tasks__submission-meta { display: block; margin: 0; line-height: 1.45; }
 .teacher-student-tasks__submission-meta strong { font-size: 14px; font-weight: 600; }
-.teacher-student-tasks__self-assessment { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--workspace-accent) 34%, var(--teacher-line)); border-radius: 12px; background: color-mix(in srgb, var(--workspace-accent-soft) 54%, var(--teacher-surface)); }
+.teacher-student-tasks__self-assessment { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; border: 1px solid var(--teacher-line); border-radius: 12px; background: var(--teacher-surface-soft); }
 .teacher-student-tasks__self-assessment > div { display: grid; gap: 4px; min-width: 0; }
 .teacher-student-tasks__self-assessment span { color: var(--teacher-muted); font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; }
 .teacher-student-tasks__self-assessment strong { color: var(--teacher-text); font-size: 15px; }
@@ -3545,15 +3545,21 @@ button.teacher-overview-facts__card:hover, button.teacher-overview-facts__card:f
   .teacher-task-breakdown__layout { grid-template-columns: minmax(0, 1.15fr) minmax(240px, 300px); gap: 48px; }
 }
 .teacher-task-breakdown__main { display: grid; gap: 18px; align-content: start; min-width: 0; }
-.teacher-task-breakdown__progress { display: grid; gap: 16px; }
-.teacher-task-breakdown__progress-head { display: flex; align-items: flex-start; gap: 14px; }
-.teacher-task-breakdown__progress-head > .bi { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: var(--teacher-text); background: var(--teacher-surface-soft); font-size: 18px; }
-.teacher-task-breakdown__progress-kicker { display: block; color: var(--teacher-text); font-size: 13px; font-weight: 500; opacity: 0.65; }
-.teacher-task-breakdown__progress-value { display: block; margin-top: 4px; color: var(--teacher-text); font-size: 28px; font-weight: 560; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; line-height: 1.1; }
-.teacher-task-breakdown__progress-count { display: block; margin-top: 4px; color: var(--teacher-text); font-size: 13px; font-weight: 500; line-height: 1.35; opacity: 0.7; }
+.teacher-task-breakdown__progress { display: grid; gap: 10px; padding: 0; border: 0; background: transparent; color: inherit; }
+.teacher-task-breakdown__progress-copy { display: grid; gap: 4px; min-width: 0; }
+.teacher-task-breakdown__progress-topline { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.teacher-task-breakdown__progress-kicker { color: var(--teacher-text); font-size: 13px; font-weight: 500; opacity: 0.65; }
+.teacher-task-breakdown__progress-value { color: var(--teacher-text); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; line-height: 1.1; }
+.teacher-task-breakdown__progress-count { color: var(--teacher-text); font-size: 13px; font-weight: 500; line-height: 1.35; opacity: 0.7; }
 .teacher-task-breakdown__progress-bar { height: 6px; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--teacher-line) 90%, var(--teacher-text)); }
 .teacher-task-breakdown__progress-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--teacher-positive, #1f7a4d); }
 .teacher-task-breakdown__progress-note { margin: 0; max-width: 34rem; color: var(--teacher-text); font-size: 14px; font-weight: 400; line-height: 1.55; opacity: 0.78; }
+.teacher-dialog.teacher-homework-detail .teacher-task-breakdown__progress,
+.teacher-dialog.teacher-task-detail-dialog .teacher-task-breakdown__progress {
+  color: var(--teacher-text) !important;
+  background: transparent !important;
+  border: 0 !important;
+}
 .teacher-task-breakdown__help { border: 0; margin-top: 4px; }
 .teacher-task-breakdown__help summary { width: fit-content; color: var(--teacher-text); font-size: 14px; font-weight: 500; cursor: pointer; list-style: none; }
 .teacher-task-breakdown__help summary::-webkit-details-marker { display: none; }
@@ -3565,7 +3571,7 @@ button.teacher-overview-facts__card:hover, button.teacher-overview-facts__card:f
 .teacher-task-breakdown__ai-note { display: flex; gap: 10px; margin: 0; color: var(--teacher-text); font-size: 14px; font-weight: 400; line-height: 1.55; }
 .teacher-task-breakdown__ai-note .bi { margin-top: 2px; }
 .teacher-task-breakdown__aside { display: grid; gap: 0; align-content: start; min-width: 0; }
-.teacher-task-breakdown__aside-title { margin: 0 0 18px; color: var(--teacher-text); font-size: 15px; font-weight: 500; letter-spacing: 0; }
+.teacher-task-breakdown__aside-title { margin: 0 0 18px; padding-bottom: 10px; color: var(--teacher-text); font-size: 15px; font-weight: 500; letter-spacing: 0; }
 .teacher-task-breakdown__timeline { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
 .teacher-task-breakdown__timeline li { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 14px; padding-bottom: 22px; }
 .teacher-task-breakdown__timeline li:not(:last-child)::before { content: ""; position: absolute; top: 28px; bottom: 2px; inset-inline-start: 15px; width: 2px; background: color-mix(in srgb, var(--teacher-text) 12%, var(--teacher-surface)); }

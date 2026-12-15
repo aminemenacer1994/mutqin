@@ -11,8 +11,6 @@
       <header class="teacher-profile-sheet__head">
         <div class="teacher-profile-sheet__copy">
           <strong>{{ attendanceTitle }}</strong>
-          <p>{{ t('teacher.profile_overview_attendance_help') }}</p>
-          <p class="teacher-profile-attendance__source">{{ t('teacher.attendance_teacher_recorded_short') }}</p>
         </div>
         <div v-if="summary.total" class="teacher-profile-attendance__rate">
           <span class="teacher-fact" :class="rateFactClass">
@@ -21,21 +19,6 @@
         </div>
       </header>
       <template v-if="summary.total">
-        <div
-          v-if="summary.rate_percent !== null && summary.rate_percent !== undefined"
-          class="teacher-profile-attendance__rate-track"
-          role="progressbar"
-          :aria-valuenow="summary.rate_percent"
-          aria-valuemin="0"
-          aria-valuemax="100"
-          :aria-label="t('teacher.attendance_rate_label')"
-        >
-          <i :style="{ width: `${summary.rate_percent}%` }"></i>
-        </div>
-        <p class="teacher-profile-attendance__rate-hint">{{ t('teacher.profile_attendance_rate_hint') }}</p>
-        <p class="teacher-profile-attendance__marks-total">
-          {{ t('teacher.attendance_period_summary', periodSummary) }}
-        </p>
         <div class="teacher-profile-attendance__metrics" role="list">
           <p
             v-for="chip in countChips"
@@ -151,16 +134,6 @@ export default {
     historyTruncated() {
       const total = Number(this.summary.total || 0)
       return total > this.history.length
-    },
-    periodSummary() {
-      const counts = this.summary.counts || {}
-      return {
-        present: counts.present || 0,
-        absent: counts.absent || 0,
-        late: counts.late || 0,
-        excused: counts.excused || 0,
-        total: this.summary.total || 0,
-      }
     },
     rateLabel() {
       const rate = this.summary.rate_percent

@@ -9,9 +9,7 @@
   >
     <header class="teacher-page-header teacher-page-header--actions">
       <div>
-        <p class="teacher-kicker">{{ t('teacher.workspace_label') }}</p>
         <h1 class="teacher-page-header__title">{{ t(mobileShell ? 'teacher.tab_homework' : 'teacher.nav_assignments') }}<BetaTeacherTip section="assignments" /></h1>
-        <p class="teacher-page-header__hint">{{ t('teacher.tasks_order_help') }}</p>
       </div>
       <div class="teacher-page-header__aside d-flex flex-wrap align-items-center gap-2">
         <span class="teacher-page-count">{{ assignmentCount }} {{ t('teacher.nav_assignments') }}</span>
@@ -274,10 +272,6 @@
               {{ signal.label }}
             </li>
           </ul>
-          <div v-if="detailItem.instructions" class="teacher-homework-detail__instructions">
-            <h3 class="teacher-homework-detail__instructions-title">{{ t('teacher.assignment_instructions_label') }}</h3>
-            <p>{{ detailItem.instructions }}</p>
-          </div>
         </section>
 
         <section
@@ -296,21 +290,9 @@
         <section
           v-if="detailPhase === 'submitted' || detailPhase === 'done'"
           class="teacher-homework-detail__section"
-          :aria-label="t('teacher.task_view_feedback')"
+          :aria-label="t('teacher.task_give_feedback')"
         >
-          <h3>{{ t('teacher.task_view_feedback') }}</h3>
-          <div v-if="detailPhase === 'submitted'" class="teacher-homework-review">
-            <label class="teacher-homework-review__label" :for="`teacher-correction-note-detail-${detailItem.recipientId}`">{{ t('teacher.correction_feedback_label') }}</label>
-            <textarea
-              :id="`teacher-correction-note-detail-${detailItem.recipientId}`"
-              v-model="correctionNote"
-              class="form-control form-control-sm"
-              rows="2"
-              maxlength="2000"
-              :placeholder="t('teacher.correction_feedback_placeholder')"
-            ></textarea>
-            <TeacherFeedback :message="reviewError" />
-          </div>
+          <TeacherFeedback v-if="detailPhase === 'submitted'" :message="reviewError" />
           <p v-if="detailPhase === 'done' && detailItem.recipientPayload?.completed_at" class="teacher-homework-detail__instructions">
             {{ t('teacher.learner_assignments_completed_at', { date: formatAssignmentWhen(detailItem.recipientPayload.completed_at) }) }}
           </p>
@@ -330,7 +312,6 @@
       <template v-if="detailItem && detailPhase !== 'done'" #footer>
         <div class="teacher-homework-detail__actions">
           <template v-if="detailPhase === 'submitted'">
-            <button type="button" class="btn btn-outline-secondary" :disabled="reviewSaving" @click="requestCorrection(detailItem)">{{ t('teacher.task_request_correction') }}</button>
             <button type="button" class="btn btn-primary" :disabled="reviewSaving" @click="approveSubmission(detailItem)">{{ t('teacher.task_mark_complete') }}</button>
           </template>
           <template v-else-if="detailPhase === 'todo' && detailItem.canManage">

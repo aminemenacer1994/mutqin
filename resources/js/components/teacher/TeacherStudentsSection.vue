@@ -1,7 +1,7 @@
 <template>
   <section class="teacher-stack" data-tour="teacher-students" :class="mobileShell ? 'teacher-students--mobile' : 'teacher-students--desktop'">
     <header class="teacher-page-header teacher-page-header--actions">
-      <div><p class="teacher-kicker">{{ t('teacher.workspace_label') }}</p><h1 class="teacher-page-header__title">{{ t('teacher.nav_students') }}<BetaTeacherTip section="students" /></h1></div>
+      <div><h1 class="teacher-page-header__title">{{ t('teacher.nav_students') }}<BetaTeacherTip section="students" /></h1></div>
       <div class="teacher-page-header__aside d-flex flex-wrap align-items-center gap-2">
         <button type="button" class="btn btn-primary btn-sm" @click="$emit('add-student')"><i class="bi bi-person-plus" aria-hidden="true"></i>{{ t('beta_setup.add') }}</button>
         <span class="teacher-page-count">{{ meta.total || students.length }} {{ t('teacher.kpi_students') }}</span>

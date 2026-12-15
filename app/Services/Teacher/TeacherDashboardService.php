@@ -479,7 +479,9 @@ class TeacherDashboardService
             : $this->sharedGroups($teacher, $ids);
         $archivedAtByStudent = $includeArchived ? $this->archivedAtByStudent($teacher, $ids) : collect();
 
-        $rows = collect($ids)->map(function (int $id) use ($users, $metrics, $groups, $includeArchived, $archivedAtByStudent) {
+        $unreadByStudent = $this->unreadMessageCountsByStudent($teacher, $ids);
+
+        $rows = collect($ids)->map(function (int $id) use ($users, $metrics, $groups, $includeArchived, $archivedAtByStudent, $unreadByStudent) {
             $user = $users->get($id);
             if ($user === null) {
                 return null;
@@ -520,6 +522,7 @@ class TeacherDashboardService
                 'attention_awaiting_attempt_id' => $metric['attention_awaiting_attempt_id'] ?? null,
                 'attention_overdue_recipient_id' => $metric['attention_overdue_recipient_id'] ?? null,
                 'recommendation' => $metric['recommendation'],
+                'unread_messages' => (int) ($unreadByStudent[$id] ?? 0),
             ], $user);
         })->filter()->values();
 
@@ -3479,6 +3482,40 @@ class TeacherDashboardService
     private function unreadStudentMessageCount(User $teacher, User $student): int
     {
         return $this->unreadMessageSnapshot($teacher, [(int) $student->id])['count'];
+    }
+
+    /**
+     * @param  list<int>  $studentIds
+     * @return array<int, int>
+     */
+    private function unreadMessageCountsByStudent(User $teacher, array $studentIds): array
+    {
+        if ($studentIds === []) {
+            return [];
+        }
+
+        $notes = TeacherNote::query()
+            ->where('teacher_id', $teacher->id)
+            ->whereIn('student_id', $studentIds)
+            ->whereNull('read_at')
+            ->where(function ($query) {
+                $query->where(function ($direct) {
+                    $direct->whereNull('teacher_assignment_id')
+                        ->where('kind', TeacherNoteKind::StudentMessage->value);
+                })->orWhere(function ($task) {
+                    $task->whereNotNull('teacher_assignment_id')
+                        ->where('kind', TeacherNoteKind::Note->value);
+                });
+            })
+            ->get(['id', 'student_id']);
+
+        $counts = [];
+        foreach ($notes->unique('id') as $note) {
+            $studentId = (int) $note->student_id;
+            $counts[$studentId] = ($counts[$studentId] ?? 0) + 1;
+        }
+
+        return $counts;
     }
 
     /**

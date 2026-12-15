@@ -1162,7 +1162,7 @@ body.teacher-recite-modal-open { overflow: hidden; }
   border: 1px solid var(--teacher-line);
   border-radius: 14px;
   background: var(--teacher-surface);
-  box-shadow: var(--teacher-shadow-soft, 0 1px 2px color-mix(in srgb, var(--teacher-text) 6%, transparent));
+  box-shadow: none;
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__week {
   display: grid;
@@ -2084,7 +2084,7 @@ html[data-theme="dark"] .teacher-dashboard {
   border: 1px solid var(--teacher-line);
   border-radius: 16px;
   background: var(--teacher-surface-raised);
-  box-shadow: var(--teacher-shadow);
+  box-shadow: none;
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-head {
   width: 100%;
@@ -2721,7 +2721,7 @@ html[data-theme="dark"] .teacher-dialog .teacher-attendance__schedule-form input
   border: 1px solid var(--teacher-line);
   border-radius: var(--teacher-radius, 14px);
   background: var(--teacher-surface-raised);
-  box-shadow: var(--teacher-shadow-soft, 0 1px 2px color-mix(in srgb, var(--teacher-text) 6%, transparent));
+  box-shadow: none;
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-card {
   overflow: hidden;

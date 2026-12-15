@@ -40,7 +40,8 @@ class AssignmentImportRowValidatorTest extends TestCase
             $this->assertNull($checked[2]['resolved']['repetition_target']);
 
             $this->assertSame(36, $checked[3]['resolved']['surah_number']);
-            $this->assertSame('tajweed', $checked[3]['resolved']['activity']);
+            $this->assertSame('hifz', $checked[3]['resolved']['activity']);
+            $this->assertSame('sabqi', $checked[3]['resolved']['hifz_category']);
             $this->assertSame('ar.husary', $checked[3]['resolved']['session_settings']['reciter']);
             $this->assertSame(0.75, $checked[3]['resolved']['session_settings']['speed']);
         }
@@ -62,7 +63,7 @@ class AssignmentImportRowValidatorTest extends TestCase
             'speed' => '0.8',
         ]);
 
-        $this->assertContains('Assignment type is not a supported Nazra, Hifz, Sabaq, Sabqi, Manzil, Tajweed, or Revision type.', $result['errors']);
+        $this->assertContains('Assignment type is not a supported Nazra, Hifz, Sabaq, Sabqi, Manzil, or Revision type.', $result['errors']);
         $this->assertContains('Surah name is not a supported English, transliterated, or Arabic surah.', $result['errors']);
         $this->assertContains('Repetition count must be between 1 and 50.', $result['errors']);
         $this->assertContains('Due date must be a real date in YYYY-MM-DD form.', $result['errors']);

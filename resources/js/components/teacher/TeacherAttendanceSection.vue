@@ -7,7 +7,6 @@
       <div class="teacher-page-header">
         <div>
           <h1 class="teacher-page-header__title">{{ t('teacher.nav_attendance') }}<BetaTeacherTip section="attendance" /></h1>
-          <p class="teacher-page-header__hint">{{ t('teacher.attendance_intro') }}</p>
         </div>
       </div>
       <div class="teacher-attendance__page-actions">

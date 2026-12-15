@@ -2,9 +2,7 @@
   <section class="teacher-stack teacher-account-page teacher-profile">
     <header class="teacher-page-header">
       <div>
-        <p class="teacher-kicker">{{ t('teacher.workspace_label') }}</p>
         <h1 class="teacher-page-header__title">{{ t('teacher.nav_settings') }}</h1>
-        <p class="teacher-page-header__hint">{{ t('teacher.account_hint') }}</p>
       </div>
     </header>
 

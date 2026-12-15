@@ -2,7 +2,6 @@
   <section class="teacher-stack teacher-messages-desk" :class="{ 'teacher-messages-desk--focused': mobileShell && threadOpen }" :style="mobileShell && threadOpen ? viewportStyle : undefined">
     <header class="teacher-page-header teacher-page-header--actions" data-tour="teacher-messages">
       <div>
-        <p class="teacher-kicker">{{ t('teacher.workspace_label') }}</p>
         <h1 class="teacher-page-header__title">{{ t('teacher.messages') }}<BetaTeacherTip section="messages" /></h1>
       </div>
       <div class="teacher-page-header__aside d-flex flex-wrap align-items-center gap-2">
@@ -87,7 +86,7 @@
             :message="t('teacher.student_no_results')"
           />
           <ul v-else class="teacher-activity-list teacher-messages-desk__list">
-            <li v-for="student in visibleStudents" :key="student.id">
+            <li v-for="student in visibleStudents" :key="student.id" :class="{ 'has-unread': studentUnread(student) }">
               <button
                 type="button"
                 class="teacher-activity-list__row"
@@ -120,7 +119,7 @@
             :description="t('teacher.guardian_messages_empty_desc')"
           />
           <ul v-else class="teacher-activity-list teacher-messages-desk__list">
-            <li v-for="row in parentThreads" :key="row.key">
+            <li v-for="row in parentThreads" :key="row.key" :class="{ 'has-unread': Number(row.unread || 0) > 0 }">
               <button
                 type="button"
                 class="teacher-activity-list__row"
@@ -255,7 +254,11 @@ export default {
     },
     visibleStudents() {
       const rows = [...(this.students || [])]
-      rows.sort((left, right) => this.studentActivityAt(right) - this.studentActivityAt(left))
+      rows.sort((left, right) => {
+        const unreadDelta = this.studentUnread(right) - this.studentUnread(left)
+        if (unreadDelta !== 0) return unreadDelta
+        return this.studentActivityAt(right) - this.studentActivityAt(left)
+      })
       const q = this.studentQueryDebounced
       if (!q) return rows
       return rows.filter((row) => studentMatchesQuery(row, q))
@@ -342,6 +345,10 @@ export default {
     selectStudent(student) {
       this.threadReturnFocus = document.activeElement
       this.activeStudentId = Number(student?.id) || null
+      if (student && this.studentUnread(student) > 0) {
+        student.unread_messages = 0
+        student.unread = 0
+      }
     },
     closeThread() {
       this.activeStudentId = null

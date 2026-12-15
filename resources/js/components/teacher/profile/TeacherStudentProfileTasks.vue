@@ -94,10 +94,6 @@
           :breakdown-id="`teacher-task-breakdown-${selectedTaskKey}`"
           :meta="detailMetaFacts"
         />
-        <div v-if="selectedInstructions" class="teacher-homework-detail__instructions">
-          <h3 class="teacher-homework-detail__instructions-title">{{ t('teacher.assignment_instructions_label') }}</h3>
-          <p>{{ selectedInstructions }}</p>
-        </div>
       </section>
 
       <section
@@ -116,9 +112,8 @@
       <section
         v-if="detailPhase === 'submitted' || detailPhase === 'done'"
         class="teacher-homework-detail__section"
-        :aria-label="t('teacher.task_view_feedback')"
+        :aria-label="t('teacher.task_give_feedback')"
       >
-        <h3>{{ t('teacher.task_view_feedback') }}</h3>
         <section v-if="detailPhase === 'submitted' && selectedSelfAssessment" class="teacher-student-tasks__self-assessment" :aria-label="t('teacher.assignment_self_assessment')">
           <div>
             <span>{{ t('teacher.assignment_self_assessment') }}</span>
@@ -126,16 +121,6 @@
             <p v-if="selectedSelfAssessment.note || selectedSelfAssessment.help_request">{{ selectedSelfAssessment.note || selectedSelfAssessment.help_request }}</p>
           </div>
         </section>
-        <label v-if="detailPhase === 'submitted' && canRequestRevision" class="teacher-homework-review__label" :for="`teacher-profile-revision-${selectedAssignment.id}`">{{ t('teacher.correction_feedback_label') }}</label>
-        <textarea
-          v-if="detailPhase === 'submitted' && canRequestRevision"
-          :id="`teacher-profile-revision-${selectedAssignment.id}`"
-          v-model="revisionNote"
-          class="form-control form-control-sm"
-          rows="2"
-          maxlength="2000"
-          :placeholder="t('teacher.correction_feedback_placeholder')"
-        ></textarea>
         <TeacherAudioFeedbackComposer
           v-if="detailPhase === 'submitted' && selectedAssignment"
           :key="selectedAssignment.id"
@@ -180,7 +165,6 @@
 
     </article>
       <template v-if="detailPhase === 'submitted' && canComplete && lifecycle !== 'revision_requested'" #footer>
-        <button type="button" class="btn btn-outline-secondary" :disabled="Boolean(actionBusy)" @click="requestRevision">{{ t('teacher.task_request_correction') }}</button>
         <button type="button" class="btn btn-primary" :disabled="Boolean(actionBusy)" @click="markComplete">{{ t('teacher.task_mark_complete') }}</button>
       </template>
       <template v-else-if="detailPhase === 'todo'" #footer>

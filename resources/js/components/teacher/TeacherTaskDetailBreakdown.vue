@@ -1,9 +1,8 @@
 <template>
   <section class="teacher-task-breakdown" :aria-labelledby="breakdownId">
     <p :id="breakdownId" class="visually-hidden">{{ t('teacher.task_detail_breakdown_title') }}</p>
-    <header v-if="!compact" class="teacher-task-breakdown__hero">
-      <p v-if="statusSummary" class="teacher-task-breakdown__status">{{ statusSummary }}</p>
-      <p v-if="nextStepHint" class="teacher-task-breakdown__next">{{ nextStepHint }}</p>
+    <header v-if="!compact && statusSummary" class="teacher-task-breakdown__hero">
+      <p class="teacher-task-breakdown__status">{{ statusSummary }}</p>
     </header>
 
     <dl v-if="meta.length" class="teacher-task-breakdown__meta">
@@ -28,15 +27,13 @@
         <article
           v-if="progressPercent !== null && progressLabel"
           class="teacher-task-breakdown__progress"
-          :class="{ 'is-ai': isAiRecite }"
         >
-          <div class="teacher-task-breakdown__progress-head">
-            <i :class="isAiRecite ? 'bi bi-soundwave' : 'bi bi-bullseye'" aria-hidden="true"></i>
-            <div>
+          <div class="teacher-task-breakdown__progress-copy">
+            <div class="teacher-task-breakdown__progress-topline">
               <span class="teacher-task-breakdown__progress-kicker">{{ requirementLabel }}</span>
               <strong class="teacher-task-breakdown__progress-value">{{ progressPercent }}%</strong>
-              <span class="teacher-task-breakdown__progress-count">{{ progressLabel }}</span>
             </div>
+            <span class="teacher-task-breakdown__progress-count">{{ progressLabel }}</span>
           </div>
           <div
             class="teacher-task-breakdown__progress-bar"
@@ -94,7 +91,6 @@ import {
   resolveTaskLifecycle,
   TASK_LIFECYCLE,
   teacherTaskDetailTimeline,
-  teacherTaskNextStepHint,
   teacherTaskProgressPercent,
   teacherTaskStatusSummary,
 } from '../../scripts/teacher/taskState'
@@ -117,17 +113,6 @@ export default {
     statusSummary() {
       if (resolveTaskLifecycle(this.recipient) === TASK_LIFECYCLE.COMPLETED) return ''
       return teacherTaskStatusSummary(this.recipient, this.t.bind(this))
-    },
-    nextStepHint() {
-      if (resolveTaskLifecycle(this.recipient) === TASK_LIFECYCLE.COMPLETED) {
-        const at = this.recipient?.completion_evidence?.teacher_reviewed_at
-          || this.recipient?.completed_at
-          || this.recipient?.student_submitted_at
-        return at ? this.formatWhen(at) : ''
-      }
-      const hint = teacherTaskNextStepHint(this.recipient, this.t.bind(this))
-      if (!hint || hint === teacherTaskStatusSummary(this.recipient, this.t.bind(this))) return ''
-      return hint
     },
     timeline() {
       return teacherTaskDetailTimeline(this.recipient, this.t.bind(this), this.formatWhen)
