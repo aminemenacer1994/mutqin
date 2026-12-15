@@ -41,6 +41,7 @@ assert.match(studentMarkers, /--dash-ds-surface: var\(--teacher-surface\)/, 'Stu
 assert.match(teacherCss, /\.teacher-nav__link:focus-visible/, 'Teacher/parent mobile nav exposes keyboard focus')
 
 assert.match(onboarding, /ConnectionOnboarding/, 'Auth onboarding view is wired')
+assert.match(onboarding, /connections_flow_title/, 'Connection onboarding explains teacher-student-parent flow')
 assert.doesNotMatch(read('../../resources/js/components/parent/ParentFamilySettings.vue'), /ParentPlatformSwitch/, 'Parent profile does not switch workspace')
 assert.match(studentVue, /platform_switch_url|platform_switch/, 'Student settings expose authorised platform switching')
 

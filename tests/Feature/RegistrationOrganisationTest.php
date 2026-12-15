@@ -52,7 +52,7 @@ class RegistrationOrganisationTest extends TestCase
             'password' => 'secret12',
             'password_confirmation' => 'secret12',
             'account_role' => 'student',
-        ])->assertRedirect(route('memorisation'));
+        ])->assertRedirect(route('onboarding.connections'));
 
         $student = User::where('email', 'student-free@example.com')->firstOrFail();
         $this->assertSame(AccountRole::Student, $student->account_role);
@@ -319,7 +319,6 @@ class RegistrationOrganisationTest extends TestCase
             ->assertDontSee('data-organisation-catalog', false)
             ->assertDontSee('name="organisation_type"', false)
             ->assertDontSee('organisation-type-madrassa', false)
-            ->assertSee('name="account_role" value="individual"', false)
-            ->assertDontSee('data-register-step="purpose"', false);
+            ->assertSee('data-register-step="purpose"', false);
     }
 }

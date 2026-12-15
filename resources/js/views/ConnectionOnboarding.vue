@@ -9,6 +9,24 @@
         <p v-if="steps.length > 1" class="teacher-meta mb-0">{{ stepIndex + 1 }} / {{ steps.length }}</p>
       </header>
 
+      <div v-if="showFlowOverview" class="auth-field mb-0">
+        <p class="form-label mb-2">{{ t('ui.connections_flow_title') }}</p>
+        <ol class="connections-flow list-unstyled d-flex flex-wrap align-items-center gap-2 mb-2" :aria-label="t('ui.connections_flow_title')">
+          <li class="connections-flow__step" :class="{ 'is-you': flowYou === 'teacher' }">
+            <span class="connections-flow__label">{{ t('ui.connections_flow_teacher') }}</span>
+          </li>
+          <li class="connections-flow__arrow teacher-meta" aria-hidden="true">{{ t('ui.connections_flow_arrow') }}</li>
+          <li class="connections-flow__step" :class="{ 'is-you': flowYou === 'student' }">
+            <span class="connections-flow__label">{{ t('ui.connections_flow_student') }}</span>
+          </li>
+          <li class="connections-flow__arrow teacher-meta" aria-hidden="true">{{ t('ui.connections_flow_arrow') }}</li>
+          <li class="connections-flow__step" :class="{ 'is-you': flowYou === 'parent' }">
+            <span class="connections-flow__label">{{ t('ui.connections_flow_parent') }}</span>
+          </li>
+        </ol>
+        <p class="teacher-meta mb-0">{{ flowRoleHint }}</p>
+      </div>
+
       <p v-if="error" class="alert alert-danger auth-alert" role="alert">{{ error }}</p>
       <p v-if="notice" class="alert alert-success auth-alert" role="status">{{ notice }}</p>
 
@@ -205,6 +223,12 @@
             <p class="form-label">{{ t('ui.connections_parent_optional_title') }}</p>
             <p class="teacher-meta">{{ t('ui.connections_parent_optional_help') }}</p>
             <input v-model="parentLinkCode" type="text" class="form-control" maxlength="32" :disabled="busy" :placeholder="t('ui.connections_parent_code_placeholder')">
+            <ul v-if="guardians.length" class="list-unstyled mt-3 mb-0">
+              <li class="teacher-meta mb-1">{{ t('ui.connections_guardians_linked') }}</li>
+              <li v-for="row in guardians" :key="row.id" class="teacher-meta">
+                {{ row.parent_name || ('#' + row.id) }} · {{ row.status }}
+              </li>
+            </ul>
             <button type="button" class="btn auth-submit mt-2" :disabled="busy || !parentLinkCode.trim()" @click="redeemParentCode">
               {{ t('ui.connections_continue') }}
             </button>
@@ -252,6 +276,7 @@ export default {
       groupMemberships: [],
       taughtGroups: [],
       children: [],
+      guardians: [],
       institution: null,
       onboarding: this.auth.connection_onboarding || { completed: [], skipped: [], finished: false },
       busy: false,
@@ -319,6 +344,22 @@ export default {
     currentStep() {
       return this.steps[this.stepIndex] || 'done'
     },
+    showFlowOverview() {
+      return this.bootstrapped && this.currentStep !== 'done' && this.features.teacher && this.features.parent
+    },
+    flowYou() {
+      if (this.isTeacher) return 'teacher'
+      if (this.isParent) return 'parent'
+      if (this.isStudent || this.currentStep === 'class' || this.currentStep === 'consent' || this.currentStep === 'parent') {
+        return 'student'
+      }
+      return null
+    },
+    flowRoleHint() {
+      if (this.isTeacher) return this.t('ui.connections_flow_teacher_hint')
+      if (this.isParent) return this.t('ui.connections_flow_parent_hint')
+      return this.t('ui.connections_flow_student_hint')
+    },
     stepLede() {
       if (this.currentStep === 'institution') return this.t('ui.connections_institution_title')
       if (this.currentStep === 'class') {
@@ -360,6 +401,7 @@ export default {
       this.groupMemberships = data.group_memberships || []
       this.taughtGroups = data.taught_groups || []
       this.children = data.children || []
+      this.guardians = data.guardians || []
       this.institution = data.institution || null
       this.onboarding = data.onboarding || this.onboarding
       this.features = data.features || this.features
@@ -479,7 +521,10 @@ export default {
     async redeemParentCode() {
       await this.patch({ step: 'parent', parent_link_code: this.parentLinkCode.trim() })
       this.parentLinkCode = ''
-      this.finish()
+      this.notice = this.t('ui.connections_parent_linked')
+      if (this.guardians.length) {
+        this.goNextAfter('parent')
+      }
     },
     async acceptParentInvite() {
       await this.patch({ step: 'parent', parent_invite_token: this.parentInviteToken.trim() })

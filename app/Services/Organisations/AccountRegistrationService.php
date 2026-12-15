@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Auth\UserRoleService;
 use App\Support\ParentFeatures;
 use App\Support\TeacherFeatures;
+use App\Support\Registration\EcosystemRegistration;
 use App\Support\TeacherOnboarding;
 
 /**
@@ -43,6 +44,7 @@ class AccountRegistrationService
             ])->save();
 
             $this->roles->syncPrimaryRoleGrant($user->refresh(), AccountRole::Parent);
+            EcosystemRegistration::seedConnectionOnboarding($user->refresh(), AccountRole::Parent);
 
             return;
         }
@@ -61,5 +63,7 @@ class AccountRegistrationService
         if ($role === AccountRole::Teacher) {
             TeacherOnboarding::offer($user->refresh());
         }
+
+        EcosystemRegistration::seedConnectionOnboarding($user->refresh(), $role);
     }
 }

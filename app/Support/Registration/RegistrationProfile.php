@@ -49,12 +49,11 @@ final class RegistrationProfile
     }
 
     /**
-     * Role selection on register is hidden for now; new accounts default to individual.
-     * Other roles can still be assigned server-side when needed (e.g. tests, admin).
+     * Step 2 on register: individual vs student vs teacher vs parent.
      */
     public static function showsPurposeStepOnRegister(): bool
     {
-        return false;
+        return EcosystemRegistration::showsRolePickerOnRegister();
     }
 
     /**

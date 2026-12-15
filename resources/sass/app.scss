@@ -636,6 +636,24 @@ html[data-theme="dark"] .app-navbar-logo--dark {
     max(clamp(1rem, 4.5vw, 1.75rem), env(safe-area-inset-right, 0px));
 }
 
+.connections-flow__step {
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.connections-flow__step.is-you {
+  border-color: color-mix(in srgb, var(--accent, #8b6914) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent, #8b6914) 12%, transparent);
+}
+
+.connections-flow__arrow {
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
 .auth-panel {
   width: min(28rem, 100%);
   display: grid;

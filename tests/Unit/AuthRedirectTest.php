@@ -65,7 +65,7 @@ class AuthRedirectTest extends TestCase
         $this->assertSame(route('parent.dashboard', absolute: false), AuthRedirect::path($user->fresh()));
     }
 
-    public function test_just_registered_student_without_organisation_goes_to_memorisation(): void
+    public function test_just_registered_student_without_organisation_goes_to_connect(): void
     {
         $this->enableTeacherFeatures();
 
@@ -75,7 +75,7 @@ class AuthRedirectTest extends TestCase
         ]);
 
         $this->assertSame(
-            route('memorisation', absolute: false),
+            route('onboarding.connections', absolute: false),
             AuthRedirect::path($student, justRegistered: true),
         );
     }

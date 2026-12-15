@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\PlatformContext;
 use App\Models\User;
+use App\Support\Registration\EcosystemRegistration;
 
 /**
  * Single post-auth destination for login / guest redirects.
@@ -13,7 +14,7 @@ use App\Models\User;
  * workspace, and everyone else on memorisation.
  * Unverified accounts go to the email verification notice when verification is enabled.
  * Get Pro from /pricing stores a plan and resumes Stripe checkout after auth.
- * Connection setup is optional via Connect — never forced after signup.
+ * New student and parent accounts are steered once into Connect; skipping remains allowed.
  * Existing teachers with no classroom-setup record keep the dashboard.
  * On beta.mutqin.ai, new teachers complete the private beta setup first.
  */
@@ -25,6 +26,13 @@ final class AuthRedirect
         // Google users with a trusted provider-verified email already have email_verified_at set.
         if ($user !== null && ! $user->hasVerifiedEmail()) {
             return 'verification.notice';
+        }
+
+        if ($user !== null && $justRegistered) {
+            $connect = EcosystemRegistration::justRegisteredRouteName($user);
+            if ($connect !== null) {
+                return $connect;
+            }
         }
 
         if ($user !== null && TeacherBeta::enforced()) {
