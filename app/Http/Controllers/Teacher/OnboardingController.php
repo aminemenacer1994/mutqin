@@ -19,7 +19,7 @@ class OnboardingController extends Controller
         TeacherFeatures::abortUnlessEnabled();
 
         if (TeacherBeta::enforced($request)) {
-            return app(BetaOnboardingController::class)->show($request);
+            return redirect()->route('teacher.dashboard');
         }
 
         $user = $this->teacher($request);

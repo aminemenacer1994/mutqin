@@ -16,7 +16,7 @@ for (const file of ['views/BetaTeacherOnboarding.vue', 'components/teacher/BetaT
     postcss.parse(result.code).walkRules(rule => {
       if (!rule.nodes.some(node => node.prop === 'transform' && /scaleX\(-1\)/.test(node.value))) return
       for (const selector of rule.selector.split(',')) {
-        assert.match(selector, /\.bi-(arrow-right|chevron-right)/, `Mirroring must target a directional icon, not Arabic text: ${selector}`)
+        assert.match(selector, /\.bi-(arrow-right|chevron-right|chevron-left)/, `Mirroring must target a directional icon, not Arabic text: ${selector}`)
       }
     })
   }

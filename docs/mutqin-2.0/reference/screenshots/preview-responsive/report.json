@@ -1,0 +1,229 @@
+{
+  "capturedAt": "2026-12-15T16:38:55.530Z",
+  "report": [
+    {
+      "route": "/preview",
+      "viewport": "390",
+      "theme": "light",
+      "overflow": false,
+      "file": "preview_390_light.png"
+    },
+    {
+      "route": "/preview/teachers",
+      "viewport": "390",
+      "theme": "light",
+      "overflow": false,
+      "file": "preview_teachers_390_light.png"
+    },
+    {
+      "route": "/preview/learning",
+      "viewport": "390",
+      "theme": "light",
+      "overflow": false,
+      "file": "preview_learning_390_light.png"
+    },
+    {
+      "route": "/preview/resources",
+      "viewport": "390",
+      "theme": "light",
+      "overflow": false,
+      "file": "preview_resources_390_light.png"
+    },
+    {
+      "route": "/preview",
+      "viewport": "768",
+      "theme": "light",
+      "overflow": false,
+      "file": "preview_768_light.png"
+    },
+    {
+      "route": "/preview/teachers",
+      "viewport": "768",
+      "theme": "light",
+      "overflow": false,
+      "file": "preview_teachers_768_light.png"
+    },
+    {
+      "route": "/preview/learning",
+      "viewport": "768",
+      "theme": "light",
+      "overflow": false,
+      "file": "preview_learning_768_light.png"
+    },
+    {
+      "route": "/preview/resources",
+      "viewport": "768",
+      "theme": "light",
+      "overflow": false,
+      "file": "preview_resources_768_light.png"
+    },
+    {
+      "route": "/preview",
+      "viewport": "1280",
+      "theme": "light",
+      "overflow": false,
+      "file": "preview_1280_light.png"
+    },
+    {
+      "route": "/preview/teachers",
+      "viewport": "1280",
+      "theme": "light",
+      "overflow": false,
+      "file": "preview_teachers_1280_light.png"
+    },
+    {
+      "route": "/preview/learning",
+      "viewport": "1280",
+      "theme": "light",
+      "overflow": false,
+      "file": "preview_learning_1280_light.png"
+    },
+    {
+      "route": "/preview/resources",
+      "viewport": "1280",
+      "theme": "light",
+      "overflow": false,
+      "file": "preview_resources_1280_light.png"
+    },
+    {
+      "route": "/preview",
+      "viewport": "1440",
+      "theme": "light",
+      "overflow": false,
+      "file": "preview_1440_light.png"
+    },
+    {
+      "route": "/preview/teachers",
+      "viewport": "1440",
+      "theme": "light",
+      "overflow": false,
+      "file": "preview_teachers_1440_light.png"
+    },
+    {
+      "route": "/preview/learning",
+      "viewport": "1440",
+      "theme": "light",
+      "overflow": false,
+      "file": "preview_learning_1440_light.png"
+    },
+    {
+      "route": "/preview/resources",
+      "viewport": "1440",
+      "theme": "light",
+      "overflow": false,
+      "file": "preview_resources_1440_light.png"
+    },
+    {
+      "route": "/preview",
+      "viewport": "390",
+      "theme": "dark",
+      "overflow": false,
+      "file": "preview_390_dark.png"
+    },
+    {
+      "route": "/preview/teachers",
+      "viewport": "390",
+      "theme": "dark",
+      "overflow": false,
+      "file": "preview_teachers_390_dark.png"
+    },
+    {
+      "route": "/preview/learning",
+      "viewport": "390",
+      "theme": "dark",
+      "overflow": false,
+      "file": "preview_learning_390_dark.png"
+    },
+    {
+      "route": "/preview/resources",
+      "viewport": "390",
+      "theme": "dark",
+      "overflow": false,
+      "file": "preview_resources_390_dark.png"
+    },
+    {
+      "route": "/preview",
+      "viewport": "768",
+      "theme": "dark",
+      "overflow": false,
+      "file": "preview_768_dark.png"
+    },
+    {
+      "route": "/preview/teachers",
+      "viewport": "768",
+      "theme": "dark",
+      "overflow": false,
+      "file": "preview_teachers_768_dark.png"
+    },
+    {
+      "route": "/preview/learning",
+      "viewport": "768",
+      "theme": "dark",
+      "overflow": false,
+      "file": "preview_learning_768_dark.png"
+    },
+    {
+      "route": "/preview/resources",
+      "viewport": "768",
+      "theme": "dark",
+      "overflow": false,
+      "file": "preview_resources_768_dark.png"
+    },
+    {
+      "route": "/preview",
+      "viewport": "1280",
+      "theme": "dark",
+      "overflow": false,
+      "file": "preview_1280_dark.png"
+    },
+    {
+      "route": "/preview/teachers",
+      "viewport": "1280",
+      "theme": "dark",
+      "overflow": false,
+      "file": "preview_teachers_1280_dark.png"
+    },
+    {
+      "route": "/preview/learning",
+      "viewport": "1280",
+      "theme": "dark",
+      "overflow": false,
+      "file": "preview_learning_1280_dark.png"
+    },
+    {
+      "route": "/preview/resources",
+      "viewport": "1280",
+      "theme": "dark",
+      "overflow": false,
+      "file": "preview_resources_1280_dark.png"
+    },
+    {
+      "route": "/preview",
+      "viewport": "1440",
+      "theme": "dark",
+      "overflow": false,
+      "file": "preview_1440_dark.png"
+    },
+    {
+      "route": "/preview/teachers",
+      "viewport": "1440",
+      "theme": "dark",
+      "overflow": false,
+      "file": "preview_teachers_1440_dark.png"
+    },
+    {
+      "route": "/preview/learning",
+      "viewport": "1440",
+      "theme": "dark",
+      "overflow": false,
+      "file": "preview_learning_1440_dark.png"
+    },
+    {
+      "route": "/preview/resources",
+      "viewport": "1440",
+      "theme": "dark",
+      "overflow": false,
+      "file": "preview_resources_1440_dark.png"
+    }
+  ]
+}

@@ -223,6 +223,10 @@ const Homepage = lazyPage(
     () => import(/* webpackChunkName: "homepage" */ './views/Homepage.vue'),
     { feature: 'homepage' }
 );
+const Mutqin20Landing = lazyPage(
+    () => import(/* webpackChunkName: "mutqin20-landing" */ './views/Mutqin20Landing.vue'),
+    { feature: 'mutqin20-landing' }
+);
 const About = lazyPage(
     () => import(/* webpackChunkName: "about" */ './views/About.vue'),
     { feature: 'about' }
@@ -477,6 +481,7 @@ async function bootstrapApp() {
         // Standalone Madani page Blade island (not the Memorisation workspace children).
         'madani-spread': MadaniSpread,
         homepage: Homepage,
+        'mutqin20-landing': Mutqin20Landing,
         memorisation: Memorisation,
         'hifz-examination': HifzExamination,
         'user-dashboard': UserDashboard,

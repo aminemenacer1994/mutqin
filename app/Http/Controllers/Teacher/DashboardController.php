@@ -36,9 +36,6 @@ class DashboardController extends Controller
         if ($teacherBeta) {
             $user = app(TeacherBetaInvitationService::class)->ensurePersonalClassroom($user);
         }
-        if ($teacherBeta && TeacherOnboarding::isActive($user)) {
-            return redirect()->route('teacher.onboarding');
-        }
         $aiUsage = $teacherBeta
             ? app(UserAiReciteUsageService::class)->inspect($user)
             : null;

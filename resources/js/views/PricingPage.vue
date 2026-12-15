@@ -11,12 +11,12 @@
     <section id="pricing" class="pricing-intro">
       <div class="wrap">
         <header class="section-head" data-reveal>
-          <p class="section-kicker">{{ t('homepage.pricing.kicker') }}</p>
-          <h1 class="pricing-title">{{ pricingT('title') }}</h1>
-          <p class="section-sub">{{ pricingT('subtitle') }}</p>
+          <p v-if="!embedded" class="section-kicker">{{ t('homepage.pricing.kicker') }}</p>
+          <component :is="embedded ? 'h2' : 'h1'" class="pricing-title">{{ embedded ? t('homepage.preview.m20.plans.title') : pricingT('title') }}</component>
+          <p class="section-sub">{{ embedded ? t('homepage.preview.m20.plans.subtitle') : pricingT('subtitle') }}</p>
         </header>
 
-        <div v-if="showBillingSwitch" class="pricing-toolbar" data-reveal>
+        <div v-if="showBillingSwitch && !embedded" class="pricing-toolbar" data-reveal>
           <div class="pricing-switch" :class="{ 'pricing-switch--three': lifetimeEnabled && annualEnabled }" role="group" :aria-label="t('pricingPage.billingToggleLabel')">
             <button
               type="button"
@@ -49,7 +49,39 @@
           </div>
         </div>
 
-        <div class="pricing-grid">
+        <div v-if="embedded" class="pricing-audience-shell" data-reveal>
+          <p class="pricing-audience__compare">{{ t('homepage.preview.m20.plans.compareLabel') }}</p>
+          <div class="pricing-audience">
+            <article
+              v-for="plan in audiencePlans"
+              :key="plan.id"
+              class="pricing-audience__plan"
+              :class="`pricing-audience__plan--${plan.id}`"
+            >
+              <p class="pricing-audience__audience">{{ plan.audience }}</p>
+              <h3 class="pricing-audience__name">{{ plan.name }}</h3>
+              <p v-if="plan.priceLabel" class="pricing-audience__eyebrow">{{ plan.priceLabel }}</p>
+              <div class="pricing-audience__price">
+                <span class="pricing-audience__currency">{{ currencySymbol }}</span>
+                <span class="pricing-audience__amount">{{ plan.amount }}</span>
+                <span v-if="plan.period" class="pricing-audience__period">{{ plan.period }}</span>
+              </div>
+              <p class="pricing-audience__blurb">{{ plan.blurb }}</p>
+              <a
+                :href="plan.href"
+                class="pricing-audience__cta"
+                :class="{ 'is-solid': plan.solid }"
+                data-public-register="1"
+              >{{ plan.cta }}</a>
+              <ul v-if="plan.features.length" class="pricing-audience__features pricing-audience__features--compact">
+                <li v-for="feature in plan.features" :key="feature">{{ feature }}</li>
+              </ul>
+              <a v-if="plan.secondaryHref" class="pricing-audience__more" :href="plan.secondaryHref">{{ plan.secondary }}</a>
+            </article>
+          </div>
+        </div>
+
+        <div v-else class="pricing-grid">
           <article
             v-for="plan in plans"
             :key="plan.id"
@@ -147,7 +179,7 @@
           </span>
         </p>
 
-        <div v-if="landingPreview" class="pricing-preview-notes wrap" data-reveal>
+        <div v-if="landingPreview && !embedded" class="pricing-preview-notes wrap" data-reveal>
           <p class="pricing-preview-notes__lead">{{ pricingT('disclaimer') }}</p>
           <ul class="pricing-preview-notes__list">
             <li>{{ pricingT('limitsNote') }}</li>
@@ -168,6 +200,7 @@ import { getSavedTheme, setGlobalTheme } from '../utils/theme';
 import { trackEvent as trackAckeeEvent, ACKEE_EVENTS } from '../scripts/analytics/ackee.js';
 import { bindRevealObserver, mountPreviewPageEnter } from '../composables/usePreviewMotion.js';
 import { canOfferPremiumPlusTrial, cardIdFromTier, resolvePricingCta } from '../utils/subscriptionCta.js';
+import { publicRegisterHref } from '../scripts/analytics/registerLinks.js';
 
 function readBillingDisplay() {
   const billing = window.mutqinBilling || {};
@@ -217,7 +250,7 @@ export default {
     },
   },
   setup(props) {
-    const { t, te } = useI18n();
+    const { t, te, locale } = useI18n();
     const landingPreview = computed(() => {
       if (props.landingPreview) {
         return true;
@@ -413,6 +446,55 @@ export default {
       percent: annualDiscountPercent,
     }));
 
+    const audienceFeatureList = (id) => ['a', 'b', 'c'].map((key) => t(`homepage.preview.m20.plans.${id}.features.${key}`));
+
+    const audiencePlans = computed(() => {
+      if (!props.embedded) return [];
+      void locale.value;
+      const freePeriod = t('homepage.preview.m20.plans.freePeriod');
+      const register = (intent) => publicRegisterHref({ intent });
+      const freePlan = (id) => ({
+        id,
+        name: t(`homepage.preview.m20.plans.${id}.name`),
+        audience: t(`homepage.preview.m20.plans.${id}.audience`),
+        amount: '0',
+        period: freePeriod,
+        blurb: t(`homepage.preview.m20.plans.${id}.blurb`),
+        summary: t(`homepage.preview.m20.plans.${id}.summary`),
+        cta: t(`homepage.preview.m20.plans.${id}.cta`),
+        href: register(id),
+        features: audienceFeatureList(id),
+        solid: id === 'teacher',
+        hint: '',
+        priceLabel: '',
+        secondary: '',
+        secondaryHref: '',
+      });
+
+      return [
+        freePlan('teacher'),
+        freePlan('parent'),
+        freePlan('student'),
+        {
+          id: 'individual',
+          name: t('homepage.preview.m20.plans.individual.name'),
+          audience: t('homepage.preview.m20.plans.individual.audience'),
+          amount: billingDisplay.premiumMonthly,
+          period: t('homepage.pricing.perMonth'),
+          blurb: t('homepage.preview.m20.plans.individual.blurb'),
+          summary: t('homepage.preview.m20.plans.individual.summary'),
+          cta: t('homepage.preview.m20.plans.individual.cta'),
+          href: register('individual'),
+          features: audienceFeatureList('individual'),
+          solid: false,
+          priceLabel: t('homepage.preview.m20.plans.individual.priceLabel'),
+          hint: t('homepage.preview.m20.plans.individual.hint'),
+          secondary: t('homepage.preview.m20.plans.individual.secondary'),
+          secondaryHref: '/pricing',
+        },
+      ];
+    });
+
     const plans = computed(() => {
       const included = t('pricingPage.comparisonValues.included');
       const unlimited = t('pricingPage.comparisonValues.unlimited');
@@ -531,6 +613,7 @@ export default {
       billingBusy,
       currentTheme,
       currencySymbol,
+      audiencePlans,
       plans,
       onBillingSubmit,
       onUpgradeClick,

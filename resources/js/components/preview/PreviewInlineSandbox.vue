@@ -11,6 +11,7 @@
       <p class="section-sub">{{ subtitle }}</p>
     </header>
 
+    <p v-if="notice" class="preview-inline-sandbox__notice">{{ notice }}</p>
     <p v-if="errorMessage" class="preview-inline-sandbox__error" role="alert">{{ errorMessage }}</p>
     <p v-else-if="seedHint" class="preview-inline-sandbox__hint">{{ seedHint }}</p>
 
@@ -85,6 +86,7 @@ export default {
     toolbarLabel: { type: String, default: 'Demo experience' },
     frameTitle: { type: String, default: 'Mutqin demo workspace' },
     placeholderLabel: { type: String, default: 'Choose an experience and open the workspace here.' },
+    notice: { type: String, default: '' },
     seedHint: {
       type: String,
       default: 'If launch fails, run: php artisan mutqin:seed-organisation-network',

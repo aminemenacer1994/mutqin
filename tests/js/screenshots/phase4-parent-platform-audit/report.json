@@ -3,9 +3,7 @@
     {
       "viewport": "desktop",
       "theme": "light",
-      "issues": [
-        "nav missing: overview"
-      ]
+      "issues": []
     },
     {
       "viewport": "desktop",

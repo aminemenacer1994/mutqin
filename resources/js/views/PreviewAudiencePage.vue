@@ -1,13 +1,5 @@
 <template>
   <div ref="pageRoot" class="homepage preview-audience homepage--preview" :data-theme="currentTheme">
-    <p class="homepage-preview-banner" role="status">
-      <i class="bi bi-eye" aria-hidden="true"></i>
-      <span>
-        <strong>{{ t('homepage.preview.bannerLabel') }}</strong>
-        {{ t('homepage.preview.bannerDetail') }}
-      </span>
-    </p>
-
     <nav class="preview-audience__nav wrap" aria-label="Preview navigation">
       <a class="preview-audience__nav-back" href="/preview">
         <i class="bi bi-arrow-left" aria-hidden="true"></i>
@@ -71,17 +63,12 @@
     >
       <div class="wrap" :class="{ 'preview-audience__spotlight-row--reverse': idx % 2 === 1 }">
         <div class="preview-audience__spotlight-row">
-          <figure class="preview-browser">
-            <img
-              class="preview-browser__shot"
-              :src="spotlightImageUrl(spot.asset)"
-              :alt="spot.alt"
-              width="1440"
-              height="900"
-              loading="lazy"
-              decoding="async"
-            >
-          </figure>
+          <div class="preview-audience__board">
+            <role-placeholder
+              :variant="boardVariant"
+              :detail="spot.id === 'secondary'"
+            />
+          </div>
           <div class="preview-audience__spotlight-copy" data-reveal>
             <h2 :id="`preview-spotlight-${spot.id}`">{{ spot.title }}</h2>
             <p>{{ spot.body }}</p>
@@ -97,7 +84,6 @@
           <a class="preview-audience__premium-link" href="/preview/pricing">{{ audienceT('premium.cta') }}</a>
         </p>
         <p>{{ audienceT('footnote') }}</p>
-        <p class="preview-classroom__caption">{{ audienceT('authenticCaption') }}</p>
       </div>
     </section>
     </main>
@@ -107,6 +93,7 @@
 <script>
 import { computed, onMounted, onUnmounted, ref, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
+import RolePlaceholder from '../components/preview/RolePlaceholder.vue';
 import { getSavedTheme, setGlobalTheme } from '../utils/theme';
 import { trackSeoLandingView } from '../scripts/seoTools/track.js';
 import { bindRevealObserver, mountPreviewPageEnter } from '../composables/usePreviewMotion.js';
@@ -123,6 +110,7 @@ const LOCALE_ROOT = {
 
 export default {
   name: 'PreviewAudiencePage',
+  components: { RolePlaceholder },
   props: {
     audience: {
       type: String,
@@ -144,14 +132,13 @@ export default {
       return t(`${LOCALE_ROOT.teachers}.${key}`);
     };
 
-    const previewAssetUrl = (basename) => `/preview/assets/${basename}.png`;
-
-    const spotlightImageUrl = (asset) => {
-      if (!asset) return '';
-      if (asset.startsWith('/')) return asset;
-
-      return previewAssetUrl(asset);
-    };
+    const boardVariant = computed(() => ({
+      teachers: 'teacher',
+      students: 'student',
+      parents: 'parent',
+      learning: 'learn',
+      institutions: 'teacher',
+    }[props.audience] || 'teacher'));
 
     const audienceNav = computed(() => [
       { id: 'teachers', href: '/preview/teachers', label: t('previewTeachers.nav.teachers') },
@@ -186,10 +173,8 @@ export default {
 
     const spotlights = computed(() => spotlightIds.value.map((id) => ({
       id,
-      asset: audienceT(`spotlights.${id}.asset`),
       title: audienceT(`spotlights.${id}.title`),
       body: audienceT(`spotlights.${id}.body`),
-      alt: audienceT(`spotlights.${id}.alt`),
     })));
 
     let disconnectReveals = () => {};
@@ -232,9 +217,9 @@ export default {
       audience: toRef(props, 'audience'),
       audienceT,
       audienceNav,
+      boardVariant,
       capabilityItems,
       spotlights,
-      spotlightImageUrl,
       showPremiumCallout,
       currentTheme,
       pageRoot,

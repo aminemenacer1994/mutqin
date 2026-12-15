@@ -337,6 +337,7 @@ Route::middleware('auth:sanctum')->group(function () {
                 Route::post('/guidance/dismiss', [TeacherDashboardController::class, 'dismissGuidance'])->name('api.teacher.guidance.dismiss');
                 Route::patch('/onboarding', [BetaOnboardingController::class, 'update']);
                 Route::post('/onboarding/students', [BetaOnboardingController::class, 'addStudent'])->middleware('throttle:10,1,api-teacher-onboarding-students');
+                Route::post('/onboarding/students/sample', [BetaOnboardingController::class, 'addSampleStudents'])->middleware('throttle:5,1,api-teacher-onboarding-sample');
                 Route::get('/students', [TeacherDashboardController::class, 'students'])->name('api.teacher.students');
                 Route::get('/attendance', [TeacherDashboardController::class, 'attendance'])->name('api.teacher.attendance');
                 Route::post('/attendance/groups/{group}/lessons', [TeacherDashboardController::class, 'scheduleLesson'])->name('api.teacher.attendance.lessons.store');

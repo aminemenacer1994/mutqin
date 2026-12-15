@@ -13,6 +13,9 @@
       {{ homepageT('bannerDetail') }}
     </span>
   </p>
+    <preview-landing-nav v-if="landingPreview" />
+
+    <main id="main-content">
     <section class="hero" aria-labelledby="homepage-hero-title">
       <div class="hero__glow" aria-hidden="true"></div>
       <div class="hero__inner">
@@ -27,8 +30,8 @@
               {{ homepageT('hero.title') }}
             </h1>
             <ul
-              v-if="!landingPreview"
               class="hero__pillars"
+              :class="{ 'hero__pillars--preview': landingPreview }"
               :aria-label="t('homepage.hero.pillarsLabel')"
               :data-hero-enter="landingPreview ? '' : null"
               :style="landingPreview ? { '--hero-delay': '60ms' } : undefined"
@@ -49,7 +52,6 @@
               :style="landingPreview ? { '--hero-delay': '120ms' } : undefined"
             >{{ homepageT('hero.mobileDesc') }}</p>
             <p
-              v-if="!landingPreview"
               class="hero__audience"
               :data-hero-enter="landingPreview ? '' : null"
               :style="landingPreview ? { '--hero-delay': '180ms' } : undefined"
@@ -93,9 +95,29 @@
             </div>
 
             <div
-              v-if="!landingPreview"
+              v-if="landingPreview"
+              class="preview-audience-shortcuts"
+              :data-hero-enter="landingPreview ? '' : null"
+              :style="landingPreview ? { '--hero-delay': '280ms' } : undefined"
+            >
+              <a
+                v-for="shortcut in previewAudienceShortcuts"
+                :key="shortcut.id"
+                class="preview-audience-shortcuts__card"
+                :href="shortcut.href"
+              >
+                <i class="bi" :class="shortcut.icon" aria-hidden="true"></i>
+                <span class="preview-audience-shortcuts__label">{{ shortcut.label }}</span>
+                <span class="preview-audience-shortcuts__hint">{{ shortcut.hint }}</span>
+              </a>
+            </div>
+
+            <div
               class="hero__availability"
-              :class="{ 'hero__availability--early': !showStartMemorisationCta }"
+              :class="{
+                'hero__availability--preview': landingPreview,
+                'hero__availability--early': !showStartMemorisationCta,
+              }"
               role="status"
               :data-hero-enter="landingPreview ? '' : null"
               :style="landingPreview ? { '--hero-delay': '300ms' } : undefined"
@@ -159,6 +181,40 @@
       </div>
     </section>
 
+    <section
+      v-if="landingPreview"
+      id="ecosystem"
+      class="preview-ecosystem"
+      aria-labelledby="preview-ecosystem-title"
+    >
+      <div class="wrap">
+        <header class="section-head" data-reveal>
+          <p class="section-kicker">{{ homepageT('ecosystem.kicker') }}</p>
+          <h2 id="preview-ecosystem-title" class="section-title">{{ homepageT('ecosystem.title') }}</h2>
+          <p class="section-sub">{{ homepageT('ecosystem.subtitle') }}</p>
+        </header>
+        <ol class="preview-ecosystem__list">
+          <li
+            v-for="(role, idx) in ecosystemRoles"
+            :key="role.id"
+            class="preview-ecosystem__item"
+            data-reveal
+            :style="{ '--delay': `${idx * 50}ms` }"
+          >
+            <span class="preview-ecosystem__index" aria-hidden="true">{{ String(idx + 1).padStart(2, '0') }}</span>
+            <div>
+              <h3>
+                <a v-if="role.href" :href="role.href" class="preview-ecosystem__link">{{ role.title }}</a>
+                <span v-else>{{ role.title }}</span>
+              </h3>
+              <p>{{ role.body }}</p>
+            </div>
+          </li>
+        </ol>
+        <p class="preview-ecosystem__note">{{ homepageT('ecosystem.accountNote') }}</p>
+      </div>
+    </section>
+
     <preview-workflow-demo
       v-if="landingPreview && workflowSteps.length"
       :kicker="homepageT('workflow.kicker')"
@@ -199,6 +255,118 @@
       </div>
     </section>
 
+    <section
+      v-if="landingPreview && classroomSpotlights.length"
+      id="classroom-spotlights"
+      class="preview-classroom preview-classroom--spotlights"
+      aria-labelledby="preview-classroom-spotlights-title"
+    >
+      <div class="wrap">
+        <header class="section-head" data-reveal>
+          <h2 id="preview-classroom-spotlights-title" class="section-title section-title--sm">
+            {{ homepageT('classroom.spotlightsSection.title') }}
+          </h2>
+          <p class="section-sub">{{ homepageT('classroom.spotlightsSection.subtitle') }}</p>
+        </header>
+        <div class="preview-classroom__grid">
+          <article
+            v-for="(spot, idx) in classroomSpotlights"
+            :key="spot.id"
+            class="preview-classroom__card"
+            data-reveal
+            :style="{ '--delay': `${idx * 70}ms` }"
+          >
+            <figure class="preview-browser">
+              <img
+                class="preview-browser__shot"
+                :src="previewAssetUrl(spot.asset)"
+                :alt="spot.alt"
+                width="1440"
+                height="900"
+                loading="lazy"
+                decoding="async"
+              >
+            </figure>
+            <div class="preview-classroom__copy">
+              <h3>{{ spot.title }}</h3>
+              <p>{{ spot.body }}</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section
+      v-if="landingPreview"
+      class="practice-types"
+      aria-labelledby="preview-practice-types-title"
+    >
+      <div class="wrap">
+        <header class="section-head" data-reveal>
+          <p class="section-kicker">{{ t('homepage.practiceTypes.kicker') }}</p>
+          <h2 id="preview-practice-types-title" class="section-title">{{ t('homepage.practiceTypes.title') }}</h2>
+          <p class="section-sub">{{ homepageT('practiceTypes.subtitle') }}</p>
+        </header>
+
+        <div class="practice-types__grid">
+          <article
+            v-for="(mode, idx) in practiceModes"
+            :key="mode.id"
+            class="practice-types__card"
+            data-reveal
+            :style="{ '--delay': `${idx * 60}ms` }"
+          >
+            <span class="practice-types__icon" aria-hidden="true"><i class="bi" :class="mode.icon"></i></span>
+            <h3>{{ mode.title }}</h3>
+            <p>{{ mode.description }}</p>
+            <span class="practice-types__cue">{{ mode.cue }}</span>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section
+      v-if="landingPreview"
+      id="personal-learning"
+      class="preview-personal-learning"
+      aria-labelledby="preview-personal-learning-title"
+    >
+      <div class="wrap preview-personal-learning__layout">
+        <div class="preview-personal-learning__copy" data-reveal>
+          <p class="section-kicker section-kicker--left">{{ homepageT('personalLearning.kicker') }}</p>
+          <h2 id="preview-personal-learning-title" class="section-title section-title--left">
+            {{ homepageT('personalLearning.title') }}
+          </h2>
+          <p class="section-sub section-sub--left">{{ homepageT('personalLearning.subtitle') }}</p>
+          <div class="hero__actions">
+            <a
+              class="btn btn--primary"
+              :href="primaryCta.href"
+              data-public-register="1"
+            >
+              {{ homepageT('personalLearning.ctaPrimary') }}
+            </a>
+            <a class="btn btn--secondary" href="/preview/learning">
+              {{ homepageT('personalLearning.ctaTools') }}
+            </a>
+          </div>
+        </div>
+        <figure class="preview-browser preview-personal-learning__shot" data-reveal>
+          <interface-picture
+            class="preview-browser__shot"
+            :src="personalLearningShot.src"
+            :webp-srcset="personalLearningShot.webpSrcset"
+            :sizes="personalLearningShot.sizes"
+            :alt="homepageT('personalLearning.shotAlt')"
+            width="706"
+            height="1432"
+            loading="lazy"
+            decoding="async"
+          />
+        </figure>
+      </div>
+    </section>
+
     <preview-inline-sandbox
       v-if="landingPreview"
       :kicker="homepageT('demo.kicker')"
@@ -207,6 +375,27 @@
       :seed-hint="homepageT('demo.seedHint')"
       :auto-launch-teacher="false"
     />
+
+    <section
+      v-if="landingPreview"
+      class="preview-pricing-teaser wrap"
+      aria-labelledby="preview-pricing-teaser-title"
+    >
+      <div class="preview-pricing-teaser__card" data-reveal>
+        <h2 id="preview-pricing-teaser-title" class="section-title section-title--sm">
+          {{ homepageT('pricingTeaser.title') }}
+        </h2>
+        <p class="section-sub section-sub--left">{{ homepageT('pricingTeaser.subtitle') }}</p>
+        <div class="preview-pricing-teaser__actions">
+          <a class="btn btn--primary" href="#pricing" @click.prevent="scrollToId('pricing')">
+            {{ homepageT('pricingTeaser.cta') }}
+          </a>
+          <a class="btn btn--secondary" href="#sandbox" @click.prevent="scrollToId('sandbox')">
+            {{ homepageT('pricingTeaser.ctaDemo') }}
+          </a>
+        </div>
+      </div>
+    </section>
 
     <pricing-page
       v-if="landingPreview"
@@ -441,6 +630,8 @@
       </div>
     </section>
 
+    </main>
+
     <footer class="footer">
       <div class="footer__inner">
         <div class="footer__grid">
@@ -510,6 +701,7 @@ import TestimonialsCarousel from '../components/TestimonialsCarousel.vue';
 import PreviewProductStage from '../components/preview/PreviewProductStage.vue';
 import PreviewWorkflowDemo from '../components/preview/PreviewWorkflowDemo.vue';
 import PreviewInlineSandbox from '../components/preview/PreviewInlineSandbox.vue';
+import PreviewLandingNav from '../components/preview/PreviewLandingNav.vue';
 import PricingPage from './PricingPage.vue';
 import {
   bindRevealObserver,
@@ -533,6 +725,7 @@ export default {
     PreviewProductStage,
     PreviewWorkflowDemo,
     PreviewInlineSandbox,
+    PreviewLandingNav,
     PricingPage,
     InterfacePicture,
   },
@@ -939,6 +1132,57 @@ export default {
       ];
     });
 
+    const classroomSpotlights = computed(() => {
+      void locale.value;
+      if (!landingPreview.value) {
+        return [];
+      }
+
+      const items = [
+        { id: 'overview', asset: 'overview-priorities' },
+        { id: 'assignments', asset: 'assignment-create' },
+        { id: 'review', asset: 'review-detail' },
+        { id: 'parents', asset: 'parents' },
+      ];
+
+      return items.map((item) => ({
+        id: item.id,
+        asset: item.asset,
+        title: homepageT(`classroom.spotlights.${item.id}.title`),
+        body: homepageT(`classroom.spotlights.${item.id}.body`),
+        alt: homepageT(`classroom.spotlights.${item.id}.alt`),
+      }));
+    });
+
+    const previewAudienceShortcuts = computed(() => {
+      void locale.value;
+      if (!landingPreview.value) {
+        return [];
+      }
+
+      return [
+        {
+          id: 'classroom',
+          href: '/preview/teachers',
+          icon: 'bi-easel',
+          label: homepageT('nav.shortcuts.classroom.label'),
+          hint: homepageT('nav.shortcuts.classroom.hint'),
+        },
+        {
+          id: 'personal',
+          href: '/preview/learning',
+          icon: 'bi-journal-richtext',
+          label: homepageT('nav.shortcuts.personal.label'),
+          hint: homepageT('nav.shortcuts.personal.hint'),
+        },
+      ];
+    });
+
+    const personalLearningShot = computed(() => withInterfacePicture(
+      '/images/landing/2026-11-hero-mushaf.jpg',
+      '(max-width: 767.98px) 92vw, min(420px, 44vw)',
+    ));
+
     const productExplorerRoles = computed(() => {
       void locale.value;
       if (!landingPreview.value) {
@@ -1141,6 +1385,9 @@ export default {
       heroStageRoles,
       workflowSteps,
       ecosystemRoles,
+      classroomSpotlights,
+      previewAudienceShortcuts,
+      personalLearningShot,
       productExplorerRoles,
       heroSecondaryCta,
       onHeroSecondaryClick,

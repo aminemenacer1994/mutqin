@@ -33,8 +33,7 @@ class BetaTeacherOnboardingTest extends TestCase
     {
         $result = app(TeacherBetaInvitationService::class)->invite(Str::uuid().'@school.test', 'Amina Teacher');
         $teacher = $result['user'];
-        $this->actingAs($teacher)->get('/teacher/onboarding')->assertOk()
-            ->assertViewHas('onboarding', fn ($data) => $data['name'] === 'Amina Teacher' && $data['state']['step'] === 'welcome');
+        $this->actingAs($teacher)->get('/teacher')->assertOk();
 
         $teacher = $teacher->fresh();
         $this->actingAs($teacher);
@@ -44,8 +43,18 @@ class BetaTeacherOnboardingTest extends TestCase
 
     private function continue(): void
     {
-        $this->patchJson('/api/teacher/onboarding', ['action' => 'continue', 'name' => 'Amina Teacher'])
-            ->assertOk()->assertJsonPath('state.step', 'students')->assertJsonPath('state.completed', false);
+        $this->patchJson('/api/teacher/onboarding', ['action' => 'continue'])
+            ->assertOk()->assertJsonPath('state.step', 'profile')->assertJsonPath('state.completed', false);
+        $this->patchJson('/api/teacher/onboarding', [
+            'action' => 'continue',
+            'name' => 'Amina Teacher',
+            'context' => 'independent',
+            'classroom_size' => '1_10',
+        ])->assertOk()->assertJsonPath('state.step', 'focus');
+        $this->patchJson('/api/teacher/onboarding', [
+            'action' => 'continue',
+            'focus' => ['hifz', 'revision'],
+        ])->assertOk()->assertJsonPath('state.step', 'students')->assertJsonPath('state.completed', false);
     }
 
     public function test_registration_is_invite_only_and_forces_teacher_role(): void
@@ -54,12 +63,12 @@ class BetaTeacherOnboardingTest extends TestCase
         $this->post('/register', $form)->assertSessionHasErrors('email');
         $this->assertDatabaseMissing('users', ['email' => $form['email']]);
         TeacherBetaInvitation::query()->create(['email' => $form['email']]);
-        $this->post('/register', $form)->assertRedirect(route('teacher.onboarding'));
+        $this->post('/register', $form)->assertRedirect(route('teacher.dashboard'));
         $user = User::where('email', $form['email'])->firstOrFail();
         $this->assertTrue($user->isTeacher());
         $this->assertFalse($user->isParent());
         $this->assertFalse($user->isStudent());
-        $this->get('/register')->assertRedirect(route('teacher.onboarding'));
+        $this->get('/register')->assertRedirect(route('teacher.dashboard'));
     }
 
     public function test_suspended_or_expired_invitation_cannot_register(): void
@@ -75,13 +84,23 @@ class BetaTeacherOnboardingTest extends TestCase
     {
         $teacher = $this->teacher();
         $this->patchJson('/api/teacher/onboarding', ['action' => 'complete'])->assertUnprocessable();
+        $this->patchJson('/api/teacher/onboarding', ['action' => 'continue'])->assertOk()->assertJsonPath('state.step', 'profile');
         $this->patchJson('/api/teacher/onboarding', ['action' => 'continue', 'name' => ''])->assertUnprocessable();
-        $this->continue();
+        $this->patchJson('/api/teacher/onboarding', [
+            'action' => 'continue',
+            'name' => 'Amina Teacher',
+            'context' => 'madrassah',
+            'classroom_size' => '11_30',
+        ])->assertOk()->assertJsonPath('state.step', 'focus')->assertJsonPath('state.environment', 'institution');
+        $this->patchJson('/api/teacher/onboarding', [
+            'action' => 'continue',
+            'focus' => ['hifz', 'tajweed'],
+        ])->assertOk()->assertJsonPath('state.step', 'students')->assertJsonPath('state.focus', ['hifz', 'tajweed']);
         $this->post('/sign-out');
         $teacher->update(['password' => 'Secret-pass-123']);
-        $this->post('/login', ['email' => $teacher->email, 'password' => 'Secret-pass-123'])->assertRedirect(route('teacher.onboarding'));
-        $this->get('/teacher/onboarding')->assertViewHas('onboarding', fn ($data) => $data['state']['step'] === 'students');
-        $this->continue(); // Double submission must not complete the second step.
+        $this->post('/login', ['email' => $teacher->email, 'password' => 'Secret-pass-123'])->assertRedirect(route('teacher.dashboard'));
+        $this->get('/teacher/onboarding')->assertRedirect(route('teacher.dashboard'));
+        $this->patchJson('/api/teacher/onboarding', ['action' => 'continue'])->assertOk()->assertJsonPath('state.step', 'students');
         $this->patchJson('/api/teacher/onboarding', ['action' => 'complete'])->assertOk()->assertJsonPath('state.completed', true);
         $completed = $teacher->fresh()->teacher_onboarding['completed_at'];
         $this->travel(1)->minutes();
@@ -112,6 +131,22 @@ class BetaTeacherOnboardingTest extends TestCase
         $this->patchJson('/api/teacher/onboarding', ['action' => 'complete'])->assertOk();
         $this->postJson('/api/teacher/onboarding/students', $payload)->assertOk();
         $this->postJson('/api/teacher/onboarding/students', ['student_name' => 'Too Late', 'request_id' => (string) Str::uuid()])->assertConflict();
+    }
+
+    public function test_sample_classroom_seeds_five_students_idempotently(): void
+    {
+        $teacher = $this->teacher();
+        $this->continue();
+        $payload = ['request_id' => (string) Str::uuid()];
+        $this->postJson('/api/teacher/onboarding/students/sample', $payload)
+            ->assertCreated()
+            ->assertJsonPath('sample', true)
+            ->assertJsonPath('count', 5);
+        $this->postJson('/api/teacher/onboarding/students/sample', $payload)->assertOk();
+        $this->assertSame(5, User::query()->where('email', 'like', '%@students.beta.mutqin.test')->count());
+        $this->get('/teacher')->assertOk();
+        $this->patchJson('/api/teacher/onboarding', ['action' => 'back'])->assertOk()->assertJsonPath('state.step', 'focus');
+        $this->patchJson('/api/teacher/onboarding', ['action' => 'back'])->assertOk()->assertJsonPath('state.step', 'profile');
     }
 
     public function test_csv_template_review_and_commit_work_during_onboarding(): void
@@ -197,12 +232,13 @@ class BetaTeacherOnboardingTest extends TestCase
 
     public function test_added_students_remain_visible_when_setup_is_reloaded(): void
     {
-        $this->teacher();
+        $teacher = $this->teacher();
         $this->continue();
-        $this->get('/teacher/onboarding')->assertViewHas('onboarding', fn ($data) => $data['has_students'] === false);
+        $authorizer = app(\App\Services\Organisations\StudentAccessAuthorizer::class);
+        $this->assertTrue($authorizer->authorizedStudentIds($teacher)->isEmpty());
         $this->postJson('/api/teacher/onboarding/students', ['student_name' => 'Practice Student', 'request_id' => (string) Str::uuid()])->assertCreated();
-        $this->get('/teacher/onboarding')->assertViewHas('onboarding', fn ($data) => $data['has_students'] === true);
-        $this->teacher();
-        $this->get('/teacher/onboarding')->assertViewHas('onboarding', fn ($data) => $data['has_students'] === false);
+        $this->assertTrue($authorizer->authorizedStudentIds($teacher->fresh())->isNotEmpty());
+        $other = $this->teacher();
+        $this->assertTrue($authorizer->authorizedStudentIds($other)->isEmpty());
     }
 }

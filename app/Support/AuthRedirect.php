@@ -16,7 +16,7 @@ use App\Support\Registration\EcosystemRegistration;
  * Get Pro from /pricing stores a plan and resumes Stripe checkout after auth.
  * New student and parent accounts are steered once into Connect; skipping remains allowed.
  * Existing teachers with no classroom-setup record keep the dashboard.
- * On beta.mutqin.ai, new teachers complete the private beta setup first.
+ * On beta.mutqin.ai, teachers land on the dashboard (no classroom-setup gate).
  */
 final class AuthRedirect
 {

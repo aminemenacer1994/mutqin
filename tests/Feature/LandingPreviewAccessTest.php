@@ -54,7 +54,7 @@ class LandingPreviewAccessTest extends TestCase
         $this->actingAs($allowed)
             ->get('/preview')
             ->assertOk()
-            ->assertSee('homepage', false)
+            ->assertSee('mutqin20-landing', false)
             ->assertHeader('X-Robots-Tag', 'noindex, follow');
     }
 

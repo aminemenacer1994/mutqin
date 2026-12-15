@@ -855,6 +855,7 @@
         "title": "Try Mutqin yourself",
         "subtitle": "Explore a teacher's classroom, complete a student's lesson, follow progress as a parent or practise independently.",
         "cta": "Try the demo",
+        "notice": "Aula de ejemplo. Estos espacios de docente, estudiante y familia son una demostración, no las plataformas definitivas de Mutqin.",
         "seedHint": "First visit? Run php artisan mutqin:seed-organisation-network locally if the workspace does not load."
       },
       "personalLearning": {
@@ -11083,7 +11084,8 @@
     },
     "toolbar": {
       "region": "Demo sandbox",
-      "demoMode": "Demo mode",
+      "demoMode": "Demo",
+      "demoNotice": "Aula de ejemplo. Está viendo una demostración de las plataformas de docente, estudiante y familia, no el producto final.",
       "switchLabel": "Switch experience",
       "guidedOn": "Guided on",
       "guidedOff": "Guided off",
@@ -11535,9 +11537,9 @@
     "videoUnavailable": "This walkthrough is not on YouTube yet. Check back soon."
   },
   "beta_setup": {
-    "step": "Paso {current} de 2",
+    "step": "Paso {current} de {total}",
     "greeting": "Assalamu Alaikum",
-    "welcome": "Acompaña con calma a tus alumnos en su aprendizaje del Corán. Preparemos tu espacio.",
+    "welcome": "Una forma más serena de guiar el viaje coránico de tus estudiantes. Tres pasos cortos y tu espacio estará listo.",
     "name": "Tu nombre",
     "environment": "¿Dónde enseñas? (opcional)",
     "optional": "Elige o déjalo en blanco",
@@ -11545,8 +11547,8 @@
     "institution": "En una institución",
     "continue": "Continuar",
     "saving": "Guardando…",
-    "students": "Tus alumnos",
-    "students_help": "Empieza poco a poco: añade un alumno de prueba, importa tu clase o explora primero el espacio.",
+    "students": "Configuremos tu aula",
+    "students_help": "Elige cómo te gustaría empezar a explorar Mutqin.",
     "add": "Añadir alumno",
     "import": "Importar alumnos",
     "student_name": "Nombre del alumno",
@@ -11564,7 +11566,7 @@
     "time": "Unos 2 minutos",
     "setup_progress": "Progreso de la configuración",
     "welcome_step": "Bienvenida",
-    "class_step": "Tu clase",
+    "class_step": "Aula",
     "name_help": "El nombre que verán tus alumnos.",
     "saved_help": "Tu progreso se guarda al continuar.",
     "preview_title": "Ayuda a mejorar Mutqin, lección a lección.",
@@ -11661,6 +11663,41 @@
       "attendance": "Asistencia a las lecciones",
       "progress": "Progreso del alumno",
       "messages": "Conversaciones con alumnos"
-    }
+    },
+    "begin": "Empezar",
+    "back": "Atrás",
+    "profile_step": "Enseñanza",
+    "profile_title": "Cuéntanos sobre tu enseñanza",
+    "profile_lede": "Tus respuestas personalizan el espacio. Nada aquí limita lo que puedes usar.",
+    "context_legend": "¿Cómo enseñas?",
+    "context": {
+      "independent": "Profesor independiente",
+      "tutor": "Tutor particular",
+      "madrassah": "Madrasa",
+      "academy": "Academia de Corán",
+      "mosque": "Mezquita",
+      "school": "Escuela o institución"
+    },
+    "size_legend": "¿Aproximadamente cuántos estudiantes enseñas?",
+    "size": {
+      "1_10": "1–10",
+      "11_30": "11–30",
+      "31_50": "31–50",
+      "50_plus": "50+"
+    },
+    "focus_step": "Materias",
+    "focus_title": "¿Qué enseñas?",
+    "focus_lede": "Elige cada área que enseñas. El tajweed aquí es una preferencia, no una calificación automática.",
+    "focus_skip": "Omitir por ahora",
+    "focus": {
+      "hifz": "Hifz · Memorización",
+      "nazra": "Nazra · Lectura",
+      "tajweed": "Tajweed · Reglas de recitación",
+      "revision": "Revisión · Fortalecer la memoria"
+    },
+    "sample": "Empezar con estudiantes de ejemplo",
+    "sample_recommended": "Recomendado",
+    "sample_help_long": "Añade cinco estudiantes ficticios, tareas de ejemplo y un plan de memorización.",
+    "sample_added": "Aula de ejemplo lista."
   }
 }

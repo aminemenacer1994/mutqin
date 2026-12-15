@@ -1,5 +1,6 @@
 /* Requires a completed An-Nas homework fixture in the disposable local QA classroom. */
 const assert = require('node:assert/strict')
+const fs = require('node:fs')
 const { chromium } = require('playwright')
 const base = process.env.MUTQIN_MOBILE_QA_BASE || 'http://127.0.0.1:8125'
 assert.ok(['127.0.0.1', 'localhost'].includes(new URL(base).hostname))
@@ -15,7 +16,12 @@ async function main() {
     await page.locator('[name=password]').fill('Beta-qa-password-123')
     await page.locator('form button[type=submit]:visible').first().click()
     await page.waitForURL('**/teacher')
-    await page.goto(`${base}/teacher?view=student&student=5&section=tasks`)
+    let studentId = 5
+    try {
+      const meta = JSON.parse(fs.readFileSync('/tmp/mutqin-mobile-qa-meta.json', 'utf8'))
+      if (meta?.primaryStudentId) studentId = meta.primaryStudentId
+    } catch {}
+    await page.goto(`${base}/teacher?view=student&student=${studentId}&section=tasks`)
     await page.waitForLoadState('networkidle')
     await page.locator('.teacher-student-tasks__open').filter({ hasText: 'An-Nas' }).first().click()
     await page.getByRole('button', { name: 'Reopen homework', exact: true }).waitFor()

@@ -728,7 +728,353 @@
     },
     "preview": {
       "bannerLabel": "Mutqin 2.0 preview",
-      "bannerDetail": "Private draft for review. The public homepage is unchanged.",
+      "bannerDetail": "Demonstration only. The teacher, student, and parent workspaces are a sample classroom, not the finished platforms. The public homepage is unchanged.",
+      "nav": {
+        "aria": "Mutqin 2.0 preview",
+        "openMenu": "Open menu",
+        "closeMenu": "Close menu",
+        "product": "Product",
+        "demo": "Demo",
+        "shortcuts": {
+          "classroom": {
+            "label": "I teach a class",
+            "hint": "Assignments, reviews and parent invites"
+          },
+          "personal": {
+            "label": "I learn on my own",
+            "hint": "Mushaf, memorisation and AI checks"
+          }
+        }
+      },
+      "m20": {
+        "nav": {
+          "roles": "Who it's for",
+          "features": "Features",
+          "how": "How it works",
+          "teachers": "Teachers",
+          "students": "Students",
+          "parents": "Parents",
+          "individual": "Individual",
+          "pricing": "Pricing",
+          "jump": "Page sections",
+          "start": "Start free",
+          "themeToDark": "Switch to dark mode",
+          "themeToLight": "Switch to light mode"
+        },
+        "hero": {
+          "title": "Qur'an learning that stays connected",
+          "line1": "Qur'an learning.",
+          "line2": "Everyone stays connected.",
+          "subtitle": "Teachers set the lesson. Students practise. Parents see how it's going. You can memorise on your own on the same account."
+        },
+        "features": {
+          "kicker": "Features",
+          "title": "Class tools and personal practice in one place",
+          "subtitle": "Mutqin connects the teacher's lesson, the student's practice and the parent's view. Personal memorisation stays on the same login.",
+          "items": {
+            "classroom": {
+              "title": "Class overview",
+              "body": "See your class, who is due today and what still needs a review before you start the session."
+            },
+            "assign": {
+              "title": "Assignments",
+              "body": "Set the surah range, due date and how many times to practise. Students open it on the same account."
+            },
+            "review": {
+              "title": "Recitation review",
+              "body": "Listen, mark what to revisit and leave a short note so the student knows what to fix."
+            },
+            "parent": {
+              "title": "Parent visibility",
+              "body": "Invite a parent by email. They follow that child's lessons without a separate family product."
+            },
+            "memorise": {
+              "title": "Memorisation workspace",
+              "body": "Mushaf, audio, repetition and revision tools for class passages or your own range."
+            },
+            "check": {
+              "title": "Practice checks",
+              "body": "Optional wording feedback on personal practice. It supports the student. It does not replace the teacher."
+            }
+          }
+        },
+        "showcase": {
+          "kicker": "Product",
+          "title": "Preview the workspace for each role",
+          "subtitle": "Pick a role below. The screen updates to show how that person sees the same lesson in Mutqin.",
+          "rolesLabel": "Choose a workspace preview",
+          "primaryLabel": "Teacher workspace",
+          "tiles": {
+            "teacher": {
+              "title": "Priorities first",
+              "body": "Overdue work, submissions to review and parent invites in one place."
+            },
+            "student": {
+              "title": "Lesson ready",
+              "body": "Due date, passage and teacher note when the student opens Mutqin."
+            },
+            "parent": {
+              "title": "Family view",
+              "body": "Progress and messages with the teacher, only after they invite you."
+            }
+          }
+        },
+        "power": {
+          "title": "Let one lesson reach everyone it should",
+          "body": "The teacher sets the work. The student practises it. A parent can follow along after an invitation.",
+          "cta": "Explore the roles"
+        },
+        "trust": {
+          "title": "Clear for the whole class",
+          "label": "Preview by role"
+        },
+        "audiences": {
+          "teacher": "Start with who needs you today, assign the passage, then review submissions and write back.",
+          "student": "Open the assignment, practise the ayahs your teacher set, and read their note.",
+          "parent": "Accept the teacher's invite to follow your child's lessons and message them in context.",
+          "individual": "Memorise and revise on your own. Class work appears when a teacher adds you to a class."
+        },
+        "teachers": {
+          "kicker": "Teachers",
+          "title": "Your class, clear before you start",
+          "body": "See who needs you today, set a passage and a due date, then review the recitation and leave a short note.",
+          "outcome": "You spend less time chasing status and more time on tajweed and feedback.",
+          "points": {
+            "see": "See who needs attention today",
+            "assign": "Set the passage, the date and how many practices",
+            "review": "Review the recitation and write back",
+            "invite": "Invite a parent when the family should follow along"
+          }
+        },
+        "students": {
+          "kicker": "Students",
+          "title": "The lesson is waiting when you open Mutqin",
+          "body": "Assignments show the passage, the due date and what your teacher asked you to practise.",
+          "outcome": "You always know what is due and what to fix after the teacher reviews your recitation.",
+          "points": {
+            "open": "Open what is due",
+            "practise": "Practise the passage your teacher set",
+            "feedback": "Read the note they leave for you",
+            "memorise": "Use memorisation tools for class work or your own surah"
+          },
+          "solo": "You can also memorise on your own, on the same account."
+        },
+        "parents": {
+          "kicker": "Parents",
+          "title": "See how the lesson is going",
+          "body": "The teacher sends an invitation. After you accept, you can follow progress and message them. There is no separate family account.",
+          "outcome": "You see lesson progress without sitting in on every practice session.",
+          "points": {
+            "invite": "Accept the teacher's invitation",
+            "progress": "See which lessons are done",
+            "message": "Message the teacher when you need to",
+            "context": "Stay in the loop on the same passages the class is working on"
+          }
+        },
+        "individual": {
+          "kicker": "Individual",
+          "title": "Memorise at your own pace",
+          "body": "Use the Mushaf, audio and revision tools without a class, or alongside class work on one login.",
+          "outcome": "Personal practice and classroom learning share progress and saved sessions.",
+          "points": {
+            "range": "Choose your own ayah range and repetitions",
+            "revise": "Return to weak ayahs with revision scheduling",
+            "check": "Optionally upgrade for more practice checks and history",
+            "join": "Join a teacher's class later without changing accounts"
+          }
+        },
+        "flow": {
+          "kicker": "How a lesson moves",
+          "title": "One lesson. Everyone stays in the loop.",
+          "subtitle": "From the assignment to the family's update, it stays on the same account.",
+          "rolesTitle": "What each person does in Mutqin",
+          "roles": {
+            "teacher": {
+              "title": "Teacher",
+              "body": "Assign, review recitations, write feedback and invite parents."
+            },
+            "student": {
+              "title": "Student",
+              "body": "Open assignments, practise, submit work and read the teacher's note."
+            },
+            "parent": {
+              "title": "Parent",
+              "body": "Accept an invite, follow the child's lessons and message the teacher."
+            },
+            "individual": {
+              "title": "Individual",
+              "body": "Memorise solo with the same tools; join a class when a teacher adds you."
+            }
+          },
+          "steps": {
+            "assign": {
+              "title": "The teacher sets it",
+              "body": "Passage, due date and how many times to practise."
+            },
+            "receive": {
+              "title": "The student sees it",
+              "body": "It shows up with the date and any note."
+            },
+            "review": {
+              "title": "The teacher reviews it",
+              "body": "They mark what to revisit and write a short note."
+            },
+            "share": {
+              "title": "The family can see it",
+              "body": "Once invited, a parent sees the update."
+            }
+          }
+        },
+        "faq": {
+          "kicker": "Questions",
+          "title": "Before you start",
+          "subtitle": "Short answers on accounts, parents and what is free.",
+          "items": {
+            "what": {
+              "question": "What is Mutqin?",
+              "answer": "Mutqin is where a Qur'an teacher sets lessons, a student practises them, and a parent can follow along."
+            },
+            "alone": {
+              "question": "Can I learn without a teacher?",
+              "answer": "Yes. You can memorise and revise on your own. Class lessons appear when a teacher adds you."
+            },
+            "free": {
+              "question": "Is it free?",
+              "answer": "Learning with a teacher is free. Extra personal practice tools are optional."
+            },
+            "check": {
+              "question": "What does the practice check do?",
+              "answer": "It can point out words that may not match. It does not replace a teacher."
+            },
+            "account": {
+              "question": "Do I need more than one account?",
+              "answer": "No. Teaching, class learning and personal practice can stay on one login. Invitations decide what each person can see."
+            },
+            "parent": {
+              "question": "How do parents see progress?",
+              "answer": "The teacher sends an invitation. After it is accepted, the parent can see those lessons and message the teacher."
+            }
+          }
+        },
+        "closing": {
+          "title": "Ready to start?",
+          "primary": "Get started for free",
+          "secondary": "See plans"
+        },
+        "footer": {
+          "blurb": "Qur'an lessons for teachers, students and parents."
+        },
+        "plans": {
+          "title": "Simple pricing",
+          "subtitle": "Class learning stays free. Personal tools are optional.",
+          "compareLabel": "By role",
+          "includesLabel": "What you get",
+          "freePeriod": "free",
+          "teacher": {
+            "name": "Teacher",
+            "audience": "Class leaders",
+            "blurb": "Assign, review and invite parents. Teaching tools are free.",
+            "summary": "Teaching tools are free. Parents join by invitation only.",
+            "cta": "Start free",
+            "features": {
+              "a": "Class list and assignments",
+              "b": "Review submissions and feedback",
+              "c": "Parent invitations and messages",
+              "d": "Parent invitations per student",
+              "e": "Messages with students and parents",
+              "f": "Your own memorisation tools on the same account"
+            }
+          },
+          "parent": {
+            "name": "Parent",
+            "audience": "Parents and guardians",
+            "blurb": "Follow lessons after a teacher invites you. No family subscription.",
+            "summary": "Free when invited by the teacher. You only see that child's class work.",
+            "cta": "Start free",
+            "features": {
+              "a": "Accept teacher invitations",
+              "b": "Lesson progress at a glance",
+              "c": "Message the teacher in context",
+              "d": "One login. No separate child account to manage",
+              "e": "Optional personal practice on the same login",
+              "f": "Clear view of what the class is working on"
+            }
+          },
+          "student": {
+            "name": "Student",
+            "audience": "Students in a class",
+            "blurb": "Open assignments and read teacher feedback. Class access is free.",
+            "summary": "Everything your teacher assigns is in one student workspace.",
+            "cta": "Start free",
+            "features": {
+              "a": "Due work on your home view",
+              "b": "Practise the assigned passage",
+              "c": "Teacher notes on each submission",
+              "d": "Memorisation tools for homework and revision",
+              "e": "Same account for class and personal surahs",
+              "f": "Class learning is free. Premium is only for extra personal tools"
+            }
+          },
+          "individual": {
+            "name": "Individual",
+            "audience": "Solo memorisation",
+            "blurb": "Memorise without a class, or join one later on the same login.",
+            "summary": "Start on Free. Premium adds more checks, saves and history.",
+            "cta": "Start free",
+            "secondary": "See personal plans",
+            "priceLabel": "Premium from",
+            "hint": "Free tier includes essential memorisation. Premium is optional for heavier personal practice.",
+            "features": {
+              "a": "Mushaf, audio and sessions",
+              "b": "Revision and weak-ayah review",
+              "c": "More practice checks on Premium",
+              "d": "More saved sessions and analytics on Premium",
+              "e": "Teacher class work appears when you are added",
+              "f": "One login for solo learning and future classes"
+            }
+          }
+        },
+        "boards": {
+          "live": "Live",
+          "nav": {
+            "class": "Class",
+            "assign": "Assign",
+            "inbox": "Inbox"
+          },
+          "teacherTitle": "Today's class",
+          "studentTitle": "Today's lesson",
+          "parentTitle": "This week",
+          "learnTitle": "Your practice",
+          "reviewTitle": "Review",
+          "feedbackTitle": "Teacher's note",
+          "messageTitle": "Message",
+          "students": "Students",
+          "toReview": "To review",
+          "overdue": "Overdue",
+          "review": "Review",
+          "practising": "Practising",
+          "done": "Done",
+          "due": "Due Friday",
+          "continue": "Continue",
+          "note": "Repeat the first two ayahs slowly.",
+          "complete": "Lesson complete",
+          "child": "Amina",
+          "parentNote": "Sounding clearer on the long vowels.",
+          "reviewBody": "Three words to revisit before you finish.",
+          "learnBody": "Al-Mulk · Ayahs 1–5",
+          "learnMeta": "2 of 3 practices done",
+          "names": {
+            "yusuf": "Yusuf",
+            "amina": "Amina",
+            "omar": "Omar"
+          },
+          "lessons": {
+            "mulk": "Al-Mulk 1–5",
+            "yasin": "Ya-Sin 1–8",
+            "fatihah": "Al-Fatihah"
+          }
+        }
+      },
       "hero": {
         "title": "Teach the Qur'an. Learn at your own pace.",
         "desc": "Assign lessons, review recitations and keep parents informed. Memorise and revise independently with AI-assisted wording feedback.",
@@ -863,9 +1209,10 @@
         }
       },
       "demo": {
-        "kicker": "Sandbox",
-        "title": "Try Mutqin yourself",
-        "subtitle": "Explore a teacher's classroom, complete a student's lesson, follow progress as a parent or practise independently.",
+        "kicker": "Interactive demo",
+        "title": "Try the teacher, student, and parent workspaces",
+        "subtitle": "Open a sample classroom and switch roles. This sandbox is a demonstration, not the finished platforms.",
+        "notice": "Sample classroom. These teacher, student, and parent workspaces are a demonstration, not the finished Mutqin platforms.",
         "cta": "Try the demo",
         "seedHint": "First visit? Run php artisan mutqin:seed-organisation-network locally if the workspace does not load."
       },
@@ -901,6 +1248,32 @@
         "teacherPageCta": "See the teacher page and demo",
         "heroShotAlt": "Mutqin teacher overview with class priorities and recent submissions",
         "authenticCaption": "Captured from a local teacher session, November 2026. Names and figures reflect that environment.",
+        "spotlightsSection": {
+          "title": "Screens from the live teacher workspace",
+          "subtitle": "Real layouts from Mutqin — not generic mock-ups."
+        },
+        "spotlights": {
+          "overview": {
+            "title": "Start with today's priorities",
+            "body": "Overview surfaces recitations waiting, overdue assignments and students who need a nudge before class.",
+            "alt": "Teacher overview dashboard with priorities and recent activity"
+          },
+          "assignments": {
+            "title": "Assign revision or hifz in a few fields",
+            "body": "Choose the student, surah range, due date and practice attempts. Teachers can preview the recommended reciter before sending.",
+            "alt": "New assignment form with surah range and due date"
+          },
+          "review": {
+            "title": "Review recitation word by word",
+            "body": "Open a submission to see wording match, flagged words and teacher confirmation before you complete the review.",
+            "alt": "Recitation review with colour-coded Mushaf and match statistics"
+          },
+          "parents": {
+            "title": "Invite parents when you are ready",
+            "body": "Send a guardian email from the student profile. Parents get their own access to progress and messages after they accept.",
+            "alt": "Parents and guardians tab with invitation form"
+          }
+        },
         "explorer": {
           "overview": {
             "label": "Overview",
@@ -5140,7 +5513,7 @@
     },
     "hero": {
       "title": "Try Mutqin for yourself",
-      "subtitle": "Choose an experience and explore how Mutqin works."
+      "subtitle": "Choose a role and walk through a sample classroom. The teacher, student, and parent workspaces here are a demonstration, not the finished platforms."
     },
     "experiences": {
       "label": "Experiences",
@@ -5188,11 +5561,12 @@
       "guidedHint": "Keep short tips visible from the demo toolbar.",
       "cta": "Launch demo",
       "seedRequired": "Seed demo data locally first",
-      "footnote": "Synthetic data only. Your preview allowlist login stays separate from demo accounts."
+      "footnote": "Synthetic pupils and guardians only. This demo is not a live class and not the finished product."
     },
     "toolbar": {
       "region": "Demo sandbox",
-      "demoMode": "Demo mode",
+      "demoMode": "Demo",
+      "demoNotice": "Sample classroom. You are viewing a demonstration of the teacher, student, and parent platforms, not the finished product.",
       "switchLabel": "Switch experience",
       "guidedOn": "Guided on",
       "guidedOff": "Guided off",
@@ -5642,8 +6016,8 @@
     "title": "Choose your plan",
     "subtitle": "Start on Free. Upgrade to Premium or Premium Plus when you want more help with memorisation.",
     "preview": {
-      "title": "Individual Premium on your Mutqin account",
-      "subtitle": "Core memorisation and any teacher-linked learning stay free. Premium and Premium Plus are optional upgrades on the same login, not a separate product or role.",
+      "title": "Start free. Add more when you want it.",
+      "subtitle": "Learning with a teacher is free. Paid plans add extra personal practice tools on the same account.",
       "disclaimer": "Prices, trials and feature limits on this page come from live billing configuration in this environment. They override illustrative figures in the November 2026 business model PDF until those tiers are explicitly launched.",
       "teacherNote": "Teacher-led assignments, reviews, messaging and parent access stay free. Teacher Pro and paid institution licence tiers in the business model are not available to purchase in this build.",
       "institutionNote": "Staff invitations and organisation tooling work where enabled in code, but institution list prices (from £24.99 in the model) are not connected to checkout.",
@@ -12902,9 +13276,9 @@
     "avatar_child_hint": "Manage your linked child’s profile photo."
   },
   "beta_setup": {
-    "step": "Step {current} of 2",
+    "step": "Step {current} of {total}",
     "greeting": "Assalamu Alaikum",
-    "welcome": "A calmer way to guide your students’ Quran journey. Let’s make this workspace yours.",
+    "welcome": "A calmer way to guide your students' Quran journey. A few short steps and your workspace is ready.",
     "name": "Your name",
     "environment": "Where do you teach? (optional)",
     "optional": "Choose or leave blank",
@@ -12912,8 +13286,8 @@
     "institution": "Within an institution",
     "continue": "Continue",
     "saving": "Saving…",
-    "students": "Your students",
-    "students_help": "Start small: add one practice student, bring in your class, or explore the workspace first.",
+    "students": "Let's set up your classroom",
+    "students_help": "Choose how you would like to start exploring Mutqin.",
     "add": "Add student",
     "import": "Import students",
     "student_name": "Student name",
@@ -12940,7 +13314,7 @@
     "time": "About 2 minutes",
     "setup_progress": "Setup progress",
     "welcome_step": "Welcome",
-    "class_step": "Your classroom",
+    "class_step": "Classroom",
     "name_help": "The name your students will see.",
     "saved_help": "Your progress is saved when you continue.",
     "preview_title": "Help shape Mutqin, one lesson at a time.",
@@ -13028,6 +13402,41 @@
       "attendance": "Lesson attendance",
       "progress": "Student progress",
       "messages": "Student conversations"
-    }
+    },
+    "begin": "Let's begin",
+    "back": "Back",
+    "profile_step": "Teaching",
+    "profile_title": "Tell us about your teaching",
+    "profile_lede": "Your answers help us tailor the workspace. Nothing here limits what you can use.",
+    "context_legend": "How do you teach?",
+    "context": {
+      "independent": "Independent teacher",
+      "tutor": "Private tutor",
+      "madrassah": "Madrassah",
+      "academy": "Qur'an academy",
+      "mosque": "Mosque",
+      "school": "School or institution"
+    },
+    "size_legend": "About how many students do you teach?",
+    "size": {
+      "1_10": "1–10",
+      "11_30": "11–30",
+      "31_50": "31–50",
+      "50_plus": "50+"
+    },
+    "focus_step": "Subjects",
+    "focus_title": "What do you teach?",
+    "focus_lede": "Choose every area you teach. Tajweed here is a preference, not an automated grade.",
+    "focus_skip": "Skip for now",
+    "focus": {
+      "hifz": "Hifz · Memorisation",
+      "nazra": "Nazra · Reading",
+      "tajweed": "Tajweed · Recitation rules",
+      "revision": "Revision · Strengthening memory"
+    },
+    "sample": "Start with sample students",
+    "sample_recommended": "Recommended",
+    "sample_help_long": "Adds five fictional students, sample assignments, and a memorisation plan.",
+    "sample_added": "Sample classroom ready."
   }
 }

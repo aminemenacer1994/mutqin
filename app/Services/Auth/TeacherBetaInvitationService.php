@@ -372,6 +372,12 @@ class TeacherBetaInvitationService
             ->where('email', $email)
             ->first();
 
+        if (! TeacherBeta::invitationGrantsAccess($existing)) {
+            throw ValidationException::withMessages([
+                'email' => TeacherBeta::deniedMessage(),
+            ]);
+        }
+
         return DB::transaction(function () use ($user, $existing) {
             $user = $this->ensureTeacherRole($user);
             TeacherOnboarding::offer($user->fresh());

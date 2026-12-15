@@ -8580,7 +8580,7 @@
         }
     </style>
 </head>
-<body dir="{{ $appDirection }}" class="{{ $teacherBetaEnforced ? 'mutqin-teacher-beta ' : '' }}{{ \App\Support\MutqinDomains::usesEarlyAccessNav(request()) ? 'mutqin-early-access-nav ' : '' }}{{ request()->routeIs('teacher.dashboard', 'teacher.onboarding') ? 'teacher-page ' : '' }}{{ $onParentWorkspace ? 'parent-page ' : '' }}{{ request()->routeIs('home') ? 'marketing-home ' : '' }}{{ request()->routeIs('memorisation', 'memorisation.demo') ? 'memorisation-page ' : '' }}">
+<body dir="{{ $appDirection }}" class="{{ $teacherBetaEnforced ? 'mutqin-teacher-beta ' : '' }}{{ \App\Support\MutqinDomains::usesEarlyAccessNav(request()) ? 'mutqin-early-access-nav ' : '' }}{{ request()->routeIs('teacher.dashboard', 'teacher.onboarding') ? 'teacher-page ' : '' }}{{ $onParentWorkspace ? 'parent-page ' : '' }}{{ request()->routeIs('home') ? 'marketing-home ' : '' }}{{ request()->routeIs('preview.home') ? 'm20-page ' : '' }}{{ request()->routeIs('memorisation', 'memorisation.demo') ? 'memorisation-page ' : '' }}">
     @php
         $usesEarlyAccessNav = \App\Support\MutqinDomains::usesEarlyAccessNav(request());
     @endphp

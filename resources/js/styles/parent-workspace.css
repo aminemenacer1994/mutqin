@@ -541,10 +541,11 @@ html[data-theme] [data-platform-shell="parent"] .parent-messages-search input { 
 }
 [data-platform-shell="parent"].teacher-dashboard .teacher-dashboard__shell.container {
   width: 100%;
-  max-width: min(1360px, calc(100vw - 32px));
+  max-width: 1360px;
   margin-inline: auto;
   padding-left: max(16px, env(safe-area-inset-left));
   padding-right: max(16px, env(safe-area-inset-right));
+  box-sizing: border-box;
 }
 [data-platform-shell="parent"] .parent-sidebar {
   display: grid;

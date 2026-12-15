@@ -13,6 +13,7 @@
     :data-guided="config.guided ? '1' : null"
   >
     <div class="mutqin-preview-toolbar__inner">
+      <p class="mutqin-preview-toolbar__notice">{{ t('previewDemo.toolbar.demoNotice') }}</p>
       <div class="mutqin-preview-toolbar__meta">
         <span class="mutqin-preview-toolbar__badge">{{ t('previewDemo.toolbar.demoMode') }}</span>
         <span class="mutqin-preview-toolbar__role">{{ config.activeLabel }}</span>

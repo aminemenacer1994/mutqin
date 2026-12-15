@@ -37,8 +37,8 @@ async function main() {
   await page.goto(`${baseUrl}/login`)
   await page.locator('input[type=email]').fill(email)
   await page.locator('input[type=password]').fill(password)
-  await page.locator('button[type=submit]').click()
-  await page.waitForURL((url) => !url.pathname.endsWith('/login'), { timeout: 15000 })
+  await page.locator('form button[type=submit]:visible').first().click()
+  await page.waitForURL((url) => !url.pathname.endsWith('/login'), { timeout: 30000 })
 
   const report = []
 

@@ -61,7 +61,14 @@ class LoginController extends Controller
     {
         if ($user instanceof User && TeacherBeta::enforced($request)) {
             $user = app(TeacherBetaInvitationService::class)->syncAfterAuthentication($user);
-            if (! TeacherBeta::allows($user)) {
+            if (
+                ! TeacherBeta::allows($user)
+                || (
+                    $user->isTeacher()
+                    && ! TeacherBeta::isBetaAdministrator($user)
+                    && ! TeacherBeta::emailHasActiveInvitation((string) $user->email)
+                )
+            ) {
                 $this->guard()->logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();

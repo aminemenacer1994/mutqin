@@ -1,0 +1,415 @@
+.role-board {
+  --board-bg: var(--surface, #fffdf9);
+  --board-ink: var(--text, #253128);
+  --board-muted: var(--text-muted, #687266);
+  --board-line: var(--border, #e4e1d8);
+  --board-accent: var(--accent, #805e40);
+  --board-wash: var(--accent-light, #e9eee5);
+
+  position: relative;
+  isolation: isolate;
+  color: var(--board-ink);
+  border-radius: 1.35rem;
+  overflow: hidden;
+}
+
+.role-board--glass {
+  border: 1px solid var(--lg-stroke, var(--board-line));
+  background: var(--lg-fill, var(--board-bg));
+  box-shadow:
+    inset 0 1px 0 var(--lg-highlight, rgb(255 255 255 / 0.5)),
+    var(--lg-shadow, 0 22px 48px -32px rgb(23 29 24 / 0.55));
+  backdrop-filter: blur(20px) saturate(1.35);
+  -webkit-backdrop-filter: blur(20px) saturate(1.35);
+}
+
+.role-board--glass::before {
+  content: "";
+  position: absolute;
+  inset: -40% -20% auto;
+  height: 55%;
+  background: linear-gradient(
+    120deg,
+    transparent 20%,
+    color-mix(in srgb, rgb(255 255 255) 42%, transparent) 46%,
+    transparent 72%
+  );
+  opacity: 0.55;
+  transform: translateX(-30%);
+  animation: role-board-sheen 9s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.role-board__chrome,
+.role-board__body {
+  position: relative;
+  z-index: 1;
+}
+
+.role-board__chrome {
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.82rem 1rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--board-line) 68%, transparent);
+  background: color-mix(in srgb, var(--lg-fill-strong, var(--board-bg)) 88%, var(--board-wash));
+}
+
+.role-board__chrome span {
+  width: 0.48rem;
+  height: 0.48rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--board-muted) 45%, var(--board-line));
+}
+
+.role-board__chrome strong {
+  margin-inline-start: 0.35rem;
+  font-size: 0.82rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.role-board__tag {
+  margin-inline-start: auto;
+  padding: 0.18rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--board-accent) 30%, var(--board-line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--board-accent) 10%, transparent);
+  color: var(--board-accent);
+  font-size: 0.68rem;
+  font-style: normal;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.role-board__body {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem 1rem 1.1rem;
+}
+
+.role-board__shell {
+  display: grid;
+  grid-template-columns: minmax(4.5rem, 5.4rem) minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: stretch;
+}
+
+.role-board__rail {
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+  padding: 0.35rem;
+  border-radius: 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--board-line) 72%, transparent);
+  background: color-mix(in srgb, var(--board-wash) 55%, transparent);
+}
+
+.role-board__rail span {
+  padding: 0.38rem 0.45rem;
+  border-radius: 0.55rem;
+  color: var(--board-muted);
+  font-size: 0.68rem;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.role-board__rail span.is-active {
+  background: color-mix(in srgb, var(--board-accent) 16%, var(--board-bg));
+  color: var(--board-ink);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25);
+}
+
+.role-board__main {
+  min-width: 0;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.role-board__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.role-board__stats p {
+  margin: 0;
+  padding: 0.65rem 0.7rem;
+  border-radius: 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--board-line) 60%, transparent);
+  background: color-mix(in srgb, var(--board-wash) 72%, transparent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28);
+}
+
+.role-board__stats b {
+  display: block;
+  font-family: var(--hp-display, "Newsreader", Georgia, serif);
+  font-size: 1.35rem;
+  font-weight: 560;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.role-board__stats span,
+.role-board__meta,
+.role-board__kicker {
+  color: var(--board-muted);
+  font-size: 0.78rem;
+  font-style: normal;
+  line-height: 1.3;
+}
+
+.role-board__kicker,
+.role-board__meta,
+.role-board__lesson,
+.role-board__note {
+  margin: 0;
+}
+
+.role-board__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.role-board__list li,
+.role-board__person {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.7rem;
+  align-items: center;
+  padding: 0.55rem 0.35rem;
+}
+
+.role-board__list li + li {
+  border-top: 1px solid color-mix(in srgb, var(--board-line) 72%, transparent);
+}
+
+.role-board__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--board-line) 70%, transparent);
+  background: color-mix(in srgb, var(--board-wash) 80%, transparent);
+  color: var(--board-ink);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.role-board__who {
+  display: grid;
+  min-width: 0;
+}
+
+.role-board__who strong {
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+
+.role-board__who em,
+.role-board__lesson {
+  color: var(--board-muted);
+  font-style: normal;
+  font-size: 0.82rem;
+}
+
+.role-board__lesson {
+  font-family: var(--hp-display, "Newsreader", Georgia, serif);
+  font-size: 1.35rem;
+  color: var(--board-ink);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.role-board__lesson--sm {
+  font-size: 1.05rem;
+}
+
+.role-board__pill {
+  justify-self: end;
+  padding: 0.28rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 650;
+  white-space: nowrap;
+  background: var(--board-wash);
+  color: var(--board-ink);
+}
+
+.role-board__pill[data-state="review"] {
+  background: color-mix(in srgb, var(--board-accent) 22%, var(--board-bg));
+}
+
+.role-board__pill[data-state="done"] {
+  background: color-mix(in srgb, #3f6b4e 18%, var(--board-bg));
+}
+
+.role-board__practice {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.role-board__practice span {
+  flex: 1;
+  height: 0.42rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--board-wash) 75%, var(--board-line));
+}
+
+.role-board__practice .is-done {
+  background: color-mix(in srgb, var(--board-accent) 38%, var(--board-wash));
+}
+
+.role-board__practice .is-current {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--board-accent) 60%, var(--board-wash)) 55%,
+    var(--board-wash) 55%
+  );
+  animation: role-board-pulse 2.4s ease-in-out infinite;
+}
+
+.role-board__ayahs {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.role-board__ayahs i {
+  width: 0.55rem;
+  height: 1.35rem;
+  border-radius: 0.35rem;
+  background: color-mix(in srgb, var(--board-wash) 80%, var(--board-line));
+}
+
+.role-board__ayahs i.is-active {
+  background: color-mix(in srgb, var(--board-accent) 42%, var(--board-wash));
+}
+
+.role-board__lines {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.role-board__lines i {
+  display: block;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--board-accent) 28%, var(--board-wash));
+}
+
+.role-board__lines i:nth-child(2) {
+  width: 92%;
+}
+
+.role-board__lines i.is-short,
+.role-board__lines i:nth-child(3) {
+  width: 64%;
+}
+
+.role-board__meter {
+  height: 0.42rem;
+  border-radius: 999px;
+  background: var(--board-wash);
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgb(37 49 40 / 0.08);
+}
+
+.role-board__meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--board-accent) 88%, #2f241c),
+    var(--board-accent)
+  );
+}
+
+.role-board__note {
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.role-board__action {
+  justify-self: start;
+  padding: 0.55rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--board-ink) 12%, transparent);
+  background: var(--board-ink);
+  color: var(--board-bg);
+  font-size: 0.85rem;
+  font-weight: 650;
+  box-shadow: 0 14px 30px -20px rgb(23 29 24 / 0.7);
+}
+
+.role-board__tiles {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.role-board__tile {
+  padding: 0.75rem 0.8rem;
+  border-radius: 0.95rem;
+  border: 1px solid color-mix(in srgb, var(--board-line) 65%, transparent);
+  background: color-mix(in srgb, var(--board-wash) 58%, transparent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22);
+}
+
+.role-board__tile--note .role-board__note {
+  font-size: 0.88rem;
+}
+
+.role-board--detail .role-board__body {
+  min-height: 12rem;
+  align-content: start;
+}
+
+.role-board--showcase .role-board__body {
+  padding: 0.85rem;
+}
+
+@keyframes role-board-sheen {
+  0%, 100% { transform: translateX(-35%); opacity: 0; }
+  18% { opacity: 0.55; }
+  50% { transform: translateX(45%); opacity: 0.35; }
+}
+
+@keyframes role-board-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.72; }
+}
+
+@media (max-width: 420px) {
+  .role-board__shell {
+    grid-template-columns: 1fr;
+  }
+
+  .role-board__rail {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .role-board__list li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .role-board__pill {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .role-board--glass::before,
+  .role-board__practice .is-current {
+    animation: none;
+  }
+}

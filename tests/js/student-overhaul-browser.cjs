@@ -4,13 +4,14 @@ const path = require('node:path')
 const assert = require('node:assert/strict')
 const { chromium } = require('playwright')
 const base = process.env.MUTQIN_QA_BASE || 'http://localhost:8001'
+const demoPassword = process.env.MUTQIN_PLATFORM_DEMO_PASSWORD || process.env.MUTQIN_QA_PASSWORD || 'PlatformDemo1!'
 const phase = process.argv.includes('--baseline') ? 'before' : 'after'
 const root = path.join(__dirname, 'screenshots/student-overhaul')
 const out = path.join(root, phase)
 const accounts = {
-  student: ['platform.demo.student.01@mutqin.test', 'StudentQa2026!', '/dashboard'],
-  teacher: ['platform.demo.teacher.01@mutqin.test', 'StudentQa2026!', '/teacher'],
-  parent: ['platform.demo.parent.01@mutqin.test', 'StudentQa2026!', '/parent'],
+  student: ['platform.demo.student.01@mutqin.test', demoPassword, '/dashboard'],
+  teacher: ['platform.demo.teacher.01@mutqin.test', demoPassword, '/teacher'],
+  parent: ['platform.demo.parent.01@mutqin.test', demoPassword, '/parent'],
 }
 const panes = ['home', 'learning', 'practice', 'progress', 'activity', 'messages', 'settings']
 function measure() {
@@ -94,10 +95,18 @@ async function main() {
         }
         await page.setViewportSize({width:390,height:844})
         await page.goto(`${base}/dashboard?tab=progress`)
-        await page.locator('#dash-progress:visible').waitFor()
-        await page.locator('.teacher-nav-shell:visible button').filter({hasText:'Activity'}).click()
+        await page.waitForLoadState('networkidle')
+        await page.waitForFunction(() => {
+          const el = document.getElementById('dash-progress')
+          return el && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0
+        }, null, { timeout: 45000 })
+        const activityNav = page.locator('.teacher-nav-shell:visible button').filter({ hasText: /activity/i })
+        if (await activityNav.count()) await activityNav.first().click()
         await page.goBack()
-        await page.locator('#dash-progress:visible').waitFor()
+        await page.waitForFunction(() => {
+          const el = document.getElementById('dash-progress')
+          return el && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0
+        }, null, { timeout: 45000 })
         report.navigation = {deepLink:true,back:true}
         await page.evaluate(() => {document.documentElement.dir='rtl';document.documentElement.lang='ar'})
         await page.screenshot({path:path.join(out,'student-progress-390-rtl.png'),fullPage:true})

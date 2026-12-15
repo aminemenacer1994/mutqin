@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const css = readFileSync(join(root, 'resources/js/views/Homepage.css'), 'utf8')
+const polish = readFileSync(join(root, 'resources/js/styles/preview-landing-polish.css'), 'utf8')
+const audienceCss = readFileSync(join(root, 'resources/js/views/PreviewAudiencePage.css'), 'utf8')
 const audience = readFileSync(join(root, 'resources/js/views/PreviewAudiencePage.vue'), 'utf8')
 const demo = readFileSync(join(root, 'resources/js/views/PreviewDemoPage.vue'), 'utf8')
 const resources = readFileSync(join(root, 'resources/js/views/PreviewResourcesPage.vue'), 'utf8')
@@ -17,6 +19,8 @@ assert.match(audience, /main id="main-content"/)
 assert.match(demo, /main id="main-content"/)
 assert.match(resources, /main id="main-content"/)
 assert.match(css, /focus-visible/)
+assert.match(polish, /@media \(max-width: 767\.98px\)[\s\S]*preview-product-stage__tab/)
+assert.match(audienceCss, /@media \(max-width: 767\.98px\)[\s\S]*preview-audience__nav-links/)
 
 for (const width of viewports) {
   assert.ok(width >= 390, `viewport ${width} in Group G matrix`)

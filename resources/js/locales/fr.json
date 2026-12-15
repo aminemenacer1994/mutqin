@@ -855,6 +855,7 @@
         "title": "Try Mutqin yourself",
         "subtitle": "Explore a teacher's classroom, complete a student's lesson, follow progress as a parent or practise independently.",
         "cta": "Try the demo",
+        "notice": "Classe d’exemple. Ces espaces enseignant, élève et parent sont une démonstration, pas les plateformes définitives de Mutqin.",
         "seedHint": "First visit? Run php artisan mutqin:seed-organisation-network locally if the workspace does not load."
       },
       "personalLearning": {
@@ -11096,7 +11097,8 @@
     },
     "toolbar": {
       "region": "Demo sandbox",
-      "demoMode": "Demo mode",
+      "demoMode": "Démo",
+      "demoNotice": "Classe d’exemple. Vous voyez une démonstration des plateformes enseignant, élève et parent, pas le produit final.",
       "switchLabel": "Switch experience",
       "guidedOn": "Guided on",
       "guidedOff": "Guided off",
@@ -11548,9 +11550,9 @@
     "videoUnavailable": "This walkthrough is not on YouTube yet. Check back soon."
   },
   "beta_setup": {
-    "step": "Étape {current} sur 2",
+    "step": "Étape {current} sur {total}",
     "greeting": "Assalamu Alaikum",
-    "welcome": "Accompagnez vos élèves dans leur apprentissage du Coran, en toute sérénité. Préparons votre espace.",
+    "welcome": "Une façon plus sereine de guider le parcours coranique de vos élèves. Trois courtes étapes et votre espace est prêt.",
     "name": "Votre nom",
     "environment": "Où enseignez-vous ? (facultatif)",
     "optional": "Choisir ou laisser vide",
@@ -11558,8 +11560,8 @@
     "institution": "Dans un établissement",
     "continue": "Continuer",
     "saving": "Enregistrement…",
-    "students": "Vos élèves",
-    "students_help": "Commencez simplement : ajoutez un élève fictif, importez votre classe ou découvrez d’abord votre espace.",
+    "students": "Configurons votre classe",
+    "students_help": "Choisissez comment vous souhaitez commencer à explorer Mutqin.",
     "add": "Ajouter un élève",
     "import": "Importer des élèves",
     "student_name": "Nom de l’élève",
@@ -11577,7 +11579,7 @@
     "time": "Environ 2 minutes",
     "setup_progress": "Progression de la configuration",
     "welcome_step": "Bienvenue",
-    "class_step": "Votre classe",
+    "class_step": "Classe",
     "name_help": "Le nom que verront vos élèves.",
     "saved_help": "Votre progression est enregistrée lorsque vous continuez.",
     "preview_title": "Façonnez Mutqin, une leçon à la fois.",
@@ -11674,6 +11676,41 @@
       "attendance": "Présence aux leçons",
       "progress": "Progrès de l’élève",
       "messages": "Échanges avec les élèves"
-    }
+    },
+    "begin": "Commencer",
+    "back": "Retour",
+    "profile_step": "Enseignement",
+    "profile_title": "Parlez-nous de votre enseignement",
+    "profile_lede": "Vos réponses personnalisent l'espace de travail. Rien ici ne limite ce que vous pouvez utiliser.",
+    "context_legend": "Comment enseignez-vous ?",
+    "context": {
+      "independent": "Enseignant indépendant",
+      "tutor": "Tuteur privé",
+      "madrassah": "Madrasa",
+      "academy": "Académie du Coran",
+      "mosque": "Mosquée",
+      "school": "École ou institution"
+    },
+    "size_legend": "Combien d'élèves enseignez-vous environ ?",
+    "size": {
+      "1_10": "1–10",
+      "11_30": "11–30",
+      "31_50": "31–50",
+      "50_plus": "50+"
+    },
+    "focus_step": "Matières",
+    "focus_title": "Qu'enseignez-vous ?",
+    "focus_lede": "Choisissez chaque domaine que vous enseignez. Le tajwid ici est une préférence, pas une note automatisée.",
+    "focus_skip": "Passer pour l'instant",
+    "focus": {
+      "hifz": "Hifz · Mémorisation",
+      "nazra": "Nazra · Lecture",
+      "tajweed": "Tajwid · Règles de récitation",
+      "revision": "Révision · Renforcer la mémoire"
+    },
+    "sample": "Commencer avec des élèves exemples",
+    "sample_recommended": "Recommandé",
+    "sample_help_long": "Ajoute cinq élèves fictifs, des devoirs exemples et un plan de mémorisation.",
+    "sample_added": "Classe exemple prête."
   }
 }

@@ -100,7 +100,7 @@ class TeacherBetaAccessTest extends TestCase
             'email' => 'self.teacher@school.test',
             'password' => 'secret-pass-1',
             'password_confirmation' => 'secret-pass-1',
-        ])->assertRedirect(route('teacher.onboarding'));
+        ])->assertRedirect(route('teacher.dashboard'));
 
         $teacher = User::query()->where('email', 'self.teacher@school.test')->firstOrFail();
         $this->assertTrue($teacher->isTeacher());
@@ -168,13 +168,14 @@ class TeacherBetaAccessTest extends TestCase
         $this->post('/login', [
             'email' => 'teacher@school.test',
             'password' => $invited['password'],
-        ])->assertRedirect(route('teacher.onboarding'));
+        ])->assertRedirect(route('teacher.dashboard'));
 
         $this->assertNotNull($invited['invitation']->fresh()->accepted_at);
 
         $this->actingAs($invited['user']->fresh())
             ->get('/teacher')
-            ->assertRedirect(route('teacher.onboarding'));
+            ->assertOk()
+            ->assertSee('teacher-dashboard', false);
 
         $this->post('/sign-out');
 
@@ -310,16 +311,12 @@ class TeacherBetaAccessTest extends TestCase
             ->assertRedirect('https://beta.mutqin.ai/');
     }
 
-    public function test_beta_teachers_complete_two_steps_before_the_workspace(): void
+    public function test_beta_teachers_land_on_workspace_without_setup_gate(): void
     {
         $this->useBeta();
         $invited = app(TeacherBetaInvitationService::class)->invite('teacher@school.test', 'Amina');
         $teacher = $invited['user']->fresh();
-        $this->actingAs($teacher)->get('/teacher')->assertRedirect(route('teacher.onboarding'));
-        $this->get('/teacher/onboarding')->assertOk()->assertSee('beta-teacher-onboarding', false);
-        $this->patchJson('/api/teacher/onboarding', ['action' => 'continue', 'name' => 'Amina'])->assertOk();
-        $this->patchJson('/api/teacher/onboarding', ['action' => 'complete'])->assertOk();
-        $this->actingAs($teacher->fresh())->get('/teacher')->assertOk()->assertSee('teacher-dashboard', false);
+        $this->actingAs($teacher)->get('/teacher')->assertOk()->assertSee('teacher-dashboard', false);
         $this->get('/teacher/onboarding')->assertRedirect(route('teacher.dashboard'));
         $this->assertNotNull($teacher->fresh()->organisation_id);
     }
@@ -379,9 +376,9 @@ class TeacherBetaAccessTest extends TestCase
             'email' => 'workspace.teacher@school.test',
             'password' => 'secret-pass-1',
             'password_confirmation' => 'secret-pass-1',
-        ])->assertRedirect(route('teacher.onboarding'));
+        ])->assertRedirect(route('teacher.dashboard'));
 
-        $this->get('/teacher')->assertRedirect(route('teacher.onboarding'));
+        $this->get('/teacher')->assertOk()->assertSee('teacher-dashboard', false);
 
         $this->getJson(route('api.teacher.overview'))->assertOk();
     }
@@ -442,7 +439,7 @@ class TeacherBetaAccessTest extends TestCase
         $this->post('/login', [
             'email' => 'teacher@school.test',
             'password' => $invited['password'],
-        ])->assertRedirect(route('teacher.onboarding'));
+        ])->assertRedirect(route('teacher.dashboard'));
 
         // The login request leaves the user on the guard. Forget that cache so
         // the next call is authenticated only if the session cookie is read.

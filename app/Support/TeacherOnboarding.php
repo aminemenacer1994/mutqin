@@ -81,6 +81,10 @@ final class TeacherOnboarding
             return;
         }
 
+        if (self::privateBetaSkipsClassroomSetup()) {
+            return;
+        }
+
         $current = self::normalize($user);
         if ($current['status'] !== null) {
             return;
@@ -93,6 +97,10 @@ final class TeacherOnboarding
 
     public static function isActive(User $user): bool
     {
+        if (self::privateBetaSkipsClassroomSetup()) {
+            return false;
+        }
+
         if (! TeacherFeatures::enabled() || ! $user->isTeacher()) {
             return false;
         }
@@ -104,7 +112,16 @@ final class TeacherOnboarding
 
     public static function homeRouteName(User $user): string
     {
+        if (self::privateBetaSkipsClassroomSetup()) {
+            return 'teacher.dashboard';
+        }
+
         return self::isActive($user) ? 'teacher.onboarding' : 'teacher.dashboard';
+    }
+
+    private static function privateBetaSkipsClassroomSetup(): bool
+    {
+        return TeacherBeta::enforced() || TeacherBeta::provisioningEnabled();
     }
 
     public static function greetingName(User $user): string

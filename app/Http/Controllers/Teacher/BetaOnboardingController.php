@@ -46,6 +46,7 @@ class BetaOnboardingController extends Controller
                     'id' => $group->id, 'name' => $group->name, 'teaches' => true,
                 ])->values(),
                 'real_imports' => TeacherBeta::realStudentImportsEnabled(),
+                'sample_names' => TeacherOnboardingMigration::DEMO_NAMES,
             ],
         ]);
     }
@@ -54,9 +55,13 @@ class BetaOnboardingController extends Controller
     {
         $user = $this->teacher($request);
         $data = $request->validate([
-            'action' => ['required', Rule::in(['continue', 'complete', 'dismiss', 'restart', 'check', 'hide_checklist', 'show_checklist'])],
-            'name' => ['required_if:action,continue', 'string', 'max:255'],
+            'action' => ['required', Rule::in(['continue', 'back', 'complete', 'dismiss', 'restart', 'check', 'hide_checklist', 'show_checklist'])],
+            'name' => ['nullable', 'string', 'max:255'],
             'environment' => ['nullable', Rule::in(['independent', 'institution'])],
+            'context' => ['nullable', Rule::in(BetaTeacherOnboarding::CONTEXTS)],
+            'classroom_size' => ['nullable', Rule::in(BetaTeacherOnboarding::SIZES)],
+            'focus' => ['nullable', 'array'],
+            'focus.*' => [Rule::in(BetaTeacherOnboarding::FOCUS)],
             'section' => ['required_if:action,dismiss', Rule::in(BetaTeacherOnboarding::SECTIONS)],
             'item' => ['required_if:action,check', Rule::in(BetaTeacherOnboarding::CHECKLIST)],
             'checked' => ['required_if:action,check', 'boolean'],
@@ -77,11 +82,53 @@ class BetaOnboardingController extends Controller
                 $beta['checklist'] = $data['checked'] ? [...$items, $data['item']] : $items;
             } elseif (in_array($data['action'], ['hide_checklist', 'show_checklist'], true)) {
                 $beta['checklist_hidden'] = $data['action'] === 'hide_checklist';
-            } elseif (! $state['completed'] && $data['action'] === 'continue' && $state['step'] === 'welcome') {
-                $user->name = $data['name'];
-                $stored['status'] = 'in_progress';
-                $beta['step'] = 'students';
-                $beta['environment'] = $data['environment'] ?? '';
+            } elseif (! $state['completed'] && $data['action'] === 'back') {
+                $beta['step'] = match ($state['step']) {
+                    'students' => 'focus',
+                    'focus' => 'profile',
+                    'profile' => 'welcome',
+                    default => 'welcome',
+                };
+            } elseif (! $state['completed'] && $data['action'] === 'continue') {
+                $context = $data['context'] ?? $state['context'] ?: null;
+                $environment = $data['environment']
+                    ?? BetaTeacherOnboarding::environmentFromContext($context)
+                    ?: ($state['environment'] ?: null);
+                if ($state['step'] === 'welcome') {
+                    $stored['status'] = 'in_progress';
+                    $beta['step'] = 'profile';
+                } elseif ($state['step'] === 'profile') {
+                    $name = trim((string) ($data['name'] ?? ''));
+                    abort_unless($name !== '', 422);
+                    $user->name = $name;
+                    $stored['status'] = 'in_progress';
+                    $beta['step'] = 'focus';
+                    $beta['context'] = $context ?? '';
+                    $beta['environment'] = $environment ?? '';
+                    $beta['classroom_size'] = $data['classroom_size'] ?? $state['classroom_size'] ?: '';
+                } elseif ($state['step'] === 'focus') {
+                    $stored['status'] = 'in_progress';
+                    $beta['step'] = 'students';
+                    $beta['focus'] = array_values(array_intersect(
+                        BetaTeacherOnboarding::FOCUS,
+                        is_array($data['focus'] ?? null) ? $data['focus'] : $state['focus']
+                    ));
+                    $name = trim((string) ($data['name'] ?? ''));
+                    if ($name !== '') {
+                        $user->name = $name;
+                    }
+                    if ($context) {
+                        $beta['context'] = $context;
+                        $beta['environment'] = $environment ?? BetaTeacherOnboarding::environmentFromContext($context);
+                    }
+                    if (array_key_exists('classroom_size', $data)) {
+                        $beta['classroom_size'] = $data['classroom_size'] ?? '';
+                    }
+                } elseif ($state['step'] === 'students') {
+                    // Ignore duplicate continues on the final step.
+                } else {
+                    abort(422);
+                }
             } elseif (! $state['completed'] && $data['action'] === 'complete') {
                 abort_unless($state['step'] === 'students', 422);
                 $stored['status'] = 'completed';
@@ -132,6 +179,49 @@ class BetaOnboardingController extends Controller
             $teacher->storeTeacherOnboarding($stored);
 
             return response()->json(['created' => true], 201);
+        });
+    }
+
+    public function addSampleStudents(Request $request): JsonResponse
+    {
+        $teacher = $this->teacher($request);
+        $request->validate(['request_id' => ['required', 'uuid']]);
+
+        return DB::transaction(function () use ($teacher, $request) {
+            $teacher = User::query()->lockForUpdate()->findOrFail($teacher->id);
+            $stored = $teacher->teacher_onboarding ?? [];
+            $receipts = $stored['beta']['student_requests'] ?? [];
+            $requestId = $request->input('request_id');
+            if (isset($receipts[$requestId])) {
+                return response()->json(['created' => true, 'sample' => true, 'count' => count(TeacherOnboardingMigration::DEMO_NAMES)]);
+            }
+            $state = BetaTeacherOnboarding::state($teacher);
+            abort_unless(! $state['completed'] && $state['step'] === 'students', 409);
+
+            $migration = app(TeacherOnboardingMigration::class);
+            $existing = app(StudentAccessAuthorizer::class)->authorizedStudentIds($teacher);
+            if ($existing->isEmpty()) {
+                $creation = Request::create('/', 'POST', [
+                    'student_names' => implode("\n", TeacherOnboardingMigration::DEMO_NAMES),
+                ]);
+                $batch = $migration->createNamedStudentBatch($teacher, $creation);
+                $batch = app(StudentImportCommitService::class)->commit($teacher, $batch->fresh());
+                if ($batch->rows_imported < 1 || $batch->error_summary) {
+                    throw ValidationException::withMessages(['sample' => __('ui.teacher_onboarding_import_failed')]);
+                }
+                $receipts[$requestId] = $batch->id;
+            } else {
+                $receipts[$requestId] = 'existing';
+            }
+            $migration->seedDemoClassroom($teacher);
+            $stored['beta']['student_requests'] = $receipts;
+            $teacher->storeTeacherOnboarding($stored);
+
+            return response()->json([
+                'created' => true,
+                'sample' => true,
+                'count' => count(TeacherOnboardingMigration::DEMO_NAMES),
+            ], 201);
         });
     }
 }
