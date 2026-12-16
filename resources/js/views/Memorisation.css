@@ -3414,55 +3414,6 @@ body > .self-check-modal-overlay--above-post-session,
   min-height: 42px;
 }
 
-.countdown-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.85);
-  backdrop-filter: blur(12px);
-  z-index: 99999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.countdown-modal {
-  text-align: center;
-  background: transparent;
-  border: none;
-  box-shadow: none;
-}
-
-.countdown-number {
-  font-size: 8rem;
-  font-weight: 800;
-  color: var(--accent);
-  animation: pulse 1s ease infinite;
-}
-
-.countdown-text {
-  font-size: 1.5rem;
-  color: white;
-  margin-top: 20px;
-}
-
-.countdown-play-now {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  margin-top: 1.25rem;
-  padding: 0.55rem 1.15rem;
-  border: 1px solid color-mix(in srgb, #fff 35%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, #fff 12%, transparent);
-  color: #fff;
-  font-size: 0.95rem;
-  font-weight: 650;
-}
-
 @keyframes pulse {
   0%,
 100% {
@@ -3514,7 +3465,8 @@ body > .self-check-modal-overlay--above-post-session,
   bottom: 0;
   background: rgba(0, 0, 0, 0.85);
   backdrop-filter: blur(12px);
-  z-index: 10000;
+  -webkit-backdrop-filter: blur(12px);
+  z-index: 13000;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -10278,6 +10230,22 @@ html body .app .workspace-shell-surah-setup-trigger:focus-visible {
   border-bottom: 1px solid color-mix(in srgb, var(--mq-player-glass-border) 55%, var(--accent));
 }
 
+[data-theme="dark"] .player-talqin-strip,
+html[data-theme="dark"] .player-talqin-strip {
+  background: color-mix(in srgb, var(--accent) 14%, rgba(0, 0, 0, 0.42));
+  border-bottom-color: color-mix(in srgb, var(--accent) 30%, var(--border));
+}
+
+[data-theme="dark"] .player-talqin-strip .talqin-callout-number,
+html[data-theme="dark"] .player-talqin-strip .talqin-callout-number {
+  color: var(--accent-strong, var(--accent));
+}
+
+[data-theme="dark"] .player-talqin-strip .talqin-callout-text,
+html[data-theme="dark"] .player-talqin-strip .talqin-callout-text {
+  color: rgba(244, 237, 228, 0.9);
+}
+
 .player-bar.has-talqin-strip {
   border: 0;
   border-radius: 0;
@@ -11925,10 +11893,90 @@ html[data-theme="sepia"] body.memorisation-page nav.navbar.app-navbar {
   color: var(--text);
 }
 
-[data-theme="dark"] .countdown-modal {
+[data-theme="dark"] .countdown-overlay,
+html[data-theme="dark"] .countdown-overlay {
+  background: rgba(6, 5, 4, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+[data-theme="dark"] .countdown-modal,
+html[data-theme="dark"] .countdown-modal {
   background: transparent;
   border-color: transparent;
-  color: #fff;
+  color: rgba(255, 252, 247, 0.96);
+}
+
+[data-theme="dark"] .countdown-number,
+html[data-theme="dark"] .countdown-number {
+  color: var(--accent-strong, var(--accent));
+  text-shadow:
+    0 0 40px rgba(208, 160, 107, 0.5),
+    0 4px 24px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="dark"] .countdown-text,
+html[data-theme="dark"] .countdown-text {
+  color: rgba(244, 237, 228, 0.92);
+  letter-spacing: 0.12em;
+}
+
+[data-theme="dark"] .countdown-play-now,
+html[data-theme="dark"] .countdown-play-now {
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, rgba(255, 255, 255, 0.22));
+  background: color-mix(in srgb, var(--accent) 16%, rgba(255, 255, 255, 0.06));
+  color: rgba(255, 252, 247, 0.96);
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.18s ease;
+}
+
+[data-theme="dark"] .countdown-play-now:hover,
+html[data-theme="dark"] .countdown-play-now:hover {
+  border-color: color-mix(in srgb, var(--accent-strong, var(--accent)) 52%, rgba(255, 255, 255, 0.28));
+  background: color-mix(in srgb, var(--accent) 24%, rgba(255, 255, 255, 0.1));
+}
+
+[data-theme="dark"] .countdown-play-now:focus-visible,
+html[data-theme="dark"] .countdown-play-now:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent-strong, var(--accent)) 65%, transparent);
+  outline-offset: 3px;
+}
+
+.countdown-overlay[data-theme="dark"] {
+  background: rgba(6, 5, 4, 0.94);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.countdown-overlay[data-theme="dark"] .countdown-number {
+  color: var(--accent-strong, #e0b47e);
+  text-shadow:
+    0 0 40px rgba(208, 160, 107, 0.55),
+    0 4px 24px rgba(0, 0, 0, 0.45);
+}
+
+.countdown-overlay[data-theme="dark"] .countdown-text {
+  color: rgba(244, 237, 228, 0.94);
+}
+
+.countdown-overlay[data-theme="dark"] .countdown-play-now {
+  border: 1px solid color-mix(in srgb, var(--accent, #c9935a) 42%, rgba(255, 255, 255, 0.24));
+  background: color-mix(in srgb, var(--accent, #c9935a) 18%, rgba(255, 255, 255, 0.08));
+  color: rgba(255, 252, 247, 0.98);
+}
+
+.countdown-overlay[data-theme="dark"] .countdown-play-now:hover {
+  border-color: color-mix(in srgb, var(--accent-strong, #e0b47e) 55%, rgba(255, 255, 255, 0.28));
+  background: color-mix(in srgb, var(--accent, #c9935a) 26%, rgba(255, 255, 255, 0.12));
+}
+
+.app.is-countdown-active .workspace-shell-progress-pills,
+body.memorisation-page:has(> .countdown-overlay) .workspace-shell-progress-pills {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 [data-theme="dark"] .player-bar {

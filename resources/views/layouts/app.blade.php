@@ -2060,6 +2060,35 @@
           --mushaf-reading-surface: var(--surface);
           --mushaf-reading-ink: var(--text);
         }
+
+        /* Session start countdown — teleported to body; theme on overlay + html. */
+        body.memorisation-page > .countdown-overlay {
+          position: fixed;
+          inset: 0;
+          z-index: 13000;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        body.memorisation-page > .countdown-overlay[data-theme="dark"],
+        html[data-theme="dark"] body.memorisation-page > .countdown-overlay {
+          background: rgba(6, 5, 4, 0.94);
+          backdrop-filter: blur(16px);
+          -webkit-backdrop-filter: blur(16px);
+        }
+
+        body.memorisation-page > .countdown-overlay[data-theme="dark"] .countdown-number,
+        html[data-theme="dark"] body.memorisation-page > .countdown-overlay .countdown-number {
+          color: var(--accent-strong, #e0b47e);
+          text-shadow: 0 0 40px rgba(208, 160, 107, 0.55), 0 4px 24px rgba(0, 0, 0, 0.45);
+        }
+
+        body.memorisation-page > .countdown-overlay[data-theme="dark"] .countdown-text,
+        html[data-theme="dark"] body.memorisation-page > .countdown-overlay .countdown-text {
+          color: rgba(244, 237, 228, 0.94);
+        }
+
         [data-theme="dark"] .app .main.mushaf-mode-active .mushaf-shell,
         [data-theme="dark"] .app .main.mushaf-mode-active .mushaf-shell,
         .app[data-theme="dark"] .main.mushaf-mode-active .mushaf-shell,
@@ -2518,19 +2547,24 @@
           -webkit-text-fill-color: #4a3c30 !important;
         }
 
+        html[data-theme="dark"] body .app .badge.workspace-shell-progress-pill,
         html[data-theme="dark"] body .app .workspace-shell-progress-pill,
         html[data-theme="dark"] body .app .workspace-shell-progress-pill span,
+        html[data-theme="dark"] body .app .badge.workspace-shell-metadata-pill,
         html[data-theme="dark"] body .app .workspace-shell-metadata-pill,
         html[data-theme="dark"] body .app .workspace-shell-metadata-pill span,
         html[data-theme="dark"] body .app .workspace-shell-metadata-pill strong,
+        .app[data-theme="dark"] .badge.workspace-shell-progress-pill,
         .app[data-theme="dark"] .workspace-shell-progress-pill,
         .app[data-theme="dark"] .workspace-shell-progress-pill span,
+        .app[data-theme="dark"] .badge.workspace-shell-metadata-pill,
         .app[data-theme="dark"] .workspace-shell-metadata-pill,
         .app[data-theme="dark"] .workspace-shell-metadata-pill span,
         .app[data-theme="dark"] .workspace-shell-metadata-pill strong {
-          color: #ffffff !important;
-          -webkit-text-fill-color: #ffffff !important;
-          background-color: transparent !important;
+          color: var(--text) !important;
+          -webkit-text-fill-color: var(--text) !important;
+          background: var(--toolbar-control-muted-bg, color-mix(in srgb, var(--surface-strong) 65%, transparent)) !important;
+          border-color: var(--toolbar-control-border, var(--border)) !important;
         }
       }
 
@@ -8681,13 +8715,6 @@
                                 <i class="bi bi-chevron-right nav-link-chevron d-lg-none" aria-hidden="true"></i>
                             </a>
                             @endif
-                            @if ($teacherBetaEnforced && Auth::user()->isTeacher() && ! $onParentWorkspace)
-                            <a class="nav-link nav-link-home {{ request()->routeIs('home', 'preview.home') ? 'active' : '' }}" href="{{ route('preview.home') }}">
-                                <i class="bi bi-house-door nav-link-icon" aria-hidden="true"></i>
-                                <span class="nav-link-copy"><strong>{{ __('ui.teacher_beta_preview_nav') }}</strong><small class="d-lg-none">{{ __('ui.teacher_beta_preview_nav_sub') }}</small></span>
-                                <i class="bi bi-chevron-right nav-link-chevron d-lg-none" aria-hidden="true"></i>
-                            </a>
-                            @endif
                             @if (Auth::user()->isTeacher() && ! $onParentWorkspace)
                             <a class="nav-link nav-link-dashboard {{ request()->routeIs('teacher.dashboard', 'teacher.onboarding') ? 'active' : '' }}" href="{{ route('teacher.dashboard') }}" data-tour="nav-dashboard">
                                 <i class="bi bi-speedometer2 nav-link-icon" aria-hidden="true"></i>
@@ -10492,8 +10519,10 @@ body.session-analysis-modal-open {
     .app[data-theme="dark"] .workspace-shell-metadata-pill,
     .app[data-theme="dark"] .workspace-shell-metadata-pill span,
     .app[data-theme="dark"] .workspace-shell-metadata-pill strong {
-      color: #ffffff !important;
-      -webkit-text-fill-color: #ffffff !important;
+      color: var(--text) !important;
+      -webkit-text-fill-color: var(--text) !important;
+      background: var(--toolbar-control-muted-bg, color-mix(in srgb, var(--surface-strong) 65%, transparent)) !important;
+      border-color: var(--toolbar-control-border, var(--border)) !important;
     }
   }
 
@@ -10551,8 +10580,10 @@ body.session-analysis-modal-open {
   .app[data-theme="dark"] .workspace-shell-progress-pill,
   .app[data-theme="dark"] .badge.workspace-shell-progress-pill,
   .app[data-theme="dark"] .workspace-shell-progress-pill span {
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
+    color: var(--text) !important;
+    -webkit-text-fill-color: var(--text) !important;
+    background: var(--toolbar-control-muted-bg, color-mix(in srgb, var(--surface-strong) 65%, transparent)) !important;
+    border-color: var(--toolbar-control-border, var(--border)) !important;
     opacity: 1 !important;
   }
 

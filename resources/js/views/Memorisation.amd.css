@@ -7610,14 +7610,24 @@ html body .amd-overlay .amd-modal .amd-header .amd-range--premium {
     justify-self: stretch !important;
   }
 
+  html[data-theme="dark"] body .app .badge.workspace-shell-progress-pill,
   html[data-theme="dark"] body .app .workspace-shell-progress-pill,
   html[data-theme="dark"] body .app .workspace-shell-progress-pill span,
+  html[data-theme="dark"] body .app .badge.workspace-shell-metadata-pill,
   html[data-theme="dark"] body .app .workspace-shell-metadata-pill,
   html[data-theme="dark"] body .app .workspace-shell-metadata-pill span,
-  html[data-theme="dark"] body .app .workspace-shell-metadata-pill strong {
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
-    background-color: transparent !important;
+  html[data-theme="dark"] body .app .workspace-shell-metadata-pill strong,
+  .app[data-theme="dark"] .badge.workspace-shell-progress-pill,
+  .app[data-theme="dark"] .workspace-shell-progress-pill,
+  .app[data-theme="dark"] .workspace-shell-progress-pill span,
+  .app[data-theme="dark"] .badge.workspace-shell-metadata-pill,
+  .app[data-theme="dark"] .workspace-shell-metadata-pill,
+  .app[data-theme="dark"] .workspace-shell-metadata-pill span,
+  .app[data-theme="dark"] .workspace-shell-metadata-pill strong {
+    color: var(--text) !important;
+    -webkit-text-fill-color: var(--text) !important;
+    background: var(--toolbar-control-muted-bg, color-mix(in srgb, var(--surface-strong) 65%, transparent)) !important;
+    border-color: var(--toolbar-control-border, var(--border)) !important;
   }
 }
 
@@ -10171,11 +10181,13 @@ html body .app .workspace-shell-progress-pill {
 }
 
 html[data-theme="dark"] body .app .workspace-shell-progress-pill,
-html[data-theme="dark"] body .app .workspace-shell-progress-pill span {
-  color: #f4efe8 !important;
-  -webkit-text-fill-color: #f4efe8 !important;
-  background: rgba(255, 248, 235, 0.08) !important;
-  border-color: rgba(224, 192, 138, 0.4) !important;
+html[data-theme="dark"] body .app .workspace-shell-progress-pill span,
+.app[data-theme="dark"] .workspace-shell-progress-pill,
+.app[data-theme="dark"] .workspace-shell-progress-pill span {
+  color: var(--text) !important;
+  -webkit-text-fill-color: var(--text) !important;
+  background: var(--toolbar-control-muted-bg, color-mix(in srgb, var(--surface-strong) 65%, transparent)) !important;
+  border-color: var(--toolbar-control-border, var(--border)) !important;
 }
 
 /* Pills share the surah row, immediately to the right of the name. */

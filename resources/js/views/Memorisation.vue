@@ -16,7 +16,8 @@
     'session-exit-flow-active': showSessionExitModal,
     'session-exit-offcanvas-open': showSessionExitModal && sessionExitOffcanvasOpen && showTools,
     'is-fullscreen': isAppFullscreen,
-    'has-madani-fullscreen-bar': showMadaniFullscreenBar
+    'has-madani-fullscreen-bar': showMadaniFullscreenBar,
+    'is-countdown-active': showCountdownOverlay
   }" :style="appStyleVars" v-cloak>
     <div v-if="showAppBootLoader" class="app-boot-loading" role="status" aria-live="polite">
       <i class="bi bi-hourglass-split" aria-hidden="true"></i>
@@ -3596,19 +3597,29 @@
       </div>
     </div>
 
-    <div v-if="showCountdownOverlay" class="countdown-overlay">
-      <div class="countdown-modal">
-        <div class="countdown-number">{{ countdownValue }}</div>
-        <div class="countdown-text">{{ t('memorisation.prepare_yourself') }}</div>
-        <button
-          type="button"
-          class="countdown-play-now"
-          @click="skipCountdownToPlay"
-        >
-          {{ t('memorisation.countdownPlayNow') }}
-        </button>
+    <Teleport to="body">
+      <div
+        v-if="showCountdownOverlay"
+        class="countdown-overlay"
+        :data-theme="theme"
+        role="dialog"
+        aria-modal="true"
+        aria-live="polite"
+        :aria-label="t('memorisation.prepare_yourself')"
+      >
+        <div class="countdown-modal">
+          <div class="countdown-number" aria-hidden="true">{{ countdownValue }}</div>
+          <div class="countdown-text">{{ t('memorisation.prepare_yourself') }}</div>
+          <button
+            type="button"
+            class="countdown-play-now"
+            @click="skipCountdownToPlay"
+          >
+            {{ t('memorisation.countdownPlayNow') }}
+          </button>
+        </div>
       </div>
-    </div>
+    </Teleport>
 
     <transition name="fade">
       <div v-if="showHifzPlannerUi && showPlannerCompletionConfetti" class="planner-confetti-layer" aria-hidden="true">

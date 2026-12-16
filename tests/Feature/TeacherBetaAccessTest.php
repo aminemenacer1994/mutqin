@@ -118,7 +118,8 @@ class TeacherBetaAccessTest extends TestCase
         $this->actingAs($teacher['user']->fresh())
             ->get('/teacher')
             ->assertOk()
-            ->assertSee('teacher-dashboard', false);
+            ->assertSee('teacher-dashboard', false)
+            ->assertDontSee('<a class="nav-link nav-link-home', false);
     }
 
     public function test_uninvited_accounts_cannot_use_other_platforms_or_escalate(): void

@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\LearningGroup;
+use App\Models\LearningPlan;
 use App\Models\StudentImportBatch;
+use App\Models\TeacherAssignment;
 use App\Models\User;
 use App\Support\BetaTeacherOnboarding;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -55,6 +57,21 @@ class BetaTeacherOnboardingTest extends TestCase
             'action' => 'continue',
             'focus' => ['hifz', 'revision'],
         ])->assertOk()->assertJsonPath('state.step', 'students')->assertJsonPath('state.completed', false);
+    }
+
+    public function test_teacher_dashboard_seeds_demo_data_before_onboarding_completes(): void
+    {
+        $result = $this->betaTeacher(Str::uuid().'@school.test', 'Preload Teacher');
+        $teacher = $result['user'];
+        $this->assertFalse(BetaTeacherOnboarding::state($teacher)['completed']);
+        $this->assertSame(0, User::query()->where('email', 'like', '%@students.beta.mutqin.test')->count());
+
+        $this->actingAs($teacher)->get('/teacher')->assertOk();
+
+        $this->assertSame(5, User::query()->where('email', 'like', '%@students.beta.mutqin.test')->count());
+        $this->assertGreaterThanOrEqual(4, TeacherAssignment::query()->where('teacher_id', $teacher->id)->count());
+        $this->assertGreaterThanOrEqual(1, LearningPlan::query()->where('teacher_id', $teacher->id)->count());
+        $this->assertFalse(BetaTeacherOnboarding::state($teacher->fresh())['completed']);
     }
 
     public function test_registration_is_open_to_any_teacher_and_forces_the_teacher_role(): void
@@ -118,11 +135,11 @@ class BetaTeacherOnboardingTest extends TestCase
         $payload = ['student_name' => 'Sample Student', 'request_id' => (string) Str::uuid()];
         $this->postJson('/api/teacher/onboarding/students', $payload)->assertCreated();
         $this->postJson('/api/teacher/onboarding/students', $payload)->assertOk();
-        $this->assertDatabaseCount('student_import_batches', 1);
-        $this->assertDatabaseCount('users', 2);
+        $this->assertDatabaseCount('student_import_batches', 2);
+        $this->assertDatabaseCount('users', 7);
         $this->assertFalse(BetaTeacherOnboarding::state($teacher->fresh())['completed']);
         $this->postJson('/api/teacher/onboarding/students', [...$payload, 'request_id' => (string) Str::uuid()])->assertUnprocessable();
-        $this->assertDatabaseCount('users', 2);
+        $this->assertDatabaseCount('users', 7);
         $student = User::where('name', 'Sample Student')->firstOrFail();
         $this->getJson(route('api.teacher.students.show', $student))->assertOk();
         $this->patchJson('/api/teacher/onboarding', ['action' => 'complete'])->assertOk();
@@ -232,11 +249,11 @@ class BetaTeacherOnboardingTest extends TestCase
         $teacher = $this->teacher();
         $this->continue();
         $authorizer = app(\App\Services\Organisations\StudentAccessAuthorizer::class);
-        $this->assertTrue($authorizer->authorizedStudentIds($teacher)->isEmpty());
+        $this->assertSame(5, $authorizer->authorizedStudentIds($teacher->fresh())->count());
         $this->postJson('/api/teacher/onboarding/students', ['student_name' => 'Practice Student', 'request_id' => (string) Str::uuid()])->assertCreated();
-        $this->assertTrue($authorizer->authorizedStudentIds($teacher->fresh())->isNotEmpty());
+        $this->assertSame(6, $authorizer->authorizedStudentIds($teacher->fresh())->count());
         $other = $this->teacher();
-        $this->assertTrue($authorizer->authorizedStudentIds($other)->isEmpty());
+        $this->assertSame(5, $authorizer->authorizedStudentIds($other->fresh())->count());
     }
 
     public function test_spotlight_tour_is_saved_and_restart_plays_it_again(): void

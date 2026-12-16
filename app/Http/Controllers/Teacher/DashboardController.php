@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Teacher;
 use App\Http\Controllers\Controller;
 use App\Services\Auth\TeacherBetaAccountService;
 use App\Services\Billing\SubscriptionEntitlement;
+use App\Services\Teacher\TeacherOnboardingMigration;
 use App\Services\UserAiReciteUsageService;
 use App\Support\BetaTeacherOnboarding;
 use App\Support\ParentFeatures;
@@ -35,6 +36,8 @@ class DashboardController extends Controller
         $teacherBeta = TeacherBeta::enforced($request);
         if ($teacherBeta) {
             $user = app(TeacherBetaAccountService::class)->ensurePersonalClassroom($user);
+            app(TeacherOnboardingMigration::class)->ensureBetaDemoClassroom($user->fresh() ?? $user);
+            $user = $user->fresh() ?? $user;
         }
         $aiUsage = $teacherBeta
             ? app(UserAiReciteUsageService::class)->inspect($user)
