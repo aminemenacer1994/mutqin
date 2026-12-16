@@ -33,8 +33,6 @@ final class BetaDemoClassroomPlanter
 {
     public const MARKER = TeacherOnboardingMigration::DEMO_MARKER;
 
-    public const MIN_HOMEWORK = 5;
-
     public const MIN_PLAN_ASSIGNMENTS = 5;
 
     public const MIN_PROGRESS_CHECKS = 5;
@@ -45,7 +43,8 @@ final class BetaDemoClassroomPlanter
 
     public const MIN_MEMORISATION_PROGRESS = 5;
 
-    public const HOMEWORK_WITH_RECORDING = 3;
+    /** One row per learner homework bucket (to do, submitted, done, overdue). */
+    public const MIN_HOMEWORK = 12;
 
     /**
      * @var list<array{surah: int, from: int, to: int}>
@@ -76,31 +75,24 @@ final class BetaDemoClassroomPlanter
 
     private function seedHomework(User $teacher, User $student, LearningGroup $group, int $studentIndex): void
     {
-        $existing = TeacherAssignmentRecipient::query()
-            ->where('student_id', $student->id)
-            ->whereHas('assignment', fn ($query) => $query
-                ->where('teacher_id', $teacher->id)
-                ->where('feedback', 'like', self::MARKER.' · homework ·%'))
-            ->count();
-
-        if ($existing >= self::MIN_HOMEWORK) {
-            return;
+        $this->pruneDuplicateDemoHomework($teacher, $student, $studentIndex);
+        if ($this->demoHomeworkNeedsRebuild($teacher, $studentIndex)) {
+            $this->deleteDemoHomeworkForStudent($teacher, $student, $studentIndex);
         }
 
-        $statuses = [
-            AssignmentStatus::Completed,
-            AssignmentStatus::AwaitingConfirmation,
-            AssignmentStatus::InProgress,
-            AssignmentStatus::Pending,
-            AssignmentStatus::Pending,
-        ];
+        foreach ($this->homeworkSlots() as $offset => $slot) {
+            if ($this->demoHomeworkSlotExists($teacher, $studentIndex, $slot['id'])) {
+                continue;
+            }
 
-        for ($index = 0; $index < self::MIN_HOMEWORK; $index++) {
-            $range = $this->range($studentIndex, $index);
-            $activity = self::ACTIVITIES[$index % count(self::ACTIVITIES)];
-            $withRecording = $index < self::HOMEWORK_WITH_RECORDING;
+            $range = $this->range($studentIndex, $offset);
+            $activity = self::ACTIVITIES[$offset % count(self::ACTIVITIES)];
+            $withRecording = (bool) $slot['recording'];
             $kind = $withRecording ? AssignmentKind::AiRecite : AssignmentKind::Practice;
-            $createdAt = now()->subDays(14 - ($index * 2))->setTime(10 + $index, 15);
+            $createdAt = now()->subDays(max(1, 16 - ($offset * 2)))->setTime(10 + ($offset % 5), 12 + $offset);
+            $status = $slot['status'];
+            $submitted = (bool) ($slot['submitted'] ?? false);
+            $dueAt = now()->addDays((int) $slot['due_days'])->setTime(17, 0);
 
             $payload = [
                 'teacher_id' => $teacher->id,
@@ -111,8 +103,8 @@ final class BetaDemoClassroomPlanter
                 'ayah_start' => $range['from'],
                 'ayah_end' => $range['to'],
                 'repetition_target' => $activity === 'hifz' ? 3 : 1,
-                'due_at' => $index === 4 ? now()->subDay() : now()->addDays(3 + $index),
-                'feedback' => self::MARKER.' · homework · '.$studentIndex.' · '.$index.' · '.$activity,
+                'due_at' => $dueAt,
+                'feedback' => $this->demoHomeworkFeedback($studentIndex, $slot['id'], $activity),
                 'created_at' => $createdAt,
                 'updated_at' => $createdAt,
             ];
@@ -121,7 +113,7 @@ final class BetaDemoClassroomPlanter
                 $payload['activity'] = $activity;
             }
             if (Schema::hasColumn('teacher_assignments', 'hifz_category')) {
-                $payload['hifz_category'] = ['sabaq', 'sabqi', 'manzil'][$index % 3];
+                $payload['hifz_category'] = ['sabaq', 'sabqi', 'manzil'][$offset % 3];
             }
             if (Schema::hasColumn('teacher_assignments', 'recording_required')) {
                 $payload['recording_required'] = $withRecording;
@@ -130,24 +122,25 @@ final class BetaDemoClassroomPlanter
             $assignment = new TeacherAssignment;
             $assignment->forceFill($payload)->save();
 
-            $status = $statuses[$index];
             $completedAt = $status === AssignmentStatus::Completed
                 ? $createdAt->copy()->addDays(2)
                 : null;
+            $started = in_array($status, [
+                AssignmentStatus::InProgress,
+                AssignmentStatus::Completed,
+                AssignmentStatus::AwaitingConfirmation,
+                AssignmentStatus::Overdue,
+            ], true);
 
             $recipient = new TeacherAssignmentRecipient;
             $recipient->forceFill([
                 'teacher_assignment_id' => $assignment->id,
                 'student_id' => $student->id,
                 'status' => $status->value,
-                'started_at' => in_array($status, [AssignmentStatus::InProgress, AssignmentStatus::Completed, AssignmentStatus::AwaitingConfirmation], true)
-                    ? $createdAt->copy()->addDay()
-                    : null,
-                'student_completed_at' => in_array($status, [AssignmentStatus::Completed, AssignmentStatus::AwaitingConfirmation], true)
-                    ? $createdAt->copy()->addDays(2)
-                    : null,
+                'started_at' => $started ? $createdAt->copy()->addDay() : null,
+                'student_completed_at' => $submitted ? $createdAt->copy()->addDays(2) : null,
                 'completed_at' => $completedAt,
-                'completion_evidence' => in_array($status, [AssignmentStatus::Completed, AssignmentStatus::AwaitingConfirmation], true)
+                'completion_evidence' => $submitted
                     ? [
                         'activity_count' => 1,
                         'target' => 1,
@@ -164,27 +157,161 @@ final class BetaDemoClassroomPlanter
             ])->save();
 
             if ($withRecording) {
-                $this->attachHomeworkRecording($teacher, $student, $recipient, $range, $this->accuracy($studentIndex, $index), $createdAt->copy()->addDays(2));
+                $recordingAt = $submitted
+                    ? $createdAt->copy()->addDays(2)
+                    : $createdAt->copy()->addDay();
+                $this->attachHomeworkRecording(
+                    $teacher,
+                    $student,
+                    $recipient,
+                    $range,
+                    $this->accuracy($studentIndex, $offset),
+                    $recordingAt,
+                );
             }
         }
     }
 
-    private function seedLearningPlans(User $teacher, User $student, int $studentIndex): void
+    /**
+     * @return list<array{id: string, status: AssignmentStatus, due_days: int, recording: bool, submitted?: bool}>
+     */
+    private function homeworkSlots(): array
     {
-        $planCount = LearningPlan::query()
-            ->where('teacher_id', $teacher->id)
-            ->where('student_id', $student->id)
-            ->where('notes', 'like', self::MARKER.' · plan ·%')
-            ->count();
+        return [
+            ['id' => 'todo-0', 'status' => AssignmentStatus::Pending, 'due_days' => 9, 'recording' => false],
+            ['id' => 'todo-1', 'status' => AssignmentStatus::InProgress, 'due_days' => 11, 'recording' => true],
+            ['id' => 'todo-2', 'status' => AssignmentStatus::InProgress, 'due_days' => 14, 'recording' => false],
+            ['id' => 'submitted-0', 'status' => AssignmentStatus::AwaitingConfirmation, 'due_days' => 6, 'recording' => true, 'submitted' => true],
+            ['id' => 'submitted-1', 'status' => AssignmentStatus::AwaitingConfirmation, 'due_days' => 4, 'recording' => true, 'submitted' => true],
+            ['id' => 'submitted-2', 'status' => AssignmentStatus::AwaitingConfirmation, 'due_days' => 2, 'recording' => true, 'submitted' => true],
+            ['id' => 'done-0', 'status' => AssignmentStatus::Completed, 'due_days' => -4, 'recording' => true, 'submitted' => true],
+            ['id' => 'done-1', 'status' => AssignmentStatus::Completed, 'due_days' => -7, 'recording' => true, 'submitted' => true],
+            ['id' => 'done-2', 'status' => AssignmentStatus::Completed, 'due_days' => -10, 'recording' => true, 'submitted' => true],
+            ['id' => 'overdue-0', 'status' => AssignmentStatus::Overdue, 'due_days' => -3, 'recording' => true],
+            ['id' => 'overdue-1', 'status' => AssignmentStatus::Overdue, 'due_days' => -6, 'recording' => true],
+            ['id' => 'overdue-2', 'status' => AssignmentStatus::Pending, 'due_days' => -2, 'recording' => false],
+        ];
+    }
 
-        if ($planCount >= self::MIN_LEARNING_PLANS) {
+    private function demoHomeworkFeedback(int $studentIndex, string $slotId, string $activity): string
+    {
+        return self::MARKER.' · homework · '.$studentIndex.' · '.$slotId.' · '.$activity;
+    }
+
+    private function demoHomeworkSlotExists(User $teacher, int $studentIndex, string $slotId): bool
+    {
+        return TeacherAssignment::query()
+            ->where('teacher_id', $teacher->id)
+            ->where('feedback', 'like', self::MARKER.' · homework · '.$studentIndex.' · '.$slotId.' ·%')
+            ->exists();
+    }
+
+    private function demoHomeworkNeedsRebuild(User $teacher, int $studentIndex): bool
+    {
+        $feedbacks = TeacherAssignment::query()
+            ->where('teacher_id', $teacher->id)
+            ->where('feedback', 'like', self::MARKER.' · homework · '.$studentIndex.' ·%')
+            ->pluck('feedback');
+
+        if ($feedbacks->count() > count($this->homeworkSlots())) {
+            return true;
+        }
+
+        $legacy = '/· homework · '.preg_quote((string) $studentIndex, '/').' · \d+ · /';
+        foreach ($feedbacks as $feedback) {
+            if (preg_match($legacy, (string) $feedback) === 1) {
+                return true;
+            }
+        }
+
+        $present = 0;
+        foreach ($this->homeworkSlots() as $slot) {
+            if ($this->demoHomeworkSlotExists($teacher, $studentIndex, $slot['id'])) {
+                $present++;
+            }
+        }
+
+        return $present < count($this->homeworkSlots());
+    }
+
+    private function pruneDuplicateDemoHomework(User $teacher, User $student, int $studentIndex): void
+    {
+        $recipients = TeacherAssignmentRecipient::query()
+            ->where('student_id', $student->id)
+            ->whereHas('assignment', fn ($query) => $query
+                ->where('teacher_id', $teacher->id)
+                ->where('feedback', 'like', self::MARKER.' · homework · '.$studentIndex.' ·%'))
+            ->with('assignment')
+            ->orderBy('id')
+            ->get()
+            ->groupBy(fn (TeacherAssignmentRecipient $row) => (string) $row->assignment?->feedback);
+
+        foreach ($recipients as $group) {
+            if ($group->count() < 2) {
+                continue;
+            }
+            /** @var TeacherAssignmentRecipient $keep */
+            $keep = $group->first();
+            foreach ($group->slice(1) as $duplicate) {
+                if (! $duplicate instanceof TeacherAssignmentRecipient) {
+                    continue;
+                }
+                $assignment = $duplicate->assignment;
+                AiReciteAttempt::query()->where('teacher_assignment_recipient_id', $duplicate->id)->delete();
+                $duplicate->delete();
+                if ($assignment instanceof TeacherAssignment && $assignment->recipients()->count() === 0) {
+                    $assignment->delete();
+                }
+            }
+            unset($keep);
+        }
+    }
+
+    private function deleteDemoHomeworkForStudent(User $teacher, User $student, int $studentIndex): void
+    {
+        $assignmentIds = TeacherAssignment::query()
+            ->where('teacher_id', $teacher->id)
+            ->where('feedback', 'like', self::MARKER.' · homework · '.$studentIndex.' ·%')
+            ->pluck('id');
+
+        if ($assignmentIds->isEmpty()) {
             return;
         }
 
+        $recipientIds = TeacherAssignmentRecipient::query()
+            ->whereIn('teacher_assignment_id', $assignmentIds)
+            ->where('student_id', $student->id)
+            ->pluck('id');
+
+        if ($recipientIds->isNotEmpty()) {
+            AiReciteAttempt::query()->whereIn('teacher_assignment_recipient_id', $recipientIds)->delete();
+            TeacherAssignmentRecipient::query()->whereIn('id', $recipientIds)->delete();
+        }
+
+        TeacherAssignment::query()->whereIn('id', $assignmentIds)->each(function (TeacherAssignment $assignment): void {
+            if ($assignment->recipients()->count() === 0) {
+                $assignment->delete();
+            }
+        });
+    }
+
+    private function seedLearningPlans(User $teacher, User $student, int $studentIndex): void
+    {
         $itemDistribution = [2, 2, 1];
         $itemCursor = 0;
 
         for ($planIndex = 0; $planIndex < self::MIN_LEARNING_PLANS; $planIndex++) {
+            $planMarker = self::MARKER.' · plan · '.$studentIndex.' · '.$planIndex;
+            if (LearningPlan::query()
+                ->where('teacher_id', $teacher->id)
+                ->where('student_id', $student->id)
+                ->where('notes', $planMarker)
+                ->exists()) {
+                $itemCursor += $itemDistribution[$planIndex];
+
+                continue;
+            }
+
             $createdAt = now()->subWeeks(6 - $planIndex)->setTime(9, 0);
             $plan = new LearningPlan;
             $plan->forceFill([
@@ -195,7 +322,7 @@ final class BetaDemoClassroomPlanter
                 'cadence' => $planIndex === 0 ? 'weekly' : 'monthly',
                 'status' => LearningPlanStatus::Active->value,
                 'starts_on' => $createdAt->toDateString(),
-                'notes' => self::MARKER.' · plan · '.$studentIndex.' · '.$planIndex,
+                'notes' => $planMarker,
                 'created_at' => $createdAt,
                 'updated_at' => $createdAt,
             ])->save();
@@ -233,17 +360,12 @@ final class BetaDemoClassroomPlanter
 
     private function seedProgressChecks(User $student, int $studentIndex): void
     {
-        $existing = AiReciteAttempt::query()
-            ->where('user_id', $student->id)
-            ->whereNull('teacher_assignment_recipient_id')
-            ->where('plan_snapshot->demo_beta', true)
-            ->count();
-
-        if ($existing >= self::MIN_PROGRESS_CHECKS) {
-            return;
-        }
-
         for ($index = 0; $index < self::MIN_PROGRESS_CHECKS; $index++) {
+            $idempotencyKey = 'beta-demo-progress:'.$student->id.':'.$index;
+            if (MemorisationAssessment::query()->where('idempotency_key', $idempotencyKey)->exists()) {
+                continue;
+            }
+
             $range = $this->range($studentIndex, $index + 1);
             $accuracy = $this->accuracy($studentIndex, $index);
             $at = now()->subDays(20 - ($index * 3))->setTime(18, 10 + $index);
@@ -257,7 +379,7 @@ final class BetaDemoClassroomPlanter
                 'end_ayah' => $range['to'],
                 'assessment_type' => MemorisationAssessment::TYPE_DASHBOARD_AI_RECITE,
                 'status' => MemorisationAssessment::STATUS_COMPLETED,
-                'idempotency_key' => 'beta-demo-progress:'.$student->id.':'.$index,
+                'idempotency_key' => $idempotencyKey,
                 'surah_name' => QuranMetadata::name($range['surah']),
                 'overall_accuracy' => $accuracy,
                 'recognition_data' => ['raw' => ['transcript' => 'Demo recitation check '.$index]],
@@ -337,19 +459,19 @@ final class BetaDemoClassroomPlanter
 
     private function seedAttendance(User $teacher, User $student, LearningGroup $group, int $studentIndex): void
     {
-        $existing = TeacherAttendanceRecord::query()
-            ->where('teacher_id', $teacher->id)
-            ->where('student_id', $student->id)
-            ->count();
-
-        if ($existing >= self::MIN_ATTENDANCE) {
-            return;
-        }
-
         $statuses = ['present', 'present', 'late', 'present', 'excused'];
 
         for ($index = 0; $index < self::MIN_ATTENDANCE; $index++) {
-            $date = now()->subDays($index + ($studentIndex % 3));
+            $date = now()->subDays($index + 1 + ($studentIndex % 3));
+            $exists = TeacherAttendanceRecord::query()
+                ->where('teacher_id', $teacher->id)
+                ->where('student_id', $student->id)
+                ->whereDate('attendance_date', $date->toDateString())
+                ->exists();
+            if ($exists) {
+                continue;
+            }
+
             (new TeacherAttendanceRecord)->forceFill([
                 'teacher_id' => $teacher->id,
                 'learning_group_id' => $group->id,
@@ -405,6 +527,9 @@ final class BetaDemoClassroomPlanter
             'idempotency_key' => 'beta-demo-homework:'.$recipient->id,
             'surah_name' => QuranMetadata::name($range['surah']),
             'overall_accuracy' => $accuracy,
+            'recognition_data' => ['raw' => ['transcript' => 'Demo homework recitation']],
+            'ayah_results' => [['ayah' => $range['from'], 'accuracy' => $accuracy]],
+            'friendly_summary' => 'AI check for '.$this->rangeLabel($range).'.',
             'created_at' => $at,
             'updated_at' => $at,
         ])->save();
@@ -430,6 +555,7 @@ final class BetaDemoClassroomPlanter
             ],
             'color_counts' => $colorCounts,
             'word_statuses' => $statuses,
+            'weak_words' => array_values(array_filter($mistakes, fn (array $row) => $row['status'] === 'incorrect')),
             'plan_snapshot' => ['demo_beta' => true, 'homework' => true],
             'created_at' => $at,
             'updated_at' => $at,
