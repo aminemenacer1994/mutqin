@@ -767,7 +767,7 @@
           "kicker": "Stay connected",
           "line1": "Qur'an learning.",
           "line2": "Everyone stays connected.",
-          "subtitle": "One place for lessons, practice, and family updates—on a single account.",
+          "subtitle": "Teachers assign, students practise, and families stay in the loop—on one account.",
           "chip": "See features",
           "chipMeta": "Live",
           "stripLabel": "Who Mutqin is for"
@@ -945,7 +945,7 @@
             },
             "free": {
               "question": "Is it free?",
-              "answer": "Learning with a teacher is free. Extra personal practice tools are optional."
+              "answer": "Yes for class learning. Teachers, parents and students do not pay for classroom tools. Premium is optional if you want more personal practice checks and history."
             },
             "check": {
               "question": "What does the practice check do?",
@@ -971,8 +971,8 @@
         },
         "plans": {
           "title": "Simple pricing",
-          "subtitle": "Class tools are free. Personal practice is optional.",
-          "compareLabel": "By role",
+          "subtitle": "Teaching and class learning stay free. Premium is only for extra personal practice.",
+          "compareLabel": "Plans by role",
           "includesLabel": "What you get",
           "freePeriod": "free",
           "teacher": {

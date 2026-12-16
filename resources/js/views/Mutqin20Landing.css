@@ -92,7 +92,7 @@ html.m20-smooth-doc {
 .m20 {
   --m20-display: var(--hp-display, "Inter", system-ui, sans-serif);
   --m20-sans: var(--hp-text, "Inter", system-ui, sans-serif);
-  --section-y: clamp(3rem, 5vw, 4.5rem);
+  --section-y: clamp(3.85rem, 6.8vw, 5.85rem);
   --m20-header-offset: 5.75rem;
   --m20-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --m20-pointer-x: 0;
@@ -113,7 +113,7 @@ html.m20-smooth-doc {
 }
 
 .m20-wrap {
-  width: min(1180px, calc(100% - 2.5rem));
+  width: min(1140px, calc(100% - 3.25rem));
   margin-inline: auto;
 }
 
@@ -419,7 +419,7 @@ html.m20-smooth-doc {
 .m20-hero {
   position: relative;
   isolation: isolate;
-  padding: clamp(2rem, 4.8vw, 3.75rem) 0 clamp(1.25rem, 2.8vw, 2rem);
+  padding: clamp(2.65rem, 5.5vw, 4.35rem) 0 clamp(1.65rem, 3.4vw, 2.65rem);
   overflow: clip;
 }
 
@@ -515,7 +515,7 @@ html.m20-smooth-doc {
 
 .m20-hero__sub {
   max-width: 32rem;
-  margin: 1.15rem 0 0;
+  margin: 1.45rem 0 0;
   color: var(--m20-muted);
   font-size: 1.05rem;
   font-weight: 400;
@@ -527,7 +527,7 @@ html.m20-smooth-doc {
   justify-content: flex-start;
   flex-wrap: wrap;
   gap: 0.75rem;
-  margin-top: 1.65rem;
+  margin-top: 2rem;
 }
 
 .m20-hero__art {
@@ -648,7 +648,7 @@ html.m20-smooth-doc {
 .m20-metrics {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin-top: clamp(1.75rem, 3.5vw, 2.5rem);
+  margin-top: clamp(2.25rem, 4.2vw, 3.15rem);
   border-block: 1px solid var(--m20-line);
 }
 
@@ -874,8 +874,8 @@ html.m20-smooth-doc {
 
 .m20-features__grid {
   display: grid;
-  gap: 0.75rem;
-  margin-top: 1.35rem;
+  gap: 1.15rem;
+  margin-top: 2rem;
 }
 
 .m20-features__card {
@@ -1104,7 +1104,7 @@ html.m20-smooth-doc {
 }
 
 .m20-section__head--compact {
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.85rem;
 }
 
 .m20-section__head--compact .m20-kicker {
@@ -1238,9 +1238,9 @@ html.m20-smooth-doc {
 .m20-steps {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(240px, 78%);
-  gap: 1.15rem;
-  margin: 1.25rem 0 0;
+  grid-auto-columns: minmax(280px, 88%);
+  gap: 1.35rem;
+  margin: 1.85rem 0 0;
   padding: 0 0 0.4rem;
   overflow-x: auto;
   list-style: none;
@@ -1316,9 +1316,9 @@ html.m20-smooth-doc {
 }
 
 .m20-steps__visual {
-  height: 148px;
+  height: clamp(228px, 32vw, 300px);
   overflow: hidden;
-  padding: 0.85rem 0.7rem 0;
+  padding: 0.95rem 0.8rem 0;
   border-radius: 18px;
   background:
     radial-gradient(120% 90% at 50% 120%, color-mix(in srgb, var(--m20-accent) 28%, transparent), transparent 68%),
@@ -1328,6 +1328,20 @@ html.m20-smooth-doc {
 .m20-steps__visual .role-board {
   border-radius: 14px 14px 0 0;
   pointer-events: none;
+  font-size: 1.075rem;
+}
+
+.m20-steps__visual .role-board__chrome {
+  padding: 0.92rem 1.05rem;
+}
+
+.m20-steps__visual .role-board__body {
+  gap: 0.95rem;
+  padding: 1.05rem 1.05rem 1.25rem;
+}
+
+.m20-steps__visual .role-board__stats p b {
+  font-size: 1.35em;
 }
 
 .m20-steps__title {
@@ -1353,11 +1367,11 @@ html.m20-smooth-doc {
 
 .m20-pair__grid {
   display: grid;
-  gap: 1rem;
+  gap: 1.35rem;
 }
 
 .m20-panel {
-  padding: 1.15rem 1.15rem 1.4rem;
+  padding: 1.35rem 1.35rem 1.65rem;
   border-radius: 0.7rem;
   border: 1px solid var(--m20-line);
   background: color-mix(in srgb, var(--m20-card) 88%, transparent);
@@ -1396,7 +1410,7 @@ html.m20-smooth-doc {
 .m20-points li {
   display: flex;
   gap: 0.55rem;
-  margin-top: 0.55rem;
+  margin-top: 0.72rem;
   color: var(--m20-ink);
   line-height: 1.45;
 }
@@ -1523,8 +1537,8 @@ html.m20-smooth-doc {
   margin-inline: 0;
 }
 
-.m20 .pricing-audience {
-  gap: 1rem;
+.m20 .pricing-audience.row {
+  width: 100%;
 }
 
 .m20 .pricing-audience__plan {
@@ -1618,13 +1632,15 @@ html.m20-smooth-doc {
   --pricing-switch-active-ink: var(--m20-accent-ink);
   --pricing-btn-premium: var(--m20-accent);
   --pricing-btn-plus: color-mix(in srgb, var(--m20-accent) 78%, #ffffff);
-  padding-block: var(--section-y) 1rem;
+  padding-block: var(--section-y) 1.35rem;
   background: transparent;
   color: var(--m20-ink);
 }
 
 .m20-faq {
   display: grid;
+  gap: 0.15rem;
+  margin-top: 0.5rem;
 }
 
 .m20-faq__item {
@@ -1636,7 +1652,7 @@ html.m20-smooth-doc {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 1.05rem 0;
+  padding: 1.28rem 0;
   cursor: pointer;
   font-weight: 500;
   letter-spacing: -0.02em;
@@ -1664,7 +1680,7 @@ html.m20-smooth-doc {
 
 .m20-faq__item p {
   margin: 0;
-  padding: 0 0 1.1rem;
+  padding: 0 0 1.4rem;
   color: var(--m20-muted);
   line-height: 1.6;
 }
@@ -2052,6 +2068,10 @@ html.m20-smooth-doc {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-auto-columns: auto;
     overflow: visible;
+  }
+
+  .m20-steps__visual {
+    height: clamp(260px, 17vw, 320px);
   }
 
   .m20-footer__grid {

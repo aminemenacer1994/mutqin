@@ -345,24 +345,11 @@ export default {
 
     const pointList = (group, ids) => ids.slice(0, 3).map((id) => t(`homepage.preview.m20.${group}.points.${id}`));
 
-    const audienceCards = computed(() => {
-      void locale.value;
-      return [
-        { id: 'teachers', variant: 'teacher', title: t('homepage.preview.m20.nav.teachers'), body: t('homepage.preview.m20.audiences.teacher') },
-        { id: 'students', variant: 'student', title: t('homepage.preview.m20.nav.students'), body: t('homepage.preview.m20.audiences.student') },
-        { id: 'parents', variant: 'parent', title: t('homepage.preview.m20.nav.parents'), body: t('homepage.preview.m20.audiences.parent') },
-        { id: 'individual', variant: 'learn', title: t('homepage.preview.m20.nav.individual'), body: t('homepage.preview.m20.audiences.individual') },
-      ];
-    });
-
     const sectionLinks = computed(() => {
       void locale.value;
       return [
-        { id: 'features', label: t('homepage.preview.m20.nav.features') },
-        { id: 'how', label: t('homepage.preview.m20.nav.how') },
-        ...audienceCards.value
-          .filter((role) => role.id !== 'individual')
-          .map((role) => ({ id: role.id, label: role.title })),
+        { id: 'teachers', label: t('homepage.preview.m20.nav.teachers') },
+        { id: 'parents', label: t('homepage.preview.m20.nav.parents') },
         { id: 'pricing', label: t('homepage.preview.m20.nav.pricing') },
       ];
     });
@@ -430,7 +417,7 @@ export default {
 
     const faqItems = computed(() => {
       void locale.value;
-      return ['what', 'alone', 'free', 'parent'].map((id) => ({
+      return ['what', 'alone', 'free', 'parent', 'check', 'account'].map((id) => ({
         id,
         question: t(`homepage.preview.m20.faq.items.${id}.question`),
         answer: t(`homepage.preview.m20.faq.items.${id}.answer`),

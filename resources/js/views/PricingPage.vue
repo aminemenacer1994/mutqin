@@ -51,10 +51,13 @@
 
         <div v-if="embedded" class="pricing-audience-shell" data-reveal>
           <p class="pricing-audience__compare">{{ t('homepage.preview.m20.plans.compareLabel') }}</p>
-          <div class="pricing-audience">
-            <article
+          <div class="pricing-audience row g-3 g-lg-4">
+            <div
               v-for="plan in audiencePlans"
               :key="plan.id"
+              class="col-12 col-md-4 d-flex"
+            >
+            <article
               class="pricing-audience__plan"
               :class="`pricing-audience__plan--${plan.id}`"
             >
@@ -78,6 +81,7 @@
               </ul>
               <a v-if="plan.secondaryHref" class="pricing-audience__more" :href="plan.secondaryHref">{{ plan.secondary }}</a>
             </article>
+            </div>
           </div>
         </div>
 
@@ -474,7 +478,6 @@ export default {
       return [
         freePlan('teacher'),
         freePlan('parent'),
-        freePlan('student'),
         {
           id: 'individual',
           name: t('homepage.preview.m20.plans.individual.name'),
