@@ -778,6 +778,17 @@ body.mutqin-teacher-beta {
   .navbar-quick-actions {
     gap: 0.35rem;
   }
+
+  @media (min-width: 992px) {
+    .app-navbar .navbar-nav-shell {
+      flex: 1 1 auto;
+      justify-content: center;
+    }
+
+    .app-navbar .nav-links-desktop {
+      justify-content: center;
+    }
+  }
 }
 
 .auth-greeting__arabic,

@@ -8682,7 +8682,7 @@
                             </a>
                             @endif
                             @if ($teacherBetaEnforced && Auth::user()->isTeacher() && ! $onParentWorkspace)
-                            <a class="nav-link nav-link-home {{ request()->routeIs('home', 'preview.home') ? 'active' : '' }}" href="{{ route('home') }}">
+                            <a class="nav-link nav-link-home {{ request()->routeIs('home', 'preview.home') ? 'active' : '' }}" href="{{ route('preview.home') }}">
                                 <i class="bi bi-house-door nav-link-icon" aria-hidden="true"></i>
                                 <span class="nav-link-copy"><strong>{{ __('ui.teacher_beta_preview_nav') }}</strong><small class="d-lg-none">{{ __('ui.teacher_beta_preview_nav_sub') }}</small></span>
                                 <i class="bi bi-chevron-right nav-link-chevron d-lg-none" aria-hidden="true"></i>

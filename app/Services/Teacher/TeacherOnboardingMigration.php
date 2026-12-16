@@ -4,6 +4,7 @@ namespace App\Services\Teacher;
 
 use App\Enums\AssignmentKind;
 use App\Enums\LearningPlanStatus;
+use App\Enums\TeacherNoteKind;
 use App\Enums\StudentImportRowStatus;
 use App\Http\Controllers\LandingPreviewDemoController;
 use App\Jobs\CommitStudentImportBatchJob;
@@ -15,6 +16,8 @@ use App\Models\StudentImportBatch;
 use App\Models\StudentImportRow;
 use App\Models\TeacherAssignment;
 use App\Models\TeacherAssignmentRecipient;
+use App\Models\TeacherAttendanceRecord;
+use App\Models\TeacherNote;
 use App\Models\User;
 use App\Services\Organisations\StudentAccessAuthorizer;
 use App\Services\Organisations\StudentImportBatchService;
@@ -711,10 +714,6 @@ class TeacherOnboardingMigration
     public function seedDemoClassroom(User $teacher): void
     {
         try {
-            if (TeacherAssignment::query()->where('teacher_id', $teacher->id)->where('feedback', 'like', self::DEMO_MARKER.'%')->exists()) {
-                return;
-            }
-
             $students = User::query()->whereIn('email', $this->demoStudentEmails($teacher))->orderBy('id')->get();
             $student = $students->first();
             if (! $student instanceof User || $teacher->organisation_id === null) {
@@ -722,6 +721,15 @@ class TeacherOnboardingMigration
             }
 
             $group = LearningGroup::query()->where('organisation_id', $teacher->organisation_id)->first();
+            if (! $group instanceof LearningGroup) {
+                return;
+            }
+
+            if (TeacherAssignment::query()->where('teacher_id', $teacher->id)->where('feedback', 'like', self::DEMO_MARKER.'%')->exists()) {
+                $this->seedDemoAttendanceAndMessages($teacher, $student, $group);
+
+                return;
+            }
             $samples = [
                 ['hifz', 1, 1, 7],
                 ['nazra', 112, 1, 4],
@@ -771,6 +779,8 @@ class TeacherOnboardingMigration
                 'starts_on' => now()->toDateString(),
                 'notes' => self::DEMO_MARKER,
             ])->save();
+
+            $this->seedDemoAttendanceAndMessages($teacher, $student, $group);
         } catch (\Throwable $error) {
             if (app()->environment('testing')) {
                 throw $error;
@@ -780,8 +790,57 @@ class TeacherOnboardingMigration
         }
     }
 
+    private function seedDemoAttendanceAndMessages(User $teacher, User $student, LearningGroup $group): void
+    {
+        if (! TeacherAttendanceRecord::query()
+            ->where('teacher_id', $teacher->id)
+            ->where('learning_group_id', $group->id)
+            ->where('student_id', $student->id)
+            ->exists()) {
+            foreach ([0, 1, 2] as $dayOffset) {
+                $date = now()->subDays($dayOffset);
+                (new TeacherAttendanceRecord)->forceFill([
+                    'teacher_id' => $teacher->id,
+                    'learning_group_id' => $group->id,
+                    'student_id' => $student->id,
+                    'attendance_date' => $date->toDateString(),
+                    'status' => $dayOffset === 1 ? 'late' : 'present',
+                    'created_at' => $date,
+                    'updated_at' => $date,
+                ])->save();
+            }
+        }
+
+        $messageMarker = self::DEMO_MARKER.' · welcome';
+        if (TeacherNote::query()
+            ->where('teacher_id', $teacher->id)
+            ->where('student_id', $student->id)
+            ->where('body', $messageMarker)
+            ->exists()) {
+            return;
+        }
+
+        (new TeacherNote)->forceFill([
+            'teacher_id' => $teacher->id,
+            'student_id' => $student->id,
+            'organisation_id' => $teacher->organisation_id,
+            'kind' => TeacherNoteKind::TeacherMessage,
+            'body' => $messageMarker,
+        ])->save();
+    }
+
     public function removeDemoClassroom(User $teacher): int
     {
+        TeacherNote::query()
+            ->where('teacher_id', $teacher->id)
+            ->where('body', 'like', self::DEMO_MARKER.'%')
+            ->delete();
+
+        TeacherAttendanceRecord::query()
+            ->where('teacher_id', $teacher->id)
+            ->whereIn('student_id', User::query()->whereIn('email', $this->demoStudentEmails($teacher))->select('id'))
+            ->delete();
+
         TeacherAssignment::query()
             ->where('teacher_id', $teacher->id)
             ->where('feedback', 'like', self::DEMO_MARKER.'%')

@@ -54,6 +54,7 @@ npm run build
 
 ```bash
 php artisan migrate --force
+php artisan mutqin:seed-teacher-beta
 ```
 
 ## 3. Verify after deploy

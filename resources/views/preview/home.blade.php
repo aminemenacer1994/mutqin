@@ -9,6 +9,7 @@
     </noscript>
     <script>
         window.mutqinLandingPreview = true;
+        window.mutqinTeacherBetaPreview = @json(\App\Support\TeacherBeta::enforced(request()));
     </script>
     <style>
         body.m20-page .app-navbar {

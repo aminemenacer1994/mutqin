@@ -159,6 +159,7 @@ class TeacherBetaAccessTest extends TestCase
         $this->actingAs($teacher)->get('/hifz-examination')->assertNotFound();
         $this->actingAs($teacher)->get('/parent')->assertNotFound();
         $this->actingAs($teacher)->get('/onboarding/connections')->assertNotFound();
+        $this->actingAs($teacher)->get('/preview')->assertOk()->assertSee('mutqin20-landing', false);
         $this->actingAs($teacher)->get('/preview/students')->assertNotFound();
         $this->actingAs($teacher)->get('/admin/dashboard')->assertNotFound();
         $this->actingAs($teacher)->getJson('/api/dashboard')->assertNotFound();

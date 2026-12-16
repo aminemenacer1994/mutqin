@@ -305,6 +305,10 @@ final class TeacherBeta
 
     public static function isBlockedPlatform(Request $request, User $user): bool
     {
+        if ($request->is('preview/*')) {
+            return true;
+        }
+
         if (self::isStudentPlatform($request) || self::isParentPlatform($request) || self::isInstitutionPlatform($request)) {
             return true;
         }
@@ -357,8 +361,6 @@ final class TeacherBeta
         return $request->is(
             'onboarding/connections',
             'onboarding/connections/*',
-            'preview',
-            'preview/*',
             'api/organisations/active/institution',
             'api/organisations/active/institution/*',
             'api/organisations/active/staff',
