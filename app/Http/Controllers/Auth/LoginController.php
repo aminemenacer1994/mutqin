@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Auth\SuperAdminProvisioner;
-use App\Services\Auth\TeacherBetaInvitationService;
+use App\Services\Auth\TeacherBetaAccountService;
 use App\Support\AuthRedirect;
 use App\Support\BillingIntent;
 use App\Support\GoogleOAuthConfig;
@@ -60,15 +60,8 @@ class LoginController extends Controller
     protected function authenticated(Request $request, $user): RedirectResponse
     {
         if ($user instanceof User && TeacherBeta::enforced($request)) {
-            $user = app(TeacherBetaInvitationService::class)->syncAfterAuthentication($user);
-            if (
-                ! TeacherBeta::allows($user)
-                || (
-                    $user->isTeacher()
-                    && ! TeacherBeta::isBetaAdministrator($user)
-                    && ! TeacherBeta::emailHasActiveInvitation((string) $user->email)
-                )
-            ) {
+            $user = app(TeacherBetaAccountService::class)->syncAfterAuthentication($user);
+            if (! TeacherBeta::allows($user)) {
                 $this->guard()->logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
@@ -77,8 +70,6 @@ class LoginController extends Controller
                     ->route('login')
                     ->withErrors(['email' => TeacherBeta::deniedMessage()]);
             }
-
-            app(TeacherBetaInvitationService::class)->markAccepted($user);
         }
 
         if ($user instanceof User) {

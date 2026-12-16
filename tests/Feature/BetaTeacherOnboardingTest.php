@@ -4,19 +4,19 @@ namespace Tests\Feature;
 
 use App\Models\LearningGroup;
 use App\Models\StudentImportBatch;
-use App\Models\TeacherBetaInvitation;
 use App\Models\User;
-use App\Services\Auth\TeacherBetaInvitationService;
 use App\Support\BetaTeacherOnboarding;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
+use Tests\Concerns\CreatesBetaTeachers;
 use Tests\TestCase;
 
 class BetaTeacherOnboardingTest extends TestCase
 {
+    use CreatesBetaTeachers;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -31,7 +31,7 @@ class BetaTeacherOnboardingTest extends TestCase
 
     private function teacher(): User
     {
-        $result = app(TeacherBetaInvitationService::class)->invite(Str::uuid().'@school.test', 'Amina Teacher');
+        $result = $this->betaTeacher(Str::uuid().'@school.test', 'Amina Teacher');
         $teacher = $result['user'];
         $this->actingAs($teacher)->get('/teacher')->assertOk();
 
@@ -57,27 +57,23 @@ class BetaTeacherOnboardingTest extends TestCase
         ])->assertOk()->assertJsonPath('state.step', 'students')->assertJsonPath('state.completed', false);
     }
 
-    public function test_registration_is_invite_only_and_forces_teacher_role(): void
+    public function test_registration_is_open_to_any_teacher_and_forces_the_teacher_role(): void
     {
-        $form = ['name' => 'Invited Teacher', 'email' => 'invited@school.test', 'password' => 'Secret-pass-123', 'password_confirmation' => 'Secret-pass-123', 'account_role' => 'parent'];
-        $this->post('/register', $form)->assertSessionHasErrors('email');
-        $this->assertDatabaseMissing('users', ['email' => $form['email']]);
-        TeacherBetaInvitation::query()->create(['email' => $form['email']]);
+        $form = ['name' => 'Open Teacher', 'email' => 'open@school.test', 'password' => 'Secret-pass-123', 'password_confirmation' => 'Secret-pass-123', 'account_role' => 'parent'];
         $this->post('/register', $form)->assertRedirect(route('teacher.dashboard'));
         $user = User::where('email', $form['email'])->firstOrFail();
         $this->assertTrue($user->isTeacher());
         $this->assertFalse($user->isParent());
         $this->assertFalse($user->isStudent());
-        $this->get('/register')->assertRedirect(route('teacher.dashboard'));
-    }
+        $this->assertNotNull($user->organisation_id);
 
-    public function test_suspended_or_expired_invitation_cannot_register(): void
-    {
-        foreach ([['suspended_at' => now()], ['access_expires_at' => now()->subDay()], ['revoked_at' => now()]] as $flags) {
-            TeacherBetaInvitation::query()->updateOrCreate(['email' => 'blocked@school.test'], ['suspended_at' => null, 'revoked_at' => null, 'access_expires_at' => null, ...$flags]);
-            $this->post('/register', ['name' => 'Blocked', 'email' => 'blocked@school.test', 'password' => 'Secret-pass-123', 'password_confirmation' => 'Secret-pass-123'])->assertSessionHasErrors('email');
-        }
-        $this->assertDatabaseMissing('users', ['email' => 'blocked@school.test']);
+        $this->post('/sign-out');
+        $second = ['name' => 'Second Teacher', 'email' => 'second@school.test', 'password' => 'Secret-pass-123', 'password_confirmation' => 'Secret-pass-123'];
+        $this->post('/register', $second)->assertRedirect(route('teacher.dashboard'));
+        $this->assertTrue(User::where('email', $second['email'])->firstOrFail()->isTeacher());
+
+        $this->post('/sign-out');
+        $this->post('/login', ['email' => $form['email'], 'password' => 'Secret-pass-123'])->assertRedirect(route('teacher.dashboard'));
     }
 
     public function test_skip_resume_and_completed_setup_are_idempotent(): void
@@ -240,5 +236,26 @@ class BetaTeacherOnboardingTest extends TestCase
         $this->assertTrue($authorizer->authorizedStudentIds($teacher->fresh())->isNotEmpty());
         $other = $this->teacher();
         $this->assertTrue($authorizer->authorizedStudentIds($other)->isEmpty());
+    }
+
+    public function test_spotlight_tour_is_saved_and_restart_plays_it_again(): void
+    {
+        $teacher = $this->teacher();
+        $this->assertSame('pending', BetaTeacherOnboarding::state($teacher)['tour']['status']);
+        $this->patchJson('/api/teacher/onboarding', [
+            'action' => 'tour',
+            'status' => 'active',
+            'step' => 2,
+            'version' => 2,
+        ])->assertOk()->assertJsonPath('state.tour.status', 'active')->assertJsonPath('state.tour.step', 2);
+        $this->patchJson('/api/teacher/onboarding', [
+            'action' => 'tour',
+            'status' => 'completed',
+            'step' => 6,
+            'version' => 2,
+        ])->assertOk()->assertJsonPath('state.tour.status', 'completed');
+        $this->post('/teacher/onboarding', ['action' => 'restart'])->assertRedirect(route('teacher.dashboard'));
+        $this->assertSame('pending', BetaTeacherOnboarding::state($teacher->fresh())['tour']['status']);
+        $this->patchJson('/api/teacher/onboarding', ['action' => 'tour', 'status' => 'nope', 'step' => 0])->assertUnprocessable();
     }
 }

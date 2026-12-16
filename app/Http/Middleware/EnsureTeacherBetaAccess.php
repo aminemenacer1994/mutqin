@@ -3,7 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
-use App\Services\Auth\TeacherBetaInvitationService;
+use App\Services\Auth\TeacherBetaAccountService;
 use App\Support\AuthRedirect;
 use App\Support\TeacherBeta;
 use Closure;
@@ -19,7 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureTeacherBetaAccess
 {
     public function __construct(
-        private readonly TeacherBetaInvitationService $invitations,
+        private readonly TeacherBetaAccountService $accounts,
     ) {}
 
     public function handle(Request $request, Closure $next): Response
@@ -34,12 +34,12 @@ class EnsureTeacherBetaAccess
 
         $user = $request->user();
         if ($user instanceof User && $user->isTeacher()) {
-            $user = $this->invitations->syncAfterAuthentication($user);
+            $user = $this->accounts->syncAfterAuthentication($user);
             Auth::setUser($user);
         }
 
         if ($user instanceof User && ! TeacherBeta::allows($user)) {
-            $ended = TeacherBeta::participantAccessEnded($user);
+            $ended = $user->isTeacher() && ! TeacherBeta::isWithinProgramWindow();
             $this->logout($request);
             $user = null;
 

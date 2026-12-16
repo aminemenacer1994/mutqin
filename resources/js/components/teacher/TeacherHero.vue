@@ -1,5 +1,5 @@
 <template>
-  <header class="dash-reveal teacher-hero" :class="mobileShell ? 'teacher-hero--mobile' : 'teacher-hero--desktop'">
+  <header class="dash-reveal teacher-hero" data-tour="teacher-overview" :class="mobileShell ? 'teacher-hero--mobile' : 'teacher-hero--desktop'">
     <div class="teacher-hero__row">
       <div class="teacher-hero__identity">
         <span v-if="!teacherBeta" class="teacher-hero__mark" aria-hidden="true"><i class="bi bi-mortarboard"></i></span>

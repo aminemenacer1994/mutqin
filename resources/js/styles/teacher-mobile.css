@@ -102,28 +102,31 @@
     white-space: normal;
   }
 
-  /* Five status filters stay one row. Extra chips scroll instead of wrapping under the first three. */
+  /* Status chips wrap so the last label stays on screen. */
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-stats {
-    display: flex !important;
-    flex-wrap: nowrap !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x proximity;
-    scrollbar-width: none;
-    padding-bottom: 2px;
+    width: 100%;
+    max-width: 100%;
+    overflow: visible;
   }
-
-  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-stats::-webkit-scrollbar { display: none; }
 
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-stat {
-    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     min-width: 0;
+    width: 100%;
     min-height: 44px;
-    scroll-snap-align: start;
+    padding-inline: 10px;
   }
 
-  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-stat__label { white-space: nowrap; }
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-stat__label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
 
   [data-platform-shell="teacher"].teacher-dashboard .teacher-attendance--workspace .teacher-attendance__toolbar--register,
   [data-platform-shell="teacher"].teacher-dashboard .teacher-attendance--workspace .teacher-attendance__toolbar--register .teacher-attendance__filters {

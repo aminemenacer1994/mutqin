@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Teacher;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Services\Auth\TeacherBetaInvitationService;
+use App\Services\Auth\TeacherBetaAccountService;
 use App\Services\Organisations\StudentAccessAuthorizer;
 use App\Services\Organisations\StudentImportCommitService;
 use App\Services\Teacher\TeacherOnboardingMigration;
@@ -35,7 +35,7 @@ class BetaOnboardingController extends Controller
         if (! TeacherOnboarding::isActive($user)) {
             return redirect()->route('teacher.dashboard');
         }
-        $user = app(TeacherBetaInvitationService::class)->ensurePersonalClassroom($user);
+        $user = app(TeacherBetaAccountService::class)->ensurePersonalClassroom($user);
 
         return view('teacher.beta-onboarding', [
             'onboarding' => [
@@ -55,7 +55,10 @@ class BetaOnboardingController extends Controller
     {
         $user = $this->teacher($request);
         $data = $request->validate([
-            'action' => ['required', Rule::in(['continue', 'back', 'complete', 'dismiss', 'restart', 'check', 'hide_checklist', 'show_checklist'])],
+            'action' => ['required', Rule::in(['continue', 'back', 'complete', 'dismiss', 'restart', 'check', 'hide_checklist', 'show_checklist', 'tour'])],
+            'status' => ['required_if:action,tour', Rule::in(['pending', 'active', 'completed', 'skipped'])],
+            'step' => ['required_if:action,tour', 'integer', 'min:0', 'max:20'],
+            'version' => ['nullable', 'integer', 'min:1', 'max:20'],
             'name' => ['nullable', 'string', 'max:255'],
             'environment' => ['nullable', Rule::in(['independent', 'institution'])],
             'context' => ['nullable', Rule::in(BetaTeacherOnboarding::CONTEXTS)],
@@ -77,6 +80,13 @@ class BetaOnboardingController extends Controller
             } elseif ($data['action'] === 'restart') {
                 $beta['dismissed'] = [];
                 $beta['checklist_hidden'] = false;
+                $beta['tour'] = ['status' => 'pending', 'step' => 0, 'version' => 2];
+            } elseif ($data['action'] === 'tour') {
+                $beta['tour'] = [
+                    'status' => $data['status'],
+                    'step' => (int) $data['step'],
+                    'version' => (int) ($data['version'] ?? 2),
+                ];
             } elseif ($data['action'] === 'check') {
                 $items = array_values(array_diff($state['checklist'], [$data['item']]));
                 $beta['checklist'] = $data['checked'] ? [...$items, $data['item']] : $items;

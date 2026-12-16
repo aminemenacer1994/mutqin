@@ -6,21 +6,19 @@ use App\Enums\AccountRole;
 use App\Http\Middleware\EnsureFirstPartySpaRequestsAreStateful;
 use App\Models\LearningGroup;
 use App\Models\Organisation;
-use App\Models\TeacherBetaInvitation;
 use App\Models\User;
-use App\Services\Auth\TeacherBetaInvitationService;
-use App\Services\Auth\UserRoleService;
 use App\Services\Organisations\GroupMembershipService;
 use App\Support\TeacherBeta;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\URL;
+use Tests\Concerns\CreatesBetaTeachers;
 use Tests\TestCase;
 
 class TeacherBetaAccessTest extends TestCase
 {
+    use CreatesBetaTeachers;
     use RefreshDatabase;
 
     public function test_production_host_keeps_public_registration_and_the_student_platform(): void
@@ -94,7 +92,6 @@ class TeacherBetaAccessTest extends TestCase
         $this->post('/login/demo')->assertNotFound();
         $this->post('/auth/google/prepare', ['account_role' => 'student'])->assertNotFound();
 
-        TeacherBetaInvitation::query()->create(['email' => 'self.teacher@school.test']);
         $this->post('/register', [
             'name' => 'Self Serve Teacher',
             'email' => 'self.teacher@school.test',
@@ -104,90 +101,24 @@ class TeacherBetaAccessTest extends TestCase
 
         $teacher = User::query()->where('email', 'self.teacher@school.test')->firstOrFail();
         $this->assertTrue($teacher->isTeacher());
-        $this->assertTrue(TeacherBeta::emailHasActiveInvitation('self.teacher@school.test'));
+        $this->assertTrue(TeacherBeta::allows($teacher));
+        $this->assertNotNull($teacher->organisation_id);
     }
 
-    public function test_invited_teacher_receives_a_unique_password_and_the_teacher_role(): void
+    public function test_login_lands_on_the_teacher_dashboard(): void
     {
         $this->useBeta();
-        $service = app(TeacherBetaInvitationService::class);
-
-        $existing = User::factory()->create([
-            'email' => 'amina@school.test',
-            'account_role' => AccountRole::Student->value,
-        ]);
-        app(UserRoleService::class)->grant($existing, AccountRole::Parent);
-
-        $first = $service->invite('amina@school.test', 'Amina');
-        $second = $service->invite('yusuf@school.test', 'Yusuf');
-
-        $this->assertNotSame($first['password'], $second['password']);
-        $this->assertTrue(Hash::check($first['password'], $first['user']->password));
-        $this->assertTrue(Hash::check($second['password'], $second['user']->password));
-        $this->assertFalse(Hash::check($first['password'], $second['user']->password));
-        $this->assertDatabaseMissing('teacher_beta_invitations', ['email' => $first['password']]);
-
-        $amina = $first['user']->fresh();
-        $this->assertTrue($amina->isTeacher());
-        $this->assertFalse($amina->isStudent());
-        $this->assertFalse($amina->isParent());
-        $this->assertSame('teacher', $amina->preferred_platform?->value);
-
-        $rotated = $service->invite('amina@school.test', 'Amina');
-        $this->assertNotSame($first['password'], $rotated['password']);
-        $this->assertFalse(Hash::check($first['password'], $rotated['user']->password));
-        $this->assertTrue($rotated['rotated']);
-    }
-
-    public function test_invite_command_runs_only_on_the_beta_environment(): void
-    {
-        $this->useHost('https://mutqin.ai', enabled: true);
-
-        $this->artisan('mutqin:invite-teacher', ['email' => 'teacher@school.test'])
-            ->assertFailed();
-
-        $this->assertDatabaseCount('users', 0);
-
-        $this->useBeta();
-
-        $this->artisan('mutqin:invite-teacher', [
-            'email' => 'teacher@school.test',
-            '--name' => 'Teacher',
-        ])->expectsOutputToContain('Password:')->assertSuccessful();
-
-        $teacher = User::query()->where('email', 'teacher@school.test')->firstOrFail();
-        $this->assertTrue($teacher->isTeacher());
-    }
-
-    public function test_login_lands_on_the_teacher_dashboard_and_revoked_teachers_cannot_enter(): void
-    {
-        $this->useBeta();
-        $service = app(TeacherBetaInvitationService::class);
-        $invited = $service->invite('teacher@school.test', 'Teacher');
+        $teacher = $this->betaTeacher('teacher@school.test', 'Teacher');
 
         $this->post('/login', [
             'email' => 'teacher@school.test',
-            'password' => $invited['password'],
+            'password' => $teacher['password'],
         ])->assertRedirect(route('teacher.dashboard'));
 
-        $this->assertNotNull($invited['invitation']->fresh()->accepted_at);
-
-        $this->actingAs($invited['user']->fresh())
+        $this->actingAs($teacher['user']->fresh())
             ->get('/teacher')
             ->assertOk()
             ->assertSee('teacher-dashboard', false);
-
-        $this->post('/sign-out');
-
-        $service->revoke('teacher@school.test');
-
-        $this->post('/login', [
-            'email' => 'teacher@school.test',
-            'password' => $invited['password'],
-        ])->assertRedirect(route('login'))
-            ->assertSessionHasErrors('email');
-
-        $this->assertGuest();
     }
 
     public function test_uninvited_accounts_cannot_use_other_platforms_or_escalate(): void
@@ -220,8 +151,7 @@ class TeacherBetaAccessTest extends TestCase
         $this->useBeta();
         $this->enableParentFeatures();
 
-        $invited = app(TeacherBetaInvitationService::class)->invite('teacher@school.test', 'Teacher');
-        $teacher = $invited['user']->fresh();
+        $teacher = $this->betaTeacher('teacher@school.test', 'Teacher', withClassroom: false)['user']->fresh();
         $teacher->forceFill(['is_admin' => true])->save();
 
         $this->actingAs($teacher)->get('/memorisation')->assertNotFound();
@@ -291,8 +221,7 @@ class TeacherBetaAccessTest extends TestCase
     public function test_beta_teachers_cannot_issue_class_invite_codes(): void
     {
         $this->useBeta();
-        $invited = app(TeacherBetaInvitationService::class)->invite('teacher@school.test', 'Teacher');
-        $teacher = $invited['user']->fresh();
+        $teacher = $this->betaTeacher('teacher@school.test', 'Teacher')['user']->fresh();
         $organisation = Organisation::factory()->create();
         $teacher->forceFill(['organisation_id' => $organisation->id])->save();
         $group = LearningGroup::factory()->create(['organisation_id' => $organisation->id]);
@@ -314,20 +243,16 @@ class TeacherBetaAccessTest extends TestCase
     public function test_beta_teachers_land_on_workspace_without_setup_gate(): void
     {
         $this->useBeta();
-        $invited = app(TeacherBetaInvitationService::class)->invite('teacher@school.test', 'Amina');
-        $teacher = $invited['user']->fresh();
+        $teacher = $this->betaTeacher('teacher@school.test', 'Amina')['user']->fresh();
         $this->actingAs($teacher)->get('/teacher')->assertOk()->assertSee('teacher-dashboard', false);
         $this->get('/teacher/onboarding')->assertRedirect(route('teacher.dashboard'));
         $this->assertNotNull($teacher->fresh()->organisation_id);
     }
 
-    public function test_beta_invite_no_longer_uses_personal_tokens(): void
+    public function test_teacher_invite_links_are_gone(): void
     {
         $this->useBeta();
-        $invited = app(TeacherBetaInvitationService::class)->invite('teacher@school.test', 'Ahmed');
 
-        $this->assertNull($invited['invite_token']);
-        $this->assertSame(route('register'), $invited['invite_url']);
         $this->get('/invite/teacher/missing-token')->assertNotFound();
     }
 
@@ -343,8 +268,7 @@ class TeacherBetaAccessTest extends TestCase
     public function test_beta_teacher_guardian_message_apis_require_parent_features(): void
     {
         $this->useBeta();
-        $invited = app(TeacherBetaInvitationService::class)->invite('teacher@school.test', 'Teacher');
-        $teacher = $invited['user']->fresh();
+        $teacher = $this->betaTeacher('teacher@school.test', 'Teacher')['user']->fresh();
         $organisation = Organisation::factory()->create();
         $teacher->forceFill(['organisation_id' => $organisation->id])->save();
         $student = User::factory()->create([
@@ -370,7 +294,6 @@ class TeacherBetaAccessTest extends TestCase
     {
         $this->useBeta();
 
-        TeacherBetaInvitation::query()->create(['email' => 'workspace.teacher@school.test']);
         $this->post('/register', [
             'name' => 'Workspace Teacher',
             'email' => 'workspace.teacher@school.test',
@@ -386,11 +309,10 @@ class TeacherBetaAccessTest extends TestCase
     public function test_teachers_cannot_read_each_others_students(): void
     {
         $this->useBeta();
-        $service = app(TeacherBetaInvitationService::class);
         $memberships = app(GroupMembershipService::class);
 
-        $first = $service->invite('teacher.a@school.test', 'Teacher A');
-        $second = $service->invite('teacher.b@school.test', 'Teacher B');
+        $first = $this->betaTeacher('teacher.a@school.test', 'Teacher A');
+        $second = $this->betaTeacher('teacher.b@school.test', 'Teacher B');
 
         $organisationA = Organisation::factory()->create();
         $organisationB = Organisation::factory()->create();
@@ -434,7 +356,7 @@ class TeacherBetaAccessTest extends TestCase
         $this->assertFalse(EnsureFirstPartySpaRequestsAreStateful::fromFrontend($crossSite));
 
         $this->useBeta();
-        $invited = app(TeacherBetaInvitationService::class)->invite('teacher@school.test', 'Amina');
+        $invited = $this->betaTeacher('teacher@school.test', 'Amina');
 
         $this->post('/login', [
             'email' => 'teacher@school.test',
@@ -469,8 +391,7 @@ class TeacherBetaAccessTest extends TestCase
     public function test_beta_blocks_real_student_file_import_until_enabled(): void
     {
         $this->useBeta();
-        $invited = app(TeacherBetaInvitationService::class)->invite('teacher@school.test', 'Amina');
-        $teacher = app(TeacherBetaInvitationService::class)->ensurePersonalClassroom($invited['user']->fresh());
+        $teacher = $this->betaTeacher('teacher@school.test', 'Amina')['user']->fresh();
         $group = LearningGroup::query()->where('organisation_id', $teacher->organisation_id)->firstOrFail();
 
         $this->actingAs($teacher)

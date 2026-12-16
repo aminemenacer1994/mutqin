@@ -50,10 +50,10 @@ class VerifyTeacherBetaDeployCommand extends Command
         }
 
         if (! TeacherBeta::provisioningEnabled()) {
-            $this->warn('Provisioning (invite-teacher) is off: APP_URL host must match the beta host.');
+            $this->warn('Teacher provisioning is off: APP_URL host must match the beta host.');
             $failures++;
         } else {
-            $this->info('Invite provisioning: ready');
+            $this->info('Teacher provisioning: ready');
         }
 
         if (! (bool) config('mutqin.teacher_features_enabled')) {

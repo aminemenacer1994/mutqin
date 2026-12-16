@@ -11403,10 +11403,6 @@ body.memorisation-page nav.navbar.app-navbar .navbar-shell::after {
   filter: none !important;
 }
 
-html[data-theme="dark"] body.memorisation-page nav.navbar.app-navbar .app-navbar-logo--dark {
-  filter: brightness(0) saturate(100%) invert(93%) sepia(12%) saturate(280%) hue-rotate(80deg) brightness(1.05) !important;
-}
-
 body.memorisation-page nav.navbar.app-navbar {
   background: var(--bg) !important;
   backdrop-filter: none !important;

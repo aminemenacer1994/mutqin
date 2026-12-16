@@ -21,6 +21,7 @@
             :show-feedback="teacherBeta"
             :logout-url="auth.logout_url || ''"
             :csrf-token="auth.csrf_token || ''"
+            :spotlight-nav="tourSpotlight"
             style="--dash-delay: 40ms"
             @select="openView"
           />
@@ -70,6 +71,7 @@
               v-show="view === 'overview'"
               :initial="auth.beta_onboarding || {}"
               @navigate="openView"
+              @start-tour="beginTour(0)"
             />
 
             <TeacherWorkspaceSkeleton
@@ -225,6 +227,7 @@
           :show-feedback="teacherBeta"
           :logout-url="auth.logout_url || ''"
           :csrf-token="auth.csrf_token || ''"
+          :spotlight-nav="tourSpotlight"
           @select="openView"
         />
 
@@ -254,6 +257,16 @@
           @close="closeAssignmentForm"
           @submit="saveAssignment"
           @update:form="assignment = $event"
+        />
+        <TeacherWorkspaceTour
+          v-if="teacherBeta"
+          :key="tourRun"
+          :open="tourOpen"
+          :view="view"
+          :initial-step="tourStep"
+          @go="openView"
+          @close="closeTour"
+          @spotlight="tourSpotlight = $event"
         />
     </div>
   </div>
@@ -296,11 +309,13 @@ import { teacherAssignmentsNavCount } from '../scripts/teacher/taskState'
 import { useTeacherViewport } from '../scripts/teacher/viewport'
 import { createResourceCache } from '../scripts/navigation/resourceCache'
 import BetaTeacherChecklist from '../components/teacher/BetaTeacherChecklist.vue'
+import TeacherWorkspaceTour from '../components/teacher/TeacherWorkspaceTour.vue'
 
 export default {
   name: 'TeacherDashboard',
   components: {
     BetaTeacherChecklist,
+    TeacherWorkspaceTour,
     NetworkFallback,
     TeacherAttendanceSection,
     TeacherMessagesSection,
@@ -362,6 +377,20 @@ export default {
       if (assignments > 0) badges.assignments = assignments
       return badges
     })
+    const tourOpen = ref(false)
+    const tourStep = ref(0)
+    const tourRun = ref(0)
+    const tourSpotlight = ref('')
+    function beginTour(step = 0) {
+      tourSpotlight.value = ''
+      tourStep.value = Math.max(0, Number(step) || 0)
+      tourRun.value += 1
+      tourOpen.value = true
+    }
+    function closeTour() {
+      tourOpen.value = false
+      tourSpotlight.value = ''
+    }
     const studentAddOpen = ref(false)
     const focusedConversation = ref(false)
     const messageStudentId = ref(null)
@@ -395,6 +424,7 @@ export default {
     }
     let stopMobileRefresh = null
     let stopLiveRefresh = null
+    let tourTimer = null
 
     watch(
       [
@@ -420,6 +450,14 @@ export default {
     onMounted(() => {
       window.addEventListener('mutqin:teacher-session-expired', onSessionExpired)
       if (props.auth?.onboarding_completed) pushAppToast({ kind: 'success', message: t('beta_setup.completed') })
+      const tour = props.auth?.beta_onboarding?.tour
+      const tourStatus = tour?.status || 'pending'
+      if (teacherBeta.value && (tourStatus === 'pending' || tourStatus === 'active')) {
+        tourTimer = window.setTimeout(() => {
+          tourTimer = null
+          beginTour(tourStatus === 'active' ? tour?.step : 0)
+        }, 700)
+      }
       const params = new URLSearchParams(window.location.search)
       if (params.get('import') === '1') {
         openStudentImport()
@@ -456,6 +494,7 @@ export default {
     })
 
     onUnmounted(() => {
+      if (tourTimer) window.clearTimeout(tourTimer)
       window.removeEventListener('mutqin:teacher-session-expired', onSessionExpired)
       stopMobileRefresh?.()
       stopMobileRefresh = null
@@ -539,6 +578,12 @@ export default {
       studentAddOpen, focusedConversation, messageStudentId,
       openStudentImport,
       closeStudentImport,
+      tourOpen,
+      tourStep,
+      tourRun,
+      tourSpotlight,
+      beginTour,
+      closeTour,
       onStudentImportFinished,
       onArchiveStudent,
       onRestoreStudent,

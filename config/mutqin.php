@@ -44,7 +44,7 @@ return [
      | MUTQIN_TEACHER_FEATURES_ENABLED=true
      | MUTQIN_PARENT_FEATURES_ENABLED=false
      | MUTQIN_ADMIN_EMAILS=authorised operators only
-     | Invite teachers with: php artisan mutqin:invite-teacher teacher@school.test
+     | Teachers create their own accounts at /register.
      */
     'teacher_beta' => [
         'enabled' => filter_var(env('MUTQIN_TEACHER_BETA_ENABLED', false), FILTER_VALIDATE_BOOL),
@@ -463,7 +463,7 @@ return [
      | Bump when running scripts/render-brand-icons.php; keep in sync with BRAND_ICONS_VERSION in public/sw.js.
      */
     'brand_icons' => [
-        'version' => (string) env('MUTQIN_BRAND_ICONS_VERSION', '20261124b'),
+        'version' => (string) env('MUTQIN_BRAND_ICONS_VERSION', '20261216a'),
     ],
 
     /*

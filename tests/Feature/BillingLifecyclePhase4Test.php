@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Enums\AccountRole;
 use App\Models\MemorisationProgress;
-use App\Models\TeacherBetaInvitation;
 use App\Models\User;
 use App\Support\Billing\SubscriptionAccess;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -404,10 +403,6 @@ class BillingLifecyclePhase4Test extends TestCase
         $teacher = User::factory()->create([
             'email' => 'invited-teacher@example.com',
             'account_role' => AccountRole::Teacher,
-        ]);
-        TeacherBetaInvitation::query()->create([
-            'email' => 'invited-teacher@example.com',
-            'accepted_at' => now(),
         ]);
 
         $this->actingAs($teacher)

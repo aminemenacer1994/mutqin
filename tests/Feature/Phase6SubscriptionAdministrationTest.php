@@ -8,7 +8,6 @@ use App\Models\FeatureUsageCounter;
 use App\Models\SubscriptionAdminAuditLog;
 use App\Models\TeacherAssignment;
 use App\Models\TeacherAssignmentRecipient;
-use App\Models\TeacherBetaInvitation;
 use App\Models\User;
 use App\Services\Auth\UserRoleService;
 use App\Services\Billing\EntitlementService;
@@ -459,10 +458,6 @@ class Phase6SubscriptionAdministrationTest extends TestCase
 
         $teacher = User::factory()->create(['email' => 'beta-teacher@example.com']);
         app(UserRoleService::class)->grant($teacher, AccountRole::Teacher);
-        TeacherBetaInvitation::query()->create([
-            'email' => 'beta-teacher@example.com',
-            'accepted_at' => now(),
-        ]);
 
         $this->actingAs($teacher)
             ->post('https://beta.mutqin.ai/checkout', ['plan' => 'premium_plus_monthly'])

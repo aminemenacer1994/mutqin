@@ -22,6 +22,7 @@
           class="teacher-nav__link nav-link d-flex align-items-center gap-2 text-start"
           :class="[linkClass, { 'is-active': isActive(item.id) }]"
           :data-sandbox-tour="`nav-${item.id}`"
+          :data-teacher-nav="item.id"
           :aria-current="isActive(item.id) ? 'page' : null"
           @click="$emit('select', item.id)"
         >
@@ -36,6 +37,7 @@
         type="button"
         class="teacher-nav__link teacher-nav__account nav-link d-flex align-items-center gap-2 text-start"
         :class="[linkClass, { 'is-active': isActive('settings') }]"
+        data-teacher-nav="settings"
         :aria-current="isActive('settings') ? 'page' : null"
         @click="$emit('select', 'settings')"
       >
@@ -86,6 +88,7 @@
             type="button"
             class="teacher-nav__link teacher-nav__admin-child nav-link d-flex align-items-center gap-2 text-start"
             :class="[linkClass, { 'is-active': isActive(item.id) }]"
+            :data-teacher-nav="item.id"
             :aria-current="isActive(item.id) ? 'page' : null"
             @click="selectAdmin(item.id)"
           >
@@ -125,6 +128,7 @@
                 type="button"
                 class="teacher-nav__link teacher-nav__admin-toggle nav-link d-flex align-items-center gap-2 text-start"
                 :class="[linkClass, { 'is-active': adminSectionActive, 'is-open': adminOpen }]"
+                data-teacher-nav="more"
                 :aria-expanded="(variant === 'mobile' ? adminMobileOpen : adminExpanded) ? 'true' : 'false'"
                 :aria-controls="variant === 'mobile' ? 'teacher-mobile-more' : 'teacher-nav-admin-children'"
                 @click="toggleAdmin"
@@ -147,6 +151,7 @@
                   class="teacher-nav__link teacher-nav__admin-child nav-link d-flex align-items-center gap-2 text-start"
                   :class="[linkClass, { 'is-active': isActive(item.id) }]"
                   :data-sandbox-tour="`nav-${item.id}`"
+                  :data-teacher-nav="item.id"
                   :aria-current="isActive(item.id) ? 'page' : null"
                   @click="selectAdmin(item.id)"
                 >
@@ -162,6 +167,7 @@
               type="button"
               class="teacher-nav__link teacher-nav__account nav-link d-flex align-items-center gap-2 text-start"
               :class="[linkClass, { 'is-active': isActive('settings') }]"
+              data-teacher-nav="settings"
               :aria-current="isActive('settings') ? 'page' : null"
               @click="$emit('select', 'settings')"
             >
@@ -230,6 +236,7 @@ export default {
     navClass: { type: String, default: '' },
     linkClass: { type: String, default: '' },
     storageKey: { type: String, default: 'mutqin.teacher.adminNavExpanded' },
+    spotlightNav: { type: String, default: '' },
     neutralCounts: { type: Boolean, default: false },
     countLabelKey: { type: String, default: 'teacher.nav_count' },
   },
@@ -288,8 +295,15 @@ export default {
       },
     },
     adminMobileOpen(open) {
+      if (this.spotlightNav) return
       if (!open) { this.$nextTick(() => this.$el.querySelector('.teacher-nav__admin-toggle')?.focus({ preventScroll: true })); return }
       this.$nextTick(() => this.$refs.adminMobileSheet?.focus?.({ preventScroll: true }))
+    },
+    spotlightNav: {
+      immediate: true,
+      handler(id) {
+        this.syncSpotlight(id)
+      },
     },
   },
   mounted() {
@@ -336,6 +350,18 @@ export default {
     isActive(id) {
       if (id === 'students') return this.activeView === 'students' || this.activeView === 'student'
       return this.activeView === id
+    },
+    syncSpotlight(id) {
+      const target = typeof id === 'string' ? id : ''
+      const inMore = this.adminItems.some((item) => item.id === target)
+      if (this.variant === 'mobile') {
+        this.adminMobileOpen = Boolean(target && inMore)
+        return
+      }
+      if (inMore) {
+        this.adminExpanded = true
+        this.persistStoredExpanded(true)
+      }
     },
     toggleAdmin() {
       if (this.variant === 'mobile') {

@@ -2,8 +2,6 @@
 
 namespace App\Support;
 
-use App\Models\TeacherBetaGroup;
-use App\Models\TeacherBetaInvitation;
 use App\Models\TeacherBetaSetting;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -70,17 +68,6 @@ final class TeacherBeta
         return max(0, (int) config('mutqin.teacher_beta.ai_recite_daily_limit', 5));
     }
 
-    public static function inviteLinkTtlHours(): int
-    {
-        $configured = self::settings()?->invite_ttl_hours;
-
-        if (is_int($configured) && $configured > 0) {
-            return $configured;
-        }
-
-        return max(1, (int) config('mutqin.teacher_beta.invite_link_ttl_hours', 168));
-    }
-
     public static function realStudentImportsEnabled(): bool
     {
         $settings = self::settings();
@@ -90,39 +77,6 @@ final class TeacherBeta
         }
 
         return (bool) config('mutqin.teacher_beta.real_student_imports', false);
-    }
-
-    public static function personalAiDailyLimit(User $user): ?int
-    {
-        if (! Schema::hasTable('teacher_beta_invitations')) {
-            return null;
-        }
-
-        $limit = TeacherBetaInvitation::query()
-            ->where('email', AdminEmails::normalize((string) $user->email))
-            ->value('ai_daily_limit');
-
-        return $limit === null ? null : max(0, (int) $limit);
-    }
-
-    public static function currentGroup(): ?TeacherBetaGroup
-    {
-        if (! Schema::hasTable('teacher_beta_groups')) {
-            return null;
-        }
-
-        $now = now();
-
-        return TeacherBetaGroup::query()
-            ->where(function ($query) use ($now) {
-                $query->whereNull('starts_at')->orWhere('starts_at', '<=', $now);
-            })
-            ->where(function ($query) use ($now) {
-                $query->whereNull('ends_at')->orWhere('ends_at', '>=', $now);
-            })
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->first();
     }
 
     public static function settings(): ?TeacherBetaSetting
@@ -171,15 +125,6 @@ final class TeacherBeta
             'active' => self::isWithinProgramWindow(),
             'real_student_imports' => self::realStudentImportsEnabled(),
         ];
-    }
-
-    public static function isInvitedTeacher(User $user): bool
-    {
-        if (! $user->isTeacher()) {
-            return false;
-        }
-
-        return self::emailHasActiveInvitation((string) $user->email);
     }
 
     public static function isBetaTeacher(User $user): bool
@@ -260,61 +205,6 @@ final class TeacherBeta
     public static function emailMayAuthenticate(string $email): bool
     {
         return AdminEmails::normalize($email) !== '' && self::isWithinProgramWindow();
-    }
-
-    public static function emailHasActiveInvitation(string $email): bool
-    {
-        $email = AdminEmails::normalize($email);
-        if ($email === '') {
-            return false;
-        }
-
-        if (! self::isWithinProgramWindow()) {
-            return false;
-        }
-
-        $invitation = TeacherBetaInvitation::query()
-            ->where('email', $email)
-            ->first();
-
-        return self::invitationGrantsAccess($invitation);
-    }
-
-    public static function invitationGrantsAccess(?TeacherBetaInvitation $invitation): bool
-    {
-        if (! $invitation instanceof TeacherBetaInvitation || $invitation->isRevoked()) {
-            return false;
-        }
-
-        if ($invitation->isSuspended()) {
-            return false;
-        }
-
-        if ($invitation->access_expires_at !== null) {
-            return now()->lessThanOrEqualTo($invitation->access_expires_at);
-        }
-
-        return self::isWithinProgramWindow();
-    }
-
-    public static function participantAccessEnded(User $user): bool
-    {
-        $invitation = TeacherBetaInvitation::query()
-            ->where('email', AdminEmails::normalize((string) $user->email))
-            ->first();
-
-        if (! $invitation instanceof TeacherBetaInvitation || $invitation->isRevoked() || $invitation->isSuspended()) {
-            return false;
-        }
-
-        return ! self::invitationGrantsAccess($invitation);
-    }
-
-    public static function reservedTeacherSlots(): int
-    {
-        return TeacherBetaInvitation::query()
-            ->whereNull('revoked_at')
-            ->count();
     }
 
     public static function isBetaAdministrator(User $user): bool

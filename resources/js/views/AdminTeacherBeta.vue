@@ -6,12 +6,11 @@
         <h1>{{ t('admin.teacher_beta.title') }}</h1>
         <p>{{ t('admin.teacher_beta.description') }}</p>
         <p v-if="limits" class="afb-metrics-inline">
-          {{ t('admin.teacher_beta.invites_unlimited') }}
-          · {{ limits.ai_recite_daily_limit }} AI Recite / teacher / day
+          {{ limits.ai_recite_daily_limit }} AI Recite / teacher / day
         </p>
         <p v-if="metrics" class="afb-metrics-inline">
-          {{ metrics.invited }} invited · {{ metrics.accepted }} accepted · {{ metrics.onboarding_completed }} finished setup ·
-          {{ metrics.active_teachers }} active · {{ metrics.students }} students · {{ metrics.feedback }} feedback
+          {{ metrics.teachers }} teachers · {{ metrics.onboarding_completed }} finished setup ·
+          {{ metrics.students }} students · {{ metrics.feedback }} feedback
           <template v-if="metrics.days_remaining !== null"> · {{ metrics.days_remaining }} days left</template>
         </p>
       </div>
@@ -20,29 +19,6 @@
         <a class="billing-secondary-btn" :href="auth.feedback_url">{{ t('admin.feedback.title') }}</a>
       </div>
     </div>
-
-    <section class="afb-toolbar">
-      <label class="afb-field">
-        <span>{{ t('admin.teacher_beta.email') }}</span>
-        <input v-model="invite.email" type="email" class="afb-input" autocomplete="off" />
-      </label>
-      <label class="afb-field">
-        <span>{{ t('admin.teacher_beta.name') }}</span>
-        <input v-model="invite.name" type="text" class="afb-input" autocomplete="off" />
-      </label>
-      <label class="afb-field">
-        <span>{{ t('admin.teacher_beta.bulk') }}</span>
-        <textarea v-model="bulkEmails" class="afb-input" rows="3" :placeholder="t('admin.teacher_beta.bulk_hint')"></textarea>
-      </label>
-      <div class="afb-toolbar__actions">
-        <button type="button" class="afb-btn afb-btn--primary" :disabled="busy" @click="sendInvite">
-          {{ t('admin.teacher_beta.invite') }}
-        </button>
-        <button type="button" class="afb-btn" :disabled="busy" @click="sendBulk">
-          {{ t('admin.teacher_beta.bulk') }}
-        </button>
-      </div>
-    </section>
 
     <section v-if="limits" class="afb-toolbar">
       <label class="afb-field">
@@ -64,13 +40,6 @@
       </div>
     </section>
 
-    <section v-if="groups.length" class="afb-toolbar">
-      <div v-for="group in groups" :key="group.id" class="afb-field">
-        <span>{{ group.name }}<template v-if="group.current"> · current</template></span>
-        <span>{{ t('admin.teacher_beta.invites_unlimited') }}</span>
-      </div>
-    </section>
-
     <div v-if="flash" class="afb-flash" role="status">{{ flash }}</div>
     <div v-if="loading" class="afb-state" role="status">{{ t('admin.teacher_beta.loading') }}</div>
     <div v-else-if="error" class="afb-state afb-state--error" role="alert">{{ error }}</div>
@@ -81,22 +50,20 @@
           <thead>
             <tr>
               <th>{{ t('admin.teacher_beta.email') }}</th>
-              <th>{{ t('admin.teacher_beta.group') }}</th>
-              <th>{{ t('admin.teacher_beta.status') }}</th>
               <th>{{ t('admin.teacher_beta.students') }}</th>
               <th>{{ t('admin.teacher_beta.ai_today') }}</th>
               <th>{{ t('admin.teacher_beta.onboarding') }}</th>
-              <th>{{ t('admin.teacher_beta.actions') }}</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="row in invitations" :key="row.id">
+            <tr v-if="!teachers.length">
+              <td colspan="4">{{ t('admin.teacher_beta.empty') }}</td>
+            </tr>
+            <tr v-for="row in teachers" :key="row.id">
               <td>
                 <strong>{{ row.name || row.email }}</strong>
                 <div class="text-muted small">{{ row.email }}</div>
               </td>
-              <td>{{ row.group?.name || '—' }}</td>
-              <td>{{ row.status }}</td>
               <td>{{ row.student_count ?? 0 }}</td>
               <td>
                 <span v-if="row.ai_recite_usage">
@@ -105,40 +72,6 @@
                 <span v-else>—</span>
               </td>
               <td>{{ row.onboarding?.status || '—' }}</td>
-              <td class="afb-table__actions">
-                <button
-                  v-if="row.status === 'active' || row.status === 'pending'"
-                  type="button"
-                  class="afb-btn afb-btn--ghost"
-                  @click="suspend(row.email)"
-                >
-                  {{ t('admin.teacher_beta.suspend') }}
-                </button>
-                <button
-                  v-if="row.status === 'suspended'"
-                  type="button"
-                  class="afb-btn afb-btn--ghost"
-                  @click="reactivate(row.email)"
-                >
-                  {{ t('admin.teacher_beta.reactivate') }}
-                </button>
-                <button
-                  v-if="row.status === 'invited'"
-                  type="button"
-                  class="afb-btn afb-btn--ghost"
-                  @click="resend(row.email)"
-                >
-                  {{ t('admin.teacher_beta.resend') }}
-                </button>
-                <button
-                  v-if="row.status !== 'revoked'"
-                  type="button"
-                  class="afb-btn afb-btn--ghost"
-                  @click="revoke(row.email)"
-                >
-                  {{ t('admin.teacher_beta.revoke') }}
-                </button>
-              </td>
             </tr>
           </tbody>
         </table>
@@ -162,13 +95,10 @@ export default {
       busy: false,
       error: '',
       flash: '',
-      invitations: [],
+      teachers: [],
       limits: null,
       metrics: null,
-      groups: [],
-      bulkEmails: '',
       settings: { ai_daily_limit: 5, active: true, real_student_imports: false },
-      invite: { email: '', name: '' },
     };
   },
   mounted() {
@@ -183,10 +113,9 @@ export default {
       this.error = '';
       try {
         const { data } = await window.axios.get(this.apiBase());
-        this.invitations = data.invitations || [];
+        this.teachers = data.teachers || [];
         this.limits = data.limits || null;
         this.metrics = data.metrics || null;
-        this.groups = data.groups || [];
         if (data.limits) {
           this.settings.ai_daily_limit = data.limits.ai_recite_daily_limit;
           this.settings.real_student_imports = Boolean(data.limits.real_student_imports);
@@ -198,55 +127,6 @@ export default {
         this.loading = false;
       }
     },
-    async sendInvite() {
-      this.busy = true;
-      this.flash = '';
-      try {
-        const { data } = await window.axios.post(`${this.apiBase()}/invitations`, {
-          email: this.invite.email,
-          name: this.invite.name || null,
-        });
-        if (data.password) {
-          this.flash = `${this.t('admin.teacher_beta.invite_result', { password: data.password })} ${
-            data.invite_url ? this.t('admin.teacher_beta.invite_link', { url: data.invite_url }) : ''
-          }`;
-        }
-        this.invite = { email: '', name: '' };
-        await this.load();
-      } catch (error) {
-        this.error = error?.response?.data?.message || this.t('admin.teacher_beta.load_error');
-      } finally {
-        this.busy = false;
-      }
-    },
-    async postAction(path, email) {
-      this.busy = true;
-      this.flash = '';
-      try {
-        await window.axios.post(`${this.apiBase()}/invitations/${path}`, { email });
-        await this.load();
-      } finally {
-        this.busy = false;
-      }
-    },
-    async sendBulk() {
-      this.busy = true;
-      this.flash = '';
-      try {
-        const { data } = await window.axios.post(`${this.apiBase()}/invitations/bulk`, {
-          emails: this.bulkEmails,
-        });
-        const sent = (data.results || []).filter((row) => row.ok).length;
-        this.flash = `${sent} invitation${sent === 1 ? '' : 's'} sent.`;
-        this.bulkEmails = '';
-        await this.load();
-      } catch (error) {
-        this.error = error?.response?.data?.message || this.t('admin.teacher_beta.load_error');
-      } finally {
-        this.busy = false;
-      }
-    },
-
     async saveSettings() {
       this.busy = true;
       try {
@@ -258,26 +138,28 @@ export default {
         this.busy = false;
       }
     },
-    resend(email) {
-      return this.postAction('resend', email);
-    },
-    suspend(email) {
-      return this.postAction('suspend', email);
-    },
-    reactivate(email) {
-      return this.postAction('reactivate', email);
-    },
-    revoke(email) {
-      return this.postAction('revoke', email);
-    },
   },
 };
 </script>
 
 <style scoped>
-.admin-teacher-beta-page .afb-table__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.admin-teacher-beta-page .afb-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.admin-teacher-beta-page .afb-table {
+  min-width: 36rem;
+}
+@media (max-width: 720px) {
+  .admin-teacher-beta-page .admin-page-head,
+  .admin-teacher-beta-page .admin-filter-tabs,
+  .admin-teacher-beta-page .afb-toolbar {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .admin-teacher-beta-page .afb-toolbar__actions .afb-btn {
+    width: 100%;
+    min-height: 44px;
+  }
 }
 </style>

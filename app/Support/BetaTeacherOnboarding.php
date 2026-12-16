@@ -57,6 +57,25 @@ final class BetaTeacherOnboarding
             'focus' => $focus,
             'checklist' => array_values(array_intersect(self::CHECKLIST, $beta['checklist'] ?? [])),
             'checklist_hidden' => (bool) ($beta['checklist_hidden'] ?? false),
+            'tour' => self::tourState(is_array($beta['tour'] ?? null) ? $beta['tour'] : []),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $tour
+     * @return array{status: string, step: int, version: int}
+     */
+    public static function tourState(array $tour): array
+    {
+        $status = is_string($tour['status'] ?? null) ? $tour['status'] : 'pending';
+        if (! in_array($status, ['pending', 'active', 'completed', 'skipped'], true)) {
+            $status = 'pending';
+        }
+
+        return [
+            'status' => $status,
+            'step' => max(0, (int) ($tour['step'] ?? 0)),
+            'version' => max(0, (int) ($tour['version'] ?? 0)),
         ];
     }
 

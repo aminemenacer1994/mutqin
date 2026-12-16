@@ -13,21 +13,81 @@ from PIL import Image, ImageDraw, ImageFilter
 ROOT = Path(__file__).resolve().parents[1]
 MARK_PATH = ROOT / "public/icons/icon-mark.png"
 LOGO_MAIN_PATH = ROOT / "public/images/logo_main.png"
-CREAM_BG = (246, 240, 230)  # #f6f0e6 — matches --bg / marketing logo tile
+LOGO_WORDMARK_PATH = ROOT / "public/images/logo.png"
+LOGO_DARK_WORDMARK_PATH = ROOT / "public/images/dark_logo.png"
+LOGO_EMAIL_PATH = ROOT / "public/images/logo_email.png"
 PUBLIC = ROOT / "public"
 ICONS = PUBLIC / "icons"
 MANIFEST_PATH = PUBLIC / "manifest.webmanifest"
 
 # Bump in config/mutqin.php brand_icons.version and public/sw.js BRAND_ICONS_VERSION when shipping new icons.
-DEFAULT_BRAND_ICONS_VERSION = "20261124b"
+DEFAULT_BRAND_ICONS_VERSION = "20261216a"
 
-# Brand-aligned palette (resources/sass/app.scss)
-GRADIENT_TOP = (166, 124, 82)  # #a67c52
-GRADIENT_MID = (139, 94, 60)  # #8b5e3c
-GRADIENT_END = (212, 165, 116)  # #d4a574
+# Brand tokens (resources/sass/app.scss — light + dark)
+INK_LIGHT = (22, 56, 47)  # #16382f
+INK_DARK = (231, 242, 236)  # #e7f2ec
+TILE_LIGHT = (246, 247, 246)  # #f6f7f6
+TILE_DARK = (16, 36, 31)  # #10241f
 
-GRADIENT_DARK_TOP = (92, 61, 40)  # #5c3d28
-GRADIENT_DARK_END = (139, 94, 60)
+# PWA / gradient-tile palette (workspace-gradient)
+GRADIENT_TOP = (36, 92, 64)  # #245c40
+GRADIENT_MID = (22, 56, 47)  # #16382f
+GRADIENT_END = (16, 36, 31)  # #10241f
+
+GRADIENT_DARK_TOP = (16, 36, 31)
+GRADIENT_DARK_END = (36, 92, 64)
+
+
+def is_background_pixel(r: int, g: int, b: int, a: int) -> bool:
+    if a < 12:
+        return True
+    if r > 235 and g > 235 and b > 235:
+        return True
+    return max(r, g, b) < 14
+
+
+def recolor_rgba(img: Image.Image, rgb: tuple[int, int, int]) -> Image.Image:
+    """Replace ink pixels with brand colour; keep alpha for anti-aliasing."""
+    src = img.convert("RGBA")
+    out = Image.new("RGBA", src.size)
+    tr, tg, tb = rgb
+    px_in = src.load()
+    px_out = out.load()
+    w, h = src.size
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px_in[x, y]
+            if is_background_pixel(r, g, b, a):
+                px_out[x, y] = (0, 0, 0, 0)
+                continue
+            lum = (r * 0.299 + g * 0.587 + b * 0.114)
+            na = min(255, int(a * max(0.35, min(1.0, lum / 215.0))))
+            px_out[x, y] = (tr, tg, tb, na if na > 0 else a)
+    return out
+
+
+def refresh_logo_rasters() -> tuple[Image.Image, Image.Image]:
+    """Re-ink raster logos and return (light_mark, dark_mark) masters for tiles."""
+    gold_main = Image.open(LOGO_MAIN_PATH).convert("RGBA")
+    gold_dark_word = Image.open(LOGO_DARK_WORDMARK_PATH).convert("RGBA")
+
+    light_mark = recolor_rgba(gold_main, INK_LIGHT)
+    dark_mark = recolor_rgba(gold_main, INK_DARK)
+    light_mark.save(LOGO_MAIN_PATH, format="PNG", optimize=True)
+    recolor_rgba(gold_dark_word, INK_DARK).save(LOGO_DARK_WORDMARK_PATH, format="PNG", optimize=True)
+    recolor_rgba(Image.open(LOGO_WORDMARK_PATH).convert("RGBA"), INK_LIGHT).save(
+        LOGO_WORDMARK_PATH, format="PNG", optimize=True
+    )
+    recolor_rgba(Image.open(MARK_PATH).convert("RGBA"), INK_LIGHT).save(
+        MARK_PATH, format="PNG", optimize=True
+    )
+
+    if LOGO_EMAIL_PATH.is_file():
+        recolor_rgba(Image.open(LOGO_EMAIL_PATH).convert("RGBA"), INK_LIGHT).save(
+            LOGO_EMAIL_PATH, format="PNG", optimize=True
+        )
+
+    return light_mark, dark_mark
 
 
 def lerp(a: float, b: float, t: float) -> float:
@@ -141,12 +201,18 @@ def compose_icon(
   return out
 
 
-def compose_cream_logo_icon(canvas: int, *, inset: float = 1.0) -> Image.Image:
-    """Cream rounded tile + gold logo_main (browser-tab favicon)."""
+def compose_brand_tile_icon(
+    canvas: int,
+    mark: Image.Image,
+    *,
+    inset: float = 1.0,
+    tile_bg: tuple[int, int, int] = TILE_LIGHT,
+) -> Image.Image:
+    """Rounded tile + Mutqin mark (browser-tab / PWA icon)."""
     radius = int(canvas * 0.22)
     plate = Image.new("RGBA", (canvas, canvas), (0, 0, 0, 0))
     draw = ImageDraw.Draw(plate)
-    draw.rounded_rectangle((0, 0, canvas - 1, canvas - 1), radius=radius, fill=CREAM_BG + (255,))
+    draw.rounded_rectangle((0, 0, canvas - 1, canvas - 1), radius=radius, fill=tile_bg + (255,))
 
     base_w, base_h, pad_x, pad_y = 176, 200, 40, 28
     if inset != 1.0:
@@ -155,7 +221,7 @@ def compose_cream_logo_icon(canvas: int, *, inset: float = 1.0) -> Image.Image:
         pad_x = (256 - base_w) // 2
         pad_y = (256 - base_h) // 2
 
-    logo = Image.open(LOGO_MAIN_PATH).convert("RGBA")
+    logo = mark.convert("RGBA")
     lw = max(1, int(canvas * base_w / 256))
     lh = max(1, int(canvas * base_h / 256))
     logo = logo.resize((lw, lh), Image.Resampling.LANCZOS)
@@ -189,14 +255,14 @@ def write_svg(path: Path, *, variant: str = "default", mark_href: str | None = N
     mark_href = mark_href or mark_png_data_uri()
     if variant == "dark":
         stops = """
-      <stop offset="0%" stop-color="#5c3d28"/>
-      <stop offset="52%" stop-color="#8b5e3c"/>
-      <stop offset="100%" stop-color="#9a6b45"/>"""
+      <stop offset="0%" stop-color="#10241f"/>
+      <stop offset="52%" stop-color="#16382f"/>
+      <stop offset="100%" stop-color="#245c40"/>"""
     else:
         stops = """
-      <stop offset="0%" stop-color="#a67c52"/>
-      <stop offset="52%" stop-color="#8b5e3c"/>
-      <stop offset="100%" stop-color="#d4a574"/>"""
+      <stop offset="0%" stop-color="#245c40"/>
+      <stop offset="52%" stop-color="#16382f"/>
+      <stop offset="100%" stop-color="#10241f"/>"""
 
     svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Mutqin">
   <defs>
@@ -207,7 +273,7 @@ def write_svg(path: Path, *, variant: str = "default", mark_href: str | None = N
       <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
     </radialGradient>
     <filter id="markShadow" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#3d2818" flood-opacity="0.35"/>
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#10241f" flood-opacity="0.35"/>
     </filter>
   </defs>
   <rect width="256" height="256" rx="56" fill="url(#bg)"/>
@@ -222,6 +288,8 @@ def write_svg(path: Path, *, variant: str = "default", mark_href: str | None = N
 
 
 def main() -> None:
+    light_mark, dark_mark = refresh_logo_rasters()
+
     sizes = {
         PUBLIC / "favicon-512.png": 512,
         PUBLIC / "favicon-192.png": 192,
@@ -242,27 +310,37 @@ def main() -> None:
         ICONS / "icon-mark-sq.png": 512,
     }
 
+    dark_tab_sizes = {
+        PUBLIC / "favicon-32x32-dark.png": 32,
+        PUBLIC / "favicon-16x16-dark.png": 16,
+    }
+
     for path, px in sizes.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         maskable = "maskable" in path.name
         inset = 0.86 if maskable else 1.0
-        icon = compose_cream_logo_icon(px, inset=inset)
+        icon = compose_brand_tile_icon(px, light_mark, inset=inset, tile_bg=TILE_LIGHT)
         icon.save(path, format="PNG", optimize=True)
 
-    sq = compose_cream_logo_icon(512)
+    for path, px in dark_tab_sizes.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        icon = compose_brand_tile_icon(px, dark_mark, tile_bg=TILE_DARK)
+        icon.save(path, format="PNG", optimize=True)
+
+    sq = compose_brand_tile_icon(512, light_mark)
     sq.save(ICONS / "icon-mark-sq.png", format="PNG", optimize=True)
-    compose_cream_logo_icon(512).save(ICONS / "icon.png", format="PNG", optimize=True)
+    compose_brand_tile_icon(512, light_mark).save(ICONS / "icon.png", format="PNG", optimize=True)
 
     ico_path = PUBLIC / "favicon.ico"
-    icon_master = compose_cream_logo_icon(512)
+    icon_master = compose_brand_tile_icon(512, light_mark)
     write_embedded_png_svg(PUBLIC / "favicon.svg", icon_master)
     write_embedded_png_svg(ICONS / "icon.svg", icon_master)
     write_svg(PUBLIC / "favicon-light.svg", variant="default")
     write_svg(PUBLIC / "favicon-dark.svg", variant="dark")
 
-    icon_16 = compose_cream_logo_icon(16).convert("RGBA")
-    icon_32 = compose_cream_logo_icon(32).convert("RGBA")
-    icon_48 = compose_cream_logo_icon(48).convert("RGBA")
+    icon_16 = compose_brand_tile_icon(16, light_mark).convert("RGBA")
+    icon_32 = compose_brand_tile_icon(32, light_mark).convert("RGBA")
+    icon_48 = compose_brand_tile_icon(48, light_mark).convert("RGBA")
     icon_16.save(ico_path, format="ICO", sizes=[(16, 16), (32, 32), (48, 48)])
 
     manifest = MANIFEST_PATH.read_text(encoding="utf-8")

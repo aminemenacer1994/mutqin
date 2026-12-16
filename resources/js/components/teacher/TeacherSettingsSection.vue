@@ -1,5 +1,5 @@
 <template>
-  <section class="teacher-stack teacher-account-page teacher-profile">
+  <section class="teacher-stack teacher-account-page teacher-profile" data-tour="teacher-settings">
     <header class="teacher-page-header">
       <div>
         <h1 class="teacher-page-header__title">{{ t('teacher.nav_settings') }}</h1>

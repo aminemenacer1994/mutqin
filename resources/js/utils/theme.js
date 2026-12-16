@@ -66,6 +66,22 @@ export function getThemeChrome(theme = DEFAULT_THEME) {
   return THEME_CHROME[normalizeThemeToken(theme)] || THEME_CHROME[DEFAULT_THEME];
 }
 
+function themeFaviconHref(theme) {
+  if (typeof window === 'undefined') return null;
+  const isDark = normalizeThemeToken(theme) === 'dark';
+  if (isDark && window.mutqinFaviconDark) return window.mutqinFaviconDark;
+  if (window.mutqinFaviconLight) return window.mutqinFaviconLight;
+  return null;
+}
+
+export function applyThemeFavicon(theme = DEFAULT_THEME) {
+  if (typeof document === 'undefined') return;
+  const href = themeFaviconHref(theme);
+  if (!href) return;
+  const favicon = document.getElementById('appThemeFavicon');
+  if (favicon) favicon.setAttribute('href', href);
+}
+
 export function applyThemeChrome(theme = DEFAULT_THEME) {
   const chrome = getThemeChrome(theme);
   if (typeof document === 'undefined') return chrome;
@@ -342,6 +358,7 @@ export function setGlobalTheme(theme, options = {}) {
       document.cookie = `${THEME_CHOSEN_COOKIE_KEY}=1;path=/;max-age=31536000;samesite=lax`;
     }
     applyThemeChrome(normalizedTheme);
+    applyThemeFavicon(normalizedTheme);
   }
 
   if (persist) {

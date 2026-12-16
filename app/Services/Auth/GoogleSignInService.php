@@ -134,7 +134,7 @@ class GoogleSignInService
 
         $user = $result['user'] ?? null;
         if ($user instanceof User) {
-            $result['user'] = app(TeacherBetaInvitationService::class)->syncAfterAuthentication($user);
+            $result['user'] = app(TeacherBetaAccountService::class)->syncAfterAuthentication($user);
         }
 
         return $result;

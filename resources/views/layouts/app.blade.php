@@ -4202,8 +4202,6 @@
 
         html[data-theme="dark"] .app-navbar-logo--dark {
             display: inline;
-            /* Gold wordmark asset → landing dark logo ink (#e7f2ec). */
-            filter: brightness(0) saturate(100%) invert(93%) sepia(12%) saturate(280%) hue-rotate(80deg) brightness(1.05) !important;
         }
 
         .app-navbar-logo--mark {
@@ -9232,9 +9230,12 @@
                     detail: { theme: normalizedTheme, ownerId: ownerId },
                 }));
 
+                const faviconHref = normalizedTheme === 'dark'
+                    ? (window.mutqinFaviconDark || @json(\App\Support\BrandIcons::url('favicon-32x32-dark.png')))
+                    : (window.mutqinFaviconLight || @json(\App\Support\BrandIcons::url('favicon-32x32.png')));
                 const favicon = document.getElementById('appThemeFavicon');
-                if (favicon) {
-                    favicon.setAttribute('href', @json(\App\Support\BrandIcons::url('favicon-32x32.png')));
+                if (favicon && faviconHref) {
+                    favicon.setAttribute('href', faviconHref);
                 }
 
                 return normalizedTheme;

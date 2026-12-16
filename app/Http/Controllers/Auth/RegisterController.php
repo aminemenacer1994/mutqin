@@ -7,7 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\AdminDashboardService;
 use App\Services\Analytics\SignupAnalytics;
-use App\Services\Auth\TeacherBetaInvitationService;
+use App\Services\Auth\TeacherBetaAccountService;
 use App\Services\Organisations\AccountRegistrationService;
 use App\Support\AdminEmails;
 use App\Support\Analytics\Acquisition;
@@ -133,7 +133,7 @@ class RegisterController extends Controller
             $this->accounts->apply($user, RegistrationProfile::validated($data));
 
             if (TeacherBeta::enforced()) {
-                $user = app(TeacherBetaInvitationService::class)->provisionSelfRegisteredTeacher($user->fresh());
+                $user = app(TeacherBetaAccountService::class)->provisionSelfRegisteredTeacher($user->fresh());
             }
 
             if (! EmailVerification::required() || EmailVerification::bypassesForDemo(

@@ -8,7 +8,7 @@ use App\Services\AdminDashboardService;
 use App\Services\Analytics\SignupAnalytics;
 use App\Services\Auth\GoogleSignInService;
 use App\Services\Auth\SuperAdminProvisioner;
-use App\Services\Auth\TeacherBetaInvitationService;
+use App\Services\Auth\TeacherBetaAccountService;
 use App\Support\Analytics\Acquisition;
 use App\Support\AuthRedirect;
 use App\Support\TeacherBeta;
@@ -148,15 +148,25 @@ class GoogleAuthController extends Controller
     private function completeGoogleLogin(User $user, bool $created): RedirectResponse
     {
         if (TeacherBeta::enforced()) {
-            $invitations = app(TeacherBetaInvitationService::class);
-            $user = $invitations->syncAfterAuthentication($user);
+            $accounts = app(TeacherBetaAccountService::class);
+            if ($created) {
+                try {
+                    $user = $accounts->provisionSelfRegisteredTeacher($user);
+                } catch (ValidationException $exception) {
+                    $message = collect($exception->errors())->flatten()->first();
+
+                    return redirect()
+                        ->route('login')
+                        ->withErrors(['google' => is_string($message) ? $message : TeacherBeta::deniedMessage()]);
+                }
+            } else {
+                $user = $accounts->syncAfterAuthentication($user);
+            }
             if (! TeacherBeta::allows($user)) {
                 return redirect()
                     ->route('login')
                     ->withErrors(['google' => TeacherBeta::deniedMessage()]);
             }
-
-            $invitations->markAccepted($user);
         }
 
         $linkingFromProfile = (bool) request()->session()->pull('google_link_intent');

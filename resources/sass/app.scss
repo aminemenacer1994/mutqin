@@ -520,8 +520,6 @@ html[data-theme="dark"] .app-navbar-logo--light {
 
 html[data-theme="dark"] .app-navbar-logo--dark {
   display: inline;
-  /* Recolor the gold wordmark to the landing dark logo (#e7f2ec). */
-  filter: brightness(0) saturate(100%) invert(93%) sepia(12%) saturate(280%) hue-rotate(80deg) brightness(1.05) !important;
 }
 
 .app-navbar-brand-text {
