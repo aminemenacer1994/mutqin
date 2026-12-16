@@ -733,6 +733,7 @@ class TeacherOnboardingMigration
             }
 
             $planter = app(BetaDemoClassroomPlanter::class);
+            $planter->pruneDemoHomeworkRecordingNotes($teacher);
             foreach ($students->values() as $studentIndex => $student) {
                 if ($student instanceof User) {
                     $planter->plant($teacher, $student, $group, $studentIndex);

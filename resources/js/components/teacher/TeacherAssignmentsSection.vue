@@ -135,7 +135,6 @@
             <span class="teacher-task-row__status" :class="`is-${item.statusTone}`">
               <i :class="item.statusIcon" aria-hidden="true"></i>
               <span>{{ item.statusLabel }}</span>
-              <span v-if="item.taskStateDisplay === 'OVERDUE'" class="teacher-homework-due is-danger">{{ t('teacher.overdue') }}</span>
             </span>
             <span class="teacher-task-row__controls">
               <button type="button" class="btn btn-sm btn-primary teacher-task-row__review" :aria-label="`${rowPrimaryLabel(item)}: ${item.studentName}`" @click="runRowPrimary(item)">{{ rowPrimaryLabel(item) }}</button>
@@ -198,7 +197,6 @@
                   <span class="teacher-task-row__status" :class="`is-${item.statusTone}`">
                     <i :class="item.statusIcon" aria-hidden="true"></i>
                     <span>{{ item.statusLabel }}</span>
-                    <span v-if="item.taskStateDisplay === 'OVERDUE'" class="teacher-homework-due is-danger">{{ t('teacher.overdue') }}</span>
                   </span>
                 </td>
                 <td class="teacher-table__cell teacher-table__cell--actions text-end">
@@ -382,7 +380,6 @@
           :messages="messageItem.messages"
           :peer-name="messageItem.studentName"
           :teacher-note="messageItem.assignment.feedback || ''"
-          :evidence-audio="messageItem.evidence?.audio || null"
           :composer-id="`teacher-task-reply-${messageItem.recipientId}`"
           :composer-label="t('teacher.message')"
           :composer-placeholder="t('teacher.reply_placeholder')"
@@ -594,7 +591,6 @@ export default {
     detailStatusLabel() {
       const item = this.detailItem
       if (!item) return ''
-      if (item.taskStateDisplay === 'OVERDUE') return `${item.statusLabel} · ${this.t('teacher.overdue')}`
       return item.statusLabel
     },
     detailFeedbackMessages() {
@@ -978,7 +974,7 @@ export default {
       return audio?.available && audio?.url ? audio : null
     },
     statusState(recipient, snapshot) {
-      return snapshot.display === TASK_STATE.OVERDUE ? snapshot.base : snapshot.display
+      return snapshot.display
     },
     statusLabel(recipient, snapshot) {
       if (recipient.review_state === 'needs_correction') return this.t('teacher.status_needs_correction')

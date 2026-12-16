@@ -125,6 +125,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/admin/contacts/{contactMessage}', [AdminDashboardController::class, 'destroyContact'])
             ->name('api.admin.contacts.destroy');
         Route::get('/admin/feedback', [AdminFeedbackController::class, 'index'])->name('api.admin.feedback.index');
+        Route::get('/admin/feedback/sync', [AdminFeedbackController::class, 'sync'])->name('api.admin.feedback.sync');
         Route::get('/admin/feedback/metrics', [AdminFeedbackController::class, 'metrics'])->name('api.admin.feedback.metrics');
         Route::get('/admin/feedback/{feedback}', [AdminFeedbackController::class, 'show'])->name('api.admin.feedback.show');
         Route::patch('/admin/feedback/{feedback}', [AdminFeedbackController::class, 'update'])->name('api.admin.feedback.update');

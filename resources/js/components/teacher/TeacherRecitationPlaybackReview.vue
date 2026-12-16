@@ -62,7 +62,9 @@
                     </p>
                     <p v-if="segmentRangeLabel" class="teacher-playback__hint" role="status">{{ segmentRangeLabel }}</p>
                   </div>
-                  <div v-if="hasAudio && !audioError && audioReady" class="teacher-playback__segment-mark" role="group" :aria-label="t('teacher.playback_segment_mark')">
+                </div>
+                <div v-if="hasAudio && !audioError && audioReady" class="teacher-playback__controls-row">
+                  <div class="teacher-playback__segment-mark" role="group" :aria-label="t('teacher.playback_segment_mark')">
                     <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="Boolean(saving)" @click="markSegmentStart">{{ t('teacher.playback_segment_mark_start') }}</button>
                     <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="Boolean(saving)" @click="markSegmentEnd">{{ t('teacher.playback_segment_mark_end') }}</button>
                     <button v-if="segmentDraftReady" type="button" class="btn btn-outline-secondary btn-sm" :disabled="Boolean(saving)" @click="playSegmentDraft">
@@ -71,16 +73,16 @@
                     </button>
                     <button type="button" class="btn btn-link btn-sm" :disabled="Boolean(saving) || (segmentMarkStart == null && segmentMarkEnd == null)" @click="clearSegmentMarks">{{ t('teacher.playback_segment_clear') }}</button>
                   </div>
-                </div>
-                <div v-if="hasAudio && !audioError && audioReady" class="teacher-playback__tools">
-                  <button
-                    type="button"
-                    :disabled="Boolean(saving)"
-                    :aria-label="t('teacher.learner_playback_speed')"
-                    @click="cyclePlaybackSpeed"
-                  >
-                    {{ t('teacher.learner_playback_speed') }} <strong>{{ playbackRate }}×</strong>
-                  </button>
+                  <div class="teacher-playback__tools">
+                    <button
+                      type="button"
+                      :disabled="Boolean(saving)"
+                      :aria-label="t('teacher.learner_playback_speed')"
+                      @click="cyclePlaybackSpeed"
+                    >
+                      {{ t('teacher.learner_playback_speed') }} <strong>{{ playbackRate }}×</strong>
+                    </button>
+                  </div>
                 </div>
                 <p v-if="hasAudio && !audioError && !audioReady" class="teacher-playback__hint" role="status">{{ t('teacher.recording_state_loading') }}</p>
                 <div v-if="hasAudio && audioError" class="teacher-playback__missing">

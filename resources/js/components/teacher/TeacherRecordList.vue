@@ -5,7 +5,7 @@
       v-for="(row, index) in visibleRows"
       :key="row.key ?? index"
       class="teacher-record-card"
-      :class="{ 'is-line': line, 'is-interactive': playbackReview(row), 'is-selected': isSelected(row), 'is-attention': row.attention, 'is-ai': row.iconTone === 'ai' }"
+      :class="{ 'is-line': line, 'is-selected': isSelected(row), 'is-attention': row.attention, 'is-ai': row.iconTone === 'ai' }"
       @click="onCardClick($event, row)"
     >
       <button v-if="hasReviewEvidence(row) && !playbackReview(row)" type="button" class="teacher-record-card__title" @click="openEvidence(row, preferredEvidenceMode(row))">{{ row.title }}</button>
@@ -264,10 +264,6 @@ export default {
     },
     onCardClick(event, row) {
       if (event.target.closest('button, a, summary, input, textarea')) return
-      if (this.playbackReview(row)) {
-        this.openEvidence(row, 'audio')
-        return
-      }
       if (this.selectable) this.$emit('select', row)
     },
     onRowClick(event, row) {

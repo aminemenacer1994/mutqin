@@ -21,6 +21,19 @@ class FeedbackController extends Controller
             ->header('Cache-Control', 'private, no-store, no-cache, must-revalidate');
     }
 
+    public function sync(Request $request, FeedbackService $service): JsonResponse
+    {
+        $this->admin($request);
+
+        $validated = $request->validate([
+            'since_id' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        return response()
+            ->json($service->adminSync((int) ($validated['since_id'] ?? 0)))
+            ->header('Cache-Control', 'private, no-store, no-cache, must-revalidate');
+    }
+
     public function show(Request $request, Feedback $feedback, FeedbackService $service): JsonResponse
     {
         $this->admin($request);

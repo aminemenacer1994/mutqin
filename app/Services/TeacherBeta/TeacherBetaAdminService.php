@@ -3,8 +3,11 @@
 namespace App\Services\TeacherBeta;
 
 use App\Enums\AccountRole;
+use App\Enums\TeacherNoteKind;
 use App\Models\Feedback;
+use App\Models\TeacherAssignment;
 use App\Models\TeacherBetaSetting;
+use App\Models\TeacherNote;
 use App\Models\User;
 use App\Services\UserAiReciteUsageService;
 use App\Support\TeacherBeta;
@@ -29,6 +32,7 @@ class TeacherBetaAdminService
             ->get();
 
         $rows = $teachers->map(fn (User $teacher) => $this->presentTeacher($teacher))->values();
+        $teacherIds = $rows->pluck('id')->map(fn ($id) => (int) $id)->all();
         $window = TeacherBeta::programWindow();
         $ends = is_string($window['ends_at'] ?? null) ? Carbon::parse($window['ends_at']) : null;
 
@@ -43,6 +47,12 @@ class TeacherBetaAdminService
                 'teachers' => $rows->count(),
                 'onboarding_completed' => $rows->where('onboarding_status', 'completed')->count(),
                 'students' => (int) $rows->sum('student_count'),
+                'assignments' => $teacherIds === [] ? 0 : TeacherAssignment::query()->whereIn('teacher_id', $teacherIds)->count(),
+                'messages' => $teacherIds === [] ? 0 : TeacherNote::query()
+                    ->whereIn('teacher_id', $teacherIds)
+                    ->whereNull('parent_user_id')
+                    ->where('kind', '!=', TeacherNoteKind::ParentMessage->value)
+                    ->count(),
                 'ai_used_today' => (int) $rows->sum(fn (array $row) => (int) ($row['ai_recite_usage']['daily_used'] ?? 0)),
                 'feedback' => Feedback::query()->count(),
                 'days_remaining' => $ends === null ? null : max(0, now()->startOfDay()->diffInDays($ends->copy()->startOfDay(), false)),

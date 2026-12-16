@@ -279,6 +279,55 @@ class FeedbackTest extends TestCase
         $this->get(route('admin.feedback.index'))->assertForbidden();
     }
 
+    public function test_admin_feedback_sync_reports_new_rows(): void
+    {
+        $admin = User::factory()->admin()->create(['email' => 'admin@example.com']);
+        $learner = User::factory()->create();
+
+        Feedback::query()->create([
+            'user_id' => $learner->id,
+            'type' => 'suggestion',
+            'message' => 'First note.',
+            'status' => 'new',
+        ]);
+
+        $first = $this->actingAs($admin)
+            ->getJson('/api/admin/feedback/sync')
+            ->assertOk()
+            ->json();
+
+        $this->assertSame(1, (int) ($first['latest_id'] ?? 0));
+        $this->assertFalse((bool) ($first['changed'] ?? true));
+        $this->assertSame([], $first['items'] ?? null);
+
+        $this->actingAs($learner)
+            ->postJson('/api/feedback', [
+                'type' => 'bug',
+                'message' => 'Save button froze on mobile.',
+            ])
+            ->assertCreated();
+
+        $second = $this->actingAs($admin)
+            ->getJson('/api/admin/feedback/sync?since_id=1')
+            ->assertOk()
+            ->json();
+
+        $this->assertTrue((bool) ($second['changed'] ?? false));
+        $this->assertSame(2, (int) ($second['latest_id'] ?? 0));
+        $this->assertCount(1, $second['items'] ?? []);
+        $this->assertSame('bug', $second['items'][0]['type'] ?? null);
+        $this->assertSame(2, (int) ($second['open_count'] ?? 0));
+    }
+
+    public function test_non_admin_cannot_access_feedback_sync(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->getJson('/api/admin/feedback/sync')
+            ->assertForbidden();
+    }
+
     public function test_admin_can_list_update_and_view_feedback(): void
     {
         Storage::fake('local');

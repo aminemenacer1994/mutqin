@@ -77,6 +77,32 @@
                   </div>
                 </fieldset>
 
+                <label v-if="form.type === 'bug'" class="feedback-modal__field">
+                  <span class="feedback-modal__label">
+                    {{ t('feedback.screenshotLabel') }}
+                    <span class="feedback-modal__label-hint">{{ t('feedback.screenshotOptional') }}</span>
+                  </span>
+                  <input
+                    ref="screenshotInput"
+                    type="file"
+                    class="feedback-modal__file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    :disabled="submitting"
+                    @change="onScreenshotChange"
+                  />
+                  <p v-if="screenshotPreviewUrl" class="feedback-modal__screenshot-preview">
+                    <img :src="screenshotPreviewUrl" :alt="t('feedback.screenshotPreviewAlt')" />
+                    <button
+                      type="button"
+                      class="feedback-modal__screenshot-remove"
+                      :disabled="submitting"
+                      @click="clearScreenshot"
+                    >
+                      {{ t('feedback.removeScreenshot') }}
+                    </button>
+                  </p>
+                </label>
+
                 <label class="feedback-modal__field">
                   <span class="feedback-modal__label">{{ t('feedback.messageLabel') }}</span>
                   <textarea
@@ -139,6 +165,7 @@ import {
   registerFeedbackModalHandler,
   unregisterFeedbackModalHandler,
 } from '../scripts/feedback/feedbackLauncher';
+import { dispatchFeedbackSubmitted } from '../scripts/admin/feedbackLiveSync';
 import {
   captureReturnFocus,
   focusInitialElement,
@@ -157,6 +184,8 @@ export default {
       formError: '',
       fieldErrors: {},
       presetLocked: { type: false },
+      screenshotFile: null,
+      screenshotPreviewUrl: '',
       form: {
         type: 'suggestion',
         message: '',
@@ -209,6 +238,7 @@ export default {
     registerFeedbackModalHandler(this.openHandler);
   },
   beforeUnmount() {
+    this.revokeScreenshotPreview();
     unregisterFeedbackModalHandler();
     restoreReturnFocus(this._returnFocusEl);
     this._returnFocusEl = null;
@@ -264,6 +294,7 @@ export default {
       this.formError = '';
       this.fieldErrors = {};
       this.presetLocked = { type: false };
+      this.clearScreenshot();
       if (full) {
         this.form = {
           type: 'suggestion',
@@ -275,6 +306,51 @@ export default {
           extraContext: {},
         };
       }
+    },
+    revokeScreenshotPreview() {
+      if (this.screenshotPreviewUrl) {
+        URL.revokeObjectURL(this.screenshotPreviewUrl);
+        this.screenshotPreviewUrl = '';
+      }
+    },
+    onScreenshotChange(event) {
+      const file = event?.target?.files?.[0];
+      this.revokeScreenshotPreview();
+      this.screenshotFile = null;
+      if (!file) return;
+      const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+      if (!allowed.includes(file.type) || file.size > 5 * 1024 * 1024) {
+        this.fieldErrors = {
+          screenshot: [this.t(file.size > 5 * 1024 * 1024 ? 'feedback.screenshotTooLarge' : 'feedback.screenshotInvalid')],
+        };
+        event.target.value = '';
+        return;
+      }
+      this.fieldErrors = {};
+      this.screenshotFile = file;
+      this.screenshotPreviewUrl = URL.createObjectURL(file);
+    },
+    clearScreenshot() {
+      this.revokeScreenshotPreview();
+      this.screenshotFile = null;
+      if (this.$refs.screenshotInput) this.$refs.screenshotInput.value = '';
+    },
+    buildFeedbackRequestBody(payload) {
+      if (!this.screenshotFile) return payload;
+      const formData = new FormData();
+      formData.append('type', payload.type);
+      formData.append('message', payload.message);
+      if (payload.ai_check_id) formData.append('ai_check_id', String(payload.ai_check_id));
+      if (payload.ai_check_source) formData.append('ai_check_source', payload.ai_check_source);
+      if (payload.ai_reason) formData.append('ai_reason', payload.ai_reason);
+      const context = payload.context && typeof payload.context === 'object' ? payload.context : {};
+      Object.entries(context).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          formData.append(`context[${key}]`, String(value));
+        }
+      });
+      formData.append('screenshot', this.screenshotFile);
+      return formData;
     },
     async submit() {
       if (!this.canSubmit || this.submitting) return;
@@ -298,9 +374,11 @@ export default {
       }
 
       try {
-        const response = await window.axios.post('/api/feedback', payload);
-        if (response?.data?.message) {
+        const body = this.buildFeedbackRequestBody(payload);
+        const response = await window.axios.post('/api/feedback', body);
+        if (response?.status === 201 || response?.data?.message) {
           this.success = true;
+          dispatchFeedbackSubmitted(response?.data?.data || null);
           window.setTimeout(() => {
             this.visible = false;
             this.reset(true);
@@ -469,6 +547,45 @@ export default {
 .feedback-modal__textarea {
   min-height: 7.5rem;
   resize: vertical;
+}
+
+.feedback-modal__label-hint {
+  display: block;
+  margin-top: 0.2rem;
+  font-weight: 500;
+  font-size: 0.8rem;
+  color: var(--feedback-muted);
+}
+
+.feedback-modal__file {
+  width: 100%;
+  font-size: 0.875rem;
+}
+
+.feedback-modal__screenshot-preview {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.feedback-modal__screenshot-preview img {
+  width: 100%;
+  max-height: 10rem;
+  object-fit: contain;
+  border-radius: 10px;
+  border: 1px solid var(--feedback-input-border);
+  background: var(--feedback-input-bg);
+}
+
+.feedback-modal__screenshot-remove {
+  justify-self: start;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--feedback-accent-strong);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .feedback-modal__reasons {

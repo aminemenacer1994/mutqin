@@ -50,6 +50,7 @@ class DashboardController extends Controller
                 'email' => $user->email,
                 'teacher_features_enabled' => true,
                 'teacher_beta' => $teacherBeta,
+                'is_super_admin' => $user->isSuperAdmin(),
                 'beta_onboarding' => $teacherBeta ? BetaTeacherOnboarding::state($user) : null,
                 'onboarding_completed' => (bool) $request->session()->pull('beta_onboarding_completed', false),
                 'beta_real_student_imports' => $teacherBeta ? TeacherBeta::realStudentImportsEnabled() : true,

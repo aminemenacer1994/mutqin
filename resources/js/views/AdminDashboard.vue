@@ -2056,6 +2056,11 @@
 
 <script>
 import { adminApi } from '../scripts/api/admin'
+import {
+  FEEDBACK_LIVE_POLL_MS,
+  FEEDBACK_SUBMITTED_EVENT,
+  trackLatestFeedbackId,
+} from '../scripts/admin/feedbackLiveSync'
 import AccessibleTooltip from '../components/shared/AccessibleTooltip.vue'
 import DashIconButton from '../components/shared/DashIconButton.vue'
 import NetworkFallback from '../components/NetworkFallback.vue'
@@ -2134,6 +2139,9 @@ export default {
       selectedFeedbackIds: [],
       floatMenuStyle: { top: '0px', left: '0px' },
       feedbackDeleteFromModal: false,
+      feedbackSyncCursor: 0,
+      feedbackLiveTimer: null,
+      feedbackLiveInFlight: false,
       feedbackTypes: ['suggestion', 'bug', 'ai_recitation', 'design', 'other'],
       feedbackStatuses: ['new', 'reviewing', 'planned', 'resolved', 'closed'],
       waitingItems: [],
@@ -2588,6 +2596,7 @@ export default {
   mounted() {
     this.boot(true)
     this.startLiveSync()
+    this.startFeedbackLiveSync()
     document.addEventListener('click', this.onDocumentClick)
     document.addEventListener('keydown', this.onDocumentKeydown)
     document.addEventListener('visibilitychange', this.onVisibilityChange)
@@ -2599,6 +2608,7 @@ export default {
     if (this.searchTimer) clearTimeout(this.searchTimer)
     if (this.feedbackSearchTimer) clearTimeout(this.feedbackSearchTimer)
     if (this.waitingSearchTimer) clearTimeout(this.waitingSearchTimer)
+    this.stopFeedbackLiveSync()
     this.stopLiveSync()
     if (typeof this.unsubscribeNetwork === 'function') this.unsubscribeNetwork()
     document.removeEventListener('click', this.onDocumentClick)
@@ -2627,6 +2637,96 @@ export default {
       if (this.syncTimer) {
         window.clearInterval(this.syncTimer)
         this.syncTimer = null
+      }
+    },
+    startFeedbackLiveSync() {
+      this.stopFeedbackLiveSync()
+      if (typeof document === 'undefined') return
+      this.onFeedbackSubmitted = () => this.pollFeedbackLiveSync()
+      this.onFeedbackLiveVisibility = () => {
+        if (document.visibilityState === 'visible') this.pollFeedbackLiveSync()
+      }
+      document.addEventListener('visibilitychange', this.onFeedbackLiveVisibility)
+      window.addEventListener(FEEDBACK_SUBMITTED_EVENT, this.onFeedbackSubmitted)
+      this.feedbackLiveTimer = window.setInterval(() => this.pollFeedbackLiveSync(), FEEDBACK_LIVE_POLL_MS)
+    },
+    stopFeedbackLiveSync() {
+      if (this.feedbackLiveTimer) {
+        window.clearInterval(this.feedbackLiveTimer)
+        this.feedbackLiveTimer = null
+      }
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', this.onFeedbackLiveVisibility)
+      }
+      if (typeof window !== 'undefined') {
+        window.removeEventListener(FEEDBACK_SUBMITTED_EVENT, this.onFeedbackSubmitted)
+      }
+    },
+    bumpFeedbackSyncCursor(items) {
+      this.feedbackSyncCursor = Math.max(this.feedbackSyncCursor, trackLatestFeedbackId(items))
+    },
+    liveNewFeedbackLabel(count) {
+      const n = Number(count) || 0
+      if (n <= 0) return ''
+      const raw = this.t('admin.feedback.liveNew', { count: n })
+      if (typeof raw === 'string' && raw.includes('|')) {
+        const [one, many] = raw.split('|')
+        return (n === 1 ? one : many).replace('{count}', String(n))
+      }
+      return String(raw).replace('{count}', String(n))
+    },
+    patchFeedbackSnapshotCounts(data) {
+      if (!this.data?.snapshot || !data) return
+      const open = Number(data.open_count)
+      const total = Number(data.total)
+      if (!Number.isFinite(open) && !Number.isFinite(total)) return
+      this.data = {
+        ...this.data,
+        snapshot: {
+          ...this.data.snapshot,
+          feedback_open: {
+            ...(this.data.snapshot.feedback_open || {}),
+            ...(Number.isFinite(open) ? { value: open } : {}),
+            ...(Number.isFinite(total) ? { total } : {}),
+          },
+        },
+      }
+    },
+    async pollFeedbackLiveSync() {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+      if (this.feedbackLiveInFlight) return
+      this.feedbackLiveInFlight = true
+      try {
+        const data = await adminApi.getFeedbackSync(this.feedbackSyncCursor)
+        if (!data) return
+        if (typeof data.latest_id === 'number') {
+          this.feedbackSyncCursor = Math.max(this.feedbackSyncCursor, data.latest_id)
+        }
+        this.patchFeedbackSnapshotCounts(data)
+        if (!data.changed) return
+
+        const incoming = Array.isArray(data.items) ? data.items : []
+        if (this.directoryTab === 'feedback') {
+          const filtersClear = !this.feedbackFilters.q && !this.feedbackFilters.status && !this.feedbackFilters.type
+          if (filtersClear && this.feedbackPage === 1 && incoming.length) {
+            const existing = new Set(this.feedbackItems.map((row) => row.id))
+            const fresh = incoming.filter((row) => !existing.has(row.id))
+            if (fresh.length) {
+              this.feedbackItems = [...fresh, ...this.feedbackItems].slice(0, 20)
+              this.feedbackTotal += fresh.length
+              this.showToast(this.liveNewFeedbackLabel(fresh.length))
+            }
+          } else if (incoming.length) {
+            this.showToast(this.liveNewFeedbackLabel(incoming.length))
+            await this.loadFeedback(this.feedbackPage)
+          }
+        } else if (incoming.length) {
+          this.showToast(this.liveNewFeedbackLabel(incoming.length))
+        }
+      } catch (_) {
+        /* ignore live sync errors */
+      } finally {
+        this.feedbackLiveInFlight = false
       }
     },
     onVisibilityChange() {
@@ -2764,6 +2864,7 @@ export default {
         this.selectedFeedbackIds = this.selectedFeedbackIds.filter((id) => (
           this.feedbackItems.some((row) => row.id === id)
         ))
+        this.bumpFeedbackSyncCursor(this.feedbackItems)
       } catch (error) {
         this.feedbackError = error?.response?.data?.message || this.t('admin.feedback.loadError')
       } finally {

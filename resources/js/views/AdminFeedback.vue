@@ -346,6 +346,12 @@ import {
   handleModalKeydown,
   restoreReturnFocus,
 } from '../utils/modalFocus';
+import {
+  FEEDBACK_LIVE_POLL_MS,
+  FEEDBACK_SUBMITTED_EVENT,
+  fetchFeedbackSync,
+  trackLatestFeedbackId,
+} from '../scripts/admin/feedbackLiveSync';
 
 const TYPES = ['suggestion', 'bug', 'ai_recitation', 'design', 'other'];
 const STATUSES = ['new', 'reviewing', 'planned', 'resolved', 'closed'];
@@ -374,6 +380,9 @@ export default {
       detailError: '',
       deletingId: null,
       detailReturnFocusEl: null,
+      feedbackSyncCursor: 0,
+      feedbackSyncTimer: null,
+      feedbackSyncInFlight: false,
     };
   },
   watch: {
@@ -425,14 +434,87 @@ export default {
   },
   mounted() {
     this.loadMetrics();
-    this.loadList(1);
+    this.loadList(1).then(() => this.startFeedbackLiveSync());
+    this.onFeedbackSubmitted = () => this.pollFeedbackSync();
+    this.onFeedbackVisibility = () => {
+      if (document.visibilityState === 'visible') this.pollFeedbackSync();
+    };
   },
   beforeUnmount() {
+    this.stopFeedbackLiveSync();
     if (this.flashTimer) window.clearTimeout(this.flashTimer);
     restoreReturnFocus(this.detailReturnFocusEl);
     this.detailReturnFocusEl = null;
   },
   methods: {
+    startFeedbackLiveSync() {
+      this.stopFeedbackLiveSync();
+      if (typeof document === 'undefined') return;
+      document.addEventListener('visibilitychange', this.onFeedbackVisibility);
+      window.addEventListener(FEEDBACK_SUBMITTED_EVENT, this.onFeedbackSubmitted);
+      this.feedbackSyncTimer = window.setInterval(() => this.pollFeedbackSync(), FEEDBACK_LIVE_POLL_MS);
+    },
+    stopFeedbackLiveSync() {
+      if (this.feedbackSyncTimer) {
+        window.clearInterval(this.feedbackSyncTimer);
+        this.feedbackSyncTimer = null;
+      }
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', this.onFeedbackVisibility);
+      }
+      if (typeof window !== 'undefined') {
+        window.removeEventListener(FEEDBACK_SUBMITTED_EVENT, this.onFeedbackSubmitted);
+      }
+    },
+    bumpFeedbackSyncCursor(items) {
+      this.feedbackSyncCursor = Math.max(this.feedbackSyncCursor, trackLatestFeedbackId(items));
+    },
+    feedbackFiltersClear() {
+      return !this.filters.status && !this.filters.type && !this.filters.q
+        && !this.filters.date_from && !this.filters.date_to;
+    },
+    liveNewLabel(count) {
+      const n = Number(count) || 0;
+      if (n <= 0) return '';
+      const raw = this.t('admin.feedback.liveNew', { count: n });
+      if (typeof raw === 'string' && raw.includes('|')) {
+        const [one, many] = raw.split('|');
+        return (n === 1 ? one : many).replace('{count}', String(n));
+      }
+      return String(raw).replace('{count}', String(n));
+    },
+    async pollFeedbackSync() {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      if (this.feedbackSyncInFlight || this.loading) return;
+      this.feedbackSyncInFlight = true;
+      try {
+        const data = await fetchFeedbackSync(this.feedbackSyncCursor);
+        if (!data) return;
+        if (typeof data.latest_id === 'number') {
+          this.feedbackSyncCursor = Math.max(this.feedbackSyncCursor, data.latest_id);
+        }
+        if (!data.changed) return;
+
+        const incoming = Array.isArray(data.items) ? data.items : [];
+        if (this.feedbackFiltersClear() && this.pagination.page === 1 && incoming.length) {
+          const existing = new Set(this.items.map((row) => row.id));
+          const fresh = incoming.filter((row) => !existing.has(row.id));
+          if (fresh.length) {
+            this.items = [...fresh, ...this.items].slice(0, 20);
+            this.total += fresh.length;
+            this.showFlash(this.liveNewLabel(fresh.length));
+          }
+        } else if (incoming.length) {
+          this.showFlash(this.liveNewLabel(incoming.length));
+          await this.loadList(this.pagination.page);
+        }
+        await this.loadMetrics();
+      } catch (_) {
+        /* ignore live sync errors */
+      } finally {
+        this.feedbackSyncInFlight = false;
+      }
+    },
     onDetailOverlayKeydown(event) {
       handleModalKeydown(event, {
         container: this.$refs.detailDialog,
@@ -494,6 +576,7 @@ export default {
           page: data?.page || page,
           total_pages: data?.total_pages || 1,
         };
+        this.bumpFeedbackSyncCursor(this.items);
       } catch (error) {
         this.error = error?.response?.data?.message || this.t('admin.feedback.loadError');
       } finally {

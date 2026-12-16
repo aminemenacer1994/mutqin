@@ -61,7 +61,7 @@
     </form>
     <template #footer>
       <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="$refs.dialog.requestClose()">{{ t('teacher.cancel') }}</button>
-      <button type="submit" form="teacher-add-student-form" class="btn btn-primary" :disabled="busy || !allowed || !groupId || !name.trim() || !email.trim()">
+      <button type="submit" form="teacher-add-student-form" class="btn btn-primary" :disabled="busy || !allowed || !resolvedGroupId || !name.trim() || !email.trim()">
         {{ t(busy ? 'teacher.saving' : matched ? 'teacher.import_confirm' : 'beta_setup.add') }}
       </button>
     </template>
@@ -117,6 +117,11 @@ export default {
       if (!this.groupId) this.groupId = value[0]?.id || null
     },
   },
+  computed: {
+    resolvedGroupId() {
+      return this.groupId || this.groups[0]?.id || null
+    },
+  },
   methods: {
     slugify(value) {
       return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'student'
@@ -140,14 +145,15 @@ export default {
       pushAppToast({ kind: 'success', message: this.t('beta_setup.student_added') })
     },
     async save() {
-      if (this.busy || !this.allowed || !this.groupId) return
+      const groupId = this.resolvedGroupId
+      if (this.busy || !this.allowed || !groupId) return
       this.busy = true
       this.error = ''
       try {
         if (!this.batch) {
           const cell = value => `"${value.trim().replaceAll('"', '""')}"`
           const file = new File([`name,email\n${cell(this.name)},${cell(this.email)}\n`], 'student.csv', { type: 'text/csv' })
-          this.batch = await learningApi.createTeacherStudentImport(this.groupId, { files: [file] })
+          this.batch = await learningApi.createTeacherStudentImport(groupId, { files: [file] })
         }
         if (['uploaded', 'processing'].includes(this.batch.status)) this.batch = await learningApi.processTeacherStudentImport(this.batch.id)
         this.batch = await learningApi.getTeacherStudentImport(this.batch.id)

@@ -8858,6 +8858,7 @@
       "deleting": "Deleting…",
       "deleted": "Feedback deleted.",
       "deleteError": "Could not delete feedback.",
+      "liveNew": "{count} new submission|{count} new submissions",
       "detailTitle": "Feedback",
       "relatedAiCheck": "Related AI check",
       "status": "Status",

@@ -43,13 +43,8 @@ class BetaDemoClassroomPlanterTest extends TestCase
             ->pluck('feedback');
 
         $this->assertCount(BetaDemoClassroomPlanter::MIN_HOMEWORK, $feedbacks);
-        foreach (['todo-', 'submitted-', 'done-', 'overdue-'] as $prefix) {
-            $this->assertGreaterThanOrEqual(
-                3,
-                $feedbacks->filter(fn (string $row) => str_contains($row, ' · '.$prefix))->count(),
-                $prefix,
-            );
-        }
+        $this->assertSame(1, $feedbacks->filter(fn (string $row) => str_contains($row, ' · progress-'))->count());
+        $this->assertSame(1, $feedbacks->filter(fn (string $row) => str_contains($row, ' · submitted-'))->count());
 
         $recipientIds = TeacherAssignmentRecipient::query()
             ->where('student_id', $student->id)
@@ -65,7 +60,7 @@ class BetaDemoClassroomPlanterTest extends TestCase
             ->whereNotNull('accuracy_percent')
             ->get();
 
-        $this->assertGreaterThanOrEqual(8, $recorded->count());
+        $this->assertGreaterThanOrEqual(2, $recorded->count());
         foreach ($recorded as $attempt) {
             $this->assertIsArray($attempt->color_counts);
             $this->assertNotEmpty($attempt->color_counts);

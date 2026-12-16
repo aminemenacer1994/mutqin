@@ -10,7 +10,8 @@
         </p>
         <p v-if="metrics" class="afb-metrics-inline">
           {{ metrics.teachers }} teachers · {{ metrics.onboarding_completed }} finished setup ·
-          {{ metrics.students }} students · {{ metrics.feedback }} feedback
+          {{ metrics.students }} students · {{ metrics.assignments ?? 0 }} assignments ·
+          {{ metrics.messages ?? 0 }} messages · {{ metrics.feedback }} feedback
           <template v-if="metrics.days_remaining !== null"> · {{ metrics.days_remaining }} days left</template>
         </p>
       </div>
@@ -82,6 +83,11 @@
 
 <script>
 import { i18nMixin } from '../mixins/i18nMixin';
+import {
+  FEEDBACK_LIVE_POLL_MS,
+  FEEDBACK_SUBMITTED_EVENT,
+  fetchFeedbackSync,
+} from '../scripts/admin/feedbackLiveSync';
 
 export default {
   name: 'AdminTeacherBeta',
@@ -99,12 +105,55 @@ export default {
       limits: null,
       metrics: null,
       settings: { ai_daily_limit: 5, active: true, real_student_imports: false },
+      feedbackSyncCursor: 0,
+      feedbackSyncTimer: null,
     };
   },
   mounted() {
-    this.load();
+    this.load().then(() => this.startFeedbackMetricSync());
+    this.onFeedbackSubmitted = () => this.pollFeedbackMetricSync();
+    this.onFeedbackVisibility = () => {
+      if (document.visibilityState === 'visible') this.pollFeedbackMetricSync();
+    };
+  },
+  beforeUnmount() {
+    this.stopFeedbackMetricSync();
   },
   methods: {
+    startFeedbackMetricSync() {
+      this.stopFeedbackMetricSync();
+      if (typeof document === 'undefined') return;
+      document.addEventListener('visibilitychange', this.onFeedbackVisibility);
+      window.addEventListener(FEEDBACK_SUBMITTED_EVENT, this.onFeedbackSubmitted);
+      this.feedbackSyncTimer = window.setInterval(() => this.pollFeedbackMetricSync(), FEEDBACK_LIVE_POLL_MS);
+    },
+    stopFeedbackMetricSync() {
+      if (this.feedbackSyncTimer) {
+        window.clearInterval(this.feedbackSyncTimer);
+        this.feedbackSyncTimer = null;
+      }
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', this.onFeedbackVisibility);
+      }
+      if (typeof window !== 'undefined') {
+        window.removeEventListener(FEEDBACK_SUBMITTED_EVENT, this.onFeedbackSubmitted);
+      }
+    },
+    async pollFeedbackMetricSync() {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      try {
+        const data = await fetchFeedbackSync(this.feedbackSyncCursor);
+        if (!data) return;
+        if (typeof data.latest_id === 'number') {
+          this.feedbackSyncCursor = Math.max(this.feedbackSyncCursor, data.latest_id);
+        }
+        if (this.metrics && typeof data.total === 'number') {
+          this.metrics = { ...this.metrics, feedback: data.total };
+        }
+      } catch (_) {
+        /* ignore */
+      }
+    },
     apiBase() {
       return this.auth.api_url || '/api/admin/teacher-beta';
     },

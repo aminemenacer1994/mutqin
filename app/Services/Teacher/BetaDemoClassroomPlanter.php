@@ -43,8 +43,8 @@ final class BetaDemoClassroomPlanter
 
     public const MIN_MEMORISATION_PROGRESS = 5;
 
-    /** One row per learner homework bucket (to do, submitted, done, overdue). */
-    public const MIN_HOMEWORK = 12;
+    /** Two demo homework rows per sample student (20 rows for the default roster of ten). */
+    public const MIN_HOMEWORK = 2;
 
     /**
      * @var list<array{surah: int, from: int, to: int}>
@@ -71,6 +71,7 @@ final class BetaDemoClassroomPlanter
         $this->seedMemorisationProgress($student, $studentIndex);
         $this->seedAttendance($teacher, $student, $group, $studentIndex);
         $this->seedWelcomeMessage($teacher, $student, $studentIndex);
+        $this->seedFollowUpMessage($teacher, $student, $studentIndex);
     }
 
     private function seedHomework(User $teacher, User $student, LearningGroup $group, int $studentIndex): void
@@ -178,18 +179,8 @@ final class BetaDemoClassroomPlanter
     private function homeworkSlots(): array
     {
         return [
-            ['id' => 'todo-0', 'status' => AssignmentStatus::Pending, 'due_days' => 9, 'recording' => false],
-            ['id' => 'todo-1', 'status' => AssignmentStatus::InProgress, 'due_days' => 11, 'recording' => true],
-            ['id' => 'todo-2', 'status' => AssignmentStatus::InProgress, 'due_days' => 14, 'recording' => false],
+            ['id' => 'progress-0', 'status' => AssignmentStatus::InProgress, 'due_days' => 9, 'recording' => true],
             ['id' => 'submitted-0', 'status' => AssignmentStatus::AwaitingConfirmation, 'due_days' => 6, 'recording' => true, 'submitted' => true],
-            ['id' => 'submitted-1', 'status' => AssignmentStatus::AwaitingConfirmation, 'due_days' => 4, 'recording' => true, 'submitted' => true],
-            ['id' => 'submitted-2', 'status' => AssignmentStatus::AwaitingConfirmation, 'due_days' => 2, 'recording' => true, 'submitted' => true],
-            ['id' => 'done-0', 'status' => AssignmentStatus::Completed, 'due_days' => -4, 'recording' => true, 'submitted' => true],
-            ['id' => 'done-1', 'status' => AssignmentStatus::Completed, 'due_days' => -7, 'recording' => true, 'submitted' => true],
-            ['id' => 'done-2', 'status' => AssignmentStatus::Completed, 'due_days' => -10, 'recording' => true, 'submitted' => true],
-            ['id' => 'overdue-0', 'status' => AssignmentStatus::Overdue, 'due_days' => -3, 'recording' => true],
-            ['id' => 'overdue-1', 'status' => AssignmentStatus::Overdue, 'due_days' => -6, 'recording' => true],
-            ['id' => 'overdue-2', 'status' => AssignmentStatus::Pending, 'due_days' => -2, 'recording' => false],
         ];
     }
 
@@ -504,6 +495,26 @@ final class BetaDemoClassroomPlanter
         ])->save();
     }
 
+    private function seedFollowUpMessage(User $teacher, User $student, int $studentIndex): void
+    {
+        $messageMarker = self::MARKER.' · check-in · '.$studentIndex;
+        if (TeacherNote::query()
+            ->where('teacher_id', $teacher->id)
+            ->where('student_id', $student->id)
+            ->where('body', $messageMarker)
+            ->exists()) {
+            return;
+        }
+
+        (new TeacherNote)->forceFill([
+            'teacher_id' => $teacher->id,
+            'student_id' => $student->id,
+            'organisation_id' => $teacher->organisation_id,
+            'kind' => TeacherNoteKind::TeacherMessage,
+            'body' => $messageMarker,
+        ])->save();
+    }
+
     /**
      * @param  array{surah: int, from: int, to: int}  $range
      */
@@ -562,29 +573,14 @@ final class BetaDemoClassroomPlanter
         ])->save();
 
         $this->attachAttemptAudio($student, $attempt);
+    }
 
-        $note = new TeacherNote;
-        $note->forceFill([
-            'teacher_id' => $teacher->id,
-            'student_id' => $student->id,
-            'organisation_id' => $teacher->organisation_id,
-            'teacher_assignment_id' => $recipient->teacher_assignment_id,
-            'kind' => TeacherNoteKind::Note,
-            'body' => self::MARKER.' · homework recording',
-            'created_at' => $at,
-            'updated_at' => $at,
-        ])->save();
-
-        $bytes = DemoRecitationAudio::silentWavBytes(3200);
-        $path = sprintf('teacher-task-audio/%d/%s.wav', (int) $recipient->teacher_assignment_id, Str::uuid());
-        Storage::disk('user_files')->put($path, $bytes);
-        $note->forceFill([
-            'audio_disk' => 'user_files',
-            'audio_path' => $path,
-            'audio_mime' => 'audio/wav',
-            'audio_bytes' => strlen($bytes),
-            'audio_duration_ms' => 3200,
-        ])->save();
+    public function pruneDemoHomeworkRecordingNotes(User $teacher): void
+    {
+        TeacherNote::query()
+            ->where('teacher_id', $teacher->id)
+            ->where('body', 'like', self::MARKER.' · homework recording%')
+            ->delete();
     }
 
     private function attachAttemptAudio(User $student, AiReciteAttempt $attempt): void

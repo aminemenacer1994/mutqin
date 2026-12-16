@@ -178,7 +178,7 @@ export default {
       return [...rows].sort(compareTeacherRecitationNewest)
     },
     activeFocusId() {
-      return this.queuedAttemptId || this.focusAttemptId
+      return this.queuedAttemptId
     },
     reviewQueue() {
       return [...this.needsReview, ...this.historyRows]
@@ -254,7 +254,10 @@ export default {
       const passage = shortRange(attempt) || ayahRangeLabel(attempt.range?.surah_name, attempt.range?.from, attempt.range?.to, this.t)
       const state = this.reviewState(attempt)
       const issues = attempt.issues
-      const issueHint = !issues || !Object.values(issues).some((value) => Number(value) > 0) ? '' : this.issueLabel(issues)
+      const wordMissed = issues?.wrong != null ? Math.max(0, Number(issues.wrong)) : null
+      const issueHint = wordMissed !== null
+        ? this.tp('teacher.issue_word_missed', wordMissed, { n: wordMissed })
+        : ''
       const accuracy = typeof attempt.accuracy_percent === 'number' ? attempt.accuracy_percent : null
       const score = accuracy !== null
         ? `${this.t('teacher.ai_word_match')} ${accuracy}%`
@@ -265,7 +268,7 @@ export default {
       const pills = [
         when ? { label: when, tone: 'neutral' } : null,
         { label: score, tone: typeof attempt.accuracy_percent === 'number' ? scoreTone : 'neutral', wording: typeof attempt.accuracy_percent === 'number' },
-        issueHint ? { label: issueHint, tone: 'revision' } : null,
+        wordMissed !== null ? { label: issueHint, tone: wordMissed > 0 ? 'revision' : 'neutral' } : null,
       ].filter(Boolean)
       const status = {
         pending: ['teacher.recite_status_pending', 'attention'],

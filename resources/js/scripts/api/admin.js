@@ -18,6 +18,19 @@ export const adminApi = {
     return data?.data && typeof data.data === 'object' ? data.data : data
   },
 
+  async getFeedbackSync(sinceId = 0) {
+    const params = {};
+    if (sinceId > 0) params.since_id = sinceId;
+    const { data } = await http.get('/admin/feedback/sync', {
+      params,
+      headers: {
+        'Cache-Control': 'no-cache',
+        Pragma: 'no-cache',
+      },
+    });
+    return data && typeof data === 'object' ? data : null;
+  },
+
   async getFeedback({
     page = 1,
     per_page = 20,

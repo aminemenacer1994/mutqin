@@ -575,6 +575,15 @@ export default {
       })
     }
 
+    const dispatchFeedbackSubmitted = async (detail) => {
+      try {
+        const mod = await import('../scripts/admin/feedbackLiveSync.js')
+        mod.dispatchFeedbackSubmitted(detail)
+      } catch {
+        /* optional for admin live inbox */
+      }
+    }
+
     const submitShare = async () => {
       if (shareSending.value) return
       shareError.value = ''
@@ -596,7 +605,7 @@ export default {
       shareSending.value = true
       try {
         if (!window.axios?.post) throw new Error('unavailable')
-        await window.axios.post('/api/feedback', {
+        const response = await window.axios.post('/api/feedback', {
           type: 'other',
           message: quote,
           context: {
@@ -608,6 +617,7 @@ export default {
             page: 'homepage-testimonials',
           },
         })
+        dispatchFeedbackSubmitted(response?.data?.data || null)
         shareDone.value = true
         shareOpen.value = false
       } catch {

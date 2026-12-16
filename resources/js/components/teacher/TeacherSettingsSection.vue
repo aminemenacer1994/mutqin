@@ -202,7 +202,11 @@ export default {
   computed: {
     csrfToken() { return document.querySelector('meta[name="csrf-token"]')?.content || '' },
     accountTabs() {
-      return TEACHER_ACCOUNT_TABS.filter((tab) => tab.id !== 'connections')
+      return TEACHER_ACCOUNT_TABS.filter((tab) => {
+        if (tab.id === 'connections') return false
+        if (this.teacherBeta && tab.id === 'classes') return false
+        return true
+      })
     },
     classes() { return this.groups.filter((group) => group.teaches === true) },
     monitoredStudents() {

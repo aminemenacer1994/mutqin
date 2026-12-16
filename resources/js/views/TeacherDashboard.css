@@ -2256,7 +2256,9 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
 .teacher-playback__play { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 8px; color: #fff; background: var(--accent-strong); }
 .teacher-playback__seek { display: grid; gap: 2px; min-width: 0; }
 .teacher-playback__seek input { display: block; width: 100%; margin: 0; accent-color: var(--accent); }
-.teacher-playback__segment-mark { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+.teacher-playback__controls-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--teacher-line); }
+.teacher-playback__controls-row .teacher-playback__tools { margin-top: 0; }
+.teacher-playback__segment-mark { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
 .teacher-playback__segment-link { padding: 0; border: 0; background: transparent; color: var(--teacher-accent-ink); font-weight: 600; text-decoration: underline; }
 .teacher-playback__rollup { display: grid; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--teacher-line); }
 .teacher-playback__rollup summary { cursor: pointer; font-size: 13px; font-weight: 650; color: var(--teacher-text); }
@@ -2972,7 +2974,6 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
 .teacher-plan-table-wrap { overflow: visible; max-width: 100%; }
 .teacher-table--plans { width: 100%; table-layout: fixed; border-collapse: collapse; }
 .teacher-table--plans thead th { white-space: normal; line-height: 1.25; vertical-align: bottom; text-align: center; }
-.teacher-table--plans thead th:first-child { text-align: start; }
 .teacher-table--plans tbody td { overflow: hidden; }
 .teacher-plan-col--student { width: 14%; }
 .teacher-plan-col--plan { width: 22%; }
@@ -2987,7 +2988,13 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
 .teacher-table--plans .teacher-table__row.is-menu-open { position: relative; z-index: 2; }
 .teacher-table--plans .teacher-table__cell--actions { overflow: visible; }
 .teacher-plan-menu--table { display: inline-flex; justify-content: center; }
-.teacher-table--plans .teacher-table__cell--name { text-align: start; }
+.teacher-table--plans .teacher-table__cell--name,
+.teacher-table--plans .teacher-table__cell--meta,
+.teacher-table--plans .teacher-table__cell--status { text-align: center; }
+.teacher-table--plans .teacher-table__name--center { display: block; margin-inline: auto; text-align: center; }
+.teacher-table--plans .teacher-table__cell--status .teacher-plan-card__badge { margin-inline: auto; }
+.teacher-direct-thread__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
+.teacher-direct-thread__head .teacher-direct-thread__search { flex: 1 1 12rem; min-width: 0; }
 .teacher-table--plans .teacher-plan-table__plan { text-align: center; }
 .teacher-table--plans .teacher-plan-table__title { margin-inline: auto; text-align: center; }
 .teacher-table--plans .teacher-table__cell--name .teacher-table__name,

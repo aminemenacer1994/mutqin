@@ -112,6 +112,44 @@ class FeedbackService
      * @param  array<string, mixed>  $filters
      * @return array{items: list<array<string, mixed>>, total: int, page: int, per_page: int, total_pages: int}
      */
+    /**
+     * Lightweight poll endpoint for super-admin live inbox updates.
+     *
+     * @return array{latest_id: int, open_count: int, total: int, changed: bool, items: list<array<string, mixed>>}
+     */
+    public function adminSync(int $sinceId = 0): array
+    {
+        $sinceId = max(0, $sinceId);
+        $latestId = (int) (Feedback::query()->max('id') ?? 0);
+        $openCount = (int) Feedback::query()
+            ->whereIn('status', [Feedback::STATUS_NEW, Feedback::STATUS_REVIEWING])
+            ->count();
+        $total = (int) Feedback::query()->count();
+
+        $changed = $sinceId > 0 && $latestId > $sinceId;
+
+        $items = [];
+        if ($changed) {
+            $items = Feedback::query()
+                ->with(['user:id,name,email'])
+                ->where('id', '>', $sinceId)
+                ->orderByDesc('id')
+                ->limit(25)
+                ->get()
+                ->map(fn (Feedback $row) => $this->serializeAdminRow($row))
+                ->values()
+                ->all();
+        }
+
+        return [
+            'latest_id' => $latestId,
+            'open_count' => $openCount,
+            'total' => $total,
+            'changed' => $changed,
+            'items' => $items,
+        ];
+    }
+
     public function adminList(array $filters = []): array
     {
         $status = (string) ($filters['status'] ?? '');

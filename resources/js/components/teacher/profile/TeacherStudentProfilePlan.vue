@@ -134,7 +134,7 @@
                   <button type="button" class="teacher-plan-table__title teacher-homework-link" dir="auto" @click="openDetail(plan)">{{ plan.title }}</button>
                 </td>
                 <td v-if="!studentId" class="teacher-table__cell teacher-table__cell--name">
-                  <span class="teacher-table__name" dir="auto">{{ plan.student?.name || studentLabel }}</span>
+                  <span class="teacher-table__name teacher-table__name--center" dir="auto">{{ plan.student?.name || studentLabel }}</span>
                 </td>
                 <td class="teacher-table__cell teacher-table__cell--meta">{{ learningTarget(plan) }}</td>
                 <td class="teacher-table__cell teacher-table__cell--meta">{{ cadenceLabel(plan.cadence) }}</td>

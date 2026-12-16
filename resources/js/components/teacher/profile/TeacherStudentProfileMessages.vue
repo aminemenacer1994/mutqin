@@ -9,8 +9,7 @@
   >
     <div class="teacher-messages-layout teacher-messages-layout--profile">
     <section class="teacher-direct-thread teacher-direct-thread--chat teacher-direct-thread--full" :aria-label="profile.student && profile.student.name ? profile.student.name : t('teacher.messages')">
-      <details class="teacher-direct-thread__head" :open="!mobileShell">
-        <summary v-if="mobileShell">{{ t('teacher.message_search') }}</summary>
+      <header class="teacher-direct-thread__head">
         <label class="teacher-direct-thread__search">
           <span class="visually-hidden">{{ t('teacher.message_search') }}</span>
           <input v-model="search" type="search" :placeholder="t('teacher.message_search')">
@@ -23,10 +22,7 @@
             {{ t('teacher.messages_related_tasks') }}
           </button>
         </div>
-        <div v-if="mobileShell" class="teacher-direct-thread__replies" role="group" :aria-label="t('teacher.message_replies')">
-          <button v-for="key in quickReplies" :key="key" type="button" class="btn btn-sm btn-outline-secondary" :disabled="saving" @click="useReply(key)">{{ t(key) }}</button>
-        </div>
-      </details>
+      </header>
 
       <p v-if="taskContext?.title" class="teacher-direct-thread__context">
         <span>{{ t('teacher.messages_about_task', { task: taskContext.title }) }}</span>
@@ -90,10 +86,6 @@
       </div>
 
       <form class="teacher-direct-thread__composer" :aria-busy="saving ? 'true' : 'false'" @submit.prevent="send">
-        <details v-if="!mobileShell" class="teacher-direct-thread__reply-options" open><summary>{{ t('teacher.message_replies') }}</summary><div class="teacher-direct-thread__replies" role="group" :aria-label="t('teacher.message_replies')">
-          <button v-for="key in quickReplies" :key="key" type="button" class="btn btn-sm btn-outline-secondary" :disabled="saving" @click="useReply(key)">{{ t(key) }}</button>
-        </div>
-        </details>
         <label class="visually-hidden" for="teacher-direct-reply">{{ t('teacher.message') }}</label>
         <textarea
           id="teacher-direct-reply"
@@ -205,14 +197,6 @@ export default {
       return [...new Map(rows.map((message) => [message.id, message])).values()]
         .filter((message) => !removed.has(message.id))
         .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')) || Number(a.id) - Number(b.id))
-    },
-    quickReplies() {
-      return [
-        'teacher.message_reply_well_done',
-        'teacher.message_reply_repeat',
-        'teacher.message_reply_record',
-        'teacher.message_reply_keep_going',
-      ]
     },
     filteredMessages() {
       const needle = this.search.trim().toLocaleLowerCase()
@@ -371,10 +355,6 @@ export default {
       if (needed > this.visibleCount) this.visibleCount = needed
       this.stickToBottom = false
       this.$nextTick(() => this.$refs.thread?.querySelector('.is-unread')?.scrollIntoView({ block: 'center' }))
-    },
-    useReply(key) {
-      this.draft = this.t(key)
-      this.$nextTick(() => document.getElementById('teacher-direct-reply')?.focus())
     },
     clearComposer() {
       this.draft = ''
