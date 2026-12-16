@@ -232,7 +232,14 @@
           @select="openView"
         />
 
-        <TeacherAddStudent :open="studentAddOpen" :teacher-id="auth?.id" :groups="teacherGroups.filter(group => group.teaches !== false)" @close="studentAddOpen = false" @created="onStudentImportFinished" />
+        <TeacherAddStudent
+          :open="studentAddOpen"
+          :teacher-id="auth?.id"
+          :practice-emails="teacherBeta && auth?.beta_real_student_imports === false"
+          :groups="teacherGroups.filter(group => group.teaches !== false)"
+          @close="studentAddOpen = false"
+          @created="onStudentImportFinished"
+        />
         <TeacherStudentImportWizard
           :open="studentImportOpen"
           :groups="teacherGroups"

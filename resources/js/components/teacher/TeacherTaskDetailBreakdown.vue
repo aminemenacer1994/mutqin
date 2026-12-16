@@ -23,39 +23,37 @@
     </ul>
 
     <div v-if="!compact" class="teacher-task-breakdown__layout">
-      <div class="teacher-task-breakdown__main">
-        <article
-          v-if="progressPercent !== null && progressLabel"
-          class="teacher-task-breakdown__progress"
+      <article
+        v-if="progressPercent !== null && progressLabel"
+        class="teacher-task-breakdown__progress"
+      >
+        <div class="teacher-task-breakdown__progress-copy">
+          <div class="teacher-task-breakdown__progress-topline">
+            <span class="teacher-task-breakdown__progress-kicker">{{ requirementLabel }}</span>
+            <strong class="teacher-task-breakdown__progress-value">{{ progressPercent }}%</strong>
+          </div>
+          <span class="teacher-task-breakdown__progress-count">{{ progressLabel }}</span>
+        </div>
+        <div
+          class="teacher-task-breakdown__progress-bar"
+          role="progressbar"
+          :aria-valuenow="progressPercent"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          :aria-label="progressLabel"
         >
-          <div class="teacher-task-breakdown__progress-copy">
-            <div class="teacher-task-breakdown__progress-topline">
-              <span class="teacher-task-breakdown__progress-kicker">{{ requirementLabel }}</span>
-              <strong class="teacher-task-breakdown__progress-value">{{ progressPercent }}%</strong>
-            </div>
-            <span class="teacher-task-breakdown__progress-count">{{ progressLabel }}</span>
-          </div>
-          <div
-            class="teacher-task-breakdown__progress-bar"
-            role="progressbar"
-            :aria-valuenow="progressPercent"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            :aria-label="progressLabel"
-          >
-            <span :style="{ width: `${progressPercent}%` }"></span>
-          </div>
-        </article>
-      </div>
+          <span :style="{ width: `${progressPercent}%` }"></span>
+        </div>
+      </article>
 
-      <aside v-if="timeline.length" class="teacher-task-breakdown__aside">
+      <section v-if="timeline.length" class="teacher-task-breakdown__timeline-panel" :aria-label="t('teacher.task_breakdown_timeline_title')">
         <h3 class="teacher-task-breakdown__aside-title">{{ t('teacher.task_breakdown_timeline_title') }}</h3>
         <ol class="teacher-task-breakdown__timeline">
           <li v-for="step in timeline" :key="step.id" :class="step.state">
             <span class="teacher-task-breakdown__mark" aria-hidden="true">
               <i :class="`bi ${step.icon || 'bi-circle'}`"></i>
             </span>
-            <div>
+            <div class="teacher-task-breakdown__step-copy">
               <strong>{{ step.label }}</strong>
               <p v-if="step.detail" class="teacher-task-breakdown__step-detail">{{ step.detail }}</p>
               <time v-if="step.when" :datetime="step.iso">{{ step.when }}</time>
@@ -63,7 +61,7 @@
             </div>
           </li>
         </ol>
-      </aside>
+      </section>
     </div>
 
     <details v-if="!compact && attemptLog.length" class="teacher-task-breakdown__attempts">

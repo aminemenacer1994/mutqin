@@ -4,7 +4,7 @@
     :open="open"
     :title="t('teacher.add_student_title')"
     :busy="busy"
-    :dirty="Boolean(name || email)"
+    :dirty="Boolean(name || (!practiceEmails && email))"
     compact
     size="sm"
     class="teacher-add-student is-flow"
@@ -23,29 +23,32 @@
           :disabled="busy || Boolean(batch)"
         >
       </label>
-      <label class="teacher-field">
-        <span>{{ t('teacher.import_col_email') }}</span>
-        <input
-          v-model="email"
-          class="form-control"
-          type="email"
-          required
-          maxlength="255"
-          autocomplete="email"
-          :disabled="busy || Boolean(batch)"
-          :aria-describedby="emailHelpId"
+      <template v-if="!practiceEmails">
+        <label class="teacher-field">
+          <span>{{ t('teacher.import_col_email') }}</span>
+          <input
+            v-model="email"
+            class="form-control"
+            type="email"
+            required
+            maxlength="255"
+            autocomplete="email"
+            :disabled="busy || Boolean(batch)"
+            :aria-describedby="emailHelpId"
+          >
+        </label>
+        <p :id="emailHelpId" class="teacher-add-student__hint">{{ t('teacher.add_student_email_hint') }}</p>
+        <button
+          v-if="teacherId && !email.trim()"
+          type="button"
+          class="btn btn-link btn-sm teacher-add-student__suggest"
+          :disabled="busy || !name.trim() || Boolean(batch)"
+          @click="applySuggestedEmail"
         >
-      </label>
-      <p :id="emailHelpId" class="teacher-add-student__hint">{{ t('teacher.add_student_email_hint') }}</p>
-      <button
-        v-if="teacherId && !email.trim()"
-        type="button"
-        class="btn btn-link btn-sm teacher-add-student__suggest"
-        :disabled="busy || !name.trim() || Boolean(batch)"
-        @click="applySuggestedEmail"
-      >
-        {{ t('teacher.add_student_suggest_email') }}
-      </button>
+          {{ t('teacher.add_student_suggest_email') }}
+        </button>
+      </template>
+      <p v-else class="teacher-add-student__hint">{{ t('beta_setup.add_help') }}</p>
       <label v-if="groups.length > 1" class="teacher-field">
         <span>{{ t('teacher.group') }}</span>
         <select v-model="groupId" class="form-select" required :disabled="busy || Boolean(batch)">
@@ -55,7 +58,7 @@
     </form>
     <template #footer>
       <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="$refs.dialog.requestClose()">{{ t('teacher.cancel') }}</button>
-      <button type="submit" form="teacher-add-student-form" class="btn btn-primary" :disabled="busy || !resolvedGroupId || !name.trim() || !email.trim()">
+      <button type="submit" form="teacher-add-student-form" class="btn btn-primary" :disabled="busy || !resolvedGroupId || !name.trim() || (!practiceEmails && !email.trim())">
         {{ t(busy ? 'teacher.saving' : 'beta_setup.add') }}
       </button>
     </template>
@@ -77,6 +80,7 @@ export default {
     open: Boolean,
     groups: { type: Array, default: () => [] },
     teacherId: { type: Number, default: null },
+    practiceEmails: { type: Boolean, default: false },
   },
   emits: ['close', 'created'],
   data() {
@@ -118,9 +122,18 @@ export default {
       if (!this.teacherId || !this.name.trim()) return ''
       return `${this.slugify(this.name)}+${this.teacherId}.custom@students.beta.mutqin.test`
     },
+    importEmail() {
+      if (this.practiceEmails) return this.practiceImportEmail()
+      return this.email.trim()
+    },
     applySuggestedEmail() {
       const suggested = this.suggestedEmail()
       if (suggested) this.email = suggested
+    },
+    practiceImportEmail() {
+      if (!this.teacherId || !this.name.trim()) return ''
+      const slug = this.slugify(this.name) || 'student'
+      return `${slug}+${this.teacherId}.${Date.now()}@students.beta.mutqin.test`
     },
     finish() {
       this.$emit('created')
@@ -135,7 +148,7 @@ export default {
       try {
         if (!this.batch) {
           const cell = value => `"${value.trim().replaceAll('"', '""')}"`
-          const file = new File([`name,email\n${cell(this.name)},${cell(this.email)}\n`], 'student.csv', { type: 'text/csv' })
+          const file = new File([`name,email\n${cell(this.name)},${cell(this.importEmail)}\n`], 'student.csv', { type: 'text/csv' })
           this.batch = await learningApi.createTeacherStudentImport(groupId, { files: [file] })
         }
         if (['uploaded', 'processing'].includes(this.batch.status)) this.batch = await learningApi.processTeacherStudentImport(this.batch.id)
