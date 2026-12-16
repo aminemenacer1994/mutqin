@@ -68,9 +68,9 @@ class BetaTeacherOnboardingTest extends TestCase
 
         $this->actingAs($teacher)->get('/teacher')->assertOk();
 
-        $this->assertSame(5, User::query()->where('email', 'like', '%@students.beta.mutqin.test')->count());
-        $this->assertGreaterThanOrEqual(4, TeacherAssignment::query()->where('teacher_id', $teacher->id)->count());
-        $this->assertGreaterThanOrEqual(1, LearningPlan::query()->where('teacher_id', $teacher->id)->count());
+        $this->assertSame(10, User::query()->where('email', 'like', '%@students.beta.mutqin.test')->count());
+        $this->assertGreaterThanOrEqual(50, TeacherAssignment::query()->where('teacher_id', $teacher->id)->count());
+        $this->assertGreaterThanOrEqual(30, LearningPlan::query()->where('teacher_id', $teacher->id)->count());
         $this->assertFalse(BetaTeacherOnboarding::state($teacher->fresh())['completed']);
     }
 
@@ -120,8 +120,8 @@ class BetaTeacherOnboardingTest extends TestCase
         $this->patchJson('/api/teacher/onboarding', ['action' => 'complete'])->assertOk();
         $this->assertSame($completed, $teacher->fresh()->teacher_onboarding['completed_at']);
         $this->assertDatabaseCount('student_import_batches', 1);
-        $this->assertSame(5, User::query()->where('email', 'like', '%@students.beta.mutqin.test')->count());
-        $this->assertDatabaseCount('users', 6);
+        $this->assertSame(10, User::query()->where('email', 'like', '%@students.beta.mutqin.test')->count());
+        $this->assertDatabaseCount('users', 11);
         $this->actingAs($teacher->fresh())->get('/teacher/onboarding')->assertRedirect(route('teacher.dashboard'));
         $this->get('/teacher')->assertOk();
         $this->post('/sign-out');
@@ -136,10 +136,10 @@ class BetaTeacherOnboardingTest extends TestCase
         $this->postJson('/api/teacher/onboarding/students', $payload)->assertCreated();
         $this->postJson('/api/teacher/onboarding/students', $payload)->assertOk();
         $this->assertDatabaseCount('student_import_batches', 2);
-        $this->assertDatabaseCount('users', 7);
+        $this->assertDatabaseCount('users', 12);
         $this->assertFalse(BetaTeacherOnboarding::state($teacher->fresh())['completed']);
         $this->postJson('/api/teacher/onboarding/students', [...$payload, 'request_id' => (string) Str::uuid()])->assertUnprocessable();
-        $this->assertDatabaseCount('users', 7);
+        $this->assertDatabaseCount('users', 12);
         $student = User::where('name', 'Sample Student')->firstOrFail();
         $this->getJson(route('api.teacher.students.show', $student))->assertOk();
         $this->patchJson('/api/teacher/onboarding', ['action' => 'complete'])->assertOk();
@@ -147,7 +147,7 @@ class BetaTeacherOnboardingTest extends TestCase
         $this->postJson('/api/teacher/onboarding/students', ['student_name' => 'Too Late', 'request_id' => (string) Str::uuid()])->assertConflict();
     }
 
-    public function test_sample_classroom_seeds_five_students_idempotently(): void
+    public function test_sample_classroom_seeds_ten_students_idempotently(): void
     {
         $teacher = $this->teacher();
         $this->continue();
@@ -155,9 +155,9 @@ class BetaTeacherOnboardingTest extends TestCase
         $this->postJson('/api/teacher/onboarding/students/sample', $payload)
             ->assertCreated()
             ->assertJsonPath('sample', true)
-            ->assertJsonPath('count', 5);
+            ->assertJsonPath('count', 10);
         $this->postJson('/api/teacher/onboarding/students/sample', $payload)->assertOk();
-        $this->assertSame(5, User::query()->where('email', 'like', '%@students.beta.mutqin.test')->count());
+        $this->assertSame(10, User::query()->where('email', 'like', '%@students.beta.mutqin.test')->count());
         $this->get('/teacher')->assertOk();
         $this->patchJson('/api/teacher/onboarding', ['action' => 'back'])->assertOk()->assertJsonPath('state.step', 'focus');
         $this->patchJson('/api/teacher/onboarding', ['action' => 'back'])->assertOk()->assertJsonPath('state.step', 'profile');
@@ -249,11 +249,11 @@ class BetaTeacherOnboardingTest extends TestCase
         $teacher = $this->teacher();
         $this->continue();
         $authorizer = app(\App\Services\Organisations\StudentAccessAuthorizer::class);
-        $this->assertSame(5, $authorizer->authorizedStudentIds($teacher->fresh())->count());
+        $this->assertSame(10, $authorizer->authorizedStudentIds($teacher->fresh())->count());
         $this->postJson('/api/teacher/onboarding/students', ['student_name' => 'Practice Student', 'request_id' => (string) Str::uuid()])->assertCreated();
-        $this->assertSame(6, $authorizer->authorizedStudentIds($teacher->fresh())->count());
+        $this->assertSame(11, $authorizer->authorizedStudentIds($teacher->fresh())->count());
         $other = $this->teacher();
-        $this->assertSame(5, $authorizer->authorizedStudentIds($other->fresh())->count());
+        $this->assertSame(10, $authorizer->authorizedStudentIds($other->fresh())->count());
     }
 
     public function test_spotlight_tour_is_saved_and_restart_plays_it_again(): void
