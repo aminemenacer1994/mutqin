@@ -7,6 +7,7 @@ use App\Models\LearningPlan;
 use App\Models\StudentImportBatch;
 use App\Models\TeacherAssignment;
 use App\Models\User;
+use App\Services\Teacher\BetaDemoClassroomPlanter;
 use App\Support\BetaTeacherOnboarding;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -69,8 +70,8 @@ class BetaTeacherOnboardingTest extends TestCase
         $this->actingAs($teacher)->get('/teacher')->assertOk();
 
         $this->assertSame(10, User::query()->where('email', 'like', '%@students.beta.mutqin.test')->count());
-        $this->assertGreaterThanOrEqual(50, TeacherAssignment::query()->where('teacher_id', $teacher->id)->count());
-        $this->assertGreaterThanOrEqual(30, LearningPlan::query()->where('teacher_id', $teacher->id)->count());
+        $this->assertGreaterThanOrEqual(BetaDemoClassroomPlanter::MIN_HOMEWORK * 10, TeacherAssignment::query()->where('teacher_id', $teacher->id)->count());
+        $this->assertGreaterThanOrEqual(BetaDemoClassroomPlanter::MIN_LEARNING_PLANS * 10, LearningPlan::query()->where('teacher_id', $teacher->id)->count());
         $this->assertFalse(BetaTeacherOnboarding::state($teacher->fresh())['completed']);
     }
 

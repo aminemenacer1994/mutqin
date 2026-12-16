@@ -14,7 +14,6 @@ use App\Services\Organisations\StudentImportCommitService;
 use App\Services\Organisations\StudentImportDuplicateResolver;
 use App\Services\Organisations\StudentImportRowFinalizer;
 use App\Support\Imports\StudentImportParserRegistry;
-use App\Support\TeacherBeta;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -71,7 +70,6 @@ class TeacherStudentImportController extends Controller
     ): JsonResponse {
         $user = $request->user();
         abort_unless($user instanceof User, 401);
-        $this->assertBetaRealImportAllowed();
 
         $data = $request->validate([
             'files' => ['nullable', 'array'],
@@ -211,7 +209,6 @@ class TeacherStudentImportController extends Controller
     ): JsonResponse {
         $user = $request->user();
         abort_unless($user instanceof User, 401);
-        $this->assertBetaRealImportAllowed();
 
         $data = $request->validate([
             'async' => ['sometimes', 'boolean'],
@@ -289,14 +286,4 @@ class TeacherStudentImportController extends Controller
         }
     }
 
-    private function assertBetaRealImportAllowed(): void
-    {
-        if (! TeacherBeta::enforced() || TeacherBeta::realStudentImportsEnabled()) {
-            return;
-        }
-
-        throw ValidationException::withMessages([
-            'files' => __('ui.teacher_beta_real_students_locked'),
-        ]);
-    }
 }

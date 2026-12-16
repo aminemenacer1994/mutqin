@@ -210,17 +210,19 @@ class LearningPlanService
         $this->assertOwns($teacher, $plan);
 
         return DB::transaction(function () use ($teacher, $plan) {
-            $conflict = LearningPlan::query()
+            $otherActive = LearningPlan::query()
                 ->where('teacher_id', $teacher->id)
                 ->where('student_id', $plan->student_id)
                 ->where('status', LearningPlanStatus::Active->value)
                 ->where('id', '!=', $plan->id)
                 ->lockForUpdate()
-                ->exists();
-            if ($conflict) {
-                throw ValidationException::withMessages([
-                    'status' => 'Pause or complete the student\'s current active plan before activating another one.',
-                ]);
+                ->get();
+            foreach ($otherActive as $other) {
+                $other->status = LearningPlanStatus::Paused;
+                $other->save();
+                $other->items()
+                    ->where('item_status', LearningPlanItemStatus::Planned->value)
+                    ->update(['item_status' => LearningPlanItemStatus::Paused->value]);
             }
 
             $plan->load('items');

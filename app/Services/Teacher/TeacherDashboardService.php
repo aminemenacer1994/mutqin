@@ -3237,7 +3237,7 @@ class TeacherDashboardService
                         'from' => isset($attempt->ayah_range['from']) ? (int) $attempt->ayah_range['from'] : null,
                         'to' => isset($attempt->ayah_range['to']) ? (int) $attempt->ayah_range['to'] : null,
                     ] : null,
-                    'issues' => $this->wordIssues($attempt),
+                    'issues' => \App\Support\AiReciteWordIssues::fromAttempt($attempt),
                     'assessment_status' => $attempt->assessment?->status,
                     'evidence' => $this->presentAttemptEvidence($attempt),
                 ];
@@ -3437,46 +3437,6 @@ class TeacherDashboardService
             'to' => $to,
             'review' => $review ? 1 : null,
         ], static fn ($value) => $value !== null && $value !== ''));
-    }
-
-    /**
-     * @return array<string, int|null>
-     */
-    private function wordIssues(AiReciteAttempt $attempt): array
-    {
-        $statuses = is_array($attempt->word_statuses) ? $attempt->word_statuses : null;
-        $counts = is_array($attempt->color_counts) ? $attempt->color_counts : null;
-        if ($statuses === null && $counts === null) {
-            return ['wrong' => null, 'skipped' => null, 'extra' => null, 'repeated' => null];
-        }
-
-        $wrong = 0;
-        $skipped = 0;
-        $extra = 0;
-        $repeated = 0;
-        foreach ($statuses ?? [] as $status) {
-            if (! is_array($status)) {
-                continue;
-            }
-            $tone = strtolower((string) ($status['status'] ?? $status['result'] ?? $status['tone'] ?? ''));
-            if (in_array($tone, ['wrong', 'error', 'incorrect', 'red'], true)) {
-                $wrong++;
-            } elseif (in_array($tone, ['missed', 'missing', 'omitted', 'skipped', 'black'], true)) {
-                $skipped++;
-            } elseif (in_array($tone, ['extra', 'grey', 'gray'], true)) {
-                $extra++;
-            } elseif (in_array($tone, ['repeated', 'repeat', 'duplicate'], true)) {
-                $repeated++;
-            }
-        }
-
-        if ($statuses === null || ($wrong === 0 && $skipped === 0 && $extra === 0 && $repeated === 0)) {
-            $wrong = (int) ($counts['red'] ?? 0);
-            $skipped = (int) ($counts['black'] ?? 0);
-            $extra = (int) ($counts['gray'] ?? $counts['grey'] ?? 0);
-        }
-
-        return compact('wrong', 'skipped', 'extra', 'repeated');
     }
 
     private function unreadStudentMessageCount(User $teacher, User $student): int

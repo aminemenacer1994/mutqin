@@ -625,6 +625,19 @@ class TeacherDashboardController extends Controller
         ], 201);
     }
 
+    public function recordAssignmentSubmission(Request $request, TeacherAssignmentRecipient $recipient, TeacherAssignmentService $assignments): JsonResponse
+    {
+        $teacher = $this->teacher($request);
+        $request->validate([
+            'audio' => ['nullable', 'file', 'max:8192'],
+        ]);
+        $updated = $assignments->recordSubmissionByTeacher($teacher, $recipient, $request->file('audio'));
+
+        return $this->json([
+            'recipient' => $assignments->presentRecipient($updated, false, null, null, null, (int) $teacher->id),
+        ]);
+    }
+
     public function approveAssignmentRecipient(Request $request, TeacherAssignmentRecipient $recipient, TeacherAssignmentService $assignments): JsonResponse
     {
         $teacher = $this->teacher($request);

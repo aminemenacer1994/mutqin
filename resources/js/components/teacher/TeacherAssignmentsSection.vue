@@ -273,28 +273,37 @@
         </section>
 
         <section
-          v-if="evidenceAudio(detailItem)"
-          class="teacher-homework-detail__section"
-          :aria-label="t('teacher.review_listen_title')"
-        >
-          <h3>{{ t('teacher.review_listen_title') }}</h3>
-          <TeacherAudioFeedbackPlayer
-            :src="evidenceAudio(detailItem).url"
-            :duration-ms="evidenceAudio(detailItem).duration_ms"
-            compact
-          />
-        </section>
-
-        <section
           v-if="detailPhase === 'submitted' || detailPhase === 'done'"
           class="teacher-homework-detail__section"
           :aria-label="t('teacher.task_give_feedback')"
         >
-          <TeacherFeedback v-if="detailPhase === 'submitted'" :message="reviewError" />
-          <p v-if="detailPhase === 'done' && detailItem.recipientPayload?.completed_at" class="teacher-homework-detail__instructions">
-            {{ t('teacher.learner_assignments_completed_at', { date: formatAssignmentWhen(detailItem.recipientPayload.completed_at) }) }}
-          </p>
-          <p v-for="message in detailFeedbackMessages" :key="message.id" class="teacher-homework-detail__instructions">{{ message.body }}</p>
+          <template v-if="detailPhase === 'submitted'">
+            <h3 class="teacher-homework-detail__instructions-title">{{ t('teacher.task_give_feedback') }}</h3>
+            <p class="teacher-homework-detail__note">{{ t('teacher.task_detail_focus_feedback') }}</p>
+            <TeacherAudioFeedbackComposer
+              v-if="detailItem"
+              :key="detailItem.recipientId"
+              ref="feedbackComposer"
+              :show-heading="false"
+              :show-history="false"
+              :messages="detailItem.messages"
+              :student-id="detailItem.studentId"
+              :recipient-id="detailItem.recipientId"
+              :assignment-id="detailItem.assignment?.id"
+              :surah-number="detailItem.assignment?.surah_number"
+              :ayah-start="detailItem.assignment?.ayah_start"
+              :ayah-end="detailItem.assignment?.ayah_end"
+              :passage-label="detailItem.title"
+              @sent="onDetailFeedbackSent"
+            />
+            <TeacherFeedback :message="reviewError" />
+          </template>
+          <template v-else-if="detailPhase === 'done'">
+            <p v-if="detailItem.recipientPayload?.completed_at" class="teacher-homework-detail__instructions">
+              {{ t('teacher.learner_assignments_completed_at', { date: formatAssignmentWhen(detailItem.recipientPayload.completed_at) }) }}
+            </p>
+            <p v-for="message in detailFeedbackMessages" :key="message.id" class="teacher-homework-detail__instructions">{{ message.body }}</p>
+          </template>
         </section>
 
         <TeacherAssignmentSuggestion
@@ -310,11 +319,19 @@
       <template v-if="detailItem && detailPhase !== 'done'" #footer>
         <div class="teacher-homework-detail__actions">
           <template v-if="detailPhase === 'submitted'">
+            <button type="button" class="btn btn-outline-secondary" :disabled="reviewSaving" @click="requestCorrection(detailItem)">{{ t('teacher.task_request_revision') }}</button>
             <button type="button" class="btn btn-primary" :disabled="reviewSaving" @click="approveSubmission(detailItem)">{{ t('teacher.task_mark_complete') }}</button>
           </template>
-          <template v-else-if="detailPhase === 'todo' && detailItem.canManage">
-            <button type="button" class="btn btn-outline-secondary" :disabled="saving" @click="openRemove(detailItem)">{{ t('teacher.task_remove') }}</button>
-            <button type="button" class="btn btn-primary" @click="editFromDetail(detailItem)">{{ t('teacher.task_edit') }}</button>
+          <template v-else-if="detailPhase === 'todo'">
+            <label v-if="detailItem.recordingRequired" class="btn btn-primary mb-0">
+              {{ t('teacher.task_record_submission') }}
+              <input class="visually-hidden" type="file" accept="audio/*,.webm,.mp3,.m4a,.wav,.ogg" :disabled="reviewSaving" @change="recordSubmissionFile(detailItem, $event)">
+            </label>
+            <button v-else type="button" class="btn btn-primary" :disabled="reviewSaving" @click="recordSubmission(detailItem)">{{ t('teacher.task_record_submission') }}</button>
+            <template v-if="detailItem.canManage">
+              <button type="button" class="btn btn-outline-secondary" :disabled="saving" @click="openRemove(detailItem)">{{ t('teacher.task_remove') }}</button>
+              <button type="button" class="btn btn-primary" @click="editFromDetail(detailItem)">{{ t('teacher.task_edit') }}</button>
+            </template>
           </template>
         </div>
       </template>
@@ -445,7 +462,7 @@ import TeacherRecitationPlaybackReview from './TeacherRecitationPlaybackReview.v
 import TeacherTaskConversation from './TeacherTaskConversation.vue'
 import TeacherWorkspaceSkeleton from './TeacherWorkspaceSkeleton.vue'
 import TeacherTaskDetailBreakdown from './TeacherTaskDetailBreakdown.vue'
-import TeacherAudioFeedbackPlayer from './TeacherAudioFeedbackPlayer.vue'
+import TeacherAudioFeedbackComposer from './TeacherAudioFeedbackComposer.vue'
 import { learningApi } from '../../scripts/api/learning'
 import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
 import { unwrapLocale } from '../../utils/i18nFormat.js'
@@ -457,7 +474,7 @@ export default {
   components: { TeacherMobileFilters, TeacherFeedback, BetaTeacherTip,
     DashIconButton,
     TeacherAssignmentSuggestion,
-    TeacherAudioFeedbackPlayer,
+    TeacherAudioFeedbackComposer,
     TeacherDialog,
     TeacherConsequentialConfirm,
     TeacherEmpty,
@@ -1044,6 +1061,34 @@ export default {
         throw error
       }
     },
+    onDetailFeedbackSent(message) {
+      if (!this.detailItem || !message) return
+      if (!Array.isArray(this.detailItem.messages)) this.detailItem.messages = []
+      this.detailItem.messages.push(message)
+      this.reviewError = ''
+      this.$emit('refresh')
+    },
+    async recordSubmission(item, file = null) {
+      const target = item || this.detailItem
+      if (!target?.recipientId || this.reviewSaving) return
+      this.reviewSaving = true
+      this.reviewError = ''
+      try {
+        const payload = await learningApi.recordTeacherAssignmentSubmission(target.recipientId, file)
+        if (payload?.recipient) this.syncReviewItem(target, payload.recipient)
+        this.$emit('refresh')
+      } catch (error) {
+        this.reviewError = teacherErrorMessage(error, this.t.bind(this))
+      } finally {
+        this.reviewSaving = false
+      }
+    },
+    recordSubmissionFile(item, event) {
+      const file = event?.target?.files?.[0] || null
+      if (event?.target) event.target.value = ''
+      if (!file) return
+      this.recordSubmission(item, file)
+    },
     async approveSubmission(item) {
       const target = item || this.detailItem || this.messageItem
       if (!target?.recipientId || this.reviewSaving) return
@@ -1051,8 +1096,6 @@ export default {
       this.reviewError = ''
       this.messageError = ''
       try {
-        const note = this.correctionNote.trim()
-        if (note) await this.onSendMessage(target.recipientId, note)
         const payload = await learningApi.approveTeacherAssignmentRecipient(target.recipientId)
         if (payload?.recipient) this.syncReviewItem(target, payload.recipient)
         this.correctionNote = ''
@@ -1067,7 +1110,7 @@ export default {
     async requestCorrection(item) {
       const target = item || this.detailItem || this.messageItem
       if (!target?.recipientId || this.reviewSaving) return
-      const note = this.correctionNote.trim()
+      const note = this.correctionNote.trim() || String(this.$refs.feedbackComposer?.draftText?.() || '').trim()
       if (!note) {
         this.reviewError = this.t('teacher.correction_feedback_placeholder')
         return
@@ -1076,6 +1119,7 @@ export default {
       this.reviewError = ''
       this.messageError = ''
       try {
+        await this.onSendMessage(target.recipientId, note)
         const payload = await learningApi.requestTeacherAssignmentCorrection(target.recipientId, note)
         if (payload?.recipient) this.syncReviewItem(target, payload.recipient)
         this.correctionNote = ''

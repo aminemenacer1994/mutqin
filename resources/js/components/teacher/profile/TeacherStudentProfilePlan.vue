@@ -260,7 +260,7 @@
 
     <TeacherDialog
       ref="dialog"
-      class="teacher-plan-dialog"
+      class="teacher-plan-dialog is-flow"
       :open="composerOpen"
       :busy="busy"
       :dirty="formDirty"
@@ -271,7 +271,8 @@
     >
       <p v-if="error" class="teacher-inline-feedback" role="alert">{{ error }}</p>
       <p v-if="stepError" class="teacher-inline-feedback" role="alert">{{ stepError }}</p>
-      <section class="teacher-plan-section" :aria-label="t('teacher.plan_step_details')">
+      <section class="teacher-plan-section" :aria-labelledby="`${$options.name}-details`">
+      <h3 :id="`${$options.name}-details`" class="teacher-plan-section__title">{{ t('teacher.plan_step_details') }}</h3>
       <div class="teacher-plan-modal__fields">
         <label v-if="!studentId" class="teacher-plan-modal__field teacher-plan-modal__field--wide">
           <span>{{ t('teacher.plan_student') }}</span>
@@ -313,7 +314,8 @@
       </div>
       </section>
 
-      <section v-if="form.items[0]" class="teacher-plan-section" :aria-label="t('teacher.surah')">
+      <section v-if="form.items[0]" class="teacher-plan-section" :aria-labelledby="`${$options.name}-passage`">
+        <h3 :id="`${$options.name}-passage`" class="teacher-plan-section__title">{{ t('teacher.plan_step_passage') }}</h3>
         <div class="teacher-plan-modal__fields">
           <label class="teacher-plan-modal__field teacher-plan-modal__field--wide">
             <span>{{ t('teacher.surah') }}</span>
@@ -356,12 +358,10 @@
         <p v-if="itemError(form.items[0])" class="text-danger small mt-2 mb-0" role="alert">{{ itemError(form.items[0]) }}</p>
       </section>
 
-      <p v-if="activationConflict" class="teacher-inline-feedback mb-0" role="status">{{ activationConflict }}</p>
-
       <template #footer>
         <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="$refs.dialog.requestClose()">{{ t('teacher.cancel') }}</button>
         <button type="button" class="btn teacher-plan-dialog__draft" :class="canActivate ? 'btn-outline-secondary' : 'btn-primary'" :disabled="busy || !formValid" @click="savePlan(false)">{{ t(editingPlan && editingPlan.status !== 'draft' ? 'teacher.task_save' : 'teacher.plan_save_draft') }}</button>
-        <button v-if="canActivate" type="button" class="btn btn-primary teacher-plan-dialog__activate" :disabled="busy || !formValid || !form.items.length || Boolean(activationConflict)" @click="savePlan(true)">{{ t('teacher.plan_activate') }}</button>
+        <button v-if="canActivate" type="button" class="btn btn-primary teacher-plan-dialog__activate" :disabled="busy || !formValid || !form.items.length" @click="savePlan(true)">{{ t('teacher.plan_activate') }}</button>
       </template>
     </TeacherDialog>
 
@@ -575,15 +575,6 @@ export default {
   computed: {
     formDirty() { return this.composerOpen && this.formSignature() !== this.initialForm },
     canActivate() { return !this.editingPlan || this.editingPlan.status === 'draft' },
-    activationConflict() {
-      if (!this.canActivate) return ''
-      const studentId = String(this.form.student_id || '')
-      if (!studentId) return ''
-      const conflict = this.plans.some((plan) => String(plan.student?.id || '') === studentId
-        && plan.status === 'active'
-        && (!this.editingPlan || Number(plan.id) !== Number(this.editingPlan.id)))
-      return conflict ? this.t('teacher.plan_active_conflict') : ''
-    },
     assignmentCount() { return this.form.items.filter((item) => item.origin !== 'suggested').length },
     activationCopy() {
       if (!this.canActivate) return this.t('teacher.plan_save_explainer')

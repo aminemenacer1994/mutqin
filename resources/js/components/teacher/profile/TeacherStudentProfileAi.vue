@@ -255,8 +255,8 @@ export default {
       const state = this.reviewState(attempt)
       const issues = attempt.issues
       const wordMissed = issues?.wrong != null ? Math.max(0, Number(issues.wrong)) : null
-      const issueHint = wordMissed !== null
-        ? this.tp('teacher.issue_word_missed', wordMissed, { n: wordMissed })
+      const issueHint = issues && (issues.wrong != null || issues.skipped != null)
+        ? this.issueLabel(issues)
         : ''
       const accuracy = typeof attempt.accuracy_percent === 'number' ? attempt.accuracy_percent : null
       const score = accuracy !== null

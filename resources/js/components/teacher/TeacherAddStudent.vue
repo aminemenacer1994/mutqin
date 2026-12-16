@@ -3,15 +3,13 @@
     ref="dialog"
     :open="open"
     :title="t('teacher.add_student_title')"
-    :eyebrow="t('beta_setup.add')"
     :busy="busy"
     :dirty="Boolean(name || email)"
-    :compact="mobileShell"
+    compact
     size="sm"
-    class="teacher-add-student"
+    class="teacher-add-student is-flow"
     @close="$emit('close')"
   >
-    <p class="teacher-add-student__lede">{{ t('teacher.add_student_lede') }}</p>
     <form id="teacher-add-student-form" class="teacher-add-student__form" @submit.prevent="save">
       <p v-if="error" class="teacher-inline-feedback" role="alert">{{ error }}</p>
       <label class="teacher-field">
@@ -23,7 +21,6 @@
           maxlength="120"
           autocomplete="name"
           :disabled="busy || Boolean(batch)"
-          @input="maybeSuggestEmail"
         >
       </label>
       <label class="teacher-field">
@@ -37,7 +34,6 @@
           autocomplete="email"
           :disabled="busy || Boolean(batch)"
           :aria-describedby="emailHelpId"
-          @input="emailTouched = true"
         >
       </label>
       <p :id="emailHelpId" class="teacher-add-student__hint">{{ t('teacher.add_student_email_hint') }}</p>
@@ -56,13 +52,11 @@
           <option v-for="group in groups" :key="group.id" :value="group.id">{{ group.name }}</option>
         </select>
       </label>
-      <p v-if="!allowed" class="teacher-inline-feedback">{{ t('teacher.beta_imports_locked') }}</p>
-      <p v-if="matched" class="teacher-inline-feedback">{{ t('teacher.mobile_existing_student') }}</p>
     </form>
     <template #footer>
       <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="$refs.dialog.requestClose()">{{ t('teacher.cancel') }}</button>
-      <button type="submit" form="teacher-add-student-form" class="btn btn-primary" :disabled="busy || !allowed || !resolvedGroupId || !name.trim() || !email.trim()">
-        {{ t(busy ? 'teacher.saving' : matched ? 'teacher.import_confirm' : 'beta_setup.add') }}
+      <button type="submit" form="teacher-add-student-form" class="btn btn-primary" :disabled="busy || !resolvedGroupId || !name.trim() || !email.trim()">
+        {{ t(busy ? 'teacher.saving' : 'beta_setup.add') }}
       </button>
     </template>
   </TeacherDialog>
@@ -70,7 +64,6 @@
 <script>
 import TeacherDialog from './TeacherDialog.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
-import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
 import { learningApi } from '../../scripts/api/learning'
 import { teacherErrorMessage } from '../../scripts/teacher/errors'
 import { pushAppToast } from '../../utils/appToast'
@@ -79,11 +72,10 @@ let addStudentUid = 0
 
 export default {
   components: { TeacherDialog },
-  mixins: [i18nMixin, teacherViewportMixin],
+  mixins: [i18nMixin],
   props: {
     open: Boolean,
     groups: { type: Array, default: () => [] },
-    allowed: { type: Boolean, default: true },
     teacherId: { type: Number, default: null },
   },
   emits: ['close', 'created'],
@@ -96,8 +88,6 @@ export default {
       busy: false,
       error: '',
       batch: null,
-      matched: false,
-      emailTouched: false,
       emailHelpId: `teacher-add-student-email-help-${addStudentUid}`,
     }
   },
@@ -108,8 +98,6 @@ export default {
         this.email = ''
         this.error = ''
         this.batch = null
-        this.matched = false
-        this.emailTouched = false
         this.groupId = this.groups[0]?.id || null
       }
     },
@@ -130,11 +118,6 @@ export default {
       if (!this.teacherId || !this.name.trim()) return ''
       return `${this.slugify(this.name)}+${this.teacherId}.custom@students.beta.mutqin.test`
     },
-    maybeSuggestEmail() {
-      if (this.emailTouched || this.email.trim()) return
-      const suggested = this.suggestedEmail()
-      if (suggested) this.email = suggested
-    },
     applySuggestedEmail() {
       const suggested = this.suggestedEmail()
       if (suggested) this.email = suggested
@@ -146,7 +129,7 @@ export default {
     },
     async save() {
       const groupId = this.resolvedGroupId
-      if (this.busy || !this.allowed || !groupId) return
+      if (this.busy || !groupId) return
       this.busy = true
       this.error = ''
       try {
@@ -164,7 +147,6 @@ export default {
           this.batch = null
           return
         }
-        if (row.matched_user_id && !this.matched) { this.matched = true; return }
         const result = await learningApi.commitTeacherStudentImport(this.batch.id, { runAsync: false })
         if (result.status !== 'completed' || !Number(result.rows_imported)) { this.error = this.t('teacher.mobile_student_invalid'); return }
         this.finish()
@@ -175,7 +157,6 @@ export default {
 }
 </script>
 <style scoped>
-.teacher-add-student__lede { margin: 0 0 16px; color: var(--text-muted); font-size: .88rem; line-height: 1.65; }
 .teacher-add-student__form { display: grid; gap: 14px; }
 .teacher-add-student__hint { margin: -6px 0 0; color: var(--text-subtle); font-size: .76rem; line-height: 1.6; }
 .teacher-add-student__suggest { justify-self: start; padding-inline: 0; margin-top: -8px; }

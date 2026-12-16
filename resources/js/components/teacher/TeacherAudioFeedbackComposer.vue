@@ -139,6 +139,9 @@ export default {
       if (this.draftStorageKey) sessionStorage.removeItem(this.draftStorageKey)
       this.$refs.voice?.discardRecording()
     },
+    draftText() {
+      return this.feedbackBody()
+    },
     feedbackBody() {
       const body = this.draft.trim()
       const ayah = this.ayahReference.trim()

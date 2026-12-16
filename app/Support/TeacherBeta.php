@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\AccountRole;
 use App\Models\TeacherBetaSetting;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -55,6 +56,35 @@ final class TeacherBeta
         }
 
         return __('ui.teacher_beta_denied');
+    }
+
+    public static function maxTeachers(): int
+    {
+        $stored = self::settings()?->max_teachers;
+
+        if (is_numeric($stored) && (int) $stored > 0) {
+            return (int) $stored;
+        }
+
+        return max(1, (int) config('mutqin.teacher_beta.max_teachers', 50));
+    }
+
+    public static function teacherCount(): int
+    {
+        return User::query()->where('account_role', AccountRole::Teacher->value)->count();
+    }
+
+    /**
+     * Closed once the beta host has as many teacher accounts as the stored cap.
+     * Outside the beta host this does not affect public registration.
+     */
+    public static function hasRegistrationCapacity(): bool
+    {
+        if (! self::enforced()) {
+            return true;
+        }
+
+        return self::teacherCount() < self::maxTeachers();
     }
 
     public static function aiReciteDailyLimit(): int

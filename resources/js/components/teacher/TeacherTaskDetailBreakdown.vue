@@ -86,6 +86,7 @@ import {
   assignmentCountsScoredChecks,
   assignmentProgressLabel,
   assignmentRequirementLabel,
+  issueLabel,
 } from '../../scripts/teacher/formatters'
 import {
   resolveTaskLifecycle,
@@ -138,11 +139,24 @@ export default {
           title: this.t('teacher.learner_attempt_row', { n: attempt.n }),
           when: attempt.completed_at ? this.formatWhen(attempt.completed_at) : '',
           score: typeof attempt.score === 'number' ? attempt.score : null,
-          note: String(attempt.teacher_note || '').trim(),
+          note: this.attemptNote(attempt),
         }))
     },
   },
   methods: {
+    attemptNote(attempt) {
+      const teacherNote = String(attempt?.teacher_note || '').trim()
+      if (teacherNote && !teacherNote.startsWith('teacher.')) {
+        return teacherNote
+      }
+      if (attempt?.issues) {
+        const formatted = issueLabel(attempt.issues, this.t.bind(this), this.formatterLocale)
+        if (formatted && formatted !== this.t('teacher.unavailable')) {
+          return formatted
+        }
+      }
+      return teacherNote.startsWith('teacher.') ? '' : teacherNote
+    },
     badgeLabel(badge) {
       return typeof badge === 'string' ? badge : badge.label
     },

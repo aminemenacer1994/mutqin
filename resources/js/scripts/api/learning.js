@@ -1520,6 +1520,12 @@ export const learningApi = {
     const { data } = await http.post(`/teacher/assignment-recipients/${recipientId}/notes`, form)
     return data
   },
+  async recordTeacherAssignmentSubmission(recipientId, file = null) {
+    const form = new FormData()
+    if (file) form.append('audio', file, file.name || 'recitation.webm')
+    const { data } = await http.post(`/teacher/assignment-recipients/${recipientId}/submission`, form)
+    return data
+  },
   async approveTeacherAssignmentRecipient(recipientId) {
     const { data } = await http.post(`/teacher/assignment-recipients/${recipientId}/approve`)
     return data

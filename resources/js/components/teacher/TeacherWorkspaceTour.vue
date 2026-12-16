@@ -217,13 +217,14 @@ export default {
     },
     dockMobileCard() {
       const margin = 12
+      const navClearance = 76
       const vh = window.innerHeight
-      let anchor = vh
+      let anchor = vh - navClearance
       document.querySelectorAll('.teacher-nav-shell--mobile, .teacher-nav__admin-sheet').forEach((node) => {
         const box = node.getBoundingClientRect()
-        if (box.height > 0 && box.width > 0) anchor = Math.min(anchor, box.top)
+        if (box.height > 24 && box.width > 0 && box.top < vh) anchor = Math.min(anchor, box.top)
       })
-      const bottom = Math.max(margin, vh - anchor + 10)
+      const bottom = Math.max(navClearance, vh - anchor + 12)
       this.placement = 'above'
       this.cardStyle = {
         left: `${margin}px`,
@@ -343,13 +344,13 @@ export default {
 .teacher-spotlight__blocker,
 .teacher-spotlight__scrim {
   position: fixed;
-  z-index: 1100;
+  z-index: 1288;
   background: color-mix(in srgb, #1c1612 58%, transparent);
 }
 .teacher-spotlight__scrim { inset: 0; }
 .teacher-spotlight__ring {
   position: fixed;
-  z-index: 1101;
+  z-index: 1289;
   border-radius: 14px;
   pointer-events: none;
   box-shadow:
@@ -359,7 +360,8 @@ export default {
 }
 .teacher-spotlight__card {
   position: fixed;
-  z-index: 1102;
+  z-index: 1300;
+  pointer-events: auto;
   width: min(22.5rem, calc(100vw - 1.5rem));
   padding: 1rem 1rem 0.9rem;
   border: 1px solid var(--border, #e7dfd4);

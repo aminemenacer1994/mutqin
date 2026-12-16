@@ -416,6 +416,7 @@ Route::middleware('auth:sanctum')->group(function () {
                 Route::delete('/assignments/{assignment}', [TeacherDashboardController::class, 'destroyAssignment'])->name('api.teacher.assignments.destroy');
                 Route::post('/assignment-recipients/{recipient}/notes', [TeacherDashboardController::class, 'storeAssignmentMessage'])->name('api.teacher.assignment-recipients.notes.store');
                 Route::delete('/notes/{note}', [TeacherDashboardController::class, 'destroyAssignmentMessage'])->name('api.teacher.notes.destroy');
+                Route::post('/assignment-recipients/{recipient}/submission', [TeacherDashboardController::class, 'recordAssignmentSubmission'])->name('api.teacher.assignment-recipients.submission');
                 Route::post('/assignment-recipients/{recipient}/approve', [TeacherDashboardController::class, 'approveAssignmentRecipient'])->name('api.teacher.assignment-recipients.approve');
                 Route::post('/assignment-recipients/{recipient}/correction', [TeacherDashboardController::class, 'requestAssignmentCorrection'])->name('api.teacher.assignment-recipients.correction');
                 Route::post('/assignment-recipients/{recipient}/reopen', [TeacherDashboardController::class, 'reopenAssignmentRecipient'])->name('api.teacher.assignment-recipients.reopen');

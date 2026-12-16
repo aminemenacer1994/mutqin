@@ -97,19 +97,6 @@
       </section>
 
       <section
-        v-if="selectedAssignment.evidence?.audio?.url"
-        class="teacher-homework-detail__section"
-        :aria-label="t('teacher.review_listen_title')"
-      >
-        <h3>{{ t('teacher.review_listen_title') }}</h3>
-        <TeacherAudioFeedbackPlayer
-          :src="selectedAssignment.evidence.audio.url"
-          :duration-ms="selectedAssignment.evidence.audio.duration_ms"
-          compact
-        />
-      </section>
-
-      <section
         v-if="detailPhase === 'submitted' || detailPhase === 'done'"
         class="teacher-homework-detail__section"
         :aria-label="t('teacher.task_give_feedback')"
@@ -121,12 +108,14 @@
             <p v-if="selectedSelfAssessment.note || selectedSelfAssessment.help_request">{{ selectedSelfAssessment.note || selectedSelfAssessment.help_request }}</p>
           </div>
         </section>
+        <h3 v-if="detailPhase === 'submitted'" class="teacher-homework-detail__instructions-title">{{ t('teacher.task_give_feedback') }}</h3>
+        <p v-if="detailPhase === 'submitted'" class="teacher-homework-detail__note">{{ t('teacher.task_detail_focus_feedback') }}</p>
         <TeacherAudioFeedbackComposer
           v-if="detailPhase === 'submitted' && selectedAssignment"
           :key="selectedAssignment.id"
           ref="composer"
           :show-heading="false"
-          :show-history="false"
+          :show-history="true"
           :messages="selectedMessages"
           :student-id="profile.student.id"
           :recipient-id="selectedAssignment.id"
@@ -134,6 +123,7 @@
           :surah-number="selectedAssignment.assignment?.surah_number"
           :ayah-start="selectedAssignment.assignment?.ayah_start"
           :ayah-end="selectedAssignment.assignment?.ayah_end"
+          :passage-label="selectedTitle"
           @sent="onFeedbackSent"
           @draft-change="onDraftChange"
         />
@@ -168,6 +158,11 @@
         <button type="button" class="btn btn-primary" :disabled="Boolean(actionBusy)" @click="markComplete">{{ t('teacher.task_mark_complete') }}</button>
       </template>
       <template v-else-if="detailPhase === 'todo'" #footer>
+        <label v-if="selectedRecordingRequired" class="btn btn-primary mb-0">
+          {{ t('teacher.task_record_submission') }}
+          <input class="visually-hidden" type="file" accept="audio/*,.webm,.mp3,.m4a,.wav,.ogg" :disabled="Boolean(actionBusy)" @change="recordSubmissionFile">
+        </label>
+        <button v-else type="button" class="btn btn-primary" :disabled="Boolean(actionBusy)" @click="recordSubmission()">{{ t('teacher.task_record_submission') }}</button>
         <button type="button" class="btn btn-outline-secondary" @click="removeTarget = selectedAssignment">{{ t('teacher.task_remove') }}</button>
         <button type="button" class="btn btn-primary" @click="$emit('edit-task', selectedAssignment)">{{ t('teacher.task_edit') }}</button>
       </template>
@@ -230,7 +225,6 @@ import {
 import TeacherAssignmentSuggestion from '../TeacherAssignmentSuggestion.vue'
 import TeacherTaskDetailBreakdown from '../TeacherTaskDetailBreakdown.vue'
 import TeacherAudioFeedbackComposer from '../TeacherAudioFeedbackComposer.vue'
-import TeacherAudioFeedbackPlayer from '../TeacherAudioFeedbackPlayer.vue'
 import { teacherSuggestionMixin } from '../../../scripts/teacher/suggestionHost'
 import TeacherDialog from '../TeacherDialog.vue'
 import TeacherEmpty from '../TeacherEmpty.vue'
@@ -242,7 +236,6 @@ export default {
   components: {
     TeacherAssignmentSuggestion,
     TeacherAudioFeedbackComposer,
-    TeacherAudioFeedbackPlayer,
     TeacherDialog,
     TeacherEmpty,
     TeacherRecitationPlaybackReview,
@@ -365,6 +358,11 @@ export default {
         && !item.started_at
         && !item.student_submitted_at
         && !item.evidence?.attempt_id
+    },
+    selectedRecordingRequired() {
+      const item = this.selectedAssignment
+      const assignment = item?.assignment || item || {}
+      return Boolean(assignment.recording_required) || assignment.kind === 'ai_recite' || item?.kind === 'ai_recite'
     },
     canComplete() {
       return Boolean(this.selectedAssignment?.student_submitted_at) && this.lifecycle !== TASK_LIFECYCLE.COMPLETED
@@ -736,6 +734,26 @@ export default {
       this.openSuggestionDraft(mode)
       this.selectedTaskKey = null
       this.releaseReviewSuggestion()
+    },
+    async recordSubmission(file = null) {
+      if (!this.selectedAssignment?.id || this.actionBusy) return
+      this.actionBusy = 'record'
+      this.actionError = ''
+      try {
+        await learningApi.recordTeacherAssignmentSubmission(this.selectedAssignment.id, file)
+        this.actionNotice = this.t('teacher.task_record_submission_notice')
+        this.$emit('refresh')
+      } catch (error) {
+        this.actionError = teacherErrorMessage(error, this.t.bind(this))
+      } finally {
+        this.actionBusy = ''
+      }
+    },
+    recordSubmissionFile(event) {
+      const file = event?.target?.files?.[0] || null
+      if (event?.target) event.target.value = ''
+      if (!file) return
+      this.recordSubmission(file)
     },
     async markComplete() {
       if (!this.canComplete || this.actionBusy) return

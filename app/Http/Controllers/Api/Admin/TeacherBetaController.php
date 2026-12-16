@@ -27,6 +27,7 @@ class TeacherBetaController extends Controller
             'starts_at' => ['nullable', 'date'],
             'ends_at' => ['nullable', 'date'],
             'ai_daily_limit' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'max_teachers' => ['nullable', 'integer', 'min:1', 'max:500'],
             'real_student_imports' => ['required', 'boolean'],
         ]);
 

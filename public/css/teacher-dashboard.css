@@ -13740,7 +13740,13 @@ button.teacher-overview-facts__card:hover, button.teacher-overview-facts__card:f
 .teacher-plan-dialog .modal-footer { position: static !important; bottom: auto !important; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex: 0 0 auto; padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); background: var(--teacher-surface, var(--surface-strong)); }
 .teacher-plan-dialog .modal-footer .btn { width: auto; flex: 0 1 auto; }
 .teacher-plan-dialog .teacher-plan-section { gap: 14px; margin-top: 0; padding-top: 0; border-top: 0; }
-.teacher-plan-dialog .teacher-plan-section + .teacher-plan-section { margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--teacher-line); }
+.teacher-plan-dialog .teacher-plan-section + .teacher-plan-section { margin-top: 20px; padding-top: 0; border-top: 0; }
+.teacher-plan-dialog .teacher-plan-section__title { margin: 0 0 4px; font-size: 13px; font-weight: 650; letter-spacing: -0.01em; color: var(--teacher-text); }
+.teacher-dialog.is-flow .modal-header { border-bottom: 0; padding-bottom: 10px !important; }
+.teacher-dialog.is-flow .modal-body { padding-top: 4px; }
+.teacher-dialog.is-flow .modal-footer { border-top: 0; box-shadow: none; }
+.teacher-plan-dialog.is-flow .modal-header { border-bottom: 0; }
+.teacher-plan-dialog.is-flow .modal-footer { border-top: 0; box-shadow: none; }
 .teacher-plan-dialog .teacher-plan-modal__activities-head { margin-top: 4px; margin-bottom: 16px; }
 .teacher-plan-dialog .teacher-plan-modal__activity { gap: 10px; padding: 12px 14px; border-radius: 12px; }
 .teacher-plan-dialog .teacher-plan-modal__activity-grid { padding-top: 4px; }

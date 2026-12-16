@@ -40,6 +40,7 @@ class TeacherBetaAdminService
             'window' => $window,
             'limits' => [
                 'ai_recite_daily_limit' => TeacherBeta::aiReciteDailyLimit(),
+                'max_teachers' => TeacherBeta::maxTeachers(),
                 'billing_disabled' => TeacherBeta::billingDisabled(),
                 'real_student_imports' => TeacherBeta::realStudentImportsEnabled(),
             ],
@@ -68,9 +69,15 @@ class TeacherBetaAdminService
     public function updateSettings(array $input): array
     {
         $settings = TeacherBetaSetting::query()->first() ?? new TeacherBetaSetting;
+        $maxTeachers = is_numeric($settings->max_teachers) ? (int) $settings->max_teachers : null;
+        if (array_key_exists('max_teachers', $input) && $input['max_teachers'] !== null && $input['max_teachers'] !== '') {
+            $maxTeachers = max(1, (int) $input['max_teachers']);
+        } elseif ($maxTeachers === null || $maxTeachers < 1) {
+            $maxTeachers = TeacherBeta::maxTeachers();
+        }
         $settings->fill([
             'active' => (bool) ($input['active'] ?? true),
-            'max_teachers' => null,
+            'max_teachers' => $maxTeachers,
             'starts_at' => $input['starts_at'] ?? null,
             'ends_at' => $input['ends_at'] ?? null,
             'ai_daily_limit' => $input['ai_daily_limit'] ?? null,

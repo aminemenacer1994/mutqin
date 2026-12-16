@@ -17,17 +17,24 @@ class TeacherBetaManagementTest extends TestCase
     use CreatesBetaTeachers;
     use RefreshDatabase;
 
-    public function test_registration_stays_open_when_a_stored_cap_is_set(): void
+    public function test_registration_closes_when_a_stored_cap_is_reached(): void
     {
         $this->useBeta();
         config(['mutqin.teacher_beta.max_teachers' => 1]);
         TeacherBetaSetting::query()->create(['max_teachers' => 1, 'active' => true]);
 
-        $this->betaTeacher('first@school.test', 'First');
-        $second = $this->betaTeacher('second@school.test', 'Second');
+        $first = $this->betaTeacher('first@school.test', 'First');
+        $this->assertTrue(TeacherBeta::allows($first['user']->fresh()));
 
-        $this->assertTrue(TeacherBeta::allows($second['user']->fresh()));
-        $this->assertSame(2, User::query()->whereIn('email', ['first@school.test', 'second@school.test'])->count());
+        $this->post('/register', [
+            'name' => 'Second',
+            'email' => 'second@school.test',
+            'password' => 'Secret-pass-123',
+            'password_confirmation' => 'Secret-pass-123',
+        ])->assertSessionHasErrors('email');
+
+        $this->assertDatabaseMissing('users', ['email' => 'second@school.test']);
+        $this->assertSame(1, TeacherBeta::teacherCount());
     }
 
     public function test_beta_teacher_daily_ai_limit_defaults_to_five(): void

@@ -232,13 +232,12 @@
           @select="openView"
         />
 
-        <TeacherAddStudent :open="studentAddOpen" :teacher-id="auth?.id" :groups="teacherGroups.filter(group => group.teaches !== false)" :allowed="auth?.beta_real_student_imports !== false" @close="studentAddOpen = false" @created="onStudentImportFinished" />
+        <TeacherAddStudent :open="studentAddOpen" :teacher-id="auth?.id" :groups="teacherGroups.filter(group => group.teaches !== false)" @close="studentAddOpen = false" @created="onStudentImportFinished" />
         <TeacherStudentImportWizard
           :open="studentImportOpen"
           :groups="teacherGroups"
           :default-group-id="defaultImportGroupId"
           :resume-batch-id="studentImportResumeId"
-          :real-imports="auth?.beta_real_student_imports !== false"
           @close="closeStudentImport"
           @finished="onStudentImportFinished"
           @view-students="openView('students')"

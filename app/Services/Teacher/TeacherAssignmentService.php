@@ -688,6 +688,105 @@ class TeacherAssignmentService
         return $fresh;
     }
 
+    /**
+     * Record a class submission while the learner platform stays closed.
+     * Sets awaiting confirmation only. The teacher still approves separately,
+     * and a missing recording is still rejected when the task requires one.
+     */
+    public function recordSubmissionByTeacher(User $teacher, TeacherAssignmentRecipient $recipient, ?UploadedFile $audio = null): TeacherAssignmentRecipient
+    {
+        TeacherFeatures::abortUnlessEnabled();
+
+        $changed = false;
+        $fresh = DB::transaction(function () use ($teacher, $recipient, $audio, &$changed) {
+            $locked = TeacherAssignmentRecipient::query()
+                ->with(['assignment', 'student'])
+                ->lockForUpdate()
+                ->findOrFail($recipient->id);
+            $assignment = $locked->assignment;
+            if ($assignment === null
+                || (int) $assignment->teacher_id !== (int) $teacher->id
+                || ! $teacher->isTeacher()
+                || ! $this->access->allows($teacher, $locked->student)) {
+                abort(404);
+            }
+
+            $status = $this->lifecycleStatus($locked);
+            if ($status === AssignmentStatus::Completed->value) {
+                throw ValidationException::withMessages([
+                    'assignment' => 'This task is already complete.',
+                ]);
+            }
+            if ($status === AssignmentStatus::Cancelled->value) {
+                throw ValidationException::withMessages([
+                    'assignment' => 'This task has been removed.',
+                ]);
+            }
+
+            $evidence = is_array($locked->completion_evidence) ? $locked->completion_evidence : [];
+            $resubmittingAfterCorrection = $this->reviewState($locked) === 'needs_correction';
+            if ($locked->student_completed_at !== null && ! $resubmittingAfterCorrection) {
+                return $locked->refresh()->load('assignment');
+            }
+
+            if ($assignment->recording_required) {
+                if (! $audio instanceof UploadedFile) {
+                    throw ValidationException::withMessages([
+                        'audio' => 'Submit a recording before completing this task.',
+                    ]);
+                }
+                $this->storeTeacherRecordedAttempt($locked, $audio);
+            } elseif ($audio instanceof UploadedFile) {
+                $this->storeTeacherRecordedAttempt($locked, $audio);
+            }
+
+            $completedAt = now();
+            $progress = $this->progressForRecipient($locked);
+            $submissions = is_array($evidence['submissions'] ?? null) ? $evidence['submissions'] : [];
+            $submissions[] = [
+                'activity_count' => (int) $progress['activity_count'],
+                'target' => (int) $progress['target'],
+                'submitted_at' => $completedAt->toIso8601String(),
+                'kind' => $resubmittingAfterCorrection ? 'correction' : 'teacher_recorded',
+                'recorded_by_teacher_id' => (int) $teacher->id,
+                'correction_note' => $resubmittingAfterCorrection
+                    ? $this->nullableText($evidence['correction_note'] ?? null)
+                    : null,
+            ];
+            unset(
+                $evidence['correction_requested_at'],
+                $evidence['correction_note'],
+                $evidence['correction_activity_baseline'],
+            );
+            $locked->forceFill([
+                'started_at' => $locked->started_at ?? $completedAt,
+                'status' => AssignmentStatus::AwaitingConfirmation->value,
+                'student_completed_at' => $completedAt,
+                'completion_evidence' => array_merge($evidence, [
+                    'activity_count' => (int) $progress['activity_count'],
+                    'target' => (int) $progress['target'],
+                    'confirmed_at' => $completedAt->toIso8601String(),
+                    'recorded_by_teacher_id' => (int) $teacher->id,
+                    'submissions' => $submissions,
+                ]),
+            ])->save();
+            TeacherOverviewCache::forget((int) $assignment->teacher_id);
+            $changed = true;
+
+            return $locked->refresh()->load('assignment');
+        });
+
+        if ($changed) {
+            $fresh->loadMissing('student');
+            if ($fresh->student instanceof User) {
+                $student = $fresh->student;
+                $this->notifyLearningEvent(fn () => app(LearningTaskNotifier::class)->studentSubmitted($student, $fresh));
+            }
+        }
+
+        return $fresh;
+    }
+
     public function approveByTeacher(User $teacher, TeacherAssignmentRecipient $recipient): TeacherAssignmentRecipient
     {
         TeacherFeatures::abortUnlessEnabled();
@@ -2197,6 +2296,38 @@ class TeacherAssignmentService
         return 'scheduled';
     }
 
+    private function storeTeacherRecordedAttempt(TeacherAssignmentRecipient $recipient, UploadedFile $audio): AiReciteAttempt
+    {
+        $student = $recipient->student;
+        if (! $student instanceof User) {
+            $student = User::query()->findOrFail($recipient->student_id);
+        }
+        $assignment = $recipient->assignment;
+        $next = (int) AiReciteAttempt::query()
+            ->where('teacher_assignment_recipient_id', $recipient->id)
+            ->max('attempt_number') + 1;
+        $attempt = AiReciteAttempt::query()->create([
+            'user_id' => $student->id,
+            'teacher_assignment_recipient_id' => $recipient->id,
+            'source' => AiReciteAttempt::SOURCE_DASHBOARD,
+            'attempt_number' => max(1, $next),
+            'ayah_range' => [
+                'surah_number' => (int) ($assignment->surah_number ?? 0),
+                'ayah_start' => (int) ($assignment->ayah_start ?? 0),
+                'ayah_end' => (int) ($assignment->ayah_end ?? 0),
+            ],
+        ]);
+
+        if (! $this->attemptAudio->store($student, $attempt, $audio)) {
+            $attempt->delete();
+            throw ValidationException::withMessages([
+                'audio' => 'Use a supported voice recording.',
+            ]);
+        }
+
+        return $attempt->refresh();
+    }
+
     private function recipientHasPlayableRecording(TeacherAssignmentRecipient $recipient): bool
     {
         $attempts = AiReciteAttempt::query()
@@ -2412,6 +2543,7 @@ class TeacherAssignmentService
                 'has_recording' => (bool) ($audio['available'] ?? false),
                 'recording_url' => ($audio['available'] ?? false) ? ($audio['url'] ?? null) : null,
                 'attempt_id' => (int) $attempt->id,
+                'issues' => \App\Support\AiReciteWordIssues::fromAttempt($attempt),
             ];
         }
 

@@ -19,11 +19,9 @@ use App\Models\TeacherAttendanceRecord;
 use App\Models\TeacherNote;
 use App\Models\User;
 use App\Services\Memorisation\RecitationScoringThresholds;
-use App\Support\DemoRecitationAudio;
 use App\Support\QuranMetadata;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -81,15 +79,15 @@ final class BetaDemoClassroomPlanter
             $this->deleteDemoHomeworkForStudent($teacher, $student, $studentIndex);
         }
 
-        foreach ($this->homeworkSlots() as $offset => $slot) {
+        foreach ($this->homeworkSlots($studentIndex) as $offset => $slot) {
             if ($this->demoHomeworkSlotExists($teacher, $studentIndex, $slot['id'])) {
                 continue;
             }
 
             $range = $this->range($studentIndex, $offset);
             $activity = self::ACTIVITIES[$offset % count(self::ACTIVITIES)];
-            $withRecording = (bool) $slot['recording'];
-            $kind = $withRecording ? AssignmentKind::AiRecite : AssignmentKind::Practice;
+            $target = max(1, (int) ($slot['target'] ?? 1));
+            $kind = ($slot['kind'] ?? 'ai_recite') === 'ai_recite' ? AssignmentKind::AiRecite : AssignmentKind::Practice;
             $createdAt = now()->subDays(max(1, 16 - ($offset * 2)))->setTime(10 + ($offset % 5), 12 + $offset);
             $status = $slot['status'];
             $submitted = (bool) ($slot['submitted'] ?? false);
@@ -103,7 +101,7 @@ final class BetaDemoClassroomPlanter
                 'surah_number' => $range['surah'],
                 'ayah_start' => $range['from'],
                 'ayah_end' => $range['to'],
-                'repetition_target' => $activity === 'hifz' ? 3 : 1,
+                'repetition_target' => $kind === AssignmentKind::AiRecite ? $target : ($activity === 'hifz' ? 3 : 1),
                 'due_at' => $dueAt,
                 'feedback' => $this->demoHomeworkFeedback($studentIndex, $slot['id'], $activity),
                 'created_at' => $createdAt,
@@ -117,16 +115,18 @@ final class BetaDemoClassroomPlanter
                 $payload['hifz_category'] = ['sabaq', 'sabqi', 'manzil'][$offset % 3];
             }
             if (Schema::hasColumn('teacher_assignments', 'recording_required')) {
-                $payload['recording_required'] = $withRecording;
+                $payload['recording_required'] = false;
             }
 
             $assignment = new TeacherAssignment;
             $assignment->forceFill($payload)->save();
 
-            $completedAt = $status === AssignmentStatus::Completed
+            $checksDone = max(0, min($target, (int) ($slot['checks_done'] ?? 0)));
+            $approved = (bool) ($slot['approved'] ?? false);
+            $completedAt = ($status === AssignmentStatus::Completed || $approved)
                 ? $createdAt->copy()->addDays(2)
                 : null;
-            $started = in_array($status, [
+            $started = (bool) ($slot['started'] ?? false) || in_array($status, [
                 AssignmentStatus::InProgress,
                 AssignmentStatus::Completed,
                 AssignmentStatus::AwaitingConfirmation,
@@ -143,11 +143,11 @@ final class BetaDemoClassroomPlanter
                 'completed_at' => $completedAt,
                 'completion_evidence' => $submitted
                     ? [
-                        'activity_count' => 1,
-                        'target' => 1,
+                        'activity_count' => $checksDone ?: $target,
+                        'target' => $target,
                         'submissions' => [[
-                            'activity_count' => 1,
-                            'target' => 1,
+                            'activity_count' => $checksDone ?: $target,
+                            'target' => $target,
                             'submitted_at' => $createdAt->copy()->addDays(2)->toIso8601String(),
                             'kind' => 'initial',
                         ]],
@@ -157,30 +157,69 @@ final class BetaDemoClassroomPlanter
                 'updated_at' => $completedAt ?? $createdAt,
             ])->save();
 
-            if ($withRecording) {
-                $recordingAt = $submitted
-                    ? $createdAt->copy()->addDays(2)
-                    : $createdAt->copy()->addDay();
-                $this->attachHomeworkRecording(
-                    $teacher,
+            if ($kind === AssignmentKind::AiRecite && $checksDone > 0) {
+                $this->attachHomeworkScoredChecks(
                     $student,
                     $recipient,
                     $range,
+                    $checksDone,
                     $this->accuracy($studentIndex, $offset),
-                    $recordingAt,
+                    $createdAt->copy()->addDay(),
                 );
             }
         }
     }
 
     /**
-     * @return list<array{id: string, status: AssignmentStatus, due_days: int, recording: bool, submitted?: bool}>
+     * Two labelled slots per demo student (20 assignments for ten students):
+     * students 0–4 → 5 to-do + 5 submitted; students 5–9 → 5 done + 5 overdue.
+     *
+     * @return list<array<string, mixed>>
      */
-    private function homeworkSlots(): array
+    private function homeworkSlots(int $studentIndex): array
     {
+        if ($studentIndex < 5) {
+            return [
+                [
+                    'id' => 'todo-0',
+                    'status' => AssignmentStatus::InProgress,
+                    'due_days' => 14,
+                    'kind' => 'ai_recite',
+                    'target' => 3,
+                    'checks_done' => 1,
+                ],
+                [
+                    'id' => 'submitted-0',
+                    'status' => AssignmentStatus::AwaitingConfirmation,
+                    'due_days' => 7,
+                    'kind' => 'ai_recite',
+                    'target' => 3,
+                    'checks_done' => 3,
+                    'submitted' => true,
+                ],
+            ];
+        }
+
         return [
-            ['id' => 'progress-0', 'status' => AssignmentStatus::InProgress, 'due_days' => 9, 'recording' => true],
-            ['id' => 'submitted-0', 'status' => AssignmentStatus::AwaitingConfirmation, 'due_days' => 6, 'recording' => true, 'submitted' => true],
+            [
+                'id' => 'done-0',
+                'status' => AssignmentStatus::Completed,
+                'due_days' => 10,
+                'kind' => 'ai_recite',
+                'target' => 3,
+                'checks_done' => 3,
+                'submitted' => true,
+                'approved' => true,
+            ],
+            [
+                'id' => 'overdue-0',
+                'status' => AssignmentStatus::Overdue,
+                'due_days' => -5,
+                'kind' => 'ai_recite',
+                'target' => 3,
+                'checks_done' => 1,
+                'started' => true,
+            ],
         ];
     }
 
@@ -204,25 +243,29 @@ final class BetaDemoClassroomPlanter
             ->where('feedback', 'like', self::MARKER.' · homework · '.$studentIndex.' ·%')
             ->pluck('feedback');
 
-        if ($feedbacks->count() > count($this->homeworkSlots())) {
+        $slots = $this->homeworkSlots($studentIndex);
+        if ($feedbacks->count() > count($slots)) {
             return true;
         }
 
-        $legacy = '/· homework · '.preg_quote((string) $studentIndex, '/').' · \d+ · /';
         foreach ($feedbacks as $feedback) {
-            if (preg_match($legacy, (string) $feedback) === 1) {
+            $text = (string) $feedback;
+            if (str_contains($text, ' · progress-') || str_contains($text, ' · submitted-0 ·')) {
+                return true;
+            }
+            if (preg_match('/· homework · '.preg_quote((string) $studentIndex, '/').' · \d+ · /', $text) === 1) {
                 return true;
             }
         }
 
         $present = 0;
-        foreach ($this->homeworkSlots() as $slot) {
+        foreach ($slots as $slot) {
             if ($this->demoHomeworkSlotExists($teacher, $studentIndex, $slot['id'])) {
                 $present++;
             }
         }
 
-        return $present < count($this->homeworkSlots());
+        return $present < count($slots);
     }
 
     private function pruneDuplicateDemoHomework(User $teacher, User $student, int $studentIndex): void
@@ -406,7 +449,6 @@ final class BetaDemoClassroomPlanter
                 'updated_at' => $at,
             ])->save();
 
-            $this->attachAttemptAudio($student, $attempt);
         }
     }
 
@@ -518,61 +560,65 @@ final class BetaDemoClassroomPlanter
     /**
      * @param  array{surah: int, from: int, to: int}  $range
      */
-    private function attachHomeworkRecording(User $teacher, User $student, TeacherAssignmentRecipient $recipient, array $range, int $accuracy, Carbon $at): void
+  /**
+     * @param  array{surah: int, from: int, to: int}  $range
+     */
+    private function attachHomeworkScoredChecks(User $student, TeacherAssignmentRecipient $recipient, array $range, int $count, int $accuracy, Carbon $baseAt): void
     {
-        if (AiReciteAttempt::query()
+        $existing = AiReciteAttempt::query()
             ->where('teacher_assignment_recipient_id', $recipient->id)
-            ->whereNotNull('audio_path')
-            ->exists()) {
+            ->count();
+        if ($existing >= $count) {
             return;
         }
 
-        $assessment = new MemorisationAssessment;
-        $assessment->forceFill([
-            'user_id' => $student->id,
-            'surah_number' => $range['surah'],
-            'start_ayah' => $range['from'],
-            'end_ayah' => $range['to'],
-            'assessment_type' => MemorisationAssessment::TYPE_DASHBOARD_AI_RECITE,
-            'status' => MemorisationAssessment::STATUS_COMPLETED,
-            'idempotency_key' => 'beta-demo-homework:'.$recipient->id,
-            'surah_name' => QuranMetadata::name($range['surah']),
-            'overall_accuracy' => $accuracy,
-            'recognition_data' => ['raw' => ['transcript' => 'Demo homework recitation']],
-            'ayah_results' => [['ayah' => $range['from'], 'accuracy' => $accuracy]],
-            'friendly_summary' => 'AI check for '.$this->rangeLabel($range).'.',
-            'created_at' => $at,
-            'updated_at' => $at,
-        ])->save();
-
-        $mistakes = $this->mistakes($range, $accuracy, (int) $recipient->id);
-        [$colorCounts, $statuses] = $this->wordEvidence($mistakes, $accuracy, $range);
-
-        $attempt = new AiReciteAttempt;
-        $attempt->forceFill([
-            'user_id' => $student->id,
-            'memorisation_assessment_id' => $assessment->id,
-            'teacher_assignment_recipient_id' => $recipient->id,
-            'source' => AiReciteAttempt::SOURCE_DASHBOARD,
-            'attempt_number' => 1,
-            'accuracy_percent' => $accuracy,
-            'band' => RecitationScoringThresholds::bandForAccuracy($accuracy),
-            'duration_ms' => 3600,
-            'ayah_range' => [
-                'surah' => $range['surah'],
-                'from' => $range['from'],
-                'to' => $range['to'],
+        for ($index = $existing; $index < $count; $index++) {
+            $at = $baseAt->copy()->addHours($index + 1);
+            $attemptAccuracy = min(100, max(72, $accuracy - ($index * 2)));
+            $assessment = new MemorisationAssessment;
+            $assessment->forceFill([
+                'user_id' => $student->id,
+                'surah_number' => $range['surah'],
+                'start_ayah' => $range['from'],
+                'end_ayah' => $range['to'],
+                'assessment_type' => MemorisationAssessment::TYPE_DASHBOARD_AI_RECITE,
+                'status' => MemorisationAssessment::STATUS_COMPLETED,
+                'idempotency_key' => 'beta-demo-homework:'.$recipient->id.':'.$index,
                 'surah_name' => QuranMetadata::name($range['surah']),
-            ],
-            'color_counts' => $colorCounts,
-            'word_statuses' => $statuses,
-            'weak_words' => array_values(array_filter($mistakes, fn (array $row) => $row['status'] === 'incorrect')),
-            'plan_snapshot' => ['demo_beta' => true, 'homework' => true],
-            'created_at' => $at,
-            'updated_at' => $at,
-        ])->save();
+                'overall_accuracy' => $attemptAccuracy,
+                'recognition_data' => ['raw' => ['transcript' => 'Demo homework check '.($index + 1)]],
+                'ayah_results' => [['ayah' => $range['from'], 'accuracy' => $attemptAccuracy]],
+                'friendly_summary' => 'AI check for '.$this->rangeLabel($range).'.',
+                'created_at' => $at,
+                'updated_at' => $at,
+            ])->save();
 
-        $this->attachAttemptAudio($student, $attempt);
+            $mistakes = $attemptAccuracy >= 95 ? [] : $this->mistakes($range, $attemptAccuracy, (int) $recipient->id + $index);
+            [$colorCounts, $statuses] = $this->wordEvidence($mistakes, $attemptAccuracy, $range);
+
+            (new AiReciteAttempt)->forceFill([
+                'user_id' => $student->id,
+                'memorisation_assessment_id' => $assessment->id,
+                'teacher_assignment_recipient_id' => $recipient->id,
+                'source' => AiReciteAttempt::SOURCE_DASHBOARD,
+                'attempt_number' => $index + 1,
+                'accuracy_percent' => $attemptAccuracy,
+                'band' => RecitationScoringThresholds::bandForAccuracy($attemptAccuracy),
+                'duration_ms' => 3200 + ($index * 400),
+                'ayah_range' => [
+                    'surah' => $range['surah'],
+                    'from' => $range['from'],
+                    'to' => $range['to'],
+                    'surah_name' => QuranMetadata::name($range['surah']),
+                ],
+                'color_counts' => $colorCounts,
+                'word_statuses' => $statuses,
+                'weak_words' => array_values(array_filter($mistakes, fn (array $row) => $row['status'] === 'incorrect')),
+                'plan_snapshot' => ['demo_beta' => true, 'homework' => true],
+                'created_at' => $at,
+                'updated_at' => $at,
+            ])->save();
+        }
     }
 
     public function pruneDemoHomeworkRecordingNotes(User $teacher): void
@@ -581,20 +627,6 @@ final class BetaDemoClassroomPlanter
             ->where('teacher_id', $teacher->id)
             ->where('body', 'like', self::MARKER.' · homework recording%')
             ->delete();
-    }
-
-    private function attachAttemptAudio(User $student, AiReciteAttempt $attempt): void
-    {
-        $bytes = DemoRecitationAudio::silentWavBytes((int) ($attempt->duration_ms ?: 4200));
-        $path = sprintf('ai-recite-audio/%d/%d.wav', $student->id, $attempt->id);
-        Storage::disk('local')->put($path, $bytes);
-        $attempt->forceFill([
-            'audio_disk' => 'local',
-            'audio_path' => $path,
-            'audio_mime' => 'audio/wav',
-            'audio_bytes' => strlen($bytes),
-            'audio_duration_ms' => (int) ($attempt->duration_ms ?: 4200),
-        ])->save();
     }
 
     private function accuracy(int $studentIndex, int $offset): int

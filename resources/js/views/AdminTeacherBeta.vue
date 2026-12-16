@@ -6,7 +6,7 @@
         <h1>{{ t('admin.teacher_beta.title') }}</h1>
         <p>{{ t('admin.teacher_beta.description') }}</p>
         <p v-if="limits" class="afb-metrics-inline">
-          {{ limits.ai_recite_daily_limit }} AI Recite / teacher / day
+          {{ limits.ai_recite_daily_limit }} AI Recite / teacher / day · {{ limits.max_teachers }} teacher limit
         </p>
         <p v-if="metrics" class="afb-metrics-inline">
           {{ metrics.teachers }} teachers · {{ metrics.onboarding_completed }} finished setup ·
@@ -22,6 +22,10 @@
     </div>
 
     <section v-if="limits" class="afb-toolbar">
+      <label class="afb-field">
+        <span>{{ t('admin.teacher_beta.max_teachers') }}</span>
+        <input v-model.number="settings.max_teachers" type="number" min="1" max="500" class="afb-input" />
+      </label>
       <label class="afb-field">
         <span>{{ t('admin.teacher_beta.ai_limit') }}</span>
         <input v-model.number="settings.ai_daily_limit" type="number" min="0" class="afb-input" />
@@ -104,7 +108,7 @@ export default {
       teachers: [],
       limits: null,
       metrics: null,
-      settings: { ai_daily_limit: 5, active: true, real_student_imports: false },
+      settings: { ai_daily_limit: 5, active: true, real_student_imports: false, max_teachers: 50 },
       feedbackSyncCursor: 0,
       feedbackSyncTimer: null,
     };
@@ -167,6 +171,7 @@ export default {
         this.metrics = data.metrics || null;
         if (data.limits) {
           this.settings.ai_daily_limit = data.limits.ai_recite_daily_limit;
+          this.settings.max_teachers = data.limits.max_teachers || 50;
           this.settings.real_student_imports = Boolean(data.limits.real_student_imports);
           this.settings.active = data.window?.active !== false;
         }

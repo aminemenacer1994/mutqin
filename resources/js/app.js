@@ -595,8 +595,9 @@ function scheduleFeedbackModalMount(i18n) {
         if (feedbackMountPromise) return feedbackMountPromise;
         feedbackMountPromise = (async () => {
             try {
-                const { default: FeedbackModal } = await import(
-                    /* webpackChunkName: "feedback-modal" */ './components/FeedbackModal.vue'
+                const { default: FeedbackModal } = await wrapChunkImport(
+                    () => import(/* webpackChunkName: "feedback-modal" */ './components/FeedbackModal.vue'),
+                    { feature: 'feedback-modal' },
                 );
                 if (typeof document === 'undefined') return;
                 if (document.getElementById('mutqinFeedbackRoot')) return;

@@ -9816,6 +9816,8 @@
     "task_review_submission": "Review submission",
     "task_request_revision": "Request another attempt",
     "task_mark_complete": "Mark complete",
+    "task_record_submission": "Record submission",
+    "task_record_submission_notice": "Submission recorded. You can mark it complete after review.",
     "task_reschedule": "Reschedule",
     "task_reschedule_save": "Save due date",
     "task_rescheduled": "Due date updated.",

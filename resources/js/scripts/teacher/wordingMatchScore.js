@@ -1,9 +1,11 @@
 import { normaliseTeacherWordStatus } from './wordReviewClass.js'
 import { studioWordStatusKey } from './teacherStudioState.js'
 
-/** Words the checker scored (excludes pending / grey unassessed reference words). */
+/** Words the checker scored (excludes extras and pending / grey unassessed reference words). */
 export function isEvaluatedTeacherWord(word) {
-  if (String(word?.type || '').toUpperCase() === 'DELETION') return true
+  const type = String(word?.type || '').toUpperCase()
+  if (type === 'DELETION') return true
+  if (type === 'INSERTION' || String(word?.status || '').toLowerCase() === 'extra') return false
   return studioWordStatusKey(word?.status) !== 'teacher.playback_word_unassessed'
 }
 

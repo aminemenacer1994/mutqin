@@ -54,9 +54,6 @@
     @view-records="finish"
   >
     <template #upload-extra>
-      <p class="teacher-meta">{{ t('teacher.beta_import_fields') }}</p>
-      <p class="teacher-meta">{{ t('teacher.beta_import_example') }}</p>
-      <p v-if="!realImports" class="teacher-inline-feedback" role="status">{{ t('teacher.beta_imports_locked') }}</p>
       <label v-if="groupChoices.length > 1 && !batch" class="teacher-field teacher-import__group">
         <span class="form-label">{{ t('teacher.group') }}</span>
         <select v-model="groupId" class="form-select" :disabled="busy">
@@ -87,7 +84,6 @@ export default {
     groups: { type: Array, default: () => [] },
     defaultGroupId: { type: [Number, String], default: null },
     resumeBatchId: { type: [Number, String], default: null },
-    realImports: { type: Boolean, default: true },
   },
   emits: ['close', 'finished', 'view-students', 'invite'],
   data() {
@@ -384,10 +380,6 @@ export default {
       this.step = id
     },
     onFilesSelected({ files, error }) {
-      if (!this.realImports) {
-        this.error = this.t('teacher.beta_imports_locked')
-        return
-      }
       if (error) this.error = error
       if (!files?.length) return
       this.pendingFiles = [...this.pendingFiles, ...files].slice(0, this.maxFiles)
@@ -414,10 +406,6 @@ export default {
       this.startUpload()
     },
     async startUpload() {
-      if (!this.realImports) {
-        this.error = this.t('teacher.beta_imports_locked')
-        return
-      }
       if (!this.canStartUpload || this.busy) return
       this.busy = true
       this.error = ''
@@ -580,10 +568,6 @@ export default {
       return this.t(`teacher.import_file_${status}`, status)
     },
     async confirmImport() {
-      if (!this.realImports) {
-        this.error = this.t('teacher.beta_imports_locked')
-        return
-      }
       if (!this.batch?.id || this.busy || this.confirmLock) return
       this.confirmLock = true
       this.busy = true
@@ -612,10 +596,6 @@ export default {
       }
     },
     async retryFailed() {
-      if (!this.realImports) {
-        this.error = this.t('teacher.beta_imports_locked')
-        return
-      }
       const failed = this.downloadRows
       if (!failed.length || !this.groupId || this.busy) return
       const header = this.columns.map((column) => column.key).join(',')

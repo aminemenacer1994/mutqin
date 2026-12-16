@@ -25,7 +25,7 @@ class BetaDemoClassroomPlanterTest extends TestCase
         $this->enableTeacherFeatures();
     }
 
-    public function test_demo_homework_seeds_each_bucket_once_with_ai_recordings(): void
+    public function test_demo_homework_seeds_each_bucket_once_with_scored_checks(): void
     {
         ['user' => $teacher] = $this->betaTeacher(Str::uuid().'@school.test', 'Demo Planter');
         $student = User::factory()->create([
@@ -43,7 +43,7 @@ class BetaDemoClassroomPlanterTest extends TestCase
             ->pluck('feedback');
 
         $this->assertCount(BetaDemoClassroomPlanter::MIN_HOMEWORK, $feedbacks);
-        $this->assertSame(1, $feedbacks->filter(fn (string $row) => str_contains($row, ' · progress-'))->count());
+        $this->assertSame(1, $feedbacks->filter(fn (string $row) => str_contains($row, ' · todo-'))->count());
         $this->assertSame(1, $feedbacks->filter(fn (string $row) => str_contains($row, ' · submitted-'))->count());
 
         $recipientIds = TeacherAssignmentRecipient::query()
@@ -54,14 +54,14 @@ class BetaDemoClassroomPlanterTest extends TestCase
                 ->select('id'))
             ->pluck('id');
 
-        $recorded = AiReciteAttempt::query()
+        $scored = AiReciteAttempt::query()
             ->whereIn('teacher_assignment_recipient_id', $recipientIds)
-            ->whereNotNull('audio_path')
             ->whereNotNull('accuracy_percent')
             ->get();
 
-        $this->assertGreaterThanOrEqual(2, $recorded->count());
-        foreach ($recorded as $attempt) {
+        $this->assertGreaterThanOrEqual(2, $scored->count());
+        foreach ($scored as $attempt) {
+            $this->assertNull($attempt->audio_path);
             $this->assertIsArray($attempt->color_counts);
             $this->assertNotEmpty($attempt->color_counts);
             $this->assertIsArray($attempt->word_statuses);
