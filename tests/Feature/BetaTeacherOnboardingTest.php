@@ -102,8 +102,9 @@ class BetaTeacherOnboardingTest extends TestCase
         $this->travel(1)->minutes();
         $this->patchJson('/api/teacher/onboarding', ['action' => 'complete'])->assertOk();
         $this->assertSame($completed, $teacher->fresh()->teacher_onboarding['completed_at']);
-        $this->assertDatabaseCount('student_import_batches', 0);
-        $this->assertDatabaseCount('users', 1);
+        $this->assertDatabaseCount('student_import_batches', 1);
+        $this->assertSame(5, User::query()->where('email', 'like', '%@students.beta.mutqin.test')->count());
+        $this->assertDatabaseCount('users', 6);
         $this->actingAs($teacher->fresh())->get('/teacher/onboarding')->assertRedirect(route('teacher.dashboard'));
         $this->get('/teacher')->assertOk();
         $this->post('/sign-out');

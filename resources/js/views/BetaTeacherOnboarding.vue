@@ -22,7 +22,7 @@
           <div class="beta-setup__beta-note"><i class="bi bi-flower2" aria-hidden="true"></i><div><strong>{{ t('beta_setup.preview_title') }}</strong><p>{{ t('beta_setup.preview_body') }}</p></div></div>
         </template>
 
-        <template v-else-if="stage === 'profile'">
+        <template v-else-if="stage === 'name'">
           <p class="beta-setup__eyebrow">{{ t('beta_setup.profile_step') }}</p>
           <h1 ref="heading" tabindex="-1">{{ t('beta_setup.profile_title') }}</h1>
           <p class="beta-setup__lede">{{ t('beta_setup.profile_lede') }}</p>
@@ -30,25 +30,35 @@
             <label for="beta-teacher-name" class="form-label">{{ t('beta_setup.name') }}</label>
             <input id="beta-teacher-name" v-model="name" class="form-control" autocomplete="name" required maxlength="255" :disabled="busy" aria-describedby="beta-name-help">
             <p id="beta-name-help" class="beta-setup__hint">{{ t('beta_setup.name_help') }}</p>
-
-            <fieldset class="beta-setup__options" :disabled="busy">
-              <legend>{{ t('beta_setup.context_legend') }}</legend>
-              <label v-for="option in contexts" :key="option.value" class="beta-setup__option" :class="{ 'is-selected': context === option.value }">
-                <input v-model="context" type="radio" name="beta-context" :value="option.value">
-                <span class="beta-setup__option-icon" aria-hidden="true"><i class="bi" :class="option.icon"></i></span>
-                <span class="beta-setup__option-copy"><strong>{{ t(`beta_setup.context.${option.value}`) }}</strong></span>
-                <span class="beta-setup__option-radio" aria-hidden="true"></span>
-              </label>
-            </fieldset>
-
-            <fieldset class="beta-setup__chips" :disabled="busy">
-              <legend>{{ t('beta_setup.size_legend') }}</legend>
-              <label v-for="option in sizes" :key="option" class="beta-setup__chip" :class="{ 'is-selected': classroomSize === option }">
-                <input v-model="classroomSize" type="radio" name="beta-size" :value="option">
-                {{ t(`beta_setup.size.${option}`) }}
-              </label>
-            </fieldset>
           </form>
+        </template>
+
+        <template v-else-if="stage === 'context'">
+          <p class="beta-setup__eyebrow">{{ t('beta_setup.profile_step') }}</p>
+          <h1 ref="heading" tabindex="-1">{{ t('beta_setup.context_legend') }}</h1>
+          <p class="beta-setup__lede">{{ t('beta_setup.profile_lede') }}</p>
+          <fieldset class="beta-setup__options" :disabled="busy">
+            <legend class="visually-hidden">{{ t('beta_setup.context_legend') }}</legend>
+            <label v-for="option in contexts" :key="option.value" class="beta-setup__option" :class="{ 'is-selected': context === option.value }">
+              <input v-model="context" type="radio" name="beta-context" :value="option.value">
+              <span class="beta-setup__option-icon" aria-hidden="true"><i class="bi" :class="option.icon"></i></span>
+              <span class="beta-setup__option-copy"><strong>{{ t(`beta_setup.context.${option.value}`) }}</strong></span>
+              <span class="beta-setup__option-radio" aria-hidden="true"></span>
+            </label>
+          </fieldset>
+        </template>
+
+        <template v-else-if="stage === 'size'">
+          <p class="beta-setup__eyebrow">{{ t('beta_setup.profile_step') }}</p>
+          <h1 ref="heading" tabindex="-1">{{ t('beta_setup.size_legend') }}</h1>
+          <p class="beta-setup__lede">{{ t('beta_setup.profile_lede') }}</p>
+          <fieldset class="beta-setup__chips" :disabled="busy">
+            <legend class="visually-hidden">{{ t('beta_setup.size_legend') }}</legend>
+            <label v-for="option in sizes" :key="option" class="beta-setup__chip" :class="{ 'is-selected': classroomSize === option }">
+              <input v-model="classroomSize" type="radio" name="beta-size" :value="option">
+              {{ t(`beta_setup.size.${option}`) }}
+            </label>
+          </fieldset>
         </template>
 
         <template v-else-if="stage === 'focus'">
@@ -73,43 +83,43 @@
           </div>
         </template>
 
-        <template v-else>
+        <template v-else-if="stage === 'student'">
           <p class="beta-setup__eyebrow">{{ t('beta_setup.class_step') }}</p>
-          <h1 ref="heading" tabindex="-1">{{ t('beta_setup.students') }}</h1>
-          <p class="beta-setup__lede">{{ t('beta_setup.students_help') }}</p>
+          <h1 ref="heading" tabindex="-1">{{ t('beta_setup.students_optional_title') }}</h1>
+          <p class="beta-setup__lede">{{ t('beta_setup.students_optional_body') }}</p>
           <div v-if="added" class="beta-setup__success" role="status"><i class="bi bi-check-circle" aria-hidden="true"></i><div><strong>{{ t('beta_setup.roster_ready') }}</strong><p>{{ t('beta_setup.students_ready') }}</p></div></div>
 
-          <div class="beta-setup__paths">
-            <button type="button" class="beta-setup__path beta-setup__path--featured" :disabled="busy || added" @click="addSample">
-              <span class="beta-setup__path-badge">{{ t('beta_setup.sample_recommended') }}</span>
-              <span class="beta-setup__path-icon" aria-hidden="true"><i class="bi bi-people"></i></span>
-              <strong>{{ t('beta_setup.sample') }}</strong>
-              <small>{{ t('beta_setup.sample_help_long') }}</small>
-            </button>
+          <button ref="addButton" type="button" class="beta-setup__path beta-setup__path--solo" :class="{ 'is-selected': adding }" :disabled="busy" :aria-expanded="adding" aria-controls="beta-student-form" @click="toggleAdding">
+            <span class="beta-setup__path-icon" aria-hidden="true"><i class="bi bi-person-plus"></i></span>
+            <strong>{{ t('beta_setup.add') }}</strong>
+            <small>{{ t('beta_setup.add_help') }}</small>
+          </button>
 
-            <button ref="addButton" type="button" class="beta-setup__path" :class="{ 'is-selected': adding }" :disabled="busy" :aria-expanded="adding" aria-controls="beta-student-form" @click="toggleAdding">
-              <span class="beta-setup__path-icon" aria-hidden="true"><i class="bi bi-person-plus"></i></span>
-              <strong>{{ t('beta_setup.add') }}</strong>
-              <small>{{ t('beta_setup.add_help') }}</small>
-            </button>
+          <form v-if="adding" id="beta-student-form" class="beta-setup__student-form" @submit.prevent="addStudent">
+            <label for="beta-student-name" class="form-label">{{ t('beta_setup.student_name') }}</label>
+            <input id="beta-student-name" ref="studentInput" v-model="studentName" class="form-control" maxlength="120" required :disabled="busy" autocomplete="off" aria-describedby="beta-student-help">
+            <p id="beta-student-help" class="beta-setup__hint">{{ t('beta_setup.sample_help') }}</p>
+            <div class="beta-setup__student-actions">
+              <button class="btn btn-primary" :disabled="busy || !studentName.trim()">{{ t(busy ? 'beta_setup.saving' : 'beta_setup.add') }}</button>
+              <button type="button" class="btn btn-link" :disabled="busy" @click="toggleAdding">{{ t('beta_setup.cancel') }}</button>
+            </div>
+          </form>
+        </template>
 
-            <form v-if="adding" id="beta-student-form" class="beta-setup__student-form" @submit.prevent="addStudent">
-              <label for="beta-student-name" class="form-label">{{ t('beta_setup.student_name') }}</label>
-              <input id="beta-student-name" ref="studentInput" v-model="studentName" class="form-control" maxlength="120" required :disabled="busy" autocomplete="off" aria-describedby="beta-student-help">
-              <p id="beta-student-help" class="beta-setup__hint">{{ t('beta_setup.sample_help') }}</p>
-              <div class="beta-setup__student-actions">
-                <button class="btn btn-primary" :disabled="busy || !studentName.trim()">{{ t(busy ? 'beta_setup.saving' : 'beta_setup.add') }}</button>
-                <button type="button" class="btn btn-link" :disabled="busy" @click="toggleAdding">{{ t('beta_setup.cancel') }}</button>
-              </div>
-            </form>
+        <template v-else-if="stage === 'demo_pack'">
+          <p class="beta-setup__eyebrow">{{ t('beta_setup.demo_step') }}</p>
+          <h1 ref="heading" tabindex="-1">{{ t('beta_setup.demo_pack_title') }}</h1>
+          <p class="beta-setup__lede">{{ t('beta_setup.demo_pack_lede') }}</p>
+          <ul class="beta-setup__demo-list">
+            <li v-for="item in demoPackItems" :key="item"><i class="bi bi-check2-circle" aria-hidden="true"></i>{{ t(`beta_setup.demo_pack_items.${item}`) }}</li>
+          </ul>
+        </template>
 
-            <button type="button" class="beta-setup__path" :disabled="busy" @click="importOpen = true">
-              <span class="beta-setup__path-icon" aria-hidden="true"><i class="bi bi-file-earmark-arrow-up"></i></span>
-              <strong>{{ t('beta_setup.import') }}</strong>
-              <small>{{ t(initial.real_imports ? 'beta_setup.import_help' : 'beta_setup.import_limited') }}</small>
-            </button>
-          </div>
-          <p class="beta-setup__hint beta-setup__sample-note"><i class="bi bi-info-circle" aria-hidden="true"></i>{{ t('beta_setup.beta_students') }}</p>
+        <template v-else>
+          <p class="beta-setup__eyebrow">{{ t('beta_setup.demo_step') }}</p>
+          <h1 ref="heading" tabindex="-1">{{ t('beta_setup.demo_play_title') }}</h1>
+          <p class="beta-setup__lede">{{ t('beta_setup.demo_play_body') }}</p>
+          <div class="beta-setup__demo-note"><i class="bi bi-stars" aria-hidden="true"></i><p>{{ t('beta_setup.demo_play_note') }}</p></div>
         </template>
 
         <p v-if="error" class="beta-setup__error" role="alert">{{ error }}</p>
@@ -122,23 +132,22 @@
       </button>
       <span v-else class="beta-setup__dock-spacer" aria-hidden="true"></span>
       <div class="beta-setup__dock-actions">
-        <button v-if="stage === 'students'" type="button" class="btn btn-link" :disabled="busy || adding" @click="complete">{{ t('beta_setup.skip') }}</button>
+        <button v-if="stage === 'student'" type="button" class="btn btn-link" :disabled="busy || adding" @click="advance">{{ t('beta_setup.skip') }}</button>
         <button v-if="stage === 'focus'" type="button" class="btn btn-link" :disabled="busy" @click="advance">{{ t('beta_setup.focus_skip') }}</button>
         <button
           type="button"
           class="btn btn-primary beta-setup__continue"
           :disabled="busy || !canAdvance || adding"
-          @click="stage === 'students' ? complete() : advance()"
+          @click="stage === 'demo_play' ? complete() : advance()"
         >
           {{ primaryLabel }}
-          <kbd v-if="stage !== 'students'" class="beta-setup__enter" aria-hidden="true">⏎</kbd>
+          <kbd v-if="stage !== 'demo_play'" class="beta-setup__enter" aria-hidden="true">⏎</kbd>
           <i v-else class="bi bi-arrow-right" aria-hidden="true"></i>
         </button>
       </div>
     </footer>
 
     <p class="beta-setup__footer"><i class="bi bi-heart" aria-hidden="true"></i>{{ t('beta_setup.footer') }}</p>
-    <TeacherStudentImportWizard :open="importOpen" :groups="initial.groups" :default-group-id="initial.groups[0]?.id" :real-imports="initial.real_imports" @close="importOpen = false" @finished="onImported" @view-students="importOpen = false" />
   </main>
 </template>
 
@@ -149,14 +158,14 @@ import { http } from '../scripts/api/learning'
 import { teacherErrorMessage } from '../scripts/teacher/errors'
 import { pushAppToast } from '../utils/appToast'
 import TeacherSignInState from '../components/teacher/TeacherSignInState.vue'
-import TeacherStudentImportWizard from '../components/teacher/TeacherStudentImportWizard.vue'
 import BetaTeacherJourney from '../components/teacher/BetaTeacherJourney.vue'
 
 const props = defineProps({ initial: { type: Object, required: true } })
 const { t } = useI18n()
 
-const stages = ['intro', 'profile', 'focus', 'students']
+const stages = ['intro', 'name', 'context', 'size', 'focus', 'student', 'demo_pack', 'demo_play']
 const totalSteps = stages.length
+const demoPackItems = ['students', 'assignments', 'plans', 'attendance', 'messages']
 const state = ref(props.initial.state)
 const name = ref(props.initial.name)
 const context = ref(state.value.context || '')
@@ -172,9 +181,7 @@ const addButton = ref(null)
 const adding = ref(false)
 const added = ref(Boolean(props.initial.has_students))
 const studentName = ref('')
-const importOpen = ref(false)
 let studentRequestId = null
-let sampleRequestId = null
 
 const contexts = [
   { value: 'independent', icon: 'bi-person' },
@@ -191,27 +198,26 @@ const focusIcons = { hifz: 'bi-journal-bookmark', nazra: 'bi-eyeglasses', tajwee
 const stepIndex = computed(() => Math.max(0, stages.indexOf(stage.value)))
 const canGoBack = computed(() => stage.value !== 'intro')
 const canAdvance = computed(() => {
-  if (stage.value === 'profile') return Boolean(name.value.trim())
-  if (stage.value === 'students') return !adding.value
+  if (stage.value === 'name') return Boolean(name.value.trim())
+  if (stage.value === 'student') return !adding.value
   return true
 })
 const primaryLabel = computed(() => {
   if (busy.value) return t('beta_setup.saving')
   if (stage.value === 'intro') return t('beta_setup.begin')
-  if (stage.value === 'students') return t('beta_setup.finish')
+  if (stage.value === 'demo_play') return t('beta_setup.finish')
   return t('beta_setup.continue')
 })
 
 function stageFromState(step) {
-  if (step === 'profile') return 'profile'
+  if (step === 'profile') return 'name'
   if (step === 'focus') return 'focus'
-  if (step === 'students') return 'students'
+  if (step === 'students') return 'student'
   return 'intro'
 }
 
 function expireSession() {
   sessionExpired.value = true
-  importOpen.value = false
 }
 
 onMounted(() => {
@@ -233,10 +239,10 @@ async function focusHeading() {
 
 function onEnter(event) {
   if (event.key !== 'Enter' || event.metaKey || event.ctrlKey || event.altKey) return
-  if (busy.value || adding.value || importOpen.value || stage.value === 'students') return
+  if (busy.value || adding.value || stage.value === 'student' || stage.value === 'demo_play') return
   const tag = event.target?.tagName
   if (tag === 'TEXTAREA' || tag === 'BUTTON' || event.target?.isContentEditable) return
-  if (stage.value === 'profile' && tag === 'INPUT' && event.target?.type === 'text' && !name.value.trim()) return
+  if (stage.value === 'name' && tag === 'INPUT' && event.target?.type === 'text' && !name.value.trim()) return
   event.preventDefault()
   advance()
 }
@@ -266,10 +272,18 @@ function advance() {
     return run(async () => {
       const { data } = await http.patch('/teacher/onboarding', { action: 'continue' })
       state.value = data.state
-      stage.value = 'profile'
+      stage.value = 'name'
     })
   }
-  if (stage.value === 'profile') {
+  if (stage.value === 'name') {
+    stage.value = 'context'
+    return
+  }
+  if (stage.value === 'context') {
+    stage.value = 'size'
+    return
+  }
+  if (stage.value === 'size') {
     return run(async () => {
       const { data } = await http.patch('/teacher/onboarding', {
         action: 'continue',
@@ -292,21 +306,45 @@ function advance() {
         focus: focus.value,
       })
       state.value = data.state
-      stage.value = 'students'
+      stage.value = 'student'
     })
+  }
+  if (stage.value === 'student') {
+    stage.value = 'demo_pack'
+    return
+  }
+  if (stage.value === 'demo_pack') {
+    stage.value = 'demo_play'
   }
 }
 
 function goBack() {
-  if (stage.value === 'profile' && state.value.step === 'welcome') {
-    stage.value = 'intro'
-    return
+  if (stage.value === 'intro') return
+  if (stage.value === 'context') { stage.value = 'name'; return }
+  if (stage.value === 'size') { stage.value = 'context'; return }
+  if (stage.value === 'demo_pack') { stage.value = 'student'; return }
+  if (stage.value === 'demo_play') { stage.value = 'demo_pack'; return }
+  if (stage.value === 'name') {
+    return run(async () => {
+      const { data } = await http.patch('/teacher/onboarding', { action: 'back' })
+      state.value = data.state
+      stage.value = 'intro'
+    })
   }
-  return run(async () => {
-    const { data } = await http.patch('/teacher/onboarding', { action: 'back' })
-    state.value = data.state
-    stage.value = stageFromState(data.state.step)
-  })
+  if (stage.value === 'student') {
+    return run(async () => {
+      const { data } = await http.patch('/teacher/onboarding', { action: 'back' })
+      state.value = data.state
+      stage.value = 'focus'
+    })
+  }
+  if (stage.value === 'focus') {
+    return run(async () => {
+      const { data } = await http.patch('/teacher/onboarding', { action: 'back' })
+      state.value = data.state
+      stage.value = data.state.step === 'profile' ? 'size' : 'intro'
+    })
+  }
 }
 
 function complete() {
@@ -321,10 +359,6 @@ async function toggleAdding() {
   error.value = ''
   await nextTick()
   ;(adding.value ? studentInput.value : addButton.value)?.focus()
-}
-
-function onImported(batch) {
-  if (Number(batch?.rows_imported) > 0) added.value = true
 }
 
 function addStudent() {
@@ -342,15 +376,6 @@ function addStudent() {
   })
 }
 
-function addSample() {
-  return run(async () => {
-    sampleRequestId ||= crypto.randomUUID()
-    await http.post('/teacher/onboarding/students/sample', { request_id: sampleRequestId })
-    sampleRequestId = null
-    added.value = true
-    pushAppToast({ kind: 'success', message: t('beta_setup.sample_added') })
-  })
-}
 </script>
 
 <style scoped>
@@ -369,7 +394,7 @@ function addSample() {
 .beta-setup__badge { display: inline-flex; align-items: center; gap: 8px; color: var(--accent-strong); border: 1px solid var(--border); background: var(--accent-light); border-radius: 24px; padding: 7px 12px; font-size: .67rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; }
 .beta-setup__badge > span { width: 6px; height: 6px; background: var(--accent); border-radius: 50%; }
 .beta-setup__time { display: flex; align-items: center; gap: 7px; color: var(--text-muted); font-size: .75rem; }
-.beta-setup__meter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.beta-setup__meter { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
 .beta-setup__meter > span { height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--border) 80%, transparent); transition: background .25s ease, transform .25s ease; }
 .beta-setup__meter > .is-done, .beta-setup__meter > .is-current { background: var(--accent); }
 .beta-setup__meter > .is-current { transform: scaleY(1.35); }
@@ -410,7 +435,13 @@ function addSample() {
 .beta-setup__path small { color: var(--text-muted); font-size: .78rem; line-height: 1.55; }
 .beta-setup__student-form { padding: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; }
 .beta-setup__student-actions { display: flex; gap: 10px; margin-top: 16px; }
-.beta-setup__sample-note { margin-top: 18px; }
+.beta-setup__path--solo { max-width: 100%; }
+.beta-setup__demo-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.beta-setup__demo-list li { display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-strong); font-size: .86rem; line-height: 1.55; }
+.beta-setup__demo-list i { color: var(--accent-strong); font-size: 1rem; margin-top: 2px; }
+.beta-setup__demo-note { display: flex; align-items: flex-start; gap: 12px; margin-top: 8px; padding: 18px; border-radius: 16px; background: color-mix(in srgb, var(--accent) 8%, var(--surface-strong)); border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--border)); }
+.beta-setup__demo-note i { color: var(--accent-strong); font-size: 1.2rem; }
+.beta-setup__demo-note p { margin: 0; color: var(--text-muted); font-size: .84rem; line-height: 1.7; }
 .beta-setup__success { display: flex; align-items: flex-start; gap: 12px; background: var(--success-soft); border: 1px solid color-mix(in srgb, var(--success) 35%, transparent); border-radius: 14px; padding: 16px; margin-bottom: 18px; font-size: .82rem; }
 .beta-setup__success i { color: var(--success); font-size: 1.15rem; }
 .beta-setup__success p { margin: 4px 0 0; font-size: .76rem; line-height: 1.6; }

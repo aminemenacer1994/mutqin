@@ -5,7 +5,7 @@
       <div class="teacher-page-header__aside d-flex flex-wrap align-items-center gap-2">
         <button type="button" class="btn btn-primary btn-sm" @click="$emit('add-student')"><i class="bi bi-person-plus" aria-hidden="true"></i>{{ t('beta_setup.add') }}</button>
         <span class="teacher-page-count">{{ meta.total || students.length }} {{ t('teacher.kpi_students') }}</span>
-        <button type="button" class="btn btn-outline-secondary btn-sm" data-tour="teacher-import-students" @click="$emit('import-students')">
+        <button v-if="!hideImport" type="button" class="btn btn-outline-secondary btn-sm" data-tour="teacher-import-students" @click="$emit('import-students')">
           <i class="bi bi-upload" aria-hidden="true"></i>
           {{ t('teacher.import_title') }}
         </button>
@@ -111,8 +111,8 @@
         :variant="hasFilters ? 'no-results' : 'empty'"
         :title="t(emptyTitleKey)"
         :description="t(emptyDescriptionKey)"
-        :action-label="hasFilters ? t('teacher.clear_filters') : t('teacher.import_empty_action')"
-        @action="hasFilters ? resetFilters() : $emit('import-students')"
+        :action-label="hasFilters ? t('teacher.clear_filters') : (hideImport ? t('beta_setup.add') : t('teacher.import_empty_action'))"
+        @action="hasFilters ? resetFilters() : (hideImport ? $emit('add-student') : $emit('import-students'))"
       />
     </div>
     <template v-else-if="students.length || refreshing">
@@ -179,6 +179,7 @@ export default {
     loadingMore: { type: Boolean, default: false },
     formatWhen: { type: Function, required: true },
     directoryStudents: { type: Array, default: () => [] },
+    hideImport: { type: Boolean, default: false },
   },
   emits: ['add-student', 'update:filters', 'search', 'queue-search', 'page', 'open-student', 'assign-revision', 'assign-selected', 'import-students', 'open-messages', 'restore-student'],
   data() {

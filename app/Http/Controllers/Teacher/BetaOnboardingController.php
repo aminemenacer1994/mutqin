@@ -141,6 +141,7 @@ class BetaOnboardingController extends Controller
                 }
             } elseif (! $state['completed'] && $data['action'] === 'complete') {
                 abort_unless($state['step'] === 'students', 422);
+                app(TeacherOnboardingMigration::class)->ensureBetaDemoClassroom($user);
                 $stored['status'] = 'completed';
                 $stored['completed_at'] = now()->toIso8601String();
                 if ($request->hasSession()) {
@@ -211,19 +212,12 @@ class BetaOnboardingController extends Controller
             $migration = app(TeacherOnboardingMigration::class);
             $existing = app(StudentAccessAuthorizer::class)->authorizedStudentIds($teacher);
             if ($existing->isEmpty()) {
-                $creation = Request::create('/', 'POST', [
-                    'student_names' => implode("\n", TeacherOnboardingMigration::DEMO_NAMES),
-                ]);
-                $batch = $migration->createNamedStudentBatch($teacher, $creation);
-                $batch = app(StudentImportCommitService::class)->commit($teacher, $batch->fresh());
-                if ($batch->rows_imported < 1 || $batch->error_summary) {
-                    throw ValidationException::withMessages(['sample' => __('ui.teacher_onboarding_import_failed')]);
-                }
-                $receipts[$requestId] = $batch->id;
+                $migration->ensureBetaDemoClassroom($teacher);
+                $receipts[$requestId] = 'seeded';
             } else {
+                $migration->seedDemoClassroom($teacher);
                 $receipts[$requestId] = 'existing';
             }
-            $migration->seedDemoClassroom($teacher);
             $stored['beta']['student_requests'] = $receipts;
             $teacher->storeTeacherOnboarding($stored);
 

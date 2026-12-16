@@ -258,6 +258,8 @@
   body:has([data-platform-shell="teacher"]) .teacher-dialog:not(.teacher-dialog--full-mobile) .modal-content { height: auto !important; min-height: 0 !important; max-height: calc(var(--teacher-dialog-vvh, 100dvh) - 32px) !important; border-radius: 16px; }
   body:has([data-platform-shell="teacher"]) .teacher-dialog:not(.teacher-dialog--full-mobile) .modal-body { min-height: 0; overflow-y: auto; padding: 16px; }
   body:has([data-platform-shell="teacher"]) .teacher-dialog.teacher-reopen-dialog { pointer-events: auto; background: color-mix(in srgb, var(--teacher-text) 30%, transparent); }
+  body:has([data-platform-shell="teacher"]) .teacher-dialog.teacher-add-student .modal-footer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  body:has([data-platform-shell="teacher"]) .teacher-dialog.teacher-add-student .modal-footer .btn { width: 100%; justify-content: center; }
   body:has([data-platform-shell="teacher"]) .teacher-dialog :is(button, .btn-close) { min-height: 44px; min-width: 44px; }
   body:has([data-platform-shell="teacher"]) .teacher-dialog .btn-close { box-sizing: border-box; padding: 12px; margin: 0; }
   body:has([data-platform-shell="teacher"]) .teacher-dialog :is(.teacher-form-grid--task, .teacher-form-pair) { display: grid; grid-template-columns: minmax(0, 1fr); }

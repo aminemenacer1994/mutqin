@@ -690,6 +690,24 @@ class TeacherOnboardingMigration
         return $emails;
     }
 
+    /** Idempotent demo roster + assignments + plan for private beta onboarding completion. */
+    public function ensureBetaDemoClassroom(User $teacher): void
+    {
+        $authorizer = app(StudentAccessAuthorizer::class);
+        if ($authorizer->authorizedStudentIds($teacher)->isEmpty()) {
+            $creation = Request::create('/', 'POST', [
+                'student_names' => implode("\n", self::DEMO_NAMES),
+            ]);
+            $batch = $this->createNamedStudentBatch($teacher, $creation);
+            $batch = app(StudentImportCommitService::class)->commit($teacher, $batch->fresh());
+            if ($batch->rows_imported < 1 || $batch->error_summary) {
+                throw ValidationException::withMessages(['demo' => __('ui.teacher_onboarding_import_failed')]);
+            }
+        }
+
+        $this->seedDemoClassroom($teacher);
+    }
+
     public function seedDemoClassroom(User $teacher): void
     {
         try {

@@ -11,6 +11,13 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
+ASSETS = ROOT / "scripts/brand-assets"
+GOLD_MARK_PATH = ASSETS / "logo_main.gold.png"
+GOLD_DARK_WORDMARK_PATH = ASSETS / "dark_logo.gold.png"
+GOLD_ICON_MARK_PATH = ASSETS / "icon-mark.gold.png"
+WORDMARK_SRC_PATH = ASSETS / "logo.wordmark.png"
+GOLD_EMAIL_PATH = ASSETS / "logo_email.gold.png"
+
 MARK_PATH = ROOT / "public/icons/icon-mark.png"
 LOGO_MAIN_PATH = ROOT / "public/images/logo_main.png"
 LOGO_WORDMARK_PATH = ROOT / "public/images/logo.png"
@@ -21,7 +28,7 @@ ICONS = PUBLIC / "icons"
 MANIFEST_PATH = PUBLIC / "manifest.webmanifest"
 
 # Bump in config/mutqin.php brand_icons.version and public/sw.js BRAND_ICONS_VERSION when shipping new icons.
-DEFAULT_BRAND_ICONS_VERSION = "20261216a"
+DEFAULT_BRAND_ICONS_VERSION = "20261216b"
 
 # Brand tokens (resources/sass/app.scss — light + dark)
 INK_LIGHT = (22, 56, 47)  # #16382f
@@ -47,7 +54,7 @@ def is_background_pixel(r: int, g: int, b: int, a: int) -> bool:
 
 
 def recolor_rgba(img: Image.Image, rgb: tuple[int, int, int]) -> Image.Image:
-    """Replace ink pixels with brand colour; keep alpha for anti-aliasing."""
+    """Replace ink pixels with brand colour; preserve source alpha for crisp edges."""
     src = img.convert("RGBA")
     out = Image.new("RGBA", src.size)
     tr, tg, tb = rgb
@@ -60,30 +67,31 @@ def recolor_rgba(img: Image.Image, rgb: tuple[int, int, int]) -> Image.Image:
             if is_background_pixel(r, g, b, a):
                 px_out[x, y] = (0, 0, 0, 0)
                 continue
-            lum = (r * 0.299 + g * 0.587 + b * 0.114)
-            na = min(255, int(a * max(0.35, min(1.0, lum / 215.0))))
-            px_out[x, y] = (tr, tg, tb, na if na > 0 else a)
+            px_out[x, y] = (tr, tg, tb, a)
     return out
 
 
 def refresh_logo_rasters() -> tuple[Image.Image, Image.Image]:
-    """Re-ink raster logos and return (light_mark, dark_mark) masters for tiles."""
-    gold_main = Image.open(LOGO_MAIN_PATH).convert("RGBA")
-    gold_dark_word = Image.open(LOGO_DARK_WORDMARK_PATH).convert("RGBA")
+    """Re-ink raster logos from gold masters; return (light_mark, dark_mark) for tiles."""
+    if not GOLD_MARK_PATH.is_file():
+        raise SystemExit(f"Missing brand master: {GOLD_MARK_PATH}")
+
+    gold_main = Image.open(GOLD_MARK_PATH).convert("RGBA")
+    gold_dark_word = Image.open(GOLD_DARK_WORDMARK_PATH).convert("RGBA")
 
     light_mark = recolor_rgba(gold_main, INK_LIGHT)
     dark_mark = recolor_rgba(gold_main, INK_DARK)
     light_mark.save(LOGO_MAIN_PATH, format="PNG", optimize=True)
     recolor_rgba(gold_dark_word, INK_DARK).save(LOGO_DARK_WORDMARK_PATH, format="PNG", optimize=True)
-    recolor_rgba(Image.open(LOGO_WORDMARK_PATH).convert("RGBA"), INK_LIGHT).save(
+    recolor_rgba(Image.open(WORDMARK_SRC_PATH).convert("RGBA"), INK_LIGHT).save(
         LOGO_WORDMARK_PATH, format="PNG", optimize=True
     )
-    recolor_rgba(Image.open(MARK_PATH).convert("RGBA"), INK_LIGHT).save(
+    recolor_rgba(Image.open(GOLD_ICON_MARK_PATH).convert("RGBA"), INK_LIGHT).save(
         MARK_PATH, format="PNG", optimize=True
     )
 
-    if LOGO_EMAIL_PATH.is_file():
-        recolor_rgba(Image.open(LOGO_EMAIL_PATH).convert("RGBA"), INK_LIGHT).save(
+    if GOLD_EMAIL_PATH.is_file():
+        recolor_rgba(Image.open(GOLD_EMAIL_PATH).convert("RGBA"), INK_LIGHT).save(
             LOGO_EMAIL_PATH, format="PNG", optimize=True
         )
 
@@ -215,6 +223,8 @@ def compose_brand_tile_icon(
     draw.rounded_rectangle((0, 0, canvas - 1, canvas - 1), radius=radius, fill=tile_bg + (255,))
 
     base_w, base_h, pad_x, pad_y = 176, 200, 40, 28
+    if canvas <= 48:
+        base_w, base_h, pad_x, pad_y = 192, 218, 32, 19
     if inset != 1.0:
         base_w = int(base_w * inset)
         base_h = int(base_h * inset)

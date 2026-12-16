@@ -8681,6 +8681,13 @@
                                 <i class="bi bi-chevron-right nav-link-chevron d-lg-none" aria-hidden="true"></i>
                             </a>
                             @endif
+                            @if ($teacherBetaEnforced && Auth::user()->isTeacher() && ! $onParentWorkspace)
+                            <a class="nav-link nav-link-home {{ request()->routeIs('home', 'preview.home') ? 'active' : '' }}" href="{{ route('home') }}">
+                                <i class="bi bi-house-door nav-link-icon" aria-hidden="true"></i>
+                                <span class="nav-link-copy"><strong>{{ __('ui.teacher_beta_preview_nav') }}</strong><small class="d-lg-none">{{ __('ui.teacher_beta_preview_nav_sub') }}</small></span>
+                                <i class="bi bi-chevron-right nav-link-chevron d-lg-none" aria-hidden="true"></i>
+                            </a>
+                            @endif
                             @if (Auth::user()->isTeacher() && ! $onParentWorkspace)
                             <a class="nav-link nav-link-dashboard {{ request()->routeIs('teacher.dashboard', 'teacher.onboarding') ? 'active' : '' }}" href="{{ route('teacher.dashboard') }}" data-tour="nav-dashboard">
                                 <i class="bi bi-speedometer2 nav-link-icon" aria-hidden="true"></i>

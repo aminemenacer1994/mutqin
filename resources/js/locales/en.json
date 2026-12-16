@@ -9905,6 +9905,10 @@
     "mobile_multiple_students": "Assign to multiple students",
     "mobile_existing_student": "This email belongs to an existing student. Confirm to add them to this class using the existing enrolment rules.",
     "mobile_student_invalid": "Check the student name and email, then try again.",
+    "add_student_title": "Add a student",
+    "add_student_lede": "Use a real name and email if you are inviting a learner. For beta practice, fictional details work too.",
+    "add_student_email_hint": "Practice emails can use any address you control. We never share student emails.",
+    "add_student_suggest_email": "Use a suggested practice email",
     "nav_tasks_short": "Tasks",
     "nav_reviews": "Recitation reviews",
     "nav_reviews_short": "Reviews",
@@ -13312,7 +13316,7 @@
     "got_it": "Got it",
     "tips": {
       "overview": "See your class at a glance. Start an assignment or open a student from here.",
-      "students": "Manage your class and open each student’s record. Import a CSV to add several students at once.",
+      "students": "Manage your class and open each student’s record. Add students one at a time from here.",
       "assignments": "Create practice tasks and review completed work. Choose students and a due date to get started.",
       "plans": "Organise lessons into a learning plan. Track each student’s next steps here.",
       "attendance": "Record who attended each lesson. Select your class and lesson to mark attendance.",
@@ -13446,6 +13450,21 @@
     "sample": "Start with sample students",
     "sample_recommended": "Recommended",
     "sample_help_long": "Adds five fictional students, sample assignments, and a memorisation plan.",
-    "sample_added": "Sample classroom ready."
+    "sample_added": "Sample classroom ready.",
+    "demo_step": "Your sandbox",
+    "students_optional_title": "Add a student now? (optional)",
+    "students_optional_body": "Your demo classroom is added on the next step. You can still add one practice learner here if you like.",
+    "demo_pack_title": "Your demo classroom loads next",
+    "demo_pack_lede": "When you continue, Mutqin adds a starter pack so every area of the workspace has something to explore.",
+    "demo_pack_items": {
+      "students": "5 sample students with fictional details",
+      "assignments": "4 practice assignments across hifz, nazra, revision, and tajweed",
+      "plans": "1 active memorisation plan",
+      "attendance": "A register ready for you to mark sessions",
+      "messages": "Student conversations ready to try"
+    },
+    "demo_play_title": "Play around freely",
+    "demo_play_body": "Everything in the demo pack is yours to edit, delete, or replace. Nothing here connects to real learners until you add them.",
+    "demo_play_note": "Tip: use the ? button beside each page title whenever you want a short reminder of what that area does."
   }
 }

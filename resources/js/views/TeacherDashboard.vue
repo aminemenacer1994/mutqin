@@ -94,7 +94,7 @@
               @open-attendance="openView('attendance')"
               @open-messages="openView('messages')"
               @create-assignment="startAssignment"
-              @import-students="openStudentImport"
+              @import-students="teacherBeta ? openStudentAdd() : openStudentImport()"
               @open-settings="openView('settings')"
               @review-recitation="reviewRecitation"
               @dismiss-guidance="dismissGuidance"
@@ -111,6 +111,7 @@
               :loading-more="studentsLoadingMore"
               :format-when="formatWhen"
               :directory-students="directoryStudents"
+              :hide-import="teacherBeta"
               @update:filters="updateFilters"
               @search="loadStudents(1, false, { soft: true })"
               @queue-search="queueStudentSearch"
@@ -231,7 +232,7 @@
           @select="openView"
         />
 
-        <TeacherAddStudent :open="studentAddOpen" :groups="teacherGroups.filter(group => group.teaches !== false)" :allowed="auth?.beta_real_student_imports !== false" @close="studentAddOpen = false" @created="onStudentImportFinished" />
+        <TeacherAddStudent :open="studentAddOpen" :teacher-id="auth?.id" :groups="teacherGroups.filter(group => group.teaches !== false)" :allowed="auth?.beta_real_student_imports !== false" @close="studentAddOpen = false" @created="onStudentImportFinished" />
         <TeacherStudentImportWizard
           :open="studentImportOpen"
           :groups="teacherGroups"
@@ -402,6 +403,10 @@ export default {
       const taught = groups.find((group) => group.teaches)
       return taught?.id || groups[0]?.id || null
     })
+    function openStudentAdd() {
+      studentAddOpen.value = true
+      if (!dashboard.teacherGroups.value?.length) dashboard.loadTeacherGroups()
+    }
     function openStudentImport() {
       studentImportOpen.value = true
       if (!dashboard.teacherGroups.value?.length) dashboard.loadTeacherGroups()
@@ -576,6 +581,7 @@ export default {
       rosterRefreshKey,
       defaultImportGroupId,
       studentAddOpen, focusedConversation, messageStudentId,
+      openStudentAdd,
       openStudentImport,
       closeStudentImport,
       tourOpen,

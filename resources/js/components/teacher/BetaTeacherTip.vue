@@ -86,7 +86,6 @@ function onKeydown(event) {
 }
 onMounted(() => {
   mounted = true
-  if (guidance && !guidance.dismissed.value.includes(props.section)) show()
   window.addEventListener('resize', place)
   window.addEventListener('scroll', place, true)
   window.visualViewport?.addEventListener('resize', place)
