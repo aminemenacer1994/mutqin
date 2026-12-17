@@ -9924,6 +9924,7 @@
     "profile_progress_week": "This week",
     "profile_progress_week_help": "Sabaq {sabaq} · Sabqi {sabqi} · Manzil {manzil}",
     "profile_plan_title": "Learning plan and assignments",
+    "profile_progress_empty": "Memorisation progress will show here once this student has practice on record.",
     "profile_plan_empty": "No learning plan yet.",
     "profile_open_plan": "Open learning plan",
     "profile_upcoming_title": "Upcoming",

@@ -1,4 +1,4 @@
-import { defaultAyahRange } from './taskTypes'
+import { applyTeacherTaskType, defaultAyahRange } from './taskTypes'
 import { defaultAssignmentSessionSettings } from './assignmentListeningSettings'
 
 export const TEACHER_VIEWS = ['overview', 'students', 'student', 'plans', 'assignments', 'attendance', 'messages', 'settings']
@@ -44,7 +44,8 @@ export function teacherMobileMoreNav() {
 /** Profile sections. Older links still resolve through canonicalTeacherProfileSection. */
 export const TEACHER_PROFILE_TABS = [
   { id: 'tasks', label: 'teacher.tab_homework', icon: 'bi bi-clipboard-check' },
-  { id: 'progress', label: 'teacher.tab_progress', icon: 'bi bi-graph-up' },
+  { id: 'recitations', label: 'teacher.tab_recitations', icon: 'bi bi-stars' },
+  { id: 'memorisation', label: 'teacher.tab_progress', icon: 'bi bi-graph-up' },
   { id: 'attendance', label: 'teacher.nav_attendance', icon: 'bi bi-calendar-check' },
 ]
 
@@ -52,6 +53,7 @@ export { canonicalTeacherProfileSection, teacherProfileFetchSection } from './pr
 
 export const TEACHER_ACCOUNT_TABS = [
   { id: 'profile', label: 'teacher.tab_profile', icon: 'bi bi-person' },
+  { id: 'preferences', label: 'dashboard.settings_preferences_tab', icon: 'bi bi-sliders' },
   { id: 'classes', label: 'teacher.account_classes', icon: 'bi bi-people' },
   { id: 'photo', label: 'dashboard.settings_photo_tab', icon: 'bi bi-camera' },
 ]
@@ -71,22 +73,17 @@ export function defaultTeacherDueDate() {
 export function defaultAssignmentForm(surahs = []) {
   const surahNumber = '1'
   const range = defaultAyahRange(surahs, surahNumber)
-  return {
-    task_type: 'nazra',
-    activity: 'nazra',
-    kind: 'practice',
-    hifz_category: 'sabqi',
-    recording_required: false,
+  return applyTeacherTaskType({
     student_id: '',
     surah_number: surahNumber,
     ayah_start: range.ayah_start,
     ayah_end: range.ayah_end,
-    repetition_target: 1,
+    repetition_target: 3,
     due_at: defaultTeacherDueDate(),
     priority: 'normal',
     feedback: '',
     session_settings: defaultAssignmentSessionSettings(),
-  }
+  }, 'hifz')
 }
 
 export function defaultStudentFilters() {

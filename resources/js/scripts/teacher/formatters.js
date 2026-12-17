@@ -485,7 +485,7 @@ export function teacherAttentionAction(student, t) {
     return {
       id: 'review_recitation',
       label: t('teacher.overview_action_review'),
-      section: 'ai',
+      section: 'recitations',
       focus: { attemptId: student.attention_awaiting_attempt_id },
     }
   }
@@ -521,12 +521,12 @@ export function teacherAttentionAction(student, t) {
     return { id: 'assign', label: t('teacher.assign_revision'), assign: true }
   }
   if (low) {
-    return { id: 'progress', label: t('teacher.overview_action_progress'), section: 'ai', focus: null }
+    return { id: 'progress', label: t('teacher.overview_action_progress'), section: 'memorisation', focus: null }
   }
   if (student?.repeated_absence || student?.active_7 === false || !student?.last_activity_at) {
     return { id: 'message', label: t('teacher.message_student'), section: 'messages', focus: null }
   }
-  return { id: 'progress', label: t('teacher.overview_action_progress'), section: 'ai', focus: null }
+  return { id: 'progress', label: t('teacher.overview_action_progress'), section: 'memorisation', focus: null }
 }
 
 export function scoreBadgeTone(score) {

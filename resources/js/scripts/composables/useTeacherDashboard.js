@@ -658,7 +658,8 @@ export function useTeacherDashboard(authRef) {
   }
 
   function learningSubviewFor(section) {
-    if (section === 'progress') return 'recite'
+    if (section === 'recitations') return 'recite'
+    if (section === 'memorisation') return 'memorisation'
     return 'memorisation'
   }
 
@@ -719,7 +720,38 @@ export function useTeacherDashboard(authRef) {
     try {
       const period = options.period === 'month' || options.period === 'week' ? options.period : monitorPeriod.value
       monitorPeriod.value = period
-      const nextProfile = await learningApi.getTeacherStudent(id, profileFetchSection(resolved), { period })
+      const apiSection = profileFetchSection(resolved)
+      if (apiSection === null) {
+        if (requestId !== profileRequestId || epoch !== navigationEpoch) return
+        let base = sameStudent && profile.value?.student ? profile.value : null
+        if (!base) {
+          base = await learningApi.getTeacherStudent(id, 'tasks', { period })
+          if (requestId !== profileRequestId || epoch !== navigationEpoch) return
+        }
+        const tasksKey = resolveProfileSection('tasks')
+        const payloads = {
+          ...(profileSectionPayloads.value[studentKey] || {}),
+          ...(base.payload ? { [tasksKey]: profileSectionPayloads.value[studentKey]?.[tasksKey] || base.payload } : {}),
+          [resolved]: profileSectionPayloads.value[studentKey]?.[resolved] || {},
+        }
+        profileSectionPayloads.value = {
+          ...profileSectionPayloads.value,
+          [studentKey]: payloads,
+        }
+        profile.value = {
+          ...base,
+          section: resolved,
+          payload: payloads[resolved],
+          sectionPayloads: payloads,
+        }
+        view.value = 'student'
+        if (!quiet) {
+          recordRecentStudentView(profile.value?.student)
+          syncUrl(pushHistory)
+        }
+        return
+      }
+      const nextProfile = await learningApi.getTeacherStudent(id, apiSection, { period })
       if (requestId !== profileRequestId || epoch !== navigationEpoch) return
       const payloads = {
         ...(profileSectionPayloads.value[studentKey] || {}),

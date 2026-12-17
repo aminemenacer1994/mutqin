@@ -1,21 +1,25 @@
 const PROFILE_HOMEWORK = new Set(['tasks', 'homework'])
-const PROFILE_PROGRESS = new Set(['progress', 'ai', 'recite', 'recitation', 'revision', 'focus', 'weak', 'analytics', 'practice', 'reports', 'memorisation', 'learning', 'history'])
+const PROFILE_RECITATIONS = new Set(['ai', 'recite', 'recitation', 'history', 'recitations'])
+const PROFILE_MEMORISATION = new Set(['memorisation', 'analytics', 'reports', 'focus', 'weak', 'revision', 'practice', 'learning'])
 const PROFILE_DETAILS = new Set(['details', 'guardians', 'notes', 'profile'])
 
-/** Map a stored or linked section onto Homework, Progress, or Attendance. Messages and details stay actions, not tabs. */
+/** Map a stored or linked section onto Homework, Recitations, Progress (memorisation), or Attendance. */
 export function canonicalTeacherProfileSection(section) {
   const value = String(section || '')
   if (PROFILE_HOMEWORK.has(value)) return 'tasks'
   if (value === 'attendance') return 'attendance'
   if (PROFILE_DETAILS.has(value)) return 'details'
   if (value === 'messages') return 'tasks'
-  if (PROFILE_PROGRESS.has(value)) return 'progress'
+  if (value === 'progress') return 'recitations'
+  if (PROFILE_RECITATIONS.has(value)) return 'recitations'
+  if (PROFILE_MEMORISATION.has(value)) return 'memorisation'
   return 'tasks'
 }
 
-/** API section that already holds the data for a profile tab. */
+/** API section that holds the data for a profile tab; null skips a round-trip (meta-only tabs). */
 export function teacherProfileFetchSection(section) {
-  if (section === 'progress') return 'ai'
+  if (section === 'recitations') return 'ai'
+  if (section === 'memorisation') return null
   if (section === 'tasks') return 'tasks'
   if (section === 'messages') return 'tasks'
   return 'overview'

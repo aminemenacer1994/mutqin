@@ -603,7 +603,7 @@ export default {
     },
     reviewHref() {
       const id = this.form.student_id || this.studentId || this.detailPlan?.student?.id
-      return `/teacher?view=student&student=${id}&section=ai`
+      return `/teacher?view=student&student=${id}&section=recitations`
     },
     detailPlan() { return this.plans.find((plan) => Number(plan.id) === Number(this.detailId)) || null },
     detailPlanVoiceItem() {
@@ -937,7 +937,8 @@ export default {
         }
       } else {
         this.form = blankForm(this.studentId)
-        this.form.title = ''
+        this.form.title = this.t('teacher.plan_default_title')
+        this.applyDefaultPlanPassage(this.form)
       }
       this.initialForm = this.formSignature()
       this.composerOpen = true
@@ -949,6 +950,16 @@ export default {
       this.composerOpen = false
       this.editingPlan = null
       this.step = 1
+    },
+    applyDefaultPlanPassage(form) {
+      const hifz = this.hifz || this.profile?.meta?.hifz
+      const next = hifz?.next || hifz?.lessons?.next
+      const item = form?.items?.[0]
+      if (!item || !next?.surah_number) return
+      item.surah_number = Number(next.surah_number)
+      item.ayah_start = Number(next.ayah_start || 1)
+      item.ayah_end = Number(next.ayah_end || next.ayah_start || item.ayah_start)
+      if (next.surah_name) item.surah_name = next.surah_name
     },
     goToStep(next) {
       const target = Math.min(3, Math.max(1, Number(next) || 1))

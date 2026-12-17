@@ -57,7 +57,7 @@
             <span class="teacher-priority-card__reason">{{ aiSummaryLead }}</span>
           </p>
         </div>
-        <button type="button" class="btn btn-primary btn-sm teacher-priority-card__review" @click="$emit('change-section', 'progress')">
+        <button type="button" class="btn btn-primary btn-sm teacher-priority-card__review" @click="$emit('change-section', 'recitations')">
           <i class="bi bi-play-circle" aria-hidden="true"></i>
           {{ aiSummaryActionLabel }}
         </button>
@@ -110,7 +110,7 @@
         <div class="teacher-profile-sheet__copy">
           <strong>{{ t('teacher.profile_activity_title') }}</strong>
         </div>
-        <button type="button" class="btn btn-outline-secondary btn-sm" @click="$emit('change-section', 'progress')">{{ t('teacher.tab_progress') }}</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" @click="$emit('change-section', 'recitations')">{{ t('teacher.tab_recitations') }}</button>
       </header>
       <ul class="teacher-activity-list teacher-profile-activity">
         <li v-for="row in activity" :key="row.id">

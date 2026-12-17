@@ -90,9 +90,9 @@
             @unsent-change="unsent.tasks = $event"
           />
         </KeepAlive>
-        <div v-if="section === 'progress' && !sectionRefreshing" class="teacher-stack teacher-profile-progress">
+        <div v-if="section === 'recitations' && !sectionRefreshing" class="teacher-stack teacher-profile-progress">
             <header class="teacher-profile-progress__head">
-              <h2 class="teacher-profile-progress__title">{{ t('teacher.tab_progress') }}<BetaTeacherTip section="progress" /></h2>
+              <h2 class="teacher-profile-progress__title">{{ t('teacher.tab_recitations') }}</h2>
               <p class="teacher-profile-progress__lead">{{ t('teacher.ai_assessment_history') }}</p>
             </header>
             <div class="teacher-profile-progress__body card">
@@ -106,6 +106,23 @@
                   @clear-focus="$emit('clear-focus')"
                   @reviewed="$emit('refresh')"
                 />
+              </div>
+            </div>
+          </div>
+          <div v-if="section === 'memorisation' && !sectionRefreshing" class="teacher-stack teacher-profile-progress">
+            <header class="teacher-profile-progress__head">
+              <h2 class="teacher-profile-progress__title">{{ t('teacher.tab_progress') }}<BetaTeacherTip section="progress" /></h2>
+            </header>
+            <div class="teacher-profile-progress__body card">
+              <div class="card-body">
+                <TeacherHifzProgress
+                  v-if="profileHifz"
+                  :student-id="profile.student.id"
+                  :hifz="profileHifz"
+                  :format-when="formatWhen"
+                  @assign="$emit('prefill-recommendation', $event)"
+                />
+                <TeacherEmpty v-else :message="t('teacher.profile_progress_empty')" />
               </div>
             </div>
           </div>
@@ -138,6 +155,7 @@ import TeacherStudentProfileAi from './profile/TeacherStudentProfileAi.vue'
 import TeacherStudentProfileAttendance from './profile/TeacherStudentProfileAttendance.vue'
 import TeacherStudentProfileDetails from './profile/TeacherStudentProfileDetails.vue'
 import TeacherStudentProfileTasks from './profile/TeacherStudentProfileTasks.vue'
+import TeacherHifzProgress from './profile/TeacherHifzProgress.vue'
 import TeacherWorkspaceSkeleton from './TeacherWorkspaceSkeleton.vue'
 import { setMobileRefreshGuard } from '../../scripts/mobile/mobileRefreshGuards'
 
@@ -150,6 +168,7 @@ export default {
     TeacherStudentProfileAttendance,
     TeacherStudentProfileDetails,
     TeacherStudentProfileTasks,
+    TeacherHifzProgress,
     TeacherWorkspaceSkeleton,
   },
   mixins: [i18nMixin],
@@ -201,6 +220,9 @@ export default {
         ? this.profile.payload
         : (this.profile.sectionPayloads?.[this.section] || this.profile.payload)
       return { ...this.profile, payload }
+    },
+    profileHifz() {
+      return this.profile?.meta?.hifz || null
     },
     resolvedFocusTaskId() {
       return this.taskFocus?.taskId || this.focusTaskId
