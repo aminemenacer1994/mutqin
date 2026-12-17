@@ -23,8 +23,9 @@
             <i class="bi bi-camera" aria-hidden="true"></i>
             {{ t('profile.avatar_upload') }}
           </label>
-          <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="busy || !canRemove" @click="removeAvatar">
-            {{ t('profile.avatar_remove') }}
+          <button type="button" class="btn btn-outline-secondary btn-sm mutqin-avatar-editor__remove" :disabled="busy || !canRemove" :aria-label="t('profile.avatar_remove')" @click="removeAvatar">
+            <i class="bi bi-trash3 mutqin-avatar-editor__remove-icon" aria-hidden="true"></i>
+            <span>{{ t('profile.avatar_remove') }}</span>
           </button>
         </div>
       </div>
@@ -418,6 +419,7 @@ export default {
   align-items: center;
   gap: 0.35rem;
 }
+.mutqin-avatar-editor__remove-icon { display: none; }
 .mutqin-avatar-editor__presets-wrap {
   margin-top: 1rem;
   padding-top: 1rem;

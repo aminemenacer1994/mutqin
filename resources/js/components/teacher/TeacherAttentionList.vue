@@ -15,6 +15,7 @@
           </span>
         </span>
         <span class="teacher-attention-list__action">{{ action(student).label }}</span>
+        <i class="bi bi-chevron-right teacher-attention-list__chev" aria-hidden="true"></i>
       </button>
 
     </li>

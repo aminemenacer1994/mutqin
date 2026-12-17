@@ -53,7 +53,10 @@
         <form v-if="teacherBeta" method="post" action="/teacher/onboarding" class="mb-3">
           <input type="hidden" name="_token" :value="csrfToken">
           <input type="hidden" name="action" value="restart">
-          <button class="btn btn-outline-secondary btn-sm">{{ t('beta_setup.restart') }}</button>
+          <button class="btn btn-outline-secondary btn-sm teacher-account__restart" :aria-label="t('beta_setup.restart')">
+            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+            <span>{{ t('beta_setup.restart') }}</span>
+          </button>
         </form>
         <div class="teacher-account__identity">
           <ProfileAvatar

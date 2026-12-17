@@ -137,7 +137,9 @@
               <span>{{ item.statusLabel }}</span>
             </span>
             <span class="teacher-task-row__controls">
-              <button type="button" class="btn btn-sm btn-primary teacher-task-row__review" :aria-label="`${rowPrimaryLabel(item)}: ${item.studentName}`" @click="runRowPrimary(item)">{{ rowPrimaryLabel(item) }}</button>
+              <button type="button" class="btn btn-sm btn-primary teacher-task-row__review teacher-task-row__review--icon" :aria-label="`${rowPrimaryLabel(item)}: ${item.studentName}`" @click="runRowPrimary(item)">
+                <i class="bi" :class="item.taskStateBase === 'WAITING_REVIEW' ? 'bi-chat-left-text' : 'bi-arrow-right'" aria-hidden="true"></i>
+              </button>
               <div v-if="item.canManage && item.taskStateBase !== 'DONE' && item.taskStateBase !== 'WAITING_REVIEW'" class="teacher-plan-menu">
                 <DashIconButton
                   :label="t('teacher.task_more')"

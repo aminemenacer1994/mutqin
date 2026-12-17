@@ -144,13 +144,13 @@
 
       <div class="teacher-attendance__roster-panel">
         <div class="teacher-attendance__toolbar teacher-attendance__toolbar--register" role="group" :aria-label="t('teacher.filters')">
-          <label v-if="groups.length > 1" class="teacher-attendance__field">
+          <label v-if="!mobileShell && groups.length > 1" class="teacher-attendance__field">
             <span class="teacher-attendance__field-label">{{ t('teacher.attendance_group') }}</span>
             <select v-model="groupId" class="form-select form-select-sm" @change="load">
               <option v-for="group in groups" :key="group.id" :value="group.id">{{ group.name }}</option>
             </select>
           </label>
-          <label v-if="lessonsOnFocusDay.length > 1" class="teacher-attendance__field">
+          <label v-if="!mobileShell && lessonsOnFocusDay.length > 1" class="teacher-attendance__field">
             <span class="teacher-attendance__field-label">{{ t('teacher.attendance_schedule_name') }}</span>
             <select v-model="selectedLessonId" class="form-select form-select-sm">
               <option v-for="lesson in lessonsOnFocusDay" :key="lesson.id" :value="lesson.id">
@@ -168,7 +168,7 @@
               autocomplete="off"
             >
           </label>
-          <label class="teacher-attendance__field">
+          <label v-if="!mobileShell" class="teacher-attendance__field">
             <span class="teacher-attendance__field-label">{{ t('teacher.attendance_status') }}</span>
             <select v-model="registerStatusFilter" class="form-select form-select-sm">
               <option value="">{{ t('teacher.task_filter_all') }}</option>
@@ -176,16 +176,42 @@
               <option v-for="option in registerStatusOptions" :key="option.id" :value="option.id">{{ t(option.label) }}</option>
             </select>
           </label>
-          <label v-if="mobileShell" class="teacher-attendance__field">
-            <span class="teacher-attendance__field-label">{{ t('teacher.attendance_schedule_date') }}</span>
-            <input
-              :value="focusDay"
-              type="date"
-              class="form-control form-control-sm"
-              :max="today"
-              @change="onDatePicked($event.target.value)"
-            >
-          </label>
+          <TeacherMobileFilters v-if="mobileShell" class="teacher-attendance__mobile-filters">
+            <div class="teacher-attendance__mobile-filter-fields">
+              <label v-if="groups.length > 1" class="teacher-attendance__field">
+                <span class="teacher-attendance__field-label">{{ t('teacher.attendance_group') }}</span>
+                <select v-model="groupId" class="form-select form-select-sm" @change="load">
+                  <option v-for="group in groups" :key="`m-${group.id}`" :value="group.id">{{ group.name }}</option>
+                </select>
+              </label>
+              <label v-if="lessonsOnFocusDay.length > 1" class="teacher-attendance__field">
+                <span class="teacher-attendance__field-label">{{ t('teacher.attendance_schedule_name') }}</span>
+                <select v-model="selectedLessonId" class="form-select form-select-sm">
+                  <option v-for="lesson in lessonsOnFocusDay" :key="`m-${lesson.id}`" :value="lesson.id">
+                    {{ lesson.title || t('teacher.attendance_lesson_untitled') }}
+                  </option>
+                </select>
+              </label>
+              <label class="teacher-attendance__field">
+                <span class="teacher-attendance__field-label">{{ t('teacher.attendance_status') }}</span>
+                <select v-model="registerStatusFilter" class="form-select form-select-sm">
+                  <option value="">{{ t('teacher.task_filter_all') }}</option>
+                  <option value="unmarked">{{ t('teacher.attendance_unmarked') }}</option>
+                  <option v-for="option in registerStatusOptions" :key="`m-${option.id}`" :value="option.id">{{ t(option.label) }}</option>
+                </select>
+              </label>
+              <label class="teacher-attendance__field">
+                <span class="teacher-attendance__field-label">{{ t('teacher.attendance_schedule_date') }}</span>
+                <input
+                  :value="focusDay"
+                  type="date"
+                  class="form-control form-control-sm"
+                  :max="today"
+                  @change="onDatePicked($event.target.value)"
+                >
+              </label>
+            </div>
+          </TeacherMobileFilters>
         </div>
 
       <p
@@ -449,6 +475,7 @@ import {
   snapshotAttendanceDay,
 } from '../../scripts/teacher/attendanceUndo.js'
 import { studentMatchesQuery } from '../../scripts/teacher/studentDirectory'
+import TeacherMobileFilters from './TeacherMobileFilters.vue'
 import TeacherWorkspaceSkeleton from './TeacherWorkspaceSkeleton.vue'
 import ProfileAvatar from '../shared/ProfileAvatar.vue'
 import { registerMobileRefreshHandler } from '../../scripts/mobile/mobileRefreshHub'
@@ -464,7 +491,7 @@ const ATTENDANCE_SNAPSHOT_FIELDS = [
 
 export default {
   name: 'TeacherAttendanceSection',
-  components: { TeacherFeedback, BetaTeacherTip, TeacherDialog, TeacherPagination, TeacherWorkspaceSkeleton, ProfileAvatar },
+  components: { TeacherFeedback, BetaTeacherTip, TeacherDialog, TeacherPagination, TeacherMobileFilters, TeacherWorkspaceSkeleton, ProfileAvatar },
   mixins: [i18nMixin, teacherViewportMixin],
   inject: { teacherWorkspaceState: { default: null } },
   props: {
