@@ -156,7 +156,10 @@
 
     </article>
       <template v-if="detailPhase === 'submitted' && canComplete && lifecycle !== 'revision_requested'" #footer>
-        <button type="button" class="btn btn-primary" :disabled="Boolean(actionBusy)" @click="markComplete">{{ t('teacher.task_mark_complete') }}</button>
+        <div class="teacher-homework-detail__actions">
+          <button type="button" class="btn btn-outline-secondary" :disabled="Boolean(actionBusy)" @click="requestRevision">{{ t('teacher.task_request_revision') }}</button>
+          <button type="button" class="btn btn-primary" :disabled="Boolean(actionBusy)" @click="markComplete">{{ t('teacher.task_mark_complete') }}</button>
+        </div>
       </template>
       <template v-else-if="detailPhase === 'todo'" #footer>
         <label v-if="selectedRecordingRequired" class="btn btn-primary mb-0">
@@ -777,7 +780,7 @@ export default {
     },
     async requestRevision() {
       if (!this.canRequestRevision || this.actionBusy) return
-      const note = this.revisionNote.trim()
+      const note = this.revisionNote.trim() || String(this.$refs.composer?.draftText?.() || '').trim()
       if (!note) {
         this.actionError = this.t('teacher.correction_feedback_placeholder')
         return

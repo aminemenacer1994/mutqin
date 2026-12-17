@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Support\DemoRecitationAudio;
 use App\Support\TeacherBeta;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -434,6 +435,59 @@ class BetaReleaseRegressionTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors('files');
         $this->assertDatabaseMissing('users', ['email' => 'sara@example.test']);
         $this->assertFalse(TeacherBeta::realStudentImportsEnabled());
+    }
+
+    public function test_mutqin_ai_and_localhost_beta_hosts_split_homework_and_import_rules(): void
+    {
+        config([
+            'mutqin.teacher_beta.enabled' => true,
+            'mutqin.teacher_beta.host' => 'beta.mutqin.ai',
+            'app.url' => 'https://mutqin.ai',
+            'mutqin.teacher_features_enabled' => true,
+            'mutqin.learner_teacher_section_enabled' => true,
+        ]);
+        URL::forceRootUrl('https://mutqin.ai');
+        $this->withServerVariables(['HTTP_HOST' => 'mutqin.ai']);
+
+        $this->assertFalse(TeacherBeta::enforced());
+
+        [$teacher, $student, $group] = $this->classroom('host.public.teacher@school.test', 'Host Public Student');
+        $nazra = $this->storeTask($teacher, $student, 'nazra', 1, 1, 2, ['recording_required' => false]);
+        $recipientId = (int) $nazra['recipients'][0]['id'];
+
+        $this->actingAs($teacher)->postJson(route('api.teacher.groups.imports.store', $group), [
+            'files' => [UploadedFile::fake()->createWithContent('roster.csv', "email,name\nmutqin.import@example.test,Mutqin Import\n")],
+        ])->assertCreated();
+
+        $learnerComplete = $this->actingAs($student)->postJson(route('api.me.assignments.complete', $recipientId));
+        $this->assertNotSame(403, $learnerComplete->status(), 'mutqin.ai must not apply beta learner blocks');
+
+        config([
+            'mutqin.teacher_beta.host' => '127.0.0.1',
+            'app.url' => 'http://127.0.0.1:8126',
+        ]);
+        URL::forceRootUrl('http://127.0.0.1:8126');
+        $this->withServerVariables(['HTTP_HOST' => '127.0.0.1', 'SERVER_NAME' => '127.0.0.1']);
+
+        $this->assertTrue(TeacherBeta::enforced(Request::create('http://127.0.0.1:8126/teacher')));
+
+        [$localTeacher, $localStudent, $localGroup] = $this->classroom('host.local.teacher@school.test', 'Host Local Student');
+        $localNazra = $this->storeTask($localTeacher, $localStudent, 'nazra', 1, 3, 4, ['recording_required' => false]);
+        $localRecipientId = (int) $localNazra['recipients'][0]['id'];
+
+        $this->actingAs($localStudent)->postJson(route('api.me.assignments.complete', $localRecipientId))->assertForbidden();
+        $this->actingAs($localTeacher)->postJson(route('api.teacher.groups.imports.store', $localGroup), [
+            'files' => [UploadedFile::fake()->createWithContent('roster.csv', "email,name\nblocked@example.test,Blocked\n")],
+        ])->assertUnprocessable()->assertJsonValidationErrors('files');
+
+        $recorded = $this->actingAs($localTeacher)->post(route('api.teacher.assignment-recipients.submission', $localRecipientId))
+            ->assertOk()
+            ->assertJsonPath('recipient.status', AssignmentStatus::AwaitingConfirmation->value);
+        $this->assertNotSame(AssignmentStatus::Completed->value, $recorded->json('recipient.status'));
+
+        $this->actingAs($localTeacher)->postJson(route('api.teacher.assignment-recipients.approve', $localRecipientId))
+            ->assertOk()
+            ->assertJsonPath('recipient.status', AssignmentStatus::Completed->value);
     }
 
     public function test_feedback_validation_rate_limit_and_teacher_cap_behaviour(): void

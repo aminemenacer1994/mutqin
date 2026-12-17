@@ -102,6 +102,35 @@
       </section>
 
       <section
+        v-else-if="selectedSection === 'preferences'"
+        class="card teacher-account teacher-account__preferences"
+        :aria-labelledby="preferencesHeadingId"
+      >
+        <div class="teacher-account__section-head">
+          <span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-sliders"></i></span>
+          <div>
+            <h2 :id="preferencesHeadingId">{{ t('parent.settings_workspace_title') }}</h2>
+            <p>{{ t('parent.settings_workspace_hint') }}</p>
+          </div>
+        </div>
+        <p v-if="workspaceError" class="teacher-account__error" role="alert">{{ workspaceError }}</p>
+        <div class="learner-settings__form">
+          <label :for="themeFieldId">{{ t('parent.settings_theme_label') }}</label>
+          <p class="teacher-meta mb-2">{{ t('parent.settings_theme_help') }}</p>
+          <select
+            :id="themeFieldId"
+            class="form-select"
+            :value="workspaceDraft.theme"
+            :disabled="workspaceSaving"
+            @change="setThemeChoice($event.target.value)"
+          >
+            <option v-for="mode in themeModes" :key="mode.id" :value="mode.id">{{ t(`parent.settings_theme_${mode.id}`) }}</option>
+          </select>
+          <p v-if="workspaceNotice" class="teacher-meta mt-3 mb-0" role="status">{{ workspaceNotice }}</p>
+        </div>
+      </section>
+
+      <section
         v-else-if="selectedSection === 'photo'"
         class="card teacher-account teacher-account__photo"
       >
@@ -157,6 +186,7 @@ import { i18nMixin } from '../../mixins/i18nMixin'
 import { metricScopeText, studentHomeworkHeaderLine } from '../../scripts/teacher/homeworkMonitor'
 import { TEACHER_ACCOUNT_TABS } from '../../scripts/teacher/constants'
 import { learningApi } from '../../scripts/api/learning'
+import { THEME_MODES, getSavedTheme, setGlobalTheme } from '../../utils/theme'
 import TeacherDialog from './TeacherDialog.vue'
 export default {
   name: 'TeacherSettingsSection',
@@ -184,6 +214,8 @@ export default {
       panelId: `teacher-account-panel-${uid}`,
       tabPrefix: `teacher-account-tab-${uid}`,
       profileHeadingId: `teacher-account-profile-${uid}`,
+      preferencesHeadingId: `teacher-account-preferences-${uid}`,
+      themeFieldId: `teacher-account-theme-${uid}`,
       classesHeadingId: `teacher-account-classes-${uid}`,
       reportsHeadingId: `teacher-account-reports-${uid}`,
       connectionsHeadingId: `teacher-account-connections-${uid}`,
@@ -200,6 +232,12 @@ export default {
       inviteBusy: false,
       inviteCode: '',
       classPeriod: 'week',
+      workspaceDraft: { theme: getSavedTheme() },
+      workspaceBaseline: getSavedTheme(),
+      workspaceSaving: false,
+      workspaceNotice: '',
+      workspaceError: '',
+      themeModes: THEME_MODES,
     }
   },
   computed: {
@@ -283,6 +321,14 @@ export default {
       }
     },
     errorMessage(error) { const errors = error?.response?.data?.errors; const first = errors ? Object.values(errors).flat().find(Boolean) : ''; return first || teacherErrorMessage(error, this.t.bind(this)) },
+    setThemeChoice(themeId) {
+      const theme = String(themeId || 'light')
+      this.workspaceDraft.theme = theme
+      this.workspaceError = ''
+      setGlobalTheme(theme, { persist: true })
+      this.workspaceBaseline = theme
+      this.workspaceNotice = this.t('parent.settings_workspace_saved')
+    },
     async loadOrganisationConnections() {
       try {
         const [memberships, pending] = await Promise.all([

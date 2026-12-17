@@ -8,10 +8,10 @@
       "expected": "419"
     },
     {
-      "browser": "chromium",
-      "page": "http://127.0.0.1:8126/teacher?view=messages&roster=active&period=week&sort=newest",
-      "actual": "page.evaluate: Execution context was destroyed, most likely because of a navigation",
-      "screenshot": "docs/qa/screenshots/chromium-failure.png"
+      "browser": "webkit",
+      "page": "http://127.0.0.1:8126/teacher?view=overview&mutqin_chunk_reload=1",
+      "actual": "page.goto: Navigation to \"http://127.0.0.1:8126/teacher?view=assignments\" is interrupted by another navigation to \"http://127.0.0.1:8126/teacher?view=overview&mutqin_chunk_reload=1\"\nCall log:\n  - navigating to \"http://127.0.0.1:8126/teacher?view=assignments\", waiting until \"domcontentloaded\"\n",
+      "screenshot": "docs/qa/screenshots/webkit-failure.png"
     }
   ],
   "consoleErrors": [
@@ -25,23 +25,19 @@
     },
     {
       "browser": "firefox",
+      "message": "[JavaScript Error: \"downloadable font: download failed (font-family: \"Amiri\" style:normal weight:400 stretch:100 src index:0): status=2152398850 source: https://fonts.gstatic.com/s/amiri/v30/J7aRnpd8CGxBHpUutLMS7JNK.woff2\"]"
+    },
+    {
+      "browser": "firefox",
       "message": "[JavaScript Error: \"downloadable font: download failed (font-family: \"Amiri\" style:normal weight:400 stretch:100 src index:0): status=2152398850 source: https://fonts.gstatic.com/s/amiri/v30/J7aRnpd8CGxBHpUrtLMS7JNKIjk.woff2\"]"
     },
     {
       "browser": "firefox",
-      "message": "[JavaScript Error: \"downloadable font: download failed (font-family: \"Amiri\" style:normal weight:400 stretch:100 src index:0): status=2152398850 source: https://fonts.gstatic.com/s/amiri/v30/J7aRnpd8CGxBHpUutLMS7JNK.woff2\"]"
+      "message": "[mutqin] api_network JSHandle@object"
     },
     {
       "browser": "webkit",
       "message": "Viewport argument key \"interactive-widget\" not recognized and ignored."
-    },
-    {
-      "browser": "webkit",
-      "message": "[mutqin] bootstrap {name: ChunkLoadError, message: Loading chunk feedback-modal failed.\n(error: http:…feedback-modal.js?id=v207-93e8b340e213-20261216b), stack: @http://127.0.0.1:8126/js/app.js:53727:38\n@http://…7.0.0.1:8126/js/app.js:20777:304\nPromise@[native…, kind: bootstrap, feature: feedback-modal}"
-    },
-    {
-      "browser": "webkit",
-      "message": "/127.0.0.1:8126/api/client-errors due to access control checks."
     },
     {
       "browser": "webkit",
@@ -50,6 +46,22 @@
     {
       "browser": "webkit",
       "message": "Viewport argument key \"interactive-widget\" not recognized and ignored."
+    },
+    {
+      "browser": "webkit",
+      "message": "Viewport argument key \"interactive-widget\" not recognized and ignored."
+    },
+    {
+      "browser": "webkit",
+      "message": "Viewport argument key \"interactive-widget\" not recognized and ignored."
+    },
+    {
+      "browser": "webkit",
+      "message": "[mutqin] api_network {name: AxiosError, message: Network Error, stack: handleError@http://127.0.0.1:8126/js/app.js:45494:84, kind: api_network, feature: app}"
+    },
+    {
+      "browser": "webkit",
+      "message": "/127.0.0.1:8126/api/client-errors due to access control checks."
     },
     {
       "browser": "webkit",

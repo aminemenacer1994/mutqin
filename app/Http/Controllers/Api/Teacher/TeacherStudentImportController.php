@@ -14,6 +14,7 @@ use App\Services\Organisations\StudentImportCommitService;
 use App\Services\Organisations\StudentImportDuplicateResolver;
 use App\Services\Organisations\StudentImportRowFinalizer;
 use App\Support\Imports\StudentImportParserRegistry;
+use App\Support\TeacherBeta;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -79,6 +80,15 @@ class TeacherStudentImportController extends Controller
 
         /** @var list<UploadedFile> $uploaded */
         $uploaded = $request->file('files', []);
+        $pasted = trim((string) ($data['pasted_text'] ?? ''));
+
+        if (TeacherBeta::enforced() && ! TeacherBeta::realStudentImportsEnabled()) {
+            if ($uploaded !== [] || $pasted !== '') {
+                throw ValidationException::withMessages([
+                    'files' => [__('ui.teacher_beta_real_students_locked')],
+                ]);
+            }
+        }
 
         $batch = $batches->create(
             $user,
