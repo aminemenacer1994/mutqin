@@ -365,6 +365,24 @@ html[data-theme="dark"] .teacher-dialog,
   box-shadow: 0 1px 2px color-mix(in srgb, var(--teacher-text, #24302a) 7%, transparent);
 }
 
+html[data-theme="dark"] .teacher-dashboard :is(.teacher-metric, .teacher-pane, .teacher-profile,
+  .teacher-table-shell, .teacher-homework-card, .teacher-plan-card,
+  .teacher-attendance, .teacher-notification, .teacher-calendar,
+  .teacher-student-card, .teacher-review-queue, .teacher-record-card),
+html[data-theme="dark"] .teacher-dialog :is(.modal-content, .teacher-playback, .teacher-task-conversation) {
+  box-shadow: none;
+}
+
+.teacher-dashboard .teacher-pane--warn {
+  border-color: color-mix(in srgb, var(--semantic-attention-border) 50%, var(--teacher-line));
+  background-color: color-mix(in srgb, var(--semantic-attention-bg) 38%, var(--teacher-surface));
+}
+
+html[data-theme="dark"] .teacher-dashboard .teacher-pane--warn {
+  background-color: color-mix(in srgb, var(--semantic-attention-bg) 48%, var(--teacher-surface));
+  background-image: none;
+}
+
 .teacher-dashboard :is(.teacher-metric, .teacher-homework-card, .teacher-plan-card,
   .teacher-student-card, .teacher-record-card) {
   background-color: color-mix(in srgb, var(--teacher-surface, #fff) 94%, var(--semantic-neutral-icon) 6%);

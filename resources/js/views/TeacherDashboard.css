@@ -89,8 +89,9 @@ html[data-theme="dark"] :is(.teacher-dashboard, .teacher-dialog, .teacher-audio-
 :is(.teacher-dashboard, .teacher-dialog) :is(.btn, .form-control, .form-select) { font-family: inherit; font-size: 14px; border-radius: var(--teacher-radius-sm); }
 :is(.teacher-dashboard, .teacher-dialog) .btn { display: inline-flex; flex: 0 0 auto; width: auto; min-height: var(--teacher-control-height); align-items: center; justify-content: center; gap: 8px; padding: 8px 14px; font-weight: 600; line-height: 1.35; box-shadow: none; }
 :is(.teacher-dashboard, .teacher-dialog) .btn-sm { min-height: 36px; padding: 7px 12px; font-size: 13px; }
-:is(.teacher-dashboard, .teacher-dialog) .btn-primary { color: var(--on-accent, #fff) !important; background: var(--accent-strong) !important; border: 1px solid var(--accent-strong) !important; }
-:is(.teacher-dashboard, .teacher-dialog) .btn-primary:hover:not(:disabled) { background: var(--accent) !important; border-color: var(--accent) !important; transform: none; }
+:is(.teacher-dashboard, .teacher-dialog) .btn-primary { color: var(--on-accent, #fff) !important; background: var(--accent-strong) !important; border: 1px solid var(--accent-strong) !important; box-shadow: none !important; }
+:is(.teacher-dashboard, .teacher-dialog) .btn-primary:hover:not(:disabled),
+:is(.teacher-dashboard, .teacher-dialog) .btn-primary:focus-visible { background: var(--accent) !important; border-color: var(--accent) !important; transform: none; box-shadow: none !important; }
 html[data-theme="dark"] :is(.teacher-dashboard, .teacher-dialog) .btn-primary { color: #21180f !important; background: var(--accent) !important; border-color: var(--accent) !important; }
 :is(.teacher-dashboard, .teacher-dialog) .btn-outline-secondary { color: var(--teacher-text); border-color: var(--teacher-line); background: var(--teacher-surface); }
 :is(.teacher-dashboard, .teacher-dialog) .btn-outline-secondary:hover { background: var(--teacher-surface-hover); border-color: var(--teacher-line-strong); }
@@ -3618,7 +3619,7 @@ button.teacher-overview-facts__card:hover, button.teacher-overview-facts__card:f
 .teacher-student-tasks__action-group--review { padding-top: 4px; }
 .teacher-student-tasks__action-title { margin: 0; color: var(--teacher-text-soft); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
 .teacher-student-tasks__action-group--review .teacher-student-tasks__action-title { color: var(--teacher-accent-ink); }
-.teacher-student-tasks__row-actions .teacher-task-row__review.is-emphasis { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
+.teacher-student-tasks__row-actions .teacher-task-row__review.is-emphasis { box-shadow: none; }
 .teacher-student-tasks__actions { flex-wrap: wrap; justify-content: flex-start; gap: 8px; }
 .teacher-student-tasks__reschedule { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
 .teacher-student-tasks__reschedule label { display: grid; gap: 4px; font-size: 12px; }
@@ -3858,7 +3859,7 @@ button.teacher-overview-facts__card:hover, button.teacher-overview-facts__card:f
   .teacher-dashboard .teacher-record-card.is-line .btn { transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease, box-shadow 180ms ease; }
   .teacher-dashboard .teacher-record-card.is-line .btn:hover:not(:disabled) { transform: translateY(-1px); }
   .teacher-dashboard .teacher-record-card.is-line .btn:active:not(:disabled) { transform: translateY(0); box-shadow: none; }
-  .teacher-dashboard .teacher-record-card.is-line .btn-primary:hover:not(:disabled) { box-shadow: 0 3px 8px color-mix(in srgb, var(--accent) 22%, transparent); }
+  .teacher-dashboard .teacher-record-card.is-line .btn-primary:hover:not(:disabled) { box-shadow: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .teacher-dashboard .teacher-nav__link,

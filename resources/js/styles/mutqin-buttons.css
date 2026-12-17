@@ -134,9 +134,15 @@ html[data-theme="dark"] .tools-btn.tools-btn-soft:hover:not(:disabled) {
   font-weight: var(--mutqin-btn-font-weight);
   line-height: 1.2;
   cursor: pointer;
+  box-shadow: none;
   transition:
     var(--motion-transition-color, background-color 180ms ease, border-color 180ms ease, color 180ms ease, opacity 180ms ease, box-shadow 150ms ease),
     var(--motion-transition-press, transform 120ms ease);
+}
+
+.btn-primary:hover:not(:disabled),
+.btn-primary:focus-visible {
+  box-shadow: none;
 }
 
 .btn-secondary {

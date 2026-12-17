@@ -92,6 +92,10 @@ html[data-theme="dark"] :is(
   --teacher-shadow: 0 1px 2px rgba(16, 42, 38, 0.04), 0 16px 36px rgba(16, 42, 38, 0.07);
 }
 
+html[data-theme="dark"] :is(.teacher-dashboard, .teacher-dialog, .teacher-audio-drawer, .teacher-recite-modal) {
+  --teacher-shadow: 0 1px 0 color-mix(in srgb, var(--workspace-line) 80%, transparent);
+}
+
 .learner-workspace {
   --dash-bg: var(--workspace-bg);
   --dash-surface: var(--workspace-surface);
@@ -122,8 +126,10 @@ html[data-theme="dark"] :is(
 
 html[data-theme] :is(.teacher-dashboard, .teacher-dialog) .btn-primary,
 html[data-theme] :is(.teacher-dashboard, .teacher-dialog) .btn-primary:hover:not(:disabled),
+html[data-theme] :is(.teacher-dashboard, .teacher-dialog) .btn-primary:focus-visible,
 html[data-theme] .learner-workspace .dash-btn--primary,
 html[data-theme] .learner-workspace .dash-btn--primary:hover:not(:disabled),
+html[data-theme] .learner-workspace .dash-btn--primary:focus-visible,
 html[data-theme] .learner-workspace .dash-continue-card--saved .dash-continue-card__cta,
 html[data-theme] .learner-workspace .dash-continue-card--saved:hover .dash-continue-card__cta,
 html[data-theme] .learner-workspace .dash-continue-card--saved:focus-visible .dash-continue-card__cta,
@@ -132,7 +138,7 @@ html[data-theme] .learner-workspace .dash-jump__link.is-active {
   color: var(--workspace-on-gradient) !important;
   background: var(--workspace-gradient) !important;
   border-color: transparent !important;
-  box-shadow: 0 8px 18px color-mix(in srgb, var(--workspace-accent) 24%, transparent);
+  box-shadow: none;
 }
 
 .teacher-dashboard .teacher-nav__link {
@@ -177,7 +183,11 @@ html[data-theme="sepia"] :is(.teacher-metric, .teacher-pane, .teacher-dashboard 
 }
 
 html[data-theme="dark"] :is(.teacher-metric, .teacher-pane, .teacher-dashboard .teacher-nav, .learner-home__today, .learner-home__checklist, .learner-home__feedback, .learner-home__upcoming, .learner-home__needs-revision, .learner-home__revisions) {
-  background: linear-gradient(180deg, #241c18 0%, #1a1512 100%);
+  background: linear-gradient(
+    180deg,
+    var(--workspace-surface) 0%,
+    color-mix(in srgb, var(--workspace-surface-soft) 72%, var(--workspace-bg)) 100%
+  );
 }
 
 .teacher-hero {
@@ -201,9 +211,11 @@ html[data-theme="dark"] :is(.teacher-metric, .teacher-pane, .teacher-dashboard .
   border-radius: 24px;
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--workspace-accent) 7%, var(--workspace-surface)), var(--workspace-surface) 120px);
-  box-shadow:
-    0 28px 72px color-mix(in srgb, var(--text) 16%, transparent),
-    0 2px 0 color-mix(in srgb, #fff 40%, transparent);
+  box-shadow: 0 28px 72px color-mix(in srgb, var(--text) 16%, transparent);
+}
+
+html[data-theme="dark"] .teacher-dialog .modal-content {
+  box-shadow: 0 28px 72px color-mix(in srgb, #000 42%, transparent);
 }
 
 .teacher-dialog .modal-header,
