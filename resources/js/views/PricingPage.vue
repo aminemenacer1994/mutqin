@@ -74,7 +74,7 @@
                 :href="plan.href"
                 class="pricing-audience__cta"
                 :class="{ 'is-solid': plan.solid }"
-                data-public-register="1"
+                :data-public-register="teacherBetaPreview ? null : '1'"
               >{{ plan.cta }}</a>
               <ul v-if="plan.features.length" class="pricing-audience__features pricing-audience__features--compact">
                 <li v-for="feature in plan.features" :key="feature">{{ feature }}</li>
@@ -452,11 +452,12 @@ export default {
 
     const audienceFeatureList = (id) => ['a', 'b', 'c'].map((key) => t(`homepage.preview.m20.plans.${id}.features.${key}`));
 
+    const teacherBetaPreview = computed(() => typeof window !== 'undefined' && window.mutqinTeacherBetaPreview === true);
     const audiencePlans = computed(() => {
       if (!props.embedded) return [];
       void locale.value;
       const freePeriod = t('homepage.preview.m20.plans.freePeriod');
-      const register = (intent) => publicRegisterHref({ intent });
+      const register = (intent) => (teacherBetaPreview.value ? '/teacher' : publicRegisterHref({ intent }));
       const freePlan = (id) => ({
         id,
         name: t(`homepage.preview.m20.plans.${id}.name`),
@@ -493,7 +494,7 @@ export default {
           priceLabel: t('homepage.preview.m20.plans.individual.priceLabel'),
           hint: t('homepage.preview.m20.plans.individual.hint'),
           secondary: t('homepage.preview.m20.plans.individual.secondary'),
-          secondaryHref: '/pricing',
+          secondaryHref: teacherBetaPreview.value ? '#pricing' : '/pricing',
         },
       ];
     });
@@ -603,6 +604,7 @@ export default {
     return {
       t,
       landingPreview,
+      teacherBetaPreview,
       pageRoot,
       pricingT,
       annualEnabled,

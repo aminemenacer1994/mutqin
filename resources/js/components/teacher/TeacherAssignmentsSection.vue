@@ -254,7 +254,11 @@
     >
       <template v-if="detailItem" #pills>
         <span class="teacher-homework-detail__student" dir="auto">{{ detailItem.studentName }}</span>
-        <span class="teacher-badge" :class="`teacher-badge--${detailItem.statusTone || 'muted'}`">{{ detailStatusLabel }}</span>
+        <span
+          v-if="detailPhase !== 'done'"
+          class="teacher-badge"
+          :class="`teacher-badge--${detailItem.statusTone || 'muted'}`"
+        >{{ detailStatusLabel }}</span>
       </template>
       <template v-if="detailItem && detailItem.recipientPayload">
         <section class="teacher-homework-detail__section" :aria-label="t('teacher.task_detail_breakdown_title')">
@@ -284,12 +288,6 @@
               :evidence="detailItem.evidence"
               :last-attempt="detailItem.recipientPayload?.last_attempt"
             />
-            <TeacherHomeworkStudentProgressField
-              v-model="studentProgressDraft"
-              :disabled="reviewSaving"
-              :previous-status="detailPreviousStudentProgress"
-              @picked="focusFeedback"
-            />
             <TeacherAudioFeedbackComposer
               v-if="detailItem"
               :key="detailItem.recipientId"
@@ -315,12 +313,6 @@
             <TeacherHomeworkSubmissionWordingAudio
               :evidence="detailItem.evidence"
               :last-attempt="detailItem.recipientPayload?.last_attempt"
-            />
-            <TeacherHomeworkStudentProgressField
-              v-if="detailSavedStudentProgress"
-              read-only
-              :model-value="detailSavedStudentProgress"
-              :saved-when="detailSavedStudentProgressWhen"
             />
             <TeacherTaskConversation
               v-if="detailItem.messages?.length"
@@ -472,7 +464,7 @@ import { teacherErrorMessage } from '../../scripts/teacher/errors'
 import TeacherFeedback from './TeacherFeedback.vue'
 import BetaTeacherTip from './BetaTeacherTip.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
-import { assignmentDisplayLabel } from '../../scripts/teacher/taskTypes'
+import { assignmentDisplayLabel, isTajweedTeacherTask } from '../../scripts/teacher/taskTypes'
 import { assignmentHeadline, assignmentPassageKey, assignmentProgressLabel, formatTeacherWhen, studentInitial } from '../../scripts/teacher/formatters'
 import {
   TASK_STATE,
@@ -498,7 +490,6 @@ import TeacherWorkspaceSkeleton from './TeacherWorkspaceSkeleton.vue'
 import TeacherTaskDetailBreakdown from './TeacherTaskDetailBreakdown.vue'
 import TeacherAudioFeedbackComposer from './TeacherAudioFeedbackComposer.vue'
 import TeacherReviewActionBar from './TeacherReviewActionBar.vue'
-import TeacherHomeworkStudentProgressField from './TeacherHomeworkStudentProgressField.vue'
 import TeacherHomeworkSubmissionWordingAudio from './TeacherHomeworkSubmissionWordingAudio.vue'
 import { learningApi } from '../../scripts/api/learning'
 import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
@@ -513,7 +504,6 @@ export default {
     TeacherAssignmentSuggestion,
     TeacherAudioFeedbackComposer,
     TeacherReviewActionBar,
-    TeacherHomeworkStudentProgressField,
     TeacherHomeworkSubmissionWordingAudio,
     TeacherDialog,
     TeacherConsequentialConfirm,
@@ -701,8 +691,8 @@ export default {
         .sort((a, b) => a.name.localeCompare(b.name))
     },
     typeOptions() {
-      const hidden = new Set([this.t('teacher.activity_tajweed')])
-      return [...new Set(this.flatItems.map((item) => item.categoryLabel).filter((label) => label && !hidden.has(label)))]
+      return [...new Set(this.flatItems.map((item) => item.categoryLabel).filter(Boolean))]
+        .filter((type) => !/tajweed/i.test(type))
         .sort((a, b) => a.localeCompare(b))
     },
     taskFilters() {
@@ -726,6 +716,7 @@ export default {
     flatItems() {
       return this.rows.flatMap((row) => {
         const assignment = row.assignment || {}
+        if (isTajweedTeacherTask(assignment)) return []
         const passage = `${assignment.surah_name} ${assignment.ayah_start}–${assignment.ayah_end}`
         const title = assignmentHeadline(assignment, passage)
         const recipients = row.recipients || []
@@ -872,9 +863,7 @@ export default {
       return facts
     },
     detailBadges() {
-      const item = this.detailItem
-      if (!item) return []
-      return [item.statusLabel, this.priorityLabel(item)].filter(Boolean)
+      return []
     },
     detailSignals() {
       const item = this.detailItem

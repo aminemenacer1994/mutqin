@@ -38,7 +38,7 @@ import {
   suggestionAssignmentDraft,
   suggestionStateAfterDismiss,
 } from '../teacher/assignmentSuggestion.js'
-import { applyTeacherTaskType, defaultAyahRange, resolveTeacherTaskType } from '../teacher/taskTypes'
+import { applyTeacherTaskType, defaultAyahRange, isTajweedTeacherTask, resolveTeacherTaskType } from '../teacher/taskTypes'
 import { teacherErrorMessage } from '../teacher/errors'
 import {
   loadRecentStudents,
@@ -640,7 +640,7 @@ export function useTeacherDashboard(authRef) {
     try {
       const payload = await learningApi.getTeacherAssignments()
       if (requestId !== assignmentRequestId) return
-      assignmentRows.value = payload.data || []
+      assignmentRows.value = (payload.data || []).filter((row) => !isTajweedTeacherTask(row?.assignment || row))
       assignmentsSnapshotReady.value = true
       navCache.touch('assignments')
     } catch (err) {

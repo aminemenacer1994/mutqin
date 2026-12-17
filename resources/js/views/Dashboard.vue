@@ -1801,7 +1801,7 @@ import LearnerMyLearningPlan from '../components/teacher/LearnerMyLearningPlan.v
 import { assignmentProgressLabel } from '../scripts/teacher/formatters.js'
 import { formatAppDate, formatRelativeTime, unwrapLocale } from '../utils/i18nFormat.js'
 import { formatMessageClock } from '../utils/appDateTime.js'
-import { assignmentDisplayLabel } from '../scripts/teacher/taskTypes.js'
+import { assignmentDisplayLabel, withoutTajweedTeacherTasks } from '../scripts/teacher/taskTypes.js'
 import { formatLearnerDisplayDate } from '../utils/learnerDisplayDate.js'
 import DashAnimatedNumber from '../components/DashAnimatedNumber.vue'
 import { buildSessionAnalysisView } from '../scripts/sessionAnalysis/buildSessionAnalysisView'
@@ -2374,7 +2374,7 @@ export default {
       return this.support?.learning_plan || null
     },
     supportAssignments() {
-      return Array.isArray(this.support?.assignments) ? this.support.assignments : []
+      return withoutTajweedTeacherTasks(Array.isArray(this.support?.assignments) ? this.support.assignments : [])
     },
     showHomeDailyChecklist() {
       return this.showLearnerTeacherSection && !this.supportLoading && !this.supportError && Boolean(this.support)
@@ -2390,7 +2390,7 @@ export default {
     homeAttentionRows() {
       if (!this.showLearnerTeacherSection || !this.support) return []
       const unread = this.homeFeedback?.unread ? this.homeFeedback : null
-      return buildHomeAttentionRows(this.support.assignments, unread)
+      return buildHomeAttentionRows(this.supportAssignments, unread)
     },
     homeNextAction() {
       if (!this.showLearnerTeacherSection || this.supportLoading || this.supportError || !this.support) return null
@@ -2417,7 +2417,7 @@ export default {
     homeUpcomingTasks() {
       if (!this.showLearnerTeacherSection || !this.support) return []
       return homeUpcomingAssignments(
-        this.support.assignments,
+        this.supportAssignments,
         homeAttentionAssignmentIds(this.homeAttentionRows),
       )
     },
@@ -2430,8 +2430,7 @@ export default {
     showHomeNoAssignmentsNote() {
       if (!this.showLearnerTeacherSection || !this.support || this.supportLoading || this.supportError) return false
       if (this.homeAttentionRows.length || this.homeUpcomingTasks.length) return false
-      const assignments = Array.isArray(this.support?.assignments) ? this.support.assignments : []
-      return assignments.length === 0
+      return this.supportAssignments.length === 0
     },
     isNewStudentHome() {
       return !this.hasMemorisationHistory

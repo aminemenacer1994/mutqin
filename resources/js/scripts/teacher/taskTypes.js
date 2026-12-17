@@ -150,9 +150,29 @@ export function teacherTaskTypeLabel(typeId, t) {
 
 export function teacherTaskTypesForForm(currentTypeId = '') {
   return TEACHER_TASK_TYPES.filter((type) => {
+    if (type.id === 'tajweed' || type.activity === 'tajweed') return false
+    if (TEACHER_HIDDEN_TASK_TYPE_IDS.has(type.id) && type.id !== currentTypeId) return false
     if (type.id === currentTypeId) return true
-    if (TEACHER_HIDDEN_TASK_TYPE_IDS.has(type.id)) return false
     return type.id !== 'new_memorisation'
+  })
+}
+
+function assignmentActivity(assignment) {
+  return String(assignment?.activity || assignment?.task_type || '').toLowerCase()
+}
+
+/** Tajweed homework, assignments, and plan items are no longer offered. */
+export function isTajweedTeacherTask(assignment) {
+  if (!assignment || typeof assignment !== 'object') return false
+  if (assignmentActivity(assignment) === 'tajweed') return true
+  const typeId = resolveTeacherTaskType(assignment.kind, assignment.hifz_category, assignment.activity)
+  return typeId === 'tajweed'
+}
+
+export function withoutTajweedTeacherTasks(rows) {
+  return (Array.isArray(rows) ? rows : []).filter((row) => {
+    const assignment = row?.assignment && typeof row.assignment === 'object' ? row.assignment : row
+    return !isTajweedTeacherTask(assignment)
   })
 }
 

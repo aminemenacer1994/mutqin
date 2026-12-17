@@ -12,8 +12,12 @@
         window.mutqinTeacherBetaPreview = @json(\App\Support\TeacherBeta::enforced(request()));
     </script>
     <style>
-        body.m20-page .app-navbar {
+        body.m20-page:not(.mutqin-teacher-beta) .app-navbar {
             display: none;
+        }
+        body.mutqin-teacher-beta.m20-page .m20-header {
+            position: relative;
+            top: auto;
         }
     </style>
 @endpush

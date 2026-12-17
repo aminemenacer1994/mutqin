@@ -99,20 +99,37 @@ export function weakPassagesForDisplay(passages, minEvidence = 2) {
   return (Array.isArray(passages) ? passages : []).filter((row) => Number(row?.count || 0) >= minEvidence)
 }
 
-function rangeLabel(range) {
+function rangeLabel(range, t = null) {
+  const name = range?.surah_name || ''
   const start = Number(range?.ayah_start)
   const end = Number(range?.ayah_end)
+  if (!name && !Number.isFinite(start)) return ''
+  if (typeof t === 'function' && Number.isFinite(start)) {
+    if (Number.isFinite(end) && end > start) return t('teacher.progress_passage_ayahs', { surah: name, start, end })
+    return t('teacher.progress_passage_ayah', { surah: name, n: start })
+  }
   const span = Number.isFinite(start) && Number.isFinite(end) && end > start ? `–${end}` : ''
   const ayah = Number.isFinite(start) ? `${start}${span}` : ''
-  return [range?.surah_name, ayah].filter(Boolean).join(' · ')
+  return [name, ayah].filter(Boolean).join(' · ')
+}
+
+function passageLabelList(bucket, t) {
+  return (bucket?.items || []).map((range) => rangeLabel(range, t)).filter(Boolean)
+}
+
+function clarifyJoinedPassageLine(line) {
+  return String(line || '')
+    .replace(/\s+·\s+(\d+)–(\d+)/g, ', ayahs $1–$2')
+    .replace(/\s+·\s+(\d+)\b/g, ', ayah $1')
+    .trim()
 }
 
 export function passageBucketLine(bucket, t) {
   const items = bucket?.items || []
   if (!items.length) return ''
-  const shown = items.map((range) => rangeLabel(range)).filter(Boolean)
+  const shown = items.map((range) => rangeLabel(range, t)).filter(Boolean)
   if (bucket.omitted) shown.push(t('teacher.hifz_ranges_more', { n: bucket.omitted }))
-  return shown.join(', ')
+  return shown.join(' · ')
 }
 
 function dueRevisionRows(recommendations) {
@@ -478,7 +495,15 @@ export function composeTeacherProgressView({
     }),
     chart,
     now: learning?.value || '',
-    nowDetail: nextLesson?.due_at ? formatWhen(nextLesson.due_at) : '',
+    nowPassages: (() => {
+      const fromCoverage = passageLabelList(coverage.new_memorisation, t)
+      if (fromCoverage.length) return fromCoverage
+      const fallback = clarifyJoinedPassageLine(nextLesson?.label || learning?.value || '')
+      return fallback ? [fallback] : []
+    })(),
+    nowDetail: nextLesson?.due_at
+      ? t('teacher.progress_next_lesson_due', { date: formatWhen(nextLesson.due_at) })
+      : '',
     attention: [
       ...weakPassagesForDisplay(hifz?.weak_passages).map((item) => ({
         key: `weak-${item.id}`,

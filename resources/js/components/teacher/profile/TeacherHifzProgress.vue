@@ -1,45 +1,56 @@
 <template>
   <section class="teacher-progress" :aria-label="t('teacher.hifz_progress_title')">
-    <header class="teacher-progress__head">
-      <h3 class="teacher-progress__status" :class="`is-${model.answer.trend}`">
-        <i v-if="model.answer.trend === 'up'" class="bi bi-graph-up-arrow" aria-hidden="true"></i>
-        <i v-else-if="model.answer.trend === 'down'" class="bi bi-graph-down-arrow" aria-hidden="true"></i>
-        {{ model.answer.headline }}
-      </h3>
-      <div v-if="loadPeriodEvidence || passageOptions.length" class="teacher-progress__controls">
-        <label v-if="passageOptions.length" class="teacher-progress__passage-filter">
-          <span class="visually-hidden">{{ t('teacher.review_filter_label') }}</span>
-          <select
-            v-model="selectedPassageKey"
-            class="teacher-progress__select"
-            :aria-label="t('teacher.review_filter_label')"
-          >
-            <option value="">{{ t('teacher.learning_all_passages') }}</option>
-            <option v-for="option in passageOptions" :key="option.key" :value="option.key">{{ option.label }}</option>
-          </select>
-        </label>
-        <div v-if="loadPeriodEvidence" class="teacher-progress__window" role="group" :aria-label="t('teacher.hifz_period')">
-          <button
-            v-for="option in windowOptions"
-            :key="option.id"
-            type="button"
-            :class="{ 'is-active': progressWindow === option.id }"
-            :aria-pressed="progressWindow === option.id ? 'true' : 'false'"
-            @click="setProgressWindow(option.id)"
-          >{{ option.label }}</button>
+    <section class="teacher-progress__summary" :aria-label="model.answer.headline">
+      <header class="teacher-progress__summary-head">
+        <div class="teacher-progress__chart-head">
+          <h3 class="teacher-progress__status" :class="`is-${model.answer.trend}`">
+            <i v-if="model.answer.trend === 'up'" class="bi bi-graph-up-arrow" aria-hidden="true"></i>
+            <i v-else-if="model.answer.trend === 'down'" class="bi bi-graph-down-arrow" aria-hidden="true"></i>
+            {{ model.answer.headline }}
+          </h3>
+          <p v-if="model.answer.detail">{{ model.answer.detail }}</p>
         </div>
-      </div>
-    </header>
+        <div v-if="loadPeriodEvidence || passageOptions.length" class="teacher-progress__controls">
+          <label v-if="passageOptions.length" class="teacher-progress__passage-filter">
+            <span class="visually-hidden">{{ t('teacher.review_filter_label') }}</span>
+            <select
+              v-model="selectedPassageKey"
+              class="teacher-progress__select"
+              :aria-label="t('teacher.review_filter_label')"
+            >
+              <option value="">{{ t('teacher.learning_all_passages') }}</option>
+              <option v-for="option in passageOptions" :key="option.key" :value="option.key">{{ option.label }}</option>
+            </select>
+          </label>
+          <div v-if="loadPeriodEvidence" class="teacher-progress__window" role="group" :aria-label="t('teacher.hifz_period')">
+            <button
+              v-for="option in windowOptions"
+              :key="option.id"
+              type="button"
+              :class="{ 'is-active': progressWindow === option.id }"
+              :aria-pressed="progressWindow === option.id ? 'true' : 'false'"
+              @click="setProgressWindow(option.id)"
+            >{{ option.label }}</button>
+          </div>
+        </div>
+      </header>
 
-    <p v-if="model.now" class="teacher-progress__now">
-      {{ model.now }}<template v-if="model.nowDetail"> · {{ model.nowDetail }}</template>
-    </p>
+      <p v-if="nowPassages.length || model.nowDetail" class="teacher-progress__now">
+        <span v-if="nowPassages.length" class="teacher-progress__now-line">
+          <span class="teacher-progress__now-kicker">{{ t('teacher.progress_now_learning') }}</span>
+          <span class="teacher-progress__now-passages">
+            <strong v-for="passage in nowPassages" :key="passage">{{ passage }}</strong>
+          </span>
+        </span>
+        <span v-if="model.nowDetail" class="teacher-progress__now-due">{{ model.nowDetail }}</span>
+      </p>
 
-    <p v-if="periodError" class="teacher-inline-feedback teacher-progress__alert" role="alert">
-      {{ periodError }}
-      <button type="button" class="btn btn-link" @click="loadPeriod">{{ t('teacher.progress_retry') }}</button>
-    </p>
-    <p v-else-if="periodLoading && !periodPayload" class="teacher-progress__now">{{ t('teacher.loading') }}</p>
+      <p v-if="periodError" class="teacher-inline-feedback teacher-progress__alert" role="alert">
+        {{ periodError }}
+        <button type="button" class="btn btn-link" @click="loadPeriod">{{ t('teacher.progress_retry') }}</button>
+      </p>
+      <p v-else-if="periodLoading && !periodPayload" class="teacher-progress__now">{{ t('teacher.loading') }}</p>
+    </section>
 
     <ul class="teacher-progress__metrics">
       <li v-for="card in model.cards" :key="card.key">
@@ -224,6 +235,11 @@ export default {
     },
     passageOptions() {
       return listWordingPassageOptions(this.t.bind(this), this.wordingPassages)
+    },
+    nowPassages() {
+      if (Array.isArray(this.model.nowPassages) && this.model.nowPassages.length) return this.model.nowPassages
+      const line = String(this.model.now || '').trim()
+      return line ? [line] : []
     },
     model() {
       return composeTeacherProgressView({

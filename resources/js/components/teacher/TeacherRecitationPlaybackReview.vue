@@ -412,55 +412,6 @@
               </TeacherPlaybackSideSection>
 
               <TeacherPlaybackSideSection
-                v-if="hasAudio && !audioError"
-                v-model:open="sidePanelOpen.segments"
-                :title="t('teacher.playback_segment_feedback')"
-                tone="segments"
-                :aria-label="t('teacher.playback_segment_feedback')"
-              >
-                <p class="teacher-playback__hint">{{ t('teacher.playback_segment_help') }}</p>
-                <div v-if="segmentDraftReady" class="teacher-playback__field">
-                  <p class="teacher-playback__hint">{{ segmentRangeLabel }}</p>
-                  <textarea v-model="segmentNote" rows="2" maxlength="2000" :disabled="Boolean(saving)" :placeholder="t('teacher.playback_segment_placeholder')"></textarea>
-                  <div class="teacher-playback__action-row">
-                    <TeacherVoiceNoteControls ref="segmentVoice" :disabled="Boolean(saving)" @state-change="segmentVoiceState = $event" />
-                    <button type="button" class="btn btn-primary btn-sm" :disabled="Boolean(saving) || segmentVoiceState.active || (!segmentNote.trim() && !segmentVoiceState.hasRecording)" @click="saveSegment">
-                      {{ saving === 'segment' ? t('teacher.saving') : (editingSegmentId ? t('teacher.playback_segment_update') : t('teacher.playback_segment_save')) }}
-                    </button>
-                    <button v-if="editingSegmentId" type="button" class="btn btn-link btn-sm" :disabled="Boolean(saving)" @click="cancelSegmentEdit">{{ t('teacher.playback_unsaved_cancel') }}</button>
-                  </div>
-                </div>
-                <ul v-if="payload.feedback_segments?.length" class="teacher-playback__history">
-                  <li v-for="item in payload.feedback_segments" :key="item.id">
-                    <button type="button" class="teacher-playback__segment-link" :disabled="Boolean(saving)" @click="seekToSegment(item)">
-                      {{ formatSegmentRange(item.start_ms, item.end_ms) }}
-                    </button>
-                    <p v-if="item.body">{{ item.body }}</p>
-                    <TeacherAudioFeedbackPlayer
-                      v-if="item.audio?.available"
-                      :src="item.audio.url"
-                      :duration-ms="item.audio.duration_ms"
-                      compact
-                    />
-                    <div class="teacher-playback__action-row">
-                      <button type="button" class="btn btn-link btn-sm" :disabled="Boolean(saving)" @click="editSegment(item)">{{ t('teacher.coaching_correct_note') }}</button>
-                      <button v-if="item.audio?.available" type="button" class="btn btn-link btn-sm" :disabled="Boolean(saving)" @click="deleteSegmentAudio(item.id)">{{ t('teacher.coaching_delete_audio') }}</button>
-                      <button type="button" class="btn btn-link btn-sm" :disabled="Boolean(saving)" @click="deleteSegment(item.id)">{{ t('teacher.playback_segment_delete') }}</button>
-                    </div>
-                  </li>
-                </ul>
-                <p v-else class="teacher-empty-line">{{ t('teacher.playback_segment_empty') }}</p>
-              </TeacherPlaybackSideSection>
-
-              <div v-if="!reviewed" class="teacher-playback__student-progress">
-                <TeacherHomeworkStudentProgressField
-                  v-model="studentProgressDraft"
-                  compact
-                  :disabled="Boolean(saving)"
-                />
-              </div>
-
-              <TeacherPlaybackSideSection
                 v-model:open="sidePanelOpen.response"
                 :title="t('teacher.playback_feedback')"
                 tone="response"
@@ -561,14 +512,12 @@ import { MUSHAF_ANNOTATION_CATEGORIES, MUSHAF_ANNOTATION_SEVERITIES } from '../.
 import TeacherPlaybackSideSection from './TeacherPlaybackSideSection.vue'
 import MushafLetterPicker from './MushafLetterPicker.vue'
 import TeacherVoiceNoteControls from './TeacherVoiceNoteControls.vue'
-import TeacherWordingMatch from './TeacherWordingMatch.vue'
-import TeacherHomeworkStudentProgressField from './TeacherHomeworkStudentProgressField.vue'
 
 let playbackUid = 0
 
 export default {
   name: 'TeacherRecitationPlaybackReview',
-  components: { MushafLetterPicker, TeacherAudioFeedbackPlayer, TeacherDialog, TeacherHomeworkStudentProgressField, TeacherMushafMarkingWorkspace, TeacherPlaybackSideSection, TeacherReciteMushafAyahs, TeacherVoiceNoteControls, TeacherWordingMatch },
+  components: { MushafLetterPicker, TeacherAudioFeedbackPlayer, TeacherDialog, TeacherMushafMarkingWorkspace, TeacherPlaybackSideSection, TeacherReciteMushafAyahs, TeacherVoiceNoteControls },
   mixins: [i18nMixin, teacherViewportMixin],
   props: {
     open: { type: Boolean, default: false },
@@ -1132,7 +1081,7 @@ export default {
   },
   methods: {
     areaNeedsEvidence(area) {
-      return area?.id === 'tajweed' || area?.id === 'pronunciation'
+      return area?.id === 'pronunciation'
     },
     assessmentState(area) {
       const rating = this.assessment?.[area.id]?.rating

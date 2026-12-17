@@ -2687,12 +2687,15 @@ html[data-theme="dark"] [data-platform-shell="student"] .dash-word.is-unassessed
 .learner-workspace .learner-circle__badge {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   width: fit-content;
-  padding: 4px 8px;
-  border-radius: var(--teacher-radius-sm);
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.4;
+  min-height: 1.55rem;
+  padding: 0.18rem 0.62rem;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.15;
+  text-align: center;
 }
 .learner-workspace .learner-circle__badge { background: var(--teacher-accent-soft); color: var(--teacher-accent-ink); }
 .learner-workspace .learner-circle__institution > .teacher-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

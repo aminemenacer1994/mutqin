@@ -102,3 +102,19 @@
 
 @import '../js/styles/teacher-mobile.css';
 @import '../js/styles/platform-mobile.css';
+
+.teacher-dashboard .teacher-attendance,
+.teacher-dashboard .teacher-attendance--workspace,
+.teacher-dashboard .teacher-attendance--workspace :is(
+  .teacher-attendance__planner,
+  .teacher-attendance__roster-panel,
+  .teacher-attendance__nav-card,
+  .teacher-attendance__roster-card,
+  .teacher-attendance__page-head,
+  .teacher-attendance__history,
+  .teacher-attendance__day-strip button,
+  .teacher-attendance__range button,
+  .teacher-attendance__segmented
+) {
+  box-shadow: none;
+}

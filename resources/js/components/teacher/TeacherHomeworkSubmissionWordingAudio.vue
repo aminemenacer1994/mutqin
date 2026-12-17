@@ -2,6 +2,7 @@
   <section
     v-if="showBlock"
     class="teacher-homework-submission-audio"
+    :class="{ 'is-score-only': !audio && percent != null, [`is-${scoreTone}`]: percent != null }"
     :aria-label="t('teacher.ai_word_match')"
   >
     <TeacherAudioFeedbackPlayer
@@ -11,10 +12,22 @@
       wave
     />
     <div v-if="percent != null" class="teacher-homework-submission-audio__match">
-      <span class="teacher-homework-submission-audio__label">{{ t('teacher.ai_word_match') }}</span>
+      <div class="teacher-homework-submission-audio__copy">
+        <span class="teacher-homework-submission-audio__label">{{ t('teacher.ai_word_match') }}</span>
+        <p class="teacher-homework-submission-audio__action">{{ actionLabel }}</p>
+      </div>
       <strong class="teacher-homework-submission-audio__percent">{{ percent }}%</strong>
+      <div
+        class="teacher-homework-submission-audio__bar"
+        role="progressbar"
+        :aria-valuenow="percent"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        :aria-label="actionLabel"
+      >
+        <span :style="{ '--wording-fill': `${percent}%` }"></span>
+      </div>
     </div>
-    <p v-if="notTajweed" class="teacher-homework-submission-audio__note">{{ t('teacher.wording_match_tip') }}</p>
   </section>
 </template>
 
@@ -49,8 +62,17 @@ export default {
     showBlock() {
       return Boolean(this.audio || this.percent != null)
     },
-    notTajweed() {
-      return this.showNote && this.percent != null
+    scoreTone() {
+      if (this.percent == null) return 'muted'
+      if (this.percent >= 85) return 'good'
+      if (this.percent >= 65) return 'mid'
+      return 'low'
+    },
+    actionLabel() {
+      if (this.percent == null) return ''
+      if (this.percent >= 85) return this.t('teacher.wording_match_action_high', { n: this.percent })
+      if (this.percent >= 65) return this.t('teacher.wording_match_action_mid', { n: this.percent })
+      return this.t('teacher.wording_match_action_low', { n: this.percent })
     },
   },
 }

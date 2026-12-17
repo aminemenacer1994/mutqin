@@ -158,7 +158,6 @@
                       <small>{{ progressLabel(entry.item) }}</small>
                     </div>
                     <p v-if="taskFeedbackPreview(entry.item)" class="learner-teacher__feedback-preview">{{ taskFeedbackPreview(entry.item) }}</p>
-                    <p v-else-if="hasInstruction(entry.item)" class="learner-teacher__instruction-preview">{{ instructionPreview(entry.item) }}</p>
                   </div>
                   <div class="learner-teacher__task-row__actions">
                     <span
@@ -630,7 +629,7 @@ import LearnerTaskThreadPanel from './LearnerTaskThreadPanel.vue'
 import TeacherWorkspaceSkeleton from './TeacherWorkspaceSkeleton.vue'
 import TeacherEmpty from './TeacherEmpty.vue'
 import { resolveLearnerCompletionAttempt } from '../../scripts/teacher/learnerCompletionMistakes.js'
-import { resolveTeacherTaskType } from '../../scripts/teacher/taskTypes.js'
+import { isTajweedTeacherTask, resolveTeacherTaskType } from '../../scripts/teacher/taskTypes.js'
 
 const ACTIVE_STATUSES = new Set(['pending', 'in_progress', 'overdue', 'awaiting_confirmation'])
 
@@ -879,7 +878,8 @@ export default {
       return this.support?.direct_threads || []
     },
     assignments() {
-      return [...new Map([...this.assignmentDetailRows, ...(this.support?.assignments || []), ...this.assignmentRows].map(row => [row.id, row])).values()]
+      const rows = [...new Map([...this.assignmentDetailRows, ...(this.support?.assignments || []), ...this.assignmentRows].map(row => [row.id, row])).values()]
+      return rows.filter((row) => !isTajweedTeacherTask(row?.assignment || row))
     },
     hifzSummary() {
       return this.support?.hifz_summary || null

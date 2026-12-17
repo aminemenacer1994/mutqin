@@ -41,11 +41,13 @@
           >
             <i class="bi" :class="currentTheme === 'dark' ? 'bi-sun' : 'bi-moon'" aria-hidden="true"></i>
           </button>
-          <a class="m20-header__signin" href="/login">{{ t('common.login') }}</a>
+          <a v-if="teacherBetaPreview" class="m20-header__signin" href="/teacher">{{ t('homepage.preview.m20.nav.workspace') }}</a>
+          <a v-else class="m20-header__signin" href="/login">{{ t('common.login') }}</a>
           <a
+            v-if="!teacherBetaPreview"
             class="m20-btn m20-btn--solid"
             :href="registerHref"
-            :data-public-register="teacherBetaPreview ? null : '1'"
+            data-public-register="1"
           >
             {{ primaryCtaLabel }}
           </a>
@@ -91,7 +93,7 @@
               <a
                 class="m20-btn m20-btn--solid"
                 :href="registerHref"
-                data-public-register="1"
+                :data-public-register="teacherBetaPreview ? null : '1'"
                 @click="onPrimaryCta"
               >
                 {{ primaryCtaLabel }}
@@ -266,13 +268,21 @@
         </div>
         <div>
           <h3>{{ t('homepage.footer.company') }}</h3>
-          <a href="/about">{{ t('homepage.footer.aboutUs') }}</a>
-          <a href="/privacy">{{ t('homepage.footer.privacy') }}</a>
+          <template v-if="!teacherBetaPreview">
+            <a href="/about">{{ t('homepage.footer.aboutUs') }}</a>
+            <a href="/privacy">{{ t('homepage.footer.privacy') }}</a>
+          </template>
+          <a v-else href="/teacher">{{ t('homepage.preview.m20.nav.workspace') }}</a>
         </div>
         <div>
           <h3>{{ t('homepage.footer.connect') }}</h3>
-          <a href="/login">{{ t('common.login') }}</a>
-          <a :href="registerHref" data-public-register="1">{{ t('homepage.preview.m20.nav.start') }}</a>
+          <template v-if="teacherBetaPreview">
+            <a href="/teacher">{{ t('homepage.preview.m20.nav.workspace') }}</a>
+          </template>
+          <template v-else>
+            <a href="/login">{{ t('common.login') }}</a>
+            <a :href="registerHref" data-public-register="1">{{ t('homepage.preview.m20.nav.start') }}</a>
+          </template>
         </div>
       </div>
       <div class="m20-wrap m20-footer__bottom">
@@ -311,11 +321,11 @@ export default {
     const heroParallax = shallowRef({ x: 0, y: 0 });
     const heroTilt = shallowRef({ x: 0, y: 0 });
     const teacherBetaPreview = Boolean(typeof window !== 'undefined' && window.mutqinTeacherBetaPreview);
-    const registerHref = teacherBetaPreview ? '/register' : publicRegisterHref({ intent: 'first' });
+    const registerHref = teacherBetaPreview ? '/teacher' : publicRegisterHref({ intent: 'first' });
     const primaryCtaLabel = computed(() => {
       void locale.value;
       return teacherBetaPreview
-        ? t('homepage.preview.m20.nav.betaStart')
+        ? t('homepage.preview.m20.nav.workspace')
         : t('homepage.preview.hero.startFree');
     });
     let sectionObserver;

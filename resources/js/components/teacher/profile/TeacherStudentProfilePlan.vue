@@ -21,20 +21,24 @@
 
     <section v-if="studentId" class="teacher-profile-sheet teacher-plan-revisions" :aria-label="t('teacher.plan_revision_heading')">
       <header class="teacher-hifz__head">
-        <strong>{{ t('teacher.plan_revision_heading') }}</strong>
+        <div>
+          <strong>{{ t('teacher.plan_revision_heading') }}</strong>
+          <p class="teacher-plan-revisions__help">{{ t('teacher.plan_revision_help') }}</p>
+        </div>
       </header>
       <p v-if="!openRecommendations.length" class="teacher-empty-line teacher-plan-revisions__empty">{{ t('teacher.plan_revision_empty') }}</p>
       <article v-for="row in openRecommendations" :key="row.id" class="teacher-plan-revisions__row">
         <div>
           <p class="teacher-hifz__lead">{{ row.label }}</p>
           <p class="teacher-plan-revisions__context">{{ recommendationEvidenceLabel(row) }} · {{ revisionStageLabel(row) }}</p>
+          <p class="teacher-plan-revisions__relation">{{ revisionPlanNote(row) }}</p>
           <p class="teacher-plan-revisions__dates">
             <span>{{ lastReviewedLabel(row) }}</span>
             <span>{{ dueLabel(row) }}</span>
           </p>
         </div>
         <div class="teacher-plan-revisions__actions">
-          <button type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="assignRecommendation(row)">{{ t('teacher.playback_assign_revision') }}</button>
+          <button type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="assignRecommendation(row)">{{ t('teacher.plan_send_revision') }}</button>
           <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="busy" @click="openRecommendationEdit(row)">{{ t('teacher.plan_recommendation_edit') }}</button>
           <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="busy" @click="dismissRecommendation(row)">{{ t('teacher.plan_dismiss') }}</button>
         </div>
@@ -71,21 +75,23 @@
     </section>
 
     <p v-if="loading && !loaded" class="teacher-loading-inline" role="status">{{ t('teacher.loading') }}</p>
-    <div v-else-if="!visiblePlans.length" class="teacher-empty-panel">
-      <TeacherEmpty icon="bi bi-calendar-week" :message="plans.length ? t('teacher.plan_no_matches') : (studentId ? t('teacher.plan_empty') : t('teacher.plans_global_empty'))" />
-    </div>
-
     <div v-else class="teacher-plan-board">
-      <h3 v-if="studentId" class="teacher-plan-workspace__heading">{{ t('teacher.plan_following') }}</h3>
-      <div class="teacher-table-shell teacher-plan-table-shell is-compact" :class="{ 'has-student-col': !studentId }">
+      <div v-if="studentId" class="teacher-plan-workspace__intro">
+        <h3 class="teacher-plan-workspace__heading">{{ t('teacher.plan_following') }}</h3>
+        <p class="teacher-plan-workspace__help">{{ t('teacher.plan_following_help') }}</p>
+      </div>
+      <div v-if="!visiblePlans.length" class="teacher-empty-panel" :class="{ 'is-quiet': openRecommendations.length }">
+        <TeacherEmpty icon="bi bi-calendar-week" :message="plans.length ? t('teacher.plan_no_matches') : (studentId ? (openRecommendations.length ? t('teacher.plan_empty_with_revision') : t('teacher.plan_empty')) : t('teacher.plans_global_empty'))" />
+      </div>
+      <div v-if="visiblePlans.length" class="teacher-table-shell teacher-plan-table-shell is-compact" :class="{ 'has-student-col': !studentId }">
         <div class="teacher-plan-cards" role="list" :aria-label="t('teacher.nav_plans')">
           <article v-for="plan in pagedVisiblePlans" :key="`mobile-${plan.id}`" class="teacher-plan-card" role="listitem">
             <button type="button" class="teacher-mobile-plan-row" @click="openDetail(plan)">
               <span>
                 <strong dir="auto">{{ plan.title }}</strong>
                 <small v-if="!studentId" dir="auto">{{ plan.student?.name || studentLabel }}</small>
-                <small>{{ learningTarget(plan) }} · {{ cadenceLabel(plan.cadence) }}</small>
-                <small>{{ planProgressText(plan) }} · {{ badge(plan).label }}</small>
+                <small>{{ [learningTarget(plan), planKindLabel(plan), cadenceLabel(plan.cadence)].filter(Boolean).join(' · ') }}</small>
+                <small>{{ planProgressText(plan) }} · {{ badge(plan).label }}<template v-if="planHasWaitingRevision(plan)"> · {{ t('teacher.plan_revision_waiting') }}</template></small>
               </span>
               <i class="bi bi-chevron-right" aria-hidden="true"></i>
             </button>
@@ -136,7 +142,11 @@
                 <td v-if="!studentId" class="teacher-table__cell teacher-table__cell--name">
                   <span class="teacher-table__name teacher-table__name--center" dir="auto">{{ plan.student?.name || studentLabel }}</span>
                 </td>
-                <td class="teacher-table__cell teacher-table__cell--meta">{{ learningTarget(plan) }}</td>
+                <td class="teacher-table__cell teacher-table__cell--meta">
+                  <span class="teacher-plan-table__goal">{{ learningTarget(plan) }}</span>
+                  <span v-if="planKindLabel(plan)" class="teacher-plan-table__kind">{{ planKindLabel(plan) }}</span>
+                  <span v-if="planHasWaitingRevision(plan)" class="teacher-plan-table__kind">{{ t('teacher.plan_revision_waiting') }}</span>
+                </td>
                 <td class="teacher-table__cell teacher-table__cell--meta">{{ cadenceLabel(plan.cadence) }}</td>
                 <td class="teacher-table__cell teacher-table__cell--meta">{{ planProgressText(plan) }}</td>
                 <td class="teacher-table__cell teacher-table__cell--status">
@@ -167,23 +177,28 @@
     </div>
 
     <TeacherDialog
-      class="teacher-plan-dialog"
+      class="teacher-plan-dialog teacher-plan-dialog--edit"
       :open="Boolean(editDraft.id)"
       :busy="busy"
       :title="editingRecommendation ? editingRecommendation.label : t('teacher.plan_recommendation_edit')"
-      size="sm"
+      size="md"
       compact
       :close-label="t('teacher.close')"
       @close="editDraft = { id: null, due_on: '', instructions: '' }"
     >
-      <div class="teacher-plan-modal__fields">
+      <p v-if="editingRecommendation" class="teacher-plan-modal__lead">
+        {{ recommendationEvidenceLabel(editingRecommendation) }} · {{ revisionStageLabel(editingRecommendation) }}
+      </p>
+      <p class="teacher-plan-modal__help">{{ t('teacher.plan_recommendation_edit_help') }}</p>
+      <div class="teacher-plan-modal__fields teacher-plan-modal__fields--stack">
         <label class="teacher-plan-modal__field teacher-plan-modal__field--wide">
           <span>{{ t('teacher.due_date') }}</span>
           <input v-model="editDraft.due_on" class="form-control" type="date">
+          <small>{{ t('teacher.plan_due_help') }}</small>
         </label>
         <label class="teacher-plan-modal__field teacher-plan-modal__field--wide">
           <span>{{ t('teacher.plan_instructions_placeholder') }}</span>
-          <input v-model="editDraft.instructions" class="form-control" type="text" maxlength="2000">
+          <textarea v-model="editDraft.instructions" class="form-control" rows="4" maxlength="2000" :placeholder="t('teacher.playback_feedback_placeholder')"></textarea>
         </label>
       </div>
       <template #footer>
@@ -286,15 +301,21 @@
           <span>{{ t('teacher.plan_title') }}</span>
           <input ref="planTitle" v-model="form.title" class="form-control" type="text" maxlength="160" :placeholder="t('teacher.plan_title_example')">
         </label>
-        <label class="teacher-plan-modal__field">
-          <span>{{ t('teacher.plan_cadence') }}</span>
-          <select v-model="form.cadence" class="form-select" @change="syncEnd">
-            <option value="daily">{{ t('teacher.plan_daily') }}</option>
-            <option value="weekly">{{ t('teacher.plan_weekly') }}</option>
-            <option value="monthly">{{ t('teacher.plan_monthly') }}</option>
-            <option value="custom">{{ t('teacher.plan_custom') }}</option>
-          </select>
-        </label>
+          <label v-if="form.items[0]" class="teacher-plan-modal__field">
+            <span>{{ t('teacher.hifz_task_type') }}</span>
+            <select v-model="form.items[0].activity" class="form-select" @change="applyActivity(form.items[0])">
+              <option v-for="type in activityChoices(form.items[0])" :key="type.id" :value="type.id">{{ t(type.label) }}</option>
+            </select>
+          </label>
+          <label class="teacher-plan-modal__field">
+            <span>{{ t('teacher.plan_cadence') }}</span>
+            <select v-model="form.cadence" class="form-select" @change="syncEnd">
+              <option value="daily">{{ t('teacher.plan_daily') }}</option>
+              <option value="weekly">{{ t('teacher.plan_weekly') }}</option>
+              <option value="monthly">{{ t('teacher.plan_monthly') }}</option>
+              <option value="custom">{{ t('teacher.plan_custom') }}</option>
+            </select>
+          </label>
         <label class="teacher-plan-modal__field">
           <span>{{ t('teacher.plan_starts') }}</span>
           <input v-model="form.starts_on" class="form-control" type="date" @change="syncEnd">
@@ -412,7 +433,7 @@ import TeacherFeedback from '../TeacherFeedback.vue'
 import { teacherErrorMessage } from '../../../scripts/teacher/errors'
 import { i18nMixin } from '../../../mixins/i18nMixin'
 import { assignmentAttemptHelp, assignmentRequirementLabel } from '../../../scripts/teacher/formatters'
-import { assignmentDisplayLabel } from '../../../scripts/teacher/taskTypes'
+import { assignmentDisplayLabel, isTajweedTeacherTask } from '../../../scripts/teacher/taskTypes'
 import { activityProgressPercent, progressMeterStyle } from '../../../scripts/teacher/activityProgress'
 import { learningApi } from '../../../scripts/api/learning'
 import TeacherAssignmentSuggestion from '../TeacherAssignmentSuggestion.vue'
@@ -504,11 +525,44 @@ function blankForm(studentId) {
 
 function uniquePlans(list) {
   const seen = new Set()
-  return (Array.isArray(list) ? list : []).filter((plan) => {
-    if (!plan || seen.has(plan.id)) return false
+  return (Array.isArray(list) ? list : []).flatMap((plan) => {
+    if (!plan || seen.has(plan.id)) return []
     seen.add(plan.id)
-    return plan.status !== 'archived'
+    if (plan.status === 'archived') return []
+    const items = (plan.items || []).filter((item) => !isTajweedTeacherTask(item))
+    if ((plan.items || []).length && !items.length) return []
+    return [{ ...plan, items }]
   })
+}
+
+function passageKey(row) {
+  const start = Number(row?.ayah_start) || 0
+  const end = Number(row?.ayah_end)
+  const last = Number.isFinite(end) && end > 0 ? Math.max(start, end) : start
+  return `${Number(row?.surah_number) || 0}:${start}:${last}`
+}
+
+function rangesOverlap(left, right) {
+  if (Number(left?.surah_number) !== Number(right?.surah_number)) return false
+  const leftStart = Number(left?.ayah_start) || 0
+  const rightStart = Number(right?.ayah_start) || 0
+  const leftEnd = Math.max(leftStart, Number(left?.ayah_end) || leftStart)
+  const rightEnd = Math.max(rightStart, Number(right?.ayah_end) || rightStart)
+  return leftStart <= rightEnd && rightStart <= leftEnd
+}
+
+function itemIsScheduledRevision(item) {
+  const activity = String(item?.activity || '')
+  if (activity === 'revision' || activity === 'sabqi' || activity === 'manzil') return true
+  if (!activity) {
+    const category = String(item?.hifz_category || '')
+    return category === 'sabqi' || category === 'manzil'
+  }
+  return false
+}
+
+function goalIsGeneric(goal) {
+  return ['learn', 'learning', 'hifz', 'revision', 'sabaq', 'sabqi', 'manzil', 'practice', 'memorise', 'memorize', 'memorisation', 'memorization', 'new'].includes(String(goal || '').trim().toLowerCase())
 }
 
 export default {
@@ -615,12 +669,14 @@ export default {
       return items.find((item) => item.recipient_id) || items[0] || null
     },
     openRecommendations() {
-      const rows = this.recommendations.filter((row) => row.status === 'pending' || row.status === 'accepted')
+      const rows = this.recommendations.filter((row) => {
+        if (row.status !== 'pending' && row.status !== 'accepted') return false
+        if (isTajweedTeacherTask(row)) return false
+        return !this.planCoversRecommendation(row)
+      })
       const byPassage = new Map()
       rows.forEach((row) => {
-        const start = Number(row.ayah_start)
-        const end = Number(row.ayah_end)
-        const key = `${row.activity || 'revision'}:${row.surah_number}:${start}:${end < start ? start : end}`
+        const key = passageKey(row)
         const current = byPassage.get(key)
         if (!current || this.recommendationOutranks(row, current)) byPassage.set(key, row)
       })
@@ -710,9 +766,9 @@ export default {
       this.loaded = Boolean(saved)
       this.loading = !saved
       if (saved) {
-        this.plans = saved.plans
+        this.plans = uniquePlans(saved.plans)
         this.templates = saved.templates
-        this.recommendations = saved.recommendations
+        this.recommendations = (saved.recommendations || []).filter((row) => !isTajweedTeacherTask(row))
       }
       if (!saved || Date.now() - saved.loadedAt >= 60000) this.reload()
     } },
@@ -897,7 +953,7 @@ export default {
         if (requestId !== this.requestId) return
         this.plans = uniquePlans(plansRes?.data)
         this.templates = Array.isArray(templatesRes?.data) ? templatesRes.data : []
-        this.recommendations = Array.isArray(recommendationsRes?.recommendations) ? recommendationsRes.recommendations : []
+        this.recommendations = (Array.isArray(recommendationsRes?.recommendations) ? recommendationsRes.recommendations : []).filter((row) => !isTajweedTeacherTask(row))
         this.loaded = true
         this.teacherWorkspaceState?.write(`plan-data:${this.studentId || 'all'}`, {
           plans: this.plans, templates: this.templates, recommendations: this.recommendations,
@@ -1046,11 +1102,23 @@ export default {
       this.form.items.splice(index, 1)
     },
     learningTarget(plan) {
-      const goal = String(plan?.student_goal || '').trim()
-      if (goal) return goal
       const item = (plan?.items || []).find((row) => row.origin !== 'suggested') || plan?.items?.[0]
-      if (!item) return '—'
-      return item.label || this.passageLabel(item) || '—'
+      const passage = item ? (item.label || this.passageLabel(item)) : ''
+      const goal = String(plan?.student_goal || '').trim()
+      if (passage) return passage
+      if (goal && !goalIsGeneric(goal)) return goal
+      return goal || '—'
+    },
+    planKindLabel(plan) {
+      const items = (plan?.items || []).filter((item) => !isTajweedTeacherTask(item))
+      if (!items.length) return ''
+      const revision = items.some((item) => itemIsScheduledRevision(item))
+      const fresh = items.some((item) => !itemIsScheduledRevision(item))
+      if (revision && fresh) return this.t('teacher.plan_kind_mixed')
+      return this.t(revision ? 'teacher.plan_kind_revision' : 'teacher.plan_kind_new')
+    },
+    planHasWaitingRevision(plan) {
+      return this.openRecommendations.some((row) => (plan?.items || []).some((item) => !isTajweedTeacherTask(item) && rangesOverlap(item, row)))
     },
     planProgressText(plan) {
       return `${plan?.progress?.completed || 0}/${plan?.progress?.total || 0}`
@@ -1070,8 +1138,8 @@ export default {
       const current = item?.activity
       const hidden = new Set(['tajweed', 'examination'])
       return ACTIVITY_TYPES.filter((type) => {
+        if (hidden.has(type.id) || type.id === 'tajweed') return false
         if (type.id === current) return true
-        if (hidden.has(type.id)) return false
         if (!type.legacy) {
           if ((current === 'sabqi' || current === 'manzil') && type.id === 'revision') return false
           return true
@@ -1163,6 +1231,24 @@ export default {
       } finally {
         this.busy = false
       }
+    },
+    planCoversRecommendation(row) {
+      return this.plansOverlapping(row, { revisionOnly: true }).length > 0
+    },
+    plansOverlapping(row, { revisionOnly = false } = {}) {
+      const closed = new Set(['archived', 'completed', 'closed', 'dismissed', 'draft', 'paused'])
+      return this.plans.filter((plan) => {
+        if (closed.has(String(plan.status || ''))) return false
+        return (plan.items || []).some((item) => {
+          if (isTajweedTeacherTask(item) || !rangesOverlap(item, row)) return false
+          return revisionOnly ? itemIsScheduledRevision(item) : true
+        })
+      })
+    },
+    revisionPlanNote(row) {
+      const learningPlan = this.plansOverlapping(row).find((plan) => (plan.items || []).some((item) => rangesOverlap(item, row) && !itemIsScheduledRevision(item)))
+      if (learningPlan) return this.t('teacher.plan_revision_separate', { plan: learningPlan.title })
+      return this.t('teacher.plan_revision_not_on_plan')
     },
     lastReviewedLabel(row) {
       const value = row?.last_reviewed_at

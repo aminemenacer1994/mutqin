@@ -119,7 +119,10 @@ class TeacherBetaAccessTest extends TestCase
             ->get('/teacher')
             ->assertOk()
             ->assertSee('teacher-dashboard', false)
-            ->assertDontSee('<a class="nav-link nav-link-home', false);
+            ->assertDontSee('<a class="nav-link nav-link-home', false)
+            ->assertSee('nav-link-preview', false)
+            ->assertSee(__('ui.teacher_beta_preview_nav'), false)
+            ->assertSee(route('preview.home'), false);
     }
 
     public function test_uninvited_accounts_cannot_use_other_platforms_or_escalate(): void
@@ -160,7 +163,12 @@ class TeacherBetaAccessTest extends TestCase
         $this->actingAs($teacher)->get('/hifz-examination')->assertNotFound();
         $this->actingAs($teacher)->get('/parent')->assertNotFound();
         $this->actingAs($teacher)->get('/onboarding/connections')->assertNotFound();
-        $this->actingAs($teacher)->get('/preview')->assertOk()->assertSee('mutqin20-landing', false);
+        $this->actingAs($teacher)->get('/preview')
+            ->assertOk()
+            ->assertSee('mutqin20-landing', false)
+            ->assertSee('nav-link-preview', false)
+            ->assertSee(route('teacher.dashboard'), false)
+            ->assertDontSee('<a class="nav-link nav-link-memorisation', false);
         $this->actingAs($teacher)->get('/preview/students')->assertNotFound();
         $this->actingAs($teacher)->get('/admin/dashboard')->assertNotFound();
         $this->actingAs($teacher)->getJson('/api/dashboard')->assertNotFound();

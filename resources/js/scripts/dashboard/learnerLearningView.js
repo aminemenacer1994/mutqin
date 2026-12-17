@@ -1,6 +1,6 @@
 import { dueDaysFromNow } from '../teacher/learnerUpcoming.js'
 import { daysUntilDueStartOfDay, formatTaskDueUrgency, resolveBaseTaskState, TASK_STATE } from '../teacher/taskState.js'
-import { assignmentDisplayLabel, resolveTeacherTaskType } from '../teacher/taskTypes.js'
+import { assignmentDisplayLabel, isTajweedTeacherTask, resolveTeacherTaskType } from '../teacher/taskTypes.js'
 import { hifzStageTerm } from '../mutqin/productGlossary.js'
 
 const CATEGORY_BY_TYPE = Object.freeze({
@@ -68,7 +68,7 @@ function hidesClosedTeacherAccess(row) {
 export function countLearningBuckets(rows) {
   const counts = { overview: 0, todo: 0, progress: 0, review: 0, revision: 0, closed: 0, completed: 0, history: 0, all: 0, actionable: 0 }
   for (const row of rows || []) {
-    if (!row?.id || hidesClosedTeacherAccess(row)) continue
+    if (!row?.id || hidesClosedTeacherAccess(row) || isTajweedTeacherTask(row?.assignment || row)) continue
     const bucket = learningStatusBucket(row)
     counts.overview += 1
     counts.all += 1
@@ -82,7 +82,7 @@ export function countLearningBuckets(rows) {
 export function learningCategoryCounts(rows, status = 'todo') {
   const counts = { all: 0, nazra: 0, hifz: 0, tajweed: 0, revision: 0 }
   for (const row of rows || []) {
-    if (!row?.id || hidesClosedTeacherAccess(row)) continue
+    if (!row?.id || hidesClosedTeacherAccess(row) || isTajweedTeacherTask(row?.assignment || row)) continue
     if (status === 'history' && !isLearningHistory(row)) continue
     if (status !== 'overview' && status !== 'history' && learningStatusBucket(row) !== status) continue
     counts.all += 1
@@ -190,7 +190,7 @@ export function learnerAssignmentDueMeta(row, { t, now = new Date(), formatDate 
 }
 
 export function filterLearningAssignments(rows, { status = 'todo', category = 'all', now = new Date() } = {}) {
-  const owned = (rows || []).filter((row) => row?.id && !hidesClosedTeacherAccess(row))
+  const owned = (rows || []).filter((row) => row?.id && !hidesClosedTeacherAccess(row) && !isTajweedTeacherTask(row?.assignment || row))
   const typed = category === 'all'
     ? owned
     : owned.filter((row) => learningCategory(row.assignment) === category)

@@ -48,7 +48,6 @@
           <article class="teacher-student-tasks__row" :class="{ 'is-selected': String(row.key) === String(selectedTaskKey) }">
             <button type="button" class="teacher-student-tasks__open" @click="chooseTask(row.key)">
               <strong><i :class="row.icon" aria-hidden="true"></i>{{ row.title }}</strong>
-              <span v-if="row.instructions" class="teacher-student-tasks__note">{{ row.instructions }}</span>
             </button>
             <div class="teacher-student-tasks__pills">
               <span class="teacher-fact teacher-fact--neutral">{{ row.typeLabel }}</span>
@@ -93,12 +92,17 @@
       compact
       :title="selectedTitle"
       size="lg"
+      :dirty="taskDialogDirty"
       :close-label="t('teacher.close')"
       @close="closeTask"
     >
       <template v-if="selectedView" #pills>
         <span class="teacher-homework-detail__student" dir="auto">{{ profile.student.name }}</span>
-        <span class="teacher-badge" :class="`teacher-badge--${selectedView.tone}`">{{ detailStatusLabel }}</span>
+        <span
+          v-if="detailPhase !== 'done'"
+          class="teacher-badge"
+          :class="`teacher-badge--${selectedView.tone}`"
+        >{{ detailStatusLabel }}</span>
       </template>
     <article v-if="selectedAssignment" class="teacher-student-tasks__detail" :aria-label="selectedTitle">
       <section class="teacher-homework-detail__section" :aria-label="t('teacher.task_detail_breakdown_title')">
@@ -127,19 +131,6 @@
           v-if="detailPhase === 'submitted' || detailPhase === 'done'"
           :evidence="selectedAssignment?.evidence"
           :last-attempt="selectedAssignment?.last_attempt"
-        />
-        <TeacherHomeworkStudentProgressField
-          v-if="detailPhase === 'submitted'"
-          v-model="studentProgressDraft"
-          :disabled="Boolean(actionBusy)"
-          :previous-status="previousStudentProgress"
-          @picked="focusFeedback"
-        />
-        <TeacherHomeworkStudentProgressField
-          v-else-if="detailPhase === 'done' && savedStudentProgress"
-          read-only
-          :model-value="savedStudentProgress"
-          :saved-when="savedStudentProgressWhen"
         />
         <TeacherAudioFeedbackComposer
           v-if="detailPhase === 'submitted' && selectedAssignment"
@@ -258,7 +249,7 @@ import {
   assignmentRequirementLabel,
 } from '../../../scripts/teacher/formatters'
 import { wordingScoreFromWords } from '../../../scripts/teacher/wordingMatchScore'
-import { assignmentDisplayLabel } from '../../../scripts/teacher/taskTypes'
+import { assignmentDisplayLabel, withoutTajweedTeacherTasks } from '../../../scripts/teacher/taskTypes'
 import {
   resolveDisplayTaskState,
   resolveTaskLifecycle,
@@ -275,7 +266,6 @@ import TeacherAudioFeedbackComposer from '../TeacherAudioFeedbackComposer.vue'
 import TeacherReviewActionBar from '../TeacherReviewActionBar.vue'
 import TeacherTaskConversation from '../TeacherTaskConversation.vue'
 import DashIconButton from '../../shared/DashIconButton.vue'
-import TeacherHomeworkStudentProgressField from '../TeacherHomeworkStudentProgressField.vue'
 import TeacherHomeworkSubmissionWordingAudio from '../TeacherHomeworkSubmissionWordingAudio.vue'
 import { teacherSuggestionMixin } from '../../../scripts/teacher/suggestionHost'
 import TeacherDialog from '../TeacherDialog.vue'
@@ -291,7 +281,6 @@ export default {
     TeacherAudioFeedbackComposer,
     TeacherReviewActionBar,
     TeacherTaskConversation,
-    TeacherHomeworkStudentProgressField,
     TeacherHomeworkSubmissionWordingAudio,
     TeacherDialog,
     TeacherEmpty,
@@ -336,7 +325,7 @@ export default {
   },
   computed: {
     assignments() {
-      return this.profile.payload?.assignments || []
+      return withoutTajweedTeacherTasks(this.profile.payload?.assignments || [])
     },
     counts() {
       return summarizeStudentTaskCounts(this.assignments)
@@ -493,6 +482,10 @@ export default {
         }
       }
       return null
+    },
+    taskDialogDirty() {
+      const dueChanged = this.rescheduleOpen && this.dueDraft && this.dueDraft !== this.currentDueValue()
+      return Boolean(this.feedbackUnsent || dueChanged)
     },
     learningPlanLabel() {
       const plan = this.profile?.meta?.learning_plan
@@ -711,17 +704,13 @@ export default {
       if (extras.review) this.playbackAttemptId = extras.review
     },
     closeTask() {
-      if (this.composing) {
-        if (this.feedbackUnsent) {
-          this.pendingClose = true
-          return
-        }
-        this.composing = false
-      }
       if (this.feedbackUnsent) {
-        this.pendingClose = true
-        return
+        this.$refs.composer?.clear()
+        const draftId = this.selectedAssignment?.id
+        if (draftId) sessionStorage.removeItem(`mutqin-teacher-task-draft:${draftId}`)
+        this.feedbackUnsent = false
       }
+      this.pendingClose = false
       this.selectedTaskKey = null
       this.composing = false
       this.studentProgressDraft = ''
