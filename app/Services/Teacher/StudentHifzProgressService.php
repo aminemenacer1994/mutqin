@@ -10,10 +10,12 @@ use App\Models\MemorisationWeakSpot;
 use App\Models\TeacherAssignment;
 use App\Models\TeacherAssignmentRecipient;
 use App\Models\TeacherNote;
+use App\Models\TeacherWordCoaching;
 use App\Models\TeacherRecitationAssessment;
 use App\Models\TeacherRecitationReview;
 use App\Models\User;
 use App\Services\Learning\ProgressOverviewService;
+use App\Services\Learning\StudentRecitationImprovementService;
 use App\Services\Learning\StudentAiFeedbackService;
 use App\Services\Learning\StudentWeeklyLearningSummaryService;
 use App\Services\Performance\StudentLearnerPerformanceService;
@@ -158,6 +160,7 @@ class StudentHifzProgressService
             ],
             'recitation' => [
                 'wording_match' => $this->wordingTrend($student, $from, $to),
+                'improvement' => app(StudentRecitationImprovementService::class)->build($student, $from, $to),
                 'teacher_assessments' => $this->learnerTeacherAssessments($student, $from, $to),
             ],
             'improve' => [
@@ -346,9 +349,12 @@ class StudentHifzProgressService
                 'denominator' => 'memorised_ayahs',
             ],
             'newly_memorised_ayahs' => $newlyMemorised,
+            'newly_validated_ayahs' => $this->countNewlyValidatedAyahs($teacher, $student, $from, $to),
             'wording' => $this->wordingTrend($student, $from, $to),
+            'improvement' => app(StudentRecitationImprovementService::class)->build($student, $from, $to),
             'recurring_mistakes' => array_slice($recurring, 0, 8),
             'recurring_mistake_count' => count($recurring),
+            'corrected_mistakes' => $this->correctedMistakesInPeriod($student, $from, $to),
             'submissions' => $this->submissions($teacher, $student, $from, $to),
             'reviews' => $this->reviews($teacher, $student, $from, $to),
         ];
@@ -833,6 +839,14 @@ class StudentHifzProgressService
                 'direction' => $direction,
                 'first_at' => is_array($first) ? ($first['at'] ?? null) : null,
                 'latest_at' => is_array($last) ? ($last['at'] ?? null) : null,
+                'scores' => array_map(static function ($score): array {
+                    $point = is_array($score) ? $score : ['value' => $score];
+
+                    return [
+                        'value' => round((float) ($point['value'] ?? 0), 1),
+                        'at' => $point['at'] ?? null,
+                    ];
+                }, array_slice($group['scores'], -12)),
             ];
         }
 
@@ -998,6 +1012,75 @@ class StudentHifzProgressService
         }
 
         return $count;
+    }
+
+    /**
+     * Teacher-approved Sabaq completions in the window, deduplicated by ayah.
+     */
+    private function countNewlyValidatedAyahs(User $teacher, User $student, ?Carbon $from, ?Carbon $to): int
+    {
+        if ($from === null || $to === null) {
+            return 0;
+        }
+
+        $recipients = TeacherAssignmentRecipient::query()
+            ->where('student_id', $student->id)
+            ->where('status', AssignmentStatus::Completed->value)
+            ->whereNotNull('completed_at')
+            ->whereBetween('completed_at', [$from, $to])
+            ->whereHas('assignment', function ($query) use ($teacher) {
+                $query->where('teacher_id', $teacher->id)
+                    ->where('hifz_category', 'sabaq')
+                    ->where(function ($activity) {
+                        $activity->where('activity', 'hifz')
+                            ->orWhere(function ($legacy) {
+                                $legacy->whereNull('activity')
+                                    ->whereIn('kind', ['practice', 'ai_recite']);
+                            });
+                    });
+            })
+            ->with('assignment:id,surah_number,ayah_start,ayah_end')
+            ->get();
+
+        $ayahs = [];
+        foreach ($recipients as $recipient) {
+            $assignment = $recipient->assignment;
+            if ($assignment === null) {
+                continue;
+            }
+            foreach (array_keys($this->validatedAyahRows($assignment, null)) as $key) {
+                $ayahs[$key] = true;
+            }
+        }
+
+        return count($ayahs);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function correctedMistakesInPeriod(User $student, ?Carbon $from, ?Carbon $to): array
+    {
+        if ($from === null || $to === null) {
+            return [];
+        }
+
+        return TeacherWordCoaching::query()
+            ->where('student_id', $student->id)
+            ->whereIn('review_status', [TeacherWordCoaching::IMPROVED, TeacherWordCoaching::RESOLVED])
+            ->whereBetween('updated_at', [$from, $to])
+            ->orderByDesc('updated_at')
+            ->limit(8)
+            ->get(['id', 'surah_number', 'ayah_number', 'word_index', 'review_status', 'updated_at'])
+            ->map(fn (TeacherWordCoaching $row) => [
+                'id' => (int) $row->id,
+                'label' => $this->passageLabel((int) $row->surah_number, (int) $row->ayah_number, (int) $row->ayah_number),
+                'word_index' => (int) $row->word_index,
+                'status' => (string) $row->review_status,
+                'at' => $row->updated_at?->toIso8601String(),
+                'evidence' => 'teacher_verified',
+            ])
+            ->all();
     }
 
     /**

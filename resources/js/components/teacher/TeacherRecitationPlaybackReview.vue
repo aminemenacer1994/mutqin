@@ -452,6 +452,14 @@
                 <p v-else class="teacher-empty-line">{{ t('teacher.playback_segment_empty') }}</p>
               </TeacherPlaybackSideSection>
 
+              <div v-if="!reviewed" class="teacher-playback__student-progress">
+                <TeacherHomeworkStudentProgressField
+                  v-model="studentProgressDraft"
+                  compact
+                  :disabled="Boolean(saving)"
+                />
+              </div>
+
               <TeacherPlaybackSideSection
                 v-model:open="sidePanelOpen.response"
                 :title="t('teacher.playback_feedback')"
@@ -554,12 +562,13 @@ import TeacherPlaybackSideSection from './TeacherPlaybackSideSection.vue'
 import MushafLetterPicker from './MushafLetterPicker.vue'
 import TeacherVoiceNoteControls from './TeacherVoiceNoteControls.vue'
 import TeacherWordingMatch from './TeacherWordingMatch.vue'
+import TeacherHomeworkStudentProgressField from './TeacherHomeworkStudentProgressField.vue'
 
 let playbackUid = 0
 
 export default {
   name: 'TeacherRecitationPlaybackReview',
-  components: { MushafLetterPicker, TeacherAudioFeedbackPlayer, TeacherDialog, TeacherMushafMarkingWorkspace, TeacherPlaybackSideSection, TeacherReciteMushafAyahs, TeacherVoiceNoteControls, TeacherWordingMatch },
+  components: { MushafLetterPicker, TeacherAudioFeedbackPlayer, TeacherDialog, TeacherHomeworkStudentProgressField, TeacherMushafMarkingWorkspace, TeacherPlaybackSideSection, TeacherReciteMushafAyahs, TeacherVoiceNoteControls, TeacherWordingMatch },
   mixins: [i18nMixin, teacherViewportMixin],
   props: {
     open: { type: Boolean, default: false },
@@ -634,6 +643,7 @@ export default {
       attentionFilter: 'flagged',
       showAllAttention: false,
       feedback: '',
+      studentProgressDraft: '',
       feedbackRequest: null,
       privateNote: '',
       revisionNote: '',
@@ -1197,6 +1207,7 @@ export default {
       this.assessmentDirty = false
       this.editingCorrectionId = null
       this.feedback = ''
+      this.studentProgressDraft = ''
       this.privateNote = ''
       this.revisionNote = ''
       this.dueAt = this.defaultDue()
@@ -2027,8 +2038,10 @@ export default {
           const savedRevision = await this.persistRevision()
           if (!savedRevision) return
         }
-        const payload = await learningApi.markTeacherRecitationReviewed(this.studentId, this.attemptId)
+        const reviewPayload = this.studentProgressDraft ? { student_progress: this.studentProgressDraft } : {}
+        const payload = await learningApi.markTeacherRecitationReviewed(this.studentId, this.attemptId, reviewPayload)
         this.applyPayload(payload)
+        this.studentProgressDraft = ''
         this.actionMessage = this.t('teacher.playback_reviewed_saved')
         this.$emit('reviewed')
       } catch (err) {

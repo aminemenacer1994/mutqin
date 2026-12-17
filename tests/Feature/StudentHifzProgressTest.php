@@ -123,6 +123,18 @@ class StudentHifzProgressTest extends TestCase
         $this->assertSame(2, $validated['validated_ayahs']);
         $this->assertSame(1, $validated['ranges']['total']);
         $this->assertNotNull($validated['last_validated_at']);
+
+        $periodHifz = $this->actingAs($teacher)->getJson(route('api.teacher.students.report', [
+            'student' => $student,
+            'from' => now()->subDays(29)->toDateString(),
+            'to' => now()->toDateString(),
+        ]))->assertOk()->json('hifz');
+        $this->assertSame(2, $periodHifz['newly_validated_ayahs']);
+        $this->assertArrayHasKey('corrected_mistakes', $periodHifz);
+
+        $meta = $this->actingAs($teacher)->getJson(route('api.teacher.students.show', $student))->assertOk()->json('meta');
+        $this->assertArrayHasKey('learning_status', $meta);
+        $this->assertArrayHasKey('key', $meta['learning_status']);
     }
 
     public function test_completed_lesson_without_an_end_ayah_still_counts_as_validated(): void

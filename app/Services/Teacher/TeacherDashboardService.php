@@ -729,6 +729,12 @@ class TeacherDashboardService
         $archivedAt = $isArchived
             ? $this->archivedAtByStudent($teacher, [(int) $student->id])->get((int) $student->id)
             : null;
+        $planRow = $this->activePlanProgressByStudent($teacher, [(int) $student->id])[(int) $student->id] ?? null;
+        $learningStatus = $this->classPerformance->learningStatus(
+            $metrics,
+            is_array($metrics['recommendation'] ?? null) ? $metrics['recommendation'] : [],
+            $planRow,
+        );
 
         $base = [
             'student' => ProfileAvatar::mergeIntoUserArray([
@@ -758,6 +764,8 @@ class TeacherDashboardService
                 'unread_messages' => $this->unreadStudentMessageCount($teacher, $student),
                 'learning_plan' => $this->currentLearningPlan($teacher, $student),
                 'hifz' => app(StudentHifzProgressService::class)->forProfile($teacher, $student),
+                'learning_status' => $learningStatus,
+                'last_teacher_assessment' => $metrics['last_teacher_assessment'] ?? null,
             ],
         ];
 

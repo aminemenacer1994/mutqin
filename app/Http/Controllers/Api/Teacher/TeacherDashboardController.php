@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Teacher;
 
 use App\Enums\MembershipRole;
 use App\Enums\MembershipStatus;
+use App\Enums\TeacherHomeworkProgressStatus;
 use App\Enums\TeacherNoteKind;
 use App\Enums\TeacherPrivateNoteCategory;
 use App\Http\Controllers\Controller;
@@ -641,7 +642,14 @@ class TeacherDashboardController extends Controller
     public function approveAssignmentRecipient(Request $request, TeacherAssignmentRecipient $recipient, TeacherAssignmentService $assignments): JsonResponse
     {
         $teacher = $this->teacher($request);
-        $updated = $assignments->approveByTeacher($teacher, $recipient);
+        $data = $request->validate([
+            'student_progress' => ['nullable', 'string', Rule::in(TeacherHomeworkProgressStatus::values())],
+        ]);
+        $updated = $assignments->approveByTeacher(
+            $teacher,
+            $recipient,
+            $data['student_progress'] ?? null,
+        );
 
         return $this->json([
             'recipient' => $assignments->presentRecipient($updated, false, null, null, null, (int) $teacher->id),
@@ -653,8 +661,14 @@ class TeacherDashboardController extends Controller
         $teacher = $this->teacher($request);
         $data = $request->validate([
             'note' => ['nullable', 'string', 'max:2000'],
+            'student_progress' => ['nullable', 'string', Rule::in(TeacherHomeworkProgressStatus::values())],
         ]);
-        $updated = $assignments->requestCorrectionByTeacher($teacher, $recipient, $data['note'] ?? null);
+        $updated = $assignments->requestCorrectionByTeacher(
+            $teacher,
+            $recipient,
+            $data['note'] ?? null,
+            $data['student_progress'] ?? null,
+        );
 
         return $this->json([
             'recipient' => $assignments->presentRecipient($updated, false, null, null, null, (int) $teacher->id),

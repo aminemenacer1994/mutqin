@@ -1915,6 +1915,208 @@ html[data-theme="dark"] .dash-progress-modal__close:focus-visible {
   gap: 8px 12px;
 }
 
+.learner-workspace.user-dashboard .student-progress__panel.student-progress__improvement {
+  margin-top: 0;
+  padding: 16px 16px 6px;
+  border: 1px solid var(--teacher-line, var(--dash-border));
+  border-radius: 16px;
+  background: var(--dash-card-bg, transparent);
+}
+
+.learner-workspace.user-dashboard .student-progress__improvement-head {
+  display: grid;
+  gap: 4px;
+}
+
+.learner-workspace.user-dashboard .student-progress__improvement-head .student-progress__subhead,
+.learner-workspace.user-dashboard .student-progress__improvement-head .dash-section__hint,
+.learner-workspace.user-dashboard .student-progress__improvement-empty,
+.learner-workspace.user-dashboard .student-progress__improvement-difference {
+  margin: 0;
+}
+
+.learner-workspace.user-dashboard .student-progress__improvement-head .student-progress__subhead {
+  font-size: 16px;
+}
+
+.learner-workspace.user-dashboard .student-progress__improvement-empty {
+  margin-top: 10px;
+  color: var(--teacher-text-muted, var(--dash-muted));
+}
+
+.learner-workspace.user-dashboard .student-progress__improvement-list {
+  display: grid;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.learner-workspace.user-dashboard .student-progress__improvement-row {
+  border: 0;
+  border-bottom: 1px solid var(--teacher-line, var(--dash-border));
+  border-radius: 0;
+  background: transparent;
+}
+
+.learner-workspace.user-dashboard .student-progress__improvement-row:last-child {
+  border-bottom: 0;
+}
+
+.learner-workspace.user-dashboard .student-progress__improvement-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  width: 100%;
+  margin: 0;
+  padding: 14px 2px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.learner-workspace.user-dashboard .student-progress__improvement-summary:focus-visible {
+  outline: 2px solid var(--teacher-accent, var(--accent));
+  outline-offset: 2px;
+}
+
+.learner-workspace.user-dashboard .student-progress__improvement-summary-copy,
+.learner-workspace.user-dashboard .student-progress__improvement-summary-result {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.learner-workspace.user-dashboard .student-progress__improvement-summary-copy strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.learner-workspace.user-dashboard .student-progress__improvement-summary-result {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: flex-end;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.learner-workspace.user-dashboard .student-progress__improvement-summary-result.is-fewer {
+  color: var(--success-strong, var(--success));
+}
+
+.learner-workspace.user-dashboard .student-progress__improvement-summary-result.is-same,
+.learner-workspace.user-dashboard .student-progress__improvement-summary-result.is-waiting,
+.learner-workspace.user-dashboard .student-progress__improvement-summary-result.is-unknown {
+  color: var(--teacher-text-muted, var(--dash-muted));
+  font-weight: 500;
+}
+
+.learner-workspace.user-dashboard .student-progress__improvement-summary-result .bi {
+  font-size: 14px;
+}
+
+.learner-workspace.user-dashboard .student-progress__improvement-body {
+  display: grid;
+  gap: 12px;
+  padding: 2px 2px 14px;
+}
+
+.learner-workspace.user-dashboard .student-progress__improvement-playbacks {
+  display: grid;
+  gap: 10px;
+}
+
+@media (min-width: 540px) {
+  .learner-workspace.user-dashboard .student-progress__improvement-playbacks:not(.is-single) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.learner-workspace.user-dashboard .student-progress__improvement-clip {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--teacher-line, var(--dash-border));
+  border-radius: 12px;
+  background: transparent;
+}
+
+.learner-workspace.user-dashboard .student-progress__improvement-clip header {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--teacher-text, var(--dash-ink));
+}
+
+.learner-workspace.user-dashboard .student-progress__improvement-when {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--teacher-text-muted, var(--dash-muted));
+  font-size: 13px;
+}
+
+.learner-workspace.user-dashboard .student-progress__improvement-when .bi {
+  font-size: 13px;
+}
+
+.learner-workspace.user-dashboard .student-progress__improvement-count {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.learner-workspace.user-dashboard .student-progress__improvement-count b {
+  font-size: 15px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.learner-workspace.user-dashboard .student-progress__improvement-count span {
+  color: var(--teacher-text, var(--dash-ink));
+  font-size: 14px;
+}
+
+.learner-workspace.user-dashboard .student-progress__improvement-difference {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--teacher-text, var(--dash-ink));
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.learner-workspace.user-dashboard .student-progress__improvement-difference.is-fewer {
+  color: var(--success-strong, var(--success));
+}
+
+.learner-workspace.user-dashboard .student-progress__improvement-difference .bi {
+  margin-top: 1px;
+  font-size: 14px;
+}
+
+@media (max-width: 539px) {
+  .learner-workspace.user-dashboard .student-progress__improvement-summary {
+    align-items: flex-start;
+  }
+
+  .learner-workspace.user-dashboard .student-progress__improvement-summary-result {
+    white-space: normal;
+    text-align: end;
+  }
+}
+
 .learner-workspace.user-dashboard .student-progress__next {
   margin: 4px 0 0;
 }

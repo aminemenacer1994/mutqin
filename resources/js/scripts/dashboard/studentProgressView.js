@@ -1,4 +1,11 @@
 import { metricScopeText, withMetricScope } from '../teacher/homeworkMonitor.js'
+import {
+  calendarPartsForValue,
+  coerceDisplayInstant,
+  daysBetweenYmd,
+  resolveViewerTimeZone,
+} from '../../utils/appDateTime.js'
+import { resolveIntlLocale } from '../../utils/i18nFormat.js'
 
 /** Minimum teacher-confirmed weak-spot attempts before we show the ayah. */
 export const STUDENT_PROGRESS_WEAK_MIN_EVIDENCE = 2
@@ -198,7 +205,242 @@ const WORDING_DIRECTION_CLASS = Object.freeze({
   steady: 'is-steady',
 })
 
-/** Readable wording history rows (not raw "82% then 80%" strings). */
+/**
+ * Submission stamp for a real instant: "17 Dec 2026, 9:15 AM".
+ * Returns "" when the value is missing or unparseable.
+ */
+export function formatRecitationComparisonStamp(value, locale = 'en', timeZone) {
+  const instant = coerceDisplayInstant(value)
+  if (!instant) return ''
+  const tz = resolveViewerTimeZone(timeZone)
+  const english = String(locale || 'en').toLowerCase().startsWith('en')
+  try {
+    const formatted = new Intl.DateTimeFormat(resolveIntlLocale(locale), {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZone: tz,
+      ...(english ? { hour12: true } : {}),
+    }).format(instant)
+    return formatted
+      .replace(/\u202f/g, ' ')
+      .replace(/\s+at\s+/i, ', ')
+      .replace(/\b(a\.?m\.?|p\.?m\.?)\b/gi, (match) => match.replace(/\./g, '').toUpperCase())
+  } catch (_) {
+    return ''
+  }
+}
+
+/** Short date for side-by-side cards, e.g. "21 Nov". */
+export function formatRecitationComparisonDateShort(value, locale = 'en', timeZone) {
+  const instant = coerceDisplayInstant(value)
+  if (!instant) return ''
+  const tz = resolveViewerTimeZone(timeZone)
+  const now = new Date()
+  const showYear = (() => {
+    try {
+      const y = new Intl.DateTimeFormat(resolveIntlLocale(locale), { year: 'numeric', timeZone: tz }).format(instant)
+      const current = new Intl.DateTimeFormat(resolveIntlLocale(locale), { year: 'numeric', timeZone: tz }).format(now)
+      return y !== current
+    } catch (_) {
+      return true
+    }
+  })()
+  try {
+    return new Intl.DateTimeFormat(resolveIntlLocale(locale), {
+      day: 'numeric',
+      month: 'short',
+      ...(showYear ? { year: 'numeric' } : {}),
+      timeZone: tz,
+    }).format(instant).replace(/\u202f/g, ' ')
+  } catch (_) {
+    return ''
+  }
+}
+
+/**
+ * Calendar days from the earlier recording to the later one in the viewer's timezone.
+ * Same calendar day is 0. Missing or reversed instants return null.
+ */
+export function calendarDaysBetweenRecordings(from, to, timeZone) {
+  const start = calendarPartsForValue(from, timeZone)
+  const end = calendarPartsForValue(to, timeZone)
+  if (!start || !end) return null
+  const days = daysBetweenYmd(start, end)
+  if (!Number.isInteger(days) || days < 0) return null
+  return days
+}
+
+function positiveDurationMs(audio) {
+  const ms = Number(audio?.duration_ms)
+  return Number.isFinite(ms) && ms > 0 ? ms : null
+}
+
+function passageSurahName(label) {
+  const text = String(label || '').trim()
+  if (!text) return ''
+  const splitAt = text.lastIndexOf(' · ')
+  return (splitAt > 0 ? text.slice(0, splitAt) : text).trim()
+}
+
+function passageAyahLabel(t, passage) {
+  let start = Number(passage?.ayah_start)
+  let end = Number(passage?.ayah_end)
+  if (!Number.isFinite(start) || start < 1) {
+    const suffix = String(passage?.label || '').split(' · ').pop()
+    const match = /^(\d+)(?:[–-](\d+))?$/.exec(String(suffix || '').trim())
+    if (!match) return ''
+    start = Number(match[1])
+    end = match[2] ? Number(match[2]) : start
+  }
+  if (!Number.isFinite(end) || end < start) end = start
+  if (end === start) return t('dashboard.progress_recitation_improvement_ayah', { n: start })
+  return t('dashboard.progress_recitation_improvement_ayahs', { start, end })
+}
+
+function countsAreComparable(status, wording) {
+  return status === 'comparable'
+    && wording
+    && wording.comparison !== 'unavailable'
+    && wording.baseline_mistakes != null
+    && wording.latest_mistakes != null
+    && wording.delta != null
+    && Number.isFinite(Number(wording.delta))
+}
+
+function comparisonWhen(t, calendarDays) {
+  if (calendarDays == null || !Number.isFinite(calendarDays) || calendarDays < 0) return ''
+  if (calendarDays === 0) return t('dashboard.progress_recitation_improvement_when_same_day')
+  if (calendarDays === 1) return t('dashboard.progress_recitation_improvement_when_day')
+  return t('dashboard.progress_recitation_improvement_when_days', { days: calendarDays })
+}
+
+export function recitationImprovementPeriodLabel(t, calendarDays) {
+  if (calendarDays == null || !Number.isFinite(calendarDays) || calendarDays < 0) return ''
+  if (calendarDays === 0) return t('dashboard.progress_recitation_improvement_period_same_day')
+  if (calendarDays === 1) return t('dashboard.progress_recitation_improvement_period_one_day')
+  return t('dashboard.progress_recitation_improvement_period_days', { days: calendarDays })
+}
+
+export function recitationImprovementDeltaChip(t, delta) {
+  if (delta == null || !Number.isFinite(Number(delta))) return ''
+  const n = Number(delta)
+  if (n === 0) return t('dashboard.progress_recitation_improvement_delta_same')
+  if (n < 0) return t('dashboard.progress_recitation_improvement_delta_fewer', { n: Math.abs(n) })
+  return t('dashboard.progress_recitation_improvement_delta_more', { n })
+}
+
+export function recitationImprovementDifference(t, wording, { calendarDays = null, name = '' } = {}) {
+  if (!countsAreComparable('comparable', wording)) return ''
+  const delta = Number(wording.delta)
+  const n = Math.abs(delta)
+  const when = comparisonWhen(t, calendarDays)
+  if (delta < 0) {
+    const detail = t(n === 1
+      ? 'dashboard.progress_recitation_improvement_detail_fewer_one'
+      : 'dashboard.progress_recitation_improvement_detail_fewer', { n, when })
+    return t('dashboard.progress_recitation_improvement_fewer_sentence', { detail })
+  }
+  if (delta > 0) {
+    const detail = t(n === 1
+      ? 'dashboard.progress_recitation_improvement_detail_more_one'
+      : 'dashboard.progress_recitation_improvement_detail_more', { n, when })
+    const learner = String(name || '').trim()
+    if (!learner) return t('dashboard.progress_recitation_improvement_more_sentence_unnamed', { detail })
+    return t('dashboard.progress_recitation_improvement_more_sentence', { name: learner, detail })
+  }
+  return t('dashboard.progress_recitation_improvement_same_sentence', { when })
+}
+
+function improvementStatus(t, status, wording) {
+  if (status === 'awaiting_another') {
+    return {
+      tone: 'waiting',
+      statusLabel: t('dashboard.progress_recitation_improvement_awaiting'),
+    }
+  }
+  if (!countsAreComparable(status, wording)) {
+    return {
+      tone: 'unknown',
+      statusLabel: t('dashboard.progress_recitation_improvement_insufficient'),
+    }
+  }
+  const delta = Number(wording.delta)
+  if (delta < 0) {
+    return { tone: 'fewer', statusLabel: t('dashboard.progress_recitation_improvement_status_fewer') }
+  }
+  if (delta > 0) {
+    return { tone: 'more', statusLabel: t('dashboard.progress_recitation_improvement_status_more') }
+  }
+  return { tone: 'same', statusLabel: t('dashboard.progress_recitation_improvement_status_same') }
+}
+
+/** Flat before/after rows for Hear the difference. Rows stay collapsed until opened. */
+export function mapRecitationImprovementRows(t, passages, {
+  locale = 'en',
+  timeZone,
+  name = '',
+} = {}) {
+  return (Array.isArray(passages) ? passages : []).map((passage, index) => {
+    const wording = passage?.wording || {}
+    const baseline = passage?.baseline || {}
+    const latest = passage?.latest || {}
+    const status = String(passage?.status || 'comparable')
+    const comparable = status === 'comparable' || status === 'recordings_only'
+    const showCounts = countsAreComparable(status, wording)
+    const baselineAt = passage?.baseline_at || baseline.at || null
+    const latestAt = comparable ? (passage?.latest_at || latest?.at || null) : null
+    const calendarDays = showCounts ? calendarDaysBetweenRecordings(baselineAt, latestAt, timeZone) : null
+    const mistakeDelta = showCounts ? Number(wording.delta) : null
+    const difference = showCounts
+      ? recitationImprovementDifference(t, wording, { calendarDays, name })
+      : ''
+    const periodLabel = showCounts ? recitationImprovementPeriodLabel(t, calendarDays) : ''
+    const deltaChip = showCounts ? recitationImprovementDeltaChip(t, mistakeDelta) : ''
+    const { tone, statusLabel } = improvementStatus(t, status, wording)
+    const surahName = passageSurahName(passage?.label)
+    const baselineAudio = baseline.audio?.available ? baseline.audio.url : ''
+    const latestAudio = comparable && latest?.audio?.available ? latest.audio.url : ''
+    let statusDetail = ''
+    if (status === 'recordings_only') {
+      statusDetail = t('dashboard.progress_recitation_improvement_recordings_only')
+    } else if (status === 'awaiting_another') {
+      statusDetail = t('dashboard.progress_recitation_improvement_awaiting')
+    }
+    return {
+      key: passage?.key || `${passage?.label || 'passage'}-${index}`,
+      surahLabel: surahName
+        ? t('dashboard.progress_recitation_improvement_surah', { name: surahName })
+        : '',
+      ayahLabel: passageAyahLabel(t, passage),
+      tone,
+      statusLabel,
+      statusDetail,
+      baselineAt: baselineAt || null,
+      latestAt: latestAt || null,
+      baselineAtLabel: formatRecitationComparisonStamp(baselineAt, locale, timeZone),
+      latestAtLabel: formatRecitationComparisonStamp(latestAt, locale, timeZone),
+      baselineDateShort: formatRecitationComparisonDateShort(baselineAt, locale, timeZone),
+      latestDateShort: formatRecitationComparisonDateShort(latestAt, locale, timeZone),
+      mistakeDelta,
+      periodLabel,
+      deltaChip,
+      baselineAudio,
+      latestAudio,
+      baselineDurationMs: positiveDurationMs(baseline.audio),
+      latestDurationMs: comparable ? positiveDurationMs(latest?.audio) : null,
+      showLatest: comparable && !!latest?.attempt_id,
+      showCounts,
+      baselineMistakes: showCounts ? wording.baseline_mistakes : null,
+      latestMistakes: showCounts ? wording.latest_mistakes : null,
+      difference,
+      hasAnyAudio: !!(baselineAudio || latestAudio),
+    }
+  })
+}
+
 export function mapWordingPassageRows(t, passages) {
   return (Array.isArray(passages) ? passages : []).map((passage) => {
     const direction = String(passage?.direction || 'steady')

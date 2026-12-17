@@ -67,6 +67,20 @@
                 <i class="bi" :class="row.primary === 'review' || row.primary === 'feedback' ? 'bi-chat-left-text' : 'bi-arrow-right'" aria-hidden="true"></i>
                 <span>{{ rowPrimaryLabel(row) }}</span>
               </button>
+              <div class="teacher-plan-menu teacher-student-tasks__menu">
+                <DashIconButton
+                  :label="t('teacher.task_more')"
+                  icon="bi-three-dots"
+                  button-class="teacher-plan-menu__toggle"
+                  :aria-expanded="rowMenuKey === row.key ? 'true' : 'false'"
+                  @click.stop="toggleRowMenu(row)"
+                />
+                <div v-if="rowMenuKey === row.key" class="teacher-plan-menu__list" role="menu">
+                  <button type="button" role="menuitem" @click="openRow(row)">{{ t('teacher.task_view') }}</button>
+                  <button v-if="row.canChange" type="button" role="menuitem" @click="editRow(row)">{{ t('teacher.task_edit') }}</button>
+                  <button v-if="row.canChange" type="button" role="menuitem" class="is-danger" @click="removeRow(row)">{{ t('teacher.task_remove') }}</button>
+                </div>
+              </div>
             </div>
           </article>
         </li>
@@ -109,12 +123,30 @@
             <p v-if="selectedSelfAssessment.note || selectedSelfAssessment.help_request">{{ selectedSelfAssessment.note || selectedSelfAssessment.help_request }}</p>
           </div>
         </section>
-        <h3 v-if="detailPhase === 'submitted'" class="teacher-homework-detail__instructions-title">{{ t('teacher.task_give_feedback') }}</h3>
-        <p v-if="detailPhase === 'submitted'" class="teacher-homework-detail__note">{{ t('teacher.task_detail_focus_feedback') }}</p>
+        <TeacherHomeworkSubmissionWordingAudio
+          v-if="detailPhase === 'submitted' || detailPhase === 'done'"
+          :evidence="selectedAssignment?.evidence"
+          :last-attempt="selectedAssignment?.last_attempt"
+        />
+        <TeacherHomeworkStudentProgressField
+          v-if="detailPhase === 'submitted'"
+          v-model="studentProgressDraft"
+          :disabled="Boolean(actionBusy)"
+          :previous-status="previousStudentProgress"
+          @picked="focusFeedback"
+        />
+        <TeacherHomeworkStudentProgressField
+          v-else-if="detailPhase === 'done' && savedStudentProgress"
+          read-only
+          :model-value="savedStudentProgress"
+          :saved-when="savedStudentProgressWhen"
+        />
         <TeacherAudioFeedbackComposer
           v-if="detailPhase === 'submitted' && selectedAssignment"
           :key="selectedAssignment.id"
           ref="composer"
+          show-field-label
+          hide-actions
           :show-heading="false"
           :show-history="true"
           :messages="selectedMessages"
@@ -127,13 +159,15 @@
           :passage-label="selectedTitle"
           @sent="onFeedbackSent"
           @draft-change="onDraftChange"
+          @state="composerState = $event"
         />
-        <p v-if="lifecycle === 'completed' && selectedAssignment.completed_at" class="teacher-student-tasks__meta">
-          {{ t('teacher.learner_assignments_completed_at', { date: formatWhen(selectedAssignment.completed_at) }) }}
-        </p>
-        <template v-if="lifecycle === 'completed'">
-          <p v-for="message in selectedMessages" :key="message.id">{{ message.body }}</p>
-        </template>
+        <TeacherTaskConversation
+          v-if="lifecycle === 'completed' && selectedMessages.length"
+          :messages="selectedMessages"
+          variant="teacher"
+          viewer-role="teacher"
+          :compose="false"
+        />
       </section>
 
       <p v-if="actionError" class="teacher-student-tasks__alert" role="alert">{{ actionError }}</p>
@@ -155,11 +189,20 @@
       </form>
 
     </article>
-      <template v-if="detailPhase === 'submitted' && canComplete && lifecycle !== 'revision_requested'" #footer>
-        <div class="teacher-homework-detail__actions">
-          <button type="button" class="btn btn-outline-secondary" :disabled="Boolean(actionBusy)" @click="requestRevision">{{ t('teacher.task_request_revision') }}</button>
-          <button type="button" class="btn btn-primary" :disabled="Boolean(actionBusy)" @click="markComplete">{{ t('teacher.task_mark_complete') }}</button>
-        </div>
+      <template v-if="detailPhase === 'submitted'" #footer>
+        <TeacherReviewActionBar
+          :show-decisions="canComplete && lifecycle !== 'revision_requested'"
+          :busy="Boolean(actionBusy)"
+          :saving="composerState.saving"
+          :recording="composerState.recording"
+          :has-draft="composerState.hasDraft"
+          :can-send="composerState.canSend"
+          @request-revision="requestRevision"
+          @clear="$refs.composer?.clear()"
+          @save-draft="$refs.composer?.saveDraft()"
+          @send="$refs.composer?.send()"
+          @complete="markComplete"
+        />
       </template>
       <template v-else-if="detailPhase === 'todo'" #footer>
         <label v-if="selectedRecordingRequired" class="btn btn-primary mb-0">
@@ -229,6 +272,11 @@ import {
 import TeacherAssignmentSuggestion from '../TeacherAssignmentSuggestion.vue'
 import TeacherTaskDetailBreakdown from '../TeacherTaskDetailBreakdown.vue'
 import TeacherAudioFeedbackComposer from '../TeacherAudioFeedbackComposer.vue'
+import TeacherReviewActionBar from '../TeacherReviewActionBar.vue'
+import TeacherTaskConversation from '../TeacherTaskConversation.vue'
+import DashIconButton from '../../shared/DashIconButton.vue'
+import TeacherHomeworkStudentProgressField from '../TeacherHomeworkStudentProgressField.vue'
+import TeacherHomeworkSubmissionWordingAudio from '../TeacherHomeworkSubmissionWordingAudio.vue'
 import { teacherSuggestionMixin } from '../../../scripts/teacher/suggestionHost'
 import TeacherDialog from '../TeacherDialog.vue'
 import TeacherEmpty from '../TeacherEmpty.vue'
@@ -239,7 +287,12 @@ export default {
   name: 'TeacherStudentProfileTasks',
   components: {
     TeacherAssignmentSuggestion,
+    DashIconButton,
     TeacherAudioFeedbackComposer,
+    TeacherReviewActionBar,
+    TeacherTaskConversation,
+    TeacherHomeworkStudentProgressField,
+    TeacherHomeworkSubmissionWordingAudio,
     TeacherDialog,
     TeacherEmpty,
     TeacherRecitationPlaybackReview,
@@ -269,6 +322,9 @@ export default {
       actionError: '',
       actionNotice: '',
       revisionNote: '',
+      studentProgressDraft: '',
+      composerState: { hasDraft: false, canSend: false, saving: false, recording: false },
+      rowMenuKey: null,
       playbackAttemptId: null,
       filterReady: false,
       pendingTaskId: null,
@@ -349,6 +405,17 @@ export default {
       if (this.lifecycle === TASK_LIFECYCLE.COMPLETED) return 'done'
       if (this.lifecycle === TASK_LIFECYCLE.SUBMITTED || this.lifecycle === TASK_LIFECYCLE.NEEDS_REVIEW) return 'submitted'
       return 'todo'
+    },
+    savedStudentProgress() {
+      return this.selectedAssignment?.student_progress_assessment?.status || ''
+    },
+    savedStudentProgressWhen() {
+      const at = this.selectedAssignment?.student_progress_assessment?.assessed_at
+      if (!at) return this.t('teacher.task_student_progress_saved')
+      return `${this.t('teacher.task_student_progress_saved')} · ${this.formatWhen(at)}`
+    },
+    previousStudentProgress() {
+      return this.selectedAssignment?.student_progress_previous?.status || ''
     },
     detailStatusLabel() {
       if (!this.selectedView) return ''
@@ -499,7 +566,16 @@ export default {
     dueDraft() { this.reportUnsent() },
     selectedTaskKey(value) { this.pinReviewSuggestion?.(Boolean(value)) },
   },
+  mounted() {
+    this._rowMenuDoc = (event) => {
+      if (!this.rowMenuKey) return
+      if (event.target?.closest?.('.teacher-student-tasks__menu')) return
+      this.rowMenuKey = null
+    }
+    document.addEventListener('click', this._rowMenuDoc, true)
+  },
   beforeUnmount() {
+    if (this._rowMenuDoc) document.removeEventListener('click', this._rowMenuDoc, true)
     this.releaseReviewSuggestion()
   },
   methods: {
@@ -543,6 +619,10 @@ export default {
         showOverdueBadge: item.review_state === 'needs_correction' && taskIsOverdue(item),
         overdue: taskIsOverdue(item),
         primary,
+        canChange: lifecycle === TASK_LIFECYCLE.NOT_STARTED
+          && !item.started_at
+          && !item.student_submitted_at
+          && !item.evidence?.attempt_id,
       }
     },
     submissionRows(item) {
@@ -627,6 +707,7 @@ export default {
       this.dueDraft = this.currentDueValue()
       this.actionError = ''
       this.actionNotice = ''
+      this.studentProgressDraft = ''
       if (extras.review) this.playbackAttemptId = extras.review
     },
     closeTask() {
@@ -643,7 +724,11 @@ export default {
       }
       this.selectedTaskKey = null
       this.composing = false
+      this.studentProgressDraft = ''
       this.playbackAttemptId = null
+    },
+    reviewProgressPayload() {
+      return this.studentProgressDraft ? { student_progress: this.studentProgressDraft } : {}
     },
     cancelPending() {
       this.pendingTaskId = null
@@ -672,8 +757,26 @@ export default {
       return this.t('teacher.task_view')
     },
     runRowPrimary(row) {
+      this.rowMenuKey = null
       if (row.primary === 'review' || row.primary === 'feedback') this.openTask(row.key, { feedback: true })
       else this.chooseTask(row.key)
+    },
+    toggleRowMenu(row) {
+      this.rowMenuKey = this.rowMenuKey === row.key ? null : row.key
+    },
+    openRow(row) {
+      this.rowMenuKey = null
+      this.chooseTask(row.key)
+    },
+    editRow(row) {
+      if (!row?.canChange) return
+      this.rowMenuKey = null
+      this.$emit('edit-task', row.source)
+    },
+    removeRow(row) {
+      if (!row?.canChange) return
+      this.rowMenuKey = null
+      this.removeTarget = row.source
     },
     confirmRemoveTask() {
       const id = this.removeTarget?.assignment?.id
@@ -689,10 +792,12 @@ export default {
       this.playbackAttemptId = null
       this.$emit('refresh')
     },
+    focusFeedback() {
+      this.$nextTick(() => this.$refs.composer?.focus?.())
+    },
     onFeedbackSent() {
       this.feedbackUnsent = false
       this.composing = false
-      this.actionNotice = this.t('teacher.audio_feedback_sent')
       this.$emit('refresh')
     },
     onDraftChange(value) {
@@ -761,16 +866,26 @@ export default {
     },
     async markComplete() {
       if (!this.canComplete || this.actionBusy) return
+      const composer = this.$refs.composer
+      if (composer?.voiceState?.active) {
+        this.actionError = this.t('teacher.finish_voice_note_before_save')
+        return
+      }
       this.actionBusy = 'complete'
       this.actionError = ''
       try {
+        if (composer?.canSend) {
+          const sent = await composer.send()
+          if (!sent) return
+        }
         const studentId = this.profile?.student?.id
         const recipientId = this.selectedAssignment.id
-        await learningApi.approveTeacherAssignmentRecipient(recipientId)
+        await learningApi.approveTeacherAssignmentRecipient(recipientId, this.reviewProgressPayload())
         this.queueReviewSuggestion(studentId, recipientId)
-        this.actionNotice = this.t('teacher.task_completed_notice')
+        this.actionNotice = ''
         this.composing = false
         this.revisionNote = ''
+        this.studentProgressDraft = ''
         this.$emit('refresh')
       } catch (error) {
         this.actionError = teacherErrorMessage(error, this.t.bind(this))
@@ -788,10 +903,11 @@ export default {
       this.actionBusy = 'revision'
       this.actionError = ''
       try {
-        await learningApi.requestTeacherAssignmentCorrection(this.selectedAssignment.id, note)
+        await learningApi.requestTeacherAssignmentCorrection(this.selectedAssignment.id, note, this.reviewProgressPayload())
         this.actionNotice = this.t('teacher.task_revision_notice')
         this.composing = false
         this.revisionNote = ''
+        this.studentProgressDraft = ''
         this.$emit('refresh')
       } catch (error) {
         this.actionError = teacherErrorMessage(error, this.t.bind(this))

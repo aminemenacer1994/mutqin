@@ -116,15 +116,33 @@
             <div class="teacher-profile-progress__body card">
               <div class="card-body">
                 <TeacherHifzProgress
-                  v-if="profileHifz"
                   :student-id="profile.student.id"
+                  :learner-name="profileLearnerFirstName"
+                  :time-zone="viewerTimeZone"
                   :hifz="profileHifz"
+                  :learning-status="profileLearningStatus"
+                  :last-teacher-assessment="profileLastTeacherAssessment"
                   :format-when="formatWhen"
                   @assign="$emit('prefill-recommendation', $event)"
                 />
-                <TeacherEmpty v-else :message="t('teacher.profile_progress_empty')" />
               </div>
             </div>
+          </div>
+          <div v-if="section === 'plans' && !sectionRefreshing" class="teacher-stack teacher-profile-plans">
+            <header class="teacher-profile-progress__head">
+              <h2 class="teacher-profile-progress__title">{{ t('teacher.nav_plans') }}</h2>
+            </header>
+            <TeacherStudentProfilePlan
+              :student-id="profile.student.id"
+              :student-name="profile.student.name"
+              :hifz="profileHifz"
+              :profile="profile"
+              :format-when="formatWhen"
+              :include-progress="false"
+              @open-task="openPlanTask"
+              @assign-next="$emit('prefill-recommendation', $event)"
+              @updated="$emit('refresh')"
+            />
           </div>
           <TeacherStudentProfileAttendance
             v-if="section === 'attendance' && !sectionRefreshing"
@@ -156,6 +174,7 @@ import TeacherStudentProfileAttendance from './profile/TeacherStudentProfileAtte
 import TeacherStudentProfileDetails from './profile/TeacherStudentProfileDetails.vue'
 import TeacherStudentProfileTasks from './profile/TeacherStudentProfileTasks.vue'
 import TeacherHifzProgress from './profile/TeacherHifzProgress.vue'
+import TeacherStudentProfilePlan from './profile/TeacherStudentProfilePlan.vue'
 import TeacherWorkspaceSkeleton from './TeacherWorkspaceSkeleton.vue'
 import { setMobileRefreshGuard } from '../../scripts/mobile/mobileRefreshGuards'
 
@@ -169,11 +188,13 @@ export default {
     TeacherStudentProfileDetails,
     TeacherStudentProfileTasks,
     TeacherHifzProgress,
+    TeacherStudentProfilePlan,
     TeacherWorkspaceSkeleton,
   },
   mixins: [i18nMixin],
   props: {
     teacherBeta: { type: Boolean, default: false },
+    viewerTimeZone: { type: String, default: '' },
     profile: { type: Object, default: null },
     section: { type: String, required: true },
     learningSubview: { type: String, default: 'memorisation' },
@@ -221,8 +242,18 @@ export default {
         : (this.profile.sectionPayloads?.[this.section] || this.profile.payload)
       return { ...this.profile, payload }
     },
+    profileLearnerFirstName() {
+      const name = String(this.profile?.student?.name || '').trim()
+      return name.split(/\s+/)[0] || ''
+    },
     profileHifz() {
       return this.profile?.meta?.hifz || null
+    },
+    profileLearningStatus() {
+      return this.profile?.meta?.learning_status || null
+    },
+    profileLastTeacherAssessment() {
+      return this.profile?.meta?.last_teacher_assessment || null
     },
     resolvedFocusTaskId() {
       return this.taskFocus?.taskId || this.focusTaskId
@@ -263,6 +294,10 @@ export default {
     tabCount(id) {
       if (id === 'tasks') return this.taskAttentionCount
       return 0
+    },
+    openPlanTask(payload) {
+      this.focusTaskId = payload?.assignmentId || null
+      this.$emit('change-section', 'tasks')
     },
     tabId(id) {
       return `${this.tabPrefix}-${id}`

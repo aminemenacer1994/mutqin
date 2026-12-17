@@ -10,8 +10,9 @@
     </div>
 
     <TeacherHifzProgress
-      v-if="studentId && hifz"
+      v-if="includeProgress && studentId && hifz"
       :student-id="studentId"
+      :learner-name="planLearnerFirstName"
       :hifz="hifz"
       :recommendations="openRecommendations"
       :format-when="formatWhen"
@@ -51,7 +52,6 @@
       <header class="teacher-profile-sheet__head">
         <div class="teacher-profile-sheet__copy">
           <strong>{{ t('teacher.student_reflections') }}</strong>
-          <p>{{ t('teacher.reflection_not_verified') }}</p>
         </div>
       </header>
       <ul class="teacher-activity-list">
@@ -529,6 +529,7 @@ export default {
     query: { type: String, default: '' },
     sort: { type: String, default: 'recent' },
     focusPlanId: { type: [Number, String], default: null },
+    includeProgress: { type: Boolean, default: true },
     createOnMount: { type: Boolean, default: false },
   },
   data() {
@@ -573,6 +574,9 @@ export default {
     }
   },
   computed: {
+    planLearnerFirstName() {
+      return String(this.studentName || '').trim().split(/\s+/)[0] || ''
+    },
     formDirty() { return this.composerOpen && this.formSignature() !== this.initialForm },
     canActivate() { return !this.editingPlan || this.editingPlan.status === 'draft' },
     assignmentCount() { return this.form.items.filter((item) => item.origin !== 'suggested').length },
@@ -833,7 +837,7 @@ export default {
       return key ? this.t(key) : this.t('teacher.student_reflections')
     },
     reflectionDetail(row) {
-      return [row.surah_name, row.difficult_ayahs, row.wants_revision ? this.t('teacher.hifz_wants_revision') : '', row.note || row.help_request, this.t('teacher.reflection_not_verified')]
+      return [row.surah_name, row.difficult_ayahs, row.wants_revision ? this.t('teacher.hifz_wants_revision') : '', row.note || row.help_request]
         .filter(Boolean)
         .join(' · ')
     },

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Achievements\PracticePreferences;
 use App\Services\AskMutqin\SessionVoiceInterpreter;
 use App\Services\DashboardService;
 use App\Support\AdvancedAnalyticsAccess;
@@ -52,6 +53,7 @@ class DashboardController extends Controller
                     'name' => $user->name,
                     'first_name' => $data['welcome']['first_name'] ?? null,
                     'locale' => $user->locale ?? 'en',
+                    'timezone' => app(PracticePreferences::class)->timezone($user),
                     'csrf_token' => csrf_token(),
                     'memorisation_url' => route('memorisation'),
                     'dashboard_api_url' => url('/api/dashboard'),

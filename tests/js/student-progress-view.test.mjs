@@ -1,12 +1,18 @@
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
 import test from 'node:test'
+import { formatPaddedClock } from '../../resources/js/scripts/audio/recordingPlayback.js'
 import {
   STUDENT_PROGRESS_SECTION_IDS,
   buildProgressOverviewGroups,
+  calendarDaysBetweenRecordings,
   filterWeakPassagesForDisplay,
   flattenProgressOverviewStats,
+  formatRecitationComparisonStamp,
   inclusiveCalendarDays,
+  mapRecitationImprovementRows,
   mapWordingPassageRows,
+  recitationImprovementDifference,
   progressMetricDisplay,
   progressOverviewLeadLine,
   wordingTrendSummary,
@@ -28,7 +34,21 @@ const t = (key, params = {}) => {
   if (key === 'dashboard.progress_period_heading') return `last ${params.days} days`
   if (key === 'dashboard.progress_wording_sample') return `${params.n} checks`
   if (key === 'dashboard.progress_overview_lead_quiet') return 'quiet'
-  return key
+  return Object.entries(params).reduce(
+    (text, [name, value]) => text.replaceAll(`{${name}}`, String(value ?? '')),
+    key,
+  )
+}
+
+const en = JSON.parse(fs.readFileSync(new URL('../../resources/js/locales/en.json', import.meta.url), 'utf8'))
+
+function enT(key, params = {}) {
+  const template = key.split('.').reduce((node, part) => node?.[part], en)
+  const text = typeof template === 'string' ? template : key
+  return Object.entries(params).reduce(
+    (out, [name, value]) => out.replaceAll(`{${name}}`, String(value ?? '')),
+    text,
+  )
 }
 
 test('progress metric display separates missing values from real zero', () => {
@@ -67,6 +87,118 @@ test('overview stat cards use compact values and lifetime scope', () => {
   const cards = flattenProgressOverviewStats(groups)
   assert.equal(cards.find((row) => row.metricKey === 'memorised').scope, 'lifetime')
   assert.equal(cards.find((row) => row.metricKey === 'revised').value, '0')
+})
+
+test('recitation improvement difference names the calendar gap', () => {
+  assert.equal(
+    recitationImprovementDifference(enT, { comparison: 'counts_only', delta: -10, baseline_mistakes: 12, latest_mistakes: 2 }, { calendarDays: 16 }),
+    'MashaAllah — 10 fewer mistakes · 16 days.',
+  )
+  assert.equal(
+    recitationImprovementDifference(enT, { comparison: 'full', delta: 0, baseline_mistakes: 1, latest_mistakes: 1 }, { calendarDays: 3 }),
+    'Unchanged · 3 days.',
+  )
+  assert.equal(
+    recitationImprovementDifference(enT, { comparison: 'counts_only', delta: 2, baseline_mistakes: 1, latest_mistakes: 3 }, { calendarDays: 0, name: 'Abdullah' }),
+    'Abdullah: 2 more mistakes · same day.',
+  )
+  assert.equal(
+    recitationImprovementDifference(enT, { comparison: 'counts_only', delta: -1, baseline_mistakes: 2, latest_mistakes: 1 }, { calendarDays: null }),
+    'MashaAllah — 1 fewer mistake.',
+  )
+})
+
+test('recitation comparison uses real stamps, durations and stays collapsed', () => {
+  const rows = mapRecitationImprovementRows(enT, [{
+    key: 'mulk',
+    label: 'Al-Mulk · 1–10',
+    ayah_start: 1,
+    ayah_end: 10,
+    status: 'comparable',
+    baseline_at: '2026-12-01T10:30:00Z',
+    latest_at: '2026-12-17T09:15:00Z',
+    baseline: {
+      at: '2026-12-01T10:30:00Z',
+      audio: { available: true, url: '/a', duration_ms: 134000 },
+    },
+    latest: {
+      at: '2026-12-17T09:15:00Z',
+      audio: { available: true, url: '/b', duration_ms: 128000 },
+      attempt_id: 2,
+    },
+    wording: {
+      comparison: 'full',
+      baseline_mistakes: 12,
+      latest_mistakes: 2,
+      delta: -10,
+      corrected: [{ ayah: 1, word_index: 0 }],
+    },
+  }, {
+    key: 'waiting',
+    label: 'Al-Fatiha · 1',
+    ayah_start: 1,
+    ayah_end: 1,
+    status: 'awaiting_another',
+    baseline: { at: '2026-12-17T09:15:00Z', audio: { available: false } },
+    wording: { comparison: 'unavailable', baseline_mistakes: null, latest_mistakes: null, delta: null },
+  }], { locale: 'en', timeZone: 'UTC', name: 'Abdullah' })
+
+  assert.equal(rows[0].surahLabel, 'Surah Al-Mulk')
+  assert.equal(rows[0].ayahLabel, 'Ayahs 1–10')
+  assert.equal(rows[0].statusLabel, 'Improved')
+  assert.equal(rows[0].deltaChip, '−10')
+  assert.equal(rows[0].periodLabel, '16 days apart')
+  assert.equal(rows[0].tone, 'fewer')
+  assert.equal(rows[0].baselineAtLabel, '1 Dec 2026, 10:30 AM')
+  assert.equal(rows[0].latestAtLabel, '17 Dec 2026, 9:15 AM')
+  assert.equal(rows[0].baselineDurationMs, 134000)
+  assert.equal(rows[0].latestDurationMs, 128000)
+  assert.equal(rows[0].showWordLists, undefined)
+  assert.equal(rows[0].baselineMistakes, 12)
+  assert.equal(rows[0].latestMistakes, 2)
+  assert.equal(rows[0].difference, 'MashaAllah — 10 fewer mistakes · 16 days.')
+  assert.equal(rows[1].statusLabel, 'One more reading needed')
+  assert.equal(rows[1].statusDetail, 'One more reading needed')
+  assert.equal(rows[1].tone, 'waiting')
+  assert.equal(rows[1].showLatest, false)
+  assert.equal(rows[1].difference, '')
+  assert.equal(rows[1].baselineDurationMs, null)
+  assert.equal(rows[1].hasAnyAudio, false)
+})
+
+test('same-day and missing recordings are not invented', () => {
+  assert.equal(calendarDaysBetweenRecordings('2026-12-17T01:00:00Z', '2026-12-17T09:15:00Z', 'UTC'), 0)
+  assert.equal(calendarDaysBetweenRecordings('2026-12-01T23:30:00Z', '2026-12-02T00:30:00Z', 'America/Los_Angeles'), 0)
+  assert.equal(calendarDaysBetweenRecordings('2026-12-01T23:30:00Z', '2026-12-02T00:30:00Z', 'UTC'), 1)
+  assert.equal(calendarDaysBetweenRecordings(null, '2026-12-17T09:15:00Z', 'UTC'), null)
+  assert.equal(formatRecitationComparisonStamp(null, 'en', 'UTC'), '')
+  assert.equal(formatRecitationComparisonStamp('not-a-date', 'en', 'UTC'), '')
+  assert.equal(formatPaddedClock(134), '02:14')
+  assert.equal(formatPaddedClock(128), '02:08')
+  assert.equal(formatPaddedClock(0), '')
+  assert.equal(formatPaddedClock(null), '')
+
+  const rows = mapRecitationImprovementRows(enT, [{
+    key: 'thin',
+    label: 'Al-Qalam · 1–15',
+    ayah_start: 1,
+    ayah_end: 15,
+    status: 'recordings_only',
+    baseline_at: '2026-12-01T10:30:00Z',
+    latest_at: '2026-12-17T09:15:00Z',
+    baseline: { at: '2026-12-01T10:30:00Z', audio: { available: true, url: '/a', duration_ms: null } },
+    latest: { at: '2026-12-17T09:15:00Z', audio: { available: true, url: '/b' }, attempt_id: 9 },
+    wording: { comparison: 'unavailable', baseline_mistakes: null, latest_mistakes: null, delta: null },
+  }], { locale: 'en', timeZone: 'UTC' })
+  assert.equal(rows[0].statusLabel, "Can't compare yet")
+  assert.match(rows[0].statusDetail, /word check was not reliable/i)
+  assert.equal(rows[0].tone, 'unknown')
+  assert.equal(rows[0].showCounts, false)
+  assert.equal(rows[0].difference, '')
+  assert.equal(rows[0].baselineDurationMs, null)
+  assert.equal(rows[0].latestDurationMs, null)
+  assert.equal(rows[0].baselineAudio, '/a')
+  assert.equal(rows[0].hasAnyAudio, true)
 })
 
 test('wording rows expose sample size instead of raw strings only', () => {

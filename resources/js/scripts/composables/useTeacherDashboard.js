@@ -679,10 +679,6 @@ export function useTeacherDashboard(authRef) {
   }
 
   async function openStudent(id, section = 'tasks', focus = null) {
-    if (section === 'plan' || section === 'plans') {
-      openPlans(id)
-      return
-    }
     noteNavigation()
     profileFocus.value = focus && typeof focus === 'object' ? focus : null
     view.value = 'student'
@@ -1201,7 +1197,7 @@ export function useTeacherDashboard(authRef) {
     if (urlView === 'reviews') {
       view.value = 'assignments'
       assignmentEntryFilter.value = 'submitted'
-    } else if ((urlSection === 'plan' || urlSection === 'plans') && (urlView === 'student' || urlView === 'plans')) {
+    } else if (urlView === 'plans' || ((urlSection === 'plan' || urlSection === 'plans') && urlView !== 'student')) {
       view.value = 'plans'
       plansStudentId.value = params.get('student') || ''
     } else {
@@ -1212,7 +1208,7 @@ export function useTeacherDashboard(authRef) {
         if (['submitted', 'progress', 'overdue', 'done'].includes(status)) assignmentEntryFilter.value = status
       }
     }
-    profileSection.value = resolveProfileSection(urlSection === 'plan' || urlSection === 'plans' ? 'tasks' : (urlSection || 'tasks'))
+    profileSection.value = resolveProfileSection(urlSection || 'tasks')
     const taskId = Number(params.get('task') || 0)
     const attemptId = Number(params.get('attempt') || 0)
     const taskFilter = params.get('task_filter') || ''

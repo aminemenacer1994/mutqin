@@ -1345,8 +1345,10 @@ export const learningApi = {
     const { data } = await http.get(`/teacher/students/${studentId}/attempts/${attemptId}/playback`)
     return data
   },
-  async markTeacherRecitationReviewed(studentId, attemptId) {
-    const { data } = await http.post(`/teacher/students/${studentId}/attempts/${attemptId}/playback/review`)
+  async markTeacherRecitationReviewed(studentId, attemptId, payload = {}) {
+    const body = {}
+    if (payload.student_progress) body.student_progress = payload.student_progress
+    const { data } = await http.post(`/teacher/students/${studentId}/attempts/${attemptId}/playback/review`, body)
     return data
   },
   async saveTeacherRecitationFeedback(studentId, attemptId, payload = {}, recording = null) {
@@ -1526,12 +1528,16 @@ export const learningApi = {
     const { data } = await http.post(`/teacher/assignment-recipients/${recipientId}/submission`, form)
     return data
   },
-  async approveTeacherAssignmentRecipient(recipientId) {
-    const { data } = await http.post(`/teacher/assignment-recipients/${recipientId}/approve`)
+  async approveTeacherAssignmentRecipient(recipientId, payload = {}) {
+    const body = {}
+    if (payload.student_progress) body.student_progress = payload.student_progress
+    const { data } = await http.post(`/teacher/assignment-recipients/${recipientId}/approve`, body)
     return data
   },
-  async requestTeacherAssignmentCorrection(recipientId, note = '') {
-    const { data } = await http.post(`/teacher/assignment-recipients/${recipientId}/correction`, { note })
+  async requestTeacherAssignmentCorrection(recipientId, note = '', payload = {}) {
+    const body = { note }
+    if (payload.student_progress) body.student_progress = payload.student_progress
+    const { data } = await http.post(`/teacher/assignment-recipients/${recipientId}/correction`, body)
     return data
   },
   async cancelTeacherAssignmentRecipient(recipientId, note = '') {

@@ -142,6 +142,7 @@
             <TeacherStudentProfileSection
               v-else-if="view === 'student'"
               :teacher-beta="teacherBeta"
+              :viewer-time-zone="overview?.teacher?.viewer_timezone || ''"
               :profile="profile"
               :section="profileSection"
               :learning-subview="profileLearningSubview"

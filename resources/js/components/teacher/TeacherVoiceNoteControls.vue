@@ -1,81 +1,82 @@
 <template>
-  <div class="teacher-voice-note" :class="{ 'is-recorded': recordingState === 'recorded' }">
-    <div v-if="recordingState === 'requesting' || recordingState === 'recording' || recordingState === 'paused'" class="teacher-voice-note__status" :class="`is-${recordingState}`" role="status" aria-live="polite">
-      <span v-if="recordingState === 'requesting'"><i class="bi bi-mic" aria-hidden="true"></i>{{ t('teacher.preparing_recording') }}</span>
-      <span v-else><i class="bi bi-record-circle-fill" aria-hidden="true"></i>{{ recordingState === 'paused' ? t('teacher.pause_voice_note') : t('teacher.recording_voice_note') }} · {{ recordingTimeLabel }}</span>
+  <div
+    class="teacher-voice-note"
+    :class="{
+      'is-recorded': recordingState === 'recorded',
+      'is-panel': variant === 'panel',
+      'is-live': isRecordingActive,
+    }"
+  >
+    <div v-if="isRecordingActive" class="teacher-voice-note__panel is-live" role="status" aria-live="polite">
+      <div class="teacher-voice-note__meta">
+        <span class="teacher-voice-note__pulse" :class="{ 'is-paused': recordingState === 'paused' }" aria-hidden="true"></span>
+        <span>{{ liveLabel }}</span>
+        <strong v-if="recordingState === 'recording' || recordingState === 'paused'" class="teacher-voice-note__clock">{{ recordingTimeLabel }}</strong>
+      </div>
+      <div v-if="recordingState === 'recording' || recordingState === 'paused'" class="teacher-voice-note__tools">
+        <button
+          v-if="recordingState === 'recording' && pauseSupported"
+          type="button"
+          class="btn btn-outline-secondary btn-sm"
+          :disabled="disabled"
+          @click="pauseRecording"
+        >
+          <i class="bi bi-pause-fill" aria-hidden="true"></i>
+          <span>{{ t('teacher.pause_voice_note') }}</span>
+        </button>
+        <button
+          v-if="recordingState === 'paused'"
+          type="button"
+          class="btn btn-outline-secondary btn-sm"
+          :disabled="disabled"
+          @click="resumeRecording"
+        >
+          <i class="bi bi-mic" aria-hidden="true"></i>
+          <span>{{ t('teacher.resume_voice_note') }}</span>
+        </button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="disabled" @click="discardRecording">
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+          <span>{{ t('teacher.discard_recording') }}</span>
+        </button>
+        <button type="button" class="btn btn-primary btn-sm teacher-voice-note__stop" :disabled="disabled" @click="stopRecording">
+          <i class="bi bi-stop-fill" aria-hidden="true"></i>
+          <span>{{ t('teacher.stop_voice_note') }}</span>
+        </button>
+      </div>
     </div>
 
-    <div v-else-if="audioPreviewUrl" class="teacher-voice-note__preview">
+    <div v-else-if="audioPreviewUrl" class="teacher-voice-note__panel is-result">
       <TeacherAudioFeedbackPlayer
         :src="audioPreviewUrl"
         :duration-ms="audioDurationMs"
-        compact
+        :compact="variant !== 'panel'"
         :play-label="t('teacher.play_recording')"
         :pause-label="t('teacher.pause_recording')"
       />
-      <div class="teacher-voice-note__preview-actions">
-        <button type="button" class="btn btn-outline-secondary btn-sm" :aria-label="t('teacher.rerecord_voice_note')" :title="t('teacher.rerecord_voice_note')" @click="rerecord">
+      <div class="teacher-voice-note__tools">
+        <button type="button" class="btn btn-outline-secondary btn-sm" @click="rerecord">
           <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
           <span>{{ t('teacher.rerecord_voice_note') }}</span>
         </button>
-        <button type="button" class="btn btn-link btn-sm teacher-voice-note__discard" :aria-label="t('teacher.remove_voice_note')" :title="t('teacher.remove_voice_note')" @click="discardRecording">
+        <button type="button" class="btn btn-outline-secondary btn-sm" @click="discardRecording">
           <i class="bi bi-trash3" aria-hidden="true"></i>
-          <span class="d-none d-sm-inline">{{ t('teacher.remove_voice_note') }}</span>
+          <span>{{ t('teacher.remove_voice_note') }}</span>
         </button>
       </div>
     </div>
 
     <button
-      v-if="recordingSupported && recordingState === 'recording' && pauseSupported"
+      v-else-if="recordingSupported"
       type="button"
-      class="btn btn-outline-secondary btn-sm"
+      class="btn btn-outline-secondary teacher-voice-note__start"
       :disabled="disabled"
-      :aria-label="t('teacher.pause_voice_note')"
-      :title="t('teacher.pause_voice_note')"
-      @click="pauseRecording"
-    >
-      <i class="bi bi-pause-fill" aria-hidden="true"></i>
-      <span class="d-none d-sm-inline">{{ t('teacher.pause_voice_note') }}</span>
-    </button>
-    <button
-      v-if="recordingSupported && recordingState === 'paused'"
-      type="button"
-      class="btn btn-outline-secondary btn-sm"
-      :disabled="disabled"
-      :aria-label="t('teacher.resume_voice_note')"
-      :title="t('teacher.resume_voice_note')"
-      @click="resumeRecording"
+      @click="startRecording"
     >
       <i class="bi bi-mic" aria-hidden="true"></i>
-      <span class="d-none d-sm-inline">{{ t('teacher.resume_voice_note') }}</span>
+      <span>{{ recordButtonLabel }}</span>
     </button>
-    <button
-      v-if="recordingSupported && (recordingState === 'recording' || recordingState === 'paused')"
-      type="button"
-      class="btn btn-outline-danger btn-sm"
-      :disabled="disabled"
-      :aria-label="t('teacher.discard_recording')"
-      :title="t('teacher.discard_recording')"
-      @click="discardRecording"
-    >
-      <i class="bi bi-x-lg" aria-hidden="true"></i>
-      <span class="d-none d-sm-inline">{{ t('teacher.discard_recording') }}</span>
-    </button>
-    <button
-      v-if="recordingSupported && recordingState !== 'recorded'"
-      type="button"
-      class="btn btn-outline-secondary btn-sm teacher-voice-note__record"
-      :class="{ 'is-recording': recordingState === 'recording' || recordingState === 'paused' }"
-      :disabled="disabled || recordingState === 'requesting' || recordingState === 'stopping'"
-      :aria-label="recordingState === 'recording' || recordingState === 'paused' ? t('teacher.stop_voice_note') : t('teacher.record_voice_note')"
-      :title="recordingState === 'recording' || recordingState === 'paused' ? t('teacher.stop_voice_note') : t('teacher.record_voice_note')"
-      @click="recordingState === 'recording' || recordingState === 'paused' ? stopRecording() : startRecording()"
-    >
-      <i class="bi" :class="recordingState === 'recording' || recordingState === 'paused' ? 'bi-stop-fill' : 'bi-mic'" aria-hidden="true"></i>
-      <span class="d-none d-sm-inline">{{ recordingState === 'recording' || recordingState === 'paused' ? t('teacher.stop_voice_note') : t('teacher.record_voice_note') }}</span>
-    </button>
-    <span v-if="!recordingSupported" class="teacher-voice-note__error" role="alert">{{ t('teacher.microphone_unsupported') }}</span>
-    <span v-if="recordingError" class="teacher-voice-note__error" role="alert">{{ recordingError }}</span>
+    <p v-if="!recordingSupported" class="teacher-voice-note__error" role="alert">{{ t('teacher.microphone_unsupported') }}</p>
+    <p v-if="recordingError" class="teacher-voice-note__error" role="alert">{{ recordingError }}</p>
   </div>
 </template>
 
@@ -93,6 +94,8 @@ export default {
   mixins: [i18nMixin],
   props: {
     disabled: { type: Boolean, default: false },
+    recordLabel: { type: String, default: '' },
+    variant: { type: String, default: 'inline' },
   },
   emits: ['state-change'],
   data() {
@@ -121,6 +124,14 @@ export default {
     },
     pauseSupported() {
       return typeof MediaRecorder !== 'undefined' && typeof MediaRecorder.prototype?.pause === 'function' && typeof MediaRecorder.prototype?.resume === 'function'
+    },
+    recordButtonLabel() {
+      return this.recordLabel || this.t('teacher.record_voice_note')
+    },
+    liveLabel() {
+      if (this.recordingState === 'paused') return this.t('teacher.pause_voice_note')
+      if (this.recordingState === 'recording') return this.t('teacher.recording_voice_note')
+      return this.t('teacher.preparing_recording')
     },
     recordingTimeLabel() {
       const seconds = Math.floor(this.recordingElapsedMs / 1000)

@@ -54,11 +54,11 @@ class TeacherRecitationPlaybackService
     /**
      * @return array<string, mixed>
      */
-    public function markReviewed(User $teacher, User $student, AiReciteAttempt $attempt): array
+    public function markReviewed(User $teacher, User $student, AiReciteAttempt $attempt, ?string $studentProgress = null): array
     {
         $attempt = $this->authorisedAttempt($teacher, $student, $attempt);
         $this->saveReview($teacher, $student, $attempt, ['status' => TeacherRecitationReview::REVIEWED]);
-        $this->rememberTaskReview($attempt);
+        $this->rememberTaskReview($attempt, $teacher, $studentProgress);
         TeacherOverviewCache::forget((int) $teacher->id);
 
         return $this->present($teacher, $student, $attempt);
@@ -670,7 +670,7 @@ class TeacherRecitationPlaybackService
         return null;
     }
 
-    private function rememberTaskReview(AiReciteAttempt $attempt): void
+    private function rememberTaskReview(AiReciteAttempt $attempt, ?User $teacher = null, ?string $studentProgress = null): void
     {
         $recipient = $attempt->assignmentRecipient;
         if (! $recipient instanceof TeacherAssignmentRecipient) {
@@ -681,9 +681,21 @@ class TeacherRecitationPlaybackService
             && ! empty($evidence['teacher_reviewed_at'])) {
             return;
         }
-        $evidence['teacher_reviewed_at'] = now()->toIso8601String();
+        $reviewedAt = now();
+        $evidence['teacher_reviewed_at'] = $reviewedAt->toIso8601String();
         $evidence['teacher_reviewed_attempt_id'] = (int) $attempt->id;
         $recipient->forceFill(['completion_evidence' => $evidence])->save();
+
+        if ($teacher instanceof User) {
+            app(TeacherHomeworkProgressAssessmentService::class)->recordOnReview(
+                $teacher,
+                $recipient,
+                TeacherHomeworkProgressAssessmentService::REVIEW_KIND_PLAYBACK_REVIEWED,
+                $reviewedAt,
+                $studentProgress,
+                $attempt,
+            );
+        }
     }
 
     /**

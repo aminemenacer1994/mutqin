@@ -4137,7 +4137,7 @@ export default {
       this.learningSection = studentLearningSectionFromLocation(window.location)
       this.studentPane = pane
       this.syncProgressSectionFromLocation()
-      if (pane === 'progress') {
+      if (pane === 'progress' || (this.studentPlatform && pane === 'home')) {
         if (this.progressPeriodWindow === 'custom') {
           this.loadProgressSnapshot('custom', {
             force: true,
@@ -6601,7 +6601,7 @@ export default {
         if (this.studentPane === 'progress' && !this.studentPlatform) {
           this.individualProgressTick += 1
         }
-        if (this.studentPane === 'progress' && this.studentPlatform && this.progressPeriodWindow !== 'custom') {
+        if (this.studentPlatform && (this.studentPane === 'progress' || this.studentPane === 'home') && this.progressPeriodWindow !== 'custom') {
           this.loadProgressSnapshot(this.progressLoadWindow())
         }
         // Remount Chart.js only when the series actually changed.

@@ -1,7 +1,7 @@
 <template>
   <div
     class="teacher-audio-feedback-player"
-    :class="{ 'is-playing': playing, 'is-loading': loading, 'has-error': error, 'is-compact': compact }"
+    :class="{ 'is-playing': playing, 'is-loading': loading, 'has-error': error, 'is-compact': compact, 'is-wave': wave }"
   >
     <audio
       ref="audioEl"
@@ -29,6 +29,7 @@
 
     <div class="teacher-audio-feedback-player__timeline">
       <input
+        v-if="!wave"
         type="range"
         class="teacher-audio-feedback-player__scrub"
         min="0"
@@ -40,20 +41,21 @@
         :disabled="!src || error || scrubMax <= 0"
         @input="seek"
       >
-      <div class="teacher-audio-feedback-player__wave" aria-hidden="true">
+      <div v-if="wave" class="teacher-audio-feedback-player__wave" aria-hidden="true">
         <span
           v-for="(bar, index) in bars"
           :key="index"
           :style="{ height: `${bar}%`, opacity: progressRatio >= (index + 1) / bars.length ? 1 : 0.35 }"
         ></span>
       </div>
-      <div class="teacher-audio-feedback-player__times">
+      <div v-if="!wave" class="teacher-audio-feedback-player__times">
         <span>{{ formatTime(currentTime) }}</span>
         <span>{{ formatTime(duration || durationHint) }}</span>
       </div>
     </div>
 
     <button
+      v-if="!wave"
       type="button"
       class="teacher-audio-feedback-player__speed"
       :aria-label="speedLabel"
@@ -88,6 +90,7 @@ export default {
     src: { type: String, default: '' },
     durationMs: { type: Number, default: null },
     compact: { type: Boolean, default: false },
+    wave: { type: Boolean, default: false },
     playLabel: { type: String, default: '' },
     pauseLabel: { type: String, default: '' },
   },

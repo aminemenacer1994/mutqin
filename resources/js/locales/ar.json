@@ -9783,7 +9783,7 @@
     "hifz_wording_mixed": "Mixed",
     "hifz_wording_steady": "Steady",
     "hifz_wording_insufficient": "Not enough checks on the same passage.",
-    "hifz_wording_not_validation": "Shows recitation wording only — not memorisation or Tajweed.",
+    "hifz_wording_not_validation": "مدى تطابق الألفاظ مع المقطع. هذا ليس تجويدًا، وليس درجة حفظ.",
     "hifz_summary_learning": "Learning now",
     "hifz_summary_revision": "Revision due",
     "hifz_memorised_empty": "No teacher-validated memorisation yet.",

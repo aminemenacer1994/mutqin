@@ -46,6 +46,7 @@ export const TEACHER_PROFILE_TABS = [
   { id: 'tasks', label: 'teacher.tab_homework', icon: 'bi bi-clipboard-check' },
   { id: 'recitations', label: 'teacher.tab_recitations', icon: 'bi bi-stars' },
   { id: 'memorisation', label: 'teacher.tab_progress', icon: 'bi bi-graph-up' },
+  { id: 'plans', label: 'teacher.nav_plans', icon: 'bi bi-calendar-week' },
   { id: 'attendance', label: 'teacher.nav_attendance', icon: 'bi bi-calendar-check' },
 ]
 

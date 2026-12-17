@@ -1,27 +1,25 @@
 <template>
-  <section class="teacher-audio-feedback" :aria-label="t('teacher.audio_feedback_title')">
+  <section class="teacher-audio-feedback" :class="{ 'is-embedded': showFieldLabel }" :aria-label="t('teacher.audio_feedback_title')">
     <header v-if="showHeading" class="teacher-audio-feedback__head">
       <h3>{{ t('teacher.audio_feedback_title') }}</h3>
       <p>{{ t('teacher.audio_feedback_hint') }}</p>
     </header>
 
-    <p v-if="contextLabel || passageLabel" class="teacher-audio-feedback__passage">
+    <p v-if="!showFieldLabel && (contextLabel || passageLabel)" class="teacher-audio-feedback__passage">
       <i class="bi bi-bookmark" aria-hidden="true"></i>
       {{ contextLabel || passageLabel }}
     </p>
     <TeacherTaskConversation v-if="showHistory && allMessages.length" :messages="allMessages" variant="teacher" viewer-role="teacher" :compose="false" :composer-id="`${composerId}-history`" />
 
-    <p v-if="!showHeading" class="teacher-audio-feedback__hint">{{ t('teacher.audio_feedback_hint') }}</p>
-
     <label class="teacher-audio-feedback__text" :for="composerId">
-      <span class="visually-hidden">{{ t('teacher.feedback') }}</span>
+      <span :class="showFieldLabel ? 'teacher-audio-feedback__label' : 'visually-hidden'">{{ showFieldLabel ? t('teacher.task_feedback_label') : t('teacher.feedback') }}</span>
       <textarea
         v-auto-grow
         :id="composerId"
         v-model="draft"
-        rows="1"
+        rows="3"
         maxlength="2000"
-        :placeholder="t('teacher.audio_feedback_text_placeholder')"
+        :placeholder="showFieldLabel ? t('teacher.task_feedback_placeholder') : t('teacher.audio_feedback_text_placeholder')"
         :disabled="saving"
       ></textarea>
     </label>
@@ -31,8 +29,14 @@
       <input :id="`${composerId}-ayah`" v-model="ayahReference" type="text" maxlength="80" :disabled="saving" :placeholder="t('teacher.task_ayah_reference_placeholder')">
     </label>
 
-    <div class="teacher-audio-feedback__footer">
-      <TeacherVoiceNoteControls ref="voice" :disabled="saving" @state-change="voiceState = $event" />
+    <TeacherVoiceNoteControls
+      ref="voice"
+      variant="panel"
+      :disabled="saving"
+      :record-label="showFieldLabel ? t('teacher.record_voice_feedback') : ''"
+      @state-change="voiceState = $event"
+    />
+    <div v-if="!hideActions" class="teacher-audio-feedback__footer">
       <div class="teacher-audio-feedback__actions">
         <button v-if="hasDraft" type="button" class="btn btn-link btn-sm" :disabled="saving" @click="clear">
           <i class="bi bi-eraser" aria-hidden="true"></i>{{ t('teacher.clear_message') }}
@@ -77,9 +81,11 @@ export default {
     showHeading: { type: Boolean, default: true },
     showHistory: { type: Boolean, default: true },
     showAyahReference: { type: Boolean, default: false },
+    showFieldLabel: { type: Boolean, default: false },
+    hideActions: { type: Boolean, default: false },
     messages: { type: Array, default: () => [] },
   },
-  emits: ['sent', 'draft-change'],
+  emits: ['sent', 'draft-change', 'state'],
   data() {
     const uid = Math.random().toString(36).slice(2, 8)
     return {
@@ -106,9 +112,12 @@ export default {
     },
   },
   watch: {
-    hasDraft: { immediate: true, handler(value) { this.$emit('draft-change', Boolean(value)) } },
+    hasDraft: { immediate: true, handler(value) { this.$emit('draft-change', Boolean(value)); this.emitState() } },
+    canSend() { this.emitState() },
+    saving() { this.emitState() },
+    voiceState: { deep: true, handler() { this.emitState() } },
   },
-  mounted() { this.restoreDraft() },
+  mounted() { this.restoreDraft(); this.emitState() },
   beforeUnmount() {
     if (this.successTimer) clearTimeout(this.successTimer)
     if (this.draftStorageKey && (this.draft || this.ayahReference)) {
@@ -116,6 +125,14 @@ export default {
     }
   },
   methods: {
+    emitState() {
+      this.$emit('state', {
+        hasDraft: this.hasDraft,
+        canSend: this.canSend,
+        saving: this.saving,
+        recording: Boolean(this.voiceState.active),
+      })
+    },
     restoreDraft() {
       if (!this.draftStorageKey) return
       try {
@@ -139,6 +156,9 @@ export default {
       if (this.draftStorageKey) sessionStorage.removeItem(this.draftStorageKey)
       this.$refs.voice?.discardRecording()
     },
+    focus() {
+      this.$el?.querySelector('textarea')?.focus()
+    },
     draftText() {
       return this.feedbackBody()
     },
@@ -150,7 +170,7 @@ export default {
       return body ? `${body}\n${line}` : line
     },
     async send() {
-      if (this.saving || !this.canSend) return
+      if (this.saving || !this.canSend) return false
       const body = this.feedbackBody()
       const recording = this.$refs.voice?.recordingPayload?.() || null
       this.saving = true
@@ -177,8 +197,10 @@ export default {
         if (this.successTimer) clearTimeout(this.successTimer)
         this.successTimer = window.setTimeout(() => { this.success = '' }, 2800)
         this.$emit('sent', message)
+        return true
       } catch (err) {
         this.error = teacherErrorMessage(err, this.t.bind(this))
+        return false
       } finally {
         this.saving = false
       }

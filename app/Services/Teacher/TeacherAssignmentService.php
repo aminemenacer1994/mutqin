@@ -787,12 +787,15 @@ class TeacherAssignmentService
         return $fresh;
     }
 
-    public function approveByTeacher(User $teacher, TeacherAssignmentRecipient $recipient): TeacherAssignmentRecipient
-    {
+    public function approveByTeacher(
+        User $teacher,
+        TeacherAssignmentRecipient $recipient,
+        ?string $studentProgress = null,
+    ): TeacherAssignmentRecipient {
         TeacherFeatures::abortUnlessEnabled();
 
         $changed = false;
-        $fresh = DB::transaction(function () use ($teacher, $recipient, &$changed) {
+        $fresh = DB::transaction(function () use ($teacher, $recipient, $studentProgress, &$changed) {
             $locked = TeacherAssignmentRecipient::query()
                 ->with(['assignment', 'student'])
                 ->lockForUpdate()
@@ -828,6 +831,14 @@ class TeacherAssignmentService
                 'completed_at' => $approvedAt,
                 'completion_evidence' => $this->appendReviewRecord($evidence, 'approved', null, $approvedAt->toIso8601String()),
             ])->save();
+
+            app(TeacherHomeworkProgressAssessmentService::class)->recordOnReview(
+                $teacher,
+                $locked,
+                TeacherHomeworkProgressAssessmentService::REVIEW_KIND_APPROVED,
+                $approvedAt,
+                $studentProgress,
+            );
 
             $this->syncLearningPlanAfterApproval($assignment);
             $changed = true;
@@ -920,11 +931,12 @@ class TeacherAssignmentService
         User $teacher,
         TeacherAssignmentRecipient $recipient,
         ?string $note = null,
+        ?string $studentProgress = null,
     ): TeacherAssignmentRecipient {
         TeacherFeatures::abortUnlessEnabled();
 
         $changed = false;
-        $fresh = DB::transaction(function () use ($teacher, $recipient, $note, &$changed) {
+        $fresh = DB::transaction(function () use ($teacher, $recipient, $note, $studentProgress, &$changed) {
             $locked = TeacherAssignmentRecipient::query()
                 ->with(['assignment', 'student'])
                 ->lockForUpdate()
@@ -980,6 +992,15 @@ class TeacherAssignmentService
                 'status' => AssignmentStatus::InProgress->value,
                 'completion_evidence' => $evidence,
             ])->save();
+
+            app(TeacherHomeworkProgressAssessmentService::class)->recordOnReview(
+                $teacher,
+                $locked,
+                TeacherHomeworkProgressAssessmentService::REVIEW_KIND_CORRECTION,
+                Carbon::parse($requestedAt),
+                $studentProgress,
+            );
+
             $changed = true;
 
             return $locked->refresh()->load('assignment');
@@ -1036,6 +1057,7 @@ class TeacherAssignmentService
                 'client_request_id' => $input['client_request_id'],
             ];
             unset($evidence['teacher_reviewed_at']);
+            app(TeacherHomeworkProgressAssessmentService::class)->supersedeActiveForRecipient($locked, now());
             $locked->forceFill([
                 'status' => AssignmentStatus::InProgress->value,
                 'completed_at' => null,
@@ -1590,6 +1612,8 @@ class TeacherAssignmentService
             'self_assessment' => $recipient->latestSelfAssessment
                 ? app(StudentSelfAssessmentService::class)->present($recipient->latestSelfAssessment)
                 : null,
+            'student_progress_assessment' => ($progress = app(TeacherHomeworkProgressAssessmentService::class)->presentForRecipient($recipient))['current'],
+            'student_progress_previous' => $progress['previous'],
         ];
 
         $stateSnapshot = TeacherTaskState::snapshot(

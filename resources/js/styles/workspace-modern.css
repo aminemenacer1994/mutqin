@@ -1145,3 +1145,155 @@ html[data-theme] :is(.teacher-dashboard, .learner-workspace) :focus-visible {
     width: 100%;
   }
 }
+
+.teacher-audio-feedback .teacher-voice-note.is-panel,
+.teacher-voice-note.is-panel,
+.teacher-voice-note.is-panel.is-recorded,
+.teacher-voice-note.is-panel.is-live,
+.teacher-voice-note.is-panel:has(.teacher-voice-note__panel) {
+  display: grid;
+  width: 100%;
+  max-width: none;
+  flex: 1 1 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  gap: 8px;
+}
+
+.teacher-voice-note.is-panel .teacher-voice-note__panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--teacher-line, var(--border));
+  border-radius: 12px;
+  background: var(--teacher-surface-soft, var(--surface));
+}
+
+.teacher-voice-note.is-panel .teacher-voice-note__panel.is-live {
+  border-color: color-mix(in srgb, var(--teacher-danger, var(--danger)) 42%, var(--teacher-line, var(--border)));
+  background: color-mix(in srgb, var(--teacher-danger, var(--danger)) 8%, var(--teacher-surface, var(--surface-strong)));
+}
+
+.teacher-voice-note.is-panel .teacher-voice-note__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--teacher-text, var(--text));
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.teacher-voice-note.is-panel .teacher-voice-note__clock {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.teacher-voice-note.is-panel .teacher-voice-note__pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--teacher-danger, var(--danger));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--teacher-danger, var(--danger)) 18%, transparent);
+}
+
+.teacher-voice-note.is-panel .teacher-voice-note__pulse.is-paused {
+  background: var(--teacher-text-soft, var(--text-muted));
+  box-shadow: none;
+}
+
+.teacher-voice-note.is-panel .teacher-voice-note__pulse:not(.is-paused) {
+  animation: teacher-voice-pulse 1.4s ease-out infinite;
+}
+
+@keyframes teacher-voice-pulse {
+  70% { box-shadow: 0 0 0 7px transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .teacher-voice-note.is-panel .teacher-voice-note__pulse { animation: none; }
+}
+
+.teacher-voice-note.is-panel .teacher-voice-note__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+:is(.teacher-dashboard, .teacher-dialog) .teacher-voice-note.is-panel button.btn {
+  width: auto;
+  height: auto;
+  min-width: 0;
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid var(--teacher-line, var(--border));
+  border-radius: 8px;
+  background: var(--teacher-surface, var(--surface-strong));
+  color: var(--teacher-text, var(--text));
+  white-space: nowrap;
+}
+
+:is(.teacher-dashboard, .teacher-dialog) .teacher-voice-note.is-panel button.btn-primary,
+:is(.teacher-dashboard, .teacher-dialog) .teacher-voice-note.is-panel .teacher-voice-note__stop {
+  margin-inline-start: auto;
+  color: var(--on-accent, #fff);
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+}
+
+:is(.teacher-dashboard, .teacher-dialog) .teacher-voice-note.is-panel .teacher-voice-note__start {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  border-style: dashed;
+  background: var(--teacher-surface-soft, var(--surface));
+}
+
+.teacher-voice-note.is-panel .teacher-audio-feedback-player,
+.teacher-voice-note.is-panel .teacher-audio-feedback-player.is-compact {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  flex: none;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.teacher-voice-note.is-panel .teacher-audio-feedback-player__speed {
+  display: grid;
+}
+
+.teacher-voice-note.is-panel .teacher-voice-note__error {
+  margin: 0;
+  color: var(--teacher-danger, var(--danger));
+  font-size: 13px;
+}
+
+html[data-theme="dark"] .teacher-voice-note.is-panel .teacher-voice-note__panel {
+  background: color-mix(in srgb, var(--teacher-surface) 86%, #000);
+  border-color: color-mix(in srgb, var(--teacher-text) 24%, transparent);
+}
+
+html[data-theme="dark"] .teacher-voice-note.is-panel .teacher-voice-note__panel.is-live {
+  background: color-mix(in srgb, var(--teacher-danger, var(--danger)) 18%, var(--teacher-surface));
+  border-color: color-mix(in srgb, var(--teacher-danger, var(--danger)) 55%, var(--teacher-line));
+}
+
+html[data-theme="dark"] :is(.teacher-dashboard, .teacher-dialog) .teacher-voice-note.is-panel button.btn:not(.btn-primary) {
+  background: var(--teacher-surface-soft);
+  color: var(--teacher-text);
+  border-color: color-mix(in srgb, var(--teacher-text) 24%, transparent);
+}

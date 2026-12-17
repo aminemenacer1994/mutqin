@@ -303,3 +303,12 @@ export function formatClock(seconds) {
   const rest = String(total % 60).padStart(2, '0')
   return `${minutes}:${rest}`
 }
+
+/** mm:ss for a known recording length. Empty when the length is missing or not positive. */
+export function formatPaddedClock(seconds) {
+  const total = Math.floor(Number(seconds))
+  if (!Number.isFinite(total) || total <= 0) return ''
+  const minutes = Math.floor(total / 60)
+  const rest = String(total % 60).padStart(2, '0')
+  return `${String(minutes).padStart(2, '0')}:${rest}`
+}

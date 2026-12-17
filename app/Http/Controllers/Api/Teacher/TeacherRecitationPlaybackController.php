@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Teacher;
 
 use App\Enums\MushafAnnotationCategory;
+use App\Enums\TeacherHomeworkProgressStatus;
 use App\Http\Controllers\Controller;
 use App\Models\AiReciteAttempt;
 use App\Models\TeacherRecitationFeedbackSegment;
@@ -25,7 +26,16 @@ class TeacherRecitationPlaybackController extends Controller
 
     public function review(Request $request, User $student, AiReciteAttempt $attempt, TeacherRecitationPlaybackService $playback): JsonResponse
     {
-        return $this->json($playback->markReviewed($this->teacher($request), $student, $attempt));
+        $data = $request->validate([
+            'student_progress' => ['nullable', 'string', Rule::in(TeacherHomeworkProgressStatus::values())],
+        ]);
+
+        return $this->json($playback->markReviewed(
+            $this->teacher($request),
+            $student,
+            $attempt,
+            $data['student_progress'] ?? null,
+        ));
     }
 
     public function feedback(Request $request, User $student, AiReciteAttempt $attempt, TeacherRecitationPlaybackService $playback): JsonResponse

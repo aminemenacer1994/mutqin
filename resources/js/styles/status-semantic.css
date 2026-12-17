@@ -257,9 +257,9 @@ html[data-theme="dark"] .teacher-dialog,
   border-color: color-mix(in srgb, var(--sem-neutral-ink) 18%, transparent);
 }
 
-/* Informational / in progress / feedback */
+/* Informational / in progress / feedback.
+   `.is-active` is a control state, not an info status, so it is not painted here. */
 .is-info,
-.is-active,
 .teacher-badge--info,
 .user-dashboard .learner-teacher__pill.is-active,
 .teacher-dashboard .teacher-task-row__status.is-info,
@@ -437,7 +437,7 @@ html[data-theme="dark"] .teacher-dashboard .teacher-pane--warn {
   border-color: var(--semantic-ai-border);
 }
 
-.teacher-dashboard :is(.teacher-progress, .teacher-progress-bar,
+.teacher-dashboard :is(.teacher-progress-bar,
   .teacher-attendance__progress, .teacher-plan-card__progress,
   .teacher-learning-plan__progress) {
   --progress-track: color-mix(in srgb, var(--teacher-line, #d8ddd8) 58%, transparent);
@@ -459,40 +459,40 @@ html[data-theme="dark"] .teacher-dashboard .teacher-pane--warn {
   background: var(--semantic-revision-bg);
 }
 
-.teacher-dashboard :is(.teacher-progress__bar, .teacher-progress-bar__fill,
+.teacher-dashboard :is(.teacher-progress-bar__fill,
   .teacher-attendance__progress > *, .teacher-plan-card__progress > *,
   .teacher-learning-plan__progress > *) {
   background-image: none;
   background-color: var(--progress-fill);
 }
 
-.teacher-dashboard :is(.is-info, .is-in-progress) :is(.teacher-progress__bar, .teacher-progress-bar__fill),
-.teacher-dashboard .teacher-progress.is-info :is(.teacher-progress__bar, .teacher-progress-bar__fill) {
+.teacher-dashboard :is(.is-info, .is-in-progress) :is(.teacher-progress-bar__fill),
+.teacher-dashboard .teacher-progress.is-info :is(.teacher-progress-bar__fill) {
   --progress-fill: var(--semantic-info-progress);
 }
 
-.teacher-dashboard :is(.is-attention, .is-warn, .is-warning) :is(.teacher-progress__bar, .teacher-progress-bar__fill),
-.teacher-dashboard .teacher-progress.is-attention :is(.teacher-progress__bar, .teacher-progress-bar__fill) {
+.teacher-dashboard :is(.is-attention, .is-warn, .is-warning) :is(.teacher-progress-bar__fill),
+.teacher-dashboard .teacher-progress.is-attention :is(.teacher-progress-bar__fill) {
   --progress-fill: var(--semantic-attention-progress);
 }
 
-.teacher-dashboard :is(.is-revision, .is-correction) :is(.teacher-progress__bar, .teacher-progress-bar__fill),
-.teacher-dashboard .teacher-progress.is-revision :is(.teacher-progress__bar, .teacher-progress-bar__fill) {
+.teacher-dashboard :is(.is-revision, .is-correction) :is(.teacher-progress-bar__fill),
+.teacher-dashboard .teacher-progress.is-revision :is(.teacher-progress-bar__fill) {
   --progress-fill: var(--semantic-revision-progress);
 }
 
-.teacher-dashboard :is(.is-good, .is-approved, .is-complete) :is(.teacher-progress__bar, .teacher-progress-bar__fill),
-.teacher-dashboard .teacher-progress.is-complete :is(.teacher-progress__bar, .teacher-progress-bar__fill) {
+.teacher-dashboard :is(.is-good, .is-approved, .is-complete) :is(.teacher-progress-bar__fill),
+.teacher-dashboard .teacher-progress.is-complete :is(.teacher-progress-bar__fill) {
   --progress-fill: var(--semantic-positive-progress);
 }
 
-.teacher-dashboard :is(.is-danger, .is-overdue, .is-urgent) :is(.teacher-progress__bar, .teacher-progress-bar__fill),
-.teacher-dashboard .teacher-progress.is-overdue :is(.teacher-progress__bar, .teacher-progress-bar__fill) {
+.teacher-dashboard :is(.is-danger, .is-overdue, .is-urgent) :is(.teacher-progress-bar__fill),
+.teacher-dashboard .teacher-progress.is-overdue :is(.teacher-progress-bar__fill) {
   --progress-fill: var(--semantic-urgent-progress);
 }
 
-.teacher-dashboard :is(.is-ai, .is-ai-mark) :is(.teacher-progress__bar, .teacher-progress-bar__fill),
-.teacher-dashboard .teacher-progress.is-ai :is(.teacher-progress__bar, .teacher-progress-bar__fill) {
+.teacher-dashboard :is(.is-ai, .is-ai-mark) :is(.teacher-progress-bar__fill),
+.teacher-dashboard .teacher-progress.is-ai :is(.teacher-progress-bar__fill) {
   --progress-fill: var(--semantic-ai-progress);
 }
 
