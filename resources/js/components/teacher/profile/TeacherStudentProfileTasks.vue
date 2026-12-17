@@ -59,12 +59,13 @@
             <div class="teacher-student-tasks__row-actions">
               <button
                 type="button"
-                class="btn btn-sm btn-primary teacher-task-row__review"
+                class="btn btn-sm btn-primary teacher-task-row__review teacher-task-row__review--icon"
                 :class="{ 'is-emphasis': row.primary === 'review' || row.primary === 'feedback' }"
                 :aria-label="`${rowPrimaryLabel(row)}: ${row.title}`"
                 @click="runRowPrimary(row)"
               >
-                {{ rowPrimaryLabel(row) }}
+                <i class="bi" :class="row.primary === 'review' || row.primary === 'feedback' ? 'bi-chat-left-text' : 'bi-arrow-right'" aria-hidden="true"></i>
+                <span>{{ rowPrimaryLabel(row) }}</span>
               </button>
             </div>
           </article>

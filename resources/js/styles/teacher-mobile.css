@@ -339,6 +339,7 @@
    Patterns: header icon actions, underline tabs, scroll chips,
    filter icon, vertical progress, bottom sheets for short dialogs. */
 [data-platform-shell="teacher"] .teacher-account__restart > .bi { display: none; }
+[data-platform-shell="teacher"] .teacher-student-tasks__row-actions .teacher-task-row__review .bi { display: none; }
 
 @media (max-width: 991.98px) {
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] :is(.teacher-page-header, .teacher-hero__row, .teacher-attendance__page-head) {
@@ -632,11 +633,81 @@
 
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-task-row__review--icon .bi { font-size: 16px; line-height: 1; }
 
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] :is(.teacher-student-tasks, .teacher-student-tasks__list, .teacher-student-tasks__rows) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-student-tasks__head {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-student-tasks__filters-bar,
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-student-tasks__filters {
     width: 100%;
     max-width: 100%;
     min-width: 0;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-student-tasks__row {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 40px !important;
+    grid-template-areas: "open action" "pills action" !important;
+    align-items: center !important;
+    gap: 4px 10px !important;
+    padding: 12px 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    border-bottom: 1px solid var(--teacher-line) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-student-tasks__row-actions,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-student-tasks__row > .btn {
+    grid-area: action;
+    width: 40px !important;
+    max-width: 40px !important;
+    min-width: 40px !important;
+    justify-content: center !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-student-tasks__row-actions .btn {
+    position: relative;
+    flex: 0 0 40px !important;
+    width: 40px !important;
+    min-width: 40px !important;
+    max-width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    padding: 0 !important;
+    font-size: 0 !important;
+    line-height: 0 !important;
+    border-radius: 12px !important;
+    white-space: nowrap !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-student-tasks__row-actions .btn .bi {
+    display: inline-block !important;
+    font-size: 16px !important;
+    line-height: 1 !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-student-tasks__row-actions .btn > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-student-tasks__pills {
+    min-width: 0;
+    max-width: 100%;
   }
 
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-student-tasks__filters {
