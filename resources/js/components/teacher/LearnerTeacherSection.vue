@@ -321,6 +321,18 @@
             :hint="t('teacher.learner_passage_notes_hint')"
             :play-label="t('teacher.learner_passage_notes_play')"
           />
+          <section v-if="previousPassageFeedback(detailItem)" class="learner-assignment-modal__section">
+            <h3>{{ t('teacher.playback_previous_passage_feedback') }}</h3>
+            <p v-if="previousPassageFeedback(detailItem).body">{{ previousPassageFeedback(detailItem).body }}</p>
+            <TeacherAudioFeedbackPlayer
+              v-if="previousPassageFeedback(detailItem).audio?.available && previousPassageFeedback(detailItem).audio?.url"
+              :src="previousPassageFeedback(detailItem).audio.url"
+              :duration-ms="previousPassageFeedback(detailItem).audio.duration_ms"
+              compact
+              :play-label="t('teacher.voice_note')"
+              :pause-label="t('teacher.pause_recording')"
+            />
+          </section>
           <section v-if="correctionNote(detailItem)" class="learner-assignment-modal__section">
             <h3>{{ t('teacher.correction_feedback') }}</h3>
             <p>{{ correctionNote(detailItem) }}</p>
@@ -628,6 +640,7 @@ import TeacherReciteEvidenceModal from './TeacherReciteEvidenceModal.vue'
 import LearnerTaskThreadPanel from './LearnerTaskThreadPanel.vue'
 import TeacherWorkspaceSkeleton from './TeacherWorkspaceSkeleton.vue'
 import TeacherEmpty from './TeacherEmpty.vue'
+import TeacherAudioFeedbackPlayer from './TeacherAudioFeedbackPlayer.vue'
 import { resolveLearnerCompletionAttempt } from '../../scripts/teacher/learnerCompletionMistakes.js'
 import { isTajweedTeacherTask, resolveTeacherTaskType } from '../../scripts/teacher/taskTypes.js'
 
@@ -648,6 +661,7 @@ export default {
     LearnerTaskThreadPanel,
     TeacherWorkspaceSkeleton,
     TeacherEmpty,
+    TeacherAudioFeedbackPlayer,
     StudentModalStatusHero,
     StudentModalFactGrid,
     StudentModalFact,
@@ -1745,6 +1759,14 @@ export default {
     },
     recitationDemoVoice(row) {
       return row?.assignment?.voice_instructions?.recitation_demo || null
+    },
+    previousPassageFeedback(row) {
+      const feedback = row?.previous_passage_feedback
+      if (!feedback || typeof feedback !== 'object') return null
+      const body = String(feedback.body || '').trim()
+      const audio = feedback.audio?.available && feedback.audio?.url ? feedback.audio : null
+      if (!body && !audio) return null
+      return { body, audio }
     },
     correctionNote(row) {
       if (!this.needsCorrection(row)) return ''

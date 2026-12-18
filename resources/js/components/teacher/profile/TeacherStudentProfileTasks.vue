@@ -122,6 +122,28 @@
       </section>
 
       <section
+        v-if="detailPhase !== 'submitted' && detailPhase !== 'done' && (submissions.length || previousPassageFeedback(selectedAssignment))"
+        class="teacher-homework-detail__section"
+      >
+        <section v-if="previousPassageFeedback(selectedAssignment)">
+          <h3>{{ t('teacher.playback_previous_passage_feedback') }}</h3>
+          <p v-if="previousPassageFeedback(selectedAssignment).body">{{ previousPassageFeedback(selectedAssignment).body }}</p>
+          <TeacherAudioFeedbackPlayer
+            v-if="previousPassageFeedback(selectedAssignment).audio?.available && previousPassageFeedback(selectedAssignment).audio?.url"
+            :src="previousPassageFeedback(selectedAssignment).audio.url"
+            :duration-ms="previousPassageFeedback(selectedAssignment).audio.duration_ms"
+            compact
+          />
+        </section>
+        <ul v-if="submissions.length" class="list-unstyled mb-0">
+          <li v-for="submission in submissions" :key="submission.id">
+            <span>{{ submission.when }}</span>
+            <span v-if="submission.score != null"> · {{ submission.score }}%</span>
+          </li>
+        </ul>
+      </section>
+
+      <section
         v-if="detailPhase === 'submitted' || detailPhase === 'done'"
         class="teacher-homework-detail__section"
         :aria-label="t('teacher.task_give_feedback')"
@@ -146,6 +168,16 @@
           :evidence="selectedAssignment?.evidence"
           :last-attempt="selectedAssignment?.last_attempt"
         />
+        <section v-if="previousPassageFeedback(selectedAssignment)" class="teacher-student-tasks__previous-feedback">
+          <h3>{{ t('teacher.playback_previous_passage_feedback') }}</h3>
+          <p v-if="previousPassageFeedback(selectedAssignment).body">{{ previousPassageFeedback(selectedAssignment).body }}</p>
+          <TeacherAudioFeedbackPlayer
+            v-if="previousPassageFeedback(selectedAssignment).audio?.available && previousPassageFeedback(selectedAssignment).audio?.url"
+            :src="previousPassageFeedback(selectedAssignment).audio.url"
+            :duration-ms="previousPassageFeedback(selectedAssignment).audio.duration_ms"
+            compact
+          />
+        </section>
         <TeacherHomeworkStudentProgressField
           v-if="detailPhase === 'submitted'"
           v-model="studentProgressDraft"
@@ -296,6 +328,7 @@ import {
 import TeacherAssignmentSuggestion from '../TeacherAssignmentSuggestion.vue'
 import TeacherTaskDetailBreakdown from '../TeacherTaskDetailBreakdown.vue'
 import TeacherAudioFeedbackComposer from '../TeacherAudioFeedbackComposer.vue'
+import TeacherAudioFeedbackPlayer from '../TeacherAudioFeedbackPlayer.vue'
 import TeacherReviewActionBar from '../TeacherReviewActionBar.vue'
 import TeacherTaskConversation from '../TeacherTaskConversation.vue'
 import DashIconButton from '../../shared/DashIconButton.vue'
@@ -313,6 +346,7 @@ export default {
     TeacherAssignmentSuggestion,
     DashIconButton,
     TeacherAudioFeedbackComposer,
+    TeacherAudioFeedbackPlayer,
     TeacherReviewActionBar,
     TeacherTaskConversation,
     TeacherHomeworkSubmissionWordingAudio,
@@ -629,6 +663,14 @@ export default {
     this.releaseReviewSuggestion()
   },
   methods: {
+    previousPassageFeedback(item) {
+      const feedback = item?.previous_passage_feedback
+      if (!feedback || typeof feedback !== 'object') return null
+      const body = String(feedback.body || '').trim()
+      const audio = feedback.audio?.available && feedback.audio?.url ? feedback.audio : null
+      if (!body && !audio) return null
+      return { body, audio }
+    },
     sameReview(attemptId) {
       return this.canReviewSubmission && String(attemptId) === String(this.reviewAttemptId)
     },

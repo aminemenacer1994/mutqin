@@ -24,6 +24,7 @@ use App\Models\TeacherNote;
 use App\Models\User;
 use App\Models\UserSession;
 use App\Services\Learning\AiReciteAttemptAudioService;
+use App\Services\Learning\WordingMistakeHistoryService;
 use App\Services\Learning\LearningTaskNotifier;
 use App\Services\Organisations\StudentAccessAuthorizer;
 use App\Services\Parent\ParentGuardianFeedbackAcknowledgementService;
@@ -57,6 +58,7 @@ class TeacherAssignmentService
         private readonly AiReciteAttemptAudioService $attemptAudio,
         private readonly TeacherRecitationFeedbackSegmentService $feedbackSegments,
         private readonly ParentGuardianFeedbackAcknowledgementService $guardianFeedbackAcknowledgements,
+        private readonly WordingMistakeHistoryService $wordingHistory,
     ) {}
 
     /**
@@ -1648,6 +1650,15 @@ class TeacherAssignmentService
         ];
 
         if ($assignment) {
+            if ($scoredAttempts === null) {
+                $scoredAttempts = $this->dedupeScoredAttempts(
+                    AiReciteAttempt::query()
+                        ->validScored()
+                        ->where('user_id', $recipient->student_id)
+                        ->where('teacher_assignment_recipient_id', $recipient->id)
+                        ->get()
+                );
+            }
             $latestAttempt = AiReciteAttempt::query()
                 ->where('user_id', $recipient->student_id)
                 ->where('teacher_assignment_recipient_id', $recipient->id)
@@ -1723,6 +1734,20 @@ class TeacherAssignmentService
             }
             if ($includeComparison) {
                 $payload['comparison'] = $this->comparison($assignment, (int) $recipient->student_id);
+            }
+            $recipient->loadMissing('student');
+            if ($recipient->student instanceof User) {
+                $excludeAttemptId = in_array($payload['review_state'] ?? null, ['submitted', 'approved'], true)
+                    ? ($latestAttempt?->id)
+                    : null;
+                $payload['previous_passage_feedback'] = $this->wordingHistory->previousPassageFeedback(
+                    $recipient->student,
+                    (int) $assignment->surah_number,
+                    (int) $assignment->ayah_start,
+                    (int) ($assignment->ayah_end ?: $assignment->ayah_start),
+                    (int) $assignment->teacher_id,
+                    $excludeAttemptId ? (int) $excludeAttemptId : null,
+                );
             }
         }
 
@@ -2624,7 +2649,10 @@ class TeacherAssignmentService
         $assessment = $attempt->assessment;
         $assessmentStatus = $assessment?->status;
         $transcript = $this->attemptTranscript($attempt);
-        $words = TeacherRecitationWordEvidence::fromAttempt($attempt);
+        $words = $this->wordingHistory->annotateWords(
+            $attempt,
+            TeacherRecitationWordEvidence::fromAttempt($attempt),
+        );
 
         return [
             'attempt_id' => (int) $attempt->id,

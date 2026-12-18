@@ -177,6 +177,7 @@ export function playbackSummary(words) {
         ? word.recognised.trim()
         : (typeof word?.detected === 'string' && word.detected.trim() ? word.detected.trim() : ''),
       start: window ? window.start : null,
+      previous_recitation: Boolean(word?.previous_recitation),
     })
   }
   return {

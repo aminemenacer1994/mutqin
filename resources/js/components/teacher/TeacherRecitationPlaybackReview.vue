@@ -328,11 +328,27 @@
                     {{ t('teacher.playback_revision_sent') }}: {{ payload.review_summary.revision.title }}
                   </p>
                 </details>
-                <details v-if="payload.history?.previous_review" class="teacher-playback__panel">
+                <details v-if="payload.history?.previous_review || payload.history?.previous_passage_feedback" class="teacher-playback__panel">
                   <summary>{{ t('teacher.playback_previous_review') }}</summary>
-                  <p v-if="payload.history.previous_review.accuracy_percent != null" class="teacher-playback__hint">{{ t('teacher.playback_previous_wording', { n: payload.history.previous_review.accuracy_percent }) }}</p>
-                  <p v-if="payload.history.previous_review.feedback">{{ payload.history.previous_review.feedback }}</p>
-                  <ul v-if="observationLines(payload.history.previous_review.observations).length" class="teacher-playback__history">
+                  <p v-if="payload.history.previous_review?.accuracy_percent != null" class="teacher-playback__hint">{{ t('teacher.playback_previous_wording', { n: payload.history.previous_review.accuracy_percent }) }}</p>
+                  <p v-if="payload.history.previous_review?.feedback">{{ payload.history.previous_review.feedback }}</p>
+                  <TeacherAudioFeedbackPlayer
+                    v-if="payload.history.previous_review?.audio?.available && payload.history.previous_review?.audio?.url"
+                    :src="payload.history.previous_review.audio.url"
+                    :duration-ms="payload.history.previous_review.audio.duration_ms"
+                    compact
+                  />
+                  <template v-if="payload.history.previous_passage_feedback && payload.history.previous_passage_feedback.body !== payload.history.previous_review?.feedback">
+                    <p class="teacher-playback__hint">{{ t('teacher.playback_previous_passage_feedback') }}</p>
+                    <p v-if="payload.history.previous_passage_feedback.body">{{ payload.history.previous_passage_feedback.body }}</p>
+                    <TeacherAudioFeedbackPlayer
+                      v-if="payload.history.previous_passage_feedback.audio?.available && payload.history.previous_passage_feedback.audio?.url"
+                      :src="payload.history.previous_passage_feedback.audio.url"
+                      :duration-ms="payload.history.previous_passage_feedback.audio.duration_ms"
+                      compact
+                    />
+                  </template>
+                  <ul v-if="observationLines(payload.history.previous_review?.observations).length" class="teacher-playback__history">
                     <li v-for="line in observationLines(payload.history.previous_review.observations)" :key="line.id">{{ line.text }}</li>
                   </ul>
                 </details>
@@ -367,6 +383,7 @@
                           <span v-if="glyphForKey(item.key)" class="teacher-playback__arabic" lang="ar" dir="rtl" :style="{ fontFamily: glyphForKey(item.key).fontFamily }">{{ glyphForKey(item.key).text }}</span>
                           <span v-else>{{ item.ayah ? t('teacher.ayah_n', { n: item.ayah }) : t('teacher.unavailable') }}</span>
                         </button>
+                        <p v-if="item.previous_recitation" class="teacher-playback__hint">{{ t('teacher.learner_mistake_previous_recitation') }}</p>
                       </li>
                     </ul>
                   </li>
@@ -411,6 +428,39 @@
                 <button type="button" class="btn btn-primary btn-sm" :disabled="Boolean(saving) || !assessmentReady" @click="saveAssessment">
                   {{ saving === 'assessment' ? t('teacher.saving') : t('teacher.playback_save_assessment') }}
                 </button>
+              </TeacherPlaybackSideSection>
+
+              <TeacherPlaybackSideSection
+                v-if="payload.suggested_revision || payload.review?.revision"
+                v-model:open="sidePanelOpen.revision"
+                :title="t('teacher.playback_assign_revision')"
+                tone="revision"
+                :aria-label="t('teacher.playback_assign_revision')"
+              >
+                <p class="teacher-playback__hint">{{ t('teacher.playback_revision_optional') }}</p>
+                <p class="teacher-playback__hint">{{ revisionHelp }}</p>
+                <div v-if="revisionAyahs.length" class="teacher-playback__chips" :aria-label="t('teacher.playback_weak_ayahs')">
+                  <span v-for="ayah in revisionAyahs" :key="ayah">{{ t('teacher.ayah_n', { n: ayah }) }}</span>
+                </div>
+                <label class="teacher-playback__field">
+                  <span>{{ t('teacher.playback_revision_due') }}</span>
+                  <input v-model="dueAt" type="date" :min="today" :disabled="Boolean(saving) || !payload.suggested_revision || Boolean(payload.review?.revision)">
+                </label>
+                <label class="teacher-playback__field">
+                  <span>{{ t('teacher.playback_revision_note') }}</span>
+                  <textarea v-model="revisionNote" rows="2" maxlength="2000" :placeholder="t('teacher.playback_revision_note_placeholder')" :disabled="Boolean(saving) || !payload.suggested_revision || Boolean(payload.review?.revision)"></textarea>
+                </label>
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary btn-sm"
+                  :disabled="Boolean(saving) || Boolean(payload.review?.revision) || !payload.suggested_revision || !dueAt || dueAt < today"
+                  @click="assignRevision"
+                >
+                  <i class="bi bi-journal-check" aria-hidden="true"></i>
+                  {{ saving === 'revision' ? t('teacher.saving') : t('teacher.playback_assign') }}
+                </button>
+                <p v-if="payload.review?.revision" class="teacher-playback__saved">{{ t('teacher.playback_revision_sent') }}<template v-if="assignedRevisionLabel"><br>{{ assignedRevisionLabel }}</template></p>
+                <p v-if="followUpLabel" class="teacher-playback__hint">{{ followUpLabel }}</p>
               </TeacherPlaybackSideSection>
 
               <TeacherPlaybackSideSection
@@ -1836,9 +1886,18 @@ export default {
       if (saved) this.actionMessage = this.t('teacher.playback_revision_sent')
       this.saving = ''
     },
-    async persistRevision() {
+    async assignRevision() {
+      if (this.saving || this.payload?.review?.revision || !this.payload?.suggested_revision || !this.dueAt || this.dueAt < this.today) return
+      this.saving = 'revision'
+      this.actionError = ''
+      this.actionMessage = ''
+      const saved = await this.persistRevision(true)
+      if (saved) this.actionMessage = this.t('teacher.playback_revision_sent')
+      this.saving = ''
+    },
+    async persistRevision(force = false) {
       if (this.payload?.review?.revision) return true
-      const pending = Boolean(this.revisionNote.trim() || (this.dueAt && this.initialDueAt && this.dueAt !== this.initialDueAt))
+      const pending = force || Boolean(this.revisionNote.trim() || (this.dueAt && this.initialDueAt && this.dueAt !== this.initialDueAt))
       if (!pending) return true
       if (!this.payload?.suggested_revision || !this.dueAt || this.dueAt < this.today) {
         this.actionError = this.t('teacher.playback_revision_unsaved')

@@ -17,6 +17,7 @@ use App\Models\TeacherRecitationFeedbackSegment;
 use App\Models\TeacherWordCoachingCorrection;
 use App\Models\User;
 use App\Services\Learning\AiReciteAttemptAudioService;
+use App\Services\Learning\WordingMistakeHistoryService;
 use App\Services\Organisations\StudentAccessAuthorizer;
 use App\Support\QuranMetadata;
 use App\Support\RecitationAlignmentStatus;
@@ -39,6 +40,8 @@ class TeacherRecitationPlaybackService
         private readonly TeacherPrivateNoteService $privateNotes,
         private readonly TeacherWordCoachingService $coachings,
         private readonly TeacherRecitationFeedbackSegmentService $segments,
+        private readonly WordingMistakeHistoryService $wordingHistory,
+        private readonly TeacherAssignmentMessageAudioService $messageAudio,
     ) {}
 
     /**
@@ -360,7 +363,7 @@ class TeacherRecitationPlaybackService
             abort(404);
         }
 
-        $attempt->loadMissing(['assessment:id,status,recognition_data', 'assignmentRecipient.assignment', 'user:id,name']);
+        $attempt->loadMissing(['assessment:id,status,recognition_data,model_version,algorithm_version,practice_mode', 'assignmentRecipient.assignment', 'user:id,name']);
 
         return $attempt;
     }
@@ -446,7 +449,10 @@ class TeacherRecitationPlaybackService
      */
     private function present(User $teacher, User $student, AiReciteAttempt $attempt): array
     {
-        $words = TeacherRecitationWordEvidence::fromAttempt($attempt, TeacherRecitationWordEvidence::PLAYBACK_LIMIT);
+        $words = $this->wordingHistory->annotateWords(
+            $attempt,
+            TeacherRecitationWordEvidence::fromAttempt($attempt, TeacherRecitationWordEvidence::PLAYBACK_LIMIT),
+        );
         $audio = $this->audio->payload($attempt);
         $range = $this->presentRange($attempt);
         $assignment = $this->presentLinkedAssignment($attempt);
@@ -480,6 +486,7 @@ class TeacherRecitationPlaybackService
         $feedbackSegments = $this->segments->forAttempt($teacher, $attempt);
         $presentedReview = $this->presentReview($review);
         $suggestedRevision = $this->revisionRange($attempt, $words);
+        $history = $this->presentHistory($teacher, $student, $attempt);
 
         return [
             'attempt_id' => (int) $attempt->id,
@@ -509,7 +516,7 @@ class TeacherRecitationPlaybackService
             ),
             'feedback_segments' => $feedbackSegments,
             'assessment' => $this->presentAssessment($teacher, $attempt),
-            'history' => $this->presentHistory($teacher, $student, $attempt),
+            'history' => $history,
             'coachings' => $coachings,
             'transcript' => $this->transcript($attempt),
             'tajweed_practice_suggestion' => TeacherTajweedPracticeEvidence::fromAttempt($attempt),
@@ -617,6 +624,7 @@ class TeacherRecitationPlaybackService
         }
         $to = max($from, $to);
         $words ??= TeacherRecitationWordEvidence::fromAttempt($attempt, TeacherRecitationWordEvidence::PLAYBACK_LIMIT);
+        $repeated = $this->wordingHistory->repeatedMistakeAyahs($attempt);
         $attention = [];
         foreach ($words as $word) {
             if (! is_array($word)) {
@@ -636,7 +644,11 @@ class TeacherRecitationPlaybackService
             }
         }
         $focused = $attention !== [];
-        if ($focused) {
+        if ($repeated !== []) {
+            $from = min($repeated);
+            $to = max($repeated);
+            $focused = true;
+        } elseif ($focused) {
             $from = min($attention);
             $to = max($attention);
         }
@@ -648,6 +660,7 @@ class TeacherRecitationPlaybackService
             'ayah_end' => $to,
             'hifz_category' => 'sabqi',
             'focused' => $focused,
+            'repeated_mistakes' => $repeated !== [],
         ];
     }
 
@@ -893,9 +906,24 @@ class TeacherRecitationPlaybackService
             }
         }
 
+        $rangeStart = (int) ($range['from'] ?? 0);
+        $rangeEnd = (int) ($range['to'] ?? $rangeStart);
+        $previousFeedback = $surah > 0
+            ? $this->wordingHistory->previousPassageFeedback(
+                $student,
+                $surah,
+                $rangeStart,
+                $rangeEnd,
+                (int) $teacher->id,
+                (int) $attempt->id,
+            )
+            : null;
+
         return [
             'previous_review' => $this->previousReview($teacher, $attempt),
+            'previous_passage_feedback' => $previousFeedback,
             'attempts' => $attempts,
+            'corrected_mistakes' => $this->wordingHistory->forAttempt($attempt)['corrected'],
         ];
     }
 
@@ -906,12 +934,72 @@ class TeacherRecitationPlaybackService
     {
         $sourceId = (int) ($attempt->assignmentRecipient?->assignment?->source_ai_recite_attempt_id ?? 0);
         if ($sourceId < 1 || $sourceId === (int) $attempt->id) {
-            return null;
+            return $this->previousReviewFromPassage($teacher, $attempt);
         }
         $source = AiReciteAttempt::query()->whereKey($sourceId)->where('user_id', $attempt->user_id)->first();
         if (! $source instanceof AiReciteAttempt) {
+            return $this->previousReviewFromPassage($teacher, $attempt);
+        }
+
+        return $this->presentPreviousReview($teacher, $source);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function previousReviewFromPassage(User $teacher, AiReciteAttempt $attempt): ?array
+    {
+        $range = $this->presentRange($attempt);
+        $surah = (int) ($range['surah'] ?? 0);
+        if ($surah < 1) {
             return null;
         }
+        $rows = AiReciteAttempt::query()
+            ->validScored()
+            ->where('user_id', $attempt->user_id)
+            ->where('id', '!=', $attempt->id)
+            ->latest('created_at')
+            ->latest('id')
+            ->limit(12)
+            ->get();
+        foreach ($rows as $row) {
+            if (! $row instanceof AiReciteAttempt || ! $this->samePassage($row, $range)) {
+                continue;
+            }
+            $presented = $this->presentPreviousReview($teacher, $row);
+            if ($presented['feedback'] !== null || ($presented['audio']['available'] ?? false) || $presented['observations']) {
+                return $presented;
+            }
+        }
+
+        $feedback = $this->wordingHistory->previousPassageFeedback(
+            $attempt->user ?? User::query()->findOrFail($attempt->user_id),
+            $surah,
+            (int) ($range['from'] ?? 0),
+            (int) ($range['to'] ?? $range['from'] ?? 0),
+            (int) $teacher->id,
+            (int) $attempt->id,
+        );
+        if ($feedback === null) {
+            return null;
+        }
+
+        return [
+            'attempt_id' => null,
+            'submitted_at' => $feedback['created_at'] ?? null,
+            'accuracy_percent' => null,
+            'wording_only' => true,
+            'feedback' => $feedback['body'] ?? null,
+            'audio' => $feedback['audio'] ?? null,
+            'observations' => null,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function presentPreviousReview(User $teacher, AiReciteAttempt $source): array
+    {
         $review = TeacherRecitationReview::query()
             ->where('teacher_id', $teacher->id)
             ->where('ai_recite_attempt_id', $source->id)
@@ -919,6 +1007,7 @@ class TeacherRecitationPlaybackService
             ->first();
         $assessment = $this->presentAssessment($teacher, $source);
         $feedback = $review?->feedbackNote;
+        $audio = $feedback instanceof TeacherNote ? $this->messageAudio->payload($feedback) : null;
 
         return [
             'attempt_id' => (int) $source->id,
@@ -928,6 +1017,7 @@ class TeacherRecitationPlaybackService
                 : null,
             'wording_only' => true,
             'feedback' => $feedback && trim((string) $feedback->body) !== '' ? trim((string) $feedback->body) : null,
+            'audio' => ($audio['available'] ?? false) ? $audio : null,
             'observations' => $assessment['observations'] ?? null,
         ];
     }

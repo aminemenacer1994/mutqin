@@ -470,6 +470,18 @@
             class="workspace-session-context"
             data-testid="workspace-session-context"
           >{{ t('memorisation.assignment_session_note') }}</p>
+          <div
+            v-if="teacherAssignmentPreviousFeedback?.body || teacherAssignmentPreviousFeedback?.audio?.available"
+            class="workspace-session-context"
+          >
+            <p v-if="teacherAssignmentPreviousFeedback.body">{{ teacherAssignmentPreviousFeedback.body }}</p>
+            <audio
+              v-if="teacherAssignmentPreviousFeedback.audio?.available && teacherAssignmentPreviousFeedback.audio?.url"
+              :src="teacherAssignmentPreviousFeedback.audio.url"
+              controls
+              preload="metadata"
+            ></audio>
+          </div>
         </div>
         <template v-else>
           <button
@@ -488,6 +500,18 @@
             class="workspace-session-context"
             data-testid="workspace-session-context"
           >{{ t('memorisation.assignment_session_note') }}</p>
+          <div
+            v-if="teacherAssignmentPreviousFeedback?.body || teacherAssignmentPreviousFeedback?.audio?.available"
+            class="workspace-session-context"
+          >
+            <p v-if="teacherAssignmentPreviousFeedback.body">{{ teacherAssignmentPreviousFeedback.body }}</p>
+            <audio
+              v-if="teacherAssignmentPreviousFeedback.audio?.available && teacherAssignmentPreviousFeedback.audio?.url"
+              :src="teacherAssignmentPreviousFeedback.audio.url"
+              controls
+              preload="metadata"
+            ></audio>
+          </div>
         </template>
         <!-- Verses Grid -->
         <div class="workspace">
@@ -2004,6 +2028,18 @@
           v-if="teacherAssignmentRecipientId"
           class="workspace-session-context"
         >{{ t('memorisation.assignment_session_note') }}</p>
+        <div
+          v-if="teacherAssignmentPreviousFeedback?.body || teacherAssignmentPreviousFeedback?.audio?.available"
+          class="workspace-session-context"
+        >
+          <p v-if="teacherAssignmentPreviousFeedback.body">{{ teacherAssignmentPreviousFeedback.body }}</p>
+          <audio
+            v-if="teacherAssignmentPreviousFeedback.audio?.available && teacherAssignmentPreviousFeedback.audio?.url"
+            :src="teacherAssignmentPreviousFeedback.audio.url"
+            controls
+            preload="metadata"
+          ></audio>
+        </div>
         <div class="tools-topbar">
           <div class="tools-title">
             <h3 id="memorisationToolsTitle" class="tools-title__heading">{{ controlsPanelTitle }}</h3>

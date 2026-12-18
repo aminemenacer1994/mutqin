@@ -28,6 +28,7 @@
                 <span>{{ typeLabel(mistake.type) }}</span>
               </p>
               <p v-if="comparisonLine(mistake)" class="learner-teacher__mistake-compare">{{ comparisonLine(mistake) }}</p>
+              <p v-if="mistake.previous_recitation" class="learner-teacher__mistake-previous">{{ t('teacher.learner_mistake_previous_recitation') }}</p>
               <p v-if="mistake.type === 'tajweed' && mistake.rule" class="learner-teacher__mistake-rule">{{ mistake.rule }}</p>
             </div>
             <div class="learner-teacher__mistake-audio">

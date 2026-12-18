@@ -289,6 +289,28 @@
         </section>
 
         <section
+          v-if="detailPhase !== 'submitted' && detailPhase !== 'done' && (previousAttempts(detailItem).length || previousPassageFeedback(detailItem))"
+          class="teacher-homework-detail__section"
+        >
+          <section v-if="previousPassageFeedback(detailItem)">
+            <h3>{{ t('teacher.playback_previous_passage_feedback') }}</h3>
+            <p v-if="previousPassageFeedback(detailItem).body">{{ previousPassageFeedback(detailItem).body }}</p>
+            <TeacherAudioFeedbackPlayer
+              v-if="previousPassageFeedback(detailItem).audio?.available && previousPassageFeedback(detailItem).audio?.url"
+              :src="previousPassageFeedback(detailItem).audio.url"
+              :duration-ms="previousPassageFeedback(detailItem).audio.duration_ms"
+              compact
+            />
+          </section>
+          <ul v-if="previousAttempts(detailItem).length" class="teacher-homework-detail__attempts list-unstyled">
+            <li v-for="attempt in previousAttempts(detailItem)" :key="attempt.attempt_id || attempt.n">
+              <span>{{ t('teacher.learner_attempt_row', { n: attempt.n }) }}</span>
+              <span v-if="attempt.score != null"> · {{ attempt.score }}%</span>
+            </li>
+          </ul>
+        </section>
+
+        <section
           v-if="detailPhase === 'submitted' || detailPhase === 'done'"
           class="teacher-homework-detail__section"
           :aria-label="t('teacher.task_give_feedback')"
@@ -306,6 +328,22 @@
               :evidence="detailItem.evidence"
               :last-attempt="detailItem.recipientPayload?.last_attempt"
             />
+            <section v-if="previousPassageFeedback(detailItem)" class="teacher-homework-detail__section">
+              <h3>{{ t('teacher.playback_previous_passage_feedback') }}</h3>
+              <p v-if="previousPassageFeedback(detailItem).body">{{ previousPassageFeedback(detailItem).body }}</p>
+              <TeacherAudioFeedbackPlayer
+                v-if="previousPassageFeedback(detailItem).audio?.available && previousPassageFeedback(detailItem).audio?.url"
+                :src="previousPassageFeedback(detailItem).audio.url"
+                :duration-ms="previousPassageFeedback(detailItem).audio.duration_ms"
+                compact
+              />
+            </section>
+            <ul v-if="previousAttempts(detailItem).length > 1" class="teacher-homework-detail__attempts list-unstyled">
+              <li v-for="attempt in previousAttempts(detailItem)" :key="attempt.attempt_id || attempt.n">
+                <span>{{ t('teacher.learner_attempt_row', { n: attempt.n }) }}</span>
+                <span v-if="attempt.score != null"> · {{ attempt.score }}%</span>
+              </li>
+            </ul>
             <TeacherAudioFeedbackComposer
               v-if="detailItem"
               :key="detailItem.recipientId"
@@ -337,6 +375,12 @@
               :evidence="detailItem.evidence"
               :last-attempt="detailItem.recipientPayload?.last_attempt"
             />
+            <ul v-if="previousAttempts(detailItem).length > 1" class="teacher-homework-detail__attempts list-unstyled">
+              <li v-for="attempt in previousAttempts(detailItem)" :key="attempt.attempt_id || attempt.n">
+                <span>{{ t('teacher.learner_attempt_row', { n: attempt.n }) }}</span>
+                <span v-if="attempt.score != null"> · {{ attempt.score }}%</span>
+              </li>
+            </ul>
             <TeacherTaskConversation
               v-if="detailItem.messages?.length"
               :messages="detailItem.messages"
@@ -524,6 +568,7 @@ import TeacherTaskDetailBreakdown from './TeacherTaskDetailBreakdown.vue'
 import TeacherAudioFeedbackComposer from './TeacherAudioFeedbackComposer.vue'
 import TeacherReviewActionBar from './TeacherReviewActionBar.vue'
 import TeacherHomeworkSubmissionWordingAudio from './TeacherHomeworkSubmissionWordingAudio.vue'
+import TeacherAudioFeedbackPlayer from './TeacherAudioFeedbackPlayer.vue'
 import TeacherHomeworkStudentProgressField from './TeacherHomeworkStudentProgressField.vue'
 import { learningApi } from '../../scripts/api/learning'
 import { hasAnotherWaitingReview, nextWaitingReview, reviewQueuePosition } from '../../scripts/teacher/homeworkReviewQueue'
@@ -540,6 +585,7 @@ export default {
     TeacherAudioFeedbackComposer,
     TeacherReviewActionBar,
     TeacherHomeworkSubmissionWordingAudio,
+    TeacherAudioFeedbackPlayer,
     TeacherHomeworkStudentProgressField,
     TeacherDialog,
     TeacherConsequentialConfirm,
@@ -948,6 +994,18 @@ export default {
     },
   },
   methods: {
+    previousPassageFeedback(item) {
+      const feedback = item?.recipientPayload?.previous_passage_feedback
+      if (!feedback || typeof feedback !== 'object') return null
+      const body = String(feedback.body || '').trim()
+      const audio = feedback.audio?.available && feedback.audio?.url ? feedback.audio : null
+      if (!body && !audio) return null
+      return { body, audio }
+    },
+    previousAttempts(item) {
+      const attempts = Array.isArray(item?.recipientPayload?.attempts) ? item.recipientPayload.attempts : []
+      return [...attempts].sort((a, b) => Number(a.n) - Number(b.n))
+    },
     formatAssignmentWhen(value) {
       return formatTeacherWhen(value, this.localeCode, this.viewerTimezone)
     },

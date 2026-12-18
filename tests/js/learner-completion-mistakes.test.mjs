@@ -6,6 +6,7 @@ import {
   groupMistakesByAyah,
   isPerfectCompletionResult,
 } from '../../resources/js/scripts/teacher/learnerCompletionMistakes.js'
+import { playbackSummary } from '../../resources/js/scripts/teacher/playbackSync.js'
 import {
   claimClipPlayback,
   releaseClipPlayback,
@@ -49,6 +50,13 @@ assert.equal(parts[0].highlighted, false)
 
 assert.equal(isPerfectCompletionResult({ accuracy_percent: 100 }), true)
 assert.equal(isPerfectCompletionResult({ accuracy_percent: 88 }), false)
+
+const summary = playbackSummary([
+  { ayah: 1, word_index: 0, status: 'wrong', text: 'قل', previous_recitation: true },
+  { ayah: 1, word_index: 1, status: 'partial', text: 'اعوذ' },
+])
+assert.equal(summary.items[0].previous_recitation, true)
+assert.equal(summary.items[1].previous_recitation, false)
 
 let firstStopped = false
 let secondStopped = false

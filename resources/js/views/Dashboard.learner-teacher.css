@@ -4014,6 +4014,13 @@ html[data-theme="dark"] .user-dashboard .learner-teacher__row.is-completed {
   font-weight: 600;
 }
 
+.user-dashboard .learner-teacher__mistake-previous {
+  margin: 0.2rem 0 0;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--dash-muted, var(--dash-text-muted, inherit));
+}
+
 .user-dashboard .learner-teacher__mistake-type .is-missed,
 .user-dashboard .learner-teacher__mistake-type .is-wrong {
   color: var(--danger);

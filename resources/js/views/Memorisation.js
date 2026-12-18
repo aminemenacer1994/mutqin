@@ -1048,6 +1048,7 @@ export default {
       // Present only while a teacher-task deep link is being consumed. The API
       // validates the recipient, task kind, and exact ayah range independently.
       teacherAssignmentRecipientId: null,
+      teacherAssignmentPreviousFeedback: null,
       /** Teacher assignment locks Progressive Hiding controls for this sitting. */
       teacherAssignmentHidingLock: false,
       teacherAssignmentHintsAllowed: true,
@@ -18518,6 +18519,7 @@ export default {
                 this.pendingMainJourney = false
                 this.applyBackendStartResult(result)
                 this.teacherAssignmentRecipientId = null
+                this.teacherAssignmentPreviousFeedback = null
                 return result
               }).catch((error) => {
                 this.noteLearningBackendFailure(error, 'start')
@@ -28382,6 +28384,7 @@ export default {
       try {
         const payload = await learningApi.startLearnerAssignment(id)
         const assignment = payload?.recipient?.assignment
+        this.teacherAssignmentPreviousFeedback = payload?.recipient?.previous_passage_feedback || null
         if (!assignment?.surah_number) return null
         const from = Math.max(1, Number(assignment.ayah_start || 1))
         const to = Math.max(from, Number(assignment.ayah_end || from))
@@ -30592,7 +30595,10 @@ export default {
         }
         if (idempotencyKey) this.lastAmdAssessmentKey = idempotencyKey
         this._lastAmdSubmitData = data
-        if (assignmentRecipientId) this.teacherAssignmentRecipientId = null
+        if (assignmentRecipientId) {
+          this.teacherAssignmentRecipientId = null
+          this.teacherAssignmentPreviousFeedback = null
+        }
         if (wordCoachingId > 0) this.wordCoachingId = null
         this.amdAssessment = data.assessment || null
         this.amdAnalysis = data.analysis || null

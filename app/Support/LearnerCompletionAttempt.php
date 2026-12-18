@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\AiReciteAttempt;
 use App\Services\Learning\AiReciteAttemptAudioService;
+use App\Services\Learning\WordingMistakeHistoryService;
 
 /**
  * Normalises learner-facing recitation attempt data for completed-task result cards.
@@ -42,7 +43,10 @@ final class LearnerCompletionAttempt
         $range = is_array($attempt->ayah_range) ? $attempt->ayah_range : [];
         $surah = (int) ($range['surah'] ?? $range['surah_number'] ?? 0);
 
-        $mistakes = self::mistakesFromWordStatuses($attempt, $surah);
+        $mistakes = app(WordingMistakeHistoryService::class)->annotateMistakes(
+            $attempt,
+            self::mistakesFromWordStatuses($attempt, $surah),
+        );
         $audioPayload = $audio->payload($attempt);
         $recordingUrl = ($audioPayload['available'] ?? false)
             ? ($audioPayload['url'] ?? null)
