@@ -252,25 +252,39 @@ class TeacherOnboardingMigration
         }
 
         $group = $this->resolveGroup($teacher, $request->input('group_id'));
-        $practiceEmails = TeacherBeta::enforced();
-        $lines = [$practiceEmails ? 'name,email' : 'name'];
+        $providedEmail = strtolower(trim((string) $request->input('email', '')));
+        if ($providedEmail !== '' && ! filter_var($providedEmail, FILTER_VALIDATE_EMAIL)) {
+            throw ValidationException::withMessages([
+                'email' => 'Student email is not valid.',
+            ]);
+        }
+        if ($providedEmail !== ''
+            && TeacherBeta::enforced()
+            && ! TeacherBeta::realStudentImportsEnabled()
+            && ! str_ends_with($providedEmail, '@students.beta.mutqin.test')) {
+            throw ValidationException::withMessages([
+                'email' => __('ui.teacher_beta_real_students_locked'),
+            ]);
+        }
+        if (count($names) !== 1) {
+            $providedEmail = '';
+        }
+        $lines = ['name,email'];
         foreach ($names as $index => $name) {
-            $payload = ['name' => $name];
-            if ($practiceEmails) {
-                $payload['email'] = $this->practiceStudentEmail($teacher, $name, $index);
-            }
-            $validation = $this->validator->validate($payload);
+            $email = $providedEmail !== ''
+                ? $providedEmail
+                : $this->practiceStudentEmail($teacher, $name, $index);
+            $validation = $this->validator->validate([
+                'name' => $name,
+                'email' => $email,
+            ]);
             if ($validation['valid'] !== true) {
                 $message = $validation['errors'][0] ?? __('ui.teacher_onboarding_names_blocked');
                 throw ValidationException::withMessages([
                     'names' => $message,
                 ]);
             }
-            if ($practiceEmails) {
-                $lines[] = $this->csvCell($name).','.$payload['email'];
-            } else {
-                $lines[] = $name;
-            }
+            $lines[] = $this->csvCell($name).','.$email;
         }
 
         $batch = $this->batches->create($teacher, $group, null, implode("\n", $lines));
@@ -476,7 +490,9 @@ class TeacherOnboardingMigration
             $slug = 'student';
         }
 
-        return $slug.'+'.$teacher->id.'.'.$index.'@students.beta.mutqin.test';
+        $token = substr(hash('sha256', $teacher->id.'|'.$index.'|'.$name), 0, 12);
+
+        return $slug.'+'.$teacher->id.'.'.$index.'.'.$token.'@students.beta.mutqin.test';
     }
 
     private function csvCell(string $value): string

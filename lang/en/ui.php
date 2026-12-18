@@ -227,6 +227,8 @@ return [
     'teacher_beta_classroom_lede' => 'Start with sample students, or skip and add your own later.',
     'teacher_beta_classroom_finish' => 'Finish setup',
     'teacher_beta_real_students_locked' => 'Real student import is turned off until safeguarding is approved. Use sample students for now.',
+    'teacher_student_limit' => 'This classroom can hold :limit students. Archive a student before adding another.',
+    'teacher_student_create_busy' => 'Another student is being saved. Wait a moment, then try again.',
     'teacher_beta_import_template' => 'CSV columns: name, email. One student per row. Use fictional addresses while you are testing.',
     'teacher_beta_students_manual' => 'Add manually',
     'teacher_beta_students_manual_body' => 'Create a student profile from names you type.',

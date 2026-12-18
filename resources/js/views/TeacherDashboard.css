@@ -1424,6 +1424,19 @@ html[data-theme="dark"] .teacher-progress__select { background-color: var(--teac
 .teacher-progress__now-line strong { color: var(--teacher-text); font-size: 1.12rem; font-weight: 750; letter-spacing: -0.02em; line-height: 1.35; }
 .teacher-progress__now-passages { display: grid; gap: 2px; }
 .teacher-progress__now-due { color: var(--teacher-text-soft); font-size: 14px; font-weight: 650; }
+.teacher-class-progress { display: grid; gap: 8px; }
+.teacher-class-progress h3 { margin: 0; color: var(--teacher-text); font-size: 0.95rem; font-weight: 700; }
+.teacher-class-progress__counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.teacher-class-progress__count { display: grid; gap: 2px; min-width: 0; padding: 12px 14px; border: 1px solid var(--teacher-line); border-radius: 14px; background: var(--teacher-surface); color: var(--teacher-text); text-align: start; }
+.teacher-class-progress__count strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.teacher-class-progress__count span { color: var(--teacher-text-soft); font-size: 0.85rem; }
+@media (max-width: 720px) { .teacher-class-progress__counts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.teacher-recite-compare { display: grid; gap: 10px; }
+.teacher-recite-compare h3, .teacher-recite-compare h4 { margin: 0; color: var(--teacher-text); }
+.teacher-recite-compare__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.teacher-recite-compare article { display: grid; gap: 6px; min-width: 0; padding: 12px 14px; border: 1px solid var(--teacher-line); border-radius: 14px; background: var(--teacher-surface); color: var(--teacher-text); }
+.teacher-recite-compare p, .teacher-recite-compare time { margin: 0; color: var(--teacher-text-soft); }
+@media (max-width: 720px) { .teacher-recite-compare__pair { grid-template-columns: 1fr; } }
 .teacher-progress__metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin: 0; padding: 0; list-style: none; border: 1px solid var(--teacher-line); border-radius: 14px; overflow: hidden; background: var(--teacher-surface); }
 .teacher-progress__metrics li { display: grid; align-content: start; gap: 6px; min-width: 0; padding: 16px 18px 15px; border: 0; border-radius: 0; background: var(--teacher-surface); }
 .teacher-progress__metrics li + li { border-inline-start: 1px solid var(--teacher-line); }
@@ -4162,6 +4175,21 @@ button.teacher-overview-facts__card:hover, button.teacher-overview-facts__card:f
 .teacher-task-breakdown__progress-count { color: var(--teacher-text); font-size: 13px; font-weight: 500; line-height: 1.35; opacity: 0.7; }
 .teacher-task-breakdown__progress-bar { height: 6px; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--teacher-line) 90%, var(--teacher-text)); }
 .teacher-task-breakdown__progress-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--teacher-positive, #1f7a4d); }
+.teacher-task-breakdown__progress.is-checks { gap: 0; }
+.teacher-task-breakdown__checks-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--teacher-line);
+  border-radius: 12px;
+  background: var(--teacher-surface-soft);
+  min-width: 0;
+}
+.teacher-task-breakdown__checks-mark { display: inline-grid; place-items: center; flex-shrink: 0; font-size: 18px; line-height: 1; color: var(--teacher-text); opacity: 0.45; }
+.teacher-task-breakdown__progress.is-checks-complete .teacher-task-breakdown__checks-mark { color: var(--teacher-positive, #1f7a4d); opacity: 1; }
+.teacher-task-breakdown__checks-label { flex: 1 1 auto; min-width: 0; color: var(--teacher-text); font-size: 14px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.35; }
+.teacher-task-breakdown__checks-fraction { flex-shrink: 0; color: var(--teacher-text-soft); font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .teacher-task-breakdown__progress-note { margin: 0; max-width: 34rem; color: var(--teacher-text); font-size: 14px; font-weight: 400; line-height: 1.55; opacity: 0.78; }
 .teacher-dialog.teacher-homework-detail .teacher-task-breakdown__progress,
 .teacher-dialog.teacher-task-detail-dialog .teacher-task-breakdown__progress {

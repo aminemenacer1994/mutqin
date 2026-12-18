@@ -824,6 +824,12 @@ class TeacherAssignmentService
                 ]);
             }
 
+            if ($assignment->recording_required && ! $this->recipientHasPlayableRecording($locked)) {
+                throw ValidationException::withMessages([
+                    'audio' => 'Submit a recording before completing this task.',
+                ]);
+            }
+
             $approvedAt = now();
             $evidence = is_array($locked->completion_evidence) ? $locked->completion_evidence : [];
             $locked->forceFill([

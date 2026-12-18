@@ -19,6 +19,8 @@ use App\Models\MemorisationPracticePlan;
 use App\Models\MemorisationWeakSpot;
 use App\Models\RevisionRecommendation;
 use App\Models\TeacherAssignment;
+use App\Enums\StudentImportRowStatus;
+use App\Models\StudentImportRow;
 use App\Models\TeacherAssignmentRecipient;
 use App\Models\TeacherNote;
 use App\Models\TeacherPrivateNote;
@@ -26,6 +28,8 @@ use App\Models\User;
 use App\Services\Memorisation\LearningHistoryRetentionService;
 use App\Services\Organisations\GroupMembershipService;
 use App\Services\Organisations\StudentAccessAuthorizer;
+use App\Services\Organisations\StudentImportCommitService;
+use App\Services\Teacher\TeacherOnboardingMigration;
 use App\Services\Parent\ParentTeacherConversationService;
 use App\Support\ParentFeatures;
 use App\Services\Teacher\AssignmentSuggestions\AssignmentSuggestionPreferencesService;
@@ -46,8 +50,11 @@ use App\Support\AssignmentSuggestionPreferenceKeys;
 use App\Support\TeacherDashboardGuidance;
 use App\Services\Auth\TeacherBetaAccountService;
 use App\Support\TeacherBeta;
+use App\Support\TeacherOverviewCache;
 use App\Support\TeacherFeatures;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -76,6 +83,96 @@ class TeacherDashboardController extends Controller
         $teacher = $this->teacher($request);
 
         return $this->json($dashboard->students($teacher, $request->query()));
+    }
+
+    public function storeStudent(
+        Request $request,
+        TeacherOnboardingMigration $migration,
+        StudentImportCommitService $commit,
+        StudentAccessAuthorizer $access,
+    ): JsonResponse {
+        $teacher = $this->teacher($request);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['nullable', 'string', 'max:255'],
+            'group_id' => ['nullable', 'integer'],
+            'request_id' => ['nullable', 'uuid'],
+        ]);
+
+        $requestId = isset($data['request_id']) ? (string) $data['request_id'] : '';
+        $receiptKey = $requestId !== '' ? 'teacher.student-create.'.$teacher->id.'.'.$requestId : '';
+        if ($receiptKey !== '') {
+            $saved = Cache::get($receiptKey);
+            if (is_array($saved)) {
+                return response()->json($saved);
+            }
+        }
+
+        $lock = Cache::lock('teacher.student-create.'.$teacher->id, 15);
+        try {
+            $lock->block(5);
+        } catch (LockTimeoutException) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'name' => __('ui.teacher_student_create_busy'),
+            ]);
+        }
+
+        try {
+            if ($receiptKey !== '') {
+                $saved = Cache::get($receiptKey);
+                if (is_array($saved)) {
+                    return response()->json($saved);
+                }
+            }
+
+            $limit = config('mutqin.teacher_max_students');
+            if (is_numeric($limit) && (int) $limit > 0 && $access->authorizedStudentIds($teacher)->count() >= (int) $limit) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'name' => __('ui.teacher_student_limit', ['limit' => (int) $limit]),
+                ]);
+            }
+
+            $request->merge(['student_name' => $data['name']]);
+            $batch = $migration->createNamedStudentBatch($teacher, $request);
+            $batch = $commit->commit($teacher, $batch->fresh());
+            if ((int) $batch->rows_imported < 1) {
+                $row = StudentImportRow::query()
+                    ->where('student_import_batch_id', $batch->id)
+                    ->orderBy('id')
+                    ->first();
+                $detail = is_array($row?->errors) ? collect($row->errors)->first(fn ($error) => is_string($error) && $error !== '') : null;
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'name' => is_string($detail) && $detail !== ''
+                        ? $detail
+                        : ($batch->error_summary ?: __('ui.teacher_onboarding_import_failed')),
+                ]);
+            }
+
+            $imported = StudentImportRow::query()
+                ->where('student_import_batch_id', $batch->id)
+                ->where('status', StudentImportRowStatus::Imported)
+                ->orderBy('id')
+                ->first();
+            $student = $imported?->matched_user_id
+                ? User::query()->find((int) $imported->matched_user_id)
+                : null;
+            TeacherOverviewCache::forget((int) $teacher->id);
+
+            $payload = [
+                'created' => true,
+                'student' => [
+                    'id' => $student instanceof User ? (int) $student->id : null,
+                    'name' => $student instanceof User ? (string) $student->name : trim((string) $data['name']),
+                ],
+            ];
+            if ($receiptKey !== '') {
+                Cache::put($receiptKey, $payload, now()->addDay());
+            }
+
+            return response()->json($payload, 201);
+        } finally {
+            $lock->release();
+        }
     }
 
     public function attendance(Request $request, TeacherAttendanceService $attendance): JsonResponse

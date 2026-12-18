@@ -53,6 +53,7 @@ import { i18nMixin } from '../../mixins/i18nMixin'
 import {
   HOMEWORK_STUDENT_PROGRESS_OPTIONS,
   moveHomeworkStudentProgress,
+  toggleHomeworkStudentProgress,
 } from '../../scripts/teacher/homeworkStudentProgress'
 
 const CHOICE_LABELS = {
@@ -125,9 +126,9 @@ export default {
     },
     onChoose(value) {
       if (this.disabled || this.readOnly) return
-      if (this.modelValue === value) return
-      this.$emit('update:modelValue', value)
-      this.$emit('picked', value)
+      const next = toggleHomeworkStudentProgress(this.modelValue, value)
+      this.$emit('update:modelValue', next)
+      if (next) this.$emit('picked', next)
     },
     onKeydown(event, index) {
       if (this.disabled || this.readOnly) return

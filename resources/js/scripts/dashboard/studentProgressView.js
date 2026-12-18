@@ -377,6 +377,19 @@ function improvementStatus(t, status, wording) {
   return { tone: 'same', statusLabel: t('dashboard.progress_recitation_improvement_status_same') }
 }
 
+/** One comparable passage. Later readings win. No passage switcher. */
+export function primaryRecitationImprovementPassage(passages) {
+  const rows = (Array.isArray(passages) ? passages : []).filter(Boolean)
+  if (!rows.length) return null
+  const comparable = rows.filter((row) => row.status === 'comparable' || row.status === 'recordings_only')
+  const pool = comparable.length ? comparable : rows
+  return pool.slice().sort((left, right) => {
+    const leftTime = Date.parse(left.latest_at || left.baseline_at || '') || 0
+    const rightTime = Date.parse(right.latest_at || right.baseline_at || '') || 0
+    return rightTime - leftTime
+  })[0]
+}
+
 /** Flat before/after rows for Hear the difference. Rows stay collapsed until opened. */
 export function mapRecitationImprovementRows(t, passages, {
   locale = 'en',

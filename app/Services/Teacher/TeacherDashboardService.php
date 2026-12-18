@@ -28,6 +28,8 @@ use App\Models\TeacherAssignmentRecipient;
 use App\Services\Teacher\MushafAnnotationService;
 use App\Models\TeacherAttendanceRecord;
 use App\Models\TeacherNote;
+use App\Enums\TeacherHomeworkProgressStatus;
+use App\Models\TeacherHomeworkProgressAssessment;
 use App\Models\TeacherRecitationAssessment;
 use App\Models\TeacherRecitationReview;
 use App\Models\User;
@@ -321,7 +323,7 @@ class TeacherDashboardService
         TeacherFeatures::abortUnlessEnabled();
 
         $days = in_array($days, [7, 30, 90], true) ? $days : 30;
-        $cacheKey = sprintf('teacher.overview.v11.%d.%d', (int) $teacher->id, $days);
+        $cacheKey = sprintf('teacher.overview.v13.%d.%d', (int) $teacher->id, $days);
 
         $payload = Cache::remember($cacheKey, 60, function () use ($teacher, $days) {
             $ids = $this->access->authorizedStudentIds($teacher)->all();
@@ -406,6 +408,7 @@ class TeacherDashboardService
                 'inactive' => $recent['inactive'],
                 'recent_ai' => $this->recentAi($ids),
                 'assignments' => $assignments,
+                'class_progress' => $this->classProgressJudgements($teacher, $ids, $days),
                 'homework' => $this->homework->rollup($homeworkSnapshots),
                 'outstanding_revision' => $this->outstandingRevision($teacher, $ids),
                 'revision_decisions' => $this->revisionDecisions($teacher),
@@ -644,6 +647,19 @@ class TeacherDashboardService
             $rows = $rows->filter(
                 fn (array $row) => ($row['learning_status']['key'] ?? '') === $learningStatus,
             )->values();
+        }
+
+        $progressJudgement = (string) ($filters['progress_judgement'] ?? '');
+        if (in_array($progressJudgement, ['improving', 'on_track', 'requires_support', 'not_assessed'], true)) {
+            $progressDays = (int) ($filters['days'] ?? 30);
+            $progressDays = in_array($progressDays, [7, 30, 90], true) ? $progressDays : 30;
+            $progress = $this->classProgressJudgements(
+                $teacher,
+                $rows->pluck('id')->map(fn ($id) => (int) $id)->all(),
+                $progressDays,
+            );
+            $allowed = array_fill_keys($progress['student_ids'][$progressJudgement] ?? [], true);
+            $rows = $rows->filter(fn (array $row) => isset($allowed[(int) $row['id']]))->values();
         }
 
         $track = (string) ($filters['track'] ?? '');
@@ -1860,6 +1876,7 @@ class TeacherDashboardService
             }
         }
 
+        $viewerTimezone = $this->practicePreferences->timezone($teacher);
         $recipients = TeacherAssignmentRecipient::query()
             ->whereIn('student_id', $ids)
             ->whereHas('assignment', fn ($query) => $query->where('teacher_id', $teacher->id))
@@ -1871,6 +1888,9 @@ class TeacherDashboardService
                 continue;
             }
             $assignment = $recipient->assignment;
+            if ((string) ($assignment?->activity ?? '') === 'tajweed') {
+                continue;
+            }
             $status = $this->assignments->lifecycleStatus($recipient);
             $before = $metrics[$id]['assignments'];
 
@@ -1881,6 +1901,7 @@ class TeacherDashboardService
                 $recipient->started_at,
                 $recipient->student_completed_at,
                 $assignment?->due_at,
+                $viewerTimezone,
             );
 
             $after = $metrics[$id]['assignments'];
@@ -2438,6 +2459,75 @@ class TeacherDashboardService
         };
     }
 
+    /**
+     * Latest explicit teacher judgement in the selected window.
+     * Students with no judgement in that window stay not assessed.
+     *
+     * @param  list<int>  $ids
+     * @return array{
+     *     improving: int,
+     *     on_track: int,
+     *     requires_support: int,
+     *     not_assessed: int,
+     *     student_ids: array<string, list<int>>
+     * }
+     */
+    private function classProgressJudgements(User $teacher, array $ids, int $days): array
+    {
+        $buckets = [
+            'improving' => [],
+            'on_track' => [],
+            'requires_support' => [],
+            'not_assessed' => [],
+        ];
+        $ids = array_values(array_unique(array_map(static fn ($id) => (int) $id, $ids)));
+        if ($ids === []) {
+            return [
+                'improving' => 0,
+                'on_track' => 0,
+                'requires_support' => 0,
+                'not_assessed' => 0,
+                'student_ids' => $buckets,
+            ];
+        }
+
+        $since = now()->subDays(max(1, $days) - 1)->startOfDay();
+        $latest = [];
+        $rows = TeacherHomeworkProgressAssessment::query()
+            ->where('teacher_id', $teacher->id)
+            ->whereIn('student_id', $ids)
+            ->whereNull('superseded_at')
+            ->where('assessed_at', '>=', $since)
+            ->orderByDesc('assessed_at')
+            ->orderByDesc('id')
+            ->get(['student_id', 'status']);
+        foreach ($rows as $row) {
+            $studentId = (int) $row->student_id;
+            if (isset($latest[$studentId])) {
+                continue;
+            }
+            $status = $row->status instanceof TeacherHomeworkProgressStatus
+                ? $row->status->value
+                : (string) $row->status;
+            if (isset($buckets[$status])) {
+                $latest[$studentId] = $status;
+            }
+        }
+
+        foreach ($ids as $id) {
+            $status = $latest[$id] ?? 'not_assessed';
+            $buckets[$status][] = $id;
+        }
+
+        return [
+            'improving' => count($buckets['improving']),
+            'on_track' => count($buckets['on_track']),
+            'requires_support' => count($buckets['requires_support']),
+            'not_assessed' => count($buckets['not_assessed']),
+            'student_ids' => $buckets,
+        ];
+    }
+
     private function assignmentCounts(User $teacher, array $ids): array
     {
         $counts = ['pending' => 0, 'in_progress' => 0, 'completed' => 0, 'overdue' => 0, 'awaiting_confirmation' => 0, 'outstanding' => 0, 'revision_outstanding' => 0];
@@ -2445,6 +2535,7 @@ class TeacherDashboardService
             return $counts;
         }
 
+        $timezone = $this->practicePreferences->timezone($teacher);
         $recipients = TeacherAssignmentRecipient::query()
             ->whereIn('student_id', $ids)
             ->whereHas('assignment', fn ($query) => $query->where('teacher_id', $teacher->id))
@@ -2455,6 +2546,9 @@ class TeacherDashboardService
             $assignment = $recipient->assignment;
             $status = $this->assignments->lifecycleStatus($recipient);
             $activity = (string) ($assignment?->activity ?? '');
+            if ($activity === 'tajweed') {
+                continue;
+            }
             $category = (string) ($assignment?->hifz_category ?? '');
             $isRevision = $activity === 'revision'
                 || ($activity === '' && in_array($category, ['sabqi', 'manzil'], true));
@@ -2469,6 +2563,7 @@ class TeacherDashboardService
                 $recipient->started_at,
                 $recipient->student_completed_at,
                 $assignment?->due_at,
+                $timezone,
             );
         }
 

@@ -4,7 +4,7 @@
       <div><h1 class="teacher-page-header__title">{{ t('teacher.nav_students') }}<BetaTeacherTip section="students" /></h1></div>
       <div class="teacher-page-header__aside d-flex flex-wrap align-items-center gap-2">
         <button type="button" class="btn btn-primary btn-sm" @click="$emit('add-student')"><i class="bi bi-person-plus" aria-hidden="true"></i>{{ t('beta_setup.add') }}</button>
-        <span class="teacher-page-count">{{ meta.total || students.length }} {{ t('teacher.kpi_students') }}</span>
+        <span v-if="!showBlockingLoad" class="teacher-page-count">{{ studentCountLabel }} {{ t('teacher.kpi_students') }}</span>
         <button v-if="!hideImport" type="button" class="btn btn-outline-secondary btn-sm" data-tour="teacher-import-students" @click="$emit('import-students')">
           <i class="bi bi-upload" aria-hidden="true"></i>
           {{ t('teacher.import_title') }}
@@ -105,7 +105,7 @@
 
     <TeacherWorkspaceSkeleton v-if="showBlockingLoad" variant="students" />
     <p v-if="refreshing" class="visually-hidden" aria-live="polite">{{ t('teacher.students_search_syncing') }}</p>
-    <div v-else-if="!students.length && !refreshing" class="teacher-students-empty">
+    <div v-else-if="!showBlockingLoad && !students.length && !refreshing" class="teacher-students-empty">
       <TeacherEmpty
         icon="bi bi-people"
         :variant="hasFilters ? 'no-results' : 'empty'"
@@ -233,11 +233,17 @@ export default {
       if (this.viewingArchived) return ''
       return 'teacher.students_empty_desc'
     },
+    studentCountLabel() {
+      const total = Number(this.meta?.total)
+      if (Number.isFinite(total) && total >= 0 && (this.students.length || !this.loading)) return total
+      return this.students.length
+    },
     hasFilters() {
       return Boolean(
         this.filters.q
         || this.filters.activity
         || this.filters.learning_status
+        || this.filters.progress_judgement
         || (this.filters.roster && this.filters.roster !== 'active')
         || (this.filters.sort && this.filters.sort !== 'name'),
       )
@@ -268,6 +274,8 @@ export default {
         track: '',
         attention: '',
         homework: '',
+        progress_judgement: '',
+        days: '',
         roster: 'active',
         period: 'week',
         sort: 'newest',

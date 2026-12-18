@@ -24,8 +24,10 @@ test('completed homework detail is read-only on the assignment desk', () => {
 test('completed homework detail is read-only on the student profile', () => {
   const composer = assignmentComposerGuard(profileTasks)
   assert.match(composer, /detailPhase === 'submitted'/)
-  assert.equal(/v-if="detailPhase === 'done'"[\s\S]{0,400}textarea/.test(profileTasks), false)
-  assert.match(profileTasks, /detailPhase === 'submitted' && canComplete/)
+  assert.match(profileTasks, /detailPhase === 'done' && savedStudentProgress/)
+  assert.match(profileTasks, /read-only/)
+  assert.equal(/v-if="detailPhase === 'done'"[\s\S]{0,500}textarea/.test(profileTasks), false)
+  assert.match(profileTasks, /:compose="false"/)
 })
 
 test('teacher notes are interpolated as text', () => {

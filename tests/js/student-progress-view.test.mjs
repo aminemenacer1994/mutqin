@@ -191,7 +191,7 @@ test('same-day and missing recordings are not invented', () => {
     wording: { comparison: 'unavailable', baseline_mistakes: null, latest_mistakes: null, delta: null },
   }], { locale: 'en', timeZone: 'UTC' })
   assert.equal(rows[0].statusLabel, "Can't compare yet")
-  assert.match(rows[0].statusDetail, /word check was not reliable/i)
+  assert.equal(rows[0].statusDetail, 'You can listen. Mistakes aren’t counted yet.')
   assert.equal(rows[0].tone, 'unknown')
   assert.equal(rows[0].showCounts, false)
   assert.equal(rows[0].difference, '')

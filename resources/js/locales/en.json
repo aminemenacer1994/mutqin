@@ -11388,6 +11388,7 @@
     "task_step_ai_checks": "Checks",
     "task_breakdown_timeline_title": "Progress",
     "task_breakdown_checks_label": "Checks",
+    "task_breakdown_checks_all_complete": "All required recitation checks completed",
     "task_breakdown_ai_progress_note": "Only finished recordings count. This checks the words, not Tajweed.",
     "task_breakdown_next_not_started": "Waiting for the student to begin.",
     "task_breakdown_next_in_progress": "The student is still working on this.",

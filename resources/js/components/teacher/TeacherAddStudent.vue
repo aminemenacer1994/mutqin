@@ -30,9 +30,8 @@
             v-model="email"
             class="form-control"
             type="email"
-            required
-            maxlength="255"
-            autocomplete="email"
+          maxlength="255"
+          autocomplete="email"
             :disabled="busy || Boolean(batch)"
             :aria-describedby="emailHelpId"
           >
@@ -58,7 +57,7 @@
     </form>
     <template #footer>
       <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="$refs.dialog.requestClose()">{{ t('teacher.cancel') }}</button>
-      <button type="submit" form="teacher-add-student-form" class="btn btn-primary" :disabled="busy || !resolvedGroupId || !name.trim() || (!practiceEmails && !email.trim())">
+      <button type="submit" form="teacher-add-student-form" class="btn btn-primary" :disabled="busy || !resolvedGroupId || !name.trim()">
         {{ t(busy ? 'teacher.saving' : 'beta_setup.add') }}
       </button>
     </template>
@@ -68,7 +67,7 @@
 import TeacherDialog from './TeacherDialog.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
-import { learningApi } from '../../scripts/api/learning'
+import { createClientMessageId, learningApi } from '../../scripts/api/learning'
 import { teacherErrorMessage } from '../../scripts/teacher/errors'
 import { pushAppToast } from '../../utils/appToast'
 
@@ -93,6 +92,7 @@ export default {
       busy: false,
       error: '',
       batch: null,
+      requestId: '',
       emailHelpId: `teacher-add-student-email-help-${addStudentUid}`,
     }
   },
@@ -103,6 +103,7 @@ export default {
         this.email = ''
         this.error = ''
         this.batch = null
+        this.requestId = ''
         this.groupId = this.groups[0]?.id || null
       }
     },
@@ -143,28 +144,17 @@ export default {
     },
     async save() {
       const groupId = this.resolvedGroupId
-      if (this.busy || !groupId) return
+      if (this.busy || !groupId || !this.name.trim()) return
       this.busy = true
       this.error = ''
       try {
-        if (!this.batch) {
-          const cell = value => `"${value.trim().replaceAll('"', '""')}"`
-          // Resolve the phone form's email without changing the desktop save path.
-          const email = this.mobileShell ? this.importEmail() : this.importEmail
-          const file = new File([`name,email\n${cell(this.name)},${cell(email)}\n`], 'student.csv', { type: 'text/csv' })
-          this.batch = await learningApi.createTeacherStudentImport(groupId, { files: [file] })
-        }
-        if (['uploaded', 'processing'].includes(this.batch.status)) this.batch = await learningApi.processTeacherStudentImport(this.batch.id)
-        this.batch = await learningApi.getTeacherStudentImport(this.batch.id)
-        if (this.batch.status === 'completed' && Number(this.batch.rows_imported) > 0) { this.finish(); return }
-        const row = this.batch.rows?.[0]
-        if (!row || ['invalid', 'failed', 'skipped'].includes(row.status)) {
-          this.error = this.t('teacher.mobile_student_invalid')
-          this.batch = null
-          return
-        }
-        const result = await learningApi.commitTeacherStudentImport(this.batch.id, { runAsync: false })
-        if (result.status !== 'completed' || !Number(result.rows_imported)) { this.error = this.t('teacher.mobile_student_invalid'); return }
+        if (!this.requestId) this.requestId = createClientMessageId()
+        await learningApi.createTeacherStudent({
+          name: this.name.trim(),
+          email: this.practiceEmails ? '' : this.email.trim(),
+          groupId,
+          requestId: this.requestId,
+        })
         this.finish()
       } catch (error) { this.error = teacherErrorMessage(error, this.t.bind(this)) }
       finally { this.busy = false }

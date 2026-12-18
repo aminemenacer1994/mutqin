@@ -13,6 +13,7 @@ use App\Models\LearningPlan;
 use App\Models\LearningPlanItem;
 use App\Models\MemorisationWeakSpot;
 use App\Models\Organisation;
+use App\Models\AiReciteAttempt;
 use App\Models\TeacherAssignmentRecipient;
 use App\Models\User;
 use App\Services\Teacher\TeacherDashboardService;
@@ -460,6 +461,15 @@ class LearningPlansTest extends TestCase
             'status' => AssignmentStatus::AwaitingConfirmation->value,
             'student_completed_at' => now(),
         ])->save();
+        AiReciteAttempt::query()->create([
+            'user_id' => $student->id,
+            'teacher_assignment_recipient_id' => $recipient->id,
+            'attempt_number' => 1,
+            'accuracy_percent' => 90,
+            'band' => 'strong',
+            'ayah_range' => ['surah' => 1, 'from' => 1, 'to' => 3],
+            'audio_path' => 'learning-plan-recitation.wav',
+        ]);
 
         $submitted = $this->actingAs($teacher)
             ->getJson(route('api.teacher.learning-plans.index', ['student_id' => $student->id]))

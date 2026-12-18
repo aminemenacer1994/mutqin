@@ -237,9 +237,7 @@ export function taskStateFromTeacherItem(recipient, assignment) {
 }
 
 export function teacherAssignmentsAttentionCount(deskCounts = {}) {
-  return Number(deskCounts.overdue || 0)
-    + Number(deskCounts.reviews || 0)
-    + Number(deskCounts.recitations || 0)
+  return Number(deskCounts.outstanding || 0)
 }
 
 export function teacherOutstandingFromAssignmentRows(rows = []) {
@@ -255,10 +253,8 @@ export function teacherOutstandingFromAssignmentRows(rows = []) {
 }
 
 export function teacherAssignmentsNavCount(deskCounts = {}, rows = [], snapshotReady = false) {
-  const attention = teacherAssignmentsAttentionCount(deskCounts)
-  const fromOverview = Math.max(Number(deskCounts.outstanding ?? 0), attention)
-  if (!snapshotReady) return fromOverview
-  return Math.max(teacherOutstandingFromAssignmentRows(rows), attention)
+  if (!snapshotReady) return teacherAssignmentsAttentionCount(deskCounts)
+  return teacherOutstandingFromAssignmentRows(rows)
 }
 
 export function taskStateCardClass(displayState) {
@@ -538,10 +534,13 @@ export function teacherTaskStatusSummary(row, t) {
     return note || t('teacher.task_detail_status_revision')
   }
 
+  if (lifecycle === TASK_LIFECYCLE.SUBMITTED) {
+    return ''
+  }
+
   const keyByLifecycle = {
     [TASK_LIFECYCLE.NOT_STARTED]: 'teacher.task_detail_status_not_started',
     [TASK_LIFECYCLE.IN_PROGRESS]: 'teacher.task_detail_status_in_progress',
-    [TASK_LIFECYCLE.SUBMITTED]: 'teacher.task_detail_status_submitted',
     [TASK_LIFECYCLE.NEEDS_REVIEW]: 'teacher.task_detail_status_needs_review',
     [TASK_LIFECYCLE.COMPLETED]: 'teacher.task_detail_status_completed',
   }

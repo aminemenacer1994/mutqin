@@ -66,6 +66,7 @@ export function useTeacherDashboard(authRef) {
   const students = ref([])
   const assignmentRoster = ref([])
   const studentsLoading = ref(false)
+  const studentsLoaded = ref(false)
   const studentsRefreshing = ref(false)
   const studentsLoadingMore = ref(false)
   const studentMeta = ref({ current_page: 1, last_page: 1, total: 0 })
@@ -83,6 +84,7 @@ export function useTeacherDashboard(authRef) {
   const assignmentEntryFilter = ref('all')
   const plansStudentId = ref('')
   const assignmentsLoading = ref(false)
+  const assignmentsSettled = ref(false)
   const assignmentSaving = ref(false)
   const assignment = ref(defaultAssignmentForm())
   const assignmentFormOpen = ref(false)
@@ -207,7 +209,7 @@ export function useTeacherDashboard(authRef) {
         key: 'tasks',
         label: t('teacher.kpi_open_tasks'),
         description: t('teacher.kpi_open_tasks_help'),
-        value: Number(kpis.outstanding_assignments ?? 0),
+        value: kpis.outstanding_assignments ?? '—',
         icon: 'bi bi-list-check',
         tone: 'teal',
         action: t('teacher.kpi_open_tasks_action'),
@@ -411,6 +413,15 @@ export function useTeacherDashboard(authRef) {
     openView('students')
   }
 
+  function openStudentsByProgressJudgement(status) {
+    filters.value = {
+      ...defaultStudentFilters(),
+      progress_judgement: status || '',
+      days: chartDays.value,
+    }
+    openView('students')
+  }
+
   const classPerformanceSummary = computed(() => (
     studentMeta.value?.class_performance
     || overview.value?.class_performance
@@ -504,6 +515,7 @@ export function useTeacherDashboard(authRef) {
     }
     const matches = filterStudentDirectory(assignmentRoster.value, query, { limit: 500 })
     students.value = matches
+    studentsLoaded.value = true
     studentMeta.value = {
       current_page: 1,
       last_page: 1,
@@ -582,6 +594,7 @@ export function useTeacherDashboard(authRef) {
 
     } finally {
       if (requestId === studentRequestId) {
+        studentsLoaded.value = true
         studentsLoading.value = false
         studentsRefreshing.value = false
         studentsLoadingMore.value = false
@@ -649,7 +662,10 @@ export function useTeacherDashboard(authRef) {
         formError.value = teacherErrorMessage(err, t)
       }
     } finally {
-      if (requestId === assignmentRequestId) assignmentsLoading.value = false
+      if (requestId === assignmentRequestId) {
+        assignmentsSettled.value = true
+        assignmentsLoading.value = false
+      }
     }
   }
 
@@ -1287,6 +1303,7 @@ export function useTeacherDashboard(authRef) {
     students,
     assignmentRoster,
     studentsLoading,
+    studentsLoaded,
     studentsRefreshing,
     studentsLoadingMore,
     studentMeta,
@@ -1302,6 +1319,7 @@ export function useTeacherDashboard(authRef) {
     plansStudentId,
     openPlans,
     assignmentsLoading,
+    assignmentsSettled,
     assignmentSaving,
     assignment,
     assignmentFormOpen,
@@ -1330,6 +1348,7 @@ export function useTeacherDashboard(authRef) {
     openView,
     openStudentsFromKpi,
     openStudentsByLearningStatus,
+    openStudentsByProgressJudgement,
     classPerformanceSummary,
     stageDistribution,
     markReviewReviewed,

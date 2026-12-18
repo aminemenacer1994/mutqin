@@ -7,6 +7,26 @@
     <h2 id="teacher-overview-heading" class="visually-hidden">{{ t('teacher.nav_overview') }}</h2>
     <TeacherKpiGrid v-if="!mobileShell" :cards="kpiCards" compact selectable @select="$emit('select-kpi', $event)" />
 
+    <section
+      v-if="classProgressItems.length"
+      class="teacher-class-progress"
+      :aria-label="t('teacher.progress_answer_kicker')"
+    >
+      <h3>{{ t('teacher.progress_answer_kicker') }}</h3>
+      <div class="teacher-class-progress__counts" role="group">
+        <button
+          v-for="item in classProgressItems"
+          :key="item.key"
+          type="button"
+          class="teacher-class-progress__count"
+          @click="$emit('filter-progress', item.key)"
+        >
+          <strong>{{ item.count }}</strong>
+          <span>{{ item.label }}</span>
+        </button>
+      </div>
+    </section>
+
     <TeacherNextStep
       :guidance="overview?.guidance || null"
       @add-student="$emit('import-students')"
@@ -80,7 +100,7 @@ export default {
     attentionPreview: { type: Array, default: () => [] },
     formatWhen: { type: Function, required: true },
   },
-  emits: ['open-student', 'select-kpi', 'assign-revision', 'open-assignments', 'open-plans', 'open-attendance', 'open-messages', 'create-assignment', 'import-students', 'open-settings', 'review-recitation', 'dismiss-guidance'],
+  emits: ['open-student', 'select-kpi', 'assign-revision', 'open-assignments', 'open-plans', 'open-attendance', 'open-messages', 'create-assignment', 'import-students', 'open-settings', 'review-recitation', 'dismiss-guidance', 'filter-progress'],
   computed: {
     attentionSource() {
       if (this.attentionPreview.length) return this.attentionPreview
@@ -102,6 +122,16 @@ export default {
         { title: this.t('teacher.overview_action_queue'), items: this.actionQueue.filter(item => !['overdue', 'attention'].includes(item.kind)) },
         { title: this.t('teacher.overview_need_look'), items: this.actionQueue.filter(item => ['overdue', 'attention'].includes(item.kind)) },
       ].filter(group => group.items.length)
+    },
+    classProgressItems() {
+      const progress = this.overview?.class_progress
+      if (!progress || typeof progress !== 'object') return []
+      return [
+        { key: 'improving', count: Number(progress.improving || 0), label: this.t('teacher.performance_status_improving') },
+        { key: 'on_track', count: Number(progress.on_track || 0), label: this.t('teacher.task_student_progress_consistent') },
+        { key: 'requires_support', count: Number(progress.requires_support || 0), label: this.t('teacher.performance_status_support') },
+        { key: 'not_assessed', count: Number(progress.not_assessed || 0), label: this.t('teacher.recite_not_assessed') },
+      ]
     },
     attentionRows() {
       if (this.mobileShell) return []

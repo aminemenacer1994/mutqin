@@ -99,6 +99,8 @@ export function defaultStudentFilters() {
     roster: 'active',
     period: 'week',
     homework: '',
+    progress_judgement: '',
+    days: '',
     sort: 'newest',
   }
 }

@@ -26,24 +26,39 @@
       <article
         v-if="progressPercent !== null && progressLabel"
         class="teacher-task-breakdown__progress"
+        :class="{ 'is-checks': isAiRecite, 'is-checks-complete': isAiRecite && checksComplete }"
       >
-        <div class="teacher-task-breakdown__progress-copy">
-          <div class="teacher-task-breakdown__progress-topline">
-            <span class="teacher-task-breakdown__progress-kicker">{{ requirementLabel }}</span>
-            <strong class="teacher-task-breakdown__progress-value">{{ progressPercent }}%</strong>
-          </div>
-          <span class="teacher-task-breakdown__progress-count">{{ progressLabel }}</span>
-        </div>
         <div
-          class="teacher-task-breakdown__progress-bar"
-          role="progressbar"
-          :aria-valuenow="progressPercent"
-          aria-valuemin="0"
-          aria-valuemax="100"
-          :aria-label="progressLabel"
+          v-if="isAiRecite"
+          class="teacher-task-breakdown__checks-row"
+          role="status"
+          :aria-label="checksStatusLabel"
         >
-          <span :style="{ width: `${progressPercent}%` }"></span>
+          <span class="teacher-task-breakdown__checks-mark" aria-hidden="true">
+            <i :class="checksComplete ? 'bi bi-check-circle-fill' : 'bi bi-circle'"></i>
+          </span>
+          <span class="teacher-task-breakdown__checks-label">{{ checksStatusLabel }}</span>
+          <span class="teacher-task-breakdown__checks-fraction">{{ checksFraction }}</span>
         </div>
+        <template v-else>
+          <div class="teacher-task-breakdown__progress-copy">
+            <div class="teacher-task-breakdown__progress-topline">
+              <span class="teacher-task-breakdown__progress-kicker">{{ requirementLabel }}</span>
+              <strong class="teacher-task-breakdown__progress-value">{{ progressPercent }}%</strong>
+            </div>
+            <span class="teacher-task-breakdown__progress-count">{{ progressLabel }}</span>
+          </div>
+          <div
+            class="teacher-task-breakdown__progress-bar"
+            role="progressbar"
+            :aria-valuenow="progressPercent"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            :aria-label="progressLabel"
+          >
+            <span :style="{ width: `${progressPercent}%` }"></span>
+          </div>
+        </template>
       </article>
 
       <section v-if="timeline.length" class="teacher-task-breakdown__timeline-panel" :aria-label="t('teacher.task_breakdown_timeline_title')">
@@ -126,6 +141,27 @@ export default {
     requirementLabel() {
       if (this.isAiRecite) return this.t('teacher.task_breakdown_checks_label')
       return assignmentRequirementLabel(this.recipient?.assignment || {}, this.t.bind(this))
+    },
+    checksProgress() {
+      const progress = this.recipient?.progress
+      if (!progress?.target) return null
+      const target = Math.max(1, Number(progress.target))
+      const raw = Math.max(0, Number(progress.activity_count ?? progress.completed ?? 0))
+      const completed = Math.min(target, raw)
+      return { completed, target }
+    },
+    checksFraction() {
+      const progress = this.checksProgress
+      if (!progress) return ''
+      return `${progress.completed}/${progress.target}`
+    },
+    checksComplete() {
+      const progress = this.checksProgress
+      return Boolean(progress && progress.completed >= progress.target)
+    },
+    checksStatusLabel() {
+      if (this.checksComplete) return this.t('teacher.task_breakdown_checks_all_complete')
+      return this.progressLabel
     },
     attemptLog() {
       const attempts = Array.isArray(this.recipient?.attempts) ? this.recipient.attempts : []

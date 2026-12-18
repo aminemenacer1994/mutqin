@@ -12,7 +12,7 @@
         <h1 class="teacher-page-header__title">{{ t('teacher.nav_assignments') }}<BetaTeacherTip section="assignments" /></h1>
       </div>
       <div class="teacher-page-header__aside d-flex flex-wrap align-items-center gap-2">
-        <span class="teacher-page-count">{{ assignmentCount }} {{ t('teacher.nav_assignments') }}</span>
+        <span v-if="!(loading && !rows.length)" class="teacher-page-count">{{ assignmentCount }} {{ t('teacher.nav_assignments') }}</span>
         <button type="button" class="btn btn-primary btn-sm teacher-task-add" data-tour="teacher-new-assignment" @click="$emit('new')">
           <i class="bi bi-plus-lg" aria-hidden="true"></i>
           {{ t(mobileShell ? 'teacher.profile_assign_homework' : 'teacher.add_task') }}
@@ -20,7 +20,7 @@
       </div>
     </header>
 
-    <div v-if="homeworkStats.length" class="teacher-homework-stats" role="group" :aria-label="t('teacher.task_filter_label')">
+    <div v-if="homeworkStats.length && !(loading && !rows.length)" class="teacher-homework-stats" role="group" :aria-label="t('teacher.task_filter_label')">
       <button
         v-for="stat in mobileShell ? mobileHomeworkStats : homeworkStats"
         :key="stat.id"
@@ -272,8 +272,7 @@
         >{{ detailStatusLabel }}</span>
       </template>
       <template v-if="detailItem && detailItem.recipientPayload">
-        <section class="teacher-homework-detail__section" :aria-label="t('teacher.task_detail_breakdown_title')">
-          <p class="visually-hidden">{{ t('teacher.task_detail_breakdown_title') }}</p>
+        <section class="teacher-homework-detail__section">
           <TeacherTaskDetailBreakdown
             :recipient="detailItem.recipientPayload"
             :format-when="formatAssignmentWhen"
@@ -318,6 +317,11 @@
               @sent="onDetailFeedbackSent"
               @state="composerState = $event"
             />
+            <TeacherHomeworkStudentProgressField
+              v-model="studentProgressDraft"
+              :previous-status="detailPreviousStudentProgress"
+              :disabled="reviewSaving"
+            />
             <TeacherFeedback :message="reviewError" />
           </template>
           <template v-else-if="detailPhase === 'done'">
@@ -331,6 +335,17 @@
               variant="teacher"
               viewer-role="teacher"
               :compose="false"
+            />
+            <TeacherHomeworkStudentProgressField
+              v-if="detailSavedStudentProgress"
+              :model-value="detailSavedStudentProgress"
+              :saved-when="detailSavedStudentProgressWhen"
+              read-only
+              :collapsible="false"
+            />
+            <TeacherReopenHomework
+              :recipient="detailItem.recipientPayload"
+              @reopened="$emit('refresh')"
             />
           </template>
         </section>
@@ -502,6 +517,8 @@ import TeacherTaskDetailBreakdown from './TeacherTaskDetailBreakdown.vue'
 import TeacherAudioFeedbackComposer from './TeacherAudioFeedbackComposer.vue'
 import TeacherReviewActionBar from './TeacherReviewActionBar.vue'
 import TeacherHomeworkSubmissionWordingAudio from './TeacherHomeworkSubmissionWordingAudio.vue'
+import TeacherHomeworkStudentProgressField from './TeacherHomeworkStudentProgressField.vue'
+import TeacherReopenHomework from './TeacherReopenHomework.vue'
 import { learningApi } from '../../scripts/api/learning'
 import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
 import { unwrapLocale } from '../../utils/i18nFormat.js'
@@ -516,6 +533,8 @@ export default {
     TeacherAudioFeedbackComposer,
     TeacherReviewActionBar,
     TeacherHomeworkSubmissionWordingAudio,
+    TeacherHomeworkStudentProgressField,
+    TeacherReopenHomework,
     TeacherDialog,
     TeacherConsequentialConfirm,
     TeacherEmpty,
@@ -749,7 +768,7 @@ export default {
             key: `${assignment.id}-${recipient.id}`,
             kind: assignment.kind,
             categoryLabel: assignmentDisplayLabel(assignment, this.t.bind(this)),
-            recordingRequired: Boolean(assignment.recording_required) || assignment.kind === 'ai_recite',
+            recordingRequired: Boolean(assignment.recording_required),
             title,
             studentId: recipient.student_id,
             studentName: recipient.student_name || this.t('teacher.unavailable'),

@@ -171,6 +171,7 @@ final class TeacherTaskState
         ?CarbonInterface $startedAt,
         ?CarbonInterface $studentSubmittedAt,
         ?CarbonInterface $dueAt,
+        ?string $timezone = null,
     ): void {
         $lifecycleStatus ??= AssignmentStatus::Pending->value;
 
@@ -184,6 +185,7 @@ final class TeacherTaskState
             $startedAt,
             $studentSubmittedAt,
             $dueAt,
+            $timezone,
         );
         $display = $snapshot['display'];
         $base = $snapshot['base'];

@@ -44,6 +44,13 @@
       <p v-else-if="periodLoading && !periodPayload" class="teacher-progress__now">{{ t('teacher.loading') }}</p>
     </header>
 
+    <TeacherRecitationComparison
+      v-if="periodPayload"
+      :passages="comparisonPassages"
+      :time-zone="timeZone"
+      :learner-name="learnerName"
+    />
+
     <section v-if="model.cards.length" class="teacher-progress__period" :aria-label="t('teacher.progress_period_heading')">
       <ul class="teacher-progress__metrics">
         <li v-for="card in model.cards" :key="card.key">
@@ -147,6 +154,7 @@
 
 <script>
 import { i18nMixin } from '../../../mixins/i18nMixin'
+import TeacherRecitationComparison from './TeacherRecitationComparison.vue'
 import { learningApi } from '../../../scripts/api/learning'
 import { startVisiblePoll } from '../../../scripts/teacher/pollWhenVisible'
 import { teacherErrorMessage } from '../../../scripts/teacher/errors'
@@ -160,6 +168,7 @@ import {
 
 export default {
   name: 'TeacherHifzProgress',
+  components: { TeacherRecitationComparison },
   mixins: [i18nMixin],
   props: {
     studentId: { type: [Number, String], required: true },
@@ -206,6 +215,10 @@ export default {
     },
     periodKey() {
       return this.loadPeriodEvidence ? `${this.studentId}:${this.progressWindow}` : ''
+    },
+    comparisonPassages() {
+      const passages = this.periodPayload?.improvement?.passages
+      return Array.isArray(passages) ? passages : []
     },
     wordingPassages() {
       const wording = this.activeWording

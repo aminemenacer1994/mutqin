@@ -1073,6 +1073,15 @@ export const learningApi = {
     const { data } = await teacherRead('/teacher/students', { params })
     return data
   },
+  async createTeacherStudent({ name, email = '', groupId = null, requestId = '' } = {}) {
+    const { data } = await http.post('/teacher/students', {
+      name,
+      email: email || null,
+      group_id: groupId || null,
+      request_id: requestId || null,
+    })
+    return data
+  },
   async getTeacherAttendance(params = {}) {
     const { data } = await teacherRead('/teacher/attendance', { params })
     return data

@@ -52,6 +52,7 @@ const t = (key) => key
 const formatWhen = (value) => String(value).slice(0, 10)
 
 assert.equal(teacherTaskProgressPercent({ progress: { target: 2, completed: 1 } }), 50)
+assert.equal(teacherTaskStatusSummary(submitted, t), '')
 assert.equal(teacherTaskStatusSummary(needsReview, t), 'teacher.task_detail_status_needs_review')
 assert.equal(
   teacherTaskDetailTimeline({

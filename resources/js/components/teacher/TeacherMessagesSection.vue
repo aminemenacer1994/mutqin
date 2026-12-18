@@ -5,7 +5,7 @@
         <h1 class="teacher-page-header__title">{{ t('teacher.messages') }}<BetaTeacherTip section="messages" /></h1>
       </div>
       <div class="teacher-page-header__aside d-flex flex-wrap align-items-center gap-2">
-        <span class="teacher-page-count">{{ students.length }} {{ t('teacher.kpi_students') }}</span>
+        <span v-if="!(loading && !students.length)" class="teacher-page-count">{{ students.length }} {{ t('teacher.kpi_students') }}</span>
       </div>
     </header>
 

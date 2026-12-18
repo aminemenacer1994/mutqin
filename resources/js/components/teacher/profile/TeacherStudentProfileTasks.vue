@@ -112,8 +112,7 @@
         >{{ detailStatusLabel }}</span>
       </template>
     <article v-if="selectedAssignment" class="teacher-student-tasks__detail" :aria-label="selectedTitle">
-      <section class="teacher-homework-detail__section" :aria-label="t('teacher.task_detail_breakdown_title')">
-        <p class="visually-hidden">{{ t('teacher.task_detail_breakdown_title') }}</p>
+      <section class="teacher-homework-detail__section">
         <TeacherTaskDetailBreakdown
           :recipient="selectedAssignment"
           :format-when="formatWhen"
@@ -138,6 +137,12 @@
           v-if="detailPhase === 'submitted' || detailPhase === 'done'"
           :evidence="selectedAssignment?.evidence"
           :last-attempt="selectedAssignment?.last_attempt"
+        />
+        <TeacherHomeworkStudentProgressField
+          v-if="detailPhase === 'submitted'"
+          v-model="studentProgressDraft"
+          :previous-status="previousStudentProgress"
+          :disabled="Boolean(actionBusy)"
         />
         <TeacherAudioFeedbackComposer
           v-if="detailPhase === 'submitted' && selectedAssignment"
@@ -165,6 +170,18 @@
           variant="teacher"
           viewer-role="teacher"
           :compose="false"
+        />
+        <TeacherHomeworkStudentProgressField
+          v-if="detailPhase === 'done' && savedStudentProgress"
+          :model-value="savedStudentProgress"
+          :saved-when="savedStudentProgressWhen"
+          read-only
+          :collapsible="false"
+        />
+        <TeacherReopenHomework
+          v-if="detailPhase === 'done'"
+          :recipient="selectedAssignment"
+          @reopened="$emit('refresh')"
         />
       </section>
 
@@ -209,7 +226,8 @@
         </label>
         <button v-else type="button" class="btn btn-primary" :disabled="Boolean(actionBusy)" @click="recordSubmission()">{{ t('teacher.task_record_submission') }}</button>
         <button type="button" class="btn btn-outline-secondary" @click="removeTarget = selectedAssignment">{{ t('teacher.task_remove') }}</button>
-        <button type="button" class="btn btn-primary" @click="$emit('edit-task', selectedAssignment)">{{ t('teacher.task_edit') }}</button>
+        <button v-if="canEdit" type="button" class="btn btn-outline-secondary" @click="toggleReschedule">{{ t('teacher.task_reschedule') }}</button>
+        <button v-if="canEdit" type="button" class="btn btn-primary" @click="$emit('edit-task', selectedAssignment)">{{ t('teacher.task_edit') }}</button>
       </template>
     </TeacherDialog>
 
@@ -275,6 +293,8 @@ import TeacherReviewActionBar from '../TeacherReviewActionBar.vue'
 import TeacherTaskConversation from '../TeacherTaskConversation.vue'
 import DashIconButton from '../../shared/DashIconButton.vue'
 import TeacherHomeworkSubmissionWordingAudio from '../TeacherHomeworkSubmissionWordingAudio.vue'
+import TeacherHomeworkStudentProgressField from '../TeacherHomeworkStudentProgressField.vue'
+import TeacherReopenHomework from '../TeacherReopenHomework.vue'
 import { teacherSuggestionMixin } from '../../../scripts/teacher/suggestionHost'
 import TeacherDialog from '../TeacherDialog.vue'
 import TeacherEmpty from '../TeacherEmpty.vue'
@@ -290,6 +310,8 @@ export default {
     TeacherReviewActionBar,
     TeacherTaskConversation,
     TeacherHomeworkSubmissionWordingAudio,
+    TeacherHomeworkStudentProgressField,
+    TeacherReopenHomework,
     TeacherDialog,
     TeacherEmpty,
     TeacherRecitationPlaybackReview,
@@ -430,7 +452,7 @@ export default {
     selectedRecordingRequired() {
       const item = this.selectedAssignment
       const assignment = item?.assignment || item || {}
-      return Boolean(assignment.recording_required) || assignment.kind === 'ai_recite' || item?.kind === 'ai_recite'
+      return Boolean(assignment.recording_required)
     },
     canComplete() {
       return Boolean(this.selectedAssignment?.student_submitted_at) && this.lifecycle !== TASK_LIFECYCLE.COMPLETED

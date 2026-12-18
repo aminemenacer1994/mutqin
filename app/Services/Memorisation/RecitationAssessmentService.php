@@ -15,6 +15,7 @@ use App\Services\Billing\AiAssessmentQuotaExceeded;
 use App\Services\Billing\SubscriptionEntitlement;
 use App\Support\Analytics\ProductEventName;
 use App\Support\ReciteFocus;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -177,7 +178,8 @@ class RecitationAssessmentService
             ? $this->resolvePracticeScope($payload, $planData)
             : MemorisationPracticePlan::SCOPE_FULL_RANGE;
 
-        $result = DB::transaction(function () use (
+        try {
+            $result = DB::transaction(function () use (
             $user,
             $payload,
             $idempotencyKey,
@@ -384,7 +386,21 @@ class RecitationAssessmentService
                 'ai_attempt' => $standaloneAttempt ? $this->transformStandaloneAttempt($standaloneAttempt) : null,
                 'improvement' => $improvement,
             ];
-        });
+            });
+        } catch (UniqueConstraintViolationException $exception) {
+            if ($idempotencyKey !== null) {
+                $existing = MemorisationAssessment::query()
+                    ->where('user_id', $user->id)
+                    ->where('idempotency_key', $idempotencyKey)
+                    ->with('practicePlan')
+                    ->first();
+                if ($existing) {
+                    return $this->buildExistingResponse($existing);
+                }
+            }
+
+            throw $exception;
+        }
 
         $assessmentId = (int) ($result['assessment']['id'] ?? 0);
         if ($assessmentId > 0) {
@@ -457,7 +473,8 @@ class RecitationAssessmentService
             }
         }
 
-        return MemorisationAssessment::query()->create([
+        try {
+            return MemorisationAssessment::query()->create([
             'user_id' => $user->id,
             'user_session_id' => $payload['user_session_id'] ?? null,
             'session_recommendation_id' => $payload['session_recommendation_id'] ?? null,
@@ -508,7 +525,20 @@ class RecitationAssessmentService
             'started_at' => $payload['started_at'] ?? now(),
             'completed_at' => now(),
             'device_metadata' => $this->sanitizeDeviceMetadata($payload['device_metadata'] ?? null),
-        ]);
+            ]);
+        } catch (UniqueConstraintViolationException $exception) {
+            if ($key !== null) {
+                $existing = MemorisationAssessment::query()
+                    ->where('user_id', $user->id)
+                    ->where('idempotency_key', $key)
+                    ->first();
+                if ($existing) {
+                    return $existing;
+                }
+            }
+
+            throw $exception;
+        }
     }
 
     /**
@@ -1056,16 +1086,7 @@ class RecitationAssessmentService
                 ->where('session_recommendation_id', $recommendationId)
                 ->max('attempt_number') + 1
             : 1;
-        $identity = $recommendationId
-            ? [
-                'session_recommendation_id' => $recommendationId,
-                'attempt_number' => max(1, $attemptNumber),
-            ]
-            : ['memorisation_assessment_id' => $assessment->id];
-
-        return AiReciteAttempt::query()->updateOrCreate(
-            $identity,
-            [
+        $attributes = [
                 'user_id' => $user->id,
                 'session_recommendation_id' => $recommendationId,
                 'user_session_id' => $assessment->user_session_id,
@@ -1100,8 +1121,25 @@ class RecitationAssessmentService
                 ] : [], [
                     'recite_focus' => ReciteFocus::build(is_array($aligned['word_results'] ?? null) ? $aligned['word_results'] : []),
                 ]),
-            ]
-        );
+        ];
+
+        try {
+            return AiReciteAttempt::query()->updateOrCreate(
+                ['memorisation_assessment_id' => $assessment->id],
+                $attributes,
+            );
+        } catch (UniqueConstraintViolationException) {
+            if ($recommendationId) {
+                $attributes['attempt_number'] = (int) AiReciteAttempt::query()
+                    ->where('session_recommendation_id', $recommendationId)
+                    ->max('attempt_number') + 1;
+            }
+
+            return AiReciteAttempt::query()->updateOrCreate(
+                ['memorisation_assessment_id' => $assessment->id],
+                $attributes,
+            );
+        }
     }
 
     /**

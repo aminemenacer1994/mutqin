@@ -13,16 +13,18 @@ class ScoredAttemptIdentity
 {
     public static function key(AiReciteAttempt $attempt): string
     {
+        if ($attempt->memorisation_assessment_id) {
+            return 'assessment:'.$attempt->memorisation_assessment_id;
+        }
+
         $range = is_array($attempt->ayah_range) ? $attempt->ayah_range : [];
         $event = $attempt->user_session_id
             ? 'session:'.$attempt->user_session_id
-            : ($attempt->memorisation_assessment_id
-                ? 'assessment:'.$attempt->memorisation_assessment_id
-                : ($attempt->teacher_assignment_recipient_id
-                    ? 'assignment:'.$attempt->teacher_assignment_recipient_id
-                    : ($attempt->session_recommendation_id
-                        ? 'recommendation:'.$attempt->session_recommendation_id
-                        : 'row:'.$attempt->id)));
+            : ($attempt->teacher_assignment_recipient_id
+                ? 'assignment:'.$attempt->teacher_assignment_recipient_id
+                : ($attempt->session_recommendation_id
+                    ? 'recommendation:'.$attempt->session_recommendation_id
+                    : 'row:'.$attempt->id));
 
         return implode('|', [
             $event,

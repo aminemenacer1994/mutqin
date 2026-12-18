@@ -98,6 +98,7 @@
               @open-settings="openView('settings')"
               @review-recitation="reviewRecitation"
               @dismiss-guidance="dismissGuidance"
+              @filter-progress="openStudentsByProgressJudgement"
             />
 
             <TeacherStudentsSection
@@ -106,7 +107,7 @@
               :groups="teacherGroups"
               :students="students"
               :meta="studentMeta"
-              :loading="studentsLoading"
+              :loading="studentsLoading || !studentsLoaded"
               :refreshing="studentsRefreshing"
               :loading-more="studentsLoadingMore"
               :format-when="formatWhen"
@@ -132,7 +133,7 @@
             <TeacherMessagesSection
               v-else-if="view === 'messages'"
               :students="assignmentRoster.length ? assignmentRoster : students"
-              :loading="studentsLoading"
+              :loading="studentsLoading || !studentsLoaded"
               :format-when="formatWhen"
               :teacher-beta="teacherBeta"
               :initial-student-id="messageStudentId"
@@ -184,7 +185,7 @@
               :error="formError"
               :rows="assignmentRows"
               :initial-status-filter="assignmentEntryFilter"
-              :loading="assignmentsLoading"
+              :loading="assignmentsLoading || !assignmentsSettled"
               :students="assignmentRoster.length ? assignmentRoster : students"
               :surahs="surahs"
               :on-send-message="sendTeacherMessage"
