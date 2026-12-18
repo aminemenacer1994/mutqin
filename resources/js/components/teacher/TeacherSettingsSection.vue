@@ -43,22 +43,11 @@
     >
       <section
         v-if="selectedSection === 'profile'"
-        class="card teacher-account teacher-account__profile"
+        class="card teacher-account teacher-account__profile teacher-account__profile--streamlined"
         :aria-labelledby="profileHeadingId"
       >
-        <div class="teacher-account__section-head">
-          <span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-person"></i></span>
-          <div><h2 :id="profileHeadingId">{{ t('teacher.account_profile_title') }}</h2><p>{{ t('teacher.account_profile_hint') }}</p></div>
-        </div>
-        <form v-if="teacherBeta" method="post" action="/teacher/onboarding" class="mb-3">
-          <input type="hidden" name="_token" :value="csrfToken">
-          <input type="hidden" name="action" value="restart">
-          <button class="btn btn-outline-secondary btn-sm teacher-account__restart" :aria-label="t('beta_setup.restart')">
-            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
-            <span>{{ t('beta_setup.restart') }}</span>
-          </button>
-        </form>
-        <div class="teacher-account__identity">
+        <h2 :id="profileHeadingId" class="visually-hidden">{{ t('teacher.account_profile_title') }}</h2>
+        <div class="teacher-account__identity teacher-account__identity--profile">
           <ProfileAvatar
             class="teacher-profile-hero__avatar"
             :name="teacher?.name || teacherName"
@@ -67,13 +56,22 @@
             :initials="teacher?.avatar_initials"
             size="lg"
           />
-          <div>
+          <div class="teacher-account__identity-copy">
             <p class="teacher-account__role">{{ t('teacher.account_role') }}</p>
             <h3>{{ teacher?.name || teacherName }}</h3>
             <p v-if="teacher?.email" class="teacher-account__email">{{ teacher.email }}</p>
             <p v-if="teacher?.organisation?.name" class="teacher-account__org"><i class="bi bi-building" aria-hidden="true"></i>{{ teacher.organisation.name }}</p>
+            <p class="teacher-account__profile-hint">{{ t('teacher.account_profile_hint') }}</p>
           </div>
         </div>
+        <form v-if="teacherBeta" method="post" action="/teacher/onboarding" class="teacher-account__restart-form">
+          <input type="hidden" name="_token" :value="csrfToken">
+          <input type="hidden" name="action" value="restart">
+          <button class="btn btn-outline-secondary btn-sm teacher-account__restart" :aria-label="t('beta_setup.restart')">
+            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+            <span>{{ t('beta_setup.restart') }}</span>
+          </button>
+        </form>
       </section>
 
       <section

@@ -7,6 +7,7 @@ use App\Models\MemorisationProgress;
 use App\Models\TeacherAssignment;
 use App\Models\TeacherAssignmentRecipient;
 use App\Models\User;
+use App\Services\Teacher\LearningPlanHomeworkSync;
 use Illuminate\Support\Collection;
 
 /**
@@ -68,16 +69,29 @@ final class TeacherStudentLessonContext
             ->unique('user_id')
             ->keyBy(fn (MemorisationProgress $row): int => (int) $row->user_id);
 
+        $sync = app(LearningPlanHomeworkSync::class);
+
         foreach ($studentIds as $studentId) {
             $recipient = $recipients->first(fn (TeacherAssignmentRecipient $row): bool => (int) $row->student_id === $studentId);
             $assignment = $recipient?->assignment;
             $planItem = $planByStudent[$studentId] ?? null;
             $progress = $progressByStudent->get($studentId);
-            $contexts[$studentId] = self::compose(
+            $context = self::compose(
                 $assignment instanceof TeacherAssignment ? $assignment : null,
                 $planItem instanceof LearningPlanItem ? $planItem : null,
                 $progress instanceof MemorisationProgress ? $progress : null,
             );
+            $planPrefill = $sync->nextPrefill($teacher, $studentId);
+            $hasOpenAssignment = $sync->studentHasOpenAssignment($teacher, $studentId);
+            if ($planPrefill !== null && ! $hasOpenAssignment) {
+                $context = self::fromPlanPrefill($planPrefill);
+            } elseif (is_array($context) && $planPrefill !== null) {
+                $context['plan_prefill'] = $planPrefill;
+                $context['has_open_assignment'] = $hasOpenAssignment;
+            } elseif (is_array($context)) {
+                $context['has_open_assignment'] = $hasOpenAssignment;
+            }
+            $contexts[$studentId] = $context;
         }
 
         return $contexts;
@@ -143,6 +157,32 @@ final class TeacherStudentLessonContext
             'ayah_start' => max(1, (int) $start),
             'ayah_end' => max(max(1, (int) $start), (int) $end),
             'source' => $source,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $prefill
+     * @return array<string, mixed>
+     */
+    private static function fromPlanPrefill(array $prefill): array
+    {
+        return [
+            'task_type' => $prefill['task_type'] ?? null,
+            'activity' => $prefill['activity'] ?? null,
+            'kind' => $prefill['kind'] ?? 'practice',
+            'hifz_category' => $prefill['hifz_category'] ?? null,
+            'recording_required' => (bool) ($prefill['recording_required'] ?? false),
+            'surah_number' => (int) ($prefill['surah_number'] ?? 0),
+            'ayah_start' => max(1, (int) ($prefill['ayah_start'] ?? 1)),
+            'ayah_end' => max(max(1, (int) ($prefill['ayah_start'] ?? 1)), (int) ($prefill['ayah_end'] ?? 1)),
+            'repetition_target' => $prefill['repetition_target'] ?? null,
+            'due_on' => $prefill['due_on'] ?? null,
+            'instructions' => $prefill['instructions'] ?? null,
+            'learning_plan_id' => $prefill['learning_plan_id'] ?? null,
+            'learning_plan_item_id' => $prefill['learning_plan_item_id'] ?? null,
+            'source' => 'plan',
+            'plan_prefill' => $prefill,
+            'has_open_assignment' => false,
         ];
     }
 

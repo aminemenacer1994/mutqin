@@ -70,6 +70,40 @@ const perStudent = lessonPayloadForStudent({ ...blank, lesson_fields_edited: fal
 assert.equal(perStudent.hifz_category, 'manzil')
 assert.equal(perStudent.surah_number, 67)
 
+const planStudent = {
+  id: 12,
+  lesson_context: {
+    source: 'assignment',
+    has_open_assignment: false,
+    task_type: 'hifz',
+    surah_number: 2,
+    ayah_start: 1,
+    ayah_end: 5,
+    plan_prefill: {
+      learning_plan_id: 3,
+      learning_plan_item_id: 8,
+      task_type: 'revision',
+      activity: 'revision',
+      kind: 'practice',
+      hifz_category: 'manzil',
+      recording_required: false,
+      surah_number: 67,
+      ayah_start: 1,
+      ayah_end: 4,
+      repetition_target: 5,
+      due_on: '2026-12-20',
+      instructions: 'Revise slowly.',
+    },
+  },
+}
+const planForm = applyStudentLessonContext({ ...blank, feedback: '' }, planStudent)
+assert.equal(planForm.surah_number, '67')
+assert.equal(planForm.task_type, 'revision')
+assert.equal(planForm.repetition_target, 5)
+assert.equal(planForm.due_at, '2026-12-20')
+assert.equal(planForm.feedback, 'Revise slowly.')
+assert.equal(planForm.plan_prefilled, true)
+
 const overview = read('resources/js/components/teacher/TeacherOverviewSection.vue')
 const nextStep = read('resources/js/components/teacher/TeacherNextStep.vue')
 const hiding = read('resources/js/components/teacher/TeacherAssignmentProgressiveHidingFields.vue')

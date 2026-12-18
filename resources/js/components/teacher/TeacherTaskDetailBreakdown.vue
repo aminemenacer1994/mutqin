@@ -26,10 +26,10 @@
       <article
         v-if="progressPercent !== null && progressLabel"
         class="teacher-task-breakdown__progress"
-        :class="{ 'is-checks': isAiRecite, 'is-checks-complete': isAiRecite && checksComplete }"
+        :class="{ 'is-checks': usesChecksRow, 'is-checks-complete': usesChecksRow && checksComplete }"
       >
         <div
-          v-if="isAiRecite"
+          v-if="usesChecksRow"
           class="teacher-task-breakdown__checks-row"
           role="status"
           :aria-label="checksStatusLabel"
@@ -123,6 +123,9 @@ export default {
   computed: {
     isAiRecite() {
       return assignmentCountsScoredChecks(this.recipient?.assignment)
+    },
+    usesChecksRow() {
+      return this.progressPercent !== null && Boolean(this.progressLabel)
     },
     statusSummary() {
       if (resolveTaskLifecycle(this.recipient) === TASK_LIFECYCLE.COMPLETED) return ''

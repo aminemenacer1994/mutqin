@@ -169,17 +169,16 @@
     </div>
 
     <TeacherDialog
-      class="teacher-plan-dialog teacher-plan-dialog--edit"
+      class="teacher-plan-dialog teacher-plan-dialog--edit teacher-plan-dialog--recommendation"
       :open="Boolean(editDraft.id)"
       :busy="busy"
       :title="editingRecommendation ? editingRecommendation.label : t('teacher.plan_recommendation_edit')"
-      size="md"
-      compact
+      size="lg"
       :close-label="t('teacher.close')"
       @close="editDraft = { id: null, due_on: '', instructions: '' }"
     >
-      <p class="teacher-plan-modal__help">{{ t('teacher.plan_recommendation_edit_help') }}</p>
-      <div class="teacher-plan-modal__fields teacher-plan-modal__fields--stack">
+      <p class="teacher-plan-modal__help teacher-plan-modal__help--lead">{{ t('teacher.plan_recommendation_edit_help') }}</p>
+      <div class="teacher-plan-modal__fields teacher-plan-modal__fields--stack teacher-plan-modal__fields--recommendation">
         <label class="teacher-plan-modal__field teacher-plan-modal__field--wide">
           <span>{{ t('teacher.due_date') }}</span>
           <input v-model="editDraft.due_on" class="form-control" type="date">

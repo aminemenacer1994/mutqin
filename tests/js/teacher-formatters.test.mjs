@@ -156,7 +156,11 @@ assert.notEqual(assignmentPassageKey({
 }), '9:1:1:7:ai_recite')
 
 const queue = teacherActionQueue({
+  awaiting_homework: [{ recipient_id: 21, student_id: 9, student_name: 'Sara', label: 'Al-Fatihah · 1–3', overdue: false }],
   review_queue: { actionable: [{ id: 8, student_id: 1, student_name: 'Amina', surah_name: 'Al-Fatihah', ayah_start: 1, ayah_end: 7 }] },
+  overdue_homework: [
+    { recipient_id: 4, student_id: 2, student_name: 'Yusuf', label: 'Al-Baqarah · 6–7', overdue: true, due_at: '2026-11-10' },
+  ],
   outstanding_revision: [
     { recipient_id: 3, student_id: 2, student_name: 'Yusuf', label: 'Al-Baqarah · 1–5', overdue: false, due_at: '2026-11-20' },
     { recipient_id: 4, student_id: 2, student_name: 'Yusuf', label: 'Al-Baqarah · 6–7', overdue: true, due_at: '2026-11-10' },
@@ -169,9 +173,9 @@ const queue = teacherActionQueue({
   { id: 1, name: 'Amina', needs_attention: true },
   { id: 5, name: 'Layla', needs_attention: true },
 ])
-assert.deepEqual(queue.map((item) => item.kind), ['recitation', 'overdue', 'decision', 'decision', 'attention'])
-assert.equal(queue[2].status, 'accepted')
-assert.equal(queue[4].studentId, 5)
+assert.deepEqual(queue.map((item) => item.kind), ['homework', 'recitation', 'overdue', 'decision', 'decision'])
+assert.equal(queue[3].status, 'accepted')
+assert.equal(queue[0].studentId, 9)
 assert.equal(teacherActionQueue({
   review_queue: { actionable: [1, 2, 3, 4, 5, 6].map((id) => ({ id, student_id: id, student_name: `S${id}` })) },
 }).length, 5)

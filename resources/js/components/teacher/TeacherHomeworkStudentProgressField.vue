@@ -5,7 +5,10 @@
     :aria-labelledby="titleId"
   >
     <div class="teacher-homework-progress__head">
-      <h3 :id="titleId" class="teacher-homework-progress__title">{{ t('teacher.task_student_progress_question') }}</h3>
+      <div class="teacher-homework-progress__titles">
+        <h3 :id="titleId" class="teacher-homework-progress__title">{{ t('teacher.task_student_progress_question') }}</h3>
+        <p v-if="!readOnly" class="teacher-homework-progress__hint">{{ t('teacher.task_student_progress_hint') }}</p>
+      </div>
       <button
         v-if="showCollapsible"
         type="button"

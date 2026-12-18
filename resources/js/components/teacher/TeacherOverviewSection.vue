@@ -7,28 +7,8 @@
     <h2 id="teacher-overview-heading" class="visually-hidden">{{ t('teacher.nav_overview') }}</h2>
     <TeacherKpiGrid v-if="!mobileShell" :cards="kpiCards" compact selectable @select="$emit('select-kpi', $event)" />
 
-    <section
-      v-if="classProgressItems.length"
-      class="teacher-class-progress"
-      :aria-label="t('teacher.progress_answer_kicker')"
-    >
-      <h3>{{ t('teacher.progress_answer_kicker') }}</h3>
-      <div class="teacher-class-progress__counts" role="group">
-        <button
-          v-for="item in classProgressItems"
-          :key="item.key"
-          type="button"
-          class="teacher-class-progress__count"
-          @click="$emit('filter-progress', item.key)"
-        >
-          <strong>{{ item.count }}</strong>
-          <span>{{ item.label }}</span>
-        </button>
-      </div>
-    </section>
-
     <TeacherNextStep
-      :guidance="overview?.guidance || null"
+      :guidance="visibleGuidance"
       @add-student="$emit('import-students')"
       @setup-student="$emit('open-student', $event, 'ai')"
       @create-lesson="$emit('create-assignment', $event)"
@@ -100,7 +80,7 @@ export default {
     attentionPreview: { type: Array, default: () => [] },
     formatWhen: { type: Function, required: true },
   },
-  emits: ['open-student', 'select-kpi', 'assign-revision', 'open-assignments', 'open-plans', 'open-attendance', 'open-messages', 'create-assignment', 'import-students', 'open-settings', 'review-recitation', 'dismiss-guidance', 'filter-progress'],
+  emits: ['open-student', 'select-kpi', 'assign-revision', 'open-assignments', 'open-plans', 'open-attendance', 'open-messages', 'create-assignment', 'import-students', 'open-settings', 'review-recitation', 'review-homework', 'dismiss-guidance'],
   computed: {
     attentionSource() {
       if (this.attentionPreview.length) return this.attentionPreview
@@ -116,22 +96,20 @@ export default {
     actionQueue() {
       return teacherActionQueue(this.overview, this.attentionSource)
     },
+    visibleGuidance() {
+      const guidance = this.overview?.guidance || null
+      if (!guidance) return null
+      if (guidance.step === 'review_recitation' && this.actionQueue.some((item) => item.kind === 'recitation' || item.kind === 'homework')) {
+        return null
+      }
+      return guidance
+    },
     queueGroups() {
       if (!this.mobileShell) return this.actionQueue.length ? [{ title: this.t('teacher.overview_action_queue'), items: this.actionQueue }] : []
       return [
         { title: this.t('teacher.overview_action_queue'), items: this.actionQueue.filter(item => !['overdue', 'attention'].includes(item.kind)) },
         { title: this.t('teacher.overview_need_look'), items: this.actionQueue.filter(item => ['overdue', 'attention'].includes(item.kind)) },
       ].filter(group => group.items.length)
-    },
-    classProgressItems() {
-      const progress = this.overview?.class_progress
-      if (!progress || typeof progress !== 'object') return []
-      return [
-        { key: 'improving', count: Number(progress.improving || 0), label: this.t('teacher.performance_status_improving') },
-        { key: 'on_track', count: Number(progress.on_track || 0), label: this.t('teacher.task_student_progress_consistent') },
-        { key: 'requires_support', count: Number(progress.requires_support || 0), label: this.t('teacher.performance_status_support') },
-        { key: 'not_assessed', count: Number(progress.not_assessed || 0), label: this.t('teacher.recite_not_assessed') },
-      ]
     },
     attentionRows() {
       if (this.mobileShell) return []
@@ -152,6 +130,7 @@ export default {
       this.$emit('open-student', id, section, focus)
     },
     queueAction(item) {
+      if (item.kind === 'homework') return this.t('teacher.overview_action_homework')
       if (item.kind === 'recitation') return this.t('teacher.overview_action_review')
       if (item.kind === 'overdue') return this.t('teacher.overview_action_overdue')
       if (item.kind === 'decision') {
@@ -166,6 +145,10 @@ export default {
       return `${item.name}. ${item.detail}. ${this.queueAction(item)}`
     },
     openQueueItem(item) {
+      if (item.kind === 'homework') {
+        this.$emit('review-homework', { recipientId: item.recordId })
+        return
+      }
       if (item.kind === 'recitation') {
         this.openStudent(item.studentId, 'ai', { attemptId: item.recordId })
         return

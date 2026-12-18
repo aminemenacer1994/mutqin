@@ -16,6 +16,7 @@
         <span>{{ suggestionNote }}</span>
         <span class="teacher-suggestion__hint">{{ t('teacher.suggestion_confirm_hint') }}</span>
       </p>
+      <p v-if="planPrefillNote" class="teacher-homework-form__preview">{{ planPrefillNote }}</p>
       <p v-if="passagePreview" class="teacher-homework-form__preview">{{ passagePreview }}</p>
       <div class="teacher-form-grid teacher-form-grid--task">
         <div class="teacher-form-field teacher-form-field--half">
@@ -251,6 +252,10 @@ export default {
       if (!this.selectedSurah || !this.form.ayah_start || !this.form.ayah_end) return ''
       const name = this.selectedSurah.name || this.selectedSurah.english_name || ''
       return name ? `${name} ${this.form.ayah_start}–${this.form.ayah_end}` : ''
+    },
+    planPrefillNote() {
+      if (this.editing || this.form.lesson_fields_edited || !this.form.plan_prefilled) return ''
+      return this.t('teacher.task_plan_prefill_note')
     },
     taskTypes() {
       return teacherTaskTypesForForm(this.form.task_type)

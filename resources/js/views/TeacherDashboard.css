@@ -2100,8 +2100,10 @@ html[data-theme="dark"] .teacher-progress__meter > span { background: #3dbe86; }
 .teacher-homework-detail__grid--compact { margin-bottom: 14px; }
 .teacher-homework-detail__note { margin: 0 0 10px; color: var(--teacher-text-soft); font-size: 13px; }
 .teacher-homework-progress { display: grid; gap: 14px; margin: 2px 0 6px; padding: 0; border: 0; background: transparent; min-width: 0; }
-.teacher-homework-progress__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; min-height: 32px; }
+.teacher-homework-progress__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; min-width: 0; min-height: 32px; }
+.teacher-homework-progress__titles { display: grid; gap: 4px; min-width: 0; }
 .teacher-homework-progress__title { margin: 0; color: var(--teacher-text); font-size: 16px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.3; }
+.teacher-homework-progress__hint { margin: 0; color: var(--teacher-text-soft); font-size: 13px; line-height: 1.4; max-width: 36rem; }
 .teacher-homework-progress__toggle { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; flex: 0 0 auto; min-width: 44px; min-height: 44px; margin: 0; padding: 0 4px; border: 0; border-radius: 8px; background: transparent; color: var(--teacher-text-soft); cursor: pointer; position: relative; z-index: 1; }
 .teacher-homework-progress__toggle:hover { color: var(--teacher-text); background: var(--teacher-surface-soft); }
 .teacher-homework-progress__toggle:focus-visible { outline: 2px solid var(--teacher-accent, var(--accent)); outline-offset: 2px; }
@@ -2110,10 +2112,10 @@ html[data-theme="dark"] .teacher-progress__meter > span { background: #3dbe86; }
 .teacher-homework-progress__body { display: grid; gap: 10px; }
 .teacher-homework-progress__saved-when { margin: 0; color: var(--teacher-text-soft); font-size: 12px; }
 .teacher-homework-progress__choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.teacher-homework-progress__choice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 92px; margin: 0; padding: 16px 12px; border: 1px solid var(--teacher-line); border-radius: 12px; background: var(--teacher-surface); color: var(--teacher-text); text-align: center; cursor: pointer; }
-.teacher-homework-progress__choice i { color: var(--teacher-text-soft); font-size: 18px; line-height: 1; }
-.teacher-homework-progress__choice span { font-size: 14px; font-weight: 650; line-height: 1.25; }
-.teacher-homework-progress__choice:hover:not(:disabled) { border-color: var(--teacher-line-strong, var(--teacher-text-soft)); background: var(--teacher-surface-soft); }
+.teacher-homework-progress__choice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 92px; margin: 0; padding: 16px 12px; border: 1.5px solid color-mix(in srgb, var(--teacher-text) 22%, var(--teacher-line)); border-radius: 12px; background: var(--teacher-surface-raised, var(--teacher-surface)); color: var(--teacher-text); text-align: center; cursor: pointer; box-shadow: 0 1px 0 color-mix(in srgb, var(--teacher-text) 6%, transparent); transition: border-color 120ms ease, background 120ms ease, box-shadow 120ms ease; }
+.teacher-homework-progress__choice i { color: var(--teacher-text); font-size: 20px; line-height: 1; opacity: 0.72; }
+.teacher-homework-progress__choice span { font-size: 14px; font-weight: 700; line-height: 1.25; }
+.teacher-homework-progress__choice:hover:not(:disabled) { border-color: color-mix(in srgb, var(--accent, #1f8a70) 45%, var(--teacher-line)); background: color-mix(in srgb, var(--accent, #1f8a70) 6%, var(--teacher-surface)); box-shadow: 0 2px 8px color-mix(in srgb, var(--teacher-text) 8%, transparent); }
 .teacher-homework-progress.is-collapsed { gap: 0; }
 .teacher-homework-progress__choice.is-active { border: 2px solid var(--accent, #1f8a70); background: color-mix(in srgb, var(--accent, #1f8a70) 10%, var(--teacher-surface)); padding: 15px 11px; }
 .teacher-homework-progress__choice.is-improving.is-active i { color: var(--teacher-positive, var(--accent)); }
@@ -2307,6 +2309,13 @@ html[data-theme="dark"] .teacher-progress__meter > span { background: #3dbe86; }
 .teacher-account__section-head h2 { margin: 0; color: var(--teacher-text); font-size: 16px; font-weight: 650; }
 .teacher-account__section-head p { margin: 3px 0 0; color: var(--teacher-text-soft); font-size: 13px; line-height: 1.4; }
 .teacher-account-page .teacher-account__identity { padding: 0; }
+.teacher-account-page .teacher-account__profile--streamlined { display: grid; gap: 16px; padding: 20px 22px 22px; }
+.teacher-account-page .teacher-account__identity--profile { align-items: flex-start; gap: 18px; }
+.teacher-account-page .teacher-account__identity-copy { display: grid; gap: 2px; min-width: 0; }
+.teacher-account-page .teacher-account__profile-hint { margin: 10px 0 0; color: var(--teacher-text-soft); font-size: 13px; line-height: 1.45; max-width: 36rem; }
+.teacher-account-page .teacher-account__restart-form { margin: 0; padding-top: 4px; border-top: 1px solid var(--teacher-line); }
+.teacher-student-toolbar .teacher-directory-actions__clear--icon { padding-inline: 9px; min-width: 36px; }
+.teacher-student-toolbar .teacher-directory-actions__clear--icon .visually-hidden { position: absolute !important; }
 .teacher-account__identity h3 { margin: 0; font-size: 18px; line-height: 1.3; }
 .teacher-account__action { display: inline-flex; align-items: center; justify-content: center; gap: 7px; width: fit-content; min-height: 36px; }
 .teacher-account__create-class { display: flex; gap: 8px; min-width: 0; }
@@ -2631,6 +2640,8 @@ html[data-theme="dark"] .teacher-progress__meter > span { background: #3dbe86; }
 .teacher-form-field--full { grid-column: 1 / -1; }
 .teacher-plan-modal__body { display: grid; gap: 16px; }
 .teacher-plan-modal__fields { display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); gap: 18px 16px; }
+.teacher-plan-dialog.is-flow .teacher-plan-modal__fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.teacher-plan-dialog.is-flow .teacher-plan-modal__field--wide { grid-column: 1 / -1; }
 .teacher-plan-modal__fields--stack { grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .teacher-plan-modal__lead { margin: 0 0 8px; color: var(--teacher-text); font-size: 14px; font-weight: 650; line-height: 1.4; }
 .teacher-plan-modal__help { margin: 0 0 14px; color: var(--teacher-text-soft); font-size: 13px; line-height: 1.45; }
@@ -3882,6 +3893,11 @@ button.teacher-overview-facts__card:hover, button.teacher-overview-facts__card:f
 .teacher-plan-dialog .teacher-plan-detail__change summary::-webkit-details-marker { display: none; }
 .teacher-plan-dialog .teacher-plan-detail__change .teacher-plan-detail__feedback { display: grid; gap: 4px; font-size: 13px; }
 .teacher-plan-dialog .modal-dialog { display: flex; align-items: center; justify-content: center; width: min(560px, calc(100vw - 48px)); max-width: 560px; min-height: calc(100dvh - 48px); max-height: calc(100dvh - 48px); height: auto; margin: 24px auto; }
+.teacher-plan-dialog.is-flow .modal-dialog { width: min(760px, calc(100vw - 40px)); max-width: 760px; }
+.teacher-plan-dialog--recommendation .modal-dialog { width: min(640px, calc(100vw - 40px)); max-width: 640px; }
+.teacher-plan-dialog--recommendation .teacher-plan-modal__help--lead { margin: 0 0 16px; color: var(--teacher-text-soft); font-size: 14px; line-height: 1.45; }
+.teacher-plan-dialog--recommendation .teacher-plan-modal__fields--recommendation { gap: 18px; }
+.teacher-plan-dialog--recommendation .teacher-plan-modal__field textarea { min-height: 7.5rem; }
 .teacher-plan-dialog .modal-dialog.modal-sm { width: min(420px, calc(100vw - 48px)); max-width: 420px; }
 .teacher-plan-dialog .modal-content { display: flex; flex: 0 1 auto; flex-direction: column; width: 100%; max-height: min(760px, calc(100dvh - 48px)); min-height: 0; margin: auto; overflow: hidden; }
 .teacher-plan-dialog .modal-dialog.modal-sm .modal-content { max-height: none; }
@@ -4176,6 +4192,10 @@ button.teacher-overview-facts__card:hover, button.teacher-overview-facts__card:f
 .teacher-task-breakdown__progress-bar { height: 6px; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--teacher-line) 90%, var(--teacher-text)); }
 .teacher-task-breakdown__progress-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--teacher-positive, #1f7a4d); }
 .teacher-task-breakdown__progress.is-checks { gap: 0; }
+.teacher-task-breakdown__progress.is-checks-complete .teacher-task-breakdown__checks-row {
+  border-color: color-mix(in srgb, var(--teacher-positive, #1f7a4d) 28%, var(--teacher-line));
+  background: color-mix(in srgb, var(--teacher-positive, #1f7a4d) 8%, var(--teacher-surface-soft));
+}
 .teacher-task-breakdown__checks-row {
   display: flex;
   align-items: center;
@@ -9382,14 +9402,54 @@ html[data-theme="dark"] .teacher-dashboard .teacher-attendance--workspace {
   z-index: 4;
 }
 
+.teacher-homework-review-queue {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent, #1f8a70) 32%, var(--teacher-line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent, #1f8a70) 9%, var(--teacher-surface));
+  color: var(--teacher-text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.teacher-homework-review-queue .bi { flex: 0 0 auto; margin-top: 1px; color: var(--teacher-accent-ink, var(--accent)); font-size: 16px; }
+
 .teacher-review-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px 12px;
+  width: 100%;
+  min-width: 0;
+}
+.teacher-review-bar__queue-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent, #1f8a70) 10%, var(--teacher-surface-soft));
+  color: var(--teacher-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.teacher-review-bar__queue-hint .bi { flex: 0 0 auto; margin-top: 1px; color: var(--teacher-accent-ink, var(--accent)); }
+.teacher-review-bar__decisions,
+.teacher-review-bar__commit { align-self: stretch; }
+.teacher-review-bar__row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px 12px;
   width: 100%;
-  min-width: 0;
 }
 
 .teacher-review-bar__decisions,

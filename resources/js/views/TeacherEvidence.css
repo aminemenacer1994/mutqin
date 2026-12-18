@@ -1124,8 +1124,8 @@ body.teacher-recite-modal-open { overflow: hidden; }
   padding: 0;
   border: 0;
   border-radius: 0;
-  background: var(--teacher-bg);
-  gap: 1.15rem;
+  background: transparent;
+  gap: 1.35rem;
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-page-header__hint {
   margin: 4px 0 0;
@@ -2142,6 +2142,33 @@ html[data-theme="dark"] .teacher-dashboard {
   margin: 0;
   padding: 0;
 }
+.teacher-dashboard .teacher-attendance__select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  flex: 0 0 auto;
+}
+.teacher-dashboard .teacher-attendance__select input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.teacher-dashboard .teacher-attendance__exceptions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__student {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-row {
   position: relative;
   margin: 0;
@@ -2680,19 +2707,18 @@ html[data-theme="dark"] .teacher-dialog .teacher-attendance__schedule-form input
 
 /* Premium attendance shell — planner card + roster panel */
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__planner {
-  gap: 18px;
-  padding: 20px 22px;
-  border: 1px solid var(--teacher-line);
-  border-radius: var(--teacher-radius, 14px);
-  background: var(--teacher-surface);
+  gap: 20px;
+  padding: 0 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   box-shadow: none;
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__planner-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 16px 24px;
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__planner-kicker {
   margin: 0;
@@ -2758,13 +2784,16 @@ html[data-theme="dark"] .teacher-dialog .teacher-attendance__schedule-form input
   border: 0;
   overflow: visible;
 }
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__week-days {
+  padding-top: 4px;
+}
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metrics {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(11rem, 16rem);
   gap: 16px 20px;
   align-items: end;
   margin: 0;
-  padding: 16px 0 0;
+  padding: 18px 0 0;
   border: 0;
   border-top: 1px solid var(--teacher-line);
 }
@@ -2831,6 +2860,10 @@ html[data-theme="dark"] .teacher-dialog .teacher-attendance__schedule-form input
   background: var(--teacher-surface);
 }
 @media (max-width: 720px) {
+  .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__planner-top {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
   .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__metrics {
     grid-template-columns: 1fr;
   }

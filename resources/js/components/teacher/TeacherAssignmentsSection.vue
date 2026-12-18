@@ -293,6 +293,14 @@
           class="teacher-homework-detail__section"
           :aria-label="t('teacher.task_give_feedback')"
         >
+          <p
+            v-if="detailPhase === 'submitted' && reviewQueuePosition.total > 1"
+            class="teacher-homework-review-queue"
+            role="status"
+          >
+            <i class="bi bi-layers" aria-hidden="true"></i>
+            {{ t('teacher.task_feedback_queue_banner', { current: reviewQueuePosition.index, total: reviewQueuePosition.total }) }}
+          </p>
           <template v-if="detailPhase === 'submitted'">
             <TeacherHomeworkSubmissionWordingAudio
               :evidence="detailItem.evidence"
@@ -343,10 +351,6 @@
               read-only
               :collapsible="false"
             />
-            <TeacherReopenHomework
-              :recipient="detailItem.recipientPayload"
-              @reopened="$emit('refresh')"
-            />
           </template>
         </section>
 
@@ -368,11 +372,14 @@
           :recording="composerState.recording"
           :has-draft="composerState.hasDraft"
           :can-send="composerState.canSend"
+          :has-next-review="hasNextReview"
+          :queue-position="reviewQueuePosition"
           @request-revision="requestCorrection(detailItem)"
           @clear="$refs.feedbackComposer?.clear()"
           @save-draft="$refs.feedbackComposer?.saveDraft()"
           @send="$refs.feedbackComposer?.send()"
           @complete="approveSubmission(detailItem)"
+          @complete-next="approveSubmission(detailItem, true)"
         />
         <div v-else-if="detailPhase === 'todo'" class="teacher-homework-detail__actions">
             <label v-if="detailItem.recordingRequired" class="btn btn-primary mb-0">
@@ -518,8 +525,8 @@ import TeacherAudioFeedbackComposer from './TeacherAudioFeedbackComposer.vue'
 import TeacherReviewActionBar from './TeacherReviewActionBar.vue'
 import TeacherHomeworkSubmissionWordingAudio from './TeacherHomeworkSubmissionWordingAudio.vue'
 import TeacherHomeworkStudentProgressField from './TeacherHomeworkStudentProgressField.vue'
-import TeacherReopenHomework from './TeacherReopenHomework.vue'
 import { learningApi } from '../../scripts/api/learning'
+import { hasAnotherWaitingReview, nextWaitingReview, reviewQueuePosition } from '../../scripts/teacher/homeworkReviewQueue'
 import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
 import { unwrapLocale } from '../../utils/i18nFormat.js'
 
@@ -534,7 +541,6 @@ export default {
     TeacherReviewActionBar,
     TeacherHomeworkSubmissionWordingAudio,
     TeacherHomeworkStudentProgressField,
-    TeacherReopenHomework,
     TeacherDialog,
     TeacherConsequentialConfirm,
     TeacherEmpty,
@@ -554,13 +560,14 @@ export default {
     error: { type: String, default: '' },
     rows: { type: Array, default: () => [] },
     initialStatusFilter: { type: String, default: 'all' },
+    reviewFocusId: { type: [Number, String], default: null },
     loading: { type: Boolean, default: false },
     students: { type: Array, default: () => [] },
     surahs: { type: Array, default: () => [] },
     onSendMessage: { type: Function, required: true },
     viewerTimezone: { type: String, default: '' },
   },
-  emits: ['update:form', 'update:formOpen', 'new', 'edit', 'save', 'remove', 'open-student', 'refresh'],
+  emits: ['update:form', 'update:formOpen', 'new', 'edit', 'save', 'remove', 'open-student', 'refresh', 'review-focus-consumed'],
   data() {
     return {
       page: 1,
@@ -603,6 +610,13 @@ export default {
     },
     rows() {
       this.syncDetailItem()
+      this.openReviewFocus()
+    },
+    reviewFocusId() {
+      this.openReviewFocus()
+    },
+    loading(value) {
+      if (!value) this.openReviewFocus()
     },
     detailItem(value) {
       if (!value && !this.messageItem) this.releaseReviewSuggestion()
@@ -635,6 +649,7 @@ export default {
     },
   },
   mounted() {
+    this.openReviewFocus()
     this._taskMenuDocClick = (event) => {
       if (!this.taskMenuKey) return
       if (event.target?.closest?.('.teacher-plan-menu__list--task') || event.target?.closest?.('.teacher-plan-menu__toggle')) return
@@ -848,6 +863,22 @@ export default {
         .filter((item) => item.studentId && item.evidence?.attempt_id)
         .map((item) => ({ studentId: item.studentId, attemptId: item.evidence.attempt_id }))
     },
+    hasNextReview() {
+      return hasAnotherWaitingReview(
+        this.filteredItems,
+        this.detailItem?.key,
+        (item) => item.key,
+        (item) => item.taskStateBase === TASK_STATE.WAITING_REVIEW,
+      )
+    },
+    reviewQueuePosition() {
+      return reviewQueuePosition(
+        this.filteredItems,
+        this.detailItem?.key,
+        (item) => item.key,
+        (item) => item.taskStateBase === TASK_STATE.WAITING_REVIEW,
+      )
+    },
     removeItemShowsNotStarted() {
       const item = this.removeItem
       if (!item) return false
@@ -979,6 +1010,14 @@ export default {
       this.taskMenuVariant = null
       this.taskMenuStyle = null
       this.taskMenuToggleEl = null
+    },
+    openReviewFocus() {
+      const id = Number(this.reviewFocusId)
+      if (!id || this.loading) return
+      const item = this.flatItems.find((row) => Number(row.recipientId) === id)
+      if (!item || Number(this.detailItem?.recipientId) === id) return
+      this.openDetail(item)
+      this.$emit('review-focus-consumed')
     },
     openDetail(item) {
       this.closeTaskMenu()
@@ -1179,7 +1218,7 @@ export default {
       if (!file) return
       this.recordSubmission(item, file)
     },
-    async approveSubmission(item) {
+    async approveSubmission(item, goNext = false) {
       const target = item || this.detailItem || this.messageItem
       if (!target?.recipientId || this.reviewSaving) return
       const composer = this.$refs.feedbackComposer
@@ -1187,6 +1226,14 @@ export default {
         this.reviewError = this.t('teacher.finish_voice_note_before_save')
         return
       }
+      const nextItem = goNext
+        ? nextWaitingReview(
+          this.filteredItems,
+          target.key,
+          (row) => row.key,
+          (row) => row.taskStateBase === TASK_STATE.WAITING_REVIEW,
+        )
+        : null
       this.reviewSaving = true
       this.reviewError = ''
       this.messageError = ''
@@ -1201,6 +1248,7 @@ export default {
         this.studentProgressDraft = ''
         this.queueReviewSuggestion(target.studentId, target.recipientId)
         this.$emit('refresh')
+        if (goNext && nextItem) this.openDetail(nextItem)
       } catch (error) {
         this.reviewError = teacherErrorMessage(error, this.t.bind(this))
       } finally {

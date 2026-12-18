@@ -1,5 +1,14 @@
 <template>
   <div class="teacher-review-bar">
+  <p
+    v-if="showDecisions && hasNextReview"
+    class="teacher-review-bar__queue-hint"
+    role="status"
+  >
+    <i class="bi bi-layers" aria-hidden="true"></i>
+    <span>{{ queueHint }}</span>
+  </p>
+    <div class="teacher-review-bar__row">
     <div v-if="showDecisions" class="teacher-review-bar__decisions">
       <button type="button" class="btn btn-outline-secondary" :disabled="decisionLocked" @click="$emit('request-revision')">
         {{ t('teacher.task_request_revision') }}
@@ -16,9 +25,13 @@
         <i class="bi" :class="saving ? 'bi-arrow-repeat' : 'bi-send'" aria-hidden="true"></i>
         {{ saving ? t('teacher.saving') : t('teacher.send_audio_feedback') }}
       </button>
-      <button v-if="showDecisions" type="button" class="btn btn-primary" :disabled="decisionLocked" @click="$emit('complete')">
+      <button v-if="showDecisions" type="button" class="btn" :class="hasNextReview ? 'btn-outline-secondary' : 'btn-primary'" :disabled="decisionLocked" @click="$emit('complete')">
         {{ t('teacher.task_mark_complete') }}
       </button>
+      <button v-if="showDecisions && hasNextReview" type="button" class="btn btn-primary" :disabled="decisionLocked" @click="$emit('complete-next')">
+        {{ t('teacher.task_complete_and_next') }}
+      </button>
+    </div>
     </div>
   </div>
 </template>
@@ -36,14 +49,26 @@ export default {
     hasDraft: { type: Boolean, default: false },
     canSend: { type: Boolean, default: false },
     showDecisions: { type: Boolean, default: true },
+    hasNextReview: { type: Boolean, default: false },
+    queuePosition: { type: Object, default: null },
   },
-  emits: ['request-revision', 'clear', 'save-draft', 'send', 'complete'],
+  emits: ['request-revision', 'clear', 'save-draft', 'send', 'complete', 'complete-next'],
   computed: {
     decisionLocked() {
       return this.busy || this.saving || this.recording
     },
     sendLocked() {
       return this.busy || this.saving || !this.canSend
+    },
+    queueHint() {
+      const position = this.queuePosition
+      if (position?.total > 1 && position.index > 0) {
+        return this.t('teacher.task_feedback_queue_banner', {
+          current: position.index,
+          total: position.total,
+        })
+      }
+      return this.t('teacher.task_feedback_queue_next_hint')
     },
   },
 }

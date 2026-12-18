@@ -84,22 +84,15 @@
         touch-toggle
         @click="toggleCompactView"
       />
-      <button
+      <DashIconButton
         v-if="hasFilters"
-        type="button"
-        class="btn btn-link teacher-directory-actions__clear"
+        :label="t('teacher.clear_filters')"
+        :hint="t('teacher.clear_filters')"
+        icon="bi-x-circle"
+        show-visually-hidden
+        :button-class="['btn btn-outline-secondary btn-sm teacher-directory-actions__clear', 'teacher-directory-actions__clear--icon']"
         @click="resetFilters"
-      >
-        <i class="bi bi-x-circle" aria-hidden="true"></i>
-        <span>{{ t('teacher.clear_filters') }}</span>
-      </button>
-      <button
-        type="button"
-        class="btn btn-link btn-sm teacher-student-archive-link"
-        @click="onFilterChange('roster', viewingArchived ? 'active' : 'archived')"
-      >
-        {{ viewingArchived ? t('teacher.student_roster_active') : t('teacher.student_roster_archived') }}
-      </button>
+      />
       </TeacherMobileFilters>
     </div>
 

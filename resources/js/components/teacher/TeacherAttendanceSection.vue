@@ -9,17 +9,6 @@
           <h1 class="teacher-page-header__title">{{ t('teacher.nav_attendance') }}<BetaTeacherTip section="attendance" /></h1>
         </div>
       </div>
-      <div class="teacher-attendance__page-actions">
-        <button
-          v-if="groupId"
-          type="button"
-          class="btn btn-outline-secondary btn-sm"
-          @click="openSchedule"
-        >
-          <i class="bi bi-calendar-plus" aria-hidden="true"></i>
-          {{ t('teacher.attendance_schedule_action') }}
-        </button>
-      </div>
     </header>
 
     <TeacherFeedback :message="error" retry :busy="loading" @retry="load" />
@@ -236,7 +225,14 @@
 
         <div v-if="focusDay" class="teacher-attendance__register">
         <p v-if="!registerRows.length" class="teacher-attendance__filter-empty">{{ t('teacher.attendance_filter_empty') }}</p>
-        <div v-else class="teacher-attendance__scroll teacher-attendance__roster-card" data-mobile-ptr-root data-mobile-scroll-pane="attendance-register">
+        <div v-if="selectedIds.length" class="teacher-attendance__exceptions" role="group" :aria-label="t('teacher.attendance_selected_n', { n: selectedIds.length })">
+          <span>{{ t('teacher.attendance_selected_n', { n: selectedIds.length }) }}</span>
+          <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="!canMark(focusDay) || markAllSaving" @click="markSelected('absent')">{{ t('teacher.attendance_mark_selected_absent') }}</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="!canMark(focusDay) || markAllSaving" @click="markSelected('late')">{{ t('teacher.attendance_mark_selected_late') }}</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="!canMark(focusDay) || markAllSaving" @click="markSelected('excused')">{{ t('teacher.attendance_mark_selected_excused') }}</button>
+          <button type="button" class="btn btn-link btn-sm" @click="selectedIds = []">{{ t('teacher.attendance_clear_selection') }}</button>
+        </div>
+        <div v-if="registerRows.length" class="teacher-attendance__scroll teacher-attendance__roster-card" data-mobile-ptr-root data-mobile-scroll-pane="attendance-register">
           <p class="teacher-attendance__roster-lead">{{ t('teacher.attendance_register_hint') }}</p>
           <div class="teacher-attendance__roster-columns" aria-hidden="true">
             <span>{{ t('teacher.col_name') }}</span>
@@ -251,6 +247,15 @@
               :class="`is-${rowStatus(student)}`"
             >
               <div class="teacher-attendance__student">
+                <label class="teacher-attendance__select">
+                  <input
+                    type="checkbox"
+                    :checked="selectedIds.includes(student.id)"
+                    :disabled="!canMark(focusDay) || isRowSaving(student.id)"
+                    :aria-label="`${t('teacher.attendance_select_student')}: ${student.name}`"
+                    @change="toggleSelected(student.id)"
+                  >
+                </label>
                 <ProfileAvatar
                   class="teacher-attendance__avatar"
                   :name="student.name"
@@ -536,6 +541,7 @@ export default {
       panelError: '',
       requestId: 0,
       markAllSaving: false,
+      selectedIds: [],
       savingRows: {},
       rowErrors: {},
       noteStudent: null,
@@ -898,6 +904,7 @@ export default {
     pickDay(day) {
       if (!day || !this.canMark(day)) return
       this.focusDay = day
+      this.selectedIds = []
       if (day.slice(0, 7) !== (this.calendarMonth || '')) {
         this.calendarMonth = day.slice(0, 7)
         this.load()
@@ -1130,6 +1137,48 @@ export default {
       if (!this.noteStudent) return
       await this.persistStatus(this.noteStudent, this.rowStatus(this.noteStudent), this.noteDraft)
       this.closeNote()
+    },
+    toggleSelected(studentId) {
+      const id = Number(studentId)
+      if (this.selectedIds.includes(id)) this.selectedIds = this.selectedIds.filter((row) => row !== id)
+      else this.selectedIds = [...this.selectedIds, id]
+    },
+    async markSelected(status) {
+      if (!this.groupId || !this.focusDay || !this.canMark(this.focusDay) || this.markAllSaving) return
+      const ids = this.selectedIds.filter((id) => this.registerRows.some((student) => Number(student.id) === Number(id)))
+      if (!ids.length) return
+      this.panelError = ''
+      this.markAllSaving = true
+      const snapshots = this.registerRows
+        .filter((student) => ids.includes(Number(student.id)))
+        .map((student) => ({
+          student,
+          previous: this.rowStatus(student),
+          previousNote: this.rowNote(student),
+        }))
+      for (const entry of snapshots) this.applyLocalStatus(entry.student, status)
+      try {
+        await learningApi.bulkTeacherAttendance(this.groupId, this.focusDay, status, ids)
+        const epochs = this.bumpStudentEpoch(ids)
+        this.offerAttendanceUndo({
+          message: this.t('teacher.attendance_bulk_saved'),
+          entries: snapshots.map((entry) => snapshotAttendanceDay(
+            {
+              id: entry.student.id,
+              attendance: { [this.focusDay]: entry.previous === 'unmarked' ? undefined : entry.previous },
+              notes: { [this.focusDay]: entry.previousNote },
+            },
+            this.focusDay,
+          )),
+          studentEpochs: epochs,
+        })
+        this.selectedIds = []
+      } catch {
+        for (const entry of snapshots) this.revertLocalStatus(entry.student, entry.previous, entry.previousNote)
+        this.panelError = this.t('teacher.action_failed')
+      } finally {
+        this.markAllSaving = false
+      }
     },
     async setStudentStatus(student, status) {
       if (!this.groupId || !this.focusDay || !this.canMark(this.focusDay)) return

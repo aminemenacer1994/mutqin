@@ -379,7 +379,8 @@ export function teacherDeskCounts(overview = {}) {
 
 /**
  * Up to five urgent records, in this order:
- * recitations awaiting this teacher, overdue assignments, revision decisions, then other students.
+ * homework awaiting review, recitations awaiting this teacher, overdue assignments,
+ * revision decisions, then other students.
  * A student already queued is not added again.
  */
 export function teacherActionQueue(overview = {}, students = []) {
@@ -395,6 +396,15 @@ export function teacherActionQueue(overview = {}, students = []) {
     if (studentId > 0) seenStudents.add(studentId)
   }
 
+  for (const row of overview?.awaiting_homework || []) {
+    push({
+      kind: 'homework',
+      studentId: row.student_id,
+      recordId: row.recipient_id,
+      name: row.student_name || '',
+      detail: row.label || '',
+    })
+  }
   for (const row of overview?.review_queue?.actionable || []) {
     push({
       kind: 'recitation',
@@ -404,7 +414,10 @@ export function teacherActionQueue(overview = {}, students = []) {
       detail: [row.surah_name, row.ayah_start && row.ayah_end ? `${row.ayah_start}–${row.ayah_end}` : ''].filter(Boolean).join(' · '),
     })
   }
-  const overdue = [...(overview?.outstanding_revision || [])]
+  const overdueSource = Array.isArray(overview?.overdue_homework) && overview.overdue_homework.length
+    ? overview.overdue_homework
+    : (overview?.outstanding_revision || [])
+  const overdue = [...overdueSource]
     .filter((row) => row?.overdue)
     .sort((a, b) => String(a.due_at || '9999').localeCompare(String(b.due_at || '9999')))
   for (const row of overdue) {

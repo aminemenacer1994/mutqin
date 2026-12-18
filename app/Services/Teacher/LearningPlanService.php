@@ -11,6 +11,7 @@ use App\Models\LearningPlanItem;
 use App\Models\LearningPlanTemplate;
 use App\Models\LearningPlanTemplateItem;
 use App\Models\MemorisationWeakSpot;
+use App\Models\TeacherAssignment;
 use App\Models\User;
 use App\Services\Learning\LearningTaskNotifier;
 use App\Services\Organisations\StudentAccessAuthorizer;
@@ -358,33 +359,42 @@ class LearningPlanService
             throw ValidationException::withMessages(['item' => 'Approve this suggestion before assigning it.']);
         }
 
-        try {
-            $payload = [
-                'kind' => $item->kind,
-                'hifz_category' => $item->hifz_category,
-                'student_id' => $plan->student_id,
-                'surah_number' => $item->surah_number,
-                'ayah_start' => $item->ayah_start,
-                'ayah_end' => $item->ayah_end,
-                'repetition_target' => $item->repetition_target,
-                'due_at' => $item->due_on?->toDateString() ?: $plan->ends_on?->toDateString() ?: today()->addDays(7)->toDateString(),
-                'feedback' => $item->instructions,
-                'instruction_audio_asset_id' => $item->instruction_audio_asset_id ? (int) $item->instruction_audio_asset_id : null,
-                'recitation_demo_audio_asset_id' => $item->recitation_demo_audio_asset_id ? (int) $item->recitation_demo_audio_asset_id : null,
+        $existing = app(LearningPlanHomeworkSync::class)->existingOpenAssignmentForItem($teacher, $plan, $item);
+        if ($existing instanceof TeacherAssignment) {
+            $existing->forceFill([
                 'learning_plan_id' => $plan->id,
                 'learning_plan_item_id' => $item->id,
-            ];
-            if (in_array((string) $item->activity, ['nazra', 'hifz', 'tajweed', 'revision'], true)) {
-                $payload['activity'] = $item->activity;
-                $payload['recording_required'] = in_array($item->activity, ['hifz', 'tajweed'], true);
+            ])->save();
+            $assignment = $existing;
+        } else {
+            try {
+                $payload = [
+                    'kind' => $item->kind,
+                    'hifz_category' => $item->hifz_category,
+                    'student_id' => $plan->student_id,
+                    'surah_number' => $item->surah_number,
+                    'ayah_start' => $item->ayah_start,
+                    'ayah_end' => $item->ayah_end,
+                    'repetition_target' => $item->repetition_target,
+                    'due_at' => $item->due_on?->toDateString() ?: $plan->ends_on?->toDateString() ?: today()->addDays(7)->toDateString(),
+                    'feedback' => $item->instructions,
+                    'instruction_audio_asset_id' => $item->instruction_audio_asset_id ? (int) $item->instruction_audio_asset_id : null,
+                    'recitation_demo_audio_asset_id' => $item->recitation_demo_audio_asset_id ? (int) $item->recitation_demo_audio_asset_id : null,
+                    'learning_plan_id' => $plan->id,
+                    'learning_plan_item_id' => $item->id,
+                ];
+                if (in_array((string) $item->activity, ['nazra', 'hifz', 'tajweed', 'revision'], true)) {
+                    $payload['activity'] = $item->activity;
+                    $payload['recording_required'] = in_array($item->activity, ['hifz', 'tajweed'], true);
+                }
+                $assignment = $this->assignments->create($teacher, $payload);
+            } catch (ValidationException $exception) {
+                // An equivalent open task already exists — keep the plan item planned with a note.
+                throw ValidationException::withMessages([
+                    'item' => $exception->errors()['assignment'][0]
+                        ?? 'Could not release this activity because a matching open task already exists.',
+                ]);
             }
-            $assignment = $this->assignments->create($teacher, $payload);
-        } catch (ValidationException $exception) {
-            // An equivalent open task already exists — keep the plan item planned with a note.
-            throw ValidationException::withMessages([
-                'item' => $exception->errors()['assignment'][0]
-                    ?? 'Could not release this activity because a matching open task already exists.',
-            ]);
         }
 
         $item->forceFill([

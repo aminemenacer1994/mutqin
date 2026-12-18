@@ -1021,11 +1021,36 @@ html[data-theme] :is(.teacher-dashboard, .learner-workspace) :focus-visible {
   min-width: 0;
 }
 
+.teacher-profile .teacher-messages-pane--student .teacher-pane__body,
+.teacher-profile .teacher-messages-layout--profile {
+  width: 100%;
+  max-width: none;
+}
 .teacher-profile .teacher-direct-thread--chat .teacher-direct-thread__head,
 .teacher-profile .teacher-direct-thread--chat .teacher-direct-thread__context,
-.teacher-profile .teacher-direct-thread--chat .teacher-direct-thread__composer,
 .teacher-profile .teacher-direct-thread--chat .teacher-direct-thread__list {
   padding-inline: 16px;
+}
+.teacher-profile .teacher-direct-thread--chat .teacher-direct-thread__composer {
+  width: 100%;
+  max-width: none;
+  padding: 12px 0 0;
+  margin: 0;
+  border-top: 1px solid var(--teacher-line);
+  border-radius: 0;
+}
+.teacher-profile .teacher-direct-thread--chat .teacher-direct-thread__composer textarea {
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+}
+.teacher-profile .teacher-direct-thread--chat .teacher-direct-thread__composer-foot {
+  padding-inline: 16px 16px;
+}
+.teacher-profile .teacher-direct-thread--chat .teacher-direct-thread__composer textarea {
+  padding-inline: 16px;
+  border-radius: 0;
+  border-inline: 0;
 }
 
 .teacher-profile .teacher-direct-thread--chat .teacher-direct-thread__list {

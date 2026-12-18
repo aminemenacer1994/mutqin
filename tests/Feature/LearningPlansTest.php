@@ -497,6 +497,139 @@ class LearningPlansTest extends TestCase
         $this->assertNull($learner['next_milestone']);
     }
 
+    public function test_teacher_approved_homework_updates_matching_plan_progress_once(): void
+    {
+        [$teacher, $student] = $this->classroom();
+        $createdHomework = $this->actingAs($teacher)->postJson(route('api.teacher.assignments.store'), [
+            'kind' => 'ai_recite',
+            'activity' => 'hifz',
+            'hifz_category' => 'sabaq',
+            'student_id' => $student->id,
+            'surah_number' => 1,
+            'ayah_start' => 1,
+            'ayah_end' => 3,
+            'due_at' => today()->addDays(2)->toDateString(),
+            'recording_required' => false,
+        ])->assertCreated()->json();
+
+        $plan = $this->actingAs($teacher)->postJson(route('api.teacher.learning-plans.store'), [
+            'student_id' => $student->id,
+            'title' => 'Manual homework plan',
+            'activate' => true,
+            'items' => [
+                [
+                    'activity' => 'hifz',
+                    'kind' => 'ai_recite',
+                    'hifz_category' => 'sabaq',
+                    'surah_number' => 1,
+                    'ayah_start' => 1,
+                    'ayah_end' => 3,
+                    'repetition_target' => 4,
+                    'due_on' => now()->addDays(2)->toDateString(),
+                    'instructions' => 'Keep the madd clear.',
+                ],
+                [
+                    'activity' => 'revision',
+                    'kind' => 'practice',
+                    'hifz_category' => 'sabqi',
+                    'surah_number' => 1,
+                    'ayah_start' => 1,
+                    'ayah_end' => 3,
+                    'due_on' => now()->addDays(3)->toDateString(),
+                ],
+            ],
+        ])->assertCreated()->json('plan');
+
+        $this->assertSame('active', $plan['status']);
+        $this->assertSame((int) $createdHomework['assignment']['id'], (int) $plan['items'][0]['teacher_assignment_id']);
+
+        $recipient = TeacherAssignmentRecipient::query()->findOrFail($createdHomework['recipients'][0]['id']);
+        $linked = $this->actingAs($teacher)
+            ->getJson(route('api.teacher.learning-plans.index', ['student_id' => $student->id]))
+            ->assertOk()
+            ->json('data.0');
+        $this->assertSame(0, $linked['progress']['activities_completed']);
+        $this->assertSame(0, $linked['progress']['validated_memorised_ayahs']);
+
+        $recipient->forceFill([
+            'status' => AssignmentStatus::AwaitingConfirmation->value,
+            'student_completed_at' => now(),
+        ])->save();
+
+        $submitted = $this->actingAs($teacher)
+            ->getJson(route('api.teacher.learning-plans.index', ['student_id' => $student->id]))
+            ->assertOk()
+            ->json('data.0');
+        $this->assertSame(0, $submitted['progress']['validated_memorised_ayahs']);
+
+        $this->actingAs($teacher)
+            ->postJson(route('api.teacher.assignment-recipients.approve', $recipient))
+            ->assertOk();
+
+        $approved = $this->actingAs($teacher)
+            ->getJson(route('api.teacher.learning-plans.index', ['student_id' => $student->id]))
+            ->assertOk()
+            ->json('data.0');
+        $this->assertSame(1, $approved['progress']['activities_completed']);
+        $this->assertSame(3, $approved['progress']['validated_memorised_ayahs']);
+        $this->assertNotSame('completed', $approved['items'][1]['display_status']);
+
+        $revisionRecipient = TeacherAssignmentRecipient::query()->findOrFail($plan['items'][1]['recipient_id']);
+        $revisionRecipient->forceFill([
+            'status' => AssignmentStatus::AwaitingConfirmation->value,
+            'student_completed_at' => now(),
+        ])->save();
+        $this->actingAs($teacher)
+            ->postJson(route('api.teacher.assignment-recipients.approve', $revisionRecipient))
+            ->assertOk();
+
+        $afterRevision = $this->actingAs($teacher)
+            ->getJson(route('api.teacher.learning-plans.index', ['student_id' => $student->id]))
+            ->assertOk()
+            ->json('data.0');
+        $this->assertSame(2, $afterRevision['progress']['activities_completed']);
+        $this->assertSame(3, $afterRevision['progress']['validated_memorised_ayahs']);
+    }
+
+    public function test_homework_form_prefills_from_the_next_learning_plan_item(): void
+    {
+        [$teacher, $student] = $this->classroom();
+        $plan = new LearningPlan;
+        $plan->forceFill([
+            'teacher_id' => $teacher->id,
+            'student_id' => $student->id,
+            'organisation_id' => $teacher->organisation_id,
+            'title' => 'Next lesson',
+            'cadence' => 'weekly',
+            'status' => 'active',
+            'starts_on' => today()->toDateString(),
+        ])->save();
+        $item = new LearningPlanItem;
+        $item->forceFill([
+            'learning_plan_id' => $plan->id,
+            'sort_order' => 1,
+            'origin' => 'assigned',
+            'item_status' => 'planned',
+            'kind' => 'practice',
+            'activity' => 'revision',
+            'hifz_category' => 'manzil',
+            'surah_number' => 67,
+            'ayah_start' => 1,
+            'ayah_end' => 4,
+            'repetition_target' => 5,
+            'due_on' => today()->addDay()->toDateString(),
+            'instructions' => 'Revise before Maghrib.',
+        ])->save();
+
+        $context = collect($this->actingAs($teacher)->getJson(route('api.teacher.students'))->assertOk()->json('data'))
+            ->firstWhere('id', $student->id)['lesson_context'];
+        $this->assertSame('plan', $context['source']);
+        $this->assertSame(67, $context['surah_number']);
+        $this->assertSame(5, $context['repetition_target']);
+        $this->assertSame('Revise before Maghrib.', $context['instructions']);
+        $this->assertSame($item->id, $context['learning_plan_item_id']);
+    }
+
     public function test_active_plan_conflicts_and_overdue_partial_progress_are_reported(): void
     {
         [$teacher, $student] = $this->classroom();

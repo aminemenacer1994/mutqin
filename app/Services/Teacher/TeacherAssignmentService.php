@@ -29,6 +29,7 @@ use App\Services\Organisations\StudentAccessAuthorizer;
 use App\Services\Parent\ParentGuardianFeedbackAcknowledgementService;
 use App\Services\RevisionReminders\RevisionReminderSyncService;
 use App\Services\Teacher\AssignmentSuggestions\AssignmentSuggestionService;
+use App\Support\AiReciteWordIssues;
 use App\Support\AppDateTime;
 use App\Support\AssignmentDisplayStatus;
 use App\Support\AssignmentListeningSettings;
@@ -196,9 +197,10 @@ class TeacherAssignmentService
 
             return $loaded;
         });
+        app(LearningPlanHomeworkSync::class)->linkOpenAssignment($teacher, $created);
         TeacherOverviewCache::forget((int) $teacher->id);
 
-        return $created;
+        return $created->fresh('recipients') ?? $created;
     }
 
     public function canManage(TeacherAssignment $assignment, bool $forUpdate = false): bool
@@ -846,7 +848,8 @@ class TeacherAssignmentService
                 $studentProgress,
             );
 
-            $this->syncLearningPlanAfterApproval($assignment);
+            app(LearningPlanHomeworkSync::class)->linkApprovedAssignment($teacher, $assignment->fresh('recipients') ?? $assignment);
+            $this->syncLearningPlanAfterApproval($assignment->fresh() ?? $assignment);
             $changed = true;
 
             return $locked->refresh()->load('assignment');
@@ -2573,7 +2576,7 @@ class TeacherAssignmentService
                 'has_recording' => (bool) ($audio['available'] ?? false),
                 'recording_url' => ($audio['available'] ?? false) ? ($audio['url'] ?? null) : null,
                 'attempt_id' => (int) $attempt->id,
-                'issues' => \App\Support\AiReciteWordIssues::fromAttempt($attempt),
+                'issues' => AiReciteWordIssues::fromAttempt($attempt),
             ];
         }
 

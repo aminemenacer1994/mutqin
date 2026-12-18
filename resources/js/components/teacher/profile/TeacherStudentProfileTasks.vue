@@ -126,6 +126,14 @@
         class="teacher-homework-detail__section"
         :aria-label="t('teacher.task_give_feedback')"
       >
+        <p
+          v-if="detailPhase === 'submitted' && reviewQueuePosition.total > 1"
+          class="teacher-homework-review-queue"
+          role="status"
+        >
+          <i class="bi bi-layers" aria-hidden="true"></i>
+          {{ t('teacher.task_feedback_queue_banner', { current: reviewQueuePosition.index, total: reviewQueuePosition.total }) }}
+        </p>
         <section v-if="detailPhase === 'submitted' && selectedSelfAssessment" class="teacher-student-tasks__self-assessment" :aria-label="t('teacher.assignment_self_assessment')">
           <div>
             <span>{{ t('teacher.assignment_self_assessment') }}</span>
@@ -178,11 +186,6 @@
           read-only
           :collapsible="false"
         />
-        <TeacherReopenHomework
-          v-if="detailPhase === 'done'"
-          :recipient="selectedAssignment"
-          @reopened="$emit('refresh')"
-        />
       </section>
 
       <p v-if="actionError" class="teacher-student-tasks__alert" role="alert">{{ actionError }}</p>
@@ -212,11 +215,14 @@
           :recording="composerState.recording"
           :has-draft="composerState.hasDraft"
           :can-send="composerState.canSend"
+          :has-next-review="hasNextReview"
+          :queue-position="reviewQueuePosition"
           @request-revision="requestRevision"
           @clear="$refs.composer?.clear()"
           @save-draft="$refs.composer?.saveDraft()"
           @send="$refs.composer?.send()"
-          @complete="markComplete"
+          @complete="markComplete(false)"
+          @complete-next="markComplete(true)"
         />
       </template>
       <template v-else-if="detailPhase === 'todo'" #footer>
@@ -269,6 +275,7 @@ import { teacherErrorMessage } from '../../../scripts/teacher/errors'
 import { i18nMixin } from '../../../mixins/i18nMixin'
 import { teacherViewportMixin } from '../../../mixins/teacherViewportMixin'
 import { learningApi } from '../../../scripts/api/learning'
+import { hasAnotherWaitingReview, nextWaitingReview, reviewQueuePosition } from '../../../scripts/teacher/homeworkReviewQueue'
 import {
   assignmentAttemptHelp,
   assignmentProgressLabel,
@@ -294,7 +301,6 @@ import TeacherTaskConversation from '../TeacherTaskConversation.vue'
 import DashIconButton from '../../shared/DashIconButton.vue'
 import TeacherHomeworkSubmissionWordingAudio from '../TeacherHomeworkSubmissionWordingAudio.vue'
 import TeacherHomeworkStudentProgressField from '../TeacherHomeworkStudentProgressField.vue'
-import TeacherReopenHomework from '../TeacherReopenHomework.vue'
 import { teacherSuggestionMixin } from '../../../scripts/teacher/suggestionHost'
 import TeacherDialog from '../TeacherDialog.vue'
 import TeacherEmpty from '../TeacherEmpty.vue'
@@ -311,7 +317,6 @@ export default {
     TeacherTaskConversation,
     TeacherHomeworkSubmissionWordingAudio,
     TeacherHomeworkStudentProgressField,
-    TeacherReopenHomework,
     TeacherDialog,
     TeacherEmpty,
     TeacherRecitationPlaybackReview,
@@ -424,6 +429,28 @@ export default {
       if (this.lifecycle === TASK_LIFECYCLE.COMPLETED) return 'done'
       if (this.lifecycle === TASK_LIFECYCLE.SUBMITTED || this.lifecycle === TASK_LIFECYCLE.NEEDS_REVIEW) return 'submitted'
       return 'todo'
+    },
+    hasNextReview() {
+      return hasAnotherWaitingReview(
+        this.assignments,
+        this.selectedAssignment?.id,
+        (item) => item.id,
+        (item) => {
+          const lifecycle = resolveTaskLifecycle(item)
+          return lifecycle === TASK_LIFECYCLE.SUBMITTED || lifecycle === TASK_LIFECYCLE.NEEDS_REVIEW
+        },
+      )
+    },
+    reviewQueuePosition() {
+      return reviewQueuePosition(
+        this.assignments,
+        this.selectedAssignment?.id,
+        (item) => item.id,
+        (item) => {
+          const lifecycle = resolveTaskLifecycle(item)
+          return lifecycle === TASK_LIFECYCLE.SUBMITTED || lifecycle === TASK_LIFECYCLE.NEEDS_REVIEW
+        },
+      )
     },
     savedStudentProgress() {
       return this.selectedAssignment?.student_progress_assessment?.status || ''
@@ -883,13 +910,24 @@ export default {
       if (!file) return
       this.recordSubmission(file)
     },
-    async markComplete() {
+    async markComplete(goNext = false) {
       if (!this.canComplete || this.actionBusy) return
       const composer = this.$refs.composer
       if (composer?.voiceState?.active) {
         this.actionError = this.t('teacher.finish_voice_note_before_save')
         return
       }
+      const nextItem = goNext
+        ? nextWaitingReview(
+          this.assignments,
+          this.selectedAssignment?.id,
+          (item) => item.id,
+          (item) => {
+            const lifecycle = resolveTaskLifecycle(item)
+            return lifecycle === TASK_LIFECYCLE.SUBMITTED || lifecycle === TASK_LIFECYCLE.NEEDS_REVIEW
+          },
+        )
+        : null
       this.actionBusy = 'complete'
       this.actionError = ''
       try {
@@ -906,6 +944,7 @@ export default {
         this.revisionNote = ''
         this.studentProgressDraft = ''
         this.$emit('refresh')
+        if (goNext && nextItem?.id) this.openTask(nextItem.id)
       } catch (error) {
         this.actionError = teacherErrorMessage(error, this.t.bind(this))
       } finally {

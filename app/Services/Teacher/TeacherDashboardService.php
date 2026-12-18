@@ -2,7 +2,6 @@
 
 namespace App\Services\Teacher;
 
-use App\Enums\AccountRole;
 use App\Enums\AnalyticsConsentStatus;
 use App\Enums\AssignmentKind;
 use App\Enums\AssignmentStatus;
@@ -11,25 +10,24 @@ use App\Enums\MembershipRole;
 use App\Enums\MembershipStatus;
 use App\Enums\OrganisationType;
 use App\Enums\RevisionRecommendationStatus;
+use App\Enums\TeacherHomeworkProgressStatus;
 use App\Enums\TeacherNoteKind;
 use App\Enums\UserSessionStatus;
 use App\Models\AiReciteAttempt;
 use App\Models\GroupMembership;
 use App\Models\LearningGroup;
-use App\Models\OrganisationMembership;
 use App\Models\LearningPlan;
 use App\Models\MemorisationAssessment;
 use App\Models\MemorisationPracticePlan;
 use App\Models\MemorisationProgress;
 use App\Models\MemorisationWeakSpot;
+use App\Models\OrganisationMembership;
 use App\Models\RevisionRecommendation;
 use App\Models\TeacherAssignment;
 use App\Models\TeacherAssignmentRecipient;
-use App\Services\Teacher\MushafAnnotationService;
 use App\Models\TeacherAttendanceRecord;
-use App\Models\TeacherNote;
-use App\Enums\TeacherHomeworkProgressStatus;
 use App\Models\TeacherHomeworkProgressAssessment;
+use App\Models\TeacherNote;
 use App\Models\TeacherRecitationAssessment;
 use App\Models\TeacherRecitationReview;
 use App\Models\User;
@@ -41,14 +39,15 @@ use App\Services\Learning\HomeworkLessonMonitor;
 use App\Services\Learning\StudentCircleService;
 use App\Services\Organisations\GroupMembershipService;
 use App\Services\Organisations\StudentAccessAuthorizer;
+use App\Support\AiReciteWordIssues;
 use App\Support\ProfileAvatar;
 use App\Support\QuranMetadata;
 use App\Support\Registration\OrganisationName;
 use App\Support\TeacherDashboardGuidance;
 use App\Support\TeacherFeatures;
+use App\Support\TeacherRecitationWordEvidence;
 use App\Support\TeacherStudentLessonContext;
 use App\Support\TeacherTaskState;
-use App\Support\TeacherRecitationWordEvidence;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -323,7 +322,7 @@ class TeacherDashboardService
         TeacherFeatures::abortUnlessEnabled();
 
         $days = in_array($days, [7, 30, 90], true) ? $days : 30;
-        $cacheKey = sprintf('teacher.overview.v13.%d.%d', (int) $teacher->id, $days);
+        $cacheKey = sprintf('teacher.overview.v14.%d.%d', (int) $teacher->id, $days);
 
         $payload = Cache::remember($cacheKey, 60, function () use ($teacher, $days) {
             $ids = $this->access->authorizedStudentIds($teacher)->all();
@@ -411,6 +410,8 @@ class TeacherDashboardService
                 'class_progress' => $this->classProgressJudgements($teacher, $ids, $days),
                 'homework' => $this->homework->rollup($homeworkSnapshots),
                 'outstanding_revision' => $this->outstandingRevision($teacher, $ids),
+                'awaiting_homework' => $this->awaitingHomework($teacher, $ids),
+                'overdue_homework' => $this->overdueHomework($teacher, $ids),
                 'revision_decisions' => $this->revisionDecisions($teacher),
                 'plan_progress' => $this->planProgress($teacher),
                 'hifz' => array_merge($hifz->classSummary($metrics), [
@@ -594,7 +595,6 @@ class TeacherDashboardService
         } elseif ($performance === 'none') {
             $rows = $rows->filter(fn (array $row) => $row['ai_success_rate'] === null)->values();
         }
-
 
         $scoreMin = $filters['score_min'] ?? null;
         if ($scoreMin !== null && $scoreMin !== '') {
@@ -986,7 +986,7 @@ class TeacherDashboardService
             ->whereHas('assignment')
             ->with(['assignment.teacher:id,name,account_role,organisation_id,deleted_at', 'assignment.organisation:id,name', 'assignment.learningGroup:id,name', 'assignment.notes.teacher:id,name', 'latestSelfAssessment'])
             ->orderByRaw("CASE WHEN status IN ('pending', 'overdue', 'in_progress') THEN 0 ELSE 1 END")
-            ->orderBy(\App\Models\TeacherAssignment::select('due_at')->whereColumn('teacher_assignments.id', 'teacher_assignment_recipients.teacher_assignment_id'))
+            ->orderBy(TeacherAssignment::select('due_at')->whereColumn('teacher_assignments.id', 'teacher_assignment_recipients.teacher_assignment_id'))
             ->orderBy('id')
             ->limit(50)
             ->get();
@@ -1004,7 +1004,7 @@ class TeacherDashboardService
                 ->whereHas('assignment')
                 ->with(['assignment.teacher:id,name,account_role,organisation_id,deleted_at', 'assignment.organisation:id,name', 'assignment.learningGroup:id,name', 'assignment.notes.teacher:id,name', 'latestSelfAssessment'])
                 ->orderByRaw("CASE WHEN status IN ('pending', 'overdue', 'in_progress') THEN 0 ELSE 1 END")
-                ->orderBy(\App\Models\TeacherAssignment::select('due_at')->whereColumn('teacher_assignments.id', 'teacher_assignment_recipients.teacher_assignment_id'))
+                ->orderBy(TeacherAssignment::select('due_at')->whereColumn('teacher_assignments.id', 'teacher_assignment_recipients.teacher_assignment_id'))
                 ->orderBy('id')
                 ->limit(50)
                 ->get();
@@ -2618,6 +2618,78 @@ class TeacherDashboardService
     }
 
     /**
+     * Homework waiting for this teacher's review.
+     *
+     * @param  list<int>  $ids
+     * @return list<array<string, mixed>>
+     */
+    private function awaitingHomework(User $teacher, array $ids): array
+    {
+        return $this->homeworkQueueRows($teacher, $ids, true, false);
+    }
+
+    /**
+     * Open homework whose due date has passed.
+     *
+     * @param  list<int>  $ids
+     * @return list<array<string, mixed>>
+     */
+    private function overdueHomework(User $teacher, array $ids): array
+    {
+        return $this->homeworkQueueRows($teacher, $ids, false, true);
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return list<array<string, mixed>>
+     */
+    private function homeworkQueueRows(User $teacher, array $ids, bool $awaitingReview, bool $overdueOnly): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        $rows = TeacherAssignmentRecipient::query()
+            ->whereIn('student_id', $ids)
+            ->where('status', '!=', AssignmentStatus::Completed->value)
+            ->where('status', '!=', AssignmentStatus::Cancelled->value)
+            ->whereHas('assignment', fn ($query) => $query->where('teacher_id', $teacher->id))
+            ->with(['assignment:id,surah_number,ayah_start,ayah_end,due_at,activity,hifz_category', 'student:id,name'])
+            ->latest('id')
+            ->limit(40)
+            ->get()
+            ->map(function (TeacherAssignmentRecipient $recipient) {
+                $assignment = $recipient->assignment;
+                $surah = (int) ($assignment->surah_number ?? 0);
+
+                return [
+                    'recipient_id' => (int) $recipient->id,
+                    'student_id' => (int) $recipient->student_id,
+                    'student_name' => $recipient->student?->name,
+                    'label' => QuranMetadata::passageLabel(
+                        $surah,
+                        (int) ($assignment->ayah_start ?? 0),
+                        (int) ($assignment->ayah_end ?? 0),
+                    ),
+                    'due_at' => $assignment?->due_at?->toIso8601String(),
+                    'overdue' => $this->assignments->isDateOverdue($recipient, $assignment),
+                    'status' => $this->assignments->lifecycleStatus($recipient),
+                    'awaiting_review' => $this->assignments->lifecycleStatus($recipient) === AssignmentStatus::AwaitingConfirmation->value,
+                ];
+            });
+
+        if ($awaitingReview) {
+            $rows = $rows->filter(fn (array $row) => $row['awaiting_review'] === true);
+        }
+        if ($overdueOnly) {
+            $rows = $rows->filter(fn (array $row) => $row['overdue'] === true && $row['awaiting_review'] !== true)
+                ->sortBy(fn (array $row) => (string) ($row['due_at'] ?? '9999'));
+        }
+
+        return $rows->take(6)->values()->all();
+    }
+
+    /**
      * Open revision recommendations this teacher still has to accept or assign.
      * Dismissed and already assigned rows stay out of the queue.
      *
@@ -3340,7 +3412,7 @@ class TeacherDashboardService
                         'from' => isset($attempt->ayah_range['from']) ? (int) $attempt->ayah_range['from'] : null,
                         'to' => isset($attempt->ayah_range['to']) ? (int) $attempt->ayah_range['to'] : null,
                     ] : null,
-                    'issues' => \App\Support\AiReciteWordIssues::fromAttempt($attempt),
+                    'issues' => AiReciteWordIssues::fromAttempt($attempt),
                     'assessment_status' => $attempt->assessment?->status,
                     'evidence' => $this->presentAttemptEvidence($attempt),
                 ];

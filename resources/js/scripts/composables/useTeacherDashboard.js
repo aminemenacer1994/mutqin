@@ -82,6 +82,7 @@ export function useTeacherDashboard(authRef) {
   const assignmentRows = ref([])
   const assignmentsSnapshotReady = ref(false)
   const assignmentEntryFilter = ref('all')
+  const assignmentReviewFocus = ref(null)
   const plansStudentId = ref('')
   const assignmentsLoading = ref(false)
   const assignmentsSettled = ref(false)
@@ -354,8 +355,18 @@ export function useTeacherDashboard(authRef) {
     const forceRefresh = options.force === true
     const fromReviews = nextView === 'reviews'
     if (fromReviews) nextView = 'assignments'
-    if (nextView !== 'assignments') assignmentEntryFilter.value = 'all'
-    else if (fromReviews) assignmentEntryFilter.value = 'submitted'
+    if (nextView !== 'assignments') {
+      assignmentEntryFilter.value = 'all'
+      assignmentReviewFocus.value = null
+    } else if (fromReviews) {
+      assignmentEntryFilter.value = 'submitted'
+      assignmentReviewFocus.value = null
+    } else if (options.assignmentStatus) {
+      assignmentEntryFilter.value = options.assignmentStatus
+      assignmentReviewFocus.value = Number(options.reviewRecipientId) || null
+    } else {
+      assignmentReviewFocus.value = null
+    }
     if (nextView === 'plans') {
       if (!options.keepPlanStudent) plansStudentId.value = ''
     }
@@ -978,6 +989,9 @@ export function useTeacherDashboard(authRef) {
     if (students.value.length || view.value === 'students') {
       jobs.push(loadStudents(Number(studentMeta.value.current_page || 1)))
     }
+    if (assignmentRoster.value.length) {
+      jobs.push(loadAssignmentRoster())
+    }
     if (affectsOpen && view.value === 'student') {
       jobs.push(loadProfile(openId, profileSection.value, false, { force: true }))
     }
@@ -1316,6 +1330,7 @@ export function useTeacherDashboard(authRef) {
     assignmentRows,
     assignmentsSnapshotReady,
     assignmentEntryFilter,
+    assignmentReviewFocus,
     plansStudentId,
     openPlans,
     assignmentsLoading,

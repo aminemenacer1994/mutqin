@@ -97,6 +97,7 @@
               @import-students="teacherBeta ? openStudentAdd() : openStudentImport()"
               @open-settings="openView('settings')"
               @review-recitation="reviewRecitation"
+              @review-homework="openHomeworkReview"
               @dismiss-guidance="dismissGuidance"
               @filter-progress="openStudentsByProgressJudgement"
             />
@@ -185,6 +186,8 @@
               :error="formError"
               :rows="assignmentRows"
               :initial-status-filter="assignmentEntryFilter"
+              :review-focus-id="assignmentReviewFocus"
+              @review-focus-consumed="clearReviewFocus"
               :loading="assignmentsLoading || !assignmentsSettled"
               :students="assignmentRoster.length ? assignmentRoster : students"
               :surahs="surahs"
@@ -546,6 +549,14 @@ export default {
       const id = typeof studentId === 'number' || typeof studentId === 'string' ? studentId : null
       dashboard.beginCreateAssignment(id)
     }
+    function openHomeworkReview(focus = {}) {
+      const recipientId = Number(focus?.recipientId)
+      if (!recipientId) return
+      dashboard.openView('assignments', { assignmentStatus: 'submitted', reviewRecipientId: recipientId })
+    }
+    function clearReviewFocus() {
+      dashboard.assignmentReviewFocus.value = null
+    }
     function reviewRecitation(focus = {}) {
       const studentId = Number(focus?.studentId)
       if (!studentId) return
@@ -583,6 +594,8 @@ export default {
       refreshAssignments,
       startAssignment,
       reviewRecitation,
+      openHomeworkReview,
+      clearReviewFocus,
       dismissGuidance: dashboard.dismissGuidance,
       studentImportOpen,
       studentImportResumeId,
