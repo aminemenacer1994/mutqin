@@ -240,6 +240,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/assignment-audio/{asset}/stream', [LearnerSupportController::class, 'assignmentInstructionAudio'])
             ->whereNumber('asset')
             ->name('api.assignment-audio.stream');
+        // Teachers, students and linked parents share this stream. Authorisation
+        // lives in TeacherAssignmentMessageAudioService; the student-only gate
+        // would 404 every teacher and parent playback request.
+        Route::get('/task-messages/{note}/audio', [LearnerSupportController::class, 'assignmentMessageAudio'])
+            ->name('api.task-messages.audio');
 
         Route::middleware('learner.teacher.section')->group(function () {
             Route::get('/me/circle', [LearnerCircleController::class, 'show'])->name('api.me.circle');
@@ -248,8 +253,6 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/me/memberships/{membership}/reject', [LearnerSupportController::class, 'rejectMembership'])->name('api.me.memberships.reject');
             Route::post('/me/class-invites/preview', [LearnerClassInviteController::class, 'preview'])->middleware('throttle:20,1,api-me-class-invites-preview')->name('api.me.class-invites.preview');
             Route::post('/me/class-invites/redeem', [LearnerClassInviteController::class, 'redeem'])->middleware('throttle:10,1,api-me-class-invites-redeem')->name('api.me.class-invites.redeem');
-            // Participants authorised in TeacherAssignmentMessageAudioService (teachers are not learning-network learners).
-            Route::get('/task-messages/{note}/audio', [LearnerSupportController::class, 'assignmentMessageAudio'])->name('api.task-messages.audio');
         });
 
         Route::middleware(['learner.teacher.section', 'learner.learning.network'])->group(function () {

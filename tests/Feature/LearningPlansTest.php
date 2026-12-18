@@ -7,13 +7,13 @@ use App\Enums\AnalyticsConsentStatus;
 use App\Enums\AssignmentStatus;
 use App\Enums\MembershipRole;
 use App\Enums\MembershipStatus;
+use App\Models\AiReciteAttempt;
 use App\Models\GroupMembership;
 use App\Models\LearningGroup;
 use App\Models\LearningPlan;
 use App\Models\LearningPlanItem;
 use App\Models\MemorisationWeakSpot;
 use App\Models\Organisation;
-use App\Models\AiReciteAttempt;
 use App\Models\TeacherAssignmentRecipient;
 use App\Models\User;
 use App\Services\Teacher\TeacherDashboardService;
@@ -534,8 +534,10 @@ class LearningPlansTest extends TestCase
 
         $this->actingAs($teacher)
             ->postJson(route('api.teacher.learning-plans.status', $second['id']), ['status' => 'active'])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['status']);
+            ->assertOk()
+            ->assertJsonPath('plan.status', 'active');
+        $this->assertSame('paused', LearningPlan::query()->findOrFail($active['id'])->status->value);
+        $this->assertSame(1, LearningPlan::query()->where('student_id', $student->id)->where('status', 'active')->count());
     }
 
     private function classroom(): array

@@ -5,19 +5,21 @@ namespace App\Http\Controllers\Api\Learning;
 use App\Http\Controllers\Controller;
 use App\Models\GroupMembership;
 use App\Models\LearningGroup;
+use App\Models\TeacherAssignmentAudioAsset;
 use App\Models\TeacherAssignmentRecipient;
 use App\Models\TeacherNote;
 use App\Models\User;
 use App\Services\Learning\LearnerConnectionGate;
+use App\Services\Learning\StudentAssignmentListService;
 use App\Services\Learning\StudentCircleService;
 use App\Services\Organisations\GroupMembershipService;
 use App\Services\Teacher\StudentSelfAssessmentService;
-use App\Models\TeacherAssignmentAudioAsset;
 use App\Services\Teacher\TeacherAssignmentInstructionAudioService;
 use App\Services\Teacher\TeacherAssignmentMessageAudioService;
 use App\Services\Teacher\TeacherAssignmentService;
 use App\Services\Teacher\TeacherDashboardService;
 use App\Services\Teacher\TeacherDirectMessageService;
+use App\Support\ParentFeatures;
 use App\Support\TeacherFeatures;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,7 +38,7 @@ class LearnerSupportController extends Controller
             ->header('Cache-Control', 'private, no-store, no-cache, must-revalidate');
     }
 
-    public function assignment(Request $request, int $recipient, \App\Services\Learning\StudentAssignmentListService $list): JsonResponse
+    public function assignment(Request $request, int $recipient, StudentAssignmentListService $list): JsonResponse
     {
         TeacherFeatures::abortUnlessEnabled();
         $student = $request->user();
@@ -46,7 +48,7 @@ class LearnerSupportController extends Controller
             ->header('Cache-Control', 'private, no-store');
     }
 
-    public function assignments(Request $request, \App\Services\Learning\StudentAssignmentListService $list): JsonResponse
+    public function assignments(Request $request, StudentAssignmentListService $list): JsonResponse
     {
         TeacherFeatures::abortUnlessEnabled();
         $user = $request->user();
@@ -271,6 +273,8 @@ class LearnerSupportController extends Controller
         TeacherNote $note,
         TeacherAssignmentMessageAudioService $audio,
     ): Response {
+        // Teachers, students and linked parents share this stream.
+        abort_unless(TeacherFeatures::enabled() || ParentFeatures::enabled(), 404);
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 

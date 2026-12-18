@@ -11,12 +11,14 @@ use App\Enums\TeacherNoteKind;
 use App\Models\AiReciteAttempt;
 use App\Models\GroupMembership;
 use App\Models\LearningGroup;
+use App\Models\LearningPlan;
 use App\Models\MemorisationAssessment;
 use App\Models\MemorisationPracticePlan;
 use App\Models\MemorisationWeakSpot;
 use App\Models\Organisation;
 use App\Models\OrganisationMembership;
 use App\Models\ParentStudentLink;
+use App\Models\RevisionReminder;
 use App\Models\TeacherAssignment;
 use App\Models\TeacherAssignmentRecipient;
 use App\Models\TeacherAttendanceRecord;
@@ -24,11 +26,14 @@ use App\Models\TeacherNote;
 use App\Models\User;
 use App\Models\UserSession;
 use App\Services\Organisations\GroupMembershipService;
+use App\Services\RevisionReminders\RevisionReminderSyncService;
+use App\Services\Teacher\TeacherAssignmentService;
 use App\Support\DemoRecitationAudio;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class TeacherDashboardTest extends TestCase
@@ -1475,7 +1480,7 @@ class TeacherDashboardTest extends TestCase
             ->assertOk();
 
         $duringRevision = TeacherAssignmentRecipient::query()->findOrFail($recipientId);
-        $this->assertSame('needs_correction', app(\App\Services\Teacher\TeacherAssignmentService::class)->reviewState($duringRevision));
+        $this->assertSame('needs_correction', app(TeacherAssignmentService::class)->reviewState($duringRevision));
         $this->assertCount(1, $duringRevision->completion_evidence['reviews']);
         $this->assertSame('Repeat ayah 2.', $duringRevision->completion_evidence['reviews'][0]['note']);
 
@@ -2083,7 +2088,12 @@ class TeacherDashboardTest extends TestCase
         $this->actingAs($user)->get(route('dashboard'))->assertOk();
         $this->actingAs($user)->get(route('progress.dashboard'))->assertOk();
         $this->actingAs($user)->getJson(route('api.me.support'))->assertNotFound();
-        $this->actingAs($user)->getJson(route('api.me.circle'))->assertOk();
+        $this->actingAs($user)->getJson(route('api.me.circle'))->assertNotFound();
+
+        $student = User::factory()->create([
+            'account_role' => AccountRole::Student->value,
+        ]);
+        $this->actingAs($student)->getJson(route('api.me.circle'))->assertOk();
     }
 
     public function test_attendance_is_teacher_recorded_roster_scoped_and_does_not_change_task_status(): void
@@ -2805,7 +2815,7 @@ class TeacherDashboardTest extends TestCase
     public function test_reopening_preserves_history_and_requires_a_new_submission_cycle(): void
     {
         [$teacher, $student, $recipient] = $this->approvedHomeworkForReopening();
-        $body = ['note' => 'Practise again.', 'review_version' => 1, 'client_request_id' => (string) \Illuminate\Support\Str::uuid()];
+        $body = ['note' => 'Practise again.', 'review_version' => 1, 'client_request_id' => (string) Str::uuid()];
         $url = route('api.teacher.assignment-recipients.reopen', $recipient);
         $this->actingAs($teacher)->postJson($url, $body)->assertOk()
             ->assertJsonPath('recipient.review_state', 'needs_correction')
@@ -2818,7 +2828,7 @@ class TeacherDashboardTest extends TestCase
         $this->postJson($url, $body)->assertOk()->assertJsonPath('recipient.review_version', 2);
         $this->postJson(route('api.teacher.assignment-recipients.approve', $recipient))->assertUnprocessable();
         $this->actingAs($student)->postJson(route('api.me.assignments.complete', $recipient))->assertUnprocessable();
-        app(\App\Services\Teacher\TeacherAssignmentService::class)->refreshStatuses($teacher, [$student->id]);
+        app(TeacherAssignmentService::class)->refreshStatuses($teacher, [$student->id]);
         $this->assertSame(AssignmentStatus::InProgress, $recipient->fresh()->status);
         AiReciteAttempt::query()->create([
             'user_id' => $student->id, 'teacher_assignment_recipient_id' => $recipient->id,
@@ -2830,7 +2840,7 @@ class TeacherDashboardTest extends TestCase
             ->assertOk()->assertJsonPath('recipient.review_state', 'approved')->assertJsonPath('recipient.review_version', 3);
         // A delayed retry of the first reopening must never undo the new approval.
         $this->postJson($url, $body)->assertOk()->assertJsonPath('recipient.review_state', 'approved');
-        $body['client_request_id'] = (string) \Illuminate\Support\Str::uuid();
+        $body['client_request_id'] = (string) Str::uuid();
         $this->postJson($url, $body)->assertUnprocessable();
         $body['review_version'] = 3;
         $this->postJson($url, $body)->assertOk()->assertJsonPath('recipient.review_version', 4)
@@ -2841,7 +2851,7 @@ class TeacherDashboardTest extends TestCase
     public function test_reopening_requires_owner_consent_and_completed_state(): void
     {
         [$teacher, $student, $recipient] = $this->approvedHomeworkForReopening();
-        $body = ['review_version' => 1, 'client_request_id' => (string) \Illuminate\Support\Str::uuid()];
+        $body = ['review_version' => 1, 'client_request_id' => (string) Str::uuid()];
         $url = route('api.teacher.assignment-recipients.reopen', $recipient);
         $other = User::factory()->create(['account_role' => AccountRole::Teacher->value]);
         $this->actingAs($other)->postJson($url, $body)->assertNotFound();
@@ -2861,7 +2871,7 @@ class TeacherDashboardTest extends TestCase
         [$teacher, $student, $recipient] = $this->approvedHomeworkForReopening();
         $recipient->assignment->forceFill(['recording_required' => true])->save();
         $this->actingAs($teacher)->postJson(route('api.teacher.assignment-recipients.reopen', $recipient), [
-            'review_version' => 1, 'client_request_id' => (string) \Illuminate\Support\Str::uuid(),
+            'review_version' => 1, 'client_request_id' => (string) Str::uuid(),
         ])->assertOk();
         $attempt = AiReciteAttempt::query()->create([
             'user_id' => $student->id, 'teacher_assignment_recipient_id' => $recipient->id,
@@ -2880,16 +2890,16 @@ class TeacherDashboardTest extends TestCase
     public function test_reopening_reactivates_completed_plan_and_reminder(): void
     {
         [$teacher, $student, $recipient] = $this->approvedHomeworkForReopening();
-        $plan = new \App\Models\LearningPlan;
+        $plan = new LearningPlan;
         $plan->forceFill(['teacher_id' => $teacher->id, 'student_id' => $student->id,
             'organisation_id' => $teacher->organisation_id, 'title' => 'Reopening plan',
             'cadence' => 'weekly', 'starts_on' => today(), 'status' => 'completed'])->save();
         $recipient->assignment->forceFill(['learning_plan_id' => $plan->id])->save();
-        $reminders = app(\App\Services\RevisionReminders\RevisionReminderSyncService::class);
-        $reminder = \App\Models\RevisionReminder::query()->where('teacher_assignment_recipient_id', $recipient->id)->firstOrFail();
+        $reminders = app(RevisionReminderSyncService::class);
+        $reminder = RevisionReminder::query()->where('teacher_assignment_recipient_id', $recipient->id)->firstOrFail();
         $this->assertSame('completed', $reminder->status->value);
         $this->actingAs($teacher)->postJson(route('api.teacher.assignment-recipients.reopen', $recipient), [
-            'review_version' => 1, 'client_request_id' => (string) \Illuminate\Support\Str::uuid(),
+            'review_version' => 1, 'client_request_id' => (string) Str::uuid(),
         ])->assertOk();
         $this->assertSame('active', $plan->fresh()->status->value);
         $this->assertTrue($reminder->fresh()->isOpen());
@@ -2899,7 +2909,7 @@ class TeacherDashboardTest extends TestCase
     public function test_reopening_does_not_activate_two_plans_or_unarchive_an_old_plan(): void
     {
         [$teacher, $student, $recipient] = $this->approvedHomeworkForReopening();
-        $plan = new \App\Models\LearningPlan;
+        $plan = new LearningPlan;
         $plan->forceFill(['teacher_id' => $teacher->id, 'student_id' => $student->id,
             'organisation_id' => $teacher->organisation_id, 'title' => 'Old plan',
             'cadence' => 'weekly', 'starts_on' => today(), 'status' => 'completed'])->save();
@@ -2907,14 +2917,14 @@ class TeacherDashboardTest extends TestCase
         $active->forceFill(['title' => 'Current plan', 'status' => 'active'])->save();
         $recipient->assignment->forceFill(['learning_plan_id' => $plan->id])->save();
         $this->actingAs($teacher)->postJson(route('api.teacher.assignment-recipients.reopen', $recipient), [
-            'review_version' => 1, 'client_request_id' => (string) \Illuminate\Support\Str::uuid(),
+            'review_version' => 1, 'client_request_id' => (string) Str::uuid(),
         ])->assertOk();
         $this->assertSame('paused', $plan->fresh()->status->value);
         $this->assertSame('active', $active->fresh()->status->value);
         $plan->forceFill(['status' => 'archived'])->save();
         $recipient->refresh()->forceFill(['status' => AssignmentStatus::Completed, 'completed_at' => now()])->save();
         $this->postJson(route('api.teacher.assignment-recipients.reopen', $recipient), [
-            'review_version' => 2, 'client_request_id' => (string) \Illuminate\Support\Str::uuid(),
+            'review_version' => 2, 'client_request_id' => (string) Str::uuid(),
         ])->assertOk();
         $this->assertSame('archived', $plan->fresh()->status->value);
     }
