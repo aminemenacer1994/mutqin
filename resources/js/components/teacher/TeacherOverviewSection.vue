@@ -104,6 +104,7 @@ export default {
       ].filter(group => group.items.length)
     },
     attentionRows() {
+      if (this.mobileShell) return []
       const queued = new Set(this.actionQueue.map((item) => item.studentId))
       return this.attentionSource.filter((student) => !queued.has(Number(student.id)))
     },

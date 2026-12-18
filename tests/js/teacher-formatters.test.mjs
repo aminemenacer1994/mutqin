@@ -176,6 +176,16 @@ assert.equal(teacherActionQueue({
   review_queue: { actionable: [1, 2, 3, 4, 5, 6].map((id) => ({ id, student_id: id, student_name: `S${id}` })) },
 }).length, 5)
 
+const deduped = teacherActionQueue({
+  review_queue: { actionable: [] },
+  outstanding_revision: [
+    { recipient_id: 10, student_id: 6, student_name: 'Noor', label: 'Al-Mulk · 1–4', overdue: true, due_at: '2026-11-01' },
+    { recipient_id: 11, student_id: 6, student_name: 'Noor', label: 'Al-Qalam · 1–2', overdue: true, due_at: '2026-11-05' },
+  ],
+})
+assert.equal(deduped.length, 1)
+assert.equal(deduped[0].studentId, 6)
+
 assert.equal(studentInitial(''), '?')
 assert.equal(studentInitial('Yusuf'), 'Y')
 assert.equal(studentInitial('Amina Khan'), 'AK')

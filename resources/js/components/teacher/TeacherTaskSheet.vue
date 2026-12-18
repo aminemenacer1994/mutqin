@@ -101,8 +101,9 @@
           <p v-if="showDueError" :id="`${formId}-due-error`" class="text-danger small mb-0 mt-1" role="alert">{{ dueError }}</p>
         </div>
         </div>
-        <div class="teacher-form-field teacher-form-field--full">
-          <label class="form-label" :for="`${formId}-feedback`">{{ t('teacher.feedback') }} <span class="text-body-secondary fw-normal">{{ t('teacher.optional_short') }}</span></label>
+        <component :is="mobileShell ? 'details' : 'div'" class="teacher-form-field teacher-form-field--full teacher-task-form__optional" @toggle="keepRecordingVisible">
+          <summary v-if="mobileShell">{{ t('teacher.feedback') }} <span class="text-body-secondary fw-normal">{{ t('teacher.optional_short') }}</span><i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+          <label class="form-label" :class="{ 'visually-hidden': mobileShell }" :for="`${formId}-feedback`">{{ t('teacher.feedback') }} <span class="text-body-secondary fw-normal">{{ t('teacher.optional_short') }}</span></label>
           <textarea :id="`${formId}-feedback`" class="form-control" :value="form.feedback" rows="2" maxlength="2000" :placeholder="t('teacher.task_message_prompt')" @input="patch('feedback', $event.target.value)"></textarea>
           <div class="teacher-task-form__voice-instruction mt-2">
             <TeacherAudioFeedbackPlayer
@@ -130,7 +131,7 @@
             </div>
             <p class="text-body-secondary small mb-0">{{ t('teacher.assignment_voice_instruction_help') }}</p>
           </div>
-        </div>
+        </component>
       </div>
     </form>
     <template #footer>
@@ -147,6 +148,7 @@
 
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
+import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
 import TeacherDialog from './TeacherDialog.vue'
 import TeacherSurahSelect from './TeacherSurahSelect.vue'
 import TeacherVoiceNoteControls from './TeacherVoiceNoteControls.vue'
@@ -173,7 +175,7 @@ export default {
     TeacherVoiceNoteControls,
     TeacherAudioFeedbackPlayer,
   },
-  mixins: [i18nMixin],
+  mixins: [i18nMixin, teacherViewportMixin],
   props: {
     open: { type: Boolean, default: false },
     editing: { type: Boolean, default: false },
@@ -333,6 +335,9 @@ export default {
     },
   },
   methods: {
+    keepRecordingVisible(event) {
+      if (this.mobileShell && this.instructionVoiceState?.active && !event.target.open) event.target.open = true
+    },
     openStudentOptions() {
       window.clearTimeout(this.studentBlurTimer)
       if (!this.editing) this.studentOptionsOpen = true

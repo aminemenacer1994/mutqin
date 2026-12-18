@@ -55,3 +55,18 @@ export function mergeStoredWordingPercent(fromCounts, storedPercent) {
   }
   return score
 }
+
+export function simpleWordingPercent(matched, evaluated) {
+  const m = Number(matched)
+  const e = Number(evaluated)
+  if (!Number.isFinite(m) || !Number.isFinite(e) || e <= 0) return null
+  return Math.max(0, Math.min(100, Math.round((m / e) * 100)))
+}
+
+/** True when the scored % differs from matched ÷ evaluated (weighted / order rules). */
+export function wordingPercentNeedsMethodNote(score) {
+  if (!score || !Number.isFinite(Number(score.evaluated)) || score.evaluated <= 0) return false
+  if (score.percent == null || !Number.isFinite(Number(score.percent))) return false
+  const simple = simpleWordingPercent(score.matched, score.evaluated)
+  return simple != null && simple !== Math.round(Number(score.percent))
+}

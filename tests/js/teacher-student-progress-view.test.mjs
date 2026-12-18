@@ -10,11 +10,20 @@ import {
   teacherProgressStatusDetail,
   teacherProgressStatusLabel,
   teacherProgressStatusTone,
+  teacherProgressVerdictFacts,
   teacherProgressWindowRange,
   weakPassagesForDisplay,
 } from '../../resources/js/scripts/teacher/teacherStudentProgressView.js'
 
-const t = (key) => key
+const t = (key, params = {}) => {
+  if (key === 'teacher.progress_passage_ayahs' && params.surah) {
+    return `${params.surah} · ${params.start}–${params.end}`
+  }
+  if (key === 'teacher.progress_passage_ayah' && params.surah) {
+    return `${params.surah} · ${params.n}`
+  }
+  return key
+}
 
 test('default progress window is 30-day month', () => {
   assert.equal(TEACHER_PROGRESS_DEFAULT_WINDOW, 'month')
@@ -106,14 +115,16 @@ test('progress view shows teacher-confirmed window evidence only', () => {
   assert.match(view.recordRows[0].value, /Al-Fatiha/)
 })
 
-test('improving review status does not hide a flat recitation score', () => {
+test('improving review status does not hide a falling recitation score', () => {
   assert.equal(teacherProgressStatusTone({ key: 'improving' }), 'good')
-  const steady = teacherProgressAnswer(t, { key: 'improving' }, [
+  const falling = teacherProgressAnswer(t, { key: 'improving' }, [
     { direction: 'steady', first: 82, latest: 80, delta: -2 },
   ])
-  assert.equal(steady.trend, 'steady')
-  assert.equal(steady.headline, 'teacher.progress_answer_steady')
-  assert.equal(steady.conflict, 'teacher.progress_answer_conflict')
+  assert.equal(falling.trend, 'down')
+  assert.equal(falling.headline, 'teacher.progress_answer_down')
+  assert.equal(falling.detail, 'teacher.progress_answer_down_detail_conflict')
+  assert.equal(falling.action, 'teacher.progress_answer_down_action')
+  assert.equal(falling.conflict, '')
   const view = composeTeacherProgressView({
     hifz: {
       coverage: { learning_ayahs: 0, new_memorisation: { items: [] }, recent_revision: { items: [], ayahs: 0 }, older_revision: { items: [], ayahs: 0 } },
@@ -132,11 +143,17 @@ test('improving review status does not hide a flat recitation score', () => {
     t,
     formatWhen: (value) => value,
   })
-  assert.equal(view.answer.trend, 'steady')
-  assert.equal(view.answer.headline, 'teacher.progress_answer_steady')
+  assert.equal(view.answer.trend, 'down')
+  assert.equal(view.answer.headline, 'teacher.progress_answer_down')
   assert.equal(view.statusLabel, 'teacher.performance_status_improving')
-  assert.equal(view.cards[0].value, '80%')
-  assert.equal(view.cards.map((card) => card.key).join(','), 'accuracy,mistakes,new,revision')
+  assert.equal(view.verdictFacts.map((row) => row.key).join(','), 'change')
+  assert.equal(view.verdictFacts[0].value, '82% → 80%')
+  assert.equal(view.verdictFacts[0].tone, 'attention')
+  assert.deepEqual(view.verdictFacts[0].parts?.map((part) => part.tone), ['muted', '', 'attention'])
+  const facts = teacherProgressVerdictFacts(t, falling)
+  assert.equal(facts.length, 1)
+  assert.equal(facts[0].key, 'change')
+  assert.equal(view.cards.map((card) => card.key).join(','), 'mistakes,new,revision')
   assert.equal(view.chart.coords.length, 2)
   assert.equal(view.wordingRows[0].changeLabel, 'teacher.progress_score_down')
   assert.equal(view.wordingRows[0].meter, 80)

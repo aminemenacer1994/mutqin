@@ -9,7 +9,7 @@
   >
     <header class="teacher-page-header teacher-page-header--actions">
       <div>
-        <h1 class="teacher-page-header__title">{{ t(mobileShell ? 'teacher.tab_homework' : 'teacher.nav_assignments') }}<BetaTeacherTip section="assignments" /></h1>
+        <h1 class="teacher-page-header__title">{{ t('teacher.nav_assignments') }}<BetaTeacherTip section="assignments" /></h1>
       </div>
       <div class="teacher-page-header__aside d-flex flex-wrap align-items-center gap-2">
         <span class="teacher-page-count">{{ assignmentCount }} {{ t('teacher.nav_assignments') }}</span>
@@ -26,8 +26,8 @@
         :key="stat.id"
         type="button"
         class="teacher-homework-stat"
-        :class="[`is-${stat.tone}`, { 'is-active': statusFilter === stat.id }]"
-        :aria-pressed="statusFilter === stat.id ? 'true' : 'false'"
+        :class="[`is-${stat.tone}`, { 'is-active': activeStatusFilter === stat.id }]"
+        :aria-pressed="activeStatusFilter === stat.id ? 'true' : 'false'"
         :aria-describedby="stat.id === 'overdue' && overdueOverlaps ? 'teacher-assignment-overdue-note' : undefined"
         :data-sandbox-tour="stat.id === 'submitted' ? 'nav-assignments-review' : stat.id === 'all' ? 'nav-assignments' : null"
         @click="setStatusFilter(stat.id)"
@@ -62,6 +62,17 @@
       <div
         class="teacher-homework-toolbar__fields d-flex align-items-center gap-2"
       >
+        <label v-if="mobileShell" class="teacher-homework-field">
+          <span class="form-label">{{ t('teacher.task_filter_label') }}</span>
+          <select :value="mobileStatusFilter" class="form-select" @change="setStatusFilter($event.target.value)">
+            <option value="assigned">{{ t('teacher.task_filter_todo') }}</option>
+            <option value="submitted">{{ t('teacher.mobile_submitted') }}</option>
+            <option value="done">{{ t('teacher.task_filter_completed') }}</option>
+            <option value="overdue">{{ t('teacher.task_filter_overdue') }}</option>
+            <option value="progress">{{ t('teacher.task_filter_progress') }}</option>
+            <option value="all">{{ t('teacher.task_filter_all') }}</option>
+          </select>
+        </label>
         <label class="teacher-homework-field">
           <span class="visually-hidden">{{ t('teacher.student') }}</span>
           <select v-model="studentFilter" class="form-select form-select-sm">
@@ -538,6 +549,7 @@ export default {
       studentFilter: '',
       typeFilter: '',
       statusFilter: ['all', 'submitted', 'overdue', 'done'].includes(this.initialStatusFilter) ? this.initialStatusFilter : 'all',
+      mobileStatusFilter: ['submitted', 'progress', 'overdue', 'done'].includes(this.initialStatusFilter) ? this.initialStatusFilter : 'assigned',
       sortOrder: 'newest',
       feedbackOpen: false,
       detailItem: null,
@@ -629,7 +641,8 @@ export default {
     assignmentCount() {
       return this.flatItems.length
     },
-    hasActiveTaskFilters() { return Boolean(this.query || this.studentFilter || this.typeFilter || this.statusFilter !== 'all' || this.sortOrder !== 'newest') },
+    activeStatusFilter() { return this.mobileShell ? this.mobileStatusFilter : this.statusFilter },
+    hasActiveTaskFilters() { return Boolean(this.query || this.studentFilter || this.typeFilter || this.activeStatusFilter !== (this.mobileShell ? 'assigned' : 'all') || this.sortOrder !== 'newest') },
     detailPhase() {
       const item = this.detailItem
       if (!item) return ''
@@ -662,11 +675,9 @@ export default {
     mobileHomeworkStats() {
       const assigned = this.flatItems.filter(item => ![TASK_STATE.WAITING_REVIEW, TASK_STATE.DONE, TASK_STATE.CANCELLED].includes(item.taskStateBase)).length
       return [
+        { id: 'assigned', label: this.t('teacher.task_filter_todo'), count: assigned, tone: 'neutral' },
         { id: 'submitted', label: this.t('teacher.mobile_submitted'), count: this.taskFilters.find(row => row.id === 'submitted')?.count || 0, tone: 'warn' },
-        { id: 'assigned', label: this.t('teacher.mobile_assigned'), count: assigned, tone: 'neutral' },
         { id: 'done', label: this.t('teacher.task_filter_completed'), count: this.taskFilters.find(row => row.id === 'done')?.count || 0, tone: 'good' },
-        { id: 'overdue', label: this.t('teacher.task_filter_overdue'), count: this.taskFilters.find(row => row.id === 'overdue')?.count || 0, tone: 'danger' },
-        { id: 'all', label: this.t('teacher.task_filter_all'), count: this.flatItems.length, tone: 'neutral' },
       ]
     },
     homeworkStats() {
@@ -785,14 +796,14 @@ export default {
         if (!needle) return true
         return item.title.toLowerCase().includes(needle) || item.studentName.toLowerCase().includes(needle)
       })
-      const filtered = this.statusFilter === 'all'
+      const filtered = this.activeStatusFilter === 'all'
         ? items
         : items.filter((item) => {
-          if (this.statusFilter === 'assigned') return ![TASK_STATE.WAITING_REVIEW, TASK_STATE.DONE, TASK_STATE.CANCELLED].includes(item.taskStateBase)
-          if (this.statusFilter === 'done') return item.taskStateBase === TASK_STATE.DONE
-          if (this.statusFilter === 'overdue') return item.taskStateDisplay === TASK_STATE.OVERDUE
-          if (this.statusFilter === 'progress') return item.taskStateBase === TASK_STATE.IN_PROGRESS || item.taskStateBase === TASK_STATE.NEEDS_CORRECTION
-          if (this.statusFilter === 'submitted') return item.taskStateBase === TASK_STATE.WAITING_REVIEW
+          if (this.activeStatusFilter === 'assigned') return ![TASK_STATE.WAITING_REVIEW, TASK_STATE.DONE, TASK_STATE.CANCELLED].includes(item.taskStateBase)
+          if (this.activeStatusFilter === 'done') return item.taskStateBase === TASK_STATE.DONE
+          if (this.activeStatusFilter === 'overdue') return item.taskStateDisplay === TASK_STATE.OVERDUE
+          if (this.activeStatusFilter === 'progress') return item.taskStateBase === TASK_STATE.IN_PROGRESS || item.taskStateBase === TASK_STATE.NEEDS_CORRECTION
+          if (this.activeStatusFilter === 'submitted') return item.taskStateBase === TASK_STATE.WAITING_REVIEW
           return item.taskStateBase === TASK_STATE.NOT_STARTED
         })
       return filtered.sort((a, b) => {
@@ -1224,14 +1235,16 @@ export default {
       }
     },
     setStatusFilter(filter) {
-      this.statusFilter = filter
+      if (this.mobileShell) this.mobileStatusFilter = filter
+      else this.statusFilter = filter
       this.page = 1
     },
     resetFilters() {
       this.query = ''
       this.studentFilter = ''
       this.typeFilter = ''
-      this.statusFilter = 'all'
+      if (this.mobileShell) this.mobileStatusFilter = 'assigned'
+      else this.statusFilter = 'all'
       this.sortOrder = 'newest'
       this.page = 1
     },

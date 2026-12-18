@@ -416,7 +416,11 @@
       :close-label="t('teacher.close')"
       @close="monthOpen = false"
     >
-      <div class="teacher-attendance__month-grid" role="grid" :aria-label="t('teacher.attendance_calendar')">
+      <label v-if="mobileShell" class="d-grid gap-2">
+        <span>{{ t('teacher.attendance_schedule_date') }}</span>
+        <input class="form-control" type="date" :value="focusDay" @change="pickCalendarDay({ date: $event.target.value, inMonth: true })">
+      </label>
+      <div v-else class="teacher-attendance__month-grid" role="grid" :aria-label="t('teacher.attendance_calendar')">
         <span
           v-for="label in weekdayLabels"
           :key="label"

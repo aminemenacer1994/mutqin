@@ -109,24 +109,23 @@
               </div>
             </div>
           </div>
-          <div v-if="section === 'memorisation' && !sectionRefreshing" class="teacher-stack teacher-profile-progress">
-            <header class="teacher-profile-progress__head">
-              <h2 class="teacher-profile-progress__title">{{ t('teacher.tab_progress') }}<BetaTeacherTip section="progress" /></h2>
-            </header>
-            <div class="teacher-profile-progress__body card">
-              <div class="card-body">
-                <TeacherHifzProgress
-                  :student-id="profile.student.id"
-                  :learner-name="profileLearnerFirstName"
-                  :time-zone="viewerTimeZone"
-                  :hifz="profileHifz"
-                  :learning-status="profileLearningStatus"
-                  :last-teacher-assessment="profileLastTeacherAssessment"
-                  :format-when="formatWhen"
-                  @assign="$emit('prefill-recommendation', $event)"
-                />
-              </div>
-            </div>
+          <div
+            v-if="section === 'memorisation' && !sectionRefreshing"
+            class="teacher-profile-progress teacher-profile-progress--tab"
+          >
+            <TeacherHifzProgress
+              profile-layout
+              :student-id="profile.student.id"
+              :learner-name="profileLearnerFirstName"
+              :time-zone="viewerTimeZone"
+              :hifz="profileHifz"
+              :learning-status="profileLearningStatus"
+              :last-teacher-assessment="profileLastTeacherAssessment"
+              :format-when="formatWhen"
+              @assign="$emit('prefill-recommendation', $event)"
+            >
+              <template #beta-tip><BetaTeacherTip section="progress" /></template>
+            </TeacherHifzProgress>
           </div>
           <div v-if="section === 'plans' && !sectionRefreshing" class="teacher-stack teacher-profile-plans">
             <header class="teacher-profile-progress__head">

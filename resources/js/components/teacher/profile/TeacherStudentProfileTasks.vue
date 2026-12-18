@@ -6,7 +6,14 @@
         <h2>{{ t('teacher.student_tasks_title') }}</h2>
       </div>
       <div v-if="taskRows.length" class="teacher-student-tasks__filters-bar">
-        <div class="teacher-student-tasks__filters" role="group" :aria-label="t('teacher.task_filter_label')">
+        <label v-if="mobileShell" class="teacher-student-tasks__mobile-filter">
+          <span class="visually-hidden">{{ t('teacher.task_filter_label') }}</span>
+          <select v-model="activeFilter" class="form-select">
+            <option v-for="filter in progressFilters" :key="filter.id" :value="filter.id">{{ filter.id === 'submitted' ? t('teacher.mobile_submitted') : filter.label }} ({{ filter.count }})</option>
+            <option value="overdue">{{ t('teacher.task_filter_overdue') }} ({{ counts.overdue }})</option>
+          </select>
+        </label>
+        <div v-else class="teacher-student-tasks__filters" role="group" :aria-label="t('teacher.task_filter_label')">
           <button
             v-for="filter in progressFilters"
             :key="filter.id"
@@ -242,6 +249,7 @@
 <script>
 import { teacherErrorMessage } from '../../../scripts/teacher/errors'
 import { i18nMixin } from '../../../mixins/i18nMixin'
+import { teacherViewportMixin } from '../../../mixins/teacherViewportMixin'
 import { learningApi } from '../../../scripts/api/learning'
 import {
   assignmentAttemptHelp,
@@ -288,7 +296,7 @@ export default {
     TeacherTaskDetailBreakdown,
     TeacherWorkspaceSkeleton,
   },
-  mixins: [i18nMixin, teacherSuggestionMixin],
+  mixins: [i18nMixin, teacherViewportMixin, teacherSuggestionMixin],
   props: {
     profile: { type: Object, required: true },
     formatWhen: { type: Function, required: true },

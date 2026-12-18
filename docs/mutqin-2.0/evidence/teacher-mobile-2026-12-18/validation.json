@@ -1,0 +1,65 @@
+{
+  "date": "2026-12-18",
+  "mobile_cases": 196,
+  "mobile_overflow_cases": 0,
+  "mobile_small_target_cases": 0,
+  "desktop_pairs": 112,
+  "desktop_passed": 104,
+  "desktop_differences": [
+    {
+      "filename": "profile-memorisation-1024-light.png",
+      "message": "Desktop profile-memorisation-1024-light.png: {\"dimensions\":false}"
+    },
+    {
+      "filename": "profile-memorisation-1024-dark.png",
+      "message": "Desktop profile-memorisation-1024-dark.png: {\"dimensions\":false}"
+    },
+    {
+      "filename": "profile-memorisation-1280-light.png",
+      "message": "Desktop profile-memorisation-1280-light.png: {\"dimensions\":false}"
+    },
+    {
+      "filename": "profile-memorisation-1280-dark.png",
+      "message": "Desktop profile-memorisation-1280-dark.png: {\"dimensions\":false}"
+    },
+    {
+      "filename": "profile-memorisation-1440-light.png",
+      "message": "Desktop profile-memorisation-1440-light.png: {\"dimensions\":false}"
+    },
+    {
+      "filename": "profile-memorisation-1440-dark.png",
+      "message": "Desktop profile-memorisation-1440-dark.png: {\"dimensions\":false}"
+    },
+    {
+      "filename": "profile-memorisation-1920-light.png",
+      "message": "Desktop profile-memorisation-1920-light.png: {\"dimensions\":false}"
+    },
+    {
+      "filename": "profile-memorisation-1920-dark.png",
+      "message": "Desktop profile-memorisation-1920-dark.png: {\"dimensions\":false}"
+    }
+  ],
+  "other_role_pairs_passed": 36,
+  "nested_dialog_cases_passed": 120,
+  "php_tests_passed": 21,
+  "php_assertions": 342,
+  "source_sha256": {
+    "resources/js/styles/teacher-mobile.css": "a9949ade5a2f4bc1c079b461e230f12a9672b85cb03d27369a0977915198c90a",
+    "resources/js/scripts/teacher/constants.js": "cd4f33cee497eefdac2c957608c7ca7cac4638b368fe1e8972075649c7a4e172",
+    "resources/js/components/teacher/TeacherAssignmentsSection.vue": "6cdcdcdf9cf0ebca497895666d83a04f7d7869d0a2d732b03333bdbec6e630e0",
+    "resources/js/components/teacher/TeacherAttendanceSection.vue": "69e9464a7aa5762259da6b57f6578fc95f0eb951024735379919f34e85a950da",
+    "resources/js/components/teacher/TeacherTaskSheet.vue": "245a20fad3ca616c079231b7c857e2e7cd4a0fb7862bb5132c5a6b9ccb5162a6",
+    "resources/js/components/teacher/TeacherAddStudent.vue": "3654f6bfe8043f6ad6ce94be8f18e3ce148a45558cf96d75030878c6e45f59a7",
+    "resources/js/components/teacher/profile/TeacherStudentProfileTasks.vue": "e1c072acef46be26820aa7f417a4331dc4bef02b1f0f5d482891f1704e016996",
+    "resources/js/components/teacher/profile/TeacherStudentProfileMessages.vue": "af89bdd962bf1e5b22002df5eea538afb0d3cc8109ad93cb87dfee628e24ae58"
+  },
+  "mobile_only_build": {
+    "mobile_cases": 196,
+    "mobile_overflow_cases": 0,
+    "mobile_small_target_cases": 0,
+    "desktop_pairs": 112,
+    "desktop_differences": [],
+    "result": "passed"
+  },
+  "teacher_mobile_css_changes_scoped": 132
+}

@@ -14,7 +14,7 @@ export const TEACHER_NAV = [
     id: 'assignments',
     label: 'teacher.nav_assignments_desk',
     shortLabel: 'teacher.nav_assignments_short',
-    mobileLabel: 'teacher.tab_homework',
+    mobileLabel: 'teacher.nav_assignments_short',
     icon: 'bi bi-journal-text',
   },
   { id: 'plans', label: 'teacher.nav_plans', shortLabel: 'teacher.nav_plans_short', icon: 'bi bi-calendar-week', mobile: false },

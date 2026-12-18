@@ -390,6 +390,7 @@ export function teacherActionQueue(overview = {}, students = []) {
     const studentId = Number(item.studentId || 0)
     const recordId = Number(item.recordId || 0)
     if (items.some((row) => row.kind === item.kind && row.studentId === studentId && row.recordId === recordId)) return
+    if (item.kind !== 'recitation' && studentId > 0 && items.some((row) => row.studentId === studentId)) return
     items.push({ ...item, studentId, recordId })
     if (studentId > 0) seenStudents.add(studentId)
   }

@@ -1,68 +1,63 @@
 <template>
-  <section class="teacher-progress" :aria-label="t('teacher.hifz_progress_title')">
-    <section class="teacher-progress__summary" :aria-label="model.answer.headline">
-      <header class="teacher-progress__summary-head">
-        <div class="teacher-progress__chart-head">
-          <h3 class="teacher-progress__status" :class="`is-${model.answer.trend}`">
-            <i v-if="model.answer.trend === 'up'" class="bi bi-graph-up-arrow" aria-hidden="true"></i>
-            <i v-else-if="model.answer.trend === 'down'" class="bi bi-graph-down-arrow" aria-hidden="true"></i>
-            {{ model.answer.headline }}
-          </h3>
-          <p v-if="model.answer.detail">{{ model.answer.detail }}</p>
-        </div>
-        <div v-if="loadPeriodEvidence || passageOptions.length" class="teacher-progress__controls">
-          <label v-if="passageOptions.length" class="teacher-progress__passage-filter">
-            <span class="visually-hidden">{{ t('teacher.review_filter_label') }}</span>
-            <select
-              v-model="selectedPassageKey"
-              class="teacher-progress__select"
-              :aria-label="t('teacher.review_filter_label')"
-            >
-              <option value="">{{ t('teacher.learning_all_passages') }}</option>
-              <option v-for="option in passageOptions" :key="option.key" :value="option.key">{{ option.label }}</option>
-            </select>
-          </label>
-          <div v-if="loadPeriodEvidence" class="teacher-progress__window" role="group" :aria-label="t('teacher.hifz_period')">
-            <button
-              v-for="option in windowOptions"
-              :key="option.id"
-              type="button"
-              :class="{ 'is-active': progressWindow === option.id }"
-              :aria-pressed="progressWindow === option.id ? 'true' : 'false'"
-              @click="setProgressWindow(option.id)"
-            >{{ option.label }}</button>
-          </div>
-        </div>
-      </header>
-
-      <p v-if="nowPassages.length || model.nowDetail" class="teacher-progress__now">
-        <span v-if="nowPassages.length" class="teacher-progress__now-line">
-          <span class="teacher-progress__now-kicker">{{ t('teacher.progress_now_learning') }}</span>
-          <span class="teacher-progress__now-passages">
-            <strong v-for="passage in nowPassages" :key="passage">{{ passage }}</strong>
-          </span>
-        </span>
-        <span v-if="model.nowDetail" class="teacher-progress__now-due">{{ model.nowDetail }}</span>
+  <section
+    class="teacher-progress"
+    :class="{ 'teacher-progress--profile': profileLayout }"
+    :aria-label="t('teacher.hifz_progress_title')"
+  >
+    <header
+      v-if="showPeriodHead"
+      class="teacher-progress__toolbar"
+      :class="{ 'teacher-progress__period-head': model.cards.length && !profileLayout }"
+      :aria-label="model.cards.length ? t('teacher.progress_period_heading') : t('teacher.hifz_period')"
+    >
+      <h3 v-if="model.cards.length && !profileLayout" class="teacher-progress__period-title">{{ t('teacher.progress_period_heading') }}</h3>
+      <p v-else-if="profileLayout && model.cards.length" class="teacher-progress__period-kicker">
+        {{ t('teacher.progress_period_heading') }}<slot name="beta-tip" />
       </p>
-
+      <div v-if="loadPeriodEvidence || passageOptions.length" class="teacher-progress__controls">
+        <label v-if="passageOptions.length" class="teacher-progress__passage-filter">
+          <span class="visually-hidden">{{ t('teacher.review_filter_label') }}</span>
+          <select
+            v-model="selectedPassageKey"
+            class="teacher-progress__select"
+            :aria-label="t('teacher.review_filter_label')"
+          >
+            <option value="">{{ t('teacher.learning_all_passages') }}</option>
+            <option v-for="option in passageOptions" :key="option.key" :value="option.key">{{ option.label }}</option>
+          </select>
+        </label>
+        <div v-if="loadPeriodEvidence" class="teacher-progress__window" role="group" :aria-label="t('teacher.hifz_period')">
+          <button
+            v-for="option in windowOptions"
+            :key="option.id"
+            type="button"
+            :class="{ 'is-active': progressWindow === option.id }"
+            :aria-pressed="progressWindow === option.id ? 'true' : 'false'"
+            @click="setProgressWindow(option.id)"
+          >{{ option.label }}</button>
+        </div>
+      </div>
       <p v-if="periodError" class="teacher-inline-feedback teacher-progress__alert" role="alert">
         {{ periodError }}
         <button type="button" class="btn btn-link" @click="loadPeriod">{{ t('teacher.progress_retry') }}</button>
       </p>
       <p v-else-if="periodLoading && !periodPayload" class="teacher-progress__now">{{ t('teacher.loading') }}</p>
-    </section>
+    </header>
 
-    <ul class="teacher-progress__metrics">
-      <li v-for="card in model.cards" :key="card.key">
-        <span>{{ card.label }}</span>
-        <strong :class="card.tone">{{ card.value }}</strong>
-        <small v-if="card.hint" :class="card.tone">{{ card.hint }}</small>
-      </li>
-    </ul>
+    <section v-if="model.cards.length" class="teacher-progress__period" :aria-label="t('teacher.progress_period_heading')">
+      <ul class="teacher-progress__metrics">
+        <li v-for="card in model.cards" :key="card.key">
+          <span>{{ card.label }}</span>
+          <strong :class="card.tone">{{ card.value }}</strong>
+          <small v-if="card.hint" :class="card.tone">{{ card.hint }}</small>
+        </li>
+      </ul>
+    </section>
 
     <section v-if="model.chart.coords.length > 1" class="teacher-progress__chart" :aria-label="t('teacher.progress_chart_title')">
       <div class="teacher-progress__chart-head">
         <h3>{{ t('teacher.progress_chart_title') }}</h3>
+        <p v-if="model.chart.label" class="teacher-progress__chart-passage">{{ model.chart.label }}</p>
         <p>{{ t('teacher.progress_chart_help') }}</p>
       </div>
       <div class="teacher-progress__plot">
@@ -79,7 +74,7 @@
             >
               <defs>
                 <linearGradient :id="areaGradientId" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="currentColor" stop-opacity="0.28" />
+                  <stop offset="0%" stop-color="currentColor" stop-opacity="0.07" />
                   <stop offset="100%" stop-color="currentColor" stop-opacity="0" />
                 </linearGradient>
               </defs>
@@ -147,19 +142,10 @@
         </li>
       </ul>
     </section>
-
-    <TeacherRecitationImprovementSection
-      v-if="loadPeriodEvidence"
-      :passages="improvementPassages"
-      :learner-name="learnerName"
-      :time-zone="timeZone"
-      :loading="periodLoading && !periodPayload"
-    />
   </section>
 </template>
 
 <script>
-import TeacherRecitationImprovementSection from './TeacherRecitationImprovementSection.vue'
 import { i18nMixin } from '../../../mixins/i18nMixin'
 import { learningApi } from '../../../scripts/api/learning'
 import { startVisiblePoll } from '../../../scripts/teacher/pollWhenVisible'
@@ -174,7 +160,6 @@ import {
 
 export default {
   name: 'TeacherHifzProgress',
-  components: { TeacherRecitationImprovementSection },
   mixins: [i18nMixin],
   props: {
     studentId: { type: [Number, String], required: true },
@@ -186,6 +171,7 @@ export default {
     recommendations: { type: Array, default: () => [] },
     formatWhen: { type: Function, required: true },
     loadPeriodEvidence: { type: Boolean, default: true },
+    profileLayout: { type: Boolean, default: false },
   },
   emits: ['assign'],
   data() {
@@ -198,7 +184,7 @@ export default {
       periodRequestId: 0,
       chartPoint: null,
       areaGradientId: `teacher-progress-area-${Math.random().toString(36).slice(2, 9)}`,
-      stopImprovementPoll: null,
+      stopPeriodPoll: null,
     }
   },
   computed: {
@@ -225,10 +211,6 @@ export default {
       const wording = this.activeWording
       return Array.isArray(wording?.passages) ? wording.passages : []
     },
-    improvementPassages() {
-      const passages = this.periodPayload?.improvement?.passages
-      return Array.isArray(passages) ? passages : []
-    },
     activeWording() {
       if (this.loadPeriodEvidence && this.periodPayload?.wording) return this.periodPayload.wording
       return this.hifz?.wording_match || {}
@@ -236,10 +218,16 @@ export default {
     passageOptions() {
       return listWordingPassageOptions(this.t.bind(this), this.wordingPassages)
     },
-    nowPassages() {
-      if (Array.isArray(this.model.nowPassages) && this.model.nowPassages.length) return this.model.nowPassages
-      const line = String(this.model.now || '').trim()
-      return line ? [line] : []
+    showProgressToolbar() {
+      return Boolean(
+        this.loadPeriodEvidence
+        || this.passageOptions.length
+        || this.periodError
+        || (this.periodLoading && !this.periodPayload),
+      )
+    },
+    showPeriodHead() {
+      return Boolean(this.model.cards.length || this.showProgressToolbar)
     },
     model() {
       return composeTeacherProgressView({
@@ -280,14 +268,14 @@ export default {
   mounted() {
     this.$nextTick(() => this.drawChartLine())
     if (this.loadPeriodEvidence) {
-      this.stopImprovementPoll = startVisiblePoll(() => {
+      this.stopPeriodPoll = startVisiblePoll(() => {
         if (this.studentId) this.loadPeriod({ quiet: true })
       }, 15000)
     }
   },
   beforeUnmount() {
-    this.stopImprovementPoll?.()
-    this.stopImprovementPoll = null
+    this.stopPeriodPoll?.()
+    this.stopPeriodPoll = null
   },
   methods: {
     axisLabel(point, index) {
@@ -298,7 +286,8 @@ export default {
       const coords = this.model.chart.coords
       if (!coords[index]) return ''
       if (index <= 0) return this.t('teacher.progress_chart_first')
-      return plainScoreChange(this.t.bind(this), coords[index - 1].value, coords[index].value)
+      const baselineIndex = index === coords.length - 1 ? 0 : index - 1
+      return plainScoreChange(this.t.bind(this), coords[baselineIndex].value, coords[index].value)
     },
     pointLabel(point, index) {
       return [`${point.value}%`, this.axisLabel(point, index), this.pointChange(index)].filter(Boolean).join(', ')

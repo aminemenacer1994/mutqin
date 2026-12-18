@@ -173,14 +173,48 @@ function scoreChangeLabel(t, row) {
   return t(points === 1 ? 'teacher.progress_score_down_one' : 'teacher.progress_score_down', { n: points })
 }
 
+/** Score trend for one passage: any real drop or gain beats a coarse "steady" label. */
+function passageScoreTrend(row) {
+  let delta = Number(row?.delta)
+  if (!Number.isFinite(delta) && row?.first != null && row?.latest != null) {
+    delta = Number(row.latest) - Number(row.first)
+  }
+  if (Number.isFinite(delta)) {
+    if (delta > 0) return 'up'
+    if (delta < 0) return 'down'
+    return 'steady'
+  }
+  const direction = String(row?.direction || '')
+  if (direction === 'up' || direction === 'down') return direction
+  return 'steady'
+}
+
+function primaryScoredRow(rows) {
+  return [...(Array.isArray(rows) ? rows : [])]
+    .filter((row) => row?.first != null && row?.latest != null)
+    .sort((a, b) => Number(b?.checks || 0) - Number(a?.checks || 0))[0] || null
+}
+
+function scoredDetail(t, trend, row, { conflict = false, statusLabel = '' } = {}) {
+  if (!row || trend === 'none' || trend === 'mixed') return ''
+  const from = Math.round(Number(row.first))
+  const to = Math.round(Number(row.latest))
+  if (!Number.isFinite(from) || !Number.isFinite(to)) return ''
+  const params = { from, to, status: statusLabel }
+  if (conflict && statusLabel) {
+    return t(`teacher.progress_answer_${trend}_detail_conflict`, params)
+  }
+  return t(`teacher.progress_answer_${trend}_detail_scored`, params)
+}
+
 /**
  * Answers "are they improving?" from repeat recitation scores.
  * Teacher review status stays a separate fact, so a review label cannot hide a flat or falling score.
  */
 export function teacherProgressAnswer(t, status, wordingRows) {
   const rows = (Array.isArray(wordingRows) ? wordingRows : []).filter((row) => row?.first != null && row?.latest != null)
-  const up = rows.filter((row) => row.direction === 'up').length
-  const down = rows.filter((row) => row.direction === 'down').length
+  const up = rows.filter((row) => passageScoreTrend(row) === 'up').length
+  const down = rows.filter((row) => passageScoreTrend(row) === 'down').length
   let trend = 'none'
   if (rows.length) {
     if (up > 0 && down === 0) trend = 'up'
@@ -189,52 +223,78 @@ export function teacherProgressAnswer(t, status, wordingRows) {
     else trend = 'steady'
   }
   const statusKey = String(status?.key || 'insufficient_evidence')
+  const statusLabel = t(PROGRESS_STATUS_LABEL_KEYS[statusKey] || PROGRESS_STATUS_LABEL_KEYS.insufficient_evidence)
   const reviewNegative = statusKey === 'requires_support' || statusKey === 'behind_plan'
-  const conflict = (statusKey === 'improving' && trend !== 'up' && trend !== 'none')
+  const hasConflict = (statusKey === 'improving' && trend !== 'up' && trend !== 'none')
     || (statusKey === 'on_track' && (trend === 'down' || trend === 'mixed'))
     || (reviewNegative && trend === 'up')
+  const primary = primaryScoredRow(rows)
+  const scoreFrom = primary?.first != null ? Math.round(Number(primary.first)) : null
+  const scoreTo = primary?.latest != null ? Math.round(Number(primary.latest)) : null
+  const hasScores = Number.isFinite(scoreFrom) && Number.isFinite(scoreTo)
+  const canFact = hasScores && trend !== 'mixed' && trend !== 'none'
+  const action = canFact ? t(`teacher.progress_answer_${trend}_action`) : ''
+  const detailFromScores = scoredDetail(t, trend, primary, {
+    conflict: hasConflict,
+    statusLabel: hasConflict ? statusLabel : '',
+  })
+  const detail = canFact
+    ? detailFromScores
+    : (detailFromScores || t(`teacher.progress_answer_${trend}_detail`))
   return {
     trend,
     headline: t(`teacher.progress_answer_${trend}`),
-    detail: t(`teacher.progress_answer_${trend}_detail`),
+    detail,
+    action,
+    passageLabel: primary?.label || '',
+    scoreFrom: hasScores ? scoreFrom : null,
+    scoreTo: hasScores ? scoreTo : null,
+    reviewConflict: hasConflict,
     reviewsPlain: t(PROGRESS_PLAIN_KEYS[statusKey] || PROGRESS_PLAIN_KEYS.insufficient_evidence),
-    conflict: conflict
-      ? t('teacher.progress_answer_conflict', {
-        status: t(PROGRESS_STATUS_LABEL_KEYS[statusKey] || PROGRESS_STATUS_LABEL_KEYS.insufficient_evidence),
-      })
+    conflict: hasConflict && !canFact
+      ? t('teacher.progress_answer_conflict', { status: statusLabel })
       : '',
   }
+}
+
+function verdictToneForTrend(trend) {
+  if (trend === 'up') return 'good'
+  if (trend === 'down') return 'attention'
+  return 'muted'
+}
+
+export function teacherProgressVerdictFacts(t, answer) {
+  const from = answer?.scoreFrom
+  const to = answer?.scoreTo
+  if (!Number.isFinite(from) || !Number.isFinite(to)) return []
+  const trend = String(answer?.trend || '')
+  const toneForTrend = verdictToneForTrend(trend)
+  return [
+    {
+      key: 'change',
+      label: t('teacher.progress_fact_change'),
+      value: `${from}% → ${to}%`,
+      tone: toneForTrend,
+      parts: [
+        { text: `${from}%`, tone: 'muted' },
+        { text: ' → ', tone: '' },
+        { text: `${to}%`, tone: toneForTrend },
+      ],
+    },
+  ]
 }
 
 function primaryWordingRow(rows) {
   return [...(Array.isArray(rows) ? rows : [])].sort((a, b) => Number(b?.checks || 0) - Number(a?.checks || 0))[0] || null
 }
 
-export function teacherProgressCards(t, { wordingRows = [], period = null, weakCount = 0, chart = null } = {}) {
-  const primary = primaryWordingRow(wordingRows)
-  const coords = chart?.coords || []
-  const latest = coords.length ? coords[coords.length - 1].value : primary?.latest
-  const first = coords.length > 1 ? coords[coords.length - 2].value : primary?.first
-  let tone = ''
-  let hint = ''
-  if (first != null && latest != null) {
-    const delta = Math.round(Number(latest) - Number(first))
-    tone = delta > 0 ? 'is-up' : delta < 0 ? 'is-down' : ''
-    hint = plainScoreChange(t, first, latest)
-  }
+export function teacherProgressCards(t, { period = null, weakCount = 0 } = {}) {
   const mistakes = period ? Number(period.recurring_mistake_count || 0) : Number(weakCount || 0)
   const validated = period ? Number(period.newly_validated_ayahs || 0) : null
   const revision = period?.revision || null
   const reviewed = Number(revision?.reviewed_ayahs || 0)
   const memorised = Number(revision?.memorised_ayahs || 0)
   return [
-    {
-      key: 'accuracy',
-      label: t('teacher.progress_card_accuracy'),
-      value: latest == null ? '—' : `${Math.round(Number(latest))}%`,
-      hint,
-      tone,
-    },
     {
       key: 'mistakes',
       label: t('teacher.progress_card_mistakes'),
@@ -477,9 +537,16 @@ export function composeTeacherProgressView({
     meter: row.latest == null ? 0 : Math.max(0, Math.min(100, Math.round(Number(row.latest)))),
   }))
   const answer = teacherProgressAnswer(t, learningStatus, wordingRows)
+  const verdictFacts = teacherProgressVerdictFacts(t, answer)
+  const primaryForChart = primaryWordingRow(wordingRows)
+  let chartPassageList = chartPassages
+  if (!selectedPassageKey && allPassages.length > 1 && primaryForChart?.key) {
+    const narrowed = filterWordingPassagesByKey(allPassages, primaryForChart.key, t)
+    if (narrowed.length) chartPassageList = narrowed
+  }
   const learning = recordRows.find((row) => row.key === 'learning')
   const windowQuiet = period && !windowRows.length
-  const chart = recitationChart(chartPassages)
+  const chart = recitationChart(chartPassageList)
 
   return {
     statusLabel: teacherProgressStatusLabel(t, learningStatus),
@@ -487,11 +554,10 @@ export function composeTeacherProgressView({
     statusDetail: teacherProgressStatusDetail(t, learningStatus, formatWhen, lastAssessment),
     statusPlain: answer.reviewsPlain,
     answer,
+    verdictFacts,
     cards: teacherProgressCards(t, {
-      wordingRows,
       period,
       weakCount: weakPassagesForDisplay(hifz?.weak_passages).length,
-      chart,
     }),
     chart,
     now: learning?.value || '',

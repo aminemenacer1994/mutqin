@@ -67,6 +67,7 @@
 <script>
 import TeacherDialog from './TeacherDialog.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
+import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
 import { learningApi } from '../../scripts/api/learning'
 import { teacherErrorMessage } from '../../scripts/teacher/errors'
 import { pushAppToast } from '../../utils/appToast'
@@ -75,7 +76,7 @@ let addStudentUid = 0
 
 export default {
   components: { TeacherDialog },
-  mixins: [i18nMixin],
+  mixins: [i18nMixin, teacherViewportMixin],
   props: {
     open: Boolean,
     groups: { type: Array, default: () => [] },
@@ -148,7 +149,9 @@ export default {
       try {
         if (!this.batch) {
           const cell = value => `"${value.trim().replaceAll('"', '""')}"`
-          const file = new File([`name,email\n${cell(this.name)},${cell(this.importEmail)}\n`], 'student.csv', { type: 'text/csv' })
+          // Resolve the phone form's email without changing the desktop save path.
+          const email = this.mobileShell ? this.importEmail() : this.importEmail
+          const file = new File([`name,email\n${cell(this.name)},${cell(email)}\n`], 'student.csv', { type: 'text/csv' })
           this.batch = await learningApi.createTeacherStudentImport(groupId, { files: [file] })
         }
         if (['uploaded', 'processing'].includes(this.batch.status)) this.batch = await learningApi.processTeacherStudentImport(this.batch.id)

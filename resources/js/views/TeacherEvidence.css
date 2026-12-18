@@ -2735,6 +2735,13 @@ html[data-theme="dark"] .teacher-dialog .teacher-attendance__schedule-form input
   border: 1px solid var(--teacher-line);
   border-radius: 12px;
   background: var(--teacher-surface);
+  box-shadow: none;
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-panel .teacher-attendance__roster-card {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-lead {
   margin: 0;

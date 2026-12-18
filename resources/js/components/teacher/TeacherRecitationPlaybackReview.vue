@@ -277,6 +277,8 @@
                 :aria-label="t('teacher.playback_wording_summary')"
               >
                 <p v-if="checkerScore" class="teacher-playback__score">{{ checkerScore }}</p>
+                <p v-if="wordingFormula && !scoreMethodNote" class="teacher-playback__hint">{{ wordingFormula }}</p>
+                <p v-if="scoreMethodNote" class="teacher-playback__hint" role="note">{{ scoreMethodNote }}</p>
                 <p class="teacher-playback__hint">{{ t('teacher.playback_ai_wording_only') }}</p>
                 <p v-if="hasAudio && !audioError" class="teacher-playback__hint">{{ t('teacher.playback_listen_first') }}</p>
                 <div class="teacher-playback__summary" :aria-label="t('teacher.playback_wording_summary')">
@@ -500,7 +502,10 @@ import {
   wordKey,
   wordWindow,
 } from '../../scripts/teacher/playbackSync'
-import { mergeStoredWordingPercent } from '../../scripts/teacher/wordingMatchScore'
+import {
+  mergeStoredWordingPercent,
+  wordingPercentNeedsMethodNote,
+} from '../../scripts/teacher/wordingMatchScore'
 import { productTerm } from '../../scripts/mutqin/productGlossary'
 import TeacherAudioFeedbackPlayer from './TeacherAudioFeedbackPlayer.vue'
 import TeacherDialog from './TeacherDialog.vue'
@@ -863,6 +868,10 @@ export default {
         matched: score.matched,
         evaluated: score.evaluated,
       })
+    },
+    scoreMethodNote() {
+      if (!wordingPercentNeedsMethodNote(this.wordingScore)) return ''
+      return this.t('teacher.playback_wording_score_note')
     },
     timingNote() {
       const timing = this.payload?.timing

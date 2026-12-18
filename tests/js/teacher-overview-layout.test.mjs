@@ -8,6 +8,7 @@ const kpi = template.indexOf('TeacherKpiGrid')
 const queue = template.indexOf('teacher-overview-queue')
 
 assert.ok(kpi > 0 && queue > kpi, 'Overview keeps the metric grid and the action queue')
+assert.match(source, /if \(this\.mobileShell\) return \[\]/, 'Mobile overview avoids duplicating the need-a-look list')
 assert.doesNotMatch(template, /teacher\.today_priorities/)
 assert.doesNotMatch(template, /teacher-overview-columns/)
 assert.doesNotMatch(template, /NotificationCentre/)

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { playbackSummary } from '../../resources/js/scripts/teacher/playbackSync.js'
 import {
   mergeStoredWordingPercent,
+  wordingPercentNeedsMethodNote,
   wordingScoreFromSummaryCounts,
   wordingScoreFromWords,
 } from '../../resources/js/scripts/teacher/wordingMatchScore.js'
@@ -24,5 +25,7 @@ const merged = mergeStoredWordingPercent(wordingScoreFromSummaryCounts({ correct
 assert.equal(merged.matched, 26)
 assert.equal(merged.evaluated, 29)
 assert.equal(merged.percent, 91)
+assert.equal(wordingPercentNeedsMethodNote(merged), true)
+assert.equal(wordingPercentNeedsMethodNote({ matched: 9, evaluated: 10, percent: 90 }), false)
 
 console.log('teacher-wording-match-score.test.mjs: ok')

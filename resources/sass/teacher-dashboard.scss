@@ -111,10 +111,22 @@
   .teacher-attendance__nav-card,
   .teacher-attendance__roster-card,
   .teacher-attendance__page-head,
+  .teacher-attendance__register,
+  .teacher-attendance__scroll,
+  .teacher-attendance__metrics,
+  .teacher-attendance__metric,
   .teacher-attendance__history,
+  .teacher-attendance__history .teacher-attendance__scroll,
   .teacher-attendance__day-strip button,
   .teacher-attendance__range button,
-  .teacher-attendance__segmented
+  .teacher-attendance__segmented,
+  .teacher-attendance__status-picker button
 ) {
-  box-shadow: none;
+  box-shadow: none !important;
+}
+
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-panel .teacher-attendance__roster-card {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }

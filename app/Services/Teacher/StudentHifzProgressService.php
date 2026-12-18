@@ -824,7 +824,7 @@ class StudentHifzProgressService
             $firstValue = is_array($first) ? (float) ($first['value'] ?? 0) : (float) $first;
             $lastValue = is_array($last) ? (float) ($last['value'] ?? 0) : (float) $last;
             $delta = round($lastValue - $firstValue, 1);
-            $direction = abs($delta) < 5 ? 'steady' : ($delta > 0 ? 'up' : 'down');
+            $direction = $delta > 0 ? 'up' : ($delta < 0 ? 'down' : 'steady');
             if ($direction === 'up') {
                 $up++;
             } elseif ($direction === 'down') {

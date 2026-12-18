@@ -19,39 +19,6 @@
       @assign="assignNext"
     />
 
-    <section v-if="studentId" class="teacher-profile-sheet teacher-plan-revisions" :aria-label="t('teacher.plan_revision_heading')">
-      <header class="teacher-hifz__head">
-        <div>
-          <strong>{{ t('teacher.plan_revision_heading') }}</strong>
-          <p class="teacher-plan-revisions__help">{{ t('teacher.plan_revision_help') }}</p>
-        </div>
-      </header>
-      <p v-if="!openRecommendations.length" class="teacher-empty-line teacher-plan-revisions__empty">{{ t('teacher.plan_revision_empty') }}</p>
-      <article v-for="row in openRecommendations" :key="row.id" class="teacher-plan-revisions__row">
-        <div>
-          <p class="teacher-hifz__lead">{{ row.label }}</p>
-          <p class="teacher-plan-revisions__context">{{ recommendationEvidenceLabel(row) }} · {{ revisionStageLabel(row) }}</p>
-          <p class="teacher-plan-revisions__relation">{{ revisionPlanNote(row) }}</p>
-          <p class="teacher-plan-revisions__dates">
-            <span>{{ lastReviewedLabel(row) }}</span>
-            <span>{{ dueLabel(row) }}</span>
-          </p>
-        </div>
-        <div class="teacher-plan-revisions__actions">
-          <button type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="assignRecommendation(row)">{{ t('teacher.plan_send_revision') }}</button>
-          <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="busy" @click="openRecommendationEdit(row)">{{ t('teacher.plan_recommendation_edit') }}</button>
-          <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="busy" @click="dismissRecommendation(row)">{{ t('teacher.plan_dismiss') }}</button>
-        </div>
-      </article>
-      <details v-if="historyRecommendations.length" class="teacher-plan-revisions__history">
-        <summary>{{ t('teacher.plan_revision_history') }}</summary>
-        <p v-for="row in historyRecommendations" :key="row.id">
-          {{ row.label }}<br>{{ recommendationStatusLabel(row.status) }}
-          <button v-if="row.teacher_assignment_id" type="button" class="btn btn-outline-secondary btn-sm" @click="$emit('open-task', { studentId: studentId || row.student_id, assignmentId: row.teacher_assignment_id })">{{ t('teacher.reviews_open') }}</button>
-        </p>
-      </details>
-    </section>
-
     <section v-if="reflections.length" class="teacher-profile-sheet" :aria-label="t('teacher.student_reflections')">
       <header class="teacher-profile-sheet__head">
         <div class="teacher-profile-sheet__copy">
@@ -75,11 +42,35 @@
     </section>
 
     <p v-if="loading && !loaded" class="teacher-loading-inline" role="status">{{ t('teacher.loading') }}</p>
-    <div v-else class="teacher-plan-board">
-      <div v-if="studentId" class="teacher-plan-workspace__intro">
-        <h3 class="teacher-plan-workspace__heading">{{ t('teacher.plan_following') }}</h3>
-        <p class="teacher-plan-workspace__help">{{ t('teacher.plan_following_help') }}</p>
-      </div>
+    <div v-else class="teacher-plan-board" :class="{ 'teacher-plan-board--student': Boolean(studentId) }">
+      <div
+        class="teacher-plan-board__group"
+        :class="{ 'teacher-profile-sheet teacher-plan-revisions': studentId }"
+        :role="studentId ? 'region' : undefined"
+        :aria-label="studentId ? t('teacher.plan_following') : undefined"
+      >
+        <header v-if="studentId" class="teacher-profile-sheet__head teacher-plan-board__head">
+          <h3 class="teacher-plan-workspace__heading">{{ t('teacher.plan_following') }}</h3>
+        </header>
+        <template v-if="studentId">
+          <article v-for="row in openRecommendations" :key="row.id" class="teacher-plan-revisions__row">
+            <div>
+              <p class="teacher-hifz__lead">{{ row.label }}</p>
+            </div>
+            <div class="teacher-plan-revisions__actions">
+              <button type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="assignRecommendation(row)">{{ t('teacher.plan_send_revision') }}</button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="busy" @click="openRecommendationEdit(row)">{{ t('teacher.plan_recommendation_edit') }}</button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="busy" @click="dismissRecommendation(row)">{{ t('teacher.plan_dismiss') }}</button>
+            </div>
+          </article>
+          <details v-if="historyRecommendations.length" class="teacher-plan-revisions__history">
+            <summary>{{ t('teacher.plan_revision_history') }}</summary>
+            <p v-for="row in historyRecommendations" :key="row.id">
+              {{ row.label }}<br>{{ recommendationStatusLabel(row.status) }}
+              <button v-if="row.teacher_assignment_id" type="button" class="btn btn-outline-secondary btn-sm" @click="$emit('open-task', { studentId: studentId || row.student_id, assignmentId: row.teacher_assignment_id })">{{ t('teacher.reviews_open') }}</button>
+            </p>
+          </details>
+        </template>
       <div v-if="!visiblePlans.length" class="teacher-empty-panel" :class="{ 'is-quiet': openRecommendations.length }">
         <TeacherEmpty icon="bi bi-calendar-week" :message="plans.length ? t('teacher.plan_no_matches') : (studentId ? (openRecommendations.length ? t('teacher.plan_empty_with_revision') : t('teacher.plan_empty')) : t('teacher.plans_global_empty'))" />
       </div>
@@ -174,6 +165,7 @@
           @page="plansPage = $event"
         />
       </div>
+      </div>
     </div>
 
     <TeacherDialog
@@ -186,9 +178,6 @@
       :close-label="t('teacher.close')"
       @close="editDraft = { id: null, due_on: '', instructions: '' }"
     >
-      <p v-if="editingRecommendation" class="teacher-plan-modal__lead">
-        {{ recommendationEvidenceLabel(editingRecommendation) }} · {{ revisionStageLabel(editingRecommendation) }}
-      </p>
       <p class="teacher-plan-modal__help">{{ t('teacher.plan_recommendation_edit_help') }}</p>
       <div class="teacher-plan-modal__fields teacher-plan-modal__fields--stack">
         <label class="teacher-plan-modal__field teacher-plan-modal__field--wide">
@@ -1245,31 +1234,11 @@ export default {
         })
       })
     },
-    revisionPlanNote(row) {
-      const learningPlan = this.plansOverlapping(row).find((plan) => (plan.items || []).some((item) => rangesOverlap(item, row) && !itemIsScheduledRevision(item)))
-      if (learningPlan) return this.t('teacher.plan_revision_separate', { plan: learningPlan.title })
-      return this.t('teacher.plan_revision_not_on_plan')
-    },
-    lastReviewedLabel(row) {
-      const value = row?.last_reviewed_at
-      if (!value) return this.t('teacher.plan_last_reviewed_unknown')
-      return this.t('teacher.plan_last_reviewed', { when: this.formatWhen(value) })
-    },
     recommendationOutranks(row, current) {
       const rowDue = row?.due_on ? 1 : 0
       const currentDue = current?.due_on ? 1 : 0
       if (rowDue !== currentDue) return rowDue > currentDue
       return Number(row?.id || 0) < Number(current?.id || 0)
-    },
-    dueLabel(row) {
-      if (!row?.due_on) return this.t('teacher.plan_no_due')
-      return this.t('teacher.task_due_date', { date: this.formatDate(row.due_on) })
-    },
-    recommendationEvidenceLabel(row) {
-      return this.t(row?.teacher_confirmed ? 'teacher.plan_teacher_confirmed_weakness' : 'teacher.plan_ai_wording_flag')
-    },
-    revisionStageLabel(row) {
-      return this.t(row?.hifz_category === 'manzil' ? 'teacher.hifz_manzil' : 'teacher.hifz_sabqi')
     },
     onRecommendationReviewed() {
       this.reviewAttemptId = null
