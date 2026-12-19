@@ -7,6 +7,10 @@
         <p class="growth__lede">Signups, practice, and return for your chosen dates.</p>
         <p v-if="report" class="growth__period">{{ periodLabel }}</p>
       </div>
+      <nav class="growth__tabs" aria-label="Admin analytics">
+        <a class="growth__tab" :href="auth.dashboard_url" aria-current="page">Growth</a>
+        <a v-if="auth.private_beta_url" class="growth__tab" :href="auth.private_beta_url">Private Beta</a>
+      </nav>
       <div class="growth__controls">
         <div class="growth__presets" role="group" aria-label="Reporting period">
           <button type="button" :aria-pressed="activePreset === 7" @click="preset(7)">7 days</button>
@@ -702,12 +706,39 @@ export default {
 }
 @media (min-width: 720px) {
   .growth__hero {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, auto);
     align-items: end;
     gap: 16px;
   }
 }
 .growth__hero-main { min-width: 0; }
+.growth__tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+}
+.growth__tab {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 11px;
+  border-radius: 6px;
+  color: var(--text-muted);
+  text-decoration: none;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.growth__tab[aria-current="page"] {
+  background: var(--surface-soft);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.growth__tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .growth__kicker {
   margin: 0 0 2px;
   font-size: 11px;

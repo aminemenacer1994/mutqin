@@ -1150,6 +1150,9 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
 .teacher-profile-hero--compact .teacher-profile-hero__body { align-items: center; gap: 12px 20px; padding: 14px 18px; grid-template-areas: "identity actions"; }
 .teacher-profile-hero--compact .teacher-profile-hero__identity { grid-area: identity; align-items: center; }
 .teacher-profile-hero--compact .teacher-profile-hero__actions { grid-area: actions; align-self: center; flex-shrink: 0; }
+.teacher-profile-hero--compact .teacher-profile-hero__body { padding: 10px 14px; }
+.teacher-profile-hero--compact .teacher-profile-hero__avatar { width: 40px; height: 40px; font-size: 17px; }
+.teacher-profile-hero--compact .teacher-profile-hero__copy h2 { font-size: 20px; }
 .teacher-profile-hero--compact .teacher-profile-hero__monitor { grid-area: monitor; }
 .teacher-profile-hero__monitor { display: grid; gap: 6px; min-width: 0; }
 .teacher-profile-hero__monitor-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
@@ -9070,14 +9073,16 @@ html[data-theme="dark"] .teacher-dashboard .teacher-attendance--workspace .teach
 }
 
 /* Attendance roster filters wrap on desktop; horizontal scroll only inside the week strip on small screens. */
-.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__roster-panel .teacher-attendance__toolbar--register {
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__planner .teacher-attendance__toolbar--register {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 10px 12px;
   width: 100%;
   overflow: visible;
-  padding: 0;
+  margin-top: 10px;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--teacher-line);
 }
 
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__toolbar--register .teacher-attendance__filters {
@@ -9520,4 +9525,201 @@ html[data-theme="dark"] .teacher-task-conversation__composer textarea {
   background: var(--teacher-surface-soft);
   color: var(--teacher-text);
   border-color: color-mix(in srgb, var(--teacher-text) 22%, transparent);
+}
+
+/* Student profile: a compact identity row above full-width progress sections. */
+.teacher-dashboard .teacher-profile-hero--compact {
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--teacher-line);
+  background: transparent;
+}
+.teacher-dashboard .teacher-profile-hero--compact .teacher-profile-hero__body {
+  padding: 4px 0 12px;
+  gap: 10px 16px;
+}
+.teacher-dashboard .teacher-profile-hero--compact .teacher-profile-hero__copy h2 {
+  font-size: clamp(1.15rem, 1.45vw, 1.35rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.teacher-dashboard .teacher-profile-progress--tab,
+.teacher-dashboard .teacher-profile-progress--tab .teacher-progress--profile {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.teacher-dashboard .teacher-profile-progress--tab .teacher-progress__toolbar,
+.teacher-dashboard .teacher-profile-progress--tab .teacher-recite-compare,
+.teacher-dashboard .teacher-profile-progress--tab .teacher-progress__chart,
+.teacher-dashboard .teacher-profile-progress--tab .teacher-progress__attention {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--teacher-line);
+  border-radius: 14px;
+  background: var(--teacher-surface);
+  box-shadow: none;
+}
+.teacher-dashboard .teacher-profile-progress--tab .teacher-progress__toolbar {
+  align-items: center;
+  padding-block: 12px;
+}
+.teacher-dashboard .teacher-profile-progress--tab .teacher-progress__period-kicker {
+  color: var(--teacher-text);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.045em;
+}
+.teacher-dashboard .teacher-profile-progress--tab .teacher-recite-compare {
+  gap: 12px;
+}
+.teacher-dashboard .teacher-profile-progress--tab .teacher-recite-compare h3,
+.teacher-dashboard .teacher-profile-progress--tab .teacher-progress__chart h3,
+.teacher-dashboard .teacher-profile-progress--tab .teacher-progress__attention h3 {
+  font-family: var(--teacher-font-display, inherit);
+  font-size: clamp(1.1rem, 1.4vw, 1.25rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.teacher-dashboard .teacher-profile-progress--tab .teacher-recite-compare__pair {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.teacher-dashboard .teacher-profile-progress--tab .teacher-recite-compare__passage {
+  color: var(--teacher-text-soft);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.teacher-dashboard .teacher-profile-progress--tab .teacher-recite-compare__result {
+  padding-top: 10px;
+  border-top: 1px solid var(--teacher-line);
+  color: var(--teacher-text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.teacher-dashboard .teacher-profile-progress--tab .teacher-recite-compare article {
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--teacher-surface-soft);
+}
+.teacher-dashboard .teacher-profile-progress--tab .teacher-recite-compare h4 {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.teacher-dashboard .teacher-profile-progress--tab .teacher-recite-compare time,
+.teacher-dashboard .teacher-profile-progress--tab .teacher-recite-compare article p {
+  font-size: 13px;
+  line-height: 1.4;
+}
+.teacher-dashboard .teacher-profile-progress--tab .teacher-progress__period,
+.teacher-dashboard .teacher-profile-progress--tab .teacher-progress__metrics {
+  width: 100%;
+  margin: 0;
+}
+.teacher-dashboard .teacher-profile-progress--tab .teacher-progress__metrics {
+  border-radius: 14px;
+  background: var(--teacher-surface);
+}
+.teacher-dashboard .teacher-profile-progress--tab .teacher-progress__metrics li {
+  padding: 14px 18px;
+  background: transparent;
+}
+.teacher-dashboard .teacher-profile-progress--tab .teacher-progress__metrics span {
+  font-size: 13px;
+}
+.teacher-dashboard .teacher-profile-progress--tab .teacher-progress__metrics strong {
+  font-size: clamp(1.35rem, 1.7vw, 1.6rem);
+}
+.teacher-dashboard .teacher-profile-progress--tab .teacher-progress__chart {
+  gap: 16px;
+}
+
+/* The attendance heading belongs to the date and register controls. */
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__planner > .teacher-attendance__page-head {
+  margin: 0;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--teacher-line);
+}
+.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__planner > .teacher-attendance__page-head .teacher-page-header {
+  margin: 0;
+}
+
+/* Keep the message footer only as tall as its input and actions. */
+.teacher-dashboard .teacher-direct-thread--chat .teacher-direct-thread__composer {
+  flex: 0 0 auto;
+  align-self: stretch;
+  align-content: start;
+  grid-template-rows: auto auto;
+  min-height: 0;
+  max-height: none;
+}
+.teacher-dashboard .teacher-direct-thread--chat .teacher-direct-thread__composer textarea {
+  min-height: 64px;
+  max-height: 144px;
+}
+.teacher-dashboard .teacher-messages-desk__workspace {
+  min-height: min(62dvh, 580px);
+}
+
+@media (min-width: 992px) {
+  .teacher-dashboard .teacher-messages-desk__workspace--students {
+    height: clamp(420px, calc(100dvh - 290px), 680px);
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .teacher-dashboard .teacher-messages-desk__workspace--students .teacher-messages-pane--student,
+  .teacher-dashboard .teacher-messages-desk__workspace--students .teacher-pane__body,
+  .teacher-dashboard .teacher-messages-desk__workspace--students .teacher-messages-layout--profile,
+  .teacher-dashboard .teacher-messages-desk__workspace--students .teacher-direct-thread--chat {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .teacher-dashboard .teacher-messages-desk__workspace--students .teacher-pane__head,
+  .teacher-dashboard .teacher-messages-desk__workspace--students .teacher-direct-thread__head {
+    flex: 0 0 auto;
+  }
+  .teacher-dashboard .teacher-messages-desk__workspace--students .teacher-direct-thread__list {
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+  }
+  .teacher-dashboard .teacher-messages-desk__workspace--students .teacher-direct-thread__composer {
+    position: static;
+  }
+}
+
+@media (max-width: 720px) {
+  .teacher-dashboard .teacher-profile-progress--tab .teacher-progress__toolbar,
+  .teacher-dashboard .teacher-profile-progress--tab .teacher-recite-compare,
+  .teacher-dashboard .teacher-profile-progress--tab .teacher-progress__chart,
+  .teacher-dashboard .teacher-profile-progress--tab .teacher-progress__attention {
+    padding: 16px;
+  }
+  .teacher-dashboard .teacher-profile-progress--tab .teacher-progress__period .teacher-progress__metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .teacher-dashboard .teacher-profile-progress--tab .teacher-progress__metrics li + li {
+    border-inline-start: 0;
+    border-top: 1px solid var(--teacher-line);
+  }
+  .teacher-dashboard .teacher-messages-desk__workspace {
+    min-height: 0;
+  }
 }

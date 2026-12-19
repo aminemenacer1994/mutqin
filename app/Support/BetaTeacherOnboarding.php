@@ -9,7 +9,7 @@ final class BetaTeacherOnboarding
 {
     public const SECTIONS = ['overview', 'students', 'assignments', 'plans', 'attendance', 'progress', 'messages'];
 
-    public const CHECKLIST = ['students', 'assignments', 'plans'];
+    public const CHECKLIST = ['students', 'assignments', 'reviews'];
 
     /** @var list<string> */
     public const CONTEXTS = ['independent', 'tutor', 'madrassah', 'academy', 'mosque', 'school'];

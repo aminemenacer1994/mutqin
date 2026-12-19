@@ -327,6 +327,8 @@
           <IndividualProgressPage
             ref="individualProgress"
             :pricing-url="auth.pricing_url || ''"
+            :private-beta-url="auth.private_beta_url || '/admin/teacher-beta'"
+            :can-view-private-beta="auth.can_view_private_beta === true"
             :refresh-token="individualProgressTick"
             :initial-tab="individualProgressSection"
             @open-attempt="openSessionAnalysis('attempt', { id: $event })"

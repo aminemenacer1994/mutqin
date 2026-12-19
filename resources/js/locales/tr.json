@@ -10234,7 +10234,9 @@
     "guardians_status_expired": "Expired",
     "guardians_status_revoked": "Revoked",
     "guardians_saved": "Invitation updated.",
-    "guardians_failed": "That invitation could not be saved."
+    "guardians_failed": "That invitation could not be saved.",
+    "filters_applied": "Etkin",
+    "beta_tour_replay": "Rehbere devam et"
   },
   "referral": {
     "title": "Invite someone",
@@ -11547,5 +11549,24 @@
     "listLabel": "Mutqin walkthroughs",
     "watchVideo": "Watch video",
     "videoUnavailable": "This walkthrough is not on YouTube yet. Check back soon."
+  },
+  "beta_setup": {
+    "checklist": {
+      "students": {
+        "title": "Öğrencilerinizi ekleyin",
+        "body": "Bir öğrenciyi adıyla ekleyin. Diğerlerini daha sonra ekleyebilirsiniz.",
+        "action": "Öğrenci ekle"
+      },
+      "assignments": {
+        "title": "Ödev verin",
+        "body": "Bir öğrenci, sure ve ayetler seçip ödev verin.",
+        "action": "Ödev ver"
+      },
+      "reviews": {
+        "title": "Gönderilen ödevi inceleyin",
+        "body": "Gönderilen ödevi açın, tilaveti dinleyin ve geri bildirim verin.",
+        "action": "Gönderimleri incele"
+      }
+    }
   }
 }

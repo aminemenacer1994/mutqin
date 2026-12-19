@@ -25,8 +25,9 @@ class TeacherBetaController extends Controller
                     'locale' => $user->locale ?? 'en',
                     'csrf_token' => csrf_token(),
                     'api_url' => url('/api/admin/teacher-beta'),
+                    'page_url' => route('admin.teacher-beta.index'),
                     'dashboard_url' => route('admin.dashboard'),
-                    'feedback_url' => route('admin.feedback.index'),
+                    'growth_url' => route('admin.growth'),
                 ],
             ])
             ->header('Cache-Control', 'private, no-store, no-cache, must-revalidate');

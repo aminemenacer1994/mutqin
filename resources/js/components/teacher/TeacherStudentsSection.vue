@@ -3,8 +3,8 @@
     <header class="teacher-page-header teacher-page-header--actions">
       <div><h1 class="teacher-page-header__title">{{ t('teacher.nav_students') }}<BetaTeacherTip section="students" /></h1></div>
       <div class="teacher-page-header__aside d-flex flex-wrap align-items-center gap-2">
-        <button type="button" class="btn btn-primary btn-sm" @click="$emit('add-student')"><i class="bi bi-person-plus" aria-hidden="true"></i>{{ t('beta_setup.add') }}</button>
-        <span v-if="!showBlockingLoad" class="teacher-page-count">{{ studentCountLabel }} {{ t('teacher.kpi_students') }}</span>
+        <button type="button" class="btn btn-primary btn-sm" data-tour="teacher-add-student" @click="$emit('add-student')"><i class="bi bi-person-plus" aria-hidden="true"></i>{{ t('beta_setup.add') }}</button>
+        <span v-if="!showBlockingLoad" class="teacher-page-count" :aria-label="`${studentCountLabel} ${t('teacher.kpi_students')}`">{{ studentCountLabel }}</span>
         <button v-if="!hideImport" type="button" class="btn btn-outline-secondary btn-sm" data-tour="teacher-import-students" @click="$emit('import-students')">
           <i class="bi bi-upload" aria-hidden="true"></i>
           {{ t('teacher.import_title') }}
@@ -32,7 +32,7 @@
         class="teacher-student-toolbar__divider"
         aria-hidden="true"
       ></span>
-      <TeacherMobileFilters class="teacher-student-toolbar__group">
+      <TeacherMobileFilters class="teacher-student-toolbar__group" :active="hasFilters">
       <div
         class="teacher-student-toolbar__fields d-flex gap-2"
       >
@@ -238,7 +238,7 @@ export default {
         || this.filters.learning_status
         || this.filters.progress_judgement
         || (this.filters.roster && this.filters.roster !== 'active')
-        || (this.filters.sort && this.filters.sort !== 'name'),
+        || (this.filters.sort && this.filters.sort !== 'newest'),
       )
     },
     currentPage() {

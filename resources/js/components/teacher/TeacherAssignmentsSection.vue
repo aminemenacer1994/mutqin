@@ -12,7 +12,7 @@
         <h1 class="teacher-page-header__title">{{ t('teacher.nav_assignments') }}<BetaTeacherTip section="assignments" /></h1>
       </div>
       <div class="teacher-page-header__aside d-flex flex-wrap align-items-center gap-2">
-        <span v-if="!(loading && !rows.length)" class="teacher-page-count">{{ assignmentCount }} {{ t('teacher.nav_assignments') }}</span>
+        <span v-if="!(loading && !rows.length)" class="teacher-page-count" :aria-label="`${assignmentCount} ${t('teacher.nav_assignments')}`">{{ assignmentCount }}</span>
         <button type="button" class="btn btn-primary btn-sm teacher-task-add" data-tour="teacher-new-assignment" @click="$emit('new')">
           <i class="bi bi-plus-lg" aria-hidden="true"></i>
           {{ t(mobileShell ? 'teacher.profile_assign_homework' : 'teacher.add_task') }}
@@ -58,7 +58,7 @@
         class="teacher-student-toolbar__divider"
         aria-hidden="true"
       ></span>
-      <TeacherMobileFilters class="teacher-homework-toolbar__filters">
+      <TeacherMobileFilters class="teacher-homework-toolbar__filters" :active="hasActiveTaskFilters">
       <div
         class="teacher-homework-toolbar__fields d-flex align-items-center gap-2"
       >
@@ -73,7 +73,7 @@
             <option value="all">{{ t('teacher.task_filter_all') }}</option>
           </select>
         </label>
-        <label class="teacher-homework-field">
+        <label v-if="studentOptions.length > 1" class="teacher-homework-field">
           <span class="visually-hidden">{{ t('teacher.student') }}</span>
           <select v-model="studentFilter" class="form-select form-select-sm">
             <option value="">{{ t('teacher.all_students') }}</option>
@@ -148,13 +148,15 @@
               <span>{{ item.statusLabel }}</span>
             </span>
             <span class="teacher-task-row__controls">
-              <button type="button" class="btn btn-sm btn-primary teacher-task-row__review teacher-task-row__review--icon" :aria-label="`${rowPrimaryLabel(item)}: ${item.studentName}`" @click="runRowPrimary(item)">
+              <button type="button" class="btn btn-sm btn-primary teacher-task-row__review" :aria-label="`${rowPrimaryLabel(item)}: ${item.studentName}`" @click="runRowPrimary(item)">
                 <i class="bi" :class="item.taskStateBase === 'WAITING_REVIEW' ? 'bi-chat-left-text' : 'bi-arrow-right'" aria-hidden="true"></i>
+                {{ rowPrimaryLabel(item) }}
               </button>
               <div class="teacher-plan-menu">
                 <DashIconButton
                   :label="t('teacher.task_more')"
                   icon="bi-three-dots"
+                  :show-tooltip="false"
                   button-class="btn btn-sm teacher-task-row__manage teacher-task-row__manage--icon teacher-plan-menu__toggle"
                   :aria-expanded="isTaskMenuOpen(item, 'card') ? 'true' : 'false'"
                   @click.stop="toggleTaskMenu(item, 'card', $event)"
@@ -220,6 +222,7 @@
                         <DashIconButton
                           :label="t('teacher.task_more')"
                           icon="bi-three-dots"
+                          :show-tooltip="false"
                           button-class="teacher-plan-menu__toggle"
                           :aria-expanded="isTaskMenuOpen(item, 'table') ? 'true' : 'false'"
                           @click.stop="toggleTaskMenu(item, 'table', $event)"
@@ -274,6 +277,7 @@
       <template v-if="detailItem && detailItem.recipientPayload">
         <section class="teacher-homework-detail__section">
           <TeacherTaskDetailBreakdown
+            :show-status="detailPhase === 'done'"
             :recipient="detailItem.recipientPayload"
             :format-when="formatAssignmentWhen"
             :breakdown-id="`teacher-homework-breakdown-${detailItem.key}`"
@@ -606,14 +610,13 @@ export default {
     error: { type: String, default: '' },
     rows: { type: Array, default: () => [] },
     initialStatusFilter: { type: String, default: 'all' },
-    reviewFocusId: { type: [Number, String], default: null },
     loading: { type: Boolean, default: false },
     students: { type: Array, default: () => [] },
     surahs: { type: Array, default: () => [] },
     onSendMessage: { type: Function, required: true },
     viewerTimezone: { type: String, default: '' },
   },
-  emits: ['update:form', 'update:formOpen', 'new', 'edit', 'save', 'remove', 'open-student', 'refresh', 'review-focus-consumed'],
+  emits: ['update:form', 'update:formOpen', 'new', 'edit', 'save', 'remove', 'open-student', 'refresh'],
   data() {
     return {
       page: 1,
@@ -656,13 +659,6 @@ export default {
     },
     rows() {
       this.syncDetailItem()
-      this.openReviewFocus()
-    },
-    reviewFocusId() {
-      this.openReviewFocus()
-    },
-    loading(value) {
-      if (!value) this.openReviewFocus()
     },
     detailItem(value) {
       if (!value && !this.messageItem) this.releaseReviewSuggestion()
@@ -695,7 +691,6 @@ export default {
     },
   },
   mounted() {
-    this.openReviewFocus()
     this._taskMenuDocClick = (event) => {
       if (!this.taskMenuKey) return
       if (event.target?.closest?.('.teacher-plan-menu__list--task') || event.target?.closest?.('.teacher-plan-menu__toggle')) return
@@ -1068,14 +1063,6 @@ export default {
       this.taskMenuVariant = null
       this.taskMenuStyle = null
       this.taskMenuToggleEl = null
-    },
-    openReviewFocus() {
-      const id = Number(this.reviewFocusId)
-      if (!id || this.loading) return
-      const item = this.flatItems.find((row) => Number(row.recipientId) === id)
-      if (!item || Number(this.detailItem?.recipientId) === id) return
-      this.openDetail(item)
-      this.$emit('review-focus-consumed')
     },
     openDetail(item) {
       this.closeTaskMenu()

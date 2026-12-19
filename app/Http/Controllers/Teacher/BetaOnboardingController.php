@@ -66,7 +66,8 @@ class BetaOnboardingController extends Controller
             'focus' => ['nullable', 'array'],
             'focus.*' => [Rule::in(BetaTeacherOnboarding::FOCUS)],
             'section' => ['required_if:action,dismiss', Rule::in(BetaTeacherOnboarding::SECTIONS)],
-            'item' => ['required_if:action,check', Rule::in(BetaTeacherOnboarding::CHECKLIST)],
+            // Older open tabs can still save their learning-plan checklist item.
+            'item' => ['required_if:action,check', Rule::in([...BetaTeacherOnboarding::CHECKLIST, 'plans'])],
             'checked' => ['required_if:action,check', 'boolean'],
         ]);
         // Serialize changes so multiple tabs cannot lose dismissals or repeat a step.
@@ -88,7 +89,7 @@ class BetaOnboardingController extends Controller
                     'version' => (int) ($data['version'] ?? 2),
                 ];
             } elseif ($data['action'] === 'check') {
-                $items = array_values(array_diff($state['checklist'], [$data['item']]));
+                $items = array_values(array_diff($beta['checklist'] ?? [], [$data['item']]));
                 $beta['checklist'] = $data['checked'] ? [...$items, $data['item']] : $items;
             } elseif (in_array($data['action'], ['hide_checklist', 'show_checklist'], true)) {
                 $beta['checklist_hidden'] = $data['action'] === 'hide_checklist';

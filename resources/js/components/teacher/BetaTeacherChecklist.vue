@@ -4,21 +4,19 @@
       <h2 id="beta-checklist-title" class="visually-hidden">{{ t('beta_setup.checklist.title') }}</h2>
       <div class="beta-checklist__restore-row">
         <button type="button" class="beta-checklist__restore" :disabled="busy" @click="save({ action: 'show_checklist' })"><i class="bi bi-list-check" aria-hidden="true"></i>{{ t('beta_setup.checklist.show') }}<i class="bi bi-chevron-down" aria-hidden="true"></i></button>
-        <button type="button" class="beta-checklist__tour" :aria-label="t('teacher.beta_tour_replay')" @click="$emit('start-tour')"><i class="bi bi-compass" aria-hidden="true"></i><span>{{ t('teacher.beta_tour_replay') }}</span></button>
       </div>
     </template>
     <template v-else>
       <header class="beta-checklist__header">
         <div class="beta-checklist__heading"><h2 id="beta-checklist-title">{{ t('beta_setup.checklist.kicker') }}</h2><span class="beta-checklist__progress" role="status">{{ t('beta_setup.checklist.progress', { done: completed.length, total: items.length }) }}</span></div>
         <div class="beta-checklist__controls">
-          <button type="button" class="beta-checklist__tour" :aria-label="t('teacher.beta_tour_replay')" @click="$emit('start-tour')"><i class="bi bi-compass" aria-hidden="true"></i><span>{{ t('teacher.beta_tour_replay') }}</span></button>
+          <button v-if="expanded" type="button" class="beta-checklist__tour" :aria-label="t('teacher.beta_tour_replay')" @click="$emit('start-tour')"><i class="bi bi-compass" aria-hidden="true"></i><span>{{ t('teacher.beta_tour_replay') }}</span></button>
           <button type="button" class="beta-checklist__expand" :aria-expanded="expanded" aria-controls="beta-checklist-steps" @click="expanded = !expanded">{{ t(expanded ? 'beta_setup.checklist.less' : 'beta_setup.checklist.view_steps') }}<i class="bi" :class="expanded ? 'bi-chevron-up' : 'bi-chevron-down'" aria-hidden="true"></i></button>
           <button type="button" class="beta-checklist__hide" :disabled="busy" :aria-label="t('beta_setup.checklist.hide')" :title="t('beta_setup.checklist.hide')" @click="save({ action: 'hide_checklist' })"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
         </div>
       </header>
       <div v-if="!expanded && nextItem" class="beta-checklist__next">
         <span class="beta-checklist__number" aria-hidden="true">{{ items.indexOf(nextItem) + 1 }}</span>
-        <p>{{ t(`beta_setup.checklist.${nextItem}.title`) }}</p>
         <button type="button" class="beta-checklist__action" @click="$emit('navigate', nextItem)">{{ t(`beta_setup.checklist.${nextItem}.action`) }}<i class="bi bi-arrow-right" aria-hidden="true"></i></button>
       </div>
       <p v-else-if="!expanded" class="beta-checklist__complete"><i class="bi bi-check-circle" aria-hidden="true"></i>{{ t('beta_setup.checklist.all_done') }}</p>
@@ -41,8 +39,8 @@ import { teacherErrorMessage } from '../../scripts/teacher/errors'
 const props = defineProps({ initial: { type: Object, default: () => ({}) } })
 defineEmits(['navigate', 'start-tour'])
 const { t } = useI18n()
-const items = ['students', 'assignments', 'plans']
-const completed = ref(props.initial.checklist || [])
+const items = ['students', 'assignments', 'reviews']
+const completed = ref((props.initial.checklist || []).filter(item => items.includes(item)))
 const nextItem = computed(() => items.find(item => !completed.value.includes(item)))
 const hidden = ref(Boolean(props.initial.checklist_hidden))
 const expanded = ref(false)
@@ -55,7 +53,7 @@ async function save(payload) {
   error.value = ''
   try {
     const { data } = await http.patch('/teacher/onboarding', payload)
-    completed.value = data.state.checklist
+    completed.value = data.state.checklist.filter(item => items.includes(item))
     hidden.value = data.state.checklist_hidden
   } catch (err) { error.value = teacherErrorMessage(err, t) } finally { busy.value = false }
   if (['hide_checklist', 'show_checklist'].includes(payload.action) && !error.value) {
@@ -70,7 +68,7 @@ async function toggle(item, event) {
 }
 </script>
 <style scoped>
-.beta-checklist { margin: 14px 0; padding: 10px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-strong); color: var(--text); }
+.beta-checklist { margin: 8px 0; padding: 8px 0; border-block: 1px solid var(--border); background: transparent; color: var(--text); }
 .beta-checklist__header, .beta-checklist__heading, .beta-checklist__controls { display: flex; align-items: center; gap: 12px; }
 .beta-checklist__header { justify-content: space-between; }
 .beta-checklist__heading { flex-wrap: wrap; gap: 4px 12px; min-width: 0; }
@@ -85,7 +83,6 @@ async function toggle(item, event) {
 .beta-checklist__hide { width: 44px; padding: 0; font-size: .8rem !important; }
 .beta-checklist__next { display: flex; align-items: center; gap: 12px; padding-top: 8px; border-top: 1px solid var(--border); }
 .beta-checklist__number { display: grid; place-items: center; flex-shrink: 0; width: 26px; height: 26px; border-radius: 8px; background: var(--accent-light); color: var(--accent-strong); font-size: .7rem; }
-.beta-checklist__next p { font-size: .82rem; line-height: 1.5; margin: 0; }
 .beta-checklist__action { display: inline-flex; align-items: center; justify-content: space-between; gap: 12px; margin-inline-start: auto; padding: 8px 12px; min-height: 44px; flex-shrink: 0; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--accent-strong); font-size: .76rem !important; font-weight: 600 !important; }
 .beta-checklist__items { list-style: none; padding: 4px 0 0; margin: 0; border-top: 1px solid var(--border); }
 .beta-checklist__items li { display: flex; align-items: center; border-radius: 8px; }
@@ -103,15 +100,15 @@ async function toggle(item, event) {
 .beta-checklist :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 [dir="rtl"] .beta-checklist .bi-arrow-right { transform: scaleX(-1); }
 @media (max-width: 600px) {
-  .beta-checklist { padding: 8px 12px; }
+  .beta-checklist { padding: 8px 0; }
   .beta-checklist--hidden { padding: 0; }
   .beta-checklist__heading { display: grid; gap: 2px; }
   .beta-checklist__header { flex-wrap: wrap; align-items: flex-start; gap: 4px; }
-  .beta-checklist__controls { flex: 1 1 100%; justify-content: flex-start; flex-wrap: wrap; }
+  .beta-checklist__controls { margin-inline-start: auto; flex-wrap: wrap; flex-shrink: 1; max-width: 100%; }
   .beta-checklist__expand { padding-inline: 6px; }
   .beta-checklist__next { flex-wrap: wrap; gap: 8px; padding-block: 10px 4px; }
-  .beta-checklist__next p { flex: 1 1 12rem; min-width: 0; }
-  .beta-checklist__action { width: 100%; margin: 0; }
+  .beta-checklist__action { flex: 1; min-width: 0; margin: 0; font-size: .875rem !important; }
+  .beta-checklist__row, .beta-checklist__tour, .beta-checklist__expand, .beta-checklist__restore { font-size: .875rem !important; }
   .beta-checklist__items li { align-items: stretch; }
   .beta-checklist__row { min-width: 0; }
   .beta-checklist__row span { overflow-wrap: anywhere; }

@@ -53,7 +53,7 @@ export function useTeacherDashboard(authRef) {
   const { t, locale } = useI18n()
   const formatterLocale = computed(() => unwrapLocale(locale.value ?? locale))
 
-  const view = ref('overview')
+  const view = ref(authRef?.teacher_beta ? 'assignments' : 'overview')
   const loading = ref(true)
   const error = ref(false)
   const failureKind = ref('failure')
@@ -82,7 +82,6 @@ export function useTeacherDashboard(authRef) {
   const assignmentRows = ref([])
   const assignmentsSnapshotReady = ref(false)
   const assignmentEntryFilter = ref('all')
-  const assignmentReviewFocus = ref(null)
   const plansStudentId = ref('')
   const assignmentsLoading = ref(false)
   const assignmentsSettled = ref(false)
@@ -352,20 +351,16 @@ export function useTeacherDashboard(authRef) {
   function openView(nextView, options = {}) {
     noteNavigation()
     if (sessionExpired.value) return
+    if (authRef?.teacher_beta && nextView === 'overview') nextView = 'assignments'
     const forceRefresh = options.force === true
     const fromReviews = nextView === 'reviews'
     if (fromReviews) nextView = 'assignments'
     if (nextView !== 'assignments') {
       assignmentEntryFilter.value = 'all'
-      assignmentReviewFocus.value = null
     } else if (fromReviews) {
       assignmentEntryFilter.value = 'submitted'
-      assignmentReviewFocus.value = null
     } else if (options.assignmentStatus) {
       assignmentEntryFilter.value = options.assignmentStatus
-      assignmentReviewFocus.value = Number(options.reviewRecipientId) || null
-    } else {
-      assignmentReviewFocus.value = null
     }
     if (nextView === 'plans') {
       if (!options.keepPlanStudent) plansStudentId.value = ''
@@ -1222,7 +1217,7 @@ export function useTeacherDashboard(authRef) {
 
   function bootstrapFromUrl() {
     const params = new URLSearchParams(window.location.search)
-    const urlView = params.get('view') || 'overview'
+    const urlView = params.get('view') || (authRef?.teacher_beta ? 'assignments' : 'overview')
     const urlSection = params.get('section') || ''
     if (urlView === 'reviews') {
       view.value = 'assignments'
@@ -1231,7 +1226,9 @@ export function useTeacherDashboard(authRef) {
       view.value = 'plans'
       plansStudentId.value = params.get('student') || ''
     } else {
-      view.value = TEACHER_VIEWS.includes(urlView) ? urlView : 'overview'
+      view.value = authRef?.teacher_beta && urlView === 'overview'
+        ? 'assignments'
+        : (TEACHER_VIEWS.includes(urlView) ? urlView : (authRef?.teacher_beta ? 'assignments' : 'overview'))
       if (view.value === 'plans') plansStudentId.value = params.get('student') || ''
       if (view.value === 'assignments') {
         const status = params.get('assignment_status') || ''
@@ -1260,9 +1257,10 @@ export function useTeacherDashboard(authRef) {
     const epoch = navigationEpoch
     if (!navCache.fresh(`overview:${chartDays.value}`)) await loadOverview()
     if (sessionExpired.value || epoch !== navigationEpoch) return
-    if (view.value === 'students' || view.value === 'assignments') await loadStudents(1)
+    if (['students', 'assignments', 'messages'].includes(view.value)) await loadStudents(1)
     if (sessionExpired.value || epoch !== navigationEpoch) return
     if (view.value === 'assignments') await Promise.all([loadAssignments(), loadAssignmentRoster()])
+    if (view.value === 'messages') await loadAssignmentRoster()
     if (sessionExpired.value || epoch !== navigationEpoch) return
     if (view.value === 'settings') await loadTeacherGroups()
     const params = new URLSearchParams(window.location.search)
@@ -1330,7 +1328,6 @@ export function useTeacherDashboard(authRef) {
     assignmentRows,
     assignmentsSnapshotReady,
     assignmentEntryFilter,
-    assignmentReviewFocus,
     plansStudentId,
     openPlans,
     assignmentsLoading,

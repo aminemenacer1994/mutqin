@@ -8,18 +8,23 @@
         <p v-if="limits" class="afb-metrics-inline">
           {{ limits.ai_recite_daily_limit }} AI Recite / teacher / day · {{ limits.max_teachers }} teacher limit
         </p>
-        <p v-if="metrics" class="afb-metrics-inline">
-          {{ metrics.teachers }} teachers · {{ metrics.onboarding_completed }} finished setup ·
-          {{ metrics.students }} students · {{ metrics.assignments ?? 0 }} assignments ·
-          {{ metrics.messages ?? 0 }} messages · {{ metrics.feedback }} feedback
-          <template v-if="metrics.days_remaining !== null"> · {{ metrics.days_remaining }} days left</template>
-        </p>
       </div>
       <div class="admin-filter-tabs">
-        <a class="billing-secondary-btn" :href="auth.dashboard_url">{{ t('admin.dashboard') }}</a>
-        <a class="billing-secondary-btn" :href="auth.feedback_url">{{ t('admin.feedback.title') }}</a>
+        <a class="billing-secondary-btn" :href="auth.growth_url">Growth</a>
+        <a class="billing-secondary-btn is-active" :href="auth.page_url" aria-current="page">Private Beta</a>
       </div>
     </div>
+
+    <section v-if="metrics" class="afb-analytics" aria-label="Private Beta analytics">
+      <article class="afb-analytics__card"><span>Teachers</span><strong>{{ metrics.teachers }}</strong></article>
+      <article class="afb-analytics__card"><span>Setup completed</span><strong>{{ metrics.onboarding_completed }}</strong><small>{{ percent(metrics.onboarding_completed, metrics.teachers) }} of teachers</small></article>
+      <article class="afb-analytics__card"><span>Active in last 7 days</span><strong>{{ metrics.active_teachers_7d ?? 0 }}</strong></article>
+      <article class="afb-analytics__card"><span>Students</span><strong>{{ metrics.students }}</strong></article>
+      <article class="afb-analytics__card"><span>Assignments</span><strong>{{ metrics.assignments ?? 0 }}</strong></article>
+      <article class="afb-analytics__card"><span>Teacher messages</span><strong>{{ metrics.messages ?? 0 }}</strong></article>
+      <article class="afb-analytics__card"><span>AI Recite checks today</span><strong>{{ metrics.ai_used_today ?? 0 }}</strong><small>Daily limit: {{ limits?.ai_recite_daily_limit ?? '—' }} per teacher</small></article>
+      <article class="afb-analytics__card"><span>Beta days remaining</span><strong>{{ metrics.days_remaining ?? '—' }}</strong></article>
+    </section>
 
     <section v-if="limits" class="afb-toolbar">
       <label class="afb-field">
@@ -87,11 +92,6 @@
 
 <script>
 import { i18nMixin } from '../mixins/i18nMixin';
-import {
-  FEEDBACK_LIVE_POLL_MS,
-  FEEDBACK_SUBMITTED_EVENT,
-  fetchFeedbackSync,
-} from '../scripts/admin/feedbackLiveSync';
 
 export default {
   name: 'AdminTeacherBeta',
@@ -109,57 +109,18 @@ export default {
       limits: null,
       metrics: null,
       settings: { ai_daily_limit: 5, active: true, real_student_imports: false, max_teachers: 50 },
-      feedbackSyncCursor: 0,
-      feedbackSyncTimer: null,
     };
   },
   mounted() {
-    this.load().then(() => this.startFeedbackMetricSync());
-    this.onFeedbackSubmitted = () => this.pollFeedbackMetricSync();
-    this.onFeedbackVisibility = () => {
-      if (document.visibilityState === 'visible') this.pollFeedbackMetricSync();
-    };
-  },
-  beforeUnmount() {
-    this.stopFeedbackMetricSync();
+    this.load();
   },
   methods: {
-    startFeedbackMetricSync() {
-      this.stopFeedbackMetricSync();
-      if (typeof document === 'undefined') return;
-      document.addEventListener('visibilitychange', this.onFeedbackVisibility);
-      window.addEventListener(FEEDBACK_SUBMITTED_EVENT, this.onFeedbackSubmitted);
-      this.feedbackSyncTimer = window.setInterval(() => this.pollFeedbackMetricSync(), FEEDBACK_LIVE_POLL_MS);
-    },
-    stopFeedbackMetricSync() {
-      if (this.feedbackSyncTimer) {
-        window.clearInterval(this.feedbackSyncTimer);
-        this.feedbackSyncTimer = null;
-      }
-      if (typeof document !== 'undefined') {
-        document.removeEventListener('visibilitychange', this.onFeedbackVisibility);
-      }
-      if (typeof window !== 'undefined') {
-        window.removeEventListener(FEEDBACK_SUBMITTED_EVENT, this.onFeedbackSubmitted);
-      }
-    },
-    async pollFeedbackMetricSync() {
-      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-      try {
-        const data = await fetchFeedbackSync(this.feedbackSyncCursor);
-        if (!data) return;
-        if (typeof data.latest_id === 'number') {
-          this.feedbackSyncCursor = Math.max(this.feedbackSyncCursor, data.latest_id);
-        }
-        if (this.metrics && typeof data.total === 'number') {
-          this.metrics = { ...this.metrics, feedback: data.total };
-        }
-      } catch (_) {
-        /* ignore */
-      }
-    },
     apiBase() {
       return this.auth.api_url || '/api/admin/teacher-beta';
+    },
+    percent(value, total) {
+      const count = Number(total || 0);
+      return count ? `${Math.round((Number(value || 0) / count) * 100)}%` : '—';
     },
     async load() {
       this.loading = true;
@@ -204,6 +165,24 @@ export default {
 .admin-teacher-beta-page .afb-table {
   min-width: 36rem;
 }
+.admin-teacher-beta-page .afb-analytics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin: 1rem 0;
+}
+.admin-teacher-beta-page .afb-analytics__card {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-strong);
+}
+.admin-teacher-beta-page .afb-analytics__card span,
+.admin-teacher-beta-page .afb-analytics__card small { color: var(--text-muted); font-size: 0.82rem; }
+.admin-teacher-beta-page .afb-analytics__card strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
 @media (max-width: 720px) {
   .admin-teacher-beta-page .admin-page-head,
   .admin-teacher-beta-page .admin-filter-tabs,
@@ -215,5 +194,6 @@ export default {
     width: 100%;
     min-height: 44px;
   }
+  .admin-teacher-beta-page .afb-analytics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 </style>

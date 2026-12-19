@@ -16,8 +16,9 @@
       <button v-for="item in tabs" :key="item.id" type="button" :class="{ 'is-selected': tab === item.id }" :aria-current="tab === item.id ? 'page' : undefined" @click="$emit('set-tab', item.id)">
         <i class="bi" :class="item.icon" aria-hidden="true"></i>
         <span>{{ item.label }}</span>
-        <span v-if="item.id === 'recitation' && weakItems.length" class="pw-nav-count">{{ weakItems.length }}</span>
+        <span v-if="item.id === 'recitation' && weakItems.length" class="pw-nav-count">{{ formatNumber(weakItems.length) }}</span>
       </button>
+      <a v-if="canViewPrivateBeta" class="pw-navigation-link" :href="privateBetaUrl">Private Beta</a>
     </nav>
     <div v-if="loading && !payload" class="pw-loading" role="status">
       <span></span>
@@ -32,35 +33,30 @@
       <p v-if="error" class="pw-message pw-message--error" role="alert">{{ t('dashboard.progress_error') }} <button type="button" @click="$emit('retry')">{{ t('dashboard.retry') }}</button>
       </p>
       <div v-if="tab === 'learning'" class="pw-page">
+        <section class="pw-summary" :aria-label="p('tab_overview')">
+          <header class="pw-summary-heading">
+            <h2>{{ p('tab_overview') }}</h2>
+            <span><i class="bi bi-clock-history" aria-hidden="true"></i>{{ p('window_all') }}</span>
+          </header>
+          <dl class="pw-summary-grid">
+            <div v-for="metric in learningMetrics" :key="metric.id" class="pw-total">
+              <span class="pw-metric-icon" :class="`pw-metric-icon--${metric.tone}`"><i class="bi" :class="metric.icon" aria-hidden="true"></i></span>
+              <dt>{{ metric.label }}</dt>
+              <dd><strong>{{ formatNumber(metric.value) }}</strong></dd>
+            </div>
+          </dl>
+        </section>
         <section class="pw-hero" :aria-label="w('next_practice')">
           <div class="pw-hero__main">
             <span class="pw-hero__eyebrow">
               <i class="bi bi-bookmark-check" aria-hidden="true"></i>{{ w('next_practice') }}</span>
             <h2>{{ resumePassage?.label || p('empty_memorise') }}</h2>
-            <p v-if="!resumePassage">{{ w('start_hint') }}</p>
-            <div class="pw-hero__actions">
+            <p>{{ resumePassage ? p('memorisation_hint') : w('start_hint') }}</p>
+          </div>
+          <div class="pw-hero__actions">
               <a class="pw-button pw-button--light" :href="memorisation.continue_href || memorisation.start_href">{{ resumePassage ? w('continue_practice') : p('empty_memorise') }}<i class="bi bi-arrow-right" aria-hidden="true"></i>
               </a>
               <a class="pw-hero__link" :href="memorisation.start_href">{{ w('choose_passage') }}</a>
-            </div>
-          </div>
-          <div class="pw-hero__totals">
-            <span class="pw-hero__total-label">{{ p('window_all') }}</span>
-            <div class="pw-total">
-              <i class="bi bi-book" aria-hidden="true"></i>
-              <strong>{{ memorisation.confirmed || 0 }}</strong>
-              <span>{{ w('memorised_ayahs') }}</span>
-            </div>
-            <div class="pw-total">
-              <i class="bi bi-check2-circle" aria-hidden="true"></i>
-              <strong>{{ completedSurahs }}</strong>
-              <span>{{ w('completed_surahs') }}</span>
-            </div>
-            <div class="pw-total">
-              <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
-              <strong>{{ revision.unique_ayahs || 0 }}</strong>
-              <span>{{ p('ayahs_revised') }}</span>
-            </div>
           </div>
         </section>
         <div class="pw-learning-grid">
@@ -69,7 +65,7 @@
               <div>
                 <h2>
                   <i class="bi bi-journal-bookmark" aria-hidden="true"></i>{{ w('your_surahs') }}</h2>
-                <p>{{ w('library_count', { n: surahs.length }) }}</p>
+                <p>{{ w('library_count', { n: formatNumber(surahs.length) }) }}</p>
               </div>
               <a class="pw-icon-button" :href="memorisation.start_href" :aria-label="w('choose_passage')">
                 <i class="bi bi-plus-lg" aria-hidden="true"></i>
@@ -81,7 +77,7 @@
                 <input v-model="surahQuery" type="search" :placeholder="w('search_surahs')" :aria-label="w('search_surahs')" />
               </label>
               <div class="pw-filters" role="group" :aria-label="w('filter_surahs')">
-                <button v-for="filter in libraryFilters" :key="filter.id" type="button" :class="{ 'is-selected': libraryFilter === filter.id }" :aria-pressed="libraryFilter === filter.id" @click="libraryFilter = filter.id">{{ filter.label }}<span>{{ filter.count }}</span>
+                <button v-for="filter in libraryFilters" :key="filter.id" type="button" :class="{ 'is-selected': libraryFilter === filter.id }" :aria-pressed="libraryFilter === filter.id" @click="libraryFilter = filter.id">{{ filter.label }}<span>{{ formatNumber(filter.count) }}</span>
                 </button>
               </div>
             </div>
@@ -93,10 +89,11 @@
                     <strong>{{ surah.surah_name }}</strong>
                     <span class="pw-surah__arabic" lang="ar" dir="rtl">{{ surah.surah_name_ar }}</span>
                   </div>
-                  <span>{{ w('ayah_count', { done: surah.memorised || 0, total: surah.total || '—' }) }}</span>
+                  <span>{{ w('ayah_count', { done: formatNumber(surah.memorised || 0), total: surah.total ? formatNumber(surah.total) : '—' }) }}</span>
+                  <span class="pw-surah__track" aria-hidden="true"><span :style="{ width: `${surahPercent(surah)}%` }"></span></span>
                 </div>
                 <span class="pw-badge" :class="progressClass(surah)">
-                  <i v-if="isComplete(surah)" class="bi bi-check2" aria-hidden="true"></i>{{ isComplete(surah) ? w('complete') : `${Math.round(surah.percent || 0)}%` }}</span>
+                  <i v-if="isComplete(surah)" class="bi bi-check2" aria-hidden="true"></i>{{ isComplete(surah) ? w('complete') : wording(surahPercent(surah)) }}</span>
                 <a class="pw-row-action" :href="surahHref(surah)" :aria-label="`${p('practise_range')} ${surah.surah_name}`">{{ p('practise_range') }}<i class="bi bi-arrow-right" aria-hidden="true"></i>
                 </a>
               </li>
@@ -118,11 +115,11 @@
                     <i class="bi bi-arrow-repeat" aria-hidden="true"></i>{{ p('recommendations') }}</h2>
                   <p>{{ w('revision_hint') }}</p>
                 </div>
-                <span class="pw-count">{{ revisionQueue.length }}</span>
+                <span class="pw-count">{{ formatNumber(revisionQueue.length) }}</span>
               </header>
               <ol v-if="revisionQueue.length" class="pw-queue">
                 <li v-for="(item, index) in revisionQueue.slice(0, showAllRevision ? revisionQueue.length : 3)" :key="`${item.surah_number}-${item.from}-${index}`">
-                  <span class="pw-queue__index">{{ index + 1 }}</span>
+                  <span class="pw-queue__index">{{ formatNumber(index + 1) }}</span>
                   <div>
                     <strong>{{ item.label }}</strong>
                     <span>{{ revisionReason(item) }}</span>
@@ -179,7 +176,7 @@
           <div class="pw-focus-metrics" role="group" :aria-label="p('weak_ayahs_filter')">
             <button v-for="filter in focusFilters" :key="filter.id" type="button" :class="['pw-focus-metric', `pw-focus-metric--${filter.tone}`, { 'is-selected': focusFilter === filter.id }]" :aria-pressed="focusFilter === filter.id" @click="focusFilter = filter.id">
               <i class="bi" :class="filter.icon" aria-hidden="true"></i>
-              <strong>{{ filter.count }}</strong>
+              <strong>{{ formatNumber(filter.count) }}</strong>
               <span>{{ filter.label }}</span>
             </button>
           </div>
@@ -240,14 +237,14 @@
               <span class="pw-metric-icon">
                 <i class="bi bi-book" aria-hidden="true"></i>
               </span>
-              <strong>{{ overview.memorised || 0 }}</strong>
+              <strong>{{ formatNumber(overview.memorised || 0) }}</strong>
               <span>{{ w('memorised_ayahs') }}</span>
             </div>
             <div>
               <span class="pw-metric-icon pw-metric-icon--green">
                 <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
               </span>
-              <strong>{{ overview.revised || 0 }}</strong>
+              <strong>{{ formatNumber(overview.revised || 0) }}</strong>
               <span>{{ p('ayahs_revised') }}</span>
             </div>
             <div>
@@ -316,6 +313,8 @@ export default {
     windowId: { type: String, default: 'month' },
     loading: Boolean, error: Boolean, downloadBusy: Boolean,
     downloadError: { type: String, default: '' },
+    privateBetaUrl: { type: String, default: '/admin/teacher-beta' },
+    canViewPrivateBeta: Boolean,
   },
   emits: ['set-tab', 'set-window', 'retry', 'download', 'open-attempt'],
   data() { return { surahQuery: '', libraryFilter: 'all', focusFilter: 'all', showAllHistory: false, showAllRevision: false, showAllChecks: false } },
@@ -326,6 +325,15 @@ export default {
     overview() { return this.payload?.overview || {} },
     surahs() { return this.memorisation.surahs || [] },
     completedSurahs() { return this.surahs.filter(this.isComplete).length },
+    numberFormatter() { return new Intl.NumberFormat(this.formatterLocale || undefined, { maximumFractionDigits: 0 }) },
+    percentFormatter() { return new Intl.NumberFormat(this.formatterLocale || undefined, { style: 'percent', maximumFractionDigits: 0 }) },
+    learningMetrics() {
+      return [
+        { id: 'memorised', label: this.w('memorised_ayahs'), value: this.memorisation.confirmed || 0, icon: 'bi-book', tone: 'green' },
+        { id: 'completed', label: this.w('completed_surahs'), value: this.completedSurahs, icon: 'bi-check2-circle', tone: 'amber' },
+        { id: 'revised', label: this.p('ayahs_revised'), value: this.revision.unique_ayahs || 0, icon: 'bi-arrow-repeat', tone: 'blue' },
+      ]
+    },
     resumePassage() { return this.memorisation.unfinished?.[0] || this.memorisation.recent?.[0] || null },
     tabs() { return [{ id: 'learning', icon: 'bi-journal-bookmark', label: this.p('tab_learning') }, { id: 'recitation', icon: 'bi-crosshair', label: this.p('tab_recitation') }, { id: 'insights', icon: 'bi-bar-chart-line', label: this.p('tab_insights') }] },
     periods() { return ['week', 'month', 'all'].map(id => ({ id, label: this.p(`window_${id}`) })) },
@@ -350,11 +358,13 @@ export default {
     p(key, params) { return this.t(`dashboard.individual_progress.${key}`, params) },
     w(key, params) { return this.t(`dashboard.individual_progress.workspace.${key}`, params) },
     normalise(value) { return String(value || '').normalize('NFD').replace(/[\u0300-\u036f\u064B-\u065F\u0670]/g, '').toLocaleLowerCase().trim() },
-    progressClass(surah) { return this.isComplete(surah) || Number(surah.percent) >= 67 ? 'pw-badge--green' : Number(surah.percent) >= 34 ? 'pw-badge--amber' : 'pw-badge--rose' },
+    formatNumber(value) { return this.numberFormatter.format(Number(value) || 0) },
+    surahPercent(surah) { return this.isComplete(surah) ? 100 : Math.min(100, Math.max(0, Number(surah.percent) || 0)) },
+    progressClass(surah) { return this.isComplete(surah) ? 'pw-badge--green' : 'pw-badge--neutral' },
     isComplete(surah) { return Number(surah.total) > 0 && Number(surah.memorised) >= Number(surah.total) },
     isImproved(item) { return ['improving', 'recently_improved', 'resolved', 'no_longer_flagged'].includes(item.status) },
     ayahText(item) { return String(item.reference_text || '').trim() },
-    wording(value) { return value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? '—' : `${Math.round(Number(value))}%` },
+    wording(value) { return value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? '—' : this.percentFormatter.format(Number(value) / 100) },
     scoreClass(item) { if (!item.scored || item.accuracy == null) return ''; return Number(item.accuracy) >= 85 ? 'is-high' : Number(item.accuracy) >= 60 ? 'is-medium' : 'is-low' },
     formatDate(value) { const date = new Date(value); return !value || Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString(this.formatterLocale || undefined, { day: 'numeric', month: 'short' }) },
     revisionReason(item) { return item.last_revised_at ? this.p('last_revised', { date: this.formatDate(item.last_revised_at) }) : this.p(item.status === 'needs_attention' ? 'status_attention' : 'never_revised') },

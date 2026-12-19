@@ -4,7 +4,6 @@ namespace App\Services\TeacherBeta;
 
 use App\Enums\AccountRole;
 use App\Enums\TeacherNoteKind;
-use App\Models\Feedback;
 use App\Models\TeacherAssignment;
 use App\Models\TeacherBetaSetting;
 use App\Models\TeacherNote;
@@ -47,6 +46,8 @@ class TeacherBetaAdminService
             'metrics' => [
                 'teachers' => $rows->count(),
                 'onboarding_completed' => $rows->where('onboarding_status', 'completed')->count(),
+                'active_teachers_7d' => $rows->filter(fn (array $row) => ! empty($row['last_active_at'])
+                    && Carbon::parse($row['last_active_at'])->greaterThanOrEqualTo(now()->subDays(7)))->count(),
                 'students' => (int) $rows->sum('student_count'),
                 'assignments' => $teacherIds === [] ? 0 : TeacherAssignment::query()->whereIn('teacher_id', $teacherIds)->count(),
                 'messages' => $teacherIds === [] ? 0 : TeacherNote::query()
@@ -55,7 +56,6 @@ class TeacherBetaAdminService
                     ->where('kind', '!=', TeacherNoteKind::ParentMessage->value)
                     ->count(),
                 'ai_used_today' => (int) $rows->sum(fn (array $row) => (int) ($row['ai_recite_usage']['daily_used'] ?? 0)),
-                'feedback' => Feedback::query()->count(),
                 'days_remaining' => $ends === null ? null : max(0, now()->startOfDay()->diffInDays($ends->copy()->startOfDay(), false)),
             ],
             'teachers' => $rows,

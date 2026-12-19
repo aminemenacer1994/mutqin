@@ -58,7 +58,7 @@
 
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
-import { handleModalKeydown } from '../../utils/modalFocus.js'
+import { captureReturnFocus, restoreReturnFocus, handleModalKeydown } from '../../utils/modalFocus.js'
 import { TEACHER_TOUR_STEPS, TEACHER_TOUR_VERSION, visibleTourTarget } from '../../scripts/teacher/workspaceTour'
 import { http } from '../../scripts/api/learning'
 
@@ -149,6 +149,7 @@ export default {
   },
   methods: {
     begin() {
+      this.returnFocusEl = captureReturnFocus()
       this.bind()
       this.goTo(this.index, 'active')
       this.$nextTick(() => this.$refs.card?.focus?.())
@@ -165,6 +166,11 @@ export default {
       }
       if (this.placeTimer) window.clearTimeout(this.placeTimer)
       this.rect = null
+      if (this.returnFocusEl) {
+        const target = this.returnFocusEl.getClientRects().length ? this.returnFocusEl : document.querySelector('.teacher-dashboard')
+        restoreReturnFocus(target)
+        this.returnFocusEl = null
+      }
     },
     selectorsFor(step) {
       this.compact = window.innerWidth < 992
@@ -282,6 +288,7 @@ export default {
       })
     },
     async next() {
+      if (this.busy) return
       if (this.index >= this.steps.length - 1) {
         await this.persist('completed', this.index)
         this.$emit('spotlight', '')
@@ -291,13 +298,14 @@ export default {
       await this.goTo(this.index + 1, 'active')
     },
     async back() {
+      if (this.busy) return
       if (this.index === 0) return
       await this.goTo(this.index - 1, 'active')
     },
     async skip() {
-      await this.persist('skipped', this.index)
       this.$emit('spotlight', '')
       this.$emit('close')
+      await this.persist('skipped', this.index)
     },
     async persist(status, step) {
       this.busy = true

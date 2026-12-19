@@ -59,7 +59,6 @@
             </div>
             <div class="teacher-plan-revisions__actions">
               <button type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="assignRecommendation(row)">{{ t('teacher.plan_send_revision') }}</button>
-              <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="busy" @click="openRecommendationEdit(row)">{{ t('teacher.plan_recommendation_edit') }}</button>
               <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="busy" @click="dismissRecommendation(row)">{{ t('teacher.plan_dismiss') }}</button>
             </div>
           </article>
@@ -89,6 +88,7 @@
             <DashIconButton
               :label="t('teacher.task_more')"
               icon="bi-three-dots"
+              :show-tooltip="false"
               button-class="teacher-plan-menu__toggle"
               :aria-expanded="menuId === plan.id ? 'true' : 'false'"
               @click.stop="togglePlanMenu(plan, $event)"
@@ -147,6 +147,7 @@
                   <DashIconButton
                     :label="t('teacher.task_more')"
                     icon="bi-three-dots"
+                    :show-tooltip="false"
                     button-class="teacher-plan-menu__toggle"
                     :aria-expanded="menuId === plan.id ? 'true' : 'false'"
                     @click.stop="togglePlanMenu(plan, $event)"
@@ -167,33 +168,6 @@
       </div>
       </div>
     </div>
-
-    <TeacherDialog
-      class="teacher-plan-dialog teacher-plan-dialog--edit teacher-plan-dialog--recommendation"
-      :open="Boolean(editDraft.id)"
-      :busy="busy"
-      :title="editingRecommendation ? editingRecommendation.label : t('teacher.plan_recommendation_edit')"
-      size="lg"
-      :close-label="t('teacher.close')"
-      @close="editDraft = { id: null, due_on: '', instructions: '' }"
-    >
-      <p class="teacher-plan-modal__help teacher-plan-modal__help--lead">{{ t('teacher.plan_recommendation_edit_help') }}</p>
-      <div class="teacher-plan-modal__fields teacher-plan-modal__fields--stack teacher-plan-modal__fields--recommendation">
-        <label class="teacher-plan-modal__field teacher-plan-modal__field--wide">
-          <span>{{ t('teacher.due_date') }}</span>
-          <input v-model="editDraft.due_on" class="form-control" type="date">
-          <small>{{ t('teacher.plan_due_help') }}</small>
-        </label>
-        <label class="teacher-plan-modal__field teacher-plan-modal__field--wide">
-          <span>{{ t('teacher.plan_instructions_placeholder') }}</span>
-          <textarea v-model="editDraft.instructions" class="form-control" rows="4" maxlength="2000" :placeholder="t('teacher.playback_feedback_placeholder')"></textarea>
-        </label>
-      </div>
-      <template #footer>
-        <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="editDraft = { id: null, due_on: '', instructions: '' }">{{ t('teacher.cancel') }}</button>
-        <button type="button" class="btn btn-primary" :disabled="busy" @click="saveRecommendationEdit">{{ t('teacher.plan_recommendation_save') }}</button>
-      </template>
-    </TeacherDialog>
 
     <TeacherDialog
       class="teacher-plan-dialog"
@@ -603,7 +577,6 @@ export default {
       planItemVoiceStates: {},
       rescheduleDrafts: {},
       recommendations: [],
-      editDraft: { id: null, due_on: '', instructions: '' },
       successTimer: null,
       reviewAttemptId: null,
       form: blankForm(this.studentId),
@@ -631,10 +604,6 @@ export default {
       const start = this.formatDate(this.form.starts_on)
       const end = this.formatDate(this.form.ends_on)
       return end ? `${cadence} · ${start} – ${end}` : cadence
-    },
-    editingRecommendation() {
-      if (!this.editDraft.id) return null
-      return this.recommendations.find((row) => row.id === this.editDraft.id) || null
     },
     formValid() { return this.stepValid(1) && this.stepValid(2) },
     studentLabel() { return this.studentName || this.plans[0]?.student?.name || this.t('teacher.student') },
@@ -1243,40 +1212,6 @@ export default {
       this.reviewAttemptId = null
       this.reload()
       this.$emit('updated')
-    },
-    openRecommendationEdit(row) {
-      this.editDraft = {
-        id: row.id,
-        due_on: String(row.due_on || '').slice(0, 10),
-        instructions: row.instructions || '',
-      }
-    },
-    async saveRecommendationEdit() {
-      const row = this.recommendations.find((item) => item.id === this.editDraft.id)
-      if (!row) return
-      row.due_on = this.editDraft.due_on || null
-      row.instructions = this.editDraft.instructions || ''
-      await this.saveRecommendation(row)
-      if (!this.error) this.editDraft = { id: null, due_on: '', instructions: '' }
-    },
-    async saveRecommendation(row) {
-      this.busy = true
-      this.error = ''
-      try {
-        await learningApi.updateTeacherRevisionRecommendation(row.id, {
-          activity: row.activity,
-          surah_number: row.surah_number,
-          ayah_start: row.ayah_start,
-          ayah_end: row.ayah_end,
-          due_on: row.due_on || null,
-          instructions: row.instructions || null,
-        })
-        await this.reload()
-      } catch (error) {
-        this.error = teacherErrorMessage(error, this.t.bind(this))
-      } finally {
-        this.busy = false
-      }
     },
     async dismissRecommendation(row) {
       if (this.busy || row?.status === 'assigned' || row?.status === 'dismissed') return

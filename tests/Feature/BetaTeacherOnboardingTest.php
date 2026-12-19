@@ -220,6 +220,20 @@ class BetaTeacherOnboardingTest extends TestCase
         $this->postJson('/api/teacher/onboarding/students', ['student_name' => 'Sample', 'request_id' => (string) Str::uuid()])->assertForbidden();
     }
 
+    public function test_review_guidance_does_not_reuse_legacy_plan_completion(): void
+    {
+        $teacher = $this->teacher();
+        $this->patchJson('/api/teacher/onboarding', ['action' => 'check', 'item' => 'plans', 'checked' => true])
+            ->assertOk()->assertJsonPath('state.checklist', []);
+        $this->patchJson('/api/teacher/onboarding', ['action' => 'check', 'item' => 'reviews', 'checked' => true])
+            ->assertOk()->assertJsonPath('state.checklist', ['reviews']);
+        $this->assertContains('plans', $teacher->fresh()->teacher_onboarding['beta']['checklist']);
+        $this->patchJson('/api/teacher/onboarding', ['action' => 'hide_checklist'])
+            ->assertOk()->assertJsonPath('state.checklist_hidden', true);
+        $this->patchJson('/api/teacher/onboarding', ['action' => 'show_checklist'])
+            ->assertOk()->assertJsonPath('state.checklist', ['reviews']);
+    }
+
     public function test_checklist_is_saved_per_teacher_and_can_be_hidden_restored_and_unchecked(): void
     {
         $teacher = $this->teacher();

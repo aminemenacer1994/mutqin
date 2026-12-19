@@ -44,7 +44,10 @@
             <p class="admin-supporting">{{ t('admin.supporting_message') }}</p>
           </div>
           <div class="admin-console__top-actions">
-            <a class="admin-btn admin-btn--ghost admin-btn--sm" :href="growthUrl">Growth</a>
+            <nav class="admin-console__analytics-tabs" aria-label="Admin analytics">
+              <a class="admin-btn admin-btn--ghost admin-btn--sm" :href="growthUrl">Growth</a>
+              <a v-if="privateBetaUrl" class="admin-btn admin-btn--ghost admin-btn--sm" :href="privateBetaUrl">Private Beta</a>
+            </nav>
             <div class="admin-range" role="group" :aria-label="t('admin.days_range')">
               <button
                 type="button"
@@ -2225,6 +2228,9 @@ export default {
     },
     growthUrl() {
       return this.auth?.growth_url || '/admin/growth'
+    },
+    privateBetaUrl() {
+      return this.auth?.private_beta_url || ''
     },
     canManageWaitlistLaunchEmail() {
       return this.data?.meta?.capabilities?.waitlist_launch_email === true

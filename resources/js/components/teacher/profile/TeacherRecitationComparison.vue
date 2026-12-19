@@ -3,7 +3,7 @@
     <h3>{{ t('dashboard.progress_recitation_improvement_aria') }}</h3>
     <p v-if="!row">{{ t('dashboard.progress_recitation_improvement_empty') }}</p>
     <template v-else>
-      <p v-if="passageLabel">{{ passageLabel }}</p>
+      <p v-if="passageLabel" class="teacher-recite-compare__passage">{{ passageLabel }}</p>
       <div class="teacher-recite-compare__pair">
         <article>
           <h4>{{ t('dashboard.progress_recitation_improvement_before') }}</h4>
@@ -34,8 +34,8 @@
           <p v-else>{{ t('dashboard.progress_recitation_improvement_no_audio') }}</p>
         </article>
       </div>
-      <p v-if="row.difference">{{ row.difference }}</p>
-      <p v-else-if="row.statusDetail">{{ row.statusDetail }}</p>
+      <p v-if="row.difference" class="teacher-recite-compare__result">{{ row.difference }}</p>
+      <p v-else-if="row.statusDetail" class="teacher-recite-compare__result">{{ row.statusDetail }}</p>
     </template>
   </section>
 </template>
