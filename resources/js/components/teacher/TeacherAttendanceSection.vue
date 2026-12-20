@@ -510,8 +510,10 @@ import TeacherWorkspaceSkeleton from './TeacherWorkspaceSkeleton.vue'
 import ProfileAvatar from '../shared/ProfileAvatar.vue'
 import { registerMobileRefreshHandler } from '../../scripts/mobile/mobileRefreshHub'
 import { setMobileRefreshGuard } from '../../scripts/mobile/mobileRefreshGuards'
+import { startVisiblePoll } from '../../scripts/teacher/pollWhenVisible'
 
 const ATTENDANCE_TABLE_PAGE_SIZE = 20
+const ATTENDANCE_REFRESH_INTERVAL_MS = 15000
 const ATTENDANCE_SNAPSHOT_FIELDS = [
   'groups', 'groupId', 'periodSummary', 'panelMode', 'historyStatus', 'historyFrom',
   'historyTo', 'historyStudentQuery', 'registerStatusFilter', 'days', 'focusDay',
@@ -834,6 +836,11 @@ export default {
     this._unregisterMobileRefresh = registerMobileRefreshHandler('teacher-attendance', () => this.load())
     this.syncAttendanceRefreshGuards()
     if (!this.loaded || Date.now() - this.loadedAt >= 60000 || this.snapshotRefreshKey !== this.refreshKey) this.load()
+    this._stopAttendancePoll = startVisiblePoll(() => {
+      if (this.loading || this.scheduleOpen || this.monthOpen || this.noteStudent || this.markAllSaving) return
+      if (Object.values(this.savingRows).some(Boolean)) return
+      this.load({ background: true })
+    }, ATTENDANCE_REFRESH_INTERVAL_MS)
   },
   beforeUnmount() {
     this.requestId += 1
@@ -843,6 +850,8 @@ export default {
     })
     else this.teacherWorkspaceState?.invalidate('attendance')
     window.clearTimeout(this.undoTimer)
+    this._stopAttendancePoll?.()
+    this._stopAttendancePoll = null
     this._unregisterMobileRefresh?.()
     this._unregisterMobileRefresh = null
     setMobileRefreshGuard('teacher-attendance-form', false)
@@ -970,11 +979,13 @@ export default {
       }
       this.focusDay = [...this.days].reverse().find((day) => this.canMark(day)) || this.days[0] || ''
     },
-    async load() {
+    async load({ background = false } = {}) {
       const id = ++this.requestId
-      this.clearUndoNotice()
-      this.loading = true
-      this.error = ''
+      if (!background) {
+        this.clearUndoNotice()
+        this.loading = true
+        this.error = ''
+      }
       try {
         const month = this.calendarMonth || this.today.slice(0, 7)
         const payload = await learningApi.getTeacherAttendance({ group_id: this.groupId || undefined, month })
@@ -992,9 +1003,9 @@ export default {
         this.loadedAt = Date.now()
         this.selectDefaultDay()
       } catch {
-        if (id === this.requestId) this.error = this.t('teacher.attendance_load_error')
+        if (id === this.requestId && !background) this.error = this.t('teacher.attendance_load_error')
       } finally {
-        if (id === this.requestId) this.loading = false
+        if (id === this.requestId && !background) this.loading = false
       }
     },
     openSchedule() {
