@@ -57,11 +57,9 @@
             size="lg"
           />
           <div class="teacher-account__identity-copy">
-            <p class="teacher-account__role">{{ t('teacher.account_role') }}</p>
             <h3>{{ teacher?.name || teacherName }}</h3>
             <p v-if="teacher?.email" class="teacher-account__email">{{ teacher.email }}</p>
             <p v-if="teacher?.organisation?.name" class="teacher-account__org"><i class="bi bi-building" aria-hidden="true"></i>{{ teacher.organisation.name }}</p>
-            <p class="teacher-account__profile-hint">{{ t('teacher.account_profile_hint') }}</p>
           </div>
         </div>
         <form v-if="teacherBeta" method="post" action="/teacher/onboarding" class="teacher-account__restart-form">

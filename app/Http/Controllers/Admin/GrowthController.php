@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\TeacherBeta;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -21,6 +22,9 @@ class GrowthController extends Controller
                     'csrf_token' => csrf_token(),
                     'api_url' => url('/api/admin/growth'),
                     'dashboard_url' => route('admin.dashboard'),
+                    'private_beta_url' => TeacherBeta::enforced() && TeacherBeta::isBetaAdministrator($user)
+                        ? route('admin.teacher-beta.index')
+                        : null,
                 ],
             ])
             ->header('Cache-Control', 'private, no-store, no-cache, must-revalidate');

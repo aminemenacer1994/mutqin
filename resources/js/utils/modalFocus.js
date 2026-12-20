@@ -4,6 +4,7 @@ export const FOCUSABLE_SELECTOR = [
   'textarea:not([disabled])',
   'input:not([disabled])',
   'select:not([disabled])',
+  'summary',
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ')
 
@@ -109,6 +110,12 @@ function isVisibleFocusable(el) {
   if (typeof HTMLElement !== 'undefined' && !(el instanceof HTMLElement)) return false
   if (el.hasAttribute?.('disabled') || el.getAttribute?.('aria-hidden') === 'true') return false
   if (el.tabIndex < 0) return false
+  // Closed <details> descendants can retain layout boxes but cannot receive focus.
+  for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+    if (parent.tagName !== 'DETAILS' || parent.open) continue
+    const summary = Array.from(parent.children).find(child => child.tagName === 'SUMMARY')
+    if (!summary?.contains(el)) return false
+  }
   if (typeof window === 'undefined') return true
   const style = window.getComputedStyle(el)
   if (style.visibility === 'hidden' || style.display === 'none') return false

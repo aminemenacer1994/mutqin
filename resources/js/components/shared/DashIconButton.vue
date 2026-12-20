@@ -1,7 +1,7 @@
 <template>
   <AccessibleTooltip
     :text="tooltipText"
-    :disabled="!tooltipText || disabled"
+    :disabled="!showTooltip || !tooltipText || disabled"
     :clickable="touchToggle && !hint"
     :inline="inlineTip"
   >
@@ -47,6 +47,7 @@ export default {
     inlineTip: { type: Boolean, default: true },
     /** Allow tap-to-toggle tooltip on coarse pointers (icon actions with extra hint text). */
     touchToggle: { type: Boolean, default: false },
+    showTooltip: { type: Boolean, default: true },
   },
   emits: ['click'],
   computed: {

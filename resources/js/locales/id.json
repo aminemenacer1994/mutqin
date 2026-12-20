@@ -10234,7 +10234,9 @@
     "guardians_status_expired": "Expired",
     "guardians_status_revoked": "Revoked",
     "guardians_saved": "Invitation updated.",
-    "guardians_failed": "That invitation could not be saved."
+    "guardians_failed": "That invitation could not be saved.",
+    "filters_applied": "Aktif",
+    "beta_tour_replay": "Lanjutkan panduan"
   },
   "referral": {
     "title": "Invite someone",
@@ -11547,5 +11549,24 @@
     "listLabel": "Mutqin walkthroughs",
     "watchVideo": "Watch video",
     "videoUnavailable": "This walkthrough is not on YouTube yet. Check back soon."
+  },
+  "beta_setup": {
+    "checklist": {
+      "students": {
+        "title": "Tambahkan murid Anda",
+        "body": "Tambahkan murid dengan namanya. Murid lain dapat ditambahkan nanti.",
+        "action": "Tambah murid"
+      },
+      "assignments": {
+        "title": "Berikan tugas",
+        "body": "Pilih murid, surah dan ayat, lalu berikan tugas.",
+        "action": "Berikan tugas"
+      },
+      "reviews": {
+        "title": "Tinjau tugas yang dikumpulkan",
+        "body": "Buka tugas yang dikumpulkan, dengarkan tilawah dan berikan masukan.",
+        "action": "Tinjau tugas"
+      }
+    }
   }
 }

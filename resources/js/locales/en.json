@@ -9834,7 +9834,7 @@
     "beta_imports_locked": "Real student import is turned off until safeguarding is approved. Use sample students for now.",
     "beta_import_fields": "Required: student name and email. Optional columns are ignored if you leave them out. Do not include phone numbers, addresses, or other personal details.",
     "beta_import_example": "Example: Sara Ahmed, sara@example.test — use fictional people while you explore.",
-    "beta_tour_replay": "Take the tour",
+    "beta_tour_replay": "Continue guide",
     "beta_tour_progress": "Step {current} of {total}",
     "beta_tour_back": "Back",
     "beta_tour_next": "Next",
@@ -11697,6 +11697,8 @@
     "attendance_days_visible": "Days shown",
     "attendance_days_n": "{n} days",
     "attendance_week": "Week",
+    "attendance_expand_controls": "Show week and filters",
+    "attendance_collapse_controls": "Hide week and filters",
     "attendance_present": "Present",
     "attendance_absent": "Absent",
     "attendance_late": "Late",
@@ -12589,7 +12591,8 @@
     "guardians_status_expired": "Expired",
     "guardians_status_revoked": "Revoked",
     "guardians_saved": "Invitation updated.",
-    "guardians_failed": "That invitation could not be saved."
+    "guardians_failed": "That invitation could not be saved.",
+    "filters_applied": "Applied"
   },
   "parent": {
     "loading": "Loading",
@@ -13609,14 +13612,14 @@
       "undo": "Mark as not explored",
       "complete": "You’ve explored the essentials. Keep teaching, and tell us what could work better.",
       "students": {
-        "title": "Get to know your class",
-        "body": "Open Students, add a practice learner and explore their record.",
-        "action": "Open students"
+        "title": "Add your students",
+        "body": "Add a student by name. You can add the rest later.",
+        "action": "Add students"
       },
       "assignments": {
-        "title": "Set your first practice task",
-        "body": "Choose a student and passage. Set the practice goal and a due date.",
-        "action": "Open assignments"
+        "title": "Assign homework",
+        "body": "Choose a student, a surah and ayahs, then set the homework.",
+        "action": "Assign homework"
       },
       "plans": {
         "title": "Plan the next lesson",
@@ -13627,7 +13630,12 @@
       "teacher_note": "When a recitation is ready, open the student’s record to listen, review and give feedback.",
       "view_steps": "View steps",
       "less": "Show less",
-      "all_done": "You’ve explored the essentials."
+      "all_done": "You’ve explored the essentials.",
+      "reviews": {
+        "title": "Review a submission",
+        "body": "Open submitted homework, listen to the recitation and give feedback.",
+        "action": "Review submissions"
+      }
     },
     "reopen_help": "You can reopen this help with the ? button.",
     "tip_titles": {

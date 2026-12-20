@@ -12,7 +12,7 @@
         <div class="teacher-dashboard__layout">
           <TeacherNav
             variant="desktop"
-            :items="TEACHER_NAV"
+            :items="teacherNavItems"
             :admin-items="TEACHER_ADMIN_NAV"
             :counts="deskCounts"
             :badges="navBadges"
@@ -68,10 +68,10 @@
 
             <BetaTeacherChecklist
               v-if="teacherBeta"
-              v-show="view === 'overview'"
+              v-show="teacherBeta ? view === 'assignments' : view === 'overview'"
               :initial="auth.beta_onboarding || {}"
               @navigate="openView"
-              @start-tour="beginTour(0)"
+              @start-tour="beginTour()"
             />
 
             <TeacherWorkspaceSkeleton
@@ -186,8 +186,6 @@
               :error="formError"
               :rows="assignmentRows"
               :initial-status-filter="assignmentEntryFilter"
-              :review-focus-id="assignmentReviewFocus"
-              @review-focus-consumed="clearReviewFocus"
               :loading="assignmentsLoading || !assignmentsSettled"
               :students="assignmentRoster.length ? assignmentRoster : students"
               :surahs="surahs"
@@ -278,6 +276,7 @@
           :initial-step="tourStep"
           @go="openView"
           @close="closeTour"
+          @saved="tourState = $event.tour"
           @spotlight="tourSpotlight = $event"
         />
     </div>
@@ -315,13 +314,14 @@ import TeacherWorkspaceSkeleton from '../components/teacher/TeacherWorkspaceSkel
 import TeacherTaskSheet from '../components/teacher/TeacherTaskSheet.vue'
 import { useTeacherDashboard } from '../scripts/composables/useTeacherDashboard'
 import { startVisiblePoll } from '../scripts/teacher/pollWhenVisible'
-import { teacherMobileMoreNav, teacherMobilePrimaryNav } from '../scripts/teacher/constants'
+import { TEACHER_NAV, teacherMobileMoreNav, teacherMobilePrimaryNav } from '../scripts/teacher/constants'
 import { teacherDeskCounts } from '../scripts/teacher/formatters'
 import { teacherAssignmentsNavCount } from '../scripts/teacher/taskState'
 import { useTeacherViewport } from '../scripts/teacher/viewport'
 import { createResourceCache } from '../scripts/navigation/resourceCache'
 import BetaTeacherChecklist from '../components/teacher/BetaTeacherChecklist.vue'
 import TeacherWorkspaceTour from '../components/teacher/TeacherWorkspaceTour.vue'
+import { resumeTeacherTourStep } from '../scripts/teacher/workspaceTour'
 
 export default {
   name: 'TeacherDashboard',
@@ -393,7 +393,8 @@ export default {
     const tourStep = ref(0)
     const tourRun = ref(0)
     const tourSpotlight = ref('')
-    function beginTour(step = 0) {
+    const tourState = ref(props.auth?.beta_onboarding?.tour || {})
+    function beginTour(step = resumeTeacherTourStep(tourState.value)) {
       tourSpotlight.value = ''
       tourStep.value = Math.max(0, Number(step) || 0)
       tourRun.value += 1
@@ -440,7 +441,6 @@ export default {
     }
     let stopMobileRefresh = null
     let stopLiveRefresh = null
-    let tourTimer = null
 
     watch(
       [
@@ -466,14 +466,6 @@ export default {
     onMounted(() => {
       window.addEventListener('mutqin:teacher-session-expired', onSessionExpired)
       if (props.auth?.onboarding_completed) pushAppToast({ kind: 'success', message: t('beta_setup.completed') })
-      const tour = props.auth?.beta_onboarding?.tour
-      const tourStatus = tour?.status || 'pending'
-      if (teacherBeta.value && (tourStatus === 'pending' || tourStatus === 'active')) {
-        tourTimer = window.setTimeout(() => {
-          tourTimer = null
-          beginTour(tourStatus === 'active' ? tour?.step : 0)
-        }, 700)
-      }
       const params = new URLSearchParams(window.location.search)
       if (params.get('import') === '1') {
         openStudentImport()
@@ -510,7 +502,6 @@ export default {
     })
 
     onUnmounted(() => {
-      if (tourTimer) window.clearTimeout(tourTimer)
       window.removeEventListener('mutqin:teacher-session-expired', onSessionExpired)
       stopMobileRefresh?.()
       stopMobileRefresh = null
@@ -549,13 +540,8 @@ export default {
       const id = typeof studentId === 'number' || typeof studentId === 'string' ? studentId : null
       dashboard.beginCreateAssignment(id)
     }
-    function openHomeworkReview(focus = {}) {
-      const recipientId = Number(focus?.recipientId)
-      if (!recipientId) return
-      dashboard.openView('assignments', { assignmentStatus: 'submitted', reviewRecipientId: recipientId })
-    }
-    function clearReviewFocus() {
-      dashboard.assignmentReviewFocus.value = null
+    function openHomeworkReview() {
+      dashboard.openView('assignments', { assignmentStatus: 'submitted' })
     }
     function reviewRecitation(focus = {}) {
       const studentId = Number(focus?.studentId)
@@ -576,11 +562,17 @@ export default {
         /* formError is set in the composable. */
       }
     }
-    const teacherMobilePrimary = teacherMobilePrimaryNav()
+    const teacherNavItems = computed(() => teacherBeta.value
+      ? TEACHER_NAV.filter((item) => item.id !== 'overview')
+      : TEACHER_NAV)
+    const teacherMobilePrimary = computed(() => teacherBeta.value
+      ? teacherMobilePrimaryNav().filter((item) => item.id !== 'overview')
+      : teacherMobilePrimaryNav())
     const teacherMobileMore = teacherMobileMoreNav()
     return {
       ...dashboard,
       teacherBeta,
+      teacherNavItems,
       memorisationUrl,
       teacherViewport,
       isMobileShell,
@@ -595,7 +587,6 @@ export default {
       startAssignment,
       reviewRecitation,
       openHomeworkReview,
-      clearReviewFocus,
       dismissGuidance: dashboard.dismissGuidance,
       studentImportOpen,
       studentImportResumeId,
@@ -605,6 +596,7 @@ export default {
       openStudentAdd,
       openStudentImport,
       closeStudentImport,
+      tourState,
       tourOpen,
       tourStep,
       tourRun,

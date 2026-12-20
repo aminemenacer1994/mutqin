@@ -48,6 +48,7 @@ use App\Services\SpeechmaticsRateLimit;
 use App\Services\SpeechmaticsUsageCap;
 use App\Services\UserAiReciteUsageService;
 use App\Support\ErrorReporting;
+use App\Support\TeacherBeta;
 use App\Support\Seo\SeoLaunchPages;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
@@ -114,7 +115,17 @@ Route::get('/internal/error-test', ErrorTestController::class)
     ->name('internal.error-test');
 
 // Public routes
-Route::get('/', function () {
+Route::get('/', function (Request $request) {
+    if (TeacherBeta::enforced($request)) {
+        $user = $request->user();
+
+        if ($user && TeacherBeta::isBetaAdministrator($user)) {
+            return redirect()->route('admin.dashboard');
+        }
+
+        return redirect()->route($user?->isTeacher() ? 'teacher.dashboard' : 'login');
+    }
+
     return view('home');
 })->name('home');
 

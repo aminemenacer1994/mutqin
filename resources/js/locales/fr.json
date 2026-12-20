@@ -10245,7 +10245,9 @@
     "guardians_status_expired": "Expired",
     "guardians_status_revoked": "Revoked",
     "guardians_saved": "Invitation updated.",
-    "guardians_failed": "That invitation could not be saved."
+    "guardians_failed": "That invitation could not be saved.",
+    "filters_applied": "Actifs",
+    "beta_tour_replay": "Continuer le guide"
   },
   "referral": {
     "title": "Invite someone",
@@ -11649,14 +11651,14 @@
       "undo": "Marquer comme non explorée",
       "complete": "Vous avez découvert l’essentiel. Continuez à enseigner et dites-nous ce qui pourrait être amélioré.",
       "students": {
-        "title": "Découvrez votre classe",
-        "body": "Ouvrez Élèves, ajoutez un élève fictif et explorez sa fiche.",
-        "action": "Ouvrir les élèves"
+        "title": "Ajoutez vos élèves",
+        "body": "Ajoutez un élève par son nom. Vous pourrez ajouter les autres plus tard.",
+        "action": "Ajouter des élèves"
       },
       "assignments": {
-        "title": "Donnez un premier exercice",
-        "body": "Choisissez un élève et un passage. Définissez un objectif et une échéance.",
-        "action": "Ouvrir les devoirs"
+        "title": "Donnez un devoir",
+        "body": "Choisissez un élève, une sourate et des versets, puis donnez le devoir.",
+        "action": "Donner un devoir"
       },
       "plans": {
         "title": "Préparez la prochaine leçon",
@@ -11667,7 +11669,12 @@
       "teacher_note": "Lorsqu’une récitation est prête, ouvrez la fiche de l’élève pour écouter, évaluer et commenter.",
       "view_steps": "Voir les étapes",
       "less": "Réduire",
-      "all_done": "Vous avez découvert l’essentiel."
+      "all_done": "Vous avez découvert l’essentiel.",
+      "reviews": {
+        "title": "Vérifiez un devoir rendu",
+        "body": "Ouvrez un devoir rendu, écoutez la récitation et donnez votre retour.",
+        "action": "Voir les devoirs rendus"
+      }
     },
     "tips": {
       "overview": "Consultez votre classe en un coup d’œil. Créez un devoir ou ouvrez la fiche d’un élève.",

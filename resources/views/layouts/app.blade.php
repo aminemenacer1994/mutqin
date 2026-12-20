@@ -8734,15 +8734,7 @@
                             @php
                                 $globalNavUsesWorkspaceHomeLabel = ! $teacherBetaEnforced && request()->routeIs('dashboard', 'progress.dashboard', 'teacher.dashboard', 'parent.dashboard');
                             @endphp
-                            @if ($teacherBetaEnforced)
-                            @auth
-                            <a class="nav-link nav-link-preview {{ request()->routeIs('preview.home') ? 'active' : '' }}" href="{{ route('preview.home') }}">
-                                <i class="bi bi-house-door nav-link-icon" aria-hidden="true"></i>
-                                <span class="nav-link-copy"><strong>{{ __('ui.teacher_beta_preview_nav') }}</strong><small class="d-lg-none">{{ __('ui.teacher_beta_preview_nav_sub') }}</small></span>
-                                <i class="bi bi-chevron-right nav-link-chevron d-lg-none" aria-hidden="true"></i>
-                            </a>
-                            @endauth
-                            @else
+                            @unless ($teacherBetaEnforced)
                             <a class="nav-link nav-link-home {{ request()->routeIs('home') ? 'active' : '' }}" href="{{ route('home') }}">
                                 <i class="bi bi-house-door nav-link-icon" aria-hidden="true"></i>
                                 <span class="nav-link-copy"><strong data-i18n="home">{{ $globalNavUsesWorkspaceHomeLabel ? __('ui.mutqin_brand') : __('ui.home') }}</strong><small class="d-lg-none">{{ $globalNavUsesWorkspaceHomeLabel ? __('ui.nav_mutqin_site_sub') : __('ui.nav_home_sub') }}</small></span>
@@ -8753,7 +8745,7 @@
                                 <span class="nav-link-copy"><strong data-i18n="memorisation">{{ __('ui.memorisation') }}</strong><small class="d-lg-none">{{ __('ui.nav_memorisation_sub') }}</small></span>
                                 <i class="bi bi-chevron-right nav-link-chevron d-lg-none" aria-hidden="true"></i>
                             </a>
-                            @endif
+                            @endunless
                         </div>
                     </div>
 

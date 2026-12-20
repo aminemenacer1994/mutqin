@@ -10320,7 +10320,9 @@
     "guardians_status_expired": "Expired",
     "guardians_status_revoked": "Revoked",
     "guardians_saved": "Invitation updated.",
-    "guardians_failed": "That invitation could not be saved."
+    "guardians_failed": "That invitation could not be saved.",
+    "filters_applied": "مفعّلة",
+    "beta_tour_replay": "متابعة الدليل"
   },
   "referral": {
     "title": "Invite someone",
@@ -11633,5 +11635,24 @@
     "listLabel": "Mutqin walkthroughs",
     "watchVideo": "Watch video",
     "videoUnavailable": "This walkthrough is not on YouTube yet. Check back soon."
+  },
+  "beta_setup": {
+    "checklist": {
+      "students": {
+        "title": "أضف طلابك",
+        "body": "أضف طالبًا بالاسم. يمكنك إضافة بقية الطلاب لاحقًا.",
+        "action": "إضافة طلاب"
+      },
+      "assignments": {
+        "title": "كلّف بواجب",
+        "body": "اختر طالبًا وسورة وآيات، ثم كلّفه بالواجب.",
+        "action": "تكليف بواجب"
+      },
+      "reviews": {
+        "title": "راجع واجبًا مُسلّمًا",
+        "body": "افتح واجبًا مُسلّمًا، واستمع إلى التلاوة وقدّم ملاحظاتك.",
+        "action": "مراجعة التسليمات"
+      }
+    }
   }
 }

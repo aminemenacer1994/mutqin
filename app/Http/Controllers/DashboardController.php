@@ -10,6 +10,7 @@ use App\Support\ParentFeatures;
 use App\Support\SessionVoiceAccess;
 use App\Services\Learning\LearnerConnectionGate;
 use App\Support\TeacherFeatures;
+use App\Support\TeacherBeta;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -63,6 +64,8 @@ class DashboardController extends Controller
                     'subscription_tier' => $user->effectiveSubscriptionTier(),
                     'subscription_status' => $user->subscription_status ?? 'free',
                     'is_admin' => $user->isAdmin(),
+                    'can_view_private_beta' => TeacherBeta::enforced() && TeacherBeta::isBetaAdministrator($user),
+                    'private_beta_url' => route('admin.teacher-beta.index'),
                     'advanced_analytics_enabled' => AdvancedAnalyticsAccess::visible($user),
                     'session_voice_enabled' => SessionVoiceAccess::visible($user),
                     'session_voice_hints' => SessionVoiceAccess::visible($user)

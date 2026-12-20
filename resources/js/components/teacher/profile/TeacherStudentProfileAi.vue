@@ -37,11 +37,6 @@
     </section>
 
     <section v-if="historyRows.length" class="teacher-recite__section" :aria-label="t('teacher.ai_assessment_history')">
-      <header class="teacher-recite__section-head">
-        <div>
-          <h2>{{ t('teacher.ai_assessment_history') }}</h2>
-        </div>
-      </header>
       <TeacherRecordList layout="cards" line :rows="historyRows" mushaf-review-modal @reviewed="markRowReviewed" />
     </section>
 

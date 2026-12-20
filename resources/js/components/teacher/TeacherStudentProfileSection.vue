@@ -93,7 +93,6 @@
         <div v-if="section === 'recitations' && !sectionRefreshing" class="teacher-stack teacher-profile-progress">
             <header class="teacher-profile-progress__head">
               <h2 class="teacher-profile-progress__title">{{ t('teacher.tab_recitations') }}</h2>
-              <p class="teacher-profile-progress__lead">{{ t('teacher.ai_assessment_history') }}</p>
             </header>
             <div class="teacher-profile-progress__body card">
               <div class="card-body">

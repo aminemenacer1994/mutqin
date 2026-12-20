@@ -10232,7 +10232,9 @@
     "guardians_status_expired": "Expired",
     "guardians_status_revoked": "Revoked",
     "guardians_saved": "Invitation updated.",
-    "guardians_failed": "That invitation could not be saved."
+    "guardians_failed": "That invitation could not be saved.",
+    "filters_applied": "Activos",
+    "beta_tour_replay": "Continuar la guía"
   },
   "referral": {
     "title": "Invite someone",
@@ -11636,14 +11638,14 @@
       "undo": "Marcar como no explorado",
       "complete": "Ya conoces lo esencial. Sigue enseñando y cuéntanos qué podría mejorar.",
       "students": {
-        "title": "Conoce tu clase",
-        "body": "Abre Alumnos, añade un alumno de prueba y explora su ficha.",
-        "action": "Abrir alumnos"
+        "title": "Añade a tus alumnos",
+        "body": "Añade un alumno por su nombre. Puedes añadir los demás después.",
+        "action": "Añadir alumnos"
       },
       "assignments": {
-        "title": "Asigna tu primera práctica",
-        "body": "Elige un alumno y un pasaje. Define un objetivo y una fecha límite.",
-        "action": "Abrir tareas"
+        "title": "Asigna una tarea",
+        "body": "Elige un alumno, una sura y aleyas, y asigna la tarea.",
+        "action": "Asignar tarea"
       },
       "plans": {
         "title": "Prepara la próxima lección",
@@ -11654,7 +11656,12 @@
       "teacher_note": "Cuando una recitación esté lista, abre la ficha del alumno para escuchar, revisar y comentar.",
       "view_steps": "Ver pasos",
       "less": "Ver menos",
-      "all_done": "Ya conoces lo esencial."
+      "all_done": "Ya conoces lo esencial.",
+      "reviews": {
+        "title": "Revisa una entrega",
+        "body": "Abre una tarea entregada, escucha la recitación y da tu opinión.",
+        "action": "Revisar entregas"
+      }
     },
     "tips": {
       "overview": "Consulta tu clase de un vistazo. Crea una tarea o abre la ficha de un alumno.",

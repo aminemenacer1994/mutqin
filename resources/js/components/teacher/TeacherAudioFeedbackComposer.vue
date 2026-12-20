@@ -108,7 +108,7 @@ export default {
     draftStorageKey() { return this.recipientId ? `mutqin-teacher-task-draft:${this.recipientId}` : '' },
     allMessages() { return [...new Map([...this.messages, ...this.sentMessages].map(message => [message.id, message])).values()] },
     canSend() {
-      return Boolean(this.draft.trim() || this.voiceState.hasRecording) && !this.voiceState.active
+      return Boolean(this.draft.trim() || this.ayahReference.trim() || this.voiceState.hasRecording) && !this.voiceState.active
     },
   },
   watch: {
@@ -121,7 +121,7 @@ export default {
   beforeUnmount() {
     if (this.successTimer) clearTimeout(this.successTimer)
     if (this.draftStorageKey && (this.draft || this.ayahReference)) {
-      sessionStorage.setItem(this.draftStorageKey, JSON.stringify({ draft: this.draft, ayah: this.ayahReference }))
+      try { sessionStorage.setItem(this.draftStorageKey, JSON.stringify({ draft: this.draft, ayah: this.ayahReference })) } catch (_) { /* storage may be unavailable */ }
     }
   },
   methods: {
@@ -144,7 +144,11 @@ export default {
     },
     saveDraft() {
       if (!this.draftStorageKey) return
-      sessionStorage.setItem(this.draftStorageKey, JSON.stringify({ draft: this.draft, ayah: this.ayahReference }))
+      try {
+        sessionStorage.setItem(this.draftStorageKey, JSON.stringify({ draft: this.draft, ayah: this.ayahReference }))
+      } catch (_) {
+        return
+      }
       this.error = ''
       this.success = this.t('teacher.task_draft_saved')
     },
@@ -153,7 +157,9 @@ export default {
       this.ayahReference = ''
       this.error = ''
       this.success = ''
-      if (this.draftStorageKey) sessionStorage.removeItem(this.draftStorageKey)
+      if (this.draftStorageKey) {
+        try { sessionStorage.removeItem(this.draftStorageKey) } catch (_) { /* sending must not depend on draft storage */ }
+      }
       this.$refs.voice?.discardRecording()
     },
     focus() {

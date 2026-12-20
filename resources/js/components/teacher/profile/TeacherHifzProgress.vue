@@ -377,27 +377,10 @@ export default {
     drawChartLine() {
       const path = this.$refs.chartLine
       if (!path || typeof path.getTotalLength !== 'function') return
-      const length = path.getTotalLength()
-      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-      path.classList.remove('is-ready')
-      if (!length || reduce) {
-        path.style.transition = 'none'
-        path.style.strokeDasharray = 'none'
-        path.style.strokeDashoffset = '0'
-        path.classList.add('is-ready')
-        return
-      }
       path.style.transition = 'none'
-      path.style.strokeDasharray = `${length}`
-      path.style.strokeDashoffset = `${length}`
+      path.style.strokeDasharray = 'none'
+      path.style.strokeDashoffset = '0'
       path.classList.add('is-ready')
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          if (this.$refs.chartLine !== path) return
-          path.style.transition = 'stroke-dashoffset 900ms cubic-bezier(0.22, 1, 0.36, 1)'
-          path.style.strokeDashoffset = '0'
-        })
-      })
     },
     setProgressWindow(id) {
       if (id === this.progressWindow) return

@@ -2,6 +2,7 @@
   <ProgressWorkspace
     :payload="payload" :tab="tab" :window-id="windowId" :loading="loading" :error="error"
     :download-busy="downloadBusy" :download-error="downloadError"
+    :private-beta-url="privateBetaUrl" :can-view-private-beta="canViewPrivateBeta"
     @set-tab="setTab" @set-window="setWindow" @retry="load" @download="openDownloadReport"
     @open-attempt="$emit('open-attempt', $event)"
   />
@@ -15,7 +16,7 @@ export default {
   name: 'IndividualProgressPage',
   components: { ProgressWorkspace },
   mixins: [i18nMixin],
-  props: { pricingUrl: { type: String, default: '' }, refreshToken: { type: Number, default: 0 }, initialTab: { type: String, default: 'learning' } },
+  props: { pricingUrl: { type: String, default: '' }, privateBetaUrl: { type: String, default: '/admin/teacher-beta' }, canViewPrivateBeta: Boolean, refreshToken: { type: Number, default: 0 }, initialTab: { type: String, default: 'learning' } },
   emits: ['open-attempt', 'download-report'],
   data() { return { tab: 'learning', windowId: 'month', payload: null, loading: false, error: false, requestId: 0, downloadBusy: false, downloadError: '', downloadDraft: { type: 'advanced_analytics', range: 'all', format: 'pdf' } } },
   watch: {

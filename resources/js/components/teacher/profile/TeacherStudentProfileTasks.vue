@@ -77,6 +77,7 @@
                 <DashIconButton
                   :label="t('teacher.task_more')"
                   icon="bi-three-dots"
+                  :show-tooltip="false"
                   button-class="teacher-plan-menu__toggle"
                   :aria-expanded="rowMenuKey === row.key ? 'true' : 'false'"
                   @click.stop="toggleRowMenu(row)"
@@ -114,6 +115,7 @@
     <article v-if="selectedAssignment" class="teacher-student-tasks__detail" :aria-label="selectedTitle">
       <section class="teacher-homework-detail__section">
         <TeacherTaskDetailBreakdown
+          :show-status="detailPhase === 'done'"
           :recipient="selectedAssignment"
           :format-when="formatWhen"
           :breakdown-id="`teacher-task-breakdown-${selectedTaskKey}`"

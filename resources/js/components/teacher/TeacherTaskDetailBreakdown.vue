@@ -1,7 +1,7 @@
 <template>
   <section class="teacher-task-breakdown" :aria-labelledby="breakdownId">
     <p :id="breakdownId" class="visually-hidden">{{ t('teacher.task_detail_breakdown_title') }}</p>
-    <header v-if="!compact && statusSummary" class="teacher-task-breakdown__hero">
+    <header v-if="!compact && showStatus && statusSummary" class="teacher-task-breakdown__hero">
       <p class="teacher-task-breakdown__status">{{ statusSummary }}</p>
     </header>
 
@@ -22,7 +22,8 @@
       </li>
     </ul>
 
-    <div v-if="!compact" class="teacher-task-breakdown__layout">
+    <component :is="mobileShell ? 'details' : 'div'" v-if="!compact" class="teacher-task-breakdown__layout" :class="{ 'teacher-task-breakdown__history': mobileShell }">
+      <summary v-if="mobileShell">{{ t('teacher.task_breakdown_timeline_title') }}<i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
       <article
         v-if="progressPercent !== null && progressLabel"
         class="teacher-task-breakdown__progress"
@@ -62,7 +63,7 @@
       </article>
 
       <section v-if="timeline.length" class="teacher-task-breakdown__timeline-panel" :aria-label="t('teacher.task_breakdown_timeline_title')">
-        <h3 class="teacher-task-breakdown__aside-title">{{ t('teacher.task_breakdown_timeline_title') }}</h3>
+        <h3 v-if="!mobileShell" class="teacher-task-breakdown__aside-title">{{ t('teacher.task_breakdown_timeline_title') }}</h3>
         <ol class="teacher-task-breakdown__timeline">
           <li v-for="step in timeline" :key="step.id" :class="step.state">
             <span class="teacher-task-breakdown__mark" aria-hidden="true">
@@ -77,7 +78,7 @@
           </li>
         </ol>
       </section>
-    </div>
+    </component>
 
     <details v-if="!compact && attemptLog.length" class="teacher-task-breakdown__attempts">
       <summary>{{ t('teacher.task_attempt_log_title') }}</summary>
@@ -95,6 +96,7 @@
 
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
+import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
 import {
   assignmentCountsScoredChecks,
   assignmentProgressLabel,
@@ -111,7 +113,7 @@ import {
 
 export default {
   name: 'TeacherTaskDetailBreakdown',
-  mixins: [i18nMixin],
+  mixins: [i18nMixin, teacherViewportMixin],
   props: {
     recipient: { type: Object, required: true },
     formatWhen: { type: Function, required: true },
@@ -119,6 +121,7 @@ export default {
     meta: { type: Array, default: () => [] },
     badges: { type: Array, default: () => [] },
     compact: { type: Boolean, default: false },
+    showStatus: { type: Boolean, default: true },
   },
   computed: {
     isAiRecite() {
