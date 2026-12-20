@@ -10500,3 +10500,62 @@ html[data-theme="dark"] .teacher-dashboard .teacher-attendance--workspace .teach
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Narrow-phone layout: preserve the content, but give each control a clear row. */
+@media (max-width: 480px) {
+  :is([data-platform-shell="teacher"], [data-platform-shell="student"], [data-platform-shell="parent"]).teacher-dashboard .teacher-dashboard__shell.container,
+  :is([data-platform-shell="teacher"], [data-platform-shell="student"], [data-platform-shell="parent"]).teacher-dashboard .teacher-dashboard__shell.container-fluid {
+    padding-inline: 12px !important;
+  }
+
+  :is([data-platform-shell="teacher"], [data-platform-shell="student"], [data-platform-shell="parent"]) .teacher-view-stage,
+  :is([data-platform-shell="teacher"], [data-platform-shell="student"], [data-platform-shell="parent"]) .teacher-stack {
+    gap: 14px;
+  }
+
+  :is([data-platform-shell="teacher"], [data-platform-shell="student"], [data-platform-shell="parent"]) :is(.teacher-pane__head, .teacher-toolbar, .teacher-page-header__aside) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  :is([data-platform-shell="teacher"], [data-platform-shell="student"], [data-platform-shell="parent"]) :is(.teacher-pane, .teacher-card, .teacher-student-card, .teacher-plan-card, .teacher-attendance__planner) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  :is([data-platform-shell="teacher"], [data-platform-shell="student"], [data-platform-shell="parent"]) :is(.teacher-page-header__aside, .teacher-hero__actions, .teacher-attendance__page-actions) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  :is([data-platform-shell="teacher"], [data-platform-shell="student"], [data-platform-shell="parent"]) :is(.teacher-page-header__aside, .teacher-hero__actions, .teacher-attendance__page-actions) .btn {
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
+  }
+
+  :is([data-platform-shell="teacher"], [data-platform-shell="student"], [data-platform-shell="parent"]) :is(.teacher-pane__head, .teacher-pane__body) {
+    padding-inline: 12px;
+  }
+
+  :is([data-platform-shell="teacher"], [data-platform-shell="student"], [data-platform-shell="parent"]) :is(.teacher-student-toolbar__fields, .teacher-plan-toolbar .teacher-student-toolbar__fields) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  :is([data-platform-shell="teacher"], [data-platform-shell="student"], [data-platform-shell="parent"]) :is(.teacher-student-toolbar__field:last-child, .teacher-plan-toolbar .teacher-student-toolbar__field:last-child) {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 359.98px) {
+  :is([data-platform-shell="teacher"], [data-platform-shell="student"], [data-platform-shell="parent"]).teacher-dashboard .teacher-dashboard__shell.container,
+  :is([data-platform-shell="teacher"], [data-platform-shell="student"], [data-platform-shell="parent"]).teacher-dashboard .teacher-dashboard__shell.container-fluid {
+    padding-inline: 10px !important;
+  }
+
+  .teacher-dashboard .teacher-nav-shell--mobile .teacher-nav__label,
+  .teacher-dashboard .teacher-nav-shell--mobile .teacher-nav__account > span {
+    font-size: 9px;
+  }
+}
