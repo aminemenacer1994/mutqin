@@ -411,6 +411,18 @@ class StudentImportTest extends TestCase
         Mail::assertNothingSent();
     }
 
+    public function test_repeat_commit_of_the_same_batch_does_not_import_twice(): void
+    {
+        [$teacher, $group] = $this->managedClassroom();
+        $batchId = $this->importPaste($teacher, $group, "email,name\nonce@example.test,Once Student\n");
+
+        $this->actingAs($teacher)->postJson(route('api.teacher.imports.commit', $batchId))->assertOk();
+        $this->actingAs($teacher)->postJson(route('api.teacher.imports.commit', $batchId))->assertUnprocessable();
+
+        $this->assertSame(1, User::query()->where('email', 'once@example.test')->count());
+        $this->assertSame(StudentImportBatchStatus::Completed, StudentImportBatch::query()->findOrFail($batchId)->status);
+    }
+
     public function test_class_column_enrolls_the_named_class_the_teacher_teaches(): void
     {
         [$teacher, $group] = $this->managedClassroom();

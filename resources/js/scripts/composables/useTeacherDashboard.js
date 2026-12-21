@@ -73,6 +73,7 @@ export function useTeacherDashboard(authRef) {
   const filters = ref(defaultStudentFilters())
   const searchTimer = ref(null)
   const profile = ref(null)
+  const profileLoadStudentId = ref(null)
   const profileSection = ref('tasks')
   const monitorPeriod = ref('week')
   const profileLearningSubview = ref('recite')
@@ -712,6 +713,7 @@ export function useTeacherDashboard(authRef) {
     const requestId = ++profileRequestId
     const resolved = resolveProfileSection(section)
     const studentKey = String(id)
+    profileLoadStudentId.value = Number(id) || null
     const quiet = options.quiet === true
     const sameStudent = profile.value?.student?.id === Number(id)
     const cached = profileSectionPayloads.value[studentKey]?.[resolved]
@@ -802,6 +804,12 @@ export function useTeacherDashboard(authRef) {
     } finally {
       if (requestId === profileRequestId) profileLoading.value = false
     }
+  }
+
+  function retryProfileLoad() {
+    const id = profileLoadStudentId.value || profile.value?.student?.id
+    if (!id) return
+    return loadProfile(id, profileSection.value || 'tasks', false, { force: true })
   }
 
   function metric(key) {
@@ -1130,7 +1138,7 @@ export function useTeacherDashboard(authRef) {
       }
       const wasEditing = Boolean(editingAssignmentId.value)
       editingAssignmentId.value = null
-      assignment.value = { ...defaultAssignmentForm(surahs.value), surah_number: assignment.value.surah_number }
+      assignment.value = defaultAssignmentForm(surahs.value)
       closeAssignmentForm()
       if (wasEditing) formSuccess.value = t('teacher.task_updated')
       await loadAssignments()
@@ -1321,6 +1329,7 @@ export function useTeacherDashboard(authRef) {
     studentMeta,
     filters,
     profile,
+    profileLoadStudentId,
     profileSection,
     profileLearningSubview,
     profileLoading,
@@ -1369,6 +1378,7 @@ export function useTeacherDashboard(authRef) {
     loadMoreStudents,
     openStudent,
     loadProfile,
+    retryProfileLoad,
     setMonitorPeriod,
     metric,
     beginCreateAssignment,

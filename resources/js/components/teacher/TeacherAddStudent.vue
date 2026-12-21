@@ -11,22 +11,26 @@
     @close="$emit('close')"
   >
     <form id="teacher-add-student-form" class="teacher-add-student__form" @submit.prevent="save">
-      <p v-if="error" class="teacher-inline-feedback" role="alert">{{ error }}</p>
       <label class="teacher-field">
         <span>{{ t('beta_setup.student_name') }}</span>
         <input
+          ref="nameField"
           v-model="name"
           class="form-control"
           required
           maxlength="120"
           autocomplete="name"
           :disabled="busy || Boolean(batch)"
+          :aria-invalid="error ? 'true' : 'false'"
+          :aria-describedby="error ? nameErrorId : undefined"
         >
       </label>
+      <p v-if="error" :id="nameErrorId" class="teacher-inline-feedback" role="alert">{{ error }}</p>
       <template v-if="!practiceEmails">
         <label class="teacher-field">
           <span>{{ t('teacher.import_col_email') }}</span>
           <input
+            ref="emailField"
             v-model="email"
             class="form-control"
             type="email"
@@ -58,7 +62,7 @@
     <template #footer>
       <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="$refs.dialog.requestClose()">{{ t('teacher.cancel') }}</button>
       <button type="submit" form="teacher-add-student-form" class="btn btn-primary" :disabled="busy || !resolvedGroupId || !name.trim()">
-        {{ t(busy ? 'teacher.saving' : 'beta_setup.add') }}
+        {{ t(busy ? 'teacher.saving_pending' : 'beta_setup.add') }}
       </button>
     </template>
   </TeacherDialog>
@@ -94,6 +98,7 @@ export default {
       batch: null,
       requestId: '',
       emailHelpId: `teacher-add-student-email-help-${addStudentUid}`,
+      nameErrorId: `teacher-add-student-name-error-${addStudentUid}`,
     }
   },
   watch: {
@@ -156,7 +161,13 @@ export default {
           requestId: this.requestId,
         })
         this.finish()
-      } catch (error) { this.error = teacherErrorMessage(error, this.t.bind(this)) }
+      } catch (error) {
+        this.error = teacherErrorMessage(error, this.t.bind(this))
+        this.$nextTick(() => {
+          const field = /email/i.test(this.error) ? this.$refs.emailField : this.$refs.nameField
+          field?.focus?.()
+        })
+      }
       finally { this.busy = false }
     },
   },

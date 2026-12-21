@@ -589,6 +589,7 @@ import {
 } from '../../scripts/teacher/taskState'
 import { homeworkStatusLabelKey, resolveHomeworkIndicator } from '../../scripts/learning/homeworkStatus'
 import { learningApi } from '../../scripts/api/learning'
+import { sanitizeUserFacingError } from '../../utils/networkStatus'
 import { formatLearnerDisplayDate } from '../../utils/learnerDisplayDate.js'
 import { learnerDashboardT, learnerDashboardTp } from '../../scripts/teacher/learnerDashboardI18n.js'
 import {
@@ -1273,7 +1274,7 @@ export default {
         this.closeSubmission()
         this.openAssignmentDetail(row)
       } catch (error) {
-        this.assignmentListError = error?.response?.data?.message || this.t('teacher.action_failed')
+        this.assignmentListError = sanitizeUserFacingError(error?.response?.data?.message, this.t('teacher.action_failed'))
       }
     },
     openFeedback(item) {

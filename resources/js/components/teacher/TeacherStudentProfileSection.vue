@@ -3,6 +3,7 @@
     <TeacherWorkspaceSkeleton v-if="loading" variant="profile" />
 
     <template v-else-if="profile">
+      <TeacherFeedback v-if="error" :message="error" retry :busy="loading" @retry="$emit('retry')" />
       <header class="card teacher-profile-hero teacher-profile-hero--compact">
         <div class="card-body teacher-profile-hero__body">
           <div class="teacher-profile-hero__identity">
@@ -156,6 +157,13 @@
       </div>
     </template>
 
+    <TeacherFeedback
+      v-else-if="error"
+      :message="error"
+      retry
+      :busy="loading"
+      @retry="$emit('retry')"
+    />
     <TeacherEmpty v-else :message="t('teacher.student_unavailable')" />
 
   </section>
@@ -167,6 +175,7 @@ import ProfileAvatar from '../shared/ProfileAvatar.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { resolveTaskLifecycle, TASK_LIFECYCLE, taskIsOverdue } from '../../scripts/teacher/taskState'
 import TeacherEmpty from './TeacherEmpty.vue'
+import TeacherFeedback from './TeacherFeedback.vue'
 import TeacherStudentProfileAi from './profile/TeacherStudentProfileAi.vue'
 import TeacherStudentProfileAttendance from './profile/TeacherStudentProfileAttendance.vue'
 import TeacherStudentProfileDetails from './profile/TeacherStudentProfileDetails.vue'
@@ -181,6 +190,7 @@ export default {
   components: { BetaTeacherTip,
     ProfileAvatar,
     TeacherEmpty,
+    TeacherFeedback,
     TeacherStudentProfileAi,
     TeacherStudentProfileAttendance,
     TeacherStudentProfileDetails,
@@ -198,6 +208,7 @@ export default {
     learningSubview: { type: String, default: 'memorisation' },
     tabs: { type: Array, default: () => [] },
     loading: { type: Boolean, default: false },
+    error: { type: String, default: '' },
     metric: { type: Function, required: true },
     practiceTime: { type: String, required: true },
     comparisons: { type: Array, default: () => [] },
@@ -210,7 +221,7 @@ export default {
     runArchiveStudent: { type: Function, default: null },
     runRestoreStudent: { type: Function, default: null },
   },
-  emits: ['message-student','back', 'change-section', 'assign-revision', 'mark-reviewed', 'refresh', 'edit-task', 'remove', 'clear-focus', 'set-monitor-period', 'open-plans', 'archive-student', 'restore-student', 'prefill-recommendation'],
+  emits: ['message-student','back', 'change-section', 'assign-revision', 'mark-reviewed', 'refresh', 'retry', 'edit-task', 'remove', 'clear-focus', 'set-monitor-period', 'open-plans', 'archive-student', 'restore-student', 'prefill-recommendation'],
   data() {
     const uid = Math.random().toString(36).slice(2, 9)
     return {

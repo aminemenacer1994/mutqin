@@ -35,6 +35,7 @@
       </button>
     </div>
     <p v-if="overdueOverlaps" id="teacher-assignment-overdue-note" class="teacher-page-header__hint mb-0">{{ t('teacher.task_filter_overdue_overlap') }}</p>
+    <p v-if="reviewCaughtUp" class="teacher-inline-feedback" role="status">{{ t('teacher.review_caught_up') }}</p>
 
     <div
       class="teacher-toolbar teacher-toolbar--filters teacher-toolbar--notion teacher-toolbar--tasks teacher-homework-toolbar d-flex align-items-center gap-2"
@@ -248,7 +249,7 @@
       <TeacherEmpty
         icon="bi bi-clipboard-check"
         :variant="rows.length ? 'no-results' : 'empty'"
-        :title="t(rows.length ? 'teacher.task_filter_empty' : 'teacher.assignments_empty_title')"
+        :title="t(reviewCaughtUp ? 'teacher.review_caught_up' : (rows.length ? 'teacher.task_filter_empty' : 'teacher.assignments_empty_title'))"
         :description="t(rows.length ? 'teacher.task_filter_empty_desc' : 'teacher.assignments_empty_desc')"
         :action-label="rows.length ? t('teacher.clear_filters') : t('teacher.add_task')"
         @action="rows.length ? resetFilters() : $emit('new')"
@@ -429,10 +430,17 @@
         />
         <div v-else-if="detailPhase === 'todo'" class="teacher-homework-detail__actions">
             <label v-if="detailItem.recordingRequired" class="btn btn-primary mb-0">
-              {{ t('teacher.task_record_submission') }}
+              {{ reviewSaving ? t('teacher.saving_pending') : t('teacher.task_record_submission') }}
               <input class="visually-hidden" type="file" accept="audio/*,.webm,.mp3,.m4a,.wav,.ogg" :disabled="reviewSaving" @change="recordSubmissionFile(detailItem, $event)">
             </label>
-            <button v-else type="button" class="btn btn-primary" :disabled="reviewSaving" @click="recordSubmission(detailItem)">{{ t('teacher.task_record_submission') }}</button>
+            <button v-else type="button" class="btn btn-primary" :disabled="reviewSaving" @click="recordSubmission(detailItem)">{{ reviewSaving ? t('teacher.saving_pending') : t('teacher.task_record_submission') }}</button>
+            <button
+              v-if="pendingSubmissionFile && reviewError"
+              type="button"
+              class="btn btn-outline-secondary"
+              :disabled="reviewSaving"
+              @click="recordSubmission(detailItem, pendingSubmissionFile)"
+            >{{ t('teacher.retry') }}</button>
             <template v-if="detailItem.canManage">
               <button type="button" class="btn btn-outline-secondary" :disabled="saving" @click="openRemove(detailItem)">{{ t('teacher.task_remove') }}</button>
               <button type="button" class="btn btn-primary" @click="editFromDetail(detailItem)">{{ t('teacher.task_edit') }}</button>
@@ -638,6 +646,9 @@ export default {
       correctionNote: '',
       reviewError: '',
       reviewSaving: false,
+      reviewCaughtUp: false,
+      reviewAdvancePending: false,
+      pendingSubmissionFile: null,
       studentProgressDraft: '',
       composerState: { hasDraft: false, canSend: false, saving: false, recording: false },
       playbackItem: null,
@@ -657,6 +668,7 @@ export default {
     },
     rows() {
       this.syncDetailItem()
+      this.skipIneligibleReview()
     },
     detailItem(value) {
       if (!value && !this.messageItem) this.releaseReviewSuggestion()
@@ -1093,6 +1105,26 @@ export default {
       const fresh = this.flatItems.find((item) => item.key === this.detailItem.key)
       this.detailItem = fresh || null
     },
+    skipIneligibleReview() {
+      if (!this.reviewAdvancePending || this.reviewSaving || !this.detailItem) return
+      if (this.detailItem.taskStateBase === TASK_STATE.WAITING_REVIEW) {
+        this.reviewAdvancePending = false
+        return
+      }
+      const nextItem = nextWaitingReview(
+        this.filteredItems,
+        this.detailItem.key,
+        (row) => row.key,
+        (item) => item.taskStateBase === TASK_STATE.WAITING_REVIEW,
+      )
+      if (nextItem && nextItem.key !== this.detailItem.key) {
+        this.openDetail(nextItem)
+        return
+      }
+      this.reviewAdvancePending = false
+      this.closeDetail()
+      this.reviewCaughtUp = true
+    },
     editFromDetail(item) {
       this.detailItem = null
       this.$emit('edit', item.sourceRow)
@@ -1243,10 +1275,13 @@ export default {
     async recordSubmission(item, file = null) {
       const target = item || this.detailItem
       if (!target?.recipientId || this.reviewSaving) return
+      const recording = file || this.pendingSubmissionFile
       this.reviewSaving = true
       this.reviewError = ''
+      if (recording) this.pendingSubmissionFile = recording
       try {
-        const payload = await learningApi.recordTeacherAssignmentSubmission(target.recipientId, file)
+        const payload = await learningApi.recordTeacherAssignmentSubmission(target.recipientId, recording)
+        this.pendingSubmissionFile = null
         if (payload?.recipient) this.syncReviewItem(target, payload.recipient)
         this.$emit('refresh')
       } catch (error) {
@@ -1259,6 +1294,7 @@ export default {
       const file = event?.target?.files?.[0] || null
       if (event?.target) event.target.value = ''
       if (!file) return
+      this.pendingSubmissionFile = file
       this.recordSubmission(item, file)
     },
     async approveSubmission(item, goNext = false) {
@@ -1269,17 +1305,10 @@ export default {
         this.reviewError = this.t('teacher.finish_voice_note_before_save')
         return
       }
-      const nextItem = goNext
-        ? nextWaitingReview(
-          this.filteredItems,
-          target.key,
-          (row) => row.key,
-          (row) => row.taskStateBase === TASK_STATE.WAITING_REVIEW,
-        )
-        : null
       this.reviewSaving = true
       this.reviewError = ''
       this.messageError = ''
+      this.reviewCaughtUp = false
       try {
         if (composer?.canSend) {
           const sent = await composer.send()
@@ -1291,7 +1320,15 @@ export default {
         this.studentProgressDraft = ''
         this.queueReviewSuggestion(target.studentId, target.recipientId)
         this.$emit('refresh')
-        if (goNext && nextItem) this.openDetail(nextItem)
+        const waiting = (item) => item.taskStateBase === TASK_STATE.WAITING_REVIEW
+        const nextItem = nextWaitingReview(this.filteredItems, target.key, (row) => row.key, waiting)
+        if (goNext && nextItem && nextItem.key !== target.key) {
+          this.reviewAdvancePending = true
+          this.openDetail(nextItem)
+        } else if (!nextItem) {
+          this.closeDetail()
+          this.reviewCaughtUp = true
+        }
       } catch (error) {
         this.reviewError = teacherErrorMessage(error, this.t.bind(this))
       } finally {
@@ -1348,6 +1385,7 @@ export default {
       if (this.mobileShell) this.mobileStatusFilter = filter
       else this.statusFilter = filter
       this.page = 1
+      this.reviewCaughtUp = false
     },
     resetFilters() {
       this.query = ''

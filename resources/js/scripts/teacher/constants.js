@@ -76,6 +76,7 @@ export function defaultAssignmentForm(surahs = []) {
   const range = defaultAyahRange(surahs, surahNumber)
   return applyTeacherTaskType({
     student_id: '',
+    student_ids: [],
     surah_number: surahNumber,
     ayah_start: range.ayah_start,
     ayah_end: range.ayah_end,

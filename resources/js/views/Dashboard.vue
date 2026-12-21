@@ -1810,7 +1810,7 @@ import { buildSessionAnalysisView } from '../scripts/sessionAnalysis/buildSessio
 import { buildWorkspaceAiReciteResultView } from '../scripts/workspaceAiRecite/buildWorkspaceAiReciteResultView.js'
 import { withStrictMadaniResultGlyphs } from '../scripts/workspaceAiRecite/strictMadaniResultView.js'
 import { loadMadaniAyahGlyphs } from '../scripts/mushaf/madaniSnippetGlyphs.js'
-import { classifyRequestFailure, subscribeNetworkStatus } from '../utils/networkStatus'
+import { classifyRequestFailure, sanitizeUserFacingError, subscribeNetworkStatus } from '../utils/networkStatus'
 import { pushAppToast } from '../utils/appToast'
 import { activeSessionSnapshotKey } from '../utils/mutqinStorageKeys'
 import { progressBarDisplay } from '../utils/progressDisplay'
@@ -6125,6 +6125,17 @@ export default {
 
       if (tasks.length) await Promise.allSettled(tasks)
     },
+    learnerFacingError(error, fallbackKey) {
+      const fallback = this.t(fallbackKey)
+      const status = Number(error?.response?.status || 0)
+      if (status === 401) return this.t('teacher.session_expired')
+      const errors = error?.response?.data?.errors
+      if (status === 422 && errors && typeof errors === 'object') {
+        const first = Object.values(errors).flat()[0]
+        if (first) return sanitizeUserFacingError(String(first), fallback)
+      }
+      return sanitizeUserFacingError(error?.response?.data?.message, fallback)
+    },
     async loadLearnerSupport(options = {}) {
       const quiet = options.quiet === true
       if (this.assignmentSavingId) return
@@ -6142,7 +6153,7 @@ export default {
         if (requestId !== this.supportRequestId) return
         if (quiet && this.support) return
         this.support = this.support || { assignments: [], feedback: [] }
-        this.supportError = error?.response?.data?.message || this.t('teacher.learner_assignments_load_failed')
+        this.supportError = this.learnerFacingError(error, 'teacher.learner_assignments_load_failed')
       } finally {
         if (requestId === this.supportRequestId) this.supportLoading = false
       }
@@ -6178,7 +6189,7 @@ export default {
         this.learnerCircleError = ''
       } catch (error) {
         if (requestId !== this.learnerCircleRequestId) return
-        this.learnerCircleError = error?.response?.data?.message || this.t('teacher.action_failed')
+        this.learnerCircleError = this.learnerFacingError(error, 'teacher.action_failed')
       } finally {
         if (requestId === this.learnerCircleRequestId) this.learnerCircleLoading = false
       }
@@ -6263,7 +6274,7 @@ export default {
         }
         this.showToast(this.t('teacher.action_failed'), 'error')
       } catch (error) {
-        this.supportError = error?.response?.data?.message || this.t('teacher.action_failed')
+        this.supportError = this.learnerFacingError(error, 'teacher.action_failed')
         this.showToast(this.supportError, 'error')
       } finally {
         this.assignmentSavingId = 0
@@ -6365,7 +6376,7 @@ export default {
         clearTimeout(this.assignmentCompletionTimer)
         this.assignmentCompletionTimer = setTimeout(() => this.dismissAssignmentCompletion(), 5000)
       } catch (error) {
-        this.supportError = error?.response?.data?.message || this.t('teacher.action_failed')
+        this.supportError = this.learnerFacingError(error, 'teacher.action_failed')
         this.assignmentFailedItem = item
       } finally {
         this.assignmentSavingId = 0
@@ -6389,7 +6400,7 @@ export default {
         this.showToast(this.t('dashboard.home_reflection_saved'))
         this.closeSelfAssessment(true)
       } catch (error) {
-        this.supportError = error?.response?.data?.message || this.t('teacher.action_failed')
+        this.supportError = this.learnerFacingError(error, 'teacher.action_failed')
       } finally {
         this.reflectionSaving = false
       }

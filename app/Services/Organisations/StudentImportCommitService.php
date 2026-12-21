@@ -35,17 +35,29 @@ class StudentImportCommitService
         Gate::forUser($teacher)->authorize('manage', $batch);
         Gate::forUser($teacher)->authorize('manage', $batch->learningGroup);
 
-        if (! in_array($batch->status, [StudentImportBatchStatus::Ready, StudentImportBatchStatus::ReviewRequired], true)) {
-            throw ValidationException::withMessages([
-                'batch' => 'This import batch is not ready to commit.',
-            ]);
-        }
-
         if ($teacher->organisation_id === null || (int) $teacher->organisation_id !== (int) $batch->organisation_id) {
             throw ValidationException::withMessages([
                 'batch' => 'This import belongs to another institution.',
             ]);
         }
+
+        $batch = DB::transaction(function () use ($batch): StudentImportBatch {
+            $locked = StudentImportBatch::query()->lockForUpdate()->findOrFail($batch->id);
+            if (! in_array($locked->status, [StudentImportBatchStatus::Ready, StudentImportBatchStatus::ReviewRequired], true)) {
+                throw ValidationException::withMessages([
+                    'batch' => 'This import batch is not ready to commit.',
+                ]);
+            }
+
+            $locked->forceFill([
+                'status' => StudentImportBatchStatus::Importing,
+                'importing_started_at' => now(),
+                'progress_percent' => 0,
+                'error_summary' => null,
+            ])->save();
+
+            return $locked;
+        });
 
         $rows = StudentImportRow::query()
             ->where('student_import_batch_id', $batch->id)
@@ -54,17 +66,18 @@ class StudentImportCommitService
             ->get();
 
         if ($rows->isEmpty()) {
+            $batch->forceFill([
+                'status' => StudentImportBatchStatus::Failed,
+                'rows_imported' => 0,
+                'failed_at' => now(),
+                'progress_percent' => 100,
+                'error_summary' => 'Import failed: no students were saved.',
+            ])->save();
+
             throw ValidationException::withMessages([
                 'batch' => 'No valid student rows are ready to import.',
             ]);
         }
-
-        $batch->forceFill([
-            'status' => StudentImportBatchStatus::Importing,
-            'importing_started_at' => now(),
-            'progress_percent' => 0,
-            'error_summary' => null,
-        ])->save();
 
         $organisationId = (int) $batch->organisation_id;
         $imported = 0;

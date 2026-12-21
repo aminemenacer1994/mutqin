@@ -19,7 +19,7 @@
       <p v-if="planPrefillNote" class="teacher-homework-form__preview">{{ planPrefillNote }}</p>
       <p v-if="passagePreview" class="teacher-homework-form__preview">{{ passagePreview }}</p>
       <div class="teacher-form-grid teacher-form-grid--task">
-        <div class="teacher-form-field teacher-form-field--half">
+        <div v-if="!bulkStudents.length" class="teacher-form-field teacher-form-field--half">
           <label class="form-label" :for="`${formId}-student`">{{ t('teacher.student') }}</label>
           <div class="teacher-task-modal__student-picker">
             <input
@@ -36,7 +36,7 @@
               :aria-expanded="studentOptionsOpen ? 'true' : 'false'"
               :placeholder="t('teacher.student_search_placeholder')"
               :disabled="editing"
-              required
+              :required="!bulkStudents.length"
               @input="onStudentInput"
               @click="openStudentOptions"
               @keydown.down.prevent="moveStudent(1)"
@@ -50,6 +50,24 @@
               <li v-if="!filteredStudents.length" class="teacher-task-modal__student-no-results">{{ t('teacher.student_no_results') }}</li>
             </ul>
           </div>
+        </div>
+        <div v-if="!editing" class="teacher-form-field" :class="bulkStudents.length ? 'teacher-form-field--full' : 'teacher-form-field--half'">
+          <details class="teacher-bulk-picker">
+            <summary>
+              {{ t('teacher.mobile_multiple_students') }}
+              <span v-if="bulkStudents.length" class="teacher-bulk-picker__count">{{ t('teacher.task_bulk_selected', { n: bulkStudents.length }) }}</span>
+            </summary>
+            <label class="teacher-field">
+              <span>{{ t('teacher.search') }}</span>
+              <input v-model="bulkQuery" class="form-control" type="search" autocomplete="off">
+            </label>
+            <div class="teacher-bulk-picker__list">
+              <label v-for="student in bulkOptions" :key="student.id">
+                <input type="checkbox" :checked="selectedStudentIds.includes(Number(student.id))" @change="toggleBulkStudent(student, $event.target.checked)">
+                <span dir="auto">{{ student.name }}</span>
+              </label>
+            </div>
+          </details>
         </div>
         <div class="teacher-form-field teacher-form-field--half">
           <label class="form-label" :for="`${formId}-category`">{{ t('teacher.hifz_task_type') }}</label>
@@ -140,7 +158,7 @@
         <span v-if="!canSubmit && submitHint" :id="`${formId}-submit-hint`" class="teacher-task-form__submit-hint" aria-live="polite">{{ submitHint }}</span>
         <div class="teacher-task-form__actions">
           <button type="button" class="btn btn-outline-secondary" :disabled="saving" @click="$refs.dialog.requestClose()">{{ t('teacher.cancel') }}</button>
-          <button ref="submitButton" type="submit" class="btn btn-primary" :form="formId" :disabled="saving || !canSubmit" :aria-describedby="!canSubmit && submitHint ? `${formId}-submit-hint` : undefined" :title="!canSubmit && submitHint ? submitHint : undefined">{{ editing ? t('teacher.task_save') : t('teacher.assign_task') }}</button>
+          <button ref="submitButton" type="submit" class="btn btn-primary" :form="formId" :disabled="saving || !canSubmit" :aria-describedby="!canSubmit && submitHint ? `${formId}-submit-hint` : undefined" :title="!canSubmit && submitHint ? submitHint : undefined">{{ saving ? t('teacher.saving_pending') : (editing ? t('teacher.task_save') : t('teacher.assign_action')) }}</button>
         </div>
       </div>
     </template>
@@ -196,6 +214,7 @@ export default {
     return {
       formId: `teacher-task-form-${uid}`,
       studentQuery: '',
+      bulkQuery: '',
       studentOptionsOpen: false,
       highlightedStudent: 0,
       dueTouched: false,
@@ -218,6 +237,7 @@ export default {
       this.clearSavedInstruction = false
       this.instructionVoiceState = null
       this.initialForm = JSON.stringify(this.form)
+      this.bulkQuery = ''
       this.syncStudentQuery()
       this.studentOptionsOpen = false
       this.$nextTick(() => {
@@ -226,7 +246,7 @@ export default {
           submit.focus({ preventScroll: true })
           return
         }
-        if (this.entryFocus === 'controls' || this.editing) {
+        if (this.entryFocus === 'controls' || this.editing || this.bulkStudents.length) {
           this.$refs.categoryField?.focus({ preventScroll: true })
           return
         }
@@ -241,6 +261,19 @@ export default {
       const query = normalizeStudentSearchQuery(this.studentQuery)
       if (!query) return (this.students || []).slice(0, 10)
       return filterStudentDirectory(this.students, this.studentQuery, { limit: 10 })
+    },
+    selectedStudentIds() {
+      return (this.form.student_ids?.length ? this.form.student_ids : [this.form.student_id]).map(Number).filter(Boolean)
+    },
+    bulkOptions() {
+      return this.bulkQuery.trim()
+        ? filterStudentDirectory(this.students, this.bulkQuery, { limit: this.students.length })
+        : this.students
+    },
+    bulkStudents() {
+      const ids = Array.isArray(this.form.student_ids) ? this.form.student_ids : []
+      if (ids.length < 2) return []
+      return ids.map((id) => this.students.find((student) => String(student.id) === String(id)) || { id, name: String(id) })
     },
     selectedSurah() {
       return this.surahs.find((surah) => String(surah.number) === String(this.form.surah_number)) || null
@@ -313,7 +346,7 @@ export default {
     },
     submitHint() {
       if (this.voiceRecordingActive) return this.t('teacher.finish_voice_note_before_save')
-      if (!this.form.student_id) return this.t('teacher.task_submit_choose_student')
+      if (!this.form.student_id && !this.bulkStudents.length) return this.t('teacher.task_submit_choose_student')
       if (!this.form.task_type) return this.t('teacher.task_submit_choose_type')
       if (!this.form.surah_number || !this.form.ayah_start || !this.form.ayah_end || this.rangeError) return this.t('teacher.task_submit_choose_passage')
       if (!this.isExaminationTask && this.targetError) return this.t('teacher.task_submit_choose_target')
@@ -325,7 +358,7 @@ export default {
       const targetOk = this.isExaminationTask
         || (Number.isInteger(target) && target >= 1 && target <= 50)
       return Boolean(
-        this.form.student_id
+        (this.form.student_id || this.bulkStudents.length)
         && this.form.task_type
         && this.form.hifz_category
         && this.form.surah_number
@@ -343,6 +376,20 @@ export default {
     keepRecordingVisible(event) {
       if (this.mobileShell && this.instructionVoiceState?.active && !event.target.open) event.target.open = true
     },
+    toggleBulkStudent(student, checked) {
+      const ids = this.selectedStudentIds.filter((id) => id !== Number(student.id))
+      if (checked) ids.push(Number(student.id))
+      const unique = [...new Set(ids)]
+      this.$emit('update:form', {
+        ...this.form,
+        student_ids: unique.length > 1 ? unique : [],
+        student_id: unique[0] ? String(unique[0]) : '',
+        lesson_fields_edited: unique.length > 1 ? true : this.form.lesson_fields_edited,
+      })
+      if (unique.length <= 1) {
+        this.studentQuery = this.students.find((row) => Number(row.id) === unique[0])?.name || ''
+      }
+    },
     openStudentOptions() {
       window.clearTimeout(this.studentBlurTimer)
       if (!this.editing) this.studentOptionsOpen = true
@@ -355,7 +402,7 @@ export default {
       window.clearTimeout(this.studentBlurTimer)
       this.studentOptionsOpen = true
       this.highlightedStudent = 0
-      this.patch('student_id', '')
+      this.$emit('update:form', { ...this.form, student_id: '', student_ids: [] })
     },
     moveStudent(step) {
       this.studentOptionsOpen = true
@@ -368,7 +415,7 @@ export default {
     },
     chooseStudent(student) {
       this.studentQuery = String(student?.name ?? student?.email ?? '')
-      this.$emit('update:form', applyStudentLessonContext(this.form, student))
+      this.$emit('update:form', { ...applyStudentLessonContext(this.form, student), student_ids: [] })
       this.studentOptionsOpen = false
     },
     closeStudentOptions() {
@@ -419,12 +466,26 @@ export default {
     },
     submit() {
       this.submitAttempted = true
-      if (!this.saving && this.canSubmit) {
-        this.$emit('submit', {
-          instruction: this.$refs.instructionVoice?.recordingPayload?.() || null,
-          clearInstruction: this.clearSavedInstruction,
-        })
+      if (this.saving) return
+      if (!this.canSubmit) {
+        this.$nextTick(() => this.focusFirstInvalid())
+        return
       }
+      this.$emit('submit', {
+        instruction: this.$refs.instructionVoice?.recordingPayload?.() || null,
+        clearInstruction: this.clearSavedInstruction,
+      })
+    },
+    focusFirstInvalid() {
+      const order = [
+        [!this.form.student_id && !this.bulkStudents.length, this.$refs.studentField],
+        [!this.form.task_type, this.$refs.categoryField],
+        [Boolean(this.rangeError), document.getElementById(`${this.formId}-from`)],
+        [this.showTargetError, document.getElementById(`${this.formId}-reps`)],
+        [Boolean(this.dueError), document.getElementById(`${this.formId}-due`)],
+      ]
+      const match = order.find(([invalid, el]) => invalid && el && typeof el.focus === 'function')
+      match?.[1]?.focus({ preventScroll: false })
     },
   },
 }

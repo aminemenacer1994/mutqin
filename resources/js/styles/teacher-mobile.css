@@ -185,7 +185,8 @@
 
 /* Mobile teaching surfaces share the existing teacher palette and shell breakpoint. */
 .teacher-profile-shortcuts, .teacher-plan-detail-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.teacher-bulk-picker > summary { min-height: 44px; padding-block: 10px; cursor: pointer; }
+.teacher-bulk-picker > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 44px; padding-block: 10px; cursor: pointer; }
+.teacher-bulk-picker__count { color: var(--teacher-muted, var(--text-muted, inherit)); font-weight: 600; }
 .teacher-bulk-picker__list { max-height: 16rem; overflow-y: auto; overscroll-behavior: contain; }
 .teacher-bulk-picker__list label { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px; overflow-wrap: anywhere; }
 .teacher-bulk-picker__list input { flex: 0 0 auto; width: 20px; height: 20px; accent-color: var(--accent); }

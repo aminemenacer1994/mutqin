@@ -261,10 +261,17 @@
       </template>
       <template v-else-if="detailPhase === 'todo'" #footer>
         <label v-if="selectedRecordingRequired" class="btn btn-primary mb-0">
-          {{ t('teacher.task_record_submission') }}
+          {{ actionBusy === 'record' ? t('teacher.saving_pending') : t('teacher.task_record_submission') }}
           <input class="visually-hidden" type="file" accept="audio/*,.webm,.mp3,.m4a,.wav,.ogg" :disabled="Boolean(actionBusy)" @change="recordSubmissionFile">
         </label>
-        <button v-else type="button" class="btn btn-primary" :disabled="Boolean(actionBusy)" @click="recordSubmission()">{{ t('teacher.task_record_submission') }}</button>
+        <button v-else type="button" class="btn btn-primary" :disabled="Boolean(actionBusy)" @click="recordSubmission()">{{ actionBusy === 'record' ? t('teacher.saving_pending') : t('teacher.task_record_submission') }}</button>
+        <button
+          v-if="pendingSubmissionFile && actionError"
+          type="button"
+          class="btn btn-outline-secondary"
+          :disabled="Boolean(actionBusy)"
+          @click="recordSubmission(pendingSubmissionFile)"
+        >{{ t('teacher.retry') }}</button>
         <button type="button" class="btn btn-outline-secondary" @click="removeTarget = selectedAssignment">{{ t('teacher.task_remove') }}</button>
         <button v-if="canEdit" type="button" class="btn btn-outline-secondary" @click="toggleReschedule">{{ t('teacher.task_reschedule') }}</button>
         <button v-if="canEdit" type="button" class="btn btn-primary" @click="$emit('edit-task', selectedAssignment)">{{ t('teacher.task_edit') }}</button>
@@ -380,6 +387,7 @@ export default {
       dueDraft: '',
       actionBusy: '',
       actionError: '',
+      pendingSubmissionFile: null,
       actionNotice: '',
       revisionNote: '',
       studentProgressDraft: '',
@@ -936,10 +944,13 @@ export default {
     },
     async recordSubmission(file = null) {
       if (!this.selectedAssignment?.id || this.actionBusy) return
+      const recording = file || this.pendingSubmissionFile
       this.actionBusy = 'record'
       this.actionError = ''
+      if (recording) this.pendingSubmissionFile = recording
       try {
-        await learningApi.recordTeacherAssignmentSubmission(this.selectedAssignment.id, file)
+        await learningApi.recordTeacherAssignmentSubmission(this.selectedAssignment.id, recording)
+        this.pendingSubmissionFile = null
         this.actionNotice = this.t('teacher.task_record_submission_notice')
         this.$emit('refresh')
       } catch (error) {
@@ -952,6 +963,7 @@ export default {
       const file = event?.target?.files?.[0] || null
       if (event?.target) event.target.value = ''
       if (!file) return
+      this.pendingSubmissionFile = file
       this.recordSubmission(file)
     },
     async markComplete(goNext = false) {
