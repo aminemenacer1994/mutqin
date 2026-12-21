@@ -186,6 +186,135 @@ class WordingMistakeHistoryTest extends TestCase
         $this->actingAs($student)->get($audio['url'])->assertOk();
     }
 
+    public function test_first_attempt_has_no_previous_feedback_and_unrelated_passage_is_excluded(): void
+    {
+        [$teacher, $student] = $this->classroom();
+        $first = $this->actingAs($teacher)->postJson(route('api.teacher.assignments.store'), [
+            'kind' => 'ai_recite',
+            'hifz_category' => 'sabaq',
+            'student_id' => $student->id,
+            'surah_number' => 114,
+            'ayah_start' => 1,
+            'ayah_end' => 2,
+            'due_at' => today()->addDays(3)->toDateString(),
+        ])->assertCreated()->json();
+        $firstRecipientId = (int) $first['recipients'][0]['id'];
+
+        $this->actingAs($student)->postJson(route('api.me.assignments.start', $firstRecipientId))->assertOk();
+        $attempt = $this->attempt($student, [
+            ['ayah' => 1, 'word_index' => 0, 'status' => 'wrong', 'text' => 'قُلْ'],
+        ], now()->subDay(), recipientId: $firstRecipientId, rangeTo: 2);
+        $this->attachAudio($student, $attempt);
+        $this->actingAs($student)->postJson(route('api.me.assignments.complete', $firstRecipientId))->assertOk();
+
+        $teacherFirst = collect($this->actingAs($teacher)->getJson(route('api.teacher.assignments'))->json('data.0.recipients'))
+            ->firstWhere('id', $firstRecipientId);
+        $this->assertNull($teacherFirst['previous_passage_feedback'] ?? null);
+
+        $learnerFirst = $this->actingAs($student)->getJson(route('api.me.assignments.show', $firstRecipientId))->assertOk()->json('assignment');
+        $this->assertNull($learnerFirst['previous_passage_feedback'] ?? null);
+
+        $this->actingAs($teacher)->postJson(route('api.teacher.assignment-recipients.notes.store', $firstRecipientId), [
+            'body' => 'Repeat ayah 1 slowly.',
+        ])->assertCreated();
+        $this->actingAs($teacher)
+            ->postJson(route('api.teacher.assignment-recipients.correction', $firstRecipientId), [
+                'note' => 'Repeat ayah 1 slowly.',
+            ])
+            ->assertOk();
+
+        $other = $this->actingAs($teacher)->postJson(route('api.teacher.assignments.store'), [
+            'kind' => 'ai_recite',
+            'hifz_category' => 'sabaq',
+            'student_id' => $student->id,
+            'surah_number' => 1,
+            'ayah_start' => 1,
+            'ayah_end' => 7,
+            'due_at' => today()->addDays(3)->toDateString(),
+        ])->assertCreated()->json();
+        $otherRecipientId = (int) $other['recipients'][0]['id'];
+        $learnerOther = $this->actingAs($student)->getJson(route('api.me.assignments.show', $otherRecipientId))->assertOk()->json('assignment');
+        $this->assertNull($learnerOther['previous_passage_feedback'] ?? null);
+
+        $related = app(WordingMistakeHistoryService::class)->previousPassageFeedback($student, 114, 1, 2, (int) $teacher->id);
+        $this->assertSame('Repeat ayah 1 slowly.', $related['body'] ?? null);
+        $this->assertNotEmpty($related['created_at'] ?? null);
+        $this->assertSame($teacher->name, $related['teacher_name'] ?? null);
+
+        $unrelated = app(WordingMistakeHistoryService::class)->previousPassageFeedback($student, 1, 1, 7, (int) $teacher->id);
+        $this->assertNull($unrelated);
+    }
+
+    public function test_return_resubmit_and_complete_keeps_prior_feedback_with_timestamp(): void
+    {
+        [$teacher, $student] = $this->classroom();
+        $task = $this->actingAs($teacher)->postJson(route('api.teacher.assignments.store'), [
+            'kind' => 'ai_recite',
+            'hifz_category' => 'sabaq',
+            'student_id' => $student->id,
+            'surah_number' => 114,
+            'ayah_start' => 1,
+            'ayah_end' => 2,
+            'due_at' => today()->addDays(3)->toDateString(),
+        ])->assertCreated()->json();
+        $recipientId = (int) $task['recipients'][0]['id'];
+
+        $this->actingAs($student)->postJson(route('api.me.assignments.start', $recipientId))->assertOk();
+        $first = $this->attempt($student, [
+            ['ayah' => 1, 'word_index' => 0, 'status' => 'wrong', 'text' => 'قُلْ'],
+        ], now()->subDay(), recipientId: $recipientId, rangeTo: 2);
+        $this->attachAudio($student, $first);
+        $this->actingAs($student)->postJson(route('api.me.assignments.complete', $recipientId))->assertOk();
+
+        $this->actingAs($student)
+            ->postJson(route('api.teacher.assignment-recipients.approve', $recipientId))
+            ->assertForbidden();
+
+        $sent = $this->actingAs($teacher)->post(route('api.teacher.assignment-recipients.notes.store', $recipientId), [
+            'body' => 'Practise ayah 1, then recite again.',
+            'audio' => UploadedFile::fake()->createWithContent('note.wav', DemoRecitationAudio::silentWavBytes(800)),
+            'duration_ms' => 800,
+        ], ['Accept' => 'application/json'])->assertCreated()->json('message');
+        $this->assertNotEmpty($sent['created_at'] ?? null);
+        $this->assertTrue((bool) ($sent['audio']['available'] ?? false));
+
+        $this->actingAs($teacher)
+            ->postJson(route('api.teacher.assignment-recipients.correction', $recipientId), [
+                'note' => 'Practise ayah 1, then recite again.',
+            ])
+            ->assertOk();
+
+        $learner = $this->actingAs($student)->getJson(route('api.me.assignments.show', $recipientId))->assertOk()->json('assignment');
+        $this->assertSame('needs_correction', $learner['review_state']);
+        $this->assertSame('Practise ayah 1, then recite again.', $learner['previous_passage_feedback']['body']);
+        $this->assertNotEmpty($learner['previous_passage_feedback']['created_at']);
+        $this->assertTrue((bool) ($learner['previous_passage_feedback']['audio']['available'] ?? false));
+        $this->actingAs($student)->get($learner['previous_passage_feedback']['audio']['url'])->assertOk();
+        $this->assertSame($first->id, $learner['attempts'][0]['attempt_id']);
+
+        $this->actingAs($student)->postJson(route('api.me.assignments.start', $recipientId))->assertOk();
+        $second = $this->attempt($student, [
+            ['ayah' => 1, 'word_index' => 0, 'status' => 'correct', 'text' => 'قُلْ'],
+        ], now(), recipientId: $recipientId, rangeTo: 2);
+        $second->forceFill(['attempt_number' => 2, 'accuracy_percent' => 92])->save();
+        $this->attachAudio($student, $second);
+        $this->actingAs($student)->postJson(route('api.me.assignments.complete', $recipientId))->assertOk();
+
+        $teacherRow = collect($this->actingAs($teacher)->getJson(route('api.teacher.assignments'))->json('data.0.recipients'))
+            ->firstWhere('id', $recipientId);
+        $this->assertSame('submitted', $teacherRow['review_state']);
+        $this->assertSame('Practise ayah 1, then recite again.', $teacherRow['previous_passage_feedback']['body']);
+        $this->assertNotEmpty($teacherRow['previous_passage_feedback']['created_at']);
+        $this->assertGreaterThanOrEqual(2, count($teacherRow['attempts'] ?? []));
+
+        $this->actingAs($teacher)
+            ->postJson(route('api.teacher.assignment-recipients.approve', $recipientId))
+            ->assertOk();
+        $approved = $this->actingAs($student)->getJson(route('api.me.assignments.show', $recipientId))->assertOk()->json('assignment');
+        $this->assertSame('approved', $approved['review_state']);
+        $this->assertGreaterThanOrEqual(2, count($approved['attempts'] ?? []));
+    }
+
     public function test_wording_history_payloads_work_on_mutqin_and_beta_hosts(): void
     {
         [$teacher, $student] = $this->classroom();

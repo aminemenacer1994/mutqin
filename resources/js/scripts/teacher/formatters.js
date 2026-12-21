@@ -166,11 +166,19 @@ export function issueLabel(issues, t, locale = 'en') {
     .join(' · ')
 }
 
+function passageRangeKey(value) {
+  const match = String(value || '').match(/(\d+)\s*[–-]\s*(\d+)/)
+  return match ? `${match[1]}-${match[2]}` : ''
+}
+
 export function assignmentHeadline(assignment, passage = '') {
   const custom = String(assignment?.title || '').trim()
   const range = String(passage || '').trim()
   if (!custom) return range
   if (!range || custom === range) return custom
+  const customRange = passageRangeKey(custom)
+  const passageRange = passageRangeKey(range)
+  if (customRange && passageRange && customRange === passageRange) return custom
   return `${custom} · ${range}`
 }
 

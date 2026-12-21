@@ -103,8 +103,8 @@
         :variant="hasFilters ? 'no-results' : 'empty'"
         :title="t(emptyTitleKey)"
         :description="t(emptyDescriptionKey)"
-        :action-label="hasFilters ? t('teacher.clear_filters') : (hideImport ? t('beta_setup.add') : t('teacher.import_empty_action'))"
-        @action="hasFilters ? resetFilters() : (hideImport ? $emit('add-student') : $emit('import-students'))"
+        :action-label="hasFilters ? t('teacher.clear_filters') : t('beta_setup.add')"
+        @action="hasFilters ? resetFilters() : $emit('add-student')"
       />
     </div>
     <template v-else-if="students.length || refreshing">

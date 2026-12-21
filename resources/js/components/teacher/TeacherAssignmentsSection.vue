@@ -268,7 +268,6 @@
       <template v-if="detailItem" #pills>
         <span class="teacher-homework-detail__student" dir="auto">{{ detailItem.studentName }}</span>
         <span
-          v-if="detailPhase !== 'done'"
           class="teacher-badge"
           :class="`teacher-badge--${detailItem.statusTone || 'muted'}`"
         >{{ detailStatusLabel }}</span>
@@ -295,16 +294,12 @@
           v-if="detailPhase !== 'submitted' && detailPhase !== 'done' && (previousAttempts(detailItem).length || previousPassageFeedback(detailItem))"
           class="teacher-homework-detail__section"
         >
-          <section v-if="previousPassageFeedback(detailItem)">
-            <h3>{{ t('teacher.playback_previous_passage_feedback') }}</h3>
-            <p v-if="previousPassageFeedback(detailItem).body">{{ previousPassageFeedback(detailItem).body }}</p>
-            <TeacherAudioFeedbackPlayer
-              v-if="previousPassageFeedback(detailItem).audio?.available && previousPassageFeedback(detailItem).audio?.url"
-              :src="previousPassageFeedback(detailItem).audio.url"
-              :duration-ms="previousPassageFeedback(detailItem).audio.duration_ms"
-              compact
-            />
-          </section>
+          <TeacherPreviousPassageFeedback
+            v-if="previousPassageFeedback(detailItem)"
+            :feedback="previousPassageFeedback(detailItem)"
+            :heading="t('teacher.playback_previous_passage_feedback')"
+            :when="formatAssignmentWhen(previousPassageFeedback(detailItem).created_at)"
+          />
           <ul v-if="previousAttempts(detailItem).length" class="teacher-homework-detail__attempts list-unstyled">
             <li v-for="attempt in previousAttempts(detailItem)" :key="attempt.attempt_id || attempt.n">
               <span>{{ t('teacher.learner_attempt_row', { n: attempt.n }) }}</span>
@@ -318,29 +313,17 @@
           class="teacher-homework-detail__section"
           :aria-label="t('teacher.task_give_feedback')"
         >
-          <p
-            v-if="detailPhase === 'submitted' && reviewQueuePosition.total > 1"
-            class="teacher-homework-review-queue"
-            role="status"
-          >
-            <i class="bi bi-layers" aria-hidden="true"></i>
-            {{ t('teacher.task_feedback_queue_banner', { current: reviewQueuePosition.index, total: reviewQueuePosition.total }) }}
-          </p>
           <template v-if="detailPhase === 'submitted'">
             <TeacherHomeworkSubmissionWordingAudio
               :evidence="detailItem.evidence"
               :last-attempt="detailItem.recipientPayload?.last_attempt"
             />
-            <section v-if="previousPassageFeedback(detailItem)" class="teacher-homework-detail__section">
-              <h3>{{ t('teacher.playback_previous_passage_feedback') }}</h3>
-              <p v-if="previousPassageFeedback(detailItem).body">{{ previousPassageFeedback(detailItem).body }}</p>
-              <TeacherAudioFeedbackPlayer
-                v-if="previousPassageFeedback(detailItem).audio?.available && previousPassageFeedback(detailItem).audio?.url"
-                :src="previousPassageFeedback(detailItem).audio.url"
-                :duration-ms="previousPassageFeedback(detailItem).audio.duration_ms"
-                compact
-              />
-            </section>
+            <TeacherPreviousPassageFeedback
+              v-if="previousPassageFeedback(detailItem)"
+              :feedback="previousPassageFeedback(detailItem)"
+              :heading="t('teacher.playback_previous_passage_feedback')"
+              :when="formatAssignmentWhen(previousPassageFeedback(detailItem).created_at)"
+            />
             <ul v-if="previousAttempts(detailItem).length > 1" class="teacher-homework-detail__attempts list-unstyled">
               <li v-for="attempt in previousAttempts(detailItem)" :key="attempt.attempt_id || attempt.n">
                 <span>{{ t('teacher.learner_attempt_row', { n: attempt.n }) }}</span>
@@ -411,7 +394,13 @@
           @dismiss="dismissVisibleSuggestion"
         />
       </template>
-      <template v-if="detailItem && detailPhase !== 'done'" #footer>
+      <template v-if="detailItem && detailPhase === 'done'" #footer>
+        <TeacherReopenHomework
+          :recipient="detailItem.recipientPayload"
+          @reopened="onHomeworkReopened"
+        />
+      </template>
+      <template v-else-if="detailItem && detailPhase !== 'done'" #footer>
         <TeacherReviewActionBar
           v-if="detailPhase === 'submitted'"
           :busy="reviewSaving"
@@ -559,7 +548,7 @@ import {
   resolveDisplayTaskState,
   taskStateFromTeacherItem,
   taskStateIcon,
-  taskStateLabelKey,
+  teacherPlainStatusLabelKey,
   teacherListStatusTone,
   teacherTaskStatusSummary,
 } from '../../scripts/teacher/taskState'
@@ -578,8 +567,9 @@ import TeacherTaskDetailBreakdown from './TeacherTaskDetailBreakdown.vue'
 import TeacherAudioFeedbackComposer from './TeacherAudioFeedbackComposer.vue'
 import TeacherReviewActionBar from './TeacherReviewActionBar.vue'
 import TeacherHomeworkSubmissionWordingAudio from './TeacherHomeworkSubmissionWordingAudio.vue'
-import TeacherAudioFeedbackPlayer from './TeacherAudioFeedbackPlayer.vue'
+import TeacherPreviousPassageFeedback from './TeacherPreviousPassageFeedback.vue'
 import TeacherHomeworkStudentProgressField from './TeacherHomeworkStudentProgressField.vue'
+import TeacherReopenHomework from './TeacherReopenHomework.vue'
 import { learningApi } from '../../scripts/api/learning'
 import { hasAnotherWaitingReview, nextWaitingReview, reviewQueuePosition } from '../../scripts/teacher/homeworkReviewQueue'
 import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
@@ -595,8 +585,9 @@ export default {
     TeacherAudioFeedbackComposer,
     TeacherReviewActionBar,
     TeacherHomeworkSubmissionWordingAudio,
-    TeacherAudioFeedbackPlayer,
+    TeacherPreviousPassageFeedback,
     TeacherHomeworkStudentProgressField,
+    TeacherReopenHomework,
     TeacherDialog,
     TeacherConsequentialConfirm,
     TeacherEmpty,
@@ -629,7 +620,7 @@ export default {
       query: '',
       studentFilter: '',
       typeFilter: '',
-      statusFilter: ['all', 'submitted', 'overdue', 'done'].includes(this.initialStatusFilter) ? this.initialStatusFilter : 'all',
+      statusFilter: ['all', 'assigned', 'submitted', 'overdue', 'done'].includes(this.initialStatusFilter) ? this.initialStatusFilter : 'all',
       mobileStatusFilter: ['submitted', 'progress', 'overdue', 'done'].includes(this.initialStatusFilter) ? this.initialStatusFilter : 'assigned',
       sortOrder: 'newest',
       feedbackOpen: false,
@@ -680,7 +671,7 @@ export default {
     studentFilter() { this.page = 1 },
     typeFilter() { this.page = 1 },
     initialStatusFilter(value) {
-      if (['all', 'submitted', 'progress', 'overdue', 'done'].includes(value)) this.setStatusFilter(value)
+      if (['all', 'assigned', 'submitted', 'progress', 'overdue', 'done'].includes(value)) this.setStatusFilter(value)
     },
     pageCount(count) {
       if (this.page > count) this.page = count
@@ -767,12 +758,17 @@ export default {
     },
     homeworkStats() {
       const tones = { submitted: 'warn', overdue: 'danger', done: 'good' }
-      return this.taskFilters
-        .filter((filter) => filter.id !== 'progress')
-        .map((filter) => ({
-          ...filter,
-          tone: countDisplayTone(tones[filter.id] || 'neutral', filter.count, 'neutral'),
-        }))
+      const assigned = this.flatItems.filter(item => ![TASK_STATE.WAITING_REVIEW, TASK_STATE.DONE, TASK_STATE.CANCELLED].includes(item.taskStateBase)).length
+      return [
+        { id: 'all', label: this.t('teacher.task_filter_all'), count: this.flatItems.length, tone: 'neutral' },
+        { id: 'assigned', label: this.t('teacher.task_filter_todo'), count: assigned, tone: 'neutral' },
+        ...this.taskFilters
+          .filter((filter) => filter.id !== 'progress' && filter.id !== 'all')
+          .map((filter) => ({
+            ...filter,
+            tone: countDisplayTone(tones[filter.id] || 'neutral', filter.count, 'neutral'),
+          })),
+      ]
     },
     overdueOverlaps() {
       return this.flatItems.some((item) => item.taskStateDisplay === TASK_STATE.OVERDUE && item.taskStateBase === TASK_STATE.WAITING_REVIEW)
@@ -803,7 +799,7 @@ export default {
       }, { all: 0, waiting: 0, progress: 0, submitted: 0, overdue: 0, done: 0 })
       return [
         { id: 'all', label: this.t('teacher.task_filter_all'), count: counts.all },
-        { id: 'submitted', label: this.t('teacher.task_filter_needs_review'), count: counts.submitted },
+        { id: 'submitted', label: this.t('teacher.task_filter_submitted'), count: counts.submitted },
         { id: 'progress', label: this.t('teacher.task_filter_progress'), count: counts.progress },
         { id: 'overdue', label: this.t('teacher.task_filter_overdue'), count: counts.overdue },
         { id: 'done', label: this.t('teacher.task_filter_completed'), count: counts.done },
@@ -1005,7 +1001,12 @@ export default {
       const body = String(feedback.body || '').trim()
       const audio = feedback.audio?.available && feedback.audio?.url ? feedback.audio : null
       if (!body && !audio) return null
-      return { body, audio }
+      return {
+        body,
+        audio,
+        created_at: feedback.created_at || '',
+        teacher_name: feedback.teacher_name || '',
+      }
     },
     previousAttempts(item) {
       const attempts = Array.isArray(item?.recipientPayload?.attempts) ? item.recipientPayload.attempts : []
@@ -1192,11 +1193,8 @@ export default {
       return snapshot.display
     },
     statusLabel(recipient, snapshot) {
-      if (recipient.review_state === 'needs_correction') return this.t('teacher.status_needs_correction')
-      if (recipient.completion_evidence?.teacher_reviewed_at && recipient.review_state === 'submitted') {
-        return this.t('teacher.task_reviewed_approve')
-      }
-      return this.t(taskStateLabelKey(this.statusState(recipient, snapshot)))
+      if (recipient.review_state === 'needs_correction') return this.t('teacher.task_state_returned')
+      return this.t(teacherPlainStatusLabelKey(this.statusState(recipient, snapshot)))
     },
     rowPrimaryLabel(item) {
       if (item.taskStateBase === TASK_STATE.WAITING_REVIEW) return this.t('teacher.task_give_feedback')
@@ -1338,8 +1336,10 @@ export default {
     async requestCorrection(item) {
       const target = item || this.detailItem || this.messageItem
       if (!target?.recipientId || this.reviewSaving) return
-      const note = this.correctionNote.trim() || String(this.$refs.feedbackComposer?.draftText?.() || '').trim()
-      if (!note) {
+      const composer = this.$refs.feedbackComposer
+      const note = this.correctionNote.trim() || String(composer?.draftText?.() || '').trim()
+      const hasVoice = Boolean(composer?.hasRecording)
+      if (!note && !hasVoice) {
         this.reviewError = this.t('teacher.correction_feedback_placeholder')
         return
       }
@@ -1347,7 +1347,12 @@ export default {
       this.reviewError = ''
       this.messageError = ''
       try {
-        await this.onSendMessage(target.recipientId, note)
+        if (composer?.canSend) {
+          const sent = await composer.send()
+          if (!sent) return
+        } else if (note) {
+          await this.onSendMessage(target.recipientId, note)
+        }
         const payload = await learningApi.requestTeacherAssignmentCorrection(target.recipientId, note, this.reviewProgressPayload())
         if (payload?.recipient) this.syncReviewItem(target, payload.recipient)
         this.correctionNote = ''
@@ -1358,6 +1363,10 @@ export default {
       } finally {
         this.reviewSaving = false
       }
+    },
+    onHomeworkReopened() {
+      this.closeDetail()
+      this.$emit('refresh')
     },
     syncReviewItem(item, recipient) {
       if (!item) return

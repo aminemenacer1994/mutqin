@@ -14,8 +14,8 @@
         role="combobox"
         aria-autocomplete="list"
         :aria-controls="typeaheadEnabled ? listboxId : undefined"
-        :aria-expanded="typeaheadOpen ? 'true' : 'false'"
-        :aria-activedescendant="typeaheadOpen && activeOptionId ? activeOptionId : undefined"
+        :aria-expanded="typeaheadVisible ? 'true' : 'false'"
+        :aria-activedescendant="typeaheadVisible && activeOptionId ? activeOptionId : undefined"
         :value="modelValue"
         :placeholder="placeholder || t('teacher.student_search_placeholder')"
         autocomplete="off"
@@ -32,7 +32,7 @@
       >
     </label>
     <ul
-      v-if="typeaheadOpen"
+      v-if="typeaheadVisible"
       :id="listboxId"
       class="teacher-student-search__options"
       role="listbox"
@@ -116,6 +116,10 @@ export default {
     },
     typeaheadEnabled() {
       return this.enableTypeahead && Array.isArray(this.directory) && this.directory.length > 0
+    },
+    typeaheadVisible() {
+      if (!this.typeaheadOpen || !this.typeaheadEnabled) return false
+      return this.matches.length > 0 || !this.query
     },
     matches() {
       if (!this.typeaheadEnabled || !this.query) return []

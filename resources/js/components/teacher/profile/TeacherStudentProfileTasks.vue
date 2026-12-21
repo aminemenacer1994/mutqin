@@ -107,7 +107,6 @@
       <template v-if="selectedView" #pills>
         <span class="teacher-homework-detail__student" dir="auto">{{ profile.student.name }}</span>
         <span
-          v-if="detailPhase !== 'done'"
           class="teacher-badge"
           :class="`teacher-badge--${selectedView.tone}`"
         >{{ detailStatusLabel }}</span>
@@ -127,16 +126,12 @@
         v-if="detailPhase !== 'submitted' && detailPhase !== 'done' && (submissions.length || previousPassageFeedback(selectedAssignment))"
         class="teacher-homework-detail__section"
       >
-        <section v-if="previousPassageFeedback(selectedAssignment)">
-          <h3>{{ t('teacher.playback_previous_passage_feedback') }}</h3>
-          <p v-if="previousPassageFeedback(selectedAssignment).body">{{ previousPassageFeedback(selectedAssignment).body }}</p>
-          <TeacherAudioFeedbackPlayer
-            v-if="previousPassageFeedback(selectedAssignment).audio?.available && previousPassageFeedback(selectedAssignment).audio?.url"
-            :src="previousPassageFeedback(selectedAssignment).audio.url"
-            :duration-ms="previousPassageFeedback(selectedAssignment).audio.duration_ms"
-            compact
-          />
-        </section>
+        <TeacherPreviousPassageFeedback
+          v-if="previousPassageFeedback(selectedAssignment)"
+          :feedback="previousPassageFeedback(selectedAssignment)"
+          :heading="t('teacher.playback_previous_passage_feedback')"
+          :when="formatWhen(previousPassageFeedback(selectedAssignment).created_at)"
+        />
         <ul v-if="submissions.length" class="list-unstyled mb-0">
           <li v-for="submission in submissions" :key="submission.id">
             <span>{{ submission.when }}</span>
@@ -150,14 +145,6 @@
         class="teacher-homework-detail__section"
         :aria-label="t('teacher.task_give_feedback')"
       >
-        <p
-          v-if="detailPhase === 'submitted' && reviewQueuePosition.total > 1"
-          class="teacher-homework-review-queue"
-          role="status"
-        >
-          <i class="bi bi-layers" aria-hidden="true"></i>
-          {{ t('teacher.task_feedback_queue_banner', { current: reviewQueuePosition.index, total: reviewQueuePosition.total }) }}
-        </p>
         <section v-if="detailPhase === 'submitted' && selectedSelfAssessment" class="teacher-student-tasks__self-assessment" :aria-label="t('teacher.assignment_self_assessment')">
           <div>
             <span>{{ t('teacher.assignment_self_assessment') }}</span>
@@ -170,21 +157,11 @@
           :evidence="selectedAssignment?.evidence"
           :last-attempt="selectedAssignment?.last_attempt"
         />
-        <section v-if="previousPassageFeedback(selectedAssignment)" class="teacher-student-tasks__previous-feedback">
-          <h3>{{ t('teacher.playback_previous_passage_feedback') }}</h3>
-          <p v-if="previousPassageFeedback(selectedAssignment).body">{{ previousPassageFeedback(selectedAssignment).body }}</p>
-          <TeacherAudioFeedbackPlayer
-            v-if="previousPassageFeedback(selectedAssignment).audio?.available && previousPassageFeedback(selectedAssignment).audio?.url"
-            :src="previousPassageFeedback(selectedAssignment).audio.url"
-            :duration-ms="previousPassageFeedback(selectedAssignment).audio.duration_ms"
-            compact
-          />
-        </section>
-        <TeacherHomeworkStudentProgressField
-          v-if="detailPhase === 'submitted'"
-          v-model="studentProgressDraft"
-          :previous-status="previousStudentProgress"
-          :disabled="Boolean(actionBusy)"
+        <TeacherPreviousPassageFeedback
+          v-if="previousPassageFeedback(selectedAssignment)"
+          :feedback="previousPassageFeedback(selectedAssignment)"
+          :heading="t('teacher.playback_previous_passage_feedback')"
+          :when="formatWhen(previousPassageFeedback(selectedAssignment).created_at)"
         />
         <TeacherAudioFeedbackComposer
           v-if="detailPhase === 'submitted' && selectedAssignment"
@@ -205,6 +182,12 @@
           @sent="onFeedbackSent"
           @draft-change="onDraftChange"
           @state="composerState = $event"
+        />
+        <TeacherHomeworkStudentProgressField
+          v-if="detailPhase === 'submitted'"
+          v-model="studentProgressDraft"
+          :previous-status="previousStudentProgress"
+          :disabled="Boolean(actionBusy)"
         />
         <TeacherTaskConversation
           v-if="lifecycle === 'completed' && selectedMessages.length"
@@ -241,7 +224,13 @@
       </form>
 
     </article>
-      <template v-if="detailPhase === 'submitted'" #footer>
+      <template v-if="detailPhase === 'done'" #footer>
+        <TeacherReopenHomework
+          :recipient="selectedAssignment"
+          @reopened="onHomeworkReopened"
+        />
+      </template>
+      <template v-else-if="detailPhase === 'submitted'" #footer>
         <TeacherReviewActionBar
           :show-decisions="canComplete && lifecycle !== 'revision_requested'"
           :busy="Boolean(actionBusy)"
@@ -319,6 +308,7 @@ import { learningApi } from '../../../scripts/api/learning'
 import { hasAnotherWaitingReview, nextWaitingReview, reviewQueuePosition } from '../../../scripts/teacher/homeworkReviewQueue'
 import {
   assignmentAttemptHelp,
+  assignmentHeadline,
   assignmentProgressLabel,
   assignmentRequirementLabel,
 } from '../../../scripts/teacher/formatters'
@@ -331,13 +321,13 @@ import {
   summarizeStudentTaskCounts,
   taskIsOverdue,
   taskLifecycleTone,
-  taskStateLabelKey,
+  teacherPlainStatusLabelKey,
   TASK_LIFECYCLE,
 } from '../../../scripts/teacher/taskState'
 import TeacherAssignmentSuggestion from '../TeacherAssignmentSuggestion.vue'
 import TeacherTaskDetailBreakdown from '../TeacherTaskDetailBreakdown.vue'
 import TeacherAudioFeedbackComposer from '../TeacherAudioFeedbackComposer.vue'
-import TeacherAudioFeedbackPlayer from '../TeacherAudioFeedbackPlayer.vue'
+import TeacherPreviousPassageFeedback from '../TeacherPreviousPassageFeedback.vue'
 import TeacherReviewActionBar from '../TeacherReviewActionBar.vue'
 import TeacherTaskConversation from '../TeacherTaskConversation.vue'
 import DashIconButton from '../../shared/DashIconButton.vue'
@@ -348,6 +338,7 @@ import TeacherDialog from '../TeacherDialog.vue'
 import TeacherEmpty from '../TeacherEmpty.vue'
 import TeacherRecitationPlaybackReview from '../TeacherRecitationPlaybackReview.vue'
 import TeacherWorkspaceSkeleton from '../TeacherWorkspaceSkeleton.vue'
+import TeacherReopenHomework from '../TeacherReopenHomework.vue'
 
 export default {
   name: 'TeacherStudentProfileTasks',
@@ -355,7 +346,7 @@ export default {
     TeacherAssignmentSuggestion,
     DashIconButton,
     TeacherAudioFeedbackComposer,
-    TeacherAudioFeedbackPlayer,
+    TeacherPreviousPassageFeedback,
     TeacherReviewActionBar,
     TeacherTaskConversation,
     TeacherHomeworkSubmissionWordingAudio,
@@ -365,6 +356,7 @@ export default {
     TeacherRecitationPlaybackReview,
     TeacherTaskDetailBreakdown,
     TeacherWorkspaceSkeleton,
+    TeacherReopenHomework,
   },
   mixins: [i18nMixin, teacherViewportMixin, teacherSuggestionMixin],
   props: {
@@ -679,7 +671,12 @@ export default {
       const body = String(feedback.body || '').trim()
       const audio = feedback.audio?.available && feedback.audio?.url ? feedback.audio : null
       if (!body && !audio) return null
-      return { body, audio }
+      return {
+        body,
+        audio,
+        created_at: feedback.created_at || '',
+        teacher_name: feedback.teacher_name || '',
+      }
     },
     sameReview(attemptId) {
       return this.canReviewSubmission && String(attemptId) === String(this.reviewAttemptId)
@@ -704,9 +701,7 @@ export default {
         source: item,
         icon: assignment.kind === 'ai_recite' ? 'bi bi-mic' : 'bi bi-journal-text',
         typeLabel: assignmentDisplayLabel(assignment, this.t.bind(this)),
-        title: String(assignment.title || '').trim()
-          ? `${String(assignment.title).trim()} · ${assignment.surah_name || this.t('teacher.surah')} ${assignment.ayah_start}–${assignment.ayah_end}`
-          : `${assignment.surah_name || this.t('teacher.surah')} ${assignment.ayah_start}–${assignment.ayah_end}`,
+        title: assignmentHeadline(assignment, `${assignment.surah_name || this.t('teacher.surah')} ${assignment.ayah_start}–${assignment.ayah_end}`),
         assigned,
         due,
         meta: [assigned, due].filter(Boolean).join(' · '),
@@ -716,8 +711,8 @@ export default {
         requirementHelp: assignmentAttemptHelp(item, this.t.bind(this)),
         tone: taskLifecycleTone(lifecycle),
         statusLabel: item.review_state === 'needs_correction'
-          ? this.t('teacher.status_needs_correction')
-          : this.t(taskStateLabelKey(resolveDisplayTaskState(item))),
+          ? this.t('teacher.task_state_returned')
+          : this.t(teacherPlainStatusLabelKey(resolveDisplayTaskState(item))),
         showOverdueBadge: item.review_state === 'needs_correction' && taskIsOverdue(item),
         overdue: taskIsOverdue(item),
         primary,
@@ -1009,14 +1004,20 @@ export default {
     },
     async requestRevision() {
       if (!this.canRequestRevision || this.actionBusy) return
-      const note = this.revisionNote.trim() || String(this.$refs.composer?.draftText?.() || '').trim()
-      if (!note) {
+      const composer = this.$refs.composer
+      const note = this.revisionNote.trim() || String(composer?.draftText?.() || '').trim()
+      const hasVoice = Boolean(composer?.hasRecording)
+      if (!note && !hasVoice) {
         this.actionError = this.t('teacher.correction_feedback_placeholder')
         return
       }
       this.actionBusy = 'revision'
       this.actionError = ''
       try {
+        if (composer?.canSend) {
+          const sent = await composer.send()
+          if (!sent) return
+        }
         await learningApi.requestTeacherAssignmentCorrection(this.selectedAssignment.id, note, this.reviewProgressPayload())
         this.actionNotice = this.t('teacher.task_revision_notice')
         this.composing = false
@@ -1028,6 +1029,10 @@ export default {
       } finally {
         this.actionBusy = ''
       }
+    },
+    onHomeworkReopened() {
+      this.closeTask()
+      this.$emit('refresh')
     },
   },
 }

@@ -321,27 +321,26 @@
             :hint="t('teacher.learner_passage_notes_hint')"
             :play-label="t('teacher.learner_passage_notes_play')"
           />
-          <section v-if="previousPassageFeedback(detailItem)" class="learner-assignment-modal__section">
-            <h3>{{ t('teacher.playback_previous_passage_feedback') }}</h3>
-            <p v-if="previousPassageFeedback(detailItem).body">{{ previousPassageFeedback(detailItem).body }}</p>
-            <TeacherAudioFeedbackPlayer
-              v-if="previousPassageFeedback(detailItem).audio?.available && previousPassageFeedback(detailItem).audio?.url"
-              :src="previousPassageFeedback(detailItem).audio.url"
-              :duration-ms="previousPassageFeedback(detailItem).audio.duration_ms"
-              compact
-              :play-label="t('teacher.voice_note')"
-              :pause-label="t('teacher.pause_recording')"
-            />
-          </section>
-          <section v-if="correctionNote(detailItem)" class="learner-assignment-modal__section">
+          <TeacherPreviousPassageFeedback
+            v-if="latestTeacherFeedback(detailItem)"
+            class="learner-assignment-modal__section"
+            :feedback="latestTeacherFeedback(detailItem)"
+            :heading="t('dashboard.submission_feedback')"
+            :when="displayDate(latestTeacherFeedback(detailItem).created_at)"
+            :collapsed="false"
+            student-facing
+          />
+          <section v-if="showCorrectionNote(detailItem)" class="learner-assignment-modal__section">
             <h3>{{ t('teacher.correction_feedback') }}</h3>
             <p>{{ correctionNote(detailItem) }}</p>
+            <p v-if="correctionWhen(detailItem)" class="learner-teacher__attempt-history-date">{{ correctionWhen(detailItem) }}</p>
           </section>
           <section v-if="archivedCorrectionNotes(detailItem).length" class="learner-assignment-modal__section">
             <h3>{{ t('teacher.task_step_revision') }}</h3>
             <ul class="list-unstyled mb-0">
               <li v-for="(entry, index) in archivedCorrectionNotes(detailItem)" :key="`${entry.at}-${index}`">
                 <p class="mb-1">{{ entry.note }}</p>
+                <span v-if="entry.at" class="learner-teacher__attempt-history-date">{{ displayDate(entry.at) }}</span>
               </li>
             </ul>
           </section>
@@ -454,19 +453,15 @@
             :status="submissionBanner(selectedSubmission).subtitle"
             phase="submitted"
           />
-          <StudentModalSection
+          <TeacherPreviousPassageFeedback
             v-if="selectedSubmission.teacher_feedback"
-            :title="t('dashboard.submission_feedback')"
-            :aria-label="t('dashboard.submission_feedback')"
-          >
-            <p v-if="selectedSubmission.teacher_feedback.body">{{ selectedSubmission.teacher_feedback.body }}</p>
-            <TeacherAudioFeedbackPlayer
-              v-if="selectedSubmission.teacher_feedback.audio?.available && selectedSubmission.teacher_feedback.audio?.url"
-              :src="selectedSubmission.teacher_feedback.audio.url"
-              :duration-ms="selectedSubmission.teacher_feedback.audio.duration_ms"
-              compact
-            />
-          </StudentModalSection>
+            class="learner-assignment-modal__section"
+            :feedback="selectedSubmission.teacher_feedback"
+            :heading="t('dashboard.submission_feedback')"
+            :when="displayDate(selectedSubmission.teacher_feedback.created_at)"
+            :collapsed="false"
+            student-facing
+          />
           <StudentModalFactGrid>
             <StudentModalFact
               v-if="selectedSubmission.submitted_at"
@@ -501,7 +496,10 @@
           >
             {{ t('dashboard.learning_teacher_will_review') }}
           </StudentModalCallout>
-          <p v-if="selectedSubmission.teacher_correction" class="learner-teacher__card-note is-correction">
+          <p
+            v-if="selectedSubmission.teacher_correction && selectedSubmission.teacher_correction !== selectedSubmission.teacher_feedback?.body"
+            class="learner-teacher__card-note is-correction"
+          >
             {{ selectedSubmission.teacher_correction }}
           </p>
           <audio v-if="selectedSubmission.audio?.available && selectedSubmission.audio?.url" controls preload="metadata" class="learner-teacher__submission-audio" :src="selectedSubmission.audio.url"></audio>
@@ -642,6 +640,7 @@ import LearnerTaskThreadPanel from './LearnerTaskThreadPanel.vue'
 import TeacherWorkspaceSkeleton from './TeacherWorkspaceSkeleton.vue'
 import TeacherEmpty from './TeacherEmpty.vue'
 import TeacherAudioFeedbackPlayer from './TeacherAudioFeedbackPlayer.vue'
+import TeacherPreviousPassageFeedback from './TeacherPreviousPassageFeedback.vue'
 import { resolveLearnerCompletionAttempt } from '../../scripts/teacher/learnerCompletionMistakes.js'
 import { isTajweedTeacherTask, resolveTeacherTaskType } from '../../scripts/teacher/taskTypes.js'
 
@@ -663,6 +662,7 @@ export default {
     TeacherWorkspaceSkeleton,
     TeacherEmpty,
     TeacherAudioFeedbackPlayer,
+    TeacherPreviousPassageFeedback,
     StudentModalStatusHero,
     StudentModalFactGrid,
     StudentModalFact,
@@ -1767,7 +1767,33 @@ export default {
       const body = String(feedback.body || '').trim()
       const audio = feedback.audio?.available && feedback.audio?.url ? feedback.audio : null
       if (!body && !audio) return null
-      return { body, audio }
+      return {
+        body,
+        audio,
+        created_at: feedback.created_at || '',
+        teacher_name: feedback.teacher_name || '',
+      }
+    },
+    latestTeacherFeedback(row) {
+      const previous = this.previousPassageFeedback(row)
+      if (previous) return previous
+      const note = this.correctionNote(row)
+      if (!note) return null
+      return {
+        body: note,
+        audio: null,
+        created_at: row?.completion_evidence?.correction_requested_at || '',
+        teacher_name: this.teacherName(row) || '',
+      }
+    },
+    showCorrectionNote(row) {
+      const note = this.correctionNote(row)
+      if (!note) return false
+      const latest = this.latestTeacherFeedback(row)
+      return !latest || String(latest.body || '').trim() !== note
+    },
+    correctionWhen(row) {
+      return this.displayDate(row?.completion_evidence?.correction_requested_at)
     },
     correctionNote(row) {
       if (!this.needsCorrection(row)) return ''
@@ -1833,7 +1859,7 @@ export default {
       const notes = Array.isArray(row.mushaf_annotations) ? row.mushaf_annotations.length : 0
       if (notes) return true
       if (this.instructionText(row) || this.instructionVoice(row)?.available || this.recitationDemoVoice(row)?.available) return true
-      if (this.correctionNote(row) || this.archivedCorrectionNotes(row).length) return true
+      if (this.latestTeacherFeedback(row) || this.correctionNote(row) || this.archivedCorrectionNotes(row).length) return true
       if (this.detailAttempts(row).length) return true
       if (this.detailShowsCompletion(row)) return true
       if (this.detailPhase(row) === 'revision' && this.retryContextVisible(row)) return true

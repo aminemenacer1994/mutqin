@@ -686,7 +686,7 @@ html[data-theme="dark"] :is(.teacher-dashboard, .teacher-dialog) .teacher-attend
 .teacher-dashboard .teacher-record-evidence { gap: .45rem; padding: .55rem .65rem; }
 .teacher-dashboard .teacher-attendance__list { display: grid; gap: .35rem; max-height: min(46dvh, 420px); overflow-y: auto; }
 .teacher-dashboard .teacher-attendance__row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .4rem .5rem; border: 1px solid var(--teacher-line); border-radius: 8px; background: var(--teacher-surface); }
-.teacher-dashboard .teacher-attendance__row-name { min-width: 0; overflow: hidden; color: var(--teacher-text); font-size: .76rem; font-weight: 620; text-overflow: ellipsis; white-space: nowrap; }
+.teacher-dashboard .teacher-attendance__row-name { min-width: 0; overflow-wrap: anywhere; color: var(--teacher-text); font-size: .76rem; font-weight: 620; white-space: normal; }
 .teacher-dashboard .teacher-attendance__row-actions { display: flex; flex-shrink: 0; gap: .2rem; }
 .teacher-dashboard .teacher-attendance__row.is-present { border-color: color-mix(in srgb, #2e7d64 30%, var(--teacher-line)); }
 .teacher-dashboard .teacher-attendance__row.is-absent { border-color: color-mix(in srgb, #a5463a 30%, var(--teacher-line)); }
@@ -1465,9 +1465,8 @@ body.teacher-recite-modal-open { overflow: hidden; }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__student-name {
   flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
   font-size: .8rem;
 }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__saving {

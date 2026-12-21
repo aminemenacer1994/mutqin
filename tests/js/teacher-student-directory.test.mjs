@@ -65,6 +65,8 @@ const search = fs.readFileSync(
 )
 assert.match(search, /keydown\.down/)
 assert.match(search, /open-student/)
+assert.match(search, /typeaheadVisible/)
+assert.match(search, /this\.matches\.length > 0 \|\| !this\.query/)
 
 const css = fs.readFileSync(path.join(root, 'resources/js/views/TeacherDashboard.css'), 'utf8')
 assert.match(css, /\.teacher-student-search__options/)

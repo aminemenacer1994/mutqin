@@ -226,6 +226,24 @@
   [data-platform-shell="teacher"] .teacher-homework-card .teacher-task-row__meta { gap: 8px; }
   [data-platform-shell="teacher"] .teacher-homework-stats { border: 0; background: transparent; }
   [data-platform-shell="teacher"] :is(.teacher-student-toolbar, .teacher-homework-toolbar, .teacher-plan-toolbar) { padding: 0 !important; border: 0; background: transparent; }
+  [data-platform-shell="teacher"] .teacher-empty {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    text-align: start;
+  }
+  [data-platform-shell="teacher"] .teacher-empty .app-status__copy {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
+  [data-platform-shell="teacher"] .teacher-empty .app-status__actions {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+  }
+  [data-platform-shell="teacher"] .teacher-empty .app-status__btn {
+    width: auto;
+    max-width: 100%;
+    white-space: nowrap;
+  }
   [data-platform-shell="teacher"] :is(.teacher-profile-hero, .teacher-profile .teacher-tab-panel, .teacher-account) { border: 0; border-radius: 0; box-shadow: none; }
   [data-platform-shell="teacher"] .teacher-profile-hero .card-body { padding: 0; }
   [data-platform-shell="teacher"] .teacher-profile-shortcuts > .btn { flex: 1 1 8rem; min-height: 44px; }

@@ -788,9 +788,8 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
 .teacher-table--students .teacher-table__cell--name .teacher-table__name {
   display: block;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .teacher-table--students th:last-child,
 .teacher-table--students td:last-child {
@@ -2048,7 +2047,7 @@ html[data-theme="dark"] .teacher-progress__meter > span { background: #3dbe86; }
 .teacher-table--homework .teacher-task-row__controls { display: flex; flex-wrap: nowrap; justify-content: flex-end; width: 100%; max-width: 100%; gap: 4px; padding: 0; border: 0; }
 .teacher-table--homework .teacher-task-row__review { white-space: nowrap; }
 .teacher-table--homework .teacher-table__cell--actions { overflow: hidden; }
-.teacher-table--homework .teacher-table__name { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.teacher-table--homework .teacher-table__name { display: block; min-width: 0; overflow-wrap: anywhere; white-space: normal; }
 .teacher-table--homework .teacher-homework-link { text-align: start; }
 .teacher-homework-col--student { width: 16%; }
 .teacher-homework-col--task { width: auto; }
@@ -10195,13 +10194,11 @@ html[data-theme="dark"] .teacher-task-conversation__composer textarea {
 }
 
 /* Compact fixes for the attendance header and profile progress page. */
-.teacher-dashboard .teacher-profile-progress--tab .teacher-recite-compare { display: none !important; }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__planner {
   min-width: 0;
   border-radius: 16px;
   box-shadow: 0 4px 14px color-mix(in srgb, var(--teacher-text) 4%, transparent);
 }
-.teacher-dashboard .teacher-attendance--workspace .teacher-attendance__planner > .teacher-attendance__page-head { display: none; }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__planner > .teacher-attendance__page-head { padding: 12px 18px 8px; }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__planner > .teacher-attendance__page-head .teacher-page-header__title { font-size: clamp(1.45rem, 2vw, 1.8rem); }
 .teacher-dashboard .teacher-attendance--workspace .teacher-attendance__planner-top {
@@ -10558,4 +10555,28 @@ html[data-theme="dark"] .teacher-dashboard .teacher-attendance--workspace .teach
   .teacher-dashboard .teacher-nav-shell--mobile .teacher-nav__account > span {
     font-size: 9px;
   }
+}
+
+.teacher-dialog .teacher-task-breakdown__history {
+  display: block;
+  border-block: 1px solid var(--teacher-line);
+}
+.teacher-dialog .teacher-task-breakdown__history > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding-block: 8px;
+  color: var(--teacher-text);
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+.teacher-dialog .teacher-task-breakdown__history > summary::-webkit-details-marker { display: none; }
+.teacher-dialog .teacher-task-breakdown__history[open] > summary .bi { transform: rotate(180deg); }
+.teacher-dialog .teacher-task-breakdown__history .teacher-task-breakdown__meta,
+.teacher-dialog .teacher-task-breakdown__history .teacher-task-breakdown__timeline-panel {
+  margin-block: 12px;
 }

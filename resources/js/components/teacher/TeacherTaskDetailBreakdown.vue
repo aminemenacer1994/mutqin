@@ -5,7 +5,7 @@
       <p class="teacher-task-breakdown__status">{{ statusSummary }}</p>
     </header>
 
-    <dl v-if="meta.length" class="teacher-task-breakdown__meta">
+    <dl v-if="compact && meta.length" class="teacher-task-breakdown__meta">
       <div v-for="fact in meta" :key="fact.id" :class="fact.tone ? `is-${fact.tone}` : ''">
         <dt>
           <i v-if="fact.icon" :class="`bi ${fact.icon}`" aria-hidden="true"></i>
@@ -22,8 +22,20 @@
       </li>
     </ul>
 
-    <component :is="mobileShell ? 'details' : 'div'" v-if="!compact" class="teacher-task-breakdown__layout" :class="{ 'teacher-task-breakdown__history': mobileShell }">
-      <summary v-if="mobileShell">{{ t('teacher.task_breakdown_timeline_title') }}<i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+    <details v-if="!compact" class="teacher-task-breakdown__layout teacher-task-breakdown__history">
+      <summary>
+        <span>{{ detailsSummary }}</span>
+        <i class="bi bi-chevron-down" aria-hidden="true"></i>
+      </summary>
+      <dl v-if="meta.length" class="teacher-task-breakdown__meta">
+        <div v-for="fact in meta" :key="fact.id" :class="fact.tone ? `is-${fact.tone}` : ''">
+          <dt>
+            <i v-if="fact.icon" :class="`bi ${fact.icon}`" aria-hidden="true"></i>
+            {{ fact.label }}
+          </dt>
+          <dd>{{ fact.value }}</dd>
+        </div>
+      </dl>
       <article
         v-if="progressPercent !== null && progressLabel"
         class="teacher-task-breakdown__progress"
@@ -78,7 +90,7 @@
           </li>
         </ol>
       </section>
-    </component>
+    </details>
 
     <details v-if="!compact && attemptLog.length" class="teacher-task-breakdown__attempts">
       <summary>{{ t('teacher.task_attempt_log_title') }}</summary>
@@ -96,7 +108,6 @@
 
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
-import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
 import {
   assignmentCountsScoredChecks,
   assignmentProgressLabel,
@@ -113,7 +124,7 @@ import {
 
 export default {
   name: 'TeacherTaskDetailBreakdown',
-  mixins: [i18nMixin, teacherViewportMixin],
+  mixins: [i18nMixin],
   props: {
     recipient: { type: Object, required: true },
     formatWhen: { type: Function, required: true },
@@ -133,6 +144,13 @@ export default {
     statusSummary() {
       if (resolveTaskLifecycle(this.recipient) === TASK_LIFECYCLE.COMPLETED) return ''
       return teacherTaskStatusSummary(this.recipient, this.t.bind(this))
+    },
+    detailsSummary() {
+      const due = this.meta.find((fact) => fact.id === 'due')
+      if (due?.value && due.value !== '—') {
+        return `${this.t('teacher.task_detail_breakdown_title')} · ${this.t('teacher.due')} ${due.value}`
+      }
+      return this.t('teacher.task_detail_breakdown_title')
     },
     timeline() {
       return teacherTaskDetailTimeline(this.recipient, this.t.bind(this), this.formatWhen)

@@ -136,6 +136,21 @@ export function taskStateLabelKey(displayState) {
   return TASK_STATE_LABEL_KEYS[displayState] || TASK_STATE_LABEL_KEYS[TASK_STATE.NOT_STARTED]
 }
 
+const TEACHER_PLAIN_STATUS_LABEL_KEYS = {
+  [TASK_STATE.NOT_STARTED]: 'teacher.task_state_todo',
+  [TASK_STATE.IN_PROGRESS]: 'teacher.task_state_in_progress',
+  [TASK_STATE.WAITING_REVIEW]: 'teacher.task_state_submitted',
+  [TASK_STATE.NEEDS_CORRECTION]: 'teacher.task_state_returned',
+  [TASK_STATE.DONE]: 'teacher.task_state_completed',
+  [TASK_STATE.OVERDUE]: 'teacher.task_state_overdue',
+  [TASK_STATE.CANCELLED]: 'teacher.task_state_cancelled',
+}
+
+/** Plain labels for teacher assignment lists. Student dashboards keep taskStateLabelKey. */
+export function teacherPlainStatusLabelKey(displayState) {
+  return TEACHER_PLAIN_STATUS_LABEL_KEYS[displayState] || TEACHER_PLAIN_STATUS_LABEL_KEYS[TASK_STATE.NOT_STARTED]
+}
+
 export function taskStateTone(displayState) {
   if (displayState === TASK_STATE.CANCELLED) return 'muted'
   if (displayState === TASK_STATE.DONE) return 'approved'
