@@ -43,8 +43,10 @@
             </div>
             <div v-if="confirmDiscard" class="teacher-dialog__discard" role="alert">
               <p>{{ t('teacher.unsaved_changes') }}</p>
-              <button type="button" class="btn btn-outline-secondary btn-sm" @click="keepEditing">{{ t('teacher.keep_editing') }}</button>
-              <button type="button" class="btn btn-danger btn-sm" @click="$emit('close')">{{ t('teacher.discard_changes') }}</button>
+              <div class="teacher-dialog__discard-actions">
+                <button type="button" class="btn btn-outline-secondary btn-sm" @click="keepEditing">{{ t('teacher.keep_editing') }}</button>
+                <button type="button" class="btn btn-danger btn-sm" @click="$emit('close')">{{ t('teacher.discard_changes') }}</button>
+              </div>
             </div>
             <div class="modal-body" :aria-busy="busy ? 'true' : undefined">
               <slot />
@@ -124,6 +126,7 @@ export default {
           this.$nextTick(() => {
             const root = this.$refs.root
             if (root && !root.contains(document.activeElement)) root.focus({ preventScroll: true })
+            this.openMobileDetails()
           })
         }
         this.syncDialogViewport()
@@ -149,6 +152,12 @@ export default {
     restoreReturnFocus(this.returnFocusEl)
   },
   methods: {
+    openMobileDetails() {
+      if (typeof window === 'undefined' || !window.matchMedia?.('(max-width: 991.98px)').matches) return
+      this.$refs.root?.querySelectorAll('details').forEach((panel) => {
+        panel.open = true
+      })
+    },
     onDraftInput(event) {
       const input = event.target
       if (!input?.matches?.('textarea, input:not([type="range"]), select') || input.closest('[data-dialog-transient]')) return

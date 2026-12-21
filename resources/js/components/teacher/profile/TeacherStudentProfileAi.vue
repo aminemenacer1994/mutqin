@@ -1,29 +1,66 @@
 <template>
   <div class="teacher-recite teacher-ai-workspace">
-    <div v-if="showFilters" class="teacher-recite__bar">
-      <div v-if="statusFilters.length" class="teacher-recite__segments" role="group" :aria-label="t('teacher.recite_status_filter')">
-        <button v-for="filter in statusFilters" :key="filter.id" type="button" :class="['is-' + filter.id, { 'is-active': statusFilter === filter.id }]" :aria-pressed="statusFilter === filter.id ? 'true' : 'false'" @click="statusFilter = filter.id">
-          {{ filter.label }}<span>{{ filter.count }}</span>
+    <div v-if="showFilters" class="teacher-recite__bar" :class="{ 'is-searching': mobileShell && searchOpen }">
+      <template v-if="!(mobileShell && searchOpen)">
+        <div v-if="statusFilters.length" class="teacher-recite__segments" role="group" :aria-label="t('teacher.recite_status_filter')">
+          <button v-for="filter in statusFilters" :key="filter.id" type="button" :class="['is-' + filter.id, { 'is-active': statusFilter === filter.id }]" :aria-pressed="statusFilter === filter.id ? 'true' : 'false'" @click="statusFilter = filter.id">
+            {{ filter.label }}<span>{{ filter.count }}</span>
+          </button>
+        </div>
+        <button
+          v-if="mobileShell"
+          type="button"
+          class="teacher-recite__icon-btn"
+          :class="{ 'is-filtered': Boolean(query.trim()) }"
+          :aria-label="t('teacher.recite_search')"
+          @click="openSearch"
+        >
+          <i class="bi bi-search" aria-hidden="true"></i>
         </button>
-      </div>
-      <label class="teacher-recite__search">
-        <span class="visually-hidden">{{ t('teacher.recite_search') }}</span>
-        <input v-model="query" type="search" :placeholder="t('teacher.recite_search')">
-      </label>
-      <label class="teacher-recite__field">
-        <span class="visually-hidden">{{ t('teacher.recite_date_filter') }}</span>
-        <select v-model="dateFilter">
-          <option value="">{{ t('teacher.recite_date_all') }}</option>
-          <option v-for="date in dateOptions" :key="date" :value="date">{{ date }}</option>
-        </select>
-      </label>
-      <label v-if="attemptGroups.length > 1" class="teacher-recite__field">
-        <span class="visually-hidden">{{ t('teacher.review_filter_label') }}</span>
-        <select v-model="passageFilter">
-          <option value="">{{ t('teacher.learning_all_passages') }}</option>
-          <option v-for="group in attemptGroups" :key="group.key" :value="group.key">{{ group.chip }}</option>
-        </select>
-      </label>
+        <label v-else class="teacher-recite__search">
+          <span class="visually-hidden">{{ t('teacher.recite_search') }}</span>
+          <input v-model="query" type="search" :placeholder="t('teacher.recite_search')">
+        </label>
+        <label v-if="!mobileShell" class="teacher-recite__field">
+          <span class="visually-hidden">{{ t('teacher.recite_date_filter') }}</span>
+          <select v-model="dateFilter">
+            <option value="">{{ t('teacher.recite_date_all') }}</option>
+            <option v-for="date in dateOptions" :key="date" :value="date">{{ date }}</option>
+          </select>
+        </label>
+        <label v-else class="teacher-recite__icon-field" :class="{ 'is-filtered': Boolean(dateFilter) }">
+          <i class="bi bi-calendar3" aria-hidden="true"></i>
+          <span class="visually-hidden">{{ t('teacher.recite_date_filter') }}</span>
+          <select v-model="dateFilter">
+            <option value="">{{ t('teacher.recite_date_all') }}</option>
+            <option v-for="date in dateOptions" :key="date" :value="date">{{ date }}</option>
+          </select>
+        </label>
+        <label v-if="attemptGroups.length > 1 && !mobileShell" class="teacher-recite__field">
+          <span class="visually-hidden">{{ t('teacher.review_filter_label') }}</span>
+          <select v-model="passageFilter">
+            <option value="">{{ t('teacher.learning_all_passages') }}</option>
+            <option v-for="group in attemptGroups" :key="group.key" :value="group.key">{{ group.chip }}</option>
+          </select>
+        </label>
+        <label v-else-if="attemptGroups.length > 1" class="teacher-recite__icon-field" :class="{ 'is-filtered': Boolean(passageFilter) }">
+          <i class="bi bi-journal-text" aria-hidden="true"></i>
+          <span class="visually-hidden">{{ t('teacher.review_filter_label') }}</span>
+          <select v-model="passageFilter">
+            <option value="">{{ t('teacher.learning_all_passages') }}</option>
+            <option v-for="group in attemptGroups" :key="group.key" :value="group.key">{{ group.chip }}</option>
+          </select>
+        </label>
+      </template>
+      <template v-else>
+        <label class="teacher-recite__search">
+          <span class="visually-hidden">{{ t('teacher.recite_search') }}</span>
+          <input ref="mobileSearch" v-model="query" type="search" :placeholder="t('teacher.recite_search')">
+        </label>
+        <button type="button" class="teacher-recite__icon-btn" :aria-label="t('teacher.close')" @click="closeSearch">
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+      </template>
     </div>
 
     <section v-if="needsReview.length" class="teacher-recite__section teacher-ai-queue" :aria-label="t('teacher.ai_summary_pending')">
@@ -82,7 +119,7 @@ export default {
   name: 'TeacherStudentProfileAi',
   components: { TeacherEmpty, TeacherRecitationPlaybackReview, TeacherRecordList },
   mixins: [i18nMixin, teacherViewportMixin],
-  data() { return { passageFilter: '', statusFilter: 'all', dateFilter: '', query: '', reviewedIds: [], queuedAttemptId: null } },
+  data() { return { passageFilter: '', statusFilter: 'all', dateFilter: '', query: '', searchOpen: false, reviewedIds: [], queuedAttemptId: null } },
   props: {
     profile: { type: Object, required: true },
     issueLabel: { type: Function, required: true },
@@ -92,7 +129,7 @@ export default {
   },
   emits: ['assign-revision', 'clear-focus', 'reviewed'],
   watch: {
-    'profile.student.id'() { this.passageFilter = ''; this.statusFilter = 'all'; this.dateFilter = ''; this.query = ''; this.reviewedIds = []; this.queuedAttemptId = null },
+    'profile.student.id'() { this.passageFilter = ''; this.statusFilter = 'all'; this.dateFilter = ''; this.query = ''; this.searchOpen = false; this.reviewedIds = []; this.queuedAttemptId = null },
     focusAttemptId() { this.queuedAttemptId = null },
   },
   computed: {
@@ -107,6 +144,7 @@ export default {
         { id: 'revision', label: this.t('teacher.recite_status_revision') },
       ].map((filter) => ({ ...filter, count: countOf(filter.id) })).filter((filter) => filter.id === 'all' || filter.count > 0)
       const choices = filters.filter((filter) => filter.id !== 'all' && filter.count > 0)
+      if (this.mobileShell) return rows.length ? filters : []
       return choices.length > 1 ? filters : []
     },
     attemptRows() {
@@ -135,6 +173,7 @@ export default {
         .sort(compareTeacherRecitationNewest)
     },
     showFilters() {
+      if (this.mobileShell) return this.attempts.length > 0
       return this.statusFilters.length > 0 || this.attemptGroups.length > 1 || this.attempts.length > 6
     },
     singlePassage() {
@@ -163,8 +202,11 @@ export default {
       if (!this.singlePassage) return this.needsReview
       return this.needsReview.slice().sort(compareTeacherRecitationNewest).map((row) => ({
         ...row,
-        title: row.dateLabel || row.title,
-        pills: (row.pills || []).filter((pill) => pill.label !== row.dateLabel),
+        title: this.mobileShell ? (row.title || row.dateLabel) : (row.dateLabel || row.title),
+        hint: this.mobileShell ? (row.dateLabel || row.hint) : row.hint,
+        pills: this.mobileShell
+          ? [{ label: row.dateLabel, tone: 'neutral' }, ...(row.pills || []).filter((pill) => pill.label !== row.dateLabel)].filter((pill) => pill.label)
+          : (row.pills || []).filter((pill) => pill.label !== row.dateLabel),
       }))
     },
     historyRows() {
@@ -221,6 +263,13 @@ export default {
     },
   },
   methods: {
+    openSearch() {
+      this.searchOpen = true
+      this.$nextTick(() => this.$refs.mobileSearch && this.$refs.mobileSearch.focus())
+    },
+    closeSearch() {
+      this.searchOpen = false
+    },
     openFirstPending() {
       const attemptId = this.needsReview[0]?.attemptId
       if (!attemptId) return

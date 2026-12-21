@@ -96,7 +96,7 @@
 @media (max-width: 767.98px) {
   .learner-workspace .student-continue { grid-template-columns: minmax(0, 1fr); }
   .learner-workspace .student-continue > .teacher-metric__icon { display: none; }
-  .learner-workspace .student-continue > .btn { justify-self: start; }
+  .learner-workspace .student-continue > .btn { justify-self: stretch; width: 100%; min-height: 48px; border-radius: 14px; }
 }
 .learner-workspace .dash-pane {
   min-width: 0;
@@ -2973,7 +2973,10 @@ html[data-theme="dark"] [data-platform-shell="student"] .dash-word.is-unassessed
 
   .learner-workspace .student-continue > .btn {
     grid-column: 1 / -1;
-    justify-self: start;
+    justify-self: stretch;
+    width: 100%;
+    min-height: 48px;
+    border-radius: 14px;
   }
 
   .learner-workspace.user-dashboard.is-individual-experience .learner-home__progress-summary .individual-progress__stat + .individual-progress__stat {

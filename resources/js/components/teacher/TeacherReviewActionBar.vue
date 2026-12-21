@@ -1,20 +1,14 @@
 <template>
   <div v-if="mobileShell" class="teacher-review-bar teacher-review-bar--mobile">
+    <button v-if="showDecisions" type="button" class="btn btn-outline-secondary" :disabled="decisionLocked" @click="$emit('request-revision')">{{ busy ? t('teacher.saving_pending') : t('teacher.task_request_revision') }}</button>
+    <button v-if="showDecisions" type="button" class="btn btn-primary" :disabled="decisionLocked" @click="$emit('complete')">
+      {{ busy ? t('teacher.saving_pending') : t('teacher.task_mark_complete') }}
+    </button>
     <button v-if="hasDraft || !showDecisions" type="button" class="btn" :class="showDecisions ? 'btn-outline-secondary' : 'btn-primary'" :disabled="sendLocked" @click="$emit('send')">
       <i class="bi bi-send" aria-hidden="true"></i>{{ saving ? t('teacher.saving') : t('teacher.send_audio_feedback') }}
     </button>
-      <button v-if="showDecisions" type="button" class="btn btn-primary" :disabled="decisionLocked" @click="$emit(hasNextReview ? 'complete-next' : 'complete')">
-      {{ busy ? t('teacher.saving_pending') : t(hasNextReview ? 'teacher.task_complete_and_next' : 'teacher.task_mark_complete') }}
-    </button>
-    <button v-if="showDecisions" type="button" class="btn btn-outline-secondary" :disabled="decisionLocked" @click="$emit('request-revision')">{{ busy ? t('teacher.saving_pending') : t('teacher.task_request_revision') }}</button>
-    <details v-if="(showDecisions && hasNextReview) || hasDraft" class="teacher-review-bar__more">
-      <summary>{{ t('teacher.profile_more_actions') }}<i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
-      <div class="teacher-review-bar__options">
-        <button v-if="showDecisions && hasNextReview" type="button" class="btn btn-outline-secondary" :disabled="decisionLocked" @click="$emit('complete')">{{ t('teacher.task_mark_complete') }}</button>
-        <button v-if="hasDraft" type="button" class="btn btn-outline-secondary" :disabled="busy || saving" @click="$emit('save-draft')">{{ t('teacher.task_save_draft') }}</button>
-        <button v-if="hasDraft" type="button" class="btn btn-link" :disabled="busy || saving" @click="$emit('clear')">{{ t('teacher.clear_message') }}</button>
-      </div>
-    </details>
+    <button v-if="hasDraft" type="button" class="btn btn-outline-secondary" :disabled="busy || saving" @click="$emit('save-draft')">{{ t('teacher.task_save_draft') }}</button>
+    <button v-if="hasDraft" type="button" class="btn btn-link" :disabled="busy || saving" @click="$emit('clear')">{{ t('teacher.clear_message') }}</button>
   </div>
   <div v-else class="teacher-review-bar">
   <p

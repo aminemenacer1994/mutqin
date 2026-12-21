@@ -1,4 +1,5 @@
 <div class="profile-stage">
+    <h1 class="profile-page-title">{{ __('ui.profile') }}</h1>
     <div class="profile-hero-card">
         <div class="profile-hero-copy">
             <div class="profile-hero-identity">

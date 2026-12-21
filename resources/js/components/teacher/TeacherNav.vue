@@ -11,6 +11,7 @@
           class="teacher-nav__link nav-link d-flex align-items-center gap-2 text-start"
           :class="[linkClass, { 'is-active': isActive(item.id) }]"
           :href="item.href"
+          :aria-label="navText(item)"
           :aria-current="isActive(item.id) ? 'page' : null"
         >
           <i :class="item.icon" aria-hidden="true"></i>
@@ -23,6 +24,7 @@
           :class="[linkClass, { 'is-active': isActive(item.id) }]"
           :data-sandbox-tour="`nav-${item.id}`"
           :data-teacher-nav="item.id"
+          :aria-label="navText(item)"
           :aria-current="isActive(item.id) ? 'page' : null"
           @click="$emit('select', item.id)"
         >
@@ -56,7 +58,7 @@
         <span class="teacher-nav__label">{{ t('ui.send_feedback') }}</span>
       </button>
       <form
-        v-if="showLogout && !hasAdminFooter"
+        v-if="showLogout && !hasAdminFooter && variant !== 'mobile'"
         method="POST"
         :action="logoutUrl"
         class="teacher-nav__logout-form"
@@ -120,6 +122,13 @@
               <span class="teacher-nav__label">{{ t(logoutLabelKey) }}</span>
             </button>
           </form>
+          <button
+            type="button"
+            class="teacher-nav__sheet-close"
+            @click="adminMobileOpen = false"
+          >
+            {{ t('common.close') }}
+          </button>
         </div>
 
         <div class="teacher-nav__footer">
@@ -129,6 +138,7 @@
                 class="teacher-nav__link teacher-nav__admin-toggle nav-link d-flex align-items-center gap-2 text-start"
                 :class="[linkClass, { 'is-active': adminSectionActive, 'is-open': adminOpen }]"
                 data-teacher-nav="more"
+                :aria-label="t(adminLabelKey)"
                 :aria-expanded="(variant === 'mobile' ? adminMobileOpen : adminExpanded) ? 'true' : 'false'"
                 :aria-controls="variant === 'mobile' ? 'teacher-mobile-more' : 'teacher-nav-admin-children'"
                 @click="toggleAdmin"
@@ -136,7 +146,7 @@
                 <i :class="adminIcon" aria-hidden="true"></i>
                 <span class="teacher-nav__label">{{ t(adminLabelKey) }}</span>
                 <span v-if="adminBadgeTotal" class="teacher-nav__badge" :aria-label="t('teacher.nav_count', { n: adminBadgeTotal })">{{ adminBadgeTotal }}</span>
-                <i class="bi bi-chevron-down teacher-nav__chevron" :class="{ 'is-collapsed': !adminOpen }" aria-hidden="true"></i>
+                <i v-if="variant !== 'mobile'" class="bi bi-chevron-down teacher-nav__chevron" :class="{ 'is-collapsed': !adminOpen }" aria-hidden="true"></i>
               </button>
               <div
                 v-if="variant === 'desktop'"

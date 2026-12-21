@@ -1,0 +1,2490 @@
+/*
+ * Teacher mobile polish — Mobbin-inspired phone layout.
+ * Desktop (≥992px) is untouched. Every rule is teacher-shell + mobile only.
+ */
+
+@media (max-width: 991.98px) {
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] {
+    --tm-shadow: 0 10px 28px rgba(16, 36, 31, 0.08);
+    --tm-shadow-sm: 0 4px 14px rgba(16, 36, 31, 0.06);
+    --tm-radius: 18px;
+    --tm-radius-sm: 14px;
+    --tm-glass: color-mix(in srgb, var(--teacher-surface, #fff) 68%, transparent);
+    --tm-page: 14px;
+    --teacher-mobile-nav-offset: calc(4.15rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* ---------- Shell: quieter page, no hairline chrome ---------- */
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-dashboard__shell.container {
+    padding-inline: max(var(--tm-page), env(safe-area-inset-left)) max(var(--tm-page), env(safe-area-inset-right)) !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] :is(.teacher-page-header__title, .teacher-hero__title) {
+    font-size: 1.28rem !important;
+    font-weight: 720;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-page-header {
+    margin-bottom: 10px !important;
+    gap: 8px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] :is(
+    .card,
+    .teacher-pane,
+    .teacher-overview-queue,
+    .teacher-student-card,
+    .teacher-homework-card,
+    .teacher-plan-card,
+    .teacher-account,
+    .teacher-tab-panel,
+    .teacher-profile-hero,
+    .teacher-attendance__nav-card,
+    .teacher-attendance__roster-card,
+    .teacher-messages-desk__inbox,
+    .teacher-empty,
+    .teacher-empty-panel
+  ) {
+    border: 0 !important;
+    box-shadow: var(--tm-shadow-sm) !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] :is(hr, .teacher-nav__divider, .teacher-student-toolbar__divider) {
+    display: none !important;
+  }
+
+  /* ---------- Bottom nav: compact liquid glass, icons only ---------- */
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-nav-shell--mobile {
+    inset-inline: 18px !important;
+    bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
+    padding: 6px 8px !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: var(--tm-glass) !important;
+    box-shadow: 0 12px 32px rgba(16, 36, 31, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.55) !important;
+    backdrop-filter: blur(22px) saturate(1.45);
+    -webkit-backdrop-filter: blur(22px) saturate(1.45);
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-nav-shell--mobile .teacher-nav {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px !important;
+    align-items: center;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-nav-shell--mobile .teacher-nav__link {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    justify-content: center !important;
+    border-radius: 999px !important;
+    background: transparent !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-nav-shell--mobile .teacher-nav__link .bi {
+    font-size: 20px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-nav-shell--mobile .teacher-nav__label {
+    display: none !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-nav-shell--mobile .teacher-nav__link.is-active {
+    background: color-mix(in srgb, var(--accent, #1f6b4a) 16%, transparent) !important;
+    color: var(--accent, #1f6b4a) !important;
+    box-shadow: none !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-nav-shell--mobile .teacher-nav__badge {
+    position: absolute;
+    top: 4px;
+    inset-inline-end: 8px;
+  }
+
+  /* ---------- Buttons: icon-forward, compact ---------- */
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] :is(.btn, .dash-btn) {
+    min-height: 42px !important;
+    border-radius: 14px !important;
+    font-size: 0.9rem !important;
+    font-weight: 650;
+    box-shadow: none !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .btn-outline-secondary,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .btn-secondary {
+    border: 0 !important;
+    background: color-mix(in srgb, var(--teacher-surface, #fff) 88%, var(--teacher-text, #14332c) 6%) !important;
+    box-shadow: var(--tm-shadow-sm) !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-page-header__aside,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-hero__actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100%;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-page-header__aside:has(> :only-child),
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-hero__actions:has(> :only-child) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-page-header__aside .btn,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-hero__actions .btn {
+    width: 100% !important;
+    justify-content: center;
+  }
+
+  /* ---------- Home: shadow cards, no borders ---------- */
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-overview .teacher-pane,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-overview-queue {
+    padding: 6px 4px 4px !important;
+    border: 0 !important;
+    border-radius: var(--tm-radius) !important;
+    background: var(--teacher-surface, #fff) !important;
+    box-shadow: var(--tm-shadow) !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-overview .teacher-pane__head,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-overview .teacher-pane__body {
+    padding-inline: 10px !important;
+    border: 0 !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-activity-list > li {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-activity-list > li + li {
+    box-shadow: none !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-activity-list__score {
+    font-size: 12px !important;
+    font-weight: 650;
+    color: var(--accent, #1f6b4a);
+  }
+
+  /* ---------- Students list + add/import tiles ---------- */
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-student-cards {
+    display: grid !important;
+    gap: 0 !important;
+    padding: 4px 8px !important;
+    border-radius: var(--tm-radius) !important;
+    background: var(--teacher-surface, #fff) !important;
+    box-shadow: var(--tm-shadow) !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-student-card {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-mobile-student-row {
+    min-height: 58px !important;
+    padding: 10px 6px !important;
+  }
+
+  /* ---------- Filters: compact 2-col grid ---------- */
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-filter-disclosure {
+    display: block !important;
+    width: 100%;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-filter-disclosure > summary {
+    display: none !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-filter-disclosure :is(.teacher-student-toolbar__fields, .teacher-homework-toolbar__fields) {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+    margin: 0 !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-filter-disclosure :is(.teacher-student-toolbar__field, .teacher-homework-field):last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] :is(.teacher-student-toolbar, .teacher-homework-toolbar, .teacher-plan-toolbar, .teacher-messages-toolbar) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] :is(.form-control, .form-select) {
+    min-height: 42px !important;
+    border: 0 !important;
+    border-radius: 14px !important;
+    background: var(--teacher-surface, #fff) !important;
+    box-shadow: var(--tm-shadow-sm) !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-search,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .input-group.teacher-search {
+    border: 0 !important;
+    border-radius: 14px !important;
+    background: var(--teacher-surface, #fff) !important;
+    box-shadow: var(--tm-shadow-sm) !important;
+    overflow: hidden;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-search .form-control,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-search .input-group-text {
+    border: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  /* ---------- Tabs: stronger contrast ---------- */
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-tabs {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+    overflow-x: auto !important;
+    padding: 4px !important;
+    border: 0 !important;
+    border-radius: 16px !important;
+    background: color-mix(in srgb, var(--teacher-text, #14332c) 6%, transparent) !important;
+    box-shadow: none !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-tabs__tab.nav-link {
+    flex: 0 0 auto !important;
+    min-height: 36px !important;
+    padding: 6px 12px !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: transparent !important;
+    color: var(--teacher-text-soft, #5b6b66) !important;
+    font-size: 13px !important;
+    font-weight: 650 !important;
+    box-shadow: none !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-tabs__tab.nav-link.is-active,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-tabs__tab.nav-link.active {
+    background: var(--teacher-surface, #fff) !important;
+    color: var(--teacher-text, #14332c) !important;
+    box-shadow: var(--tm-shadow-sm) !important;
+  }
+
+  /* ---------- Student profile header ---------- */
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile-hero {
+    padding: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile-hero__body {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: center !important;
+    gap: 10px !important;
+    padding: 0 !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile-hero__identity {
+    display: grid !important;
+    grid-template-columns: 40px 40px minmax(0, 1fr) !important;
+    align-items: center !important;
+    gap: 8px !important;
+    min-width: 0;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile-hero__back {
+    width: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    box-shadow: var(--tm-shadow-sm) !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile-hero__copy h2 {
+    margin: 0 !important;
+    font-size: 1.05rem !important;
+    line-height: 1.2 !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile-hero__assign {
+    width: 42px !important;
+    min-width: 42px !important;
+    min-height: 42px !important;
+    padding: 0 !important;
+    border-radius: 14px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile-hero__assign span {
+    display: none !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile-hero__assign i {
+    font-size: 18px !important;
+    margin: 0 !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-tab-panel {
+    padding: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  /* ---------- Homework tab cards ---------- */
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-student-tasks__rows {
+    display: grid !important;
+    gap: 10px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-student-tasks__row {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    grid-template-areas:
+      "copy actions"
+      "pills actions" !important;
+    gap: 6px 8px !important;
+    padding: 12px !important;
+    border: 0 !important;
+    border-radius: var(--tm-radius) !important;
+    background: var(--teacher-surface, #fff) !important;
+    box-shadow: var(--tm-shadow-sm) !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-student-tasks__open { grid-area: copy; }
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-student-tasks__pills {
+    grid-area: pills;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-student-tasks__row-actions {
+    grid-area: actions;
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-student-tasks__row-actions .teacher-task-row__review {
+    width: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+    padding: 0 !important;
+    border-radius: 12px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-student-tasks__row-actions .teacher-task-row__review span {
+    display: none !important;
+  }
+
+  /* ---------- Recitations: fluid, no nested container ---------- */
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile-progress,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile-progress__body,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile-progress__body .card-body,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-recite,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-ai-workspace {
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-recite__bar {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-recite__segments {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+    overflow-x: auto !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-recite__bar :is(.teacher-recite__search, .teacher-recite__field) {
+    width: 100%;
+  }
+
+  /* ---------- Progress: metric tiles + chart cards ---------- */
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-progress__metrics {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-progress__metrics > li {
+    display: grid !important;
+    gap: 4px !important;
+    padding: 12px !important;
+    border: 0 !important;
+    border-radius: 16px !important;
+    background: var(--teacher-surface, #fff) !important;
+    box-shadow: var(--tm-shadow-sm) !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-progress__metrics strong {
+    font-size: 1.35rem !important;
+    letter-spacing: -0.03em;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-progress__period-head,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-progress__toolbar {
+    display: grid !important;
+    gap: 8px !important;
+    padding: 10px !important;
+    border: 0 !important;
+    border-radius: 16px !important;
+    background: var(--teacher-surface, #fff) !important;
+    box-shadow: var(--tm-shadow-sm) !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-progress__window {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+
+  /* ---------- Learning plans ---------- */
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-plan-revisions__row {
+    display: grid !important;
+    gap: 10px !important;
+    padding: 14px !important;
+    border: 0 !important;
+    border-radius: var(--tm-radius) !important;
+    background: var(--teacher-surface, #fff) !important;
+    box-shadow: var(--tm-shadow) !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-plan-revisions__actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-plan-cards {
+    display: grid !important;
+    gap: 10px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-plan-card {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 40px !important;
+    align-items: center !important;
+    padding: 4px 6px 4px 0 !important;
+    border: 0 !important;
+    border-radius: var(--tm-radius) !important;
+    background: var(--teacher-surface, #fff) !important;
+    box-shadow: var(--tm-shadow-sm) !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-mobile-plan-row strong {
+    font-size: 15px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-mobile-plan-row small {
+    font-size: 12px !important;
+    color: var(--teacher-text-soft, #5b6b66);
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-empty-panel,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile-quiet {
+    padding: 18px 14px !important;
+    border-radius: var(--tm-radius) !important;
+    background: var(--teacher-surface, #fff) !important;
+  }
+
+  /* ---------- Homework list cards ---------- */
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-card.teacher-task-row {
+    border: 0 !important;
+    box-shadow: var(--tm-shadow-sm) !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-stats {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-stat {
+    min-height: 38px !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: var(--teacher-surface, #fff) !important;
+    box-shadow: var(--tm-shadow-sm) !important;
+    color: var(--teacher-text-soft, #5b6b66) !important;
+    font-weight: 650 !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-stat.is-active {
+    background: var(--teacher-accent, #1f6b4a) !important;
+    color: #fff !important;
+    box-shadow: none !important;
+  }
+
+  /* ---------- Messages inbox ---------- */
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk__inbox {
+    padding: 4px 6px !important;
+    border-radius: var(--tm-radius) !important;
+    background: var(--teacher-surface, #fff) !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk__inbox button,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-message-row {
+    min-height: 60px !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused {
+    padding: env(safe-area-inset-top) 14px env(safe-area-inset-bottom) !important;
+    background: var(--teacher-bg, #f4f6f5) !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-direct-thread__bubble,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-direct-thread__message {
+    max-width: 82%;
+    border: 0 !important;
+    box-shadow: var(--tm-shadow-sm) !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-direct-thread__composer {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 42px 42px !important;
+    gap: 8px !important;
+    padding: 8px 0 !important;
+    background: transparent !important;
+  }
+
+  /* ---------- Attendance: compact calendar register ---------- */
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__nav-card,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__roster-card {
+    padding: 12px !important;
+    border: 0 !important;
+    border-radius: var(--tm-radius) !important;
+    background: var(--teacher-surface, #fff) !important;
+    box-shadow: var(--tm-shadow) !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__page-head .teacher-page-header__title,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance .teacher-page-header__title {
+    font-size: 1.2rem !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__planner-date {
+    font-size: 1.05rem !important;
+    font-weight: 700;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__planner-kicker {
+    font-size: 11px !important;
+    letter-spacing: 0.08em;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__planner-actions {
+    display: grid !important;
+    grid-template-columns: auto auto minmax(0, 1fr) !important;
+    gap: 8px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__mark-all {
+    min-height: 38px !important;
+    font-size: 13px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__roster-row {
+    padding: 10px 0 !important;
+    border: 0 !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__student-name {
+    font-size: 14px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__segmented > button {
+    min-height: 32px !important;
+    font-size: 11px !important;
+    border: 0 !important;
+    background: color-mix(in srgb, var(--teacher-text, #14332c) 6%, transparent) !important;
+  }
+
+  /* ---------- Account: sliding tab row ---------- */
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-account-page .teacher-tabs {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    grid-template-columns: none !important;
+    gap: 6px !important;
+    padding: 4px !important;
+    background: color-mix(in srgb, var(--teacher-text, #14332c) 6%, transparent) !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-account-page .teacher-tabs__tab.nav-link {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    gap: 6px !important;
+    width: auto !important;
+    min-height: 40px !important;
+    padding: 8px 12px !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--teacher-text, #14332c) !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-account-page .teacher-tabs__tab.nav-link i {
+    font-size: 18px;
+    color: var(--accent, #1f6b4a);
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-account-page .teacher-tabs__tab.nav-link.is-active {
+    background: var(--teacher-accent, #1f6b4a) !important;
+    color: #fff !important;
+    box-shadow: none !important;
+    outline: 0 !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-account {
+    padding: 14px !important;
+    border-radius: var(--tm-radius) !important;
+    background: var(--teacher-surface, #fff) !important;
+  }
+}
+
+/* Dialogs teleport to body — scope via teacher mobile shell */
+@media (max-width: 991.98px) {
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-dialog .modal-header,
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-dialog .modal-footer,
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-dialog .teacher-dialog__header {
+    border: 0 !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-dialog .modal-content {
+    border: 0 !important;
+    box-shadow: 0 18px 48px rgba(16, 36, 31, 0.18) !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-dialog .modal-footer,
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-homework-detail__actions,
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-task-form__actions,
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-review-bar--mobile {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100%;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-dialog .modal-footer .btn,
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-homework-detail__actions .btn,
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-task-form__actions .btn,
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-review-bar--mobile .btn {
+    width: 100% !important;
+    min-height: 44px !important;
+    margin: 0 !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-task-form__footer {
+    display: grid !important;
+    gap: 8px !important;
+    width: 100%;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-dialog details > summary {
+    display: none !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-dialog details {
+    display: block !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-review-bar__more .teacher-review-bar__options {
+    display: contents;
+  }
+
+  /* Recitation review: fit the phone, scroll inside, no clip */
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-playback-studio.teacher-dialog--full-mobile {
+    padding: max(8px, env(safe-area-inset-top, 0px)) 8px max(8px, env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-playback-studio .modal-dialog,
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-playback-studio .modal-content {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-playback-studio .modal-body {
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    padding: 10px 12px 16px !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-playback__layout,
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-playback__main,
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-playback__stage,
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-playback__mushaf {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-playback__transport {
+    display: grid !important;
+    grid-template-columns: 48px minmax(0, 1fr) !important;
+    gap: 8px !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-playback-studio .teacher-side-panel {
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+}
+
+/* Win against the later-loaded shared mobile system sheet. */
+@media (max-width: 991.98px) {
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-page-header > .teacher-page-header__aside,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-hero__actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    flex-direction: unset !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-page-header > .teacher-page-header__aside:has(> :only-child),
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-hero__actions:has(> :only-child) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-page-header > .teacher-page-header__aside .btn,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-hero__actions .btn {
+    width: 100% !important;
+    min-height: 44px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] :is(.teacher-page-header__title, .teacher-hero__title) {
+    font-size: 1.28rem !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile-hero__body {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile-hero__identity {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    align-items: center !important;
+    gap: 8px !important;
+    min-width: 0 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile-hero__copy {
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile-hero__copy h2 {
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    font-size: 1.02rem !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile-hero__actions {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    flex-direction: row !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile-hero__assign {
+    width: 42px !important;
+    min-width: 42px !important;
+    min-height: 42px !important;
+    padding: 0 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-filter-disclosure :is(.teacher-student-toolbar__fields, .teacher-homework-toolbar__fields),
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-plan-toolbar {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-records__review {
+    width: 42px !important;
+    min-width: 42px !important;
+    min-height: 42px !important;
+    padding: 0 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-records__review span {
+    display: none !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-record-card {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    gap: 8px !important;
+    border: 0 !important;
+    box-shadow: 0 4px 14px rgba(16, 36, 31, 0.06) !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-account-page .teacher-tabs__tab i {
+    display: inline-block !important;
+    font-size: 18px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused .teacher-direct-thread__search,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-direct-thread__search {
+    min-height: 40px !important;
+    margin: 8px 0 !important;
+    border: 0 !important;
+    box-shadow: 0 4px 14px rgba(16, 36, 31, 0.06) !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__planner-actions {
+    display: grid !important;
+    grid-template-columns: auto auto minmax(0, 1fr) !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__mark-all {
+    width: 100% !important;
+    min-height: 38px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"]:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-dialog .modal-footer {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100% !important;
+    padding: 10px 14px max(12px, env(safe-area-inset-bottom)) !important;
+  }
+
+  html[data-mutqin-viewport="mobile"]:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-task-form__footer,
+  html[data-mutqin-viewport="mobile"]:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-playback__review-status,
+  html[data-mutqin-viewport="mobile"]:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-playback__review-actions,
+  html[data-mutqin-viewport="mobile"]:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-task-form__actions {
+    display: grid !important;
+    width: 100% !important;
+    gap: 8px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"]:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-task-form__actions,
+  html[data-mutqin-viewport="mobile"]:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-playback__review-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  html[data-mutqin-viewport="mobile"]:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-playback__review-actions .teacher-playback__mark {
+    grid-column: 1 / -1;
+  }
+
+  html[data-mutqin-viewport="mobile"]:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-dialog .modal-footer .btn,
+  html[data-mutqin-viewport="mobile"]:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-task-form__actions .btn,
+  html[data-mutqin-viewport="mobile"]:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-playback__review-actions .btn {
+    width: 100% !important;
+    min-height: 44px !important;
+    margin: 0 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile:not(.teacher-account-page) .teacher-tabs {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+    gap: 6px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile:not(.teacher-account-page) .teacher-tabs__tab.nav-link {
+    flex: 1 1 calc(50% - 6px) !important;
+    width: auto !important;
+    justify-content: center !important;
+    padding: 8px 10px !important;
+    font-size: 13px !important;
+    white-space: nowrap !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile:not(.teacher-account-page) .teacher-tabs__tab.nav-link:last-child {
+    flex-basis: 100% !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-account-page .teacher-tabs {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    grid-template-columns: none !important;
+    gap: 6px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-account-page .teacher-tabs__tab.nav-link {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-height: 40px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-recite__bar {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-recite__segments {
+    grid-column: 1 / -1;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-recite__search,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-recite__field {
+    grid-column: auto !important;
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-recite__segments {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    gap: 6px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-recite__segments > button {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-plan-toolbar {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-plan-toolbar > * {
+    order: 0 !important;
+    grid-column: auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-progress__controls {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-progress__window button {
+    white-space: nowrap !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-field .form-label {
+    display: none !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-student-tasks__pills {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-record-card,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-record-card.is-line {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    grid-template-areas:
+      "title controls"
+      "pills controls" !important;
+    align-items: center !important;
+    gap: 6px 10px !important;
+    padding: 12px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-record-card.is-line .teacher-record-card__title,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-record-card__title {
+    grid-area: title !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+  }
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-record-card.is-line .teacher-record-card__pills,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-record-card.is-line .teacher-record-card__hint,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-record-card__pills,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-record-card__hint {
+    grid-area: pills !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-record-card.is-line .teacher-record-card__controls,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-record-card__controls {
+    grid-area: controls !important;
+    display: flex !important;
+    align-items: center !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-record-grid,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile-sheet--cards {
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-plan-revisions__row {
+    display: grid !important;
+    gap: 10px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-plan-revisions__row .teacher-hifz__lead {
+    margin: 0 !important;
+    font-size: 1.05rem !important;
+    font-weight: 700 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-plan-revisions__actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-plan-revisions__actions .btn {
+    width: 100% !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-progress__passage-filter,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-progress__select {
+    width: 100% !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-plan-workspace__heading,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-student-tasks__intro h2,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-recite__section-head h2 {
+    font-size: 1.05rem !important;
+    margin: 0 0 8px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-recite-compare__pair {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-recite-compare__pair > article {
+    padding: 12px !important;
+    border: 0 !important;
+    border-radius: 16px !important;
+    background: var(--teacher-surface, #fff) !important;
+    box-shadow: var(--tm-shadow-sm) !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance--workspace .teacher-attendance__planner-top {
+    display: grid !important;
+    gap: 8px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance--workspace .teacher-attendance__planner-actions {
+    display: grid !important;
+    grid-template-columns: auto auto minmax(0, 1fr) !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__mark-all {
+    grid-column: auto !important;
+    width: 100% !important;
+    min-height: 38px !important;
+    font-size: 13px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__expand {
+    display: none !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__planner-details {
+    display: block !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__nav-card {
+    padding: 10px 12px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused {
+    inset: 8px !important;
+    top: max(8px, env(safe-area-inset-top)) !important;
+    height: auto !important;
+    bottom: max(8px, env(safe-area-inset-bottom)) !important;
+    padding: 10px 12px !important;
+    border-radius: 22px !important;
+    background: var(--teacher-bg, #f4f6f5) !important;
+    box-shadow: 0 18px 48px rgba(16, 36, 31, 0.18) !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused .teacher-direct-thread__search,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused .teacher-direct-thread__tools {
+    display: none !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused .teacher-messages-desk__back {
+    min-height: 40px !important;
+    padding: 0 !important;
+    margin: 0 0 6px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused .teacher-pane__head {
+    padding: 0 0 8px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-student-tasks__pills > .teacher-fact + .teacher-fact::before,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-record-card__pills > .teacher-fact + .teacher-fact::before {
+    content: none !important;
+    margin: 0 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__toolbar--register {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-filter-disclosure[open] .teacher-attendance__mobile-filter-fields,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__mobile-filter-fields {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__field--grow {
+    grid-column: 1 / -1;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__field-label {
+    font-size: 11px !important;
+    margin-bottom: 4px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-plan-board--student .teacher-plan-revisions__row,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-plan-board--student .teacher-plan-card {
+    margin-top: 8px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"]:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-side-panel__toggle {
+    display: none !important;
+  }
+
+  html[data-mutqin-viewport="mobile"]:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-side-panel.is-collapsed .teacher-side-panel__body,
+  html[data-mutqin-viewport="mobile"]:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-side-panel__body {
+    display: block !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-direct-thread__composer textarea,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-direct-thread__composer .form-control {
+    min-height: 42px !important;
+    max-height: 88px !important;
+  }
+}
+
+/* ---------- 21 Dec mobile pass: compact teacher phone layout ---------- */
+@media (max-width: 991.98px) {
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-hero,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-overview .teacher-pane,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-overview-queue {
+    border: 0 !important;
+    outline: 0 !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-hero__row {
+    display: grid !important;
+    grid-template-columns: minmax(0, 9fr) minmax(44px, 3fr) !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-hero__actions {
+    display: flex !important;
+    justify-content: flex-end !important;
+    width: auto !important;
+    grid-template-columns: none !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-hero__actions .btn {
+    width: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    padding: 0 !important;
+    border-radius: 14px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-nav-shell--mobile .teacher-nav {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-nav__chevron,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-nav__admin-toggle .bi-chevron-down {
+    display: none !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-page-header--actions {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-page-header--actions > div:first-child {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-page-header--actions .teacher-page-header__aside {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    grid-template-columns: none !important;
+    justify-content: flex-end !important;
+    gap: 6px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-page-header--actions .teacher-page-header__aside .btn {
+    width: 42px !important;
+    min-width: 42px !important;
+    min-height: 42px !important;
+    padding: 0 !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] :is(.teacher-student-toolbar, .teacher-homework-toolbar) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 9fr) minmax(44px, 3fr) !important;
+    align-items: start !important;
+    gap: 8px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-filter-disclosure {
+    display: contents !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-filter-disclosure__toggle {
+    grid-column: 2;
+    width: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    margin-inline-start: auto;
+    border: 0 !important;
+    border-radius: 14px !important;
+    background: var(--teacher-surface, #fff) !important;
+    box-shadow: var(--tm-shadow-sm) !important;
+    color: var(--teacher-text, #14332c);
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-filter-disclosure__toggle.is-filtered {
+    color: var(--accent, #1f6b4a);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #1f6b4a) 35%, transparent) !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-filter-disclosure__panel {
+    grid-column: 1 / -1;
+    gap: 8px !important;
+    padding: 10px !important;
+    border-radius: 16px !important;
+    background: var(--teacher-surface, #fff) !important;
+    box-shadow: var(--tm-shadow-sm) !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-filter-disclosure.is-open .teacher-filter-disclosure__panel {
+    display: grid !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-filter-disclosure__panel :is(.teacher-student-toolbar__fields, .teacher-homework-toolbar__fields) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile:not(.teacher-account-page) .teacher-tabs,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile:not(.teacher-account-page) .teacher-tabs {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    gap: 6px !important;
+    padding: 4px !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile:not(.teacher-account-page) .teacher-tabs__tab.nav-link,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile:not(.teacher-account-page) .teacher-tabs__tab.nav-link {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-height: 36px !important;
+    padding: 6px 12px !important;
+    white-space: nowrap !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile:not(.teacher-account-page) .teacher-tabs__tab.nav-link:last-child {
+    flex-basis: auto !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-student-tasks__mobile-filter .form-select,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-student-tasks__filters-bar .form-select {
+    min-height: 44px !important;
+    border: 1px solid color-mix(in srgb, var(--teacher-text, #14332c) 16%, transparent) !important;
+    background: var(--teacher-surface, #fff) !important;
+    font-weight: 650 !important;
+    box-shadow: var(--tm-shadow-sm) !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-student-tasks__open strong i,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-task-row__icon {
+    font-size: 1.2rem !important;
+    width: 28px;
+    height: 28px;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-card.teacher-task-row {
+    display: grid !important;
+    grid-template-columns: 32px minmax(0, 1fr) auto !important;
+    gap: 8px !important;
+    align-items: center !important;
+    padding: 12px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-task-row__controls {
+    display: flex !important;
+    gap: 6px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-task-row__review,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-task-row__view,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-student-tasks__row-actions .btn {
+    width: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+    padding: 0 !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-task-row__go,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-task-row__manage {
+    display: none !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-stats {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    gap: 6px !important;
+    grid-template-columns: none !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-stat {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-task-breakdown__meta {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    margin: 0 0 10px !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-task-breakdown__meta > div {
+    padding: 8px !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: color-mix(in srgb, var(--teacher-text, #14332c) 4%, transparent);
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-task-breakdown__meta dt {
+    font-size: 11px !important;
+    font-weight: 600 !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-task-breakdown__meta dd {
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    margin: 0 !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-task-breakdown__timeline {
+    display: grid !important;
+    gap: 10px !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-task-breakdown__timeline > li {
+    display: grid !important;
+    grid-template-columns: 28px minmax(0, 1fr) !important;
+    gap: 8px !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-task-breakdown__step-copy strong {
+    font-size: 13px !important;
+    font-weight: 650 !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-task-breakdown__step-copy time,
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-task-breakdown__step-detail,
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-task-breakdown__step-pending {
+    font-size: 12px !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-homework-detail hr,
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-task-detail-dialog hr,
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-homework-detail__section + .teacher-homework-detail__section,
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-task-breakdown__history,
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-task-breakdown__checks-row,
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-task-breakdown__layout {
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-task-breakdown__meta dt {
+    white-space: nowrap !important;
+  }
+
+  html[data-mutqin-viewport="mobile"]:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-homework-detail__actions,
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-dialog .modal-footer .teacher-homework-detail__actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-dialog .modal-footer > .teacher-review-bar.teacher-review-bar--mobile,
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-review-bar--mobile {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    flex-direction: row !important;
+    gap: 8px !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-dialog__discard {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: 100% !important;
+    padding: 8px 10px !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-dialog__discard p {
+    flex: 1 1 auto !important;
+    min-width: 7.5rem !important;
+    margin: 0 !important;
+    font-size: 12px !important;
+    line-height: 1.3 !important;
+    overflow-wrap: break-word !important;
+    word-break: normal !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-dialog__discard-actions {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    gap: 6px !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-dialog__discard .btn {
+    min-height: 36px !important;
+    padding: 6px 8px !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-dialog__discard .btn-danger {
+    white-space: nowrap;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-task-form__mobile-students .form-control,
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-task-modal__student-picker,
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-task-form .teacher-form-field--half:has(.teacher-task-modal__student-picker) {
+    width: 100% !important;
+    grid-column: 1 / -1 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"]:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-voice-note__start {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: auto !important;
+    min-width: 44px !important;
+    height: auto !important;
+    min-height: 40px !important;
+    padding: 0 12px !important;
+    border-radius: 12px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"]:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-voice-note__start span {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    clip: auto !important;
+    font-size: 12px !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-task-form__selected-students {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-task-form__selected-students li {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent, #1f6b4a) 12%, transparent);
+    font-size: 12px;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk__inbox,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-message-row,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused {
+    border: 0 !important;
+    outline: 0 !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 1040 !important;
+    display: grid !important;
+    grid-template-rows: auto minmax(0, 1fr) !important;
+    padding: max(8px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom)) !important;
+    border-radius: 0 !important;
+    background: var(--teacher-bg, #f4f6f5) !important;
+    box-shadow: none !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused .teacher-direct-thread,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused .teacher-pane,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused .card {
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-plan-card {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    gap: 6px !important;
+    padding: 10px 8px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-plan-card__icons {
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-plan-card__icon,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-plan-revisions__actions .btn {
+    width: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+    padding: 0 !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-mobile-plan-row .bi-chevron-right {
+    display: none !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-plan-detail__facts {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    margin: 10px 0 0 !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-plan-detail__facts > div {
+    padding: 8px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--teacher-text, #14332c) 4%, transparent);
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-plan-detail__facts dt {
+    font-size: 11px;
+    color: var(--teacher-text-soft, #5b6b66);
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-plan-detail__facts dd {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-plan-dialog .teacher-plan-modal__fields {
+    display: grid !important;
+    gap: 10px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance--mobile-shell .teacher-attendance__nav-card,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance--mobile-shell .teacher-attendance__roster-card {
+    padding: 10px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__roster-lead,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__roster-columns,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__select {
+    display: none !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__roster-row {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    gap: 6px !important;
+    padding: 8px 0 !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__segmented {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+    width: 100% !important;
+    grid-column: 1 / -1;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__segmented > button {
+    min-height: 32px !important;
+    padding: 4px 2px !important;
+    font-size: 10px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__metrics {
+    display: flex !important;
+    gap: 6px !important;
+    overflow-x: auto !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__metric {
+    flex: 1 0 auto;
+    min-width: 64px;
+    padding: 6px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-account-page .teacher-tabs,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-account-page .teacher-tabs {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    grid-template-columns: none !important;
+    gap: 6px !important;
+    padding: 4px !important;
+    background: color-mix(in srgb, var(--teacher-text, #14332c) 6%, transparent) !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-account-page .teacher-tabs__tab.nav-link,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-account-page .teacher-tabs__tab.nav-link {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-height: 40px !important;
+    padding: 8px 12px !important;
+    outline: 0 !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-account-shortcuts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-account-shortcuts__item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--teacher-surface, #fff);
+    box-shadow: var(--tm-shadow-sm);
+    color: inherit;
+    font-weight: 650;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-progress__metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-progress__metrics > li {
+    padding: 8px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-progress__metrics strong {
+    font-size: 1.05rem !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-progress__chart,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-recite-compare,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-progress__period-head,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-progress__toolbar {
+    padding: 10px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-progress__chart-head h3,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-recite-compare h3 {
+    font-size: 0.98rem !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-recite__bar {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    gap: 8px !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-recite__segments {
+    grid-column: 1 / -1;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-record-card,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-record-card.is-line {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    gap: 6px 8px !important;
+    padding: 10px !important;
+    border-radius: 16px !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-playback__missing {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-playback__request-recording {
+    width: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+    padding: 0 !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-playback-studio .modal-body,
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-playback__layout,
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-side-panel__body {
+    gap: 12px !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-playback-studio .teacher-side-panel,
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-playback__stage {
+    margin-bottom: 12px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-page-header--actions {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-page-header--actions > div:first-child {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    width: auto !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-page-header--actions .teacher-page-header__title {
+    width: auto !important;
+    max-width: 100% !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-page-header--actions > .teacher-page-header__aside,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-hero__actions {
+    display: flex !important;
+    flex-direction: row !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    grid-template-columns: none !important;
+    justify-content: flex-end !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-page-header--actions > .teacher-page-header__aside .btn,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-hero__actions .btn {
+    width: 42px !important;
+    min-width: 42px !important;
+    flex: 0 0 42px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-nav-shell--mobile .teacher-nav__logout-form--bar {
+    display: none !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] :is(.teacher-student-toolbar, .teacher-homework-toolbar) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 9fr) minmax(44px, 3fr) !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] :is(.teacher-student-toolbar, .teacher-homework-toolbar) > * {
+    order: 0 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] :is(.teacher-student-toolbar, .teacher-homework-toolbar) > :is(.teacher-search, .teacher-student-search, .w-100) {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    order: 0 !important;
+    width: 100% !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-filter-disclosure__toggle {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    order: 0 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-filter-disclosure__panel {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    order: 0 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-filter-disclosure :is(.teacher-student-toolbar__fields, .teacher-homework-toolbar__fields) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-recite__bar {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+    overflow: hidden !important;
+    grid-template-columns: none !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-recite__segments {
+    flex: 1 1 auto !important;
+    grid-column: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-recite__segments::-webkit-scrollbar {
+    display: none;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-recite__icon-btn,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-recite__icon-field {
+    position: relative !important;
+    display: inline-flex !important;
+    flex: 0 0 44px !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 1px solid var(--teacher-line, #d7e0db) !important;
+    border-radius: 14px !important;
+    background: var(--teacher-surface, #fff) !important;
+    color: var(--teacher-text, #17352c) !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-recite__icon-btn.is-filtered,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-recite__icon-field.is-filtered {
+    border-color: transparent !important;
+    background: var(--teacher-accent-soft, #e5f3ec) !important;
+    color: var(--teacher-accent-ink, #1f6b4a) !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-recite__icon-field select {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    opacity: 0 !important;
+    cursor: pointer !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-recite__bar.is-searching .teacher-recite__search {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    width: auto !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-card.teacher-task-row {
+    display: grid !important;
+    grid-template-columns: 32px minmax(0, 1fr) auto !important;
+    grid-template-areas: "icon copy aside" !important;
+    align-items: center !important;
+    gap: 8px 10px !important;
+    padding: 12px !important;
+    min-height: 0 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-card .teacher-task-row__icon {
+    display: inline-flex !important;
+    grid-area: icon;
+    align-items: center;
+    justify-content: center;
+    width: 32px !important;
+    height: 32px !important;
+    font-size: 1.2rem !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-card .teacher-task-row__copy {
+    grid-area: copy;
+    min-width: 0;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-card .teacher-task-row__student {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap !important;
+    font-size: 14px !important;
+    line-height: 1.25 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-card .teacher-task-row__range,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-card .teacher-task-row__meta {
+    font-size: 12px !important;
+    line-height: 1.3 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-card .teacher-task-row__aside {
+    grid-area: aside;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-end !important;
+    width: auto !important;
+    min-width: 0 !important;
+    gap: 6px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-card .teacher-task-row__controls {
+    display: flex !important;
+    gap: 6px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-card .teacher-task-row__review,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-card .teacher-task-row__view {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+    padding: 0 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile-plans {
+    position: relative;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile-plans .teacher-profile-progress__head {
+    min-height: 42px;
+    padding-inline-end: 48px;
+    display: flex;
+    align-items: center;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile-plans .teacher-plan-workspace__toolbar {
+    position: absolute;
+    top: 0;
+    inset-inline-end: 0;
+    margin: 0 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile-plans .teacher-plan-workspace__toolbar .btn {
+    width: 42px !important;
+    min-width: 42px !important;
+    min-height: 42px !important;
+    padding: 0 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-records__review {
+    width: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+    padding: 0 !important;
+  }
+
+  /* ---------- Remaining mobile pass: messages, attendance, recitations ---------- */
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk__list,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-activity-list.teacher-messages-desk__list,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk__inbox {
+    border: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused {
+    inset: 0 !important;
+    padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom)) !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: var(--teacher-bg, #f4f6f5) !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused .teacher-page-header,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused .teacher-messages-toolbar,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused .teacher-messages-desk__hint {
+    display: none !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused .teacher-messages-desk__workspace,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused .teacher-messages-desk__thread,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused .teacher-direct-thread,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-layout,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-direct-thread--chat {
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-direct-thread__list {
+    padding: 8px 0 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-direct-thread__composer {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: end !important;
+    gap: 8px !important;
+    padding: 8px 0 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-direct-thread__composer textarea {
+    grid-column: 1 !important;
+    width: 100% !important;
+    min-height: 44px !important;
+    max-height: 88px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-direct-thread__composer-foot {
+    grid-column: 2 !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    width: auto !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-direct-thread .teacher-voice-note__start,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-direct-thread__send {
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 !important;
+    border-radius: 999px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-direct-thread .teacher-voice-note__start span,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-direct-thread__send span {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-direct-thread__send {
+    background: var(--teacher-accent, #1f6b4a) !important;
+    color: #fff !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance--mobile-shell .teacher-attendance__planner-kicker,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance--mobile-shell .teacher-attendance__metric-row,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance--mobile-shell .teacher-attendance__roster-lead {
+    display: none !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance--mobile-shell .teacher-attendance__metrics {
+    display: block !important;
+    padding: 0 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance--mobile-shell .teacher-attendance__completion {
+    font-size: 12px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance--mobile-shell .teacher-attendance__planner-top {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance--mobile-shell .teacher-attendance__date-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance--mobile-shell .teacher-attendance__planner-date {
+    font-size: 1.05rem !important;
+    margin: 0 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance--mobile-shell .teacher-attendance__week-days {
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance--mobile-shell .teacher-attendance__roster-row {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 36px !important;
+    gap: 6px 8px !important;
+    padding: 10px 0 !important;
+    border: 0 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance--mobile-shell .teacher-attendance__segmented {
+    grid-column: 1 / -1;
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance--mobile-shell .teacher-attendance__segmented > button {
+    display: inline-flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    min-height: 44px !important;
+    padding: 4px 2px !important;
+    font-size: 10px !important;
+    border-radius: 12px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance--mobile-shell .teacher-attendance__segmented > button i {
+    font-size: 14px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance--mobile-shell .teacher-attendance__note-toggle {
+    width: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-record-card {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    gap: 4px 8px !important;
+    padding: 10px 8px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-record-card__title {
+    font-size: 14px !important;
+    font-weight: 700 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-record-card__hint,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-record-card__pills {
+    font-size: 12px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-progress__period-head,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-progress__toolbar,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-recite-compare,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-progress__chart {
+    padding: 8px 10px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-progress__metrics > li {
+    min-height: 0 !important;
+    padding: 8px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"]:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-playback__stats,
+  html[data-mutqin-viewport="mobile"]:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-playback__match-grid {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    gap: 6px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused {
+    display: grid !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    height: 100dvh !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused .teacher-messages-desk__workspace,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused .teacher-messages-desk__thread,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused .teacher-pane,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused .teacher-pane__body,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused .teacher-messages-layout,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused .teacher-direct-thread,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-layout--profile,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-direct-thread--full {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: 100% !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused .teacher-direct-thread__list,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-direct-thread--full .teacher-direct-thread__list {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused .teacher-direct-thread__composer,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-direct-thread--full .teacher-direct-thread__composer {
+    margin-top: auto !important;
+  }
+
+  /* ---------- Dec 21 pass: flat lists, ghost icons, message modal, no harsh borders ---------- */
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--modal::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: color-mix(in srgb, var(--teacher-text, #14332c) 42%, transparent);
+    pointer-events: none;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--modal.teacher-messages-desk--focused {
+    padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom)) !important;
+    border-radius: 22px 22px 0 0 !important;
+    box-shadow: 0 -8px 40px rgba(16, 36, 31, 0.12) !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk__back {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    margin: 0 0 4px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: color-mix(in srgb, var(--teacher-surface, #fff) 92%, transparent) !important;
+    color: var(--teacher-accent-ink, #1f6b4a) !important;
+    box-shadow: none !important;
+    font-size: 0 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk__back .bi {
+    font-size: 1.25rem !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-toolbar {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    gap: 8px !important;
+    align-items: center !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-toolbar .teacher-search {
+    min-height: 40px !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    box-shadow: var(--tm-shadow-sm) !important;
+    background: var(--teacher-surface, #fff) !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-toolbar .teacher-search .input-group-text {
+    border: 0 !important;
+    background: transparent !important;
+    padding-inline-end: 0 !important;
+    color: var(--teacher-text-soft, #5b6b66) !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-toolbar .teacher-search .form-control {
+    border: 0 !important;
+    box-shadow: none !important;
+    font-size: 0.9rem !important;
+    padding-inline-start: 0.35rem !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-toolbar .teacher-task-filters .btn {
+    min-height: 36px !important;
+    padding: 4px 10px !important;
+    font-size: 0.8125rem !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    box-shadow: var(--tm-shadow-sm) !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-record-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: var(--tm-radius) !important;
+    background: var(--teacher-surface, #fff) !important;
+    box-shadow: var(--tm-shadow-sm) !important;
+    overflow: hidden !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-record-card,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-record-card.is-line {
+    margin: 0 !important;
+    padding: 10px 12px !important;
+    min-height: 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid color-mix(in srgb, var(--teacher-text, #14332c) 8%, transparent) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-record-card:last-child {
+    border-bottom: 0 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-record-card.is-attention {
+    background: color-mix(in srgb, var(--teacher-accent, #1f6b4a) 6%, var(--teacher-surface, #fff)) !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-record-card__hint {
+    display: none !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-record-card .teacher-badge {
+    font-size: 11px !important;
+    padding: 2px 8px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-records__evidence-icon,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-records__review:not(.btn-primary) {
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-cards {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: var(--tm-radius) !important;
+    background: var(--teacher-surface, #fff) !important;
+    box-shadow: var(--tm-shadow-sm) !important;
+    overflow: hidden !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-card.teacher-task-row {
+    padding: 10px 12px !important;
+    border: 0 !important;
+    border-bottom: 1px solid color-mix(in srgb, var(--teacher-text, #14332c) 8%, transparent) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-card.teacher-task-row:last-child {
+    border-bottom: 0 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-card .teacher-task-row__meta,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-card .teacher-task-row__status span:not(.visually-hidden) {
+    display: none !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-card .teacher-task-row__status {
+    width: auto !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-card .teacher-task-row__status .bi {
+    font-size: 1.1rem !important;
+    color: inherit !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] :is(
+    .teacher-student-toolbar .teacher-search,
+    .teacher-homework-toolbar .teacher-search,
+    .teacher-plan-toolbar .teacher-search
+  ) {
+    min-height: 40px !important;
+    border: 0 !important;
+    box-shadow: var(--tm-shadow-sm) !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] :is(.input-group-text, .form-control, .form-select) {
+    border-color: color-mix(in srgb, var(--teacher-text, #14332c) 10%, transparent) !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] :is(.badge.border, .text-bg-light.border) {
+    border: 0 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-stack {
+    gap: 14px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-page-count,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk__hint,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-direct-thread__context,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-recite__section-head p {
+    display: none !important;
+  }
+}

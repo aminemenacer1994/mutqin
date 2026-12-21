@@ -6,7 +6,7 @@
       <h2 class="teacher-pane__title">{{ action.title }}</h2>
       <p v-if="action.hint || action.range" class="teacher-meta">{{ action.hint || action.range }}</p>
     </div>
-    <span class="btn btn-primary">{{ action.cta }}</span>
+    <span class="btn btn-primary student-continue__cta">{{ action.cta }}</span>
   </a>
 </template>
 

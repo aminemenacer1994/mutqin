@@ -70,10 +70,20 @@
                 :aria-label="`${rowPrimaryLabel(row)}: ${row.title}`"
                 @click="runRowPrimary(row)"
               >
-                <i class="bi" :class="row.primary === 'review' || row.primary === 'feedback' ? 'bi-chat-left-text' : 'bi-arrow-right'" aria-hidden="true"></i>
-                <span>{{ rowPrimaryLabel(row) }}</span>
+                <i class="bi" :class="row.primary === 'review' || row.primary === 'feedback' ? 'bi-chat-left-text' : 'bi-journal-check'" aria-hidden="true"></i>
+                <span v-if="!mobileShell">{{ rowPrimaryLabel(row) }}</span>
               </button>
-              <div class="teacher-plan-menu teacher-student-tasks__menu">
+              <button
+                v-if="mobileShell"
+                type="button"
+                class="btn btn-sm btn-outline-secondary teacher-task-row__view"
+                :aria-label="`${t('teacher.task_view')}: ${row.title}`"
+                :title="t('teacher.task_view')"
+                @click="openRow(row)"
+              >
+                <i class="bi bi-eye" aria-hidden="true"></i>
+              </button>
+              <div v-if="!mobileShell" class="teacher-plan-menu teacher-student-tasks__menu">
                 <DashIconButton
                   :label="t('teacher.task_more')"
                   icon="bi-three-dots"
@@ -224,7 +234,7 @@
       </form>
 
     </article>
-      <template v-if="detailPhase === 'done'" #footer>
+      <template v-if="detailPhase === 'done' && !mobileShell" #footer>
         <TeacherReopenHomework
           :recipient="selectedAssignment"
           @reopened="onHomeworkReopened"
@@ -261,9 +271,10 @@
           :disabled="Boolean(actionBusy)"
           @click="recordSubmission(pendingSubmissionFile)"
         >{{ t('teacher.retry') }}</button>
-        <button type="button" class="btn btn-outline-secondary" @click="removeTarget = selectedAssignment">{{ t('teacher.task_remove') }}</button>
-        <button v-if="canEdit" type="button" class="btn btn-outline-secondary" @click="toggleReschedule">{{ t('teacher.task_reschedule') }}</button>
-        <button v-if="canEdit" type="button" class="btn btn-primary" @click="$emit('edit-task', selectedAssignment)">{{ t('teacher.task_edit') }}</button>
+        <button v-if="!mobileShell" type="button" class="btn btn-outline-secondary" @click="removeTarget = selectedAssignment">{{ t('teacher.task_remove') }}</button>
+        <button v-if="canEdit && !mobileShell" type="button" class="btn btn-outline-secondary" @click="toggleReschedule">{{ t('teacher.task_reschedule') }}</button>
+        <button v-if="canEdit && !mobileShell" type="button" class="btn btn-primary" @click="$emit('edit-task', selectedAssignment)">{{ t('teacher.task_edit') }}</button>
+        <button v-if="mobileShell" type="button" class="btn btn-outline-secondary" @click="closeTask">{{ t('teacher.close') }}</button>
       </template>
     </TeacherDialog>
 

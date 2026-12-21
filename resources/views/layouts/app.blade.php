@@ -159,6 +159,17 @@
         @endphp
         <link rel="stylesheet" href="{{ $studentStylesUrl }}" id="mutqin-student-dashboard-styles">
     @endif
+    @php
+        $mobileSystemStylesUrl = \App\Support\MixAssetUrl::withManifestBuild('css/mobile-system.css', $mixManifestPath);
+    @endphp
+    <link rel="stylesheet" href="{{ $mobileSystemStylesUrl }}" id="mutqin-mobile-system-styles">
+    <script>
+      (function () {
+        try {
+          document.documentElement.dataset.mutqinViewport = window.matchMedia('(max-width: 991.98px)').matches ? 'mobile' : 'desktop';
+        } catch (e) {}
+      })();
+    </script>
     <style id="mutqin-no-horizontal-scroll">
       html, body {
         width: 100%;

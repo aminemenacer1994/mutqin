@@ -43,10 +43,12 @@
               v-else
               type="button"
               class="btn btn-primary btn-sm teacher-profile-hero__assign"
+              :aria-label="t('teacher.profile_assign_homework')"
+              :title="t('teacher.profile_assign_homework')"
               @click="$emit('assign-revision', profile.student)"
             >
               <i class="bi bi-journal-plus" aria-hidden="true"></i>
-              {{ t('teacher.profile_assign_homework') }}
+              <span>{{ t('teacher.profile_assign_homework') }}</span>
             </button>
           </div>
           <p v-if="studentArchived" class="teacher-profile-hero__archive-note mb-0" role="status">{{ t('teacher.student_archived_badge') }}</p>

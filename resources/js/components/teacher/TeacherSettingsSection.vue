@@ -5,6 +5,16 @@
         <h1 class="teacher-page-header__title">{{ t('teacher.nav_settings') }}</h1>
       </div>
     </header>
+    <div v-if="mobileShell" class="teacher-account-shortcuts">
+      <button type="button" class="teacher-account-shortcuts__item" @click="$emit('navigate', 'plans')">
+        <i class="bi bi-calendar-week" aria-hidden="true"></i>
+        <span>{{ t('teacher.nav_plans') }}</span>
+      </button>
+      <button type="button" class="teacher-account-shortcuts__item" @click="$emit('navigate', 'attendance')">
+        <i class="bi bi-calendar-check" aria-hidden="true"></i>
+        <span>{{ t('teacher.nav_attendance') }}</span>
+      </button>
+    </div>
 
     <div
       :id="tabsId"
@@ -197,7 +207,7 @@ export default {
     profileUrl: { type: String, required: true },
     groups: { type: Array, default: () => [] },
   },
-  emits: ['export', 'refresh-classes'],
+  emits: ['export', 'refresh-classes', 'navigate'],
   mounted() {
     if (!this.accountTabs.some((tab) => tab.id === this.selectedSection)) {
       this.selectedSection = 'profile'

@@ -95,7 +95,10 @@
                     <strong>{{ audioGap.title }}</strong>
                     <span>{{ t('teacher.recording_unavailable_short') }}</span>
                   </p>
-                  <button v-if="canRequestRecording" type="button" class="btn btn-primary btn-sm" @click="requestAnotherRecording">{{ t('teacher.recording_request') }}</button>
+                  <button v-if="canRequestRecording" type="button" class="btn btn-primary btn-sm teacher-playback__request-recording" :aria-label="t('teacher.recording_request')" :title="t('teacher.recording_request')" @click="requestAnotherRecording">
+                    <i class="bi bi-mic" aria-hidden="true"></i>
+                    <span v-if="!mobileShell">{{ t('teacher.recording_request') }}</span>
+                  </button>
                 </div>
               </div>
               </div>
@@ -127,7 +130,7 @@
                 </div>
               </div>
 
-              <details v-if="selectedCoaching && hasRetryComparison" class="teacher-playback__compare">
+              <details v-if="selectedCoaching && hasRetryComparison" class="teacher-playback__compare" :open="mobileShell">
                 <summary>{{ t('teacher.coaching_compare') }}</summary>
                 <p class="teacher-playback__hint">{{ comparisonSummary }}</p>
                 <div class="teacher-playback__compare-grid">
@@ -236,7 +239,7 @@
                     {{ saving === 'correct' ? t('teacher.saving') : t('teacher.mushaf_apply_mark') }}
                   </button>
                 </div>
-                <details class="teacher-playback__panel teacher-playback__panel--compact">
+                <details class="teacher-playback__panel teacher-playback__panel--compact" :open="mobileShell">
                   <summary>{{ t('teacher.mushaf_more_word_actions') }}</summary>
                   <button v-if="canRepeatWord" type="button" class="btn btn-link btn-sm" @click="repeatWord">
                     <i class="bi bi-play-fill" aria-hidden="true"></i>
@@ -300,7 +303,7 @@
                   <p v-else class="teacher-empty-line">{{ t('teacher.playback_no_assessment') }}</p>
                   <p v-if="assessedWords.length && unassessedWordCount" class="teacher-playback__hint">{{ unassessedWordCount }} · {{ t('teacher.playback_word_unassessed') }}</p>
                 </div>
-                <details v-if="payload.review_summary" class="teacher-playback__rollup" :aria-label="t('teacher.playback_review_summary_title')">
+                <details v-if="payload.review_summary" class="teacher-playback__rollup" :open="mobileShell" :aria-label="t('teacher.playback_review_summary_title')">
                   <summary>{{ t('teacher.playback_review_summary_title') }}</summary>
                   <dl class="teacher-playback__summary-counts teacher-playback__summary-counts--compact">
                     <div>
@@ -328,7 +331,7 @@
                     {{ t('teacher.playback_revision_sent') }}: {{ payload.review_summary.revision.title }}
                   </p>
                 </details>
-                <details v-if="payload.history?.previous_review || payload.history?.previous_passage_feedback" class="teacher-playback__panel">
+                <details v-if="payload.history?.previous_review || payload.history?.previous_passage_feedback" class="teacher-playback__panel" :open="mobileShell">
                   <summary>{{ t('teacher.playback_previous_review') }}</summary>
                   <p v-if="payload.history.previous_review?.accuracy_percent != null" class="teacher-playback__hint">{{ t('teacher.playback_previous_wording', { n: payload.history.previous_review.accuracy_percent }) }}</p>
                   <p v-if="payload.history.previous_review?.feedback">{{ payload.history.previous_review.feedback }}</p>
@@ -496,7 +499,7 @@
           </div>
     </div>
     <template #footer>
-      <div v-if="payload && !loading" class="teacher-playback__review-status">
+      <div v-if="payload && !loading && !mobileShell" class="teacher-playback__review-status">
         <div class="teacher-playback__review-actions">
           <button v-if="activeQueue.length > 1" type="button" class="btn btn-outline-secondary" :disabled="!hasPrevious || Boolean(saving) || moving || loading" @click="requestPrevious">
             {{ t('teacher.playback_previous') }}
@@ -505,7 +508,7 @@
             {{ t('teacher.playback_next') }}
           </button>
           <button
-            v-if="!reviewed && (mobileShell || workflowStep === 2)"
+            v-if="!reviewed && workflowStep === 2"
             type="button"
             class="btn btn-primary teacher-playback__mark"
             :disabled="Boolean(saving) || voiceState.active || wordVoiceState.active || segmentVoiceState.active"
@@ -667,10 +670,10 @@ export default {
       workflowStep: 1,
       sidePanelOpen: {
         word: true,
-        wording: !readTeacherMobileShell(),
+        wording: true,
         attention: true,
         assessment: true,
-        segments: !readTeacherMobileShell(),
+        segments: true,
         revision: true,
         response: readTeacherMobileShell(),
         private: false,

@@ -1923,6 +1923,51 @@ html[data-theme="dark"] .teacher-progress__meter > span { background: #3dbe86; }
 .teacher-record-card__hint { grid-area: hint; margin: 0; color: var(--teacher-text); font-size: 14px; line-height: 1.5; }
 .teacher-record-card .teacher-badge { grid-area: badge; justify-self: end; }
 .teacher-record-card__actions, .teacher-records__evidence-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: start; gap: 8px; }
+.teacher-records__evidence-icon,
+.teacher-records__review.teacher-records__evidence-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--teacher-accent, #1f6b4a) 12%, transparent);
+  color: var(--teacher-accent-ink, #1f6b4a);
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: none;
+}
+.teacher-records__evidence-icon .bi { font-size: 1.25rem; }
+.teacher-records__evidence-icon.is-transcript { background: color-mix(in srgb, var(--teacher-text, #14332c) 8%, transparent); color: var(--teacher-text-soft, #5b6b66); }
+.teacher-record-card.is-attention .teacher-records__evidence-icon { background: color-mix(in srgb, var(--teacher-accent, #1f6b4a) 16%, transparent); color: var(--teacher-accent-ink, #1f6b4a); }
+.teacher-record-card.is-ai .teacher-records__evidence-icon { background: color-mix(in srgb, var(--teacher-ai, #5b4bb6) 14%, transparent); color: var(--teacher-ai-ink, #4a3f9c); }
+.teacher-row-action-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--teacher-accent, #1f6b4a) 12%, transparent);
+  color: var(--teacher-accent-ink, #1f6b4a);
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: none;
+}
+.teacher-row-action-icon .bi { font-size: 1.15rem; }
+.teacher-homework-card.is-danger .teacher-row-action-icon { background: var(--teacher-danger-soft); color: var(--teacher-danger); }
+.teacher-homework-card.is-attention .teacher-row-action-icon { background: color-mix(in srgb, var(--teacher-accent, #1f6b4a) 16%, transparent); color: var(--teacher-accent-ink, #1f6b4a); }
+.teacher-homework-card.is-good .teacher-row-action-icon { background: color-mix(in srgb, var(--teacher-success, #1f6b4a) 14%, transparent); color: var(--teacher-success-ink, #1f6b4a); }
+.teacher-homework-card.is-revision .teacher-row-action-icon,
+.teacher-homework-card.is-info .teacher-row-action-icon { background: color-mix(in srgb, var(--teacher-text, #14332c) 8%, transparent); color: var(--teacher-text-soft, #5b6b66); }
+.teacher-homework-card.is-ai .teacher-row-action-icon { background: color-mix(in srgb, var(--teacher-ai, #5b4bb6) 14%, transparent); color: var(--teacher-ai-ink, #4a3f9c); }
+.teacher-homework-card .teacher-task-row__view.teacher-row-action-icon { background: color-mix(in srgb, var(--teacher-text, #14332c) 7%, transparent); color: var(--teacher-text-soft, #5b6b66); }
 .teacher-record-card__controls { display: flex; flex-wrap: wrap; justify-content: start; align-items: center; gap: 8px; grid-area: controls; }
 .teacher-record-card__controls > :is(.teacher-record-card__actions, .teacher-records__evidence-actions) { display: contents; }
 .teacher-record-card__controls .btn { white-space: nowrap; }

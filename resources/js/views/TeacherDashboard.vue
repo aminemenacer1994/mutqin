@@ -213,6 +213,7 @@
               :groups="teacherGroups"
               @export="exportStudentProgress"
               @refresh-classes="loadTeacherGroups"
+              @navigate="openView"
             />
             </template>
               </div>
@@ -223,9 +224,9 @@
           v-show="!assignmentFormOpen && !focusedConversation && !studentAddOpen && !studentImportOpen"
           variant="mobile"
           :items="teacherMobilePrimary"
-          :admin-items="teacherMobileMore"
+          :admin-items="[]"
           admin-label-key="teacher.nav_more"
-          admin-icon="bi bi-three-dots"
+          admin-icon="bi bi-person"
           :counts="deskCounts"
           :badges="navBadges"
           :active-view="view"

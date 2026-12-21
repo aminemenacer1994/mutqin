@@ -3,6 +3,7 @@
     class="learner-messages-workspace"
     :class="{
       'is-detail-open': Boolean(active) && isMobileViewport,
+      'is-messages-modal': Boolean(active) && isMobileViewport,
       'is-keyboard-open': keyboardOpen,
       'is-empty-inbox': !sortedThreads.length,
     }"
@@ -21,16 +22,19 @@
             autocomplete="off"
           >
         </label>
-        <button
-          v-if="unreadTotal"
-          type="button"
-          class="learner-messages-unread-toggle"
-          :class="{ 'is-active': unreadOnly }"
-          :aria-pressed="unreadOnly ? 'true' : 'false'"
-          @click="toggleUnreadFilter"
-        >
-          {{ t('dashboard.messages_unread_filter', { n: unreadTotal }) }}
-        </button>
+          <button
+            v-if="unreadTotal"
+            type="button"
+            class="learner-messages-unread-toggle"
+            :class="{ 'is-active': unreadOnly }"
+            :aria-pressed="unreadOnly ? 'true' : 'false'"
+            :aria-label="t('dashboard.messages_unread_filter', { n: unreadTotal })"
+            :title="t('dashboard.messages_unread_filter', { n: unreadTotal })"
+            @click="toggleUnreadFilter"
+          >
+            <i class="bi bi-envelope" aria-hidden="true"></i>
+            <span class="learner-messages-unread-toggle__count">{{ unreadTotal }}</span>
+          </button>
       </div>
       <div class="learner-messages-inbox__body">
         <p v-if="pending && !sortedThreads.length" class="teacher-meta" role="status" aria-live="polite">{{ t('teacher.loading') }}</p>
@@ -98,7 +102,7 @@
             @click="closeThread"
           >
             <i class="bi bi-arrow-left" aria-hidden="true"></i>
-            {{ t('common.back') }}
+            <span v-if="!isMobileViewport">{{ t('common.back') }}</span>
           </button>
           <div class="learner-messages-thread-head__copy">
             <h3>{{ active.teacher_name || t('teacher.teacher') }}</h3>
@@ -112,7 +116,7 @@
         <p v-else-if="active.can_message === false" class="learner-messages-readonly" role="status">
           {{ t('dashboard.circle_message_blocked') }}
         </p>
-        <p v-if="threadLoading" class="teacher-meta learner-messages-thread-alert" role="status" aria-live="polite">{{ t('teacher.loading') }}</p>
+        <p v-if="threadLoading && !activeMessages.length" class="teacher-meta learner-messages-thread-alert" role="status" aria-live="polite">{{ t('teacher.loading') }}</p>
         <button v-if="threadNextBefore" type="button" class="btn btn-outline-secondary btn-sm align-self-start" :disabled="threadLoading" @click="loadActiveThread(true)">{{ t('dashboard.messages_load_older') }}</button>
         <TeacherTaskConversation
           :key="active.teacher_id"

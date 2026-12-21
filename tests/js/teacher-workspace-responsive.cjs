@@ -154,14 +154,13 @@ async function main() {
           }
           if (name === 'overview' && width === 390 && theme === 'light') {
             const mobileNav = await page.evaluate(() => {
-              const visibleLabel = (el) => el.getClientRects().length
-              const labels = [...document.querySelectorAll('.teacher-nav-shell--mobile .teacher-nav__link .teacher-nav__label')]
-                .filter(visibleLabel)
-                .map((el) => el.textContent.trim())
-              const more = document.querySelector('.teacher-nav-shell--mobile .teacher-nav__admin-toggle .teacher-nav__label')
+              const labels = [...document.querySelectorAll('.teacher-nav-shell--mobile .teacher-nav__link')]
+                .map((el) => (el.getAttribute('aria-label') || el.textContent).trim())
+                .filter(Boolean)
+              const more = document.querySelector('.teacher-nav-shell--mobile .teacher-nav__admin-toggle')
               return {
                 labels,
-                more: more && visibleLabel(more) ? more.textContent.trim() : '',
+                more: more ? (more.getAttribute('aria-label') || more.textContent).trim() : '',
                 slots: document.querySelector('.teacher-nav-shell--mobile')?.style.getPropertyValue('--teacher-nav-count'),
               }
             })

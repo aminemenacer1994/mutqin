@@ -9,6 +9,7 @@ import { syncGlobalUserAvatars, wireGlobalUserAvatarImages } from './scripts/api
 import { setupI18n, setLocale, resolveEnMessage } from './i18n';
 import { i18nMixin } from './mixins/i18nMixin';
 import { initPwa } from './pwa';
+import { initMobileSystem } from './scripts/mobile/mobileSystem';
 import { clearSharedMutqinBrowserResidue } from './utils/mutqinStorageKeys';
 import {
     clearChunkReloadFlag,
@@ -693,3 +694,4 @@ bootstrapApp().catch((error) => {
 });
 
 initPwa();
+initMobileSystem();

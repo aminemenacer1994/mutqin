@@ -1,15 +1,19 @@
 <template>
-  <section class="teacher-stack teacher-messages-desk" :class="{ 'teacher-messages-desk--focused': mobileShell && threadOpen }" :style="mobileShell && threadOpen ? viewportStyle : undefined">
-    <header class="teacher-page-header teacher-page-header--actions" data-tour="teacher-messages">
+  <section
+    class="teacher-stack teacher-messages-desk"
+    :class="{ 'teacher-messages-desk--focused': mobileShell && threadOpen, 'teacher-messages-desk--modal': mobileShell && threadOpen }"
+    :style="mobileShell && threadOpen ? viewportStyle : undefined"
+  >
+    <header v-if="!(mobileShell && threadOpen)" class="teacher-page-header teacher-page-header--actions" data-tour="teacher-messages">
       <div>
         <h1 class="teacher-page-header__title">{{ t('teacher.messages') }}<BetaTeacherTip section="messages" /></h1>
       </div>
       <div class="teacher-page-header__aside d-flex flex-wrap align-items-center gap-2">
-        <span v-if="!(loading && !students.length)" class="teacher-page-count">{{ students.length }} {{ t('teacher.kpi_students') }}</span>
+        <span v-if="!mobileShell && !(loading && !students.length)" class="teacher-page-count">{{ students.length }} {{ t('teacher.kpi_students') }}</span>
       </div>
     </header>
 
-    <div class="teacher-toolbar teacher-toolbar--filters teacher-toolbar--notion teacher-messages-toolbar d-flex flex-wrap align-items-center gap-2">
+    <div v-if="!(mobileShell && threadOpen)" class="teacher-toolbar teacher-toolbar--filters teacher-toolbar--notion teacher-messages-toolbar d-flex flex-wrap align-items-center gap-2">
       <label v-if="activeTab === 'students'" class="input-group teacher-search teacher-search--compact flex-grow-1">
         <span class="visually-hidden">{{ t('teacher.student_search_placeholder') }}</span>
         <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
@@ -50,7 +54,7 @@
         </div>
       </div>
     </div>
-    <p v-if="activeTab === 'parents'" class="teacher-messages-desk__hint">{{ messagesDeskHint }}</p>
+    <p v-if="!mobileShell && activeTab === 'parents'" class="teacher-messages-desk__hint">{{ messagesDeskHint }}</p>
 
     <TeacherSectionPane v-if="loading && !students.length" flat>
       <div class="teacher-skeletons" role="status">
@@ -143,11 +147,12 @@
           <button
             v-if="activeStudent || activeParent"
             type="button"
-            class="btn btn-link btn-sm teacher-messages-desk__back"
+            class="teacher-messages-desk__back"
+            :aria-label="t('common.back')"
             @click="closeThread"
           >
             <i class="bi bi-arrow-left" aria-hidden="true"></i>
-            {{ t('common.back') }}
+            <span v-if="!mobileShell">{{ t('common.back') }}</span>
           </button>
           <TeacherEmpty
             v-if="activeTab === 'students' && !activeStudent"

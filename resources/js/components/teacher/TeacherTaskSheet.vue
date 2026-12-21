@@ -19,7 +19,7 @@
       <p v-if="planPrefillNote" class="teacher-homework-form__preview">{{ planPrefillNote }}</p>
       <p v-if="passagePreview" class="teacher-homework-form__preview">{{ passagePreview }}</p>
       <div class="teacher-form-grid teacher-form-grid--task">
-        <div v-if="!bulkStudents.length" class="teacher-form-field teacher-form-field--half">
+        <div v-if="!bulkStudents.length && !(mobileShell && !editing)" class="teacher-form-field teacher-form-field--half">
           <label class="form-label" :for="`${formId}-student`">{{ t('teacher.student') }}</label>
           <div class="teacher-task-modal__student-picker">
             <input
@@ -51,7 +51,7 @@
             </ul>
           </div>
         </div>
-        <div v-if="!editing" class="teacher-form-field" :class="bulkStudents.length ? 'teacher-form-field--full' : 'teacher-form-field--half'">
+        <div v-if="!editing && !mobileShell" class="teacher-form-field" :class="bulkStudents.length ? 'teacher-form-field--full' : 'teacher-form-field--half'">
           <details class="teacher-bulk-picker">
             <summary>
               {{ t('teacher.mobile_multiple_students') }}
@@ -68,6 +68,22 @@
               </label>
             </div>
           </details>
+        </div>
+        <div v-else-if="!editing && mobileShell" class="teacher-form-field teacher-form-field--full teacher-task-form__mobile-students">
+          <label class="form-label" :for="`${formId}-bulk-search`">{{ t('teacher.search') }}</label>
+          <input :id="`${formId}-bulk-search`" v-model="bulkQuery" class="form-control" type="search" autocomplete="off" :placeholder="t('teacher.student_search_placeholder')">
+          <div v-if="bulkQuery.trim()" class="teacher-bulk-picker__list">
+            <label v-for="student in bulkOptions" :key="`m-${student.id}`">
+              <input type="checkbox" :checked="selectedStudentIds.includes(Number(student.id))" @change="toggleBulkStudent(student, $event.target.checked)">
+              <span dir="auto">{{ student.name }}</span>
+            </label>
+          </div>
+          <ul v-if="selectedStudentIds.length" class="teacher-task-form__selected-students">
+            <li v-for="id in selectedStudentIds" :key="`sel-${id}`">
+              <span dir="auto">{{ students.find((student) => Number(student.id) === Number(id))?.name || id }}</span>
+              <button type="button" class="btn btn-link btn-sm" :aria-label="t('teacher.close')" @click="toggleBulkStudent({ id }, false)">×</button>
+            </li>
+          </ul>
         </div>
         <div class="teacher-form-field teacher-form-field--half">
           <label class="form-label" :for="`${formId}-category`">{{ t('teacher.hifz_task_type') }}</label>

@@ -4,8 +4,8 @@
 <TeacherFeedback :message="success" kind="success" />
 
     <div v-if="!embedded" class="teacher-plan-workspace__toolbar">
-      <button type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="openComposer()">
-        <i class="bi bi-plus-lg" aria-hidden="true"></i>{{ t('teacher.plan_create') }}
+      <button type="button" class="btn btn-primary btn-sm" :disabled="busy" :aria-label="t('teacher.plan_create')" :title="t('teacher.plan_create')" @click="openComposer()">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i><span v-if="!mobileShell">{{ t('teacher.plan_create') }}</span>
       </button>
     </div>
 
@@ -58,11 +58,17 @@
               <p class="teacher-hifz__lead">{{ row.label }}</p>
             </div>
             <div class="teacher-plan-revisions__actions">
-              <button type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="assignRecommendation(row)">{{ t('teacher.plan_send_revision') }}</button>
-              <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="busy" @click="dismissRecommendation(row)">{{ t('teacher.plan_dismiss') }}</button>
+              <button type="button" class="btn btn-primary btn-sm" :disabled="busy" :aria-label="t('teacher.plan_send_revision')" :title="t('teacher.plan_send_revision')" @click="assignRecommendation(row)">
+                <i class="bi bi-send" aria-hidden="true"></i>
+                <span v-if="!mobileShell">{{ t('teacher.plan_send_revision') }}</span>
+              </button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="busy" :aria-label="t('teacher.plan_dismiss')" :title="t('teacher.plan_dismiss')" @click="dismissRecommendation(row)">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+                <span v-if="!mobileShell">{{ t('teacher.plan_dismiss') }}</span>
+              </button>
             </div>
           </article>
-          <details v-if="historyRecommendations.length" class="teacher-plan-revisions__history">
+          <details v-if="historyRecommendations.length" class="teacher-plan-revisions__history" :open="mobileShell">
             <summary>{{ t('teacher.plan_revision_history') }}</summary>
             <p v-for="row in historyRecommendations" :key="row.id">
               {{ row.label }}<br>{{ recommendationStatusLabel(row.status) }}
@@ -85,14 +91,23 @@
               </span>
               <i class="bi bi-chevron-right" aria-hidden="true"></i>
             </button>
-            <DashIconButton
-              :label="t('teacher.task_more')"
-              icon="bi-three-dots"
-              :show-tooltip="false"
-              button-class="teacher-plan-menu__toggle"
-              :aria-expanded="menuId === plan.id ? 'true' : 'false'"
-              @click.stop="togglePlanMenu(plan, $event)"
-            />
+            <div class="teacher-plan-card__icons">
+              <button type="button" class="btn btn-sm btn-outline-secondary teacher-plan-card__icon" :aria-label="t('teacher.plan_view')" :title="t('teacher.plan_view')" @click="openDetail(plan)">
+                <i class="bi bi-eye" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-secondary teacher-plan-card__icon" :aria-label="t('teacher.plan_edit')" :title="t('teacher.plan_edit')" @click="openComposer(plan)">
+                <i class="bi bi-pencil" aria-hidden="true"></i>
+              </button>
+              <DashIconButton
+                v-if="!mobileShell"
+                :label="t('teacher.task_more')"
+                icon="bi-three-dots"
+                :show-tooltip="false"
+                button-class="teacher-plan-menu__toggle"
+                :aria-expanded="menuId === plan.id ? 'true' : 'false'"
+                @click.stop="togglePlanMenu(plan, $event)"
+              />
+            </div>
           </article>
         </div>
         <div class="teacher-table-wrap teacher-plan-table-wrap" role="region" :aria-label="t('teacher.plan_table_region')">
@@ -201,6 +216,14 @@
             <div><span>{{ t('teacher.plan_goal_label') }}</span><strong>{{ learningTarget(detailPlan) }}</strong></div>
           </div>
           <p v-if="detailPlan.notes" class="teacher-plan-detail__notes">{{ detailPlan.notes }}</p>
+          <dl v-if="mobileShell" class="teacher-plan-detail__facts">
+            <div><dt>{{ t('teacher.plan_student') }}</dt><dd dir="auto">{{ detailPlan.student?.name || studentLabel }}</dd></div>
+            <div><dt>{{ t('teacher.plan_cadence') }}</dt><dd>{{ cadenceLabel(detailPlan.cadence) }}</dd></div>
+            <div><dt>{{ t('teacher.learner_plan_progress') }}</dt><dd>{{ planProgressText(detailPlan) }}</dd></div>
+            <div><dt>{{ t('teacher.plan_goal_label') }}</dt><dd>{{ learningTarget(detailPlan) }}</dd></div>
+            <div v-if="planPeriodCompact(detailPlan)"><dt>{{ t('teacher.plan_starts') }}</dt><dd>{{ planPeriodCompact(detailPlan) }}</dd></div>
+            <div><dt>{{ t('teacher.col_status') }}</dt><dd>{{ badge(detailPlan).label }}</dd></div>
+          </dl>
         </div>
         <section v-if="detailPlanVoiceItem?.recipient_id" class="teacher-plan-detail__voice" :aria-label="t('teacher.assignment_voice_instruction_label')">
           <h3 class="teacher-plan-detail__voice-title">{{ t('teacher.assignment_voice_instruction_label') }}</h3>
@@ -394,6 +417,7 @@
 import TeacherFeedback from '../TeacherFeedback.vue'
 import { teacherErrorMessage } from '../../../scripts/teacher/errors'
 import { i18nMixin } from '../../../mixins/i18nMixin'
+import { teacherViewportMixin } from '../../../mixins/teacherViewportMixin'
 import { assignmentAttemptHelp, assignmentRequirementLabel } from '../../../scripts/teacher/formatters'
 import { assignmentDisplayLabel, isTajweedTeacherTask } from '../../../scripts/teacher/taskTypes'
 import { activityProgressPercent, progressMeterStyle } from '../../../scripts/teacher/activityProgress'
@@ -532,7 +556,7 @@ export default {
   components: { DashIconButton, TeacherFeedback, TeacherAssignmentSuggestion, TeacherDialog, TeacherEmpty, TeacherHifzProgress, TeacherPagination, TeacherRecitationPlaybackReview, TeacherSurahSelect, TeacherVoiceNoteControls, TeacherAudioFeedbackPlayer },
   inject: { teacherSurahs: { default: () => [] }, teacherWorkspaceState: { default: null } },
   emits: ['updated', 'leave', 'created', 'open-task', 'assign-next'],
-  mixins: [i18nMixin, teacherSuggestionMixin],
+  mixins: [i18nMixin, teacherSuggestionMixin, teacherViewportMixin],
   props: {
     studentId: { type: [Number, String], default: '' },
     studentName: { type: String, default: '' },

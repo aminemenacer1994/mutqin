@@ -1,13 +1,22 @@
 <template>
-  <component :is="mobileShell ? 'details' : 'div'" class="teacher-filter-disclosure">
-    <summary v-if="mobileShell" :class="{ 'is-filtered': active }">
-      <i class="bi bi-sliders" aria-hidden="true"></i>
-      <span>{{ t('teacher.filters') }}</span>
-      <span v-if="active" class="visually-hidden">: {{ t('teacher.filters_applied') }}</span>
-      <i class="bi bi-chevron-down" aria-hidden="true"></i>
-    </summary>
+  <div v-if="!mobileShell" class="teacher-filter-disclosure">
     <slot />
-  </component>
+  </div>
+  <div v-else class="teacher-filter-disclosure" :class="{ 'is-open': open, 'is-filtered': active }">
+    <button
+      type="button"
+      class="teacher-filter-disclosure__toggle"
+      :class="{ 'is-filtered': active }"
+      :aria-expanded="open ? 'true' : 'false'"
+      :aria-label="active ? `${t('teacher.filters')}: ${t('teacher.filters_applied')}` : t('teacher.filters')"
+      @click="open = !open"
+    >
+      <i class="bi bi-funnel" aria-hidden="true"></i>
+    </button>
+    <div v-show="open" class="teacher-filter-disclosure__panel">
+      <slot />
+    </div>
+  </div>
 </template>
 
 <script>
@@ -18,5 +27,8 @@ export default {
   name: 'TeacherMobileFilters',
   mixins: [i18nMixin, teacherViewportMixin],
   props: { active: { type: Boolean, default: false } },
+  data() {
+    return { open: false }
+  },
 }
 </script>

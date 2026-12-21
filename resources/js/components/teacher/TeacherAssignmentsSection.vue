@@ -12,9 +12,9 @@
         <h1 class="teacher-page-header__title">{{ t('teacher.nav_assignments') }}<BetaTeacherTip section="assignments" /></h1>
       </div>
       <div class="teacher-page-header__aside d-flex flex-wrap align-items-center gap-2">
-        <button type="button" class="btn btn-primary btn-sm teacher-task-add" data-tour="teacher-new-assignment" @click="$emit('new')">
+        <button type="button" class="btn btn-primary btn-sm teacher-task-add" data-tour="teacher-new-assignment" :aria-label="t(mobileShell ? 'teacher.mobile_assign' : 'teacher.add_task')" :title="t(mobileShell ? 'teacher.mobile_assign' : 'teacher.add_task')" @click="$emit('new')">
           <i class="bi bi-plus-lg" aria-hidden="true"></i>
-          {{ t(mobileShell ? 'teacher.mobile_assign' : 'teacher.add_task') }}
+          <span v-if="!mobileShell">{{ t('teacher.add_task') }}</span>
         </button>
       </div>
     </header>
@@ -147,11 +147,26 @@
               <span>{{ item.statusLabel }}</span>
             </span>
             <span class="teacher-task-row__controls">
-              <button type="button" class="btn btn-sm btn-primary teacher-task-row__review" :aria-label="`${rowPrimaryLabel(item)}: ${item.studentName}`" @click="runRowPrimary(item)">
-                <i class="bi" :class="item.taskStateBase === 'WAITING_REVIEW' ? 'bi-chat-left-text' : 'bi-arrow-right'" aria-hidden="true"></i>
-                {{ rowPrimaryLabel(item) }}
+              <button
+                type="button"
+                :class="mobileShell ? 'teacher-row-action-icon teacher-task-row__review' : 'btn btn-sm btn-primary teacher-task-row__review'"
+                :aria-label="`${rowPrimaryLabel(item)}: ${item.studentName}`"
+                :title="rowPrimaryLabel(item)"
+                @click="runRowPrimary(item)"
+              >
+                <i class="bi" :class="item.taskStateBase === 'WAITING_REVIEW' ? 'bi-chat-left-text' : (item.taskStateBase === 'DONE' ? 'bi-check2-circle' : 'bi-journal-check')" aria-hidden="true"></i>
+                <span v-if="!mobileShell">{{ rowPrimaryLabel(item) }}</span>
               </button>
-              <div class="teacher-plan-menu">
+              <button
+                type="button"
+                :class="mobileShell ? 'teacher-row-action-icon teacher-task-row__view' : 'btn btn-sm btn-outline-secondary teacher-task-row__view'"
+                :aria-label="`${t('teacher.task_view')}: ${item.studentName}`"
+                :title="t('teacher.task_view')"
+                @click="openDetail(item)"
+              >
+                <i class="bi bi-eye" aria-hidden="true"></i>
+              </button>
+              <div v-if="!mobileShell" class="teacher-plan-menu">
                 <DashIconButton
                   :label="t('teacher.task_more')"
                   icon="bi-three-dots"
@@ -161,7 +176,7 @@
                   @click.stop="toggleTaskMenu(item, 'card', $event)"
                 />
               </div>
-              <i class="bi bi-chevron-right teacher-task-row__go" aria-hidden="true"></i>
+              <i v-if="!mobileShell" class="bi bi-chevron-right teacher-task-row__go" aria-hidden="true"></i>
             </span>
           </div>
         </article>
@@ -392,7 +407,7 @@
           @dismiss="dismissVisibleSuggestion"
         />
       </template>
-      <template v-if="detailItem && detailPhase === 'done'" #footer>
+      <template v-if="detailItem && detailPhase === 'done' && !mobileShell" #footer>
         <TeacherReopenHomework
           :recipient="detailItem.recipientPayload"
           @reopened="onHomeworkReopened"
@@ -428,10 +443,11 @@
               :disabled="reviewSaving"
               @click="recordSubmission(detailItem, pendingSubmissionFile)"
             >{{ t('teacher.retry') }}</button>
-            <template v-if="detailItem.canManage">
+            <template v-if="detailItem.canManage && !mobileShell">
               <button type="button" class="btn btn-outline-secondary" :disabled="saving" @click="openRemove(detailItem)">{{ t('teacher.task_remove') }}</button>
               <button type="button" class="btn btn-primary" @click="editFromDetail(detailItem)">{{ t('teacher.task_edit') }}</button>
             </template>
+            <button v-if="mobileShell" type="button" class="btn btn-outline-secondary" @click="closeDetail">{{ t('teacher.close') }}</button>
         </div>
       </template>
     </TeacherDialog>

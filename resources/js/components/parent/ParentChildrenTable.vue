@@ -22,7 +22,14 @@
           <td class="parent-children-table__child" data-label="">
             <span class="parent-children-table__main">
               <span class="parent-avatar" aria-hidden="true">{{ initial(child.name) }}</span>
-              <span class="parent-children-table__name">{{ child.name }}</span>
+              <span class="parent-children-table__copy">
+                <span class="parent-children-table__name">{{ child.name }}</span>
+                <span class="parent-children-table__meta">{{ teacherName(child) }} · {{ assignmentLine(child) || t('parent.table_assignment_empty') }}</span>
+                <span class="parent-status parent-children-table__due-pill" :class="dueBadge(child).className">
+                  <i v-if="dueBadge(child).icon" :class="dueBadge(child).icon" aria-hidden="true"></i>
+                  {{ dueBadge(child).text }}
+                </span>
+              </span>
               <i class="bi bi-chevron-right parent-children-table__go" aria-hidden="true"></i>
             </span>
           </td>

@@ -5,9 +5,9 @@
         <h1 class="teacher-page-header__title">{{ t('teacher.nav_plans') }}<BetaTeacherTip section="plans" /></h1>
       </div>
       <div class="teacher-page-header__aside d-flex flex-wrap align-items-center gap-2">
-        <button type="button" class="btn btn-primary btn-sm" data-tour="teacher-create-plan" :disabled="loading || !students.length" @click="startPlan">
+        <button type="button" class="btn btn-primary btn-sm" data-tour="teacher-create-plan" :disabled="loading || !students.length" :aria-label="t('teacher.plan_create')" :title="t('teacher.plan_create')" @click="startPlan">
           <i class="bi bi-plus-lg" aria-hidden="true"></i>
-          {{ t('teacher.plan_create') }}
+          <span v-if="!mobileShell">{{ t('teacher.plan_create') }}</span>
         </button>
       </div>
     </header>

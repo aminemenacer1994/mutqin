@@ -24,9 +24,16 @@
       >{{ row.badge }}</span>
       <div v-if="playbackReview(row) || showEvidenceActions(row) || row.actionLabel || row.reviewActionLabel" class="teacher-record-card__controls">
         <div v-if="playbackReview(row) || showEvidenceActions(row)" class="teacher-records__evidence-actions">
-          <button v-if="playbackReview(row)" type="button" class="btn btn-primary btn-sm teacher-records__review" @click="openEvidence(row, 'audio')">
-            <i class="bi bi-play-circle" aria-hidden="true"></i>
-            {{ t('teacher.playback_open') }}
+          <button
+            v-if="playbackReview(row)"
+            type="button"
+            :class="mobileShell ? 'teacher-records__evidence-icon is-audio is-available' : 'btn btn-primary btn-sm teacher-records__review'"
+            :aria-label="t('teacher.playback_open')"
+            :title="t('teacher.playback_open')"
+            @click="openEvidence(row, 'audio')"
+          >
+            <i class="bi bi-play-circle-fill" aria-hidden="true"></i>
+            <span v-if="!mobileShell">{{ t('teacher.playback_open') }}</span>
           </button>
           <button v-if="!playbackReview(row) && row.audio?.available" type="button" class="teacher-records__evidence-icon is-audio is-available" :aria-label="`${t('teacher.play_recording')}: ${row.title}`" :title="t('teacher.play_recording')" @click="openEvidence(row, 'audio')">
             <i class="bi bi-play-circle-fill" aria-hidden="true"></i>
@@ -86,9 +93,9 @@
           </td>
           <td class="teacher-profile-table__actions text-end">
             <div v-if="playbackReview(row) || showEvidenceActions(row)" class="teacher-records__evidence-actions" :aria-label="t('teacher.recitation_evidence')">
-              <button v-if="playbackReview(row)" type="button" class="btn btn-primary btn-sm teacher-records__review" @click="openEvidence(row, 'audio')">
+              <button v-if="playbackReview(row)" type="button" class="btn btn-primary btn-sm teacher-records__review" :aria-label="t('teacher.playback_open')" :title="t('teacher.playback_open')" @click="openEvidence(row, 'audio')">
                 <i class="bi bi-play-circle" aria-hidden="true"></i>
-                {{ t('teacher.playback_open') }}
+                <span>{{ t('teacher.playback_open') }}</span>
               </button>
               <button v-if="!playbackReview(row) && row.audio?.available" type="button" class="teacher-records__evidence-icon is-audio is-available" :aria-label="`${t('teacher.play_recording')}: ${row.title}`" :title="t('teacher.play_recording')" @click="openEvidence(row, 'audio')">
                 <i class="bi bi-play-circle-fill" aria-hidden="true"></i>
@@ -170,10 +177,11 @@ import TeacherRecordEvidenceMushafInline from './TeacherRecordEvidenceMushafInli
 import TeacherRecitationPlaybackReview from './TeacherRecitationPlaybackReview.vue'
 import TeacherReciteEvidenceModal from './TeacherReciteEvidenceModal.vue'
 import TeacherWordingMatch from './TeacherWordingMatch.vue'
+import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
 export default {
   name: 'TeacherRecordList',
   components: { QuranAyahDisplay, TeacherAudioDrawer, TeacherMore, TeacherPagination, TeacherRecordEvidenceInline, TeacherRecordEvidenceMushafInline, TeacherRecitationPlaybackReview, TeacherReciteEvidenceModal, TeacherWordingMatch },
-  mixins: [i18nMixin],
+  mixins: [i18nMixin, teacherViewportMixin],
   props: {
     rows: { type: Array, default: () => [] },
     layout: { type: String, default: 'table' },

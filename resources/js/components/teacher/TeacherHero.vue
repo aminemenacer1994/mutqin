@@ -12,10 +12,17 @@
         </div>
       </div>
       <div class="teacher-hero__actions">
-        <button type="button" class="btn btn-primary" data-sandbox-tour="teacher-new-assignment" @click="$emit('create-assignment')">
-          <i class="bi bi-plus-lg" aria-hidden="true"></i>{{ t(mobileShell ? 'teacher.mobile_assign' : 'teacher.assign_task') }}
+        <button
+          type="button"
+          class="btn btn-primary"
+          data-sandbox-tour="teacher-new-assignment"
+          :aria-label="t('teacher.assign_task')"
+          :title="t('teacher.assign_task')"
+          @click="$emit('create-assignment')"
+        >
+          <i class="bi bi-plus-lg" aria-hidden="true"></i>
+          <span v-if="!mobileShell">{{ t('teacher.assign_task') }}</span>
         </button>
-
       </div>
     </div>
     <ConnectPrompt

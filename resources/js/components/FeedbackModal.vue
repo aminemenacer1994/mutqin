@@ -782,6 +782,49 @@ html[data-theme="sepia"] .feedback-modal-shell {
   --feedback-accent-soft: #f3e8dc;
 }
 
+@media (max-width: 991.98px) {
+  .feedback-modal-overlay {
+    display: flex;
+    align-items: flex-end;
+    place-items: unset;
+    padding: 0;
+  }
+
+  .feedback-modal-shell {
+    width: 100%;
+    max-width: 100%;
+    max-height: min(92dvh, 100%);
+    border-radius: 28px 28px 0 0;
+    border: 0;
+  }
+
+  .feedback-modal__header {
+    padding: 18px 18px 12px;
+  }
+
+  .feedback-modal__header h2 {
+    font-size: 1.35rem;
+    letter-spacing: -0.03em;
+  }
+
+  .feedback-modal__actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .feedback-modal__btn {
+    width: 100%;
+    min-height: 52px;
+    border-radius: 999px;
+  }
+
+  .feedback-modal__btn--primary {
+    background: var(--accent, #16382f);
+  }
+}
+
 html[data-theme="dark"] .feedback-modal-shell {
   --feedback-bg: var(--surface);
   --feedback-header-bg: var(--surface);

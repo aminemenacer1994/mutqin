@@ -9,10 +9,10 @@
   >
     <div class="teacher-messages-layout teacher-messages-layout--profile">
     <section class="teacher-direct-thread teacher-direct-thread--chat teacher-direct-thread--full" :aria-label="profile.student && profile.student.name ? profile.student.name : t('teacher.messages')">
-      <component :is="mobileShell ? 'details' : 'header'" class="teacher-direct-thread__head">
-        <summary v-if="mobileShell"><i class="bi bi-search" aria-hidden="true"></i> {{ t('teacher.message_search') }}</summary>
+      <header class="teacher-direct-thread__head">
         <label class="teacher-direct-thread__search">
           <span class="visually-hidden">{{ t('teacher.message_search') }}</span>
+          <i class="bi bi-search" aria-hidden="true"></i>
           <input v-model="search" type="search" :placeholder="t('teacher.message_search')">
         </label>
         <div class="teacher-direct-thread__tools">
@@ -23,7 +23,7 @@
             {{ t('teacher.messages_related_tasks') }}
           </button>
         </div>
-      </component>
+      </header>
 
       <p v-if="taskContext?.title" class="teacher-direct-thread__context">
         <span>{{ t('teacher.messages_about_task', { task: taskContext.title }) }}</span>

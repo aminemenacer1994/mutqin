@@ -109,8 +109,8 @@ async function main() {
           await page.locator('.teacher-homework-stat').filter({ hasText: label }).click()
           assert.equal(await page.locator('.teacher-homework-stat[aria-pressed="true"] .teacher-homework-stat__label').innerText(), label)
         }
-        await page.locator('.teacher-filter-disclosure > summary').click()
         const status = page.locator('.teacher-homework-toolbar__fields select').first()
+        await status.waitFor()
         await status.selectOption('overdue')
         assert.equal(await status.inputValue(), 'overdue')
         await status.selectOption('all')

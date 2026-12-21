@@ -22,7 +22,7 @@
       </li>
     </ul>
 
-    <details v-if="!compact" class="teacher-task-breakdown__layout teacher-task-breakdown__history">
+    <details v-if="!compact" class="teacher-task-breakdown__layout teacher-task-breakdown__history" :open="mobileShell">
       <summary>
         <span>{{ detailsSummary }}</span>
         <i class="bi bi-chevron-down" aria-hidden="true"></i>
@@ -92,7 +92,7 @@
       </section>
     </details>
 
-    <details v-if="!compact && attemptLog.length" class="teacher-task-breakdown__attempts">
+    <details v-if="!compact && attemptLog.length" class="teacher-task-breakdown__attempts" :open="mobileShell">
       <summary>{{ t('teacher.task_attempt_log_title') }}</summary>
       <ul>
         <li v-for="attempt in attemptLog" :key="attempt.key">
@@ -108,6 +108,7 @@
 
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
+import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
 import {
   assignmentCountsScoredChecks,
   assignmentProgressLabel,
@@ -124,7 +125,7 @@ import {
 
 export default {
   name: 'TeacherTaskDetailBreakdown',
-  mixins: [i18nMixin],
+  mixins: [i18nMixin, teacherViewportMixin],
   props: {
     recipient: { type: Object, required: true },
     formatWhen: { type: Function, required: true },

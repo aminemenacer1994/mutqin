@@ -28,6 +28,14 @@
     @include('partials.font-links')
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="{{ mix('css/app.css') }}">
+    <link rel="stylesheet" href="{{ mix('css/mobile-system.css') }}">
+    <script>
+      (function () {
+        try {
+          document.documentElement.dataset.mutqinViewport = window.matchMedia('(max-width: 991.98px)').matches ? 'mobile' : 'desktop';
+        } catch (e) {}
+      })();
+    </script>
     <script>
       (function () {
         var modes = @json(\App\Support\Theme::clientCatalog());

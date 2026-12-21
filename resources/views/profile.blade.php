@@ -130,6 +130,10 @@
         .profile-page .profile-role-line { margin: 0.15rem 0 0; color: var(--text-muted); font-size: 0.82rem; }
         .profile-page .profile-role-switch { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
         .profile-page .profile-role-switch .profile-mini-btn { width: auto; }
+        @media (max-width: 991.98px) {
+            .profile-page .profile-role-switch { flex-direction: column; }
+            .profile-page .profile-role-switch .profile-mini-btn { width: 100%; }
+        }
         .profile-tabs { display: flex; gap: 0.25rem; overflow-x: auto; border-bottom: 1px solid var(--border); }
         .profile-tab { appearance: none; background: transparent; border: 0; border-bottom: 2px solid transparent; color: var(--text-muted); font: inherit; font-size: 0.92rem; font-weight: 650; padding: 0.7rem 0.85rem; cursor: pointer; white-space: nowrap; }
         .profile-tab.is-selected, .profile-tab[aria-selected="true"] { color: var(--accent-strong); border-bottom-color: var(--accent); }

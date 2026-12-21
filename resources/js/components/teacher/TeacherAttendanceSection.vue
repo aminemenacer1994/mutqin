@@ -32,7 +32,7 @@
         </header>
         <div class="teacher-attendance__planner-top">
           <div class="teacher-attendance__planner-title">
-            <p class="teacher-attendance__planner-kicker">{{ t('teacher.attendance_week') }}</p>
+            <p v-if="!mobileShell" class="teacher-attendance__planner-kicker">{{ t('teacher.attendance_week') }}</p>
             <div class="teacher-attendance__date-row">
               <button
                 v-if="mobileShell"
@@ -320,7 +320,8 @@
                   :aria-pressed="rowStatus(student) === option.id ? 'true' : 'false'"
                   @click="setStudentStatus(student, option.id)"
                 >
-                  <span class="teacher-attendance__status-dot" aria-hidden="true"></span>
+                  <i v-if="mobileShell" :class="option.icon" aria-hidden="true"></i>
+                  <span v-else class="teacher-attendance__status-dot" aria-hidden="true"></span>
                   <span class="teacher-attendance__segmented-text">{{ t(option.label) }}</span>
                 </button>
               </div>
@@ -463,11 +464,7 @@
       :close-label="t('teacher.close')"
       @close="monthOpen = false"
     >
-      <label v-if="mobileShell" class="d-grid gap-2">
-        <span>{{ t('teacher.attendance_schedule_date') }}</span>
-        <input class="form-control" type="date" :value="focusDay" @change="pickCalendarDay({ date: $event.target.value, inMonth: true })">
-      </label>
-      <div v-else class="teacher-attendance__month-grid" role="grid" :aria-label="t('teacher.attendance_calendar')">
+      <div class="teacher-attendance__month-grid" role="grid" :aria-label="t('teacher.attendance_calendar')">
         <span
           v-for="label in weekdayLabels"
           :key="label"
@@ -592,10 +589,10 @@ export default {
       noteStudent: null,
       noteDraft: '',
       registerStatusOptions: [
-        { id: 'present', label: 'teacher.attendance_present', className: 'is-present' },
-        { id: 'absent', label: 'teacher.attendance_absent', className: 'is-absent' },
-        { id: 'late', label: 'teacher.attendance_late', className: 'is-late' },
-        { id: 'excused', label: 'teacher.attendance_excused', className: 'is-excused' },
+        { id: 'present', label: 'teacher.attendance_present', className: 'is-present', icon: 'bi bi-check-lg' },
+        { id: 'absent', label: 'teacher.attendance_absent', className: 'is-absent', icon: 'bi bi-x-lg' },
+        { id: 'late', label: 'teacher.attendance_late', className: 'is-late', icon: 'bi bi-clock' },
+        { id: 'excused', label: 'teacher.attendance_excused', className: 'is-excused', icon: 'bi bi-shield-check' },
       ],
       registerPage: 1,
       historyPage: 1,

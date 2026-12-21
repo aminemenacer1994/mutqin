@@ -5,7 +5,7 @@ export const TEACHER_VIEWS = ['overview', 'students', 'student', 'plans', 'assig
 
 export const TEACHER_CHART_DAY_OPTIONS = [7, 30, 90]
 
-export const TEACHER_MOBILE_PRIMARY_NAV_IDS = Object.freeze(['overview', 'students', 'assignments', 'messages'])
+export const TEACHER_MOBILE_PRIMARY_NAV_IDS = Object.freeze(['overview', 'students', 'assignments', 'messages', 'settings'])
 
 export const TEACHER_NAV = [
   { id: 'overview', label: 'teacher.nav_overview', mobileLabel: 'teacher.nav_home', icon: 'bi bi-house' },
@@ -26,18 +26,21 @@ export const TEACHER_ADMIN_NAV = [
   { id: 'attendance', label: 'teacher.nav_attendance', icon: 'bi bi-calendar-check' },
 ]
 
-/** Bottom bar on viewports under 992px — five destinations including More. */
+/** Bottom bar on viewports under 992px — five destinations including Account. */
 export function teacherMobilePrimaryNav() {
-  return TEACHER_NAV.filter((item) => TEACHER_MOBILE_PRIMARY_NAV_IDS.includes(item.id))
+  const primary = TEACHER_NAV.filter((item) => TEACHER_MOBILE_PRIMARY_NAV_IDS.includes(item.id))
+  return [
+    ...primary,
+    { id: 'settings', label: 'teacher.nav_settings', icon: 'bi bi-person' },
+  ]
 }
 
-/** Plans, attendance, and account live under More on mobile; desktop sidebar unchanged. */
+/** Plans and attendance stay reachable from Account on mobile; desktop sidebar unchanged. */
 export function teacherMobileMoreNav() {
   const secondary = TEACHER_NAV.filter((item) => item.id === 'plans')
   return [
     ...secondary,
     ...TEACHER_ADMIN_NAV,
-    { id: 'settings', label: 'teacher.nav_settings', icon: 'bi bi-person' },
   ]
 }
 
