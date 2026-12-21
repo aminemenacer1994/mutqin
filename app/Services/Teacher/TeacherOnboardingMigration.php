@@ -5,9 +5,12 @@ namespace App\Services\Teacher;
 use App\Enums\StudentImportRowStatus;
 use App\Http\Controllers\LandingPreviewDemoController;
 use App\Jobs\CommitStudentImportBatchJob;
+use App\Models\AiReciteAttempt;
 use App\Models\GroupMembership;
 use App\Models\LearningGroup;
 use App\Models\LearningPlan;
+use App\Models\MemorisationAssessment;
+use App\Models\MemorisationProgress;
 use App\Models\OrganisationMembership;
 use App\Models\StudentImportBatch;
 use App\Models\StudentImportRow;
@@ -712,21 +715,42 @@ class TeacherOnboardingMigration
     /** Idempotent demo roster + assignments + plan for private beta onboarding completion. */
     public function ensureBetaDemoClassroom(User $teacher): void
     {
-        $authorizer = app(StudentAccessAuthorizer::class);
-        $missingNames = [];
+        $existingEmails = User::query()
+            ->whereIn('id', $this->access->authorizedStudentIds($teacher))
+            ->whereIn('email', $this->demoStudentEmails($teacher))
+            ->pluck('email')
+            ->all();
+        $lines = ['name,email'];
         foreach (self::DEMO_NAMES as $index => $name) {
             $email = $this->practiceStudentEmail($teacher, $name, $index);
-            if (! User::query()->where('email', $email)->exists()) {
-                $missingNames[] = $name;
+            if (! in_array($email, $existingEmails, true)) {
+                // Keep each sample's original index when repairing a partial roster.
+                $lines[] = $this->csvCell($name).','.$email;
             }
         }
 
-        if ($authorizer->authorizedStudentIds($teacher)->isEmpty() || $missingNames !== []) {
-            $creation = Request::create('/', 'POST', [
-                'student_names' => implode("\n", $missingNames !== [] ? $missingNames : self::DEMO_NAMES),
-            ]);
-            $batch = $this->createNamedStudentBatch($teacher, $creation);
-            $batch = app(StudentImportCommitService::class)->commit($teacher, $batch->fresh());
+        if (count($lines) > 1) {
+            // Automatic sample setup has no form in which to ask for a class.
+            // Select a stable class that this teacher is already allowed to manage.
+            $group = $this->managedGroups($teacher)
+                ->where('organisation_id', $teacher->organisation_id)
+                ->sortBy('id')
+                ->first();
+            if (! $group instanceof LearningGroup) {
+                throw ValidationException::withMessages([
+                    'group' => __('ui.teacher_onboarding_classroom_required'),
+                ]);
+            }
+
+            // The fixed ten-sample roster must be parsed before committing, even
+            // when user-uploaded imports normally run on a background queue.
+            $batch = $this->batches->create(
+                $teacher,
+                $group,
+                pastedText: implode("\n", $lines),
+                processSynchronously: true,
+            );
+            $batch = $this->commit->commit($teacher, $batch->fresh());
             if ($batch->rows_imported < 1 || $batch->error_summary) {
                 throw ValidationException::withMessages(['demo' => __('ui.teacher_onboarding_import_failed')]);
             }
@@ -791,9 +815,9 @@ class TeacherOnboardingMigration
 
         $studentIds = User::query()->whereIn('email', $this->demoStudentEmails($teacher))->pluck('id');
         if ($studentIds->isNotEmpty()) {
-            \App\Models\AiReciteAttempt::query()->whereIn('user_id', $studentIds)->delete();
-            \App\Models\MemorisationAssessment::query()->whereIn('user_id', $studentIds)->delete();
-            \App\Models\MemorisationProgress::query()->whereIn('user_id', $studentIds)->delete();
+            AiReciteAttempt::query()->whereIn('user_id', $studentIds)->delete();
+            MemorisationAssessment::query()->whereIn('user_id', $studentIds)->delete();
+            MemorisationProgress::query()->whereIn('user_id', $studentIds)->delete();
         }
 
         $removed = 0;

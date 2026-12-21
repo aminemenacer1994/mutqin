@@ -2,18 +2,27 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\ProcessStudentImportBatchJob;
 use App\Models\LearningGroup;
 use App\Models\LearningPlan;
 use App\Models\StudentImportBatch;
 use App\Models\TeacherAssignment;
 use App\Models\User;
+use App\Services\Organisations\GroupMembershipService;
+use App\Services\Organisations\StudentAccessAuthorizer;
+use App\Services\Organisations\StudentImportCommitService;
 use App\Services\Teacher\BetaDemoClassroomPlanter;
+use App\Services\Teacher\TeacherOnboardingMigration;
 use App\Support\BetaTeacherOnboarding;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Tests\Concerns\CreatesBetaTeachers;
 use Tests\TestCase;
 
@@ -73,6 +82,70 @@ class BetaTeacherOnboardingTest extends TestCase
         $this->assertGreaterThanOrEqual(BetaDemoClassroomPlanter::MIN_HOMEWORK * 10, TeacherAssignment::query()->where('teacher_id', $teacher->id)->count());
         $this->assertGreaterThanOrEqual(BetaDemoClassroomPlanter::MIN_LEARNING_PLANS * 10, LearningPlan::query()->where('teacher_id', $teacher->id)->count());
         $this->assertFalse(BetaTeacherOnboarding::state($teacher->fresh())['completed']);
+    }
+
+    public function test_dashboard_does_not_redirect_to_the_previous_asset_when_a_teacher_has_multiple_classes(): void
+    {
+        $teacher = $this->betaTeacher('multiple.classes@school.test')['user'];
+        $group = LearningGroup::factory()->create(['organisation_id' => $teacher->organisation_id]);
+        app(GroupMembershipService::class)->joinAsTeacher($teacher, $group);
+
+        $this->actingAs($teacher)
+            ->from('https://beta.mutqin.ai/sw.js')
+            ->get('/teacher')
+            ->assertOk()
+            ->assertViewIs('teacher.dashboard');
+
+        $this->assertSame(10, User::query()->whereIn('email', app(TeacherOnboardingMigration::class)->demoStudentEmails($teacher))->count());
+    }
+
+    public function test_dashboard_completes_a_partial_demo_roster_without_changing_sample_emails(): void
+    {
+        $teacher = $this->betaTeacher('partial.samples@school.test')['user'];
+        $migration = app(TeacherOnboardingMigration::class);
+        $batch = $migration->createNamedStudentBatch($teacher, Request::create('/', 'POST', [
+            'student_names' => TeacherOnboardingMigration::DEMO_NAMES[0],
+        ]));
+        app(StudentImportCommitService::class)->commit($teacher, $batch);
+
+        $this->actingAs($teacher)->from('https://beta.mutqin.ai/sw.js')->get('/teacher')->assertOk();
+        $this->get('/teacher')->assertOk();
+
+        $this->assertSame(10, User::query()->whereIn('email', $migration->demoStudentEmails($teacher))->count());
+        $this->assertSame(10, User::query()->where('email', 'like', '%@students.beta.mutqin.test')->count());
+        $this->assertDatabaseCount('student_import_batches', 2);
+    }
+
+    public function test_dashboard_sample_setup_finishes_when_normal_imports_use_the_queue(): void
+    {
+        Queue::fake();
+        config(['mutqin.student_import.queue_processing' => true]);
+        $teacher = $this->betaTeacher('queued.samples@school.test')['user'];
+
+        $this->actingAs($teacher)->from('https://beta.mutqin.ai/sw.js')->get('/teacher')->assertOk();
+
+        $this->assertSame(10, User::query()->whereIn('email', app(TeacherOnboardingMigration::class)->demoStudentEmails($teacher))->count());
+        Queue::assertNotPushed(ProcessStudentImportBatchJob::class);
+    }
+
+    public function test_demo_validation_failure_does_not_redirect_or_block_the_dashboard(): void
+    {
+        $teacher = $this->betaTeacher('sample.failure@school.test')['user'];
+        $errors = ['demo' => ['Sample import could not be completed.']];
+        $this->mock(TeacherOnboardingMigration::class)
+            ->shouldReceive('ensureBetaDemoClassroom')
+            ->twice()
+            ->andThrow(ValidationException::withMessages($errors));
+        Log::shouldReceive('warning')->twice()->with('Beta demo classroom setup failed.', [
+            'teacher_id' => $teacher->id,
+            'errors' => $errors,
+        ]);
+
+        foreach (['/sw.js', '/teacher'] as $previous) {
+            $this->actingAs($teacher)->from('https://beta.mutqin.ai'.$previous)
+                ->get('/teacher')->assertOk()->assertViewIs('teacher.dashboard');
+        }
+        $this->assertAuthenticatedAs($teacher);
     }
 
     public function test_registration_is_open_to_any_teacher_and_forces_the_teacher_role(): void
@@ -263,7 +336,7 @@ class BetaTeacherOnboardingTest extends TestCase
     {
         $teacher = $this->teacher();
         $this->continue();
-        $authorizer = app(\App\Services\Organisations\StudentAccessAuthorizer::class);
+        $authorizer = app(StudentAccessAuthorizer::class);
         $this->assertSame(10, $authorizer->authorizedStudentIds($teacher->fresh())->count());
         $this->postJson('/api/teacher/onboarding/students', ['student_name' => 'Practice Student', 'request_id' => (string) Str::uuid()])->assertCreated();
         $this->assertSame(11, $authorizer->authorizedStudentIds($teacher->fresh())->count());

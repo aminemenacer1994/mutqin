@@ -34,6 +34,7 @@ class StudentImportBatchService
         LearningGroup $group,
         ?array $files = null,
         ?string $pastedText = null,
+        bool $processSynchronously = false,
     ): StudentImportBatch {
         TeacherFeatures::abortUnlessEnabled();
         Gate::forUser($teacher)->authorize('manage', $group);
@@ -134,7 +135,11 @@ class StudentImportBatchService
             return $batch->refresh()->load('files');
         });
 
-        $this->processImportBatch($batch->id);
+        if ($processSynchronously) {
+            app(StudentImportProcessingService::class)->process($batch->id);
+        } else {
+            $this->processImportBatch($batch->id);
+        }
 
         return $batch->fresh()->load('files');
     }
