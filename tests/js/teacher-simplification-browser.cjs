@@ -85,11 +85,10 @@ async function main() {
     {
       await review.click(); await page.locator('.teacher-dialog').waitFor(); await inspect('review-homework')
       await page.setViewportSize({ width: 390, height: 844 })
-      const more = page.locator('.teacher-review-bar__more')
-      if (local && await more.count()) {
-        assert.equal(await more.getAttribute('open'), null)
-        await more.locator('summary').click()
-        await more.getByRole('button', { name: copy.teacher.task_request_revision, exact: true }).waitFor()
+      if (local) {
+        await page.getByRole('button', { name: copy.teacher.task_request_revision, exact: true }).waitFor()
+        const more = page.locator('.teacher-review-bar__more')
+        if (await more.count()) assert.equal(await more.getAttribute('open'), null)
         await inspect('review-actions')
       }
       await page.locator('.teacher-dialog .modal-header .btn-close').last().click()

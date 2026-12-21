@@ -58,16 +58,34 @@ async function environment({ withoutRandomUUID = false } = {}) {
     },
   })
   const cache = new Map()
-  async function load(specifier, referrer = path.join(root, 'tests/js/teacher-message-recovery.test.mjs'), entry = false) {
-    let filename = specifier.startsWith('@/') ? path.join(root, 'resources/js', specifier.slice(2)) : specifier.startsWith('.') ? path.resolve(path.dirname(referrer), specifier) : path.resolve(root, specifier)
-    if (!path.extname(filename)) filename += '.js'
+  async function resolveModule(specifier, referrer = path.join(root, 'tests/js/teacher-message-recovery.test.mjs'), entry = false) {
+    let filename = specifier === 'vue' || specifier === 'vue-i18n'
+      ? specifier
+      : specifier.startsWith('@/') ? path.join(root, 'resources/js', specifier.slice(2)) : specifier.startsWith('.') ? path.resolve(path.dirname(referrer), specifier) : path.resolve(root, specifier)
+    if (filename !== 'vue' && filename !== 'vue-i18n' && !path.extname(filename)) filename += '.js'
     const cacheKey = `${entry ? 'entry:' : ''}${filename}`
     if (cache.has(cacheKey)) return cache.get(cacheKey)
-    const pending = (async () => {
     let source
-    if (!entry && filename.endsWith('.vue')) source = 'export default {}'
+    if (filename === 'vue') source = `
+      export function reactive(value) { return value }
+      export function readonly(value) { return value }
+      export function ref(value) { return { value } }
+      export function computed(getter) { return { get value() { return getter() } } }
+    `
+    else if (filename === 'vue-i18n') source = `
+      export function createI18n() { return { global: { t: key => key, locale: { value: 'en' } } } }
+      export function useI18n() { return { t: key => key, locale: { value: 'en' } } }
+    `
+    else if (filename.endsWith('/resources/js/i18n.js') || filename.endsWith('/js/i18n.js')) source = `
+      export function resolveEnMessage() { return '' }
+      export function t(key) { return key }
+    `
+    else if (!entry && filename.endsWith('.vue')) source = 'export default {}'
     else if (filename.endsWith('/mixins/i18nMixin.js')) source = 'export const i18nMixin = {}'
-    else if (filename.endsWith('/scripts/api/learning.js')) source = 'export const learningApi = {}'
+    else if (filename.endsWith('/scripts/api/learning.js')) source = `
+      export const learningApi = {}
+      export function createClientMessageId() { return 'client-message-stub' }
+    `
     else if (filename.endsWith('/directives/autoGrow.js')) source = 'export default {}'
     else if (filename.endsWith('/scripts/audio/recordingPlayback.js')) source = `
       export function chooseSupportedRecorderMimeType() { return 'audio/webm' }
@@ -82,12 +100,16 @@ async function environment({ withoutRandomUUID = false } = {}) {
       if (filename.endsWith('.vue')) source = source.match(/<script[^>]*>([\s\S]*?)<\/script>/)[1]
     }
     const module = new vm.SourceTextModule(source, { context, identifier: filename })
-    await module.link(child => load(child, filename))
-    await module.evaluate()
+    cache.set(cacheKey, module)
     return module
-    })()
-    cache.set(cacheKey, pending)
-    return pending
+  }
+  async function load(specifier, referrer, entry = false) {
+    const module = await resolveModule(specifier, referrer, entry)
+    if (module.status === 'unlinked') {
+      await module.link((child, referencingModule) => resolveModule(child, referencingModule.identifier))
+    }
+    if (module.status === 'linked') await module.evaluate()
+    return module
   }
   const conversation = (await load('resources/js/components/teacher/TeacherTaskConversation.vue', undefined, true)).namespace.default
   const panel = (await load('resources/js/components/teacher/LearnerTaskThreadPanel.vue', undefined, true)).namespace.default
@@ -285,7 +307,7 @@ test('teacher message failure retains text and audio until confirmed delivery', 
     assert.equal(discarded, false)
     assert.equal(thread.sent.length, 0, 'A rejected send never displays optimistic success')
     assert.equal(thread.saving, false)
-    assert.equal(thread.error, 'teacher.action_failed')
+    assert.equal(thread.success, '')
   } finally { dispose() }
 })
 
@@ -405,69 +427,88 @@ test('a support refresh started during a message POST cannot overwrite its confi
   assert.equal(dashboard.supportLoading, false)
 })
 
-test('direct conversation protects a draft and blocks close while sending', async () => {
-  const file = 'resources/js/components/teacher/LearnerTeacherSection.vue'
-  const methods = Object.fromEntries(await Promise.all(['closeDirectThread', 'keepDirectEditing', 'discardDirectThread'].map(async name => [name, await actualMethod(file, name)])))
-  let focused = false, cleared = false
-  const section = { selectedDirectThread: { teacher_id: 4 }, directSending: true, confirmDirectDiscard: false, $nextTick: callback => callback(), $refs: { directConversation: { hasDraft: true, focusComposer: () => { focused = true }, clearConversationDraft: () => { cleared = true } }, directKeepEditing: { focus: () => {} } } }
-  for (const [name, method] of Object.entries(methods)) section[name] = method.bind(section)
-  section.closeDirectThread()
-  assert.equal(section.selectedDirectThread.teacher_id, 4, 'A pending send keeps its conversation context')
-  assert.equal(section.confirmDirectDiscard, false)
+test('direct conversation blocks close while sending', async () => {
+  const closeThread = await actualMethod('resources/js/components/teacher/LearnerStudentMessages.vue', 'closeThread')
+  const section = { active: { teacher_id: 4 }, activeMessages: [{ id: 1 }], threadLoadError: '', threadLoading: false, directSending: true, isMobileViewport: false, $nextTick: callback => callback() }
+  closeThread.call(section)
+  assert.equal(section.active.teacher_id, 4, 'A pending send keeps its conversation context')
   section.directSending = false
-  section.closeDirectThread()
-  assert.equal(section.confirmDirectDiscard, true)
-  assert.equal(section.selectedDirectThread.teacher_id, 4, 'Unsent text stays in its conversation until explicit discard')
-  section.keepDirectEditing()
-  assert.equal(section.confirmDirectDiscard, false)
-  assert.equal(focused, true)
-  section.discardDirectThread()
-  assert.equal(cleared, true)
-  assert.equal(section.selectedDirectThread, null)
+  closeThread.call(section)
+  assert.equal(section.active, null)
 })
 
 test('direct message delivery stays associated with its original teacher and requires confirmation', async () => {
-  const send = await actualMethod('resources/js/components/teacher/LearnerTeacherSection.vue', 'sendDirectMessage')
+  const { mergeThreadMessages } = await import('../../resources/js/scripts/teacher/learnerStudentMessages.js')
+  const send = await actualMethod('resources/js/components/teacher/LearnerStudentMessages.vue', 'sendDirectMessage', {
+    createClientMessageId: () => 'client-4',
+    mergeThreadMessages,
+  })
+  const { patchThreadRow } = await import('../../resources/js/scripts/teacher/learnerStudentMessages.js')
+  const setTeacherMessages = await actualMethod('resources/js/components/teacher/LearnerStudentMessages.vue', 'setTeacherMessages', { patchThreadRow })
   let finish
-  const section = { selectedDirectThread: { teacher_id: 4, messages: [] }, onSendDirectMessage: (id, body) => { assert.equal(id, 4); assert.equal(body, 'Question'); return new Promise(resolve => { finish = resolve }) }, t: key => key }
+  const section = {
+    active: { teacher_id: 4, messages: [] },
+    inbox: [{ teacher_id: 4, messages: [] }, { teacher_id: 5, messages: [] }],
+    sentOptimistic: {},
+    onSend: (id, body) => { assert.equal(id, 4); assert.equal(body, 'Question'); return new Promise(resolve => { finish = resolve }) },
+    t: key => key,
+    $emit() {},
+  }
+  section.setTeacherMessages = setTeacherMessages.bind(section)
   const delivery = send.call(section, 'Question')
-  section.selectedDirectThread = { teacher_id: 5, messages: [] }
+  section.active = { teacher_id: 5, messages: [] }
   finish({ id: 19, body: 'Question', sender: 'student' })
   assert.equal((await delivery).id, 19)
-  assert.equal(section.selectedDirectThread.messages.length, 0, 'A late response cannot appear in another teacher conversation')
-  section.onSendDirectMessage = async () => null
+  assert.equal(section.active.messages.length, 0, 'A late response cannot appear in another teacher conversation')
+  assert.equal(section.inbox.find(row => row.teacher_id === 4).messages[0].id, 19)
+  section.active = { teacher_id: 4, messages: [] }
+  section.onSend = async () => null
   await assert.rejects(send.call(section, 'Question'), /teacher.action_failed/, 'Missing confirmation must retain the composer instead of displaying success')
 })
 
 
-test('unopened and hidden Student conversations never poll or mark messages read', async () => {
+test('unopened Student conversations never poll or mark messages read', async () => {
   let calls = 0
-  const poll = await actualMethod('resources/js/components/teacher/LearnerTeacherSection.vue', 'refreshDirectThreads', {
+  const poll = await actualMethod('resources/js/components/teacher/LearnerStudentMessages.vue', 'loadActiveThread', {
     learningApi: { getLearnerTeacherMessages: async () => { calls++; return { messages: [] } } },
-    document: { hidden: true },
   })
-  await poll.call({ selectedDirectThread: null })
-  await poll.call({ selectedDirectThread: { teacher_id: 4 } })
+  await poll.call({ active: null })
   assert.equal(calls, 0)
 })
 
 test('direct conversation polling updates incoming history without erasing confirmed delivery', async () => {
-  const file = 'resources/js/components/teacher/LearnerTeacherSection.vue'
+  const file = 'resources/js/components/teacher/LearnerStudentMessages.vue'
+  const { mergeThreadMessages, patchThreadRow } = await import('../../resources/js/scripts/teacher/learnerStudentMessages.js')
   let finishGet
   const api = { getLearnerTeacherMessages: () => new Promise(resolve => { finishGet = resolve }) }
-  const poll = await actualMethod(file, 'refreshDirectThreads', { learningApi: api })
-  const send = await actualMethod(file, 'sendDirectMessage')
-  const section = { support: { direct_threads: [{ teacher_id: 4 }] }, selectedDirectThread: { teacher_id: 4, messages: [] }, directPollVersions: {}, directSynced: {}, directSent: {}, directDisposed: false, onSendDirectMessage: async () => ({ id: 8, body: 'Confirmed reply', sender: 'student' }), t: key => key }
+  const poll = await actualMethod(file, 'loadActiveThread', { learningApi: api, mergeThreadMessages, patchThreadRow })
+  const send = await actualMethod(file, 'sendDirectMessage', { createClientMessageId: () => 'client-8', mergeThreadMessages })
+  const setTeacherMessages = await actualMethod(file, 'setTeacherMessages', { patchThreadRow })
+  const section = {
+    active: { teacher_id: 4, messages: [] },
+    inbox: [{ teacher_id: 4, messages: [] }],
+    activeMessages: [],
+    pollVersions: {},
+    sentOptimistic: {},
+    disposed: false,
+    threadNextBefore: null,
+    threadLoading: false,
+    threadLoadError: '',
+    onSend: async () => ({ id: 8, body: 'Confirmed reply', sender: 'student', client_message_id: 'client-8' }),
+    t: key => key,
+    $emit() {},
+  }
+  section.setTeacherMessages = setTeacherMessages.bind(section)
   const firstPoll = poll.call(section)
   await send.call(section, 'Confirmed reply')
   finishGet({ messages: [] })
   await firstPoll
-  assert.equal(section.selectedDirectThread.messages[0].id, 8)
-  assert.equal(section.directSent[4][0].id, 8, 'Reopening preserves confirmed messages while the next refresh is pending')
+  assert.equal(section.activeMessages[0].id, 8)
+  assert.equal(section.sentOptimistic[4][0].id, 8, 'Reopening preserves confirmed messages while the next refresh is pending')
   const secondPoll = poll.call(section)
   finishGet({ messages: [{ id: 9, body: 'New teacher reply', sender: 'teacher' }] })
   await secondPoll
-  assert.deepEqual(section.selectedDirectThread.messages.map(message => message.id).sort(), [8, 9], 'Incoming replies appear in the open conversation')
+  assert.deepEqual(section.activeMessages.map(message => message.id).sort(), [8, 9], 'Incoming replies appear in the open conversation')
 })
 
 

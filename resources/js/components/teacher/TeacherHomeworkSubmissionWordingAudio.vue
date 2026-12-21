@@ -3,7 +3,7 @@
     v-if="showBlock"
     class="teacher-homework-submission-audio"
     :class="{ 'is-score-only': !audio && percent != null, [`is-${scoreTone}`]: percent != null }"
-    :aria-label="t('teacher.ai_word_match')"
+    :aria-label="t(mobileShell ? 'teacher.mobile_word_check' : 'teacher.ai_word_match')"
   >
     <TeacherAudioFeedbackPlayer
       v-if="audio"
@@ -13,7 +13,7 @@
     />
     <div v-if="percent != null" class="teacher-homework-submission-audio__match">
       <div class="teacher-homework-submission-audio__copy">
-        <span class="teacher-homework-submission-audio__label">{{ t('teacher.ai_word_match') }}</span>
+        <span class="teacher-homework-submission-audio__label">{{ t(mobileShell ? 'teacher.mobile_word_check' : 'teacher.ai_word_match') }}</span>
         <p class="teacher-homework-submission-audio__action">{{ actionLabel }}</p>
       </div>
       <strong class="teacher-homework-submission-audio__percent">{{ percent }}%</strong>
@@ -33,13 +33,14 @@
 
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
+import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
 import TeacherAudioFeedbackPlayer from './TeacherAudioFeedbackPlayer.vue'
 import { homeworkSubmissionReviewMedia } from '../../scripts/teacher/homeworkSubmissionReview'
 
 export default {
   name: 'TeacherHomeworkSubmissionWordingAudio',
   components: { TeacherAudioFeedbackPlayer },
-  mixins: [i18nMixin],
+  mixins: [i18nMixin, teacherViewportMixin],
   props: {
     evidence: { type: Object, default: null },
     lastAttempt: { type: Object, default: null },

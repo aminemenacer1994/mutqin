@@ -25,8 +25,13 @@ async function client(file) {
   const context = vm.createContext({ document, window: { location: { pathname: '/teacher', replace: () => redirected++ }, dispatchEvent: event => events.push(event.type) }, CustomEvent: class { constructor(type) { this.type = type } }, setTimeout, clearTimeout, URLSearchParams })
   const module = new vm.SourceTextModule(readFileSync(new URL(`../../resources/js/scripts/${file}`, import.meta.url), 'utf8'), { context })
   await module.link(specifier => new vm.SyntheticModule(
-    specifier === 'axios' ? ['default'] : specifier.includes('errorTracking') ? ['attachHttpErrorTracking'] : ['attachNetworkFailureEmitter'],
-    function () { this.setExport(specifier === 'axios' ? 'default' : specifier.includes('errorTracking') ? 'attachHttpErrorTracking' : 'attachNetworkFailureEmitter', specifier === 'axios' ? axios : () => {}) }, { context },
+    specifier === 'axios' ? ['default'] : specifier.includes('errorTracking') ? ['attachHttpErrorTracking'] : specifier.includes('sessionExpiredUi') ? ['markTeacherSessionExpiredUi'] : ['attachNetworkFailureEmitter'],
+    function () {
+      if (specifier === 'axios') this.setExport('default', axios)
+      else if (specifier.includes('errorTracking')) this.setExport('attachHttpErrorTracking', () => {})
+      else if (specifier.includes('sessionExpiredUi')) this.setExport('markTeacherSessionExpiredUi', () => {})
+      else this.setExport('attachNetworkFailureEmitter', () => {})
+    }, { context },
   ))
   await module.evaluate()
   return { readCalls: () => readCalls, resolveRead, module: module.namespace, handlers, document, events, redirected: () => redirected, refreshed: () => refreshed }

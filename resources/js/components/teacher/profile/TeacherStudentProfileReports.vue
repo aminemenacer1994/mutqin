@@ -99,13 +99,14 @@
 import { teacherErrorMessage } from '../../../scripts/teacher/errors'
 import { shallowRef } from 'vue'
 import { i18nMixin } from '../../../mixins/i18nMixin'
+import { teacherViewportMixin } from '../../../mixins/teacherViewportMixin'
 import { learningApi } from '../../../scripts/api/learning'
 import ParentSimpleBarChart from '../../parent/ParentSimpleBarChart.vue'
 
 export default {
   name: 'TeacherStudentProfileReports',
   components: { ParentSimpleBarChart },
-  mixins: [i18nMixin],
+  mixins: [i18nMixin, teacherViewportMixin],
   props: {
     studentId: { type: Number, required: true },
     embedded: { type: Boolean, default: false },
@@ -166,7 +167,7 @@ export default {
       const feedback = this.strengths.map((item) => (typeof item === 'string' ? item : item?.label)).filter(Boolean).join(' · ')
       if (feedback) facts.push({ id: 'feedback', label: this.t('teacher.feedback'), value: feedback })
       const recitation = Number(this.summary.scored_checks || 0) >= 2 ? this.wordingMetric(this.summary) : ''
-      if (recitation) facts.push({ id: 'recitation', label: this.t('teacher.ai_word_match'), value: recitation })
+      if (recitation) facts.push({ id: 'recitation', label: this.t(this.mobileShell ? 'teacher.mobile_word_check' : 'teacher.ai_word_match'), value: recitation })
       return facts
     },
     overviewStats() {

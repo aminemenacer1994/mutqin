@@ -6,7 +6,7 @@
     :busy="busy"
     :dirty="Boolean(name || (!practiceEmails && email))"
     compact
-    size="sm"
+    :size="mobileShell ? 'lg' : 'sm'"
     class="teacher-add-student is-flow"
     @close="$emit('close')"
   >

@@ -130,3 +130,8 @@
   border-radius: 0;
   background: transparent;
 }
+
+/* Blade navbar still renders "Logout" until the next full page load. */
+html[data-teacher-session-expired] body.mutqin-teacher-beta .navbar-quick-actions .app-auth-links--bar {
+  display: none !important;
+}

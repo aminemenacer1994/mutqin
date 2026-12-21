@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { attachHttpErrorTracking } from '../observability/errorTracking'
+import { markTeacherSessionExpiredUi } from '../teacher/sessionExpiredUi'
 import { attachNetworkFailureEmitter } from '../../utils/networkStatus'
 
 /**
@@ -122,6 +123,7 @@ http.interceptors.response.use(
       // instead of leaving several protected API requests failing in place.
       authRedirectStarted = true
       if (window.location.pathname.startsWith('/teacher')) {
+        markTeacherSessionExpiredUi()
         window.dispatchEvent(new CustomEvent('mutqin:teacher-session-expired'))
       } else {
         window.location.replace('/login')

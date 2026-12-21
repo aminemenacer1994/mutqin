@@ -179,6 +179,7 @@ import { teacherErrorMessage } from '../../scripts/teacher/errors'
 import ProfileAvatar from '../shared/ProfileAvatar.vue'
 import ProfileAvatarSettings from '../shared/ProfileAvatarSettings.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
+import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
 import { metricScopeText, studentHomeworkHeaderLine } from '../../scripts/teacher/homeworkMonitor'
 import { TEACHER_ACCOUNT_TABS } from '../../scripts/teacher/constants'
 import { learningApi } from '../../scripts/api/learning'
@@ -187,7 +188,7 @@ import TeacherDialog from './TeacherDialog.vue'
 export default {
   name: 'TeacherSettingsSection',
   components: { ProfileAvatar, ProfileAvatarSettings, TeacherDialog },
-  mixins: [i18nMixin],
+  mixins: [i18nMixin, teacherViewportMixin],
   props: {
     teacher: { type: Object, default: null },
     teacherBeta: { type: Boolean, default: false },

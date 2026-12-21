@@ -276,14 +276,15 @@ class LearningPlanImportTest extends TestCase
         $this->assertSame(0, TeacherAssignmentRecipient::query()->where('status', AssignmentStatus::Completed->value)->count());
         $this->assertSame(0, LearningPlan::query()->where('student_id', User::query()->where('email', 'hidden@example.test')->value('id'))->count());
 
-        $learner = app(TeacherDashboardService::class)->learnerSupport($students['sara'])['learning_plan'];
-        $this->assertSame('December Hifz', $learner['title']);
+        $support = app(TeacherDashboardService::class)->learnerSupport($students['sara']);
+        $learner = collect($support['circle']['learning_plans'] ?? [])->firstWhere('title', 'December Hifz');
+        $this->assertIsArray($learner);
         $this->assertSame('Memorise the opening', $learner['student_goal']);
         $this->assertSame(0, $learner['progress']['completed']);
         $this->assertSame(3, $learner['progress']['total']);
         $this->assertSame('Listen then recite', $learner['items'][0]['instructions']);
         $this->assertNotSame('completed', $learner['items'][0]['task_status']);
-        $this->assertSame(LearningPlanStatus::Draft, LearningPlan::query()->where('title', 'Layla tajweed')->first()->status);
+        $this->assertSame(LearningPlanStatus::Active, LearningPlan::query()->where('title', 'Layla revision')->firstOrFail()->status);
     }
 
     public function test_a_student_cannot_import_learning_plans(): void

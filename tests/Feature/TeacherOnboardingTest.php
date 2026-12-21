@@ -73,11 +73,10 @@ class TeacherOnboardingTest extends TestCase
         $this->post(route('logout'));
 
         $this->post(route('register'), $this->registration('Student Learner', 'student-role@example.com', 'student'))
-            ->assertRedirect(route('memorisation'));
+            ->assertRedirect(route('onboarding.connections'));
 
-        $this->get(route('memorisation'))
-            ->assertOk()
-            ->assertSee('data-pwa-after-account', false);
+        $this->get(route('onboarding.connections'))
+            ->assertOk();
 
         $this->post(route('logout'));
 
@@ -89,11 +88,10 @@ class TeacherOnboardingTest extends TestCase
         $this->get(route('register'))
             ->assertOk()
             ->assertSee('class="auth-page"', false)
-            ->assertDontSee('role="progressbar"', false)
-            ->assertDontSee('class="auth-link" data-register-back', false)
-            ->assertDontSee('class="auth-role__mark"', false)
-            ->assertDontSee('id="mutqin-ios-pwa"', false)
-            ->assertDontSee('btn-outline-secondary btn-sm mt-2" data-register-back', false);
+            ->assertSee('id="register-form"', false)
+            ->assertSee('data-register-progress', false)
+            ->assertDontSee('class="auth-page auth-page--compact"', false)
+            ->assertDontSee(__('ui.teacher_onboarding_environment_title'), false);
     }
 
     public function test_setup_persists_steps_back_skip_refresh_and_dashboard_access(): void
@@ -537,7 +535,7 @@ class TeacherOnboardingTest extends TestCase
             ->assertDontSee('id="teacher-onboarding-student-names"', false);
     }
 
-    public function test_name_confirm_with_a_classroom_still_refuses_accounts_without_email(): void
+    public function test_name_confirm_with_a_classroom_creates_a_practice_student_without_a_real_email(): void
     {
         Mail::fake();
         [$teacher, $group] = $this->managedClassroom('1_10');
@@ -572,14 +570,14 @@ class TeacherOnboardingTest extends TestCase
                 'action' => 'confirm',
                 'names' => ['Yusuf Ali'],
                 'hifz_category' => 'sabqi',
-            ])->assertRedirect(route('teacher.onboarding'))
-            ->assertSessionHasErrors('names');
+            ])->assertRedirect(route('teacher.dashboard'));
 
-        $this->assertSame($before, User::query()->count());
-        $this->assertSame(0, StudentImportBatch::query()->count());
-        $this->assertSame(0, TeacherAssignment::query()->count());
+        $created = User::query()->where('name', 'Yusuf Ali')->firstOrFail();
+        $this->assertSame($before + 1, User::query()->count());
+        $this->assertStringEndsWith('@students.beta.mutqin.test', (string) $created->email);
+        $this->assertTrue($created->isStudent());
         $this->assertSame(0, LearningGroupInvitation::query()->count());
-        $this->assertSame('in_progress', $teacher->fresh()->teacher_onboarding['status']);
+        $this->assertSame('completed', $teacher->fresh()->teacher_onboarding['status']);
         Mail::assertNothingSent();
     }
 

@@ -36,9 +36,9 @@ test('loading and homework screens do not flash empty counts or duplicate headin
   const addStudent = readFileSync(new URL('../../resources/js/components/teacher/TeacherAddStudent.vue', import.meta.url), 'utf8')
   const dashboard = readFileSync(new URL('../../resources/js/views/TeacherDashboard.vue', import.meta.url), 'utf8')
 
-  assert.match(students, /v-if="!showBlockingLoad"/)
+  assert.match(students, /TeacherWorkspaceSkeleton v-if="showBlockingLoad"/)
   assert.match(students, /!showBlockingLoad && !students\.length/)
-  assert.match(assignments, /v-if="!\(loading && !rows\.length\)"/)
+  assert.match(assignments, /TeacherWorkspaceSkeleton v-if="loading && !rows\.length"/)
   assert.equal(assignments.includes('teacher.task_detail_breakdown_title'), false)
   assert.match(assignments, /TeacherHomeworkStudentProgressField/)
   assert.match(assignments, /recordingRequired: Boolean\(assignment\.recording_required\)/)

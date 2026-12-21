@@ -3,10 +3,10 @@
     <header class="teacher-page-header teacher-page-header--actions">
       <div><h1 class="teacher-page-header__title">{{ t('teacher.nav_students') }}<BetaTeacherTip section="students" /></h1></div>
       <div class="teacher-page-header__aside d-flex flex-wrap align-items-center gap-2">
-        <button type="button" class="btn btn-primary btn-sm" data-tour="teacher-add-student" @click="$emit('add-student')"><i class="bi bi-person-plus" aria-hidden="true"></i>{{ t('beta_setup.add') }}</button>
-        <button v-if="!hideImport" type="button" class="btn btn-outline-secondary btn-sm" data-tour="teacher-import-students" @click="$emit('import-students')">
+        <button type="button" class="btn btn-primary btn-sm" data-tour="teacher-add-student" @click="$emit('add-student')"><i class="bi bi-person-plus" aria-hidden="true"></i>{{ t(mobileShell ? 'teacher.mobile_add' : 'beta_setup.add') }}</button>
+        <button v-if="!hideImport" type="button" class="btn btn-outline-secondary btn-sm" data-tour="teacher-import-students" :aria-label="t('teacher.import_title')" @click="$emit('import-students')">
           <i class="bi bi-upload" aria-hidden="true"></i>
-          {{ t('teacher.import_title') }}
+          <span :class="{ 'visually-hidden': mobileShell }">{{ t('teacher.import_title') }}</span>
         </button>
       </div>
     </header>

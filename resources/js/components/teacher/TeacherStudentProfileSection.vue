@@ -7,6 +7,15 @@
       <header class="card teacher-profile-hero teacher-profile-hero--compact">
         <div class="card-body teacher-profile-hero__body">
           <div class="teacher-profile-hero__identity">
+            <button
+              v-if="mobileShell"
+              type="button"
+              class="btn btn-outline-secondary teacher-profile-hero__back"
+              :aria-label="t('teacher.back_to_students')"
+              @click="$emit('back')"
+            >
+              <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            </button>
             <ProfileAvatar
               class="teacher-profile-hero__avatar"
               :name="profile.student.name"
@@ -173,6 +182,7 @@
 import BetaTeacherTip from './BetaTeacherTip.vue'
 import ProfileAvatar from '../shared/ProfileAvatar.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
+import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
 import { resolveTaskLifecycle, TASK_LIFECYCLE, taskIsOverdue } from '../../scripts/teacher/taskState'
 import TeacherEmpty from './TeacherEmpty.vue'
 import TeacherFeedback from './TeacherFeedback.vue'
@@ -199,7 +209,7 @@ export default {
     TeacherStudentProfilePlan,
     TeacherWorkspaceSkeleton,
   },
-  mixins: [i18nMixin],
+  mixins: [i18nMixin, teacherViewportMixin],
   props: {
     teacherBeta: { type: Boolean, default: false },
     viewerTimeZone: { type: String, default: '' },

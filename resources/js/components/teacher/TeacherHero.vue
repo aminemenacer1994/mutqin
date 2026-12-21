@@ -13,7 +13,7 @@
       </div>
       <div class="teacher-hero__actions">
         <button type="button" class="btn btn-primary" data-sandbox-tour="teacher-new-assignment" @click="$emit('create-assignment')">
-          <i class="bi bi-plus-lg" aria-hidden="true"></i>{{ t(mobileShell ? 'teacher.profile_assign_homework' : 'teacher.assign_task') }}
+          <i class="bi bi-plus-lg" aria-hidden="true"></i>{{ t(mobileShell ? 'teacher.mobile_assign' : 'teacher.assign_task') }}
         </button>
 
       </div>

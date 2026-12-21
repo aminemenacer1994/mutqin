@@ -324,6 +324,7 @@ import { createResourceCache } from '../scripts/navigation/resourceCache'
 import BetaTeacherChecklist from '../components/teacher/BetaTeacherChecklist.vue'
 import TeacherWorkspaceTour from '../components/teacher/TeacherWorkspaceTour.vue'
 import { resumeTeacherTourStep } from '../scripts/teacher/workspaceTour'
+import { markTeacherSessionExpiredUi } from '../scripts/teacher/sessionExpiredUi'
 
 export default {
   name: 'TeacherDashboard',
@@ -461,6 +462,7 @@ export default {
     )
 
     const onSessionExpired = () => {
+      markTeacherSessionExpiredUi()
       dashboard.sessionExpired.value = true
       sectionSnapshots.invalidate()
       dashboard.loading.value = false

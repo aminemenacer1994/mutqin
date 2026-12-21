@@ -431,6 +431,29 @@
               </TeacherPlaybackSideSection>
 
               <TeacherPlaybackSideSection
+                v-model:open="sidePanelOpen.response"
+                :title="t('teacher.playback_feedback')"
+                tone="response"
+                :aria-label="t('teacher.playback_feedback')"
+              >
+                <p class="teacher-playback__hint">{{ t('teacher.playback_feedback_optional') }}</p>
+                <div v-if="payload.review?.feedback" class="teacher-playback__saved-feedback">
+                  <p v-if="payload.review.feedback.body" class="teacher-playback__saved">{{ payload.review.feedback.body }}</p>
+                </div>
+                <label class="teacher-playback__field">
+                  <span class="visually-hidden">{{ t('teacher.playback_feedback') }}</span>
+                  <textarea v-model="feedback" rows="2" maxlength="2000" :placeholder="t('teacher.playback_feedback_placeholder')" :disabled="Boolean(saving)"></textarea>
+                </label>
+                <div class="teacher-playback__action-row">
+                  <TeacherVoiceNoteControls ref="voice" :disabled="Boolean(saving)" @state-change="voiceState = $event" />
+                  <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="Boolean(saving) || (!feedback.trim() && !voiceState.hasRecording) || voiceState.active" @click="sendFeedback">
+                    <i class="bi bi-send" aria-hidden="true"></i>
+                    {{ saving === 'feedback' ? t('teacher.saving') : t('teacher.playback_send_feedback') }}
+                  </button>
+                </div>
+              </TeacherPlaybackSideSection>
+
+              <TeacherPlaybackSideSection
                 v-if="payload.suggested_revision || payload.review?.revision"
                 v-model:open="sidePanelOpen.revision"
                 :title="t('teacher.playback_assign_revision')"
@@ -461,29 +484,6 @@
                 </button>
                 <p v-if="payload.review?.revision" class="teacher-playback__saved">{{ t('teacher.playback_revision_sent') }}<template v-if="assignedRevisionLabel"><br>{{ assignedRevisionLabel }}</template></p>
                 <p v-if="followUpLabel" class="teacher-playback__hint">{{ followUpLabel }}</p>
-              </TeacherPlaybackSideSection>
-
-              <TeacherPlaybackSideSection
-                v-model:open="sidePanelOpen.response"
-                :title="t('teacher.playback_feedback')"
-                tone="response"
-                :aria-label="t('teacher.playback_feedback')"
-              >
-                <p class="teacher-playback__hint">{{ t('teacher.playback_feedback_optional') }}</p>
-                <div v-if="payload.review?.feedback" class="teacher-playback__saved-feedback">
-                  <p v-if="payload.review.feedback.body" class="teacher-playback__saved">{{ payload.review.feedback.body }}</p>
-                </div>
-                <label class="teacher-playback__field">
-                  <span class="visually-hidden">{{ t('teacher.playback_feedback') }}</span>
-                  <textarea v-model="feedback" rows="2" maxlength="2000" :placeholder="t('teacher.playback_feedback_placeholder')" :disabled="Boolean(saving)"></textarea>
-                </label>
-                <div class="teacher-playback__action-row">
-                  <TeacherVoiceNoteControls ref="voice" :disabled="Boolean(saving)" @state-change="voiceState = $event" />
-                  <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="Boolean(saving) || (!feedback.trim() && !voiceState.hasRecording) || voiceState.active" @click="sendFeedback">
-                    <i class="bi bi-send" aria-hidden="true"></i>
-                    {{ saving === 'feedback' ? t('teacher.saving') : t('teacher.playback_send_feedback') }}
-                  </button>
-                </div>
               </TeacherPlaybackSideSection>
 
               </div>

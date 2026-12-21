@@ -156,6 +156,7 @@ import { computed, ref, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { http } from '../scripts/api/learning'
 import { teacherErrorMessage } from '../scripts/teacher/errors'
+import { markTeacherSessionExpiredUi } from '../scripts/teacher/sessionExpiredUi'
 import { pushAppToast } from '../utils/appToast'
 import TeacherSignInState from '../components/teacher/TeacherSignInState.vue'
 import BetaTeacherJourney from '../components/teacher/BetaTeacherJourney.vue'
@@ -217,6 +218,7 @@ function stageFromState(step) {
 }
 
 function expireSession() {
+  markTeacherSessionExpiredUi()
   sessionExpired.value = true
 }
 
@@ -254,7 +256,10 @@ async function run(action) {
   try {
     await action()
   } catch (err) {
-    if (err?.response?.status === 401) sessionExpired.value = true
+    if (err?.response?.status === 401) {
+      markTeacherSessionExpiredUi()
+      sessionExpired.value = true
+    }
     error.value = teacherErrorMessage(err, t)
   } finally {
     busy.value = false

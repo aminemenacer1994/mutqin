@@ -1,6 +1,6 @@
 <template>
   <div class="teacher-table-shell teacher-table-shell--students" :class="{ 'is-compact': compact }">
-    <div class="teacher-student-cards" role="list" :aria-label="t('teacher.nav_students')">
+    <div v-if="mobileShell" class="teacher-student-cards" role="list" :aria-label="t('teacher.nav_students')">
       <article v-for="student in students" :key="`mobile-${student.id}`" class="teacher-student-card" :class="rowClasses(student)" role="listitem">
         <button type="button" class="teacher-mobile-student-row" :aria-label="t('teacher.open_profile_for', { name: student.name })" @click="$emit('open', student.id)">
           <ProfileAvatar :name="student.name" :avatar-url="student.avatar_url" :initials="student.avatar_initials" size="sm" />
@@ -13,7 +13,7 @@
         <button v-if="archivedView" type="button" class="btn btn-outline-secondary btn-sm" @click="$emit('restore', student.id)">{{ t('teacher.student_restore') }}</button>
       </article>
     </div>
-  <div class="teacher-table-wrap" role="region" :aria-label="t('teacher.student_table_region')">
+  <div v-if="desktopShell" class="teacher-table-wrap" role="region" :aria-label="t('teacher.student_table_region')">
     <table class="table align-middle mb-0 teacher-table teacher-table--students" :aria-label="t('teacher.nav_students')">
       <thead class="table-light">
         <tr>
@@ -102,6 +102,7 @@
 <script>
 import { TEACHER_TASK_TYPES } from '../../scripts/teacher/taskTypes'
 import { i18nMixin } from '../../mixins/i18nMixin'
+import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
 import ProfileAvatar from '../shared/ProfileAvatar.vue'
 import { attentionReasonTags, studentInitial } from '../../scripts/teacher/formatters'
 import { metricScopeText, monitorAttendanceKey, monitorOutstanding, monitorRatio, withMetricScope } from '../../scripts/teacher/homeworkMonitor'
@@ -113,7 +114,7 @@ import {
 export default {
   name: 'TeacherStudentTable',
   components: { ProfileAvatar },
-  mixins: [i18nMixin],
+  mixins: [i18nMixin, teacherViewportMixin],
   props: {
     students: { type: Array, default: () => [] },
     formatWhen: { type: Function, required: true },

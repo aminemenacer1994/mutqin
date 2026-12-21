@@ -14,7 +14,7 @@
       <div class="teacher-page-header__aside d-flex flex-wrap align-items-center gap-2">
         <button type="button" class="btn btn-primary btn-sm teacher-task-add" data-tour="teacher-new-assignment" @click="$emit('new')">
           <i class="bi bi-plus-lg" aria-hidden="true"></i>
-          {{ t(mobileShell ? 'teacher.profile_assign_homework' : 'teacher.add_task') }}
+          {{ t(mobileShell ? 'teacher.mobile_assign' : 'teacher.add_task') }}
         </button>
       </div>
     </header>
@@ -161,6 +161,7 @@
                   @click.stop="toggleTaskMenu(item, 'card', $event)"
                 />
               </div>
+              <i class="bi bi-chevron-right teacher-task-row__go" aria-hidden="true"></i>
             </span>
           </div>
         </article>
@@ -273,6 +274,11 @@
         >{{ detailStatusLabel }}</span>
       </template>
       <template v-if="detailItem && detailItem.recipientPayload">
+        <TeacherHomeworkSubmissionWordingAudio
+          v-if="detailPhase === 'submitted' || detailPhase === 'done'"
+          :evidence="detailItem.evidence"
+          :last-attempt="detailItem.recipientPayload?.last_attempt"
+        />
         <section class="teacher-homework-detail__section">
           <TeacherTaskDetailBreakdown
             :show-status="detailPhase === 'done'"
@@ -314,10 +320,6 @@
           :aria-label="t('teacher.task_give_feedback')"
         >
           <template v-if="detailPhase === 'submitted'">
-            <TeacherHomeworkSubmissionWordingAudio
-              :evidence="detailItem.evidence"
-              :last-attempt="detailItem.recipientPayload?.last_attempt"
-            />
             <TeacherPreviousPassageFeedback
               v-if="previousPassageFeedback(detailItem)"
               :feedback="previousPassageFeedback(detailItem)"
@@ -357,10 +359,6 @@
             <TeacherFeedback :message="reviewError" />
           </template>
           <template v-else-if="detailPhase === 'done'">
-            <TeacherHomeworkSubmissionWordingAudio
-              :evidence="detailItem.evidence"
-              :last-attempt="detailItem.recipientPayload?.last_attempt"
-            />
             <ul v-if="previousAttempts(detailItem).length > 1" class="teacher-homework-detail__attempts list-unstyled">
               <li v-for="attempt in previousAttempts(detailItem)" :key="attempt.attempt_id || attempt.n">
                 <span>{{ t('teacher.learner_attempt_row', { n: attempt.n }) }}</span>
@@ -540,7 +538,7 @@ import { teacherErrorMessage } from '../../scripts/teacher/errors'
 import TeacherFeedback from './TeacherFeedback.vue'
 import BetaTeacherTip from './BetaTeacherTip.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
-import { assignmentDisplayLabel, isTajweedTeacherTask } from '../../scripts/teacher/taskTypes'
+import { assignmentDisplayLabel, assignmentPlainLabel, isTajweedTeacherTask } from '../../scripts/teacher/taskTypes'
 import { assignmentHeadline, assignmentPassageKey, assignmentProgressLabel, formatTeacherWhen, studentInitial } from '../../scripts/teacher/formatters'
 import {
   TASK_STATE,
@@ -829,7 +827,7 @@ export default {
           return {
             key: `${assignment.id}-${recipient.id}`,
             kind: assignment.kind,
-            categoryLabel: assignmentDisplayLabel(assignment, this.t.bind(this)),
+            categoryLabel: (this.mobileShell ? assignmentPlainLabel : assignmentDisplayLabel)(assignment, this.t.bind(this)),
             recordingRequired: Boolean(assignment.recording_required),
             title,
             studentId: recipient.student_id,

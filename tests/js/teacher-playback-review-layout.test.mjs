@@ -27,7 +27,7 @@ assert.match(template, /!hasAudio[\s\S]*btn btn-primary btn-sm[\s\S]*recording_r
 assert.match(template, /workflowStep === 2[\s\S]*teacher-playback__mark/, 'Complete review stays on the final step')
 assert.doesNotMatch(template, /tone="private"/, 'Private note is not shown in the review')
 assert.match(template, /playback_ai_wording_only/, 'AI flags stay distinct from Tajweed and pronunciation')
-assert.doesNotMatch(template, /wordingFormula/, 'Wording shows percent only, not a formula')
+assert.match(template, /checkerScore/, 'Wording summary shows the existing percent score')
 assert.match(template, /playback_heard_live/, 'A teacher can record a live hearing')
 assert.match(template, /playback_listen_first/, 'A recording asks the teacher to listen first')
 assert.match(template, /playback_sound_needs_evidence/, 'Evidence notice appears when Tajweed or pronunciation is still unverified')

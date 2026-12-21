@@ -127,6 +127,7 @@ export default {
           })
         }
         this.syncDialogViewport()
+        this.$nextTick(() => this.syncSafeArea())
         setModalScrollLock(this, value)
         if (!value && this.returnFocusEl) {
           const target = this.returnFocusEl
@@ -157,6 +158,33 @@ export default {
     captureInput(event) {
       const input = event.target
       if (input?.matches?.('textarea, input:not([type="range"]), select') && !this.inputSnapshot.has(input)) this.inputSnapshot.set(input, input.value)
+      if (input?.matches?.('textarea, input, select')) {
+        window.setTimeout(() => {
+          input.scrollIntoView?.({ block: 'center', inline: 'nearest' })
+        }, 280)
+      }
+    },
+    syncSafeArea() {
+      const root = this.$refs.root
+      if (!root || typeof document === 'undefined') return
+      const probe = document.createElement('div')
+      probe.setAttribute('aria-hidden', 'true')
+      probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);'
+      document.body.appendChild(probe)
+      const style = getComputedStyle(probe)
+      let top = parseFloat(style.paddingTop) || 0
+      let bottom = parseFloat(style.paddingBottom) || 0
+      probe.remove()
+      if (top < 1 && this.needsIosSafeFallback()) top = 54
+      if (bottom < 1 && this.needsIosSafeFallback()) bottom = 20
+      root.style.setProperty('--teacher-safe-top', `${Math.round(top)}px`)
+      root.style.setProperty('--teacher-safe-bottom', `${Math.round(bottom)}px`)
+    },
+    needsIosSafeFallback() {
+      if (typeof navigator === 'undefined' || typeof window === 'undefined') return false
+      const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+      if (!ios) return false
+      return Math.max(window.screen?.height || 0, window.screen?.width || 0) >= 812
     },
     requestClose() {
       if (this.busy) return
@@ -186,8 +214,9 @@ export default {
         this.keyboardFrame = null
         return
       }
-      const narrow = window.matchMedia?.('(max-width: 767.98px)').matches
+      const narrow = window.matchMedia?.('(max-width: 991.98px)').matches
       const viewport = window.visualViewport
+      this.syncSafeArea()
       if (!narrow || !viewport || window.innerHeight - viewport.height < 120) {
         this.keyboardFrame = null
         return

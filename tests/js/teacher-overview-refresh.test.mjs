@@ -15,7 +15,7 @@ function dashboard() {
     navCache: { touch() {} }, pushAppToast() {},
     learningApi: { getTeacherOverview: () => { calls++; return response } },
     loadAttentionPreview: async () => {}, classifyRequestFailure: () => 'network',
-    teacherErrorMessage: () => 'Could not load', t: key => key,
+    teacherErrorMessage: () => 'Could not load', markTeacherSessionExpiredUi() {}, t: key => key,
   })
   vm.runInContext(`${loader}\nthis.load = loadOverview`, context)
   return { ...state, load: context.load, resolve, reject, calls: () => calls }

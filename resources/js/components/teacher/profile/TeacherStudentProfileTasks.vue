@@ -112,6 +112,11 @@
         >{{ detailStatusLabel }}</span>
       </template>
     <article v-if="selectedAssignment" class="teacher-student-tasks__detail" :aria-label="selectedTitle">
+      <TeacherHomeworkSubmissionWordingAudio
+        v-if="detailPhase === 'submitted' || detailPhase === 'done'"
+        :evidence="selectedAssignment?.evidence"
+        :last-attempt="selectedAssignment?.last_attempt"
+      />
       <section class="teacher-homework-detail__section">
         <TeacherTaskDetailBreakdown
           :show-status="detailPhase === 'done'"
@@ -152,11 +157,6 @@
             <p v-if="selectedSelfAssessment.note || selectedSelfAssessment.help_request">{{ selectedSelfAssessment.note || selectedSelfAssessment.help_request }}</p>
           </div>
         </section>
-        <TeacherHomeworkSubmissionWordingAudio
-          v-if="detailPhase === 'submitted' || detailPhase === 'done'"
-          :evidence="selectedAssignment?.evidence"
-          :last-attempt="selectedAssignment?.last_attempt"
-        />
         <TeacherPreviousPassageFeedback
           v-if="previousPassageFeedback(selectedAssignment)"
           :feedback="previousPassageFeedback(selectedAssignment)"
@@ -313,7 +313,7 @@ import {
   assignmentRequirementLabel,
 } from '../../../scripts/teacher/formatters'
 import { wordingScoreFromWords } from '../../../scripts/teacher/wordingMatchScore'
-import { assignmentDisplayLabel, withoutTajweedTeacherTasks } from '../../../scripts/teacher/taskTypes'
+import { assignmentDisplayLabel, assignmentPlainLabel, withoutTajweedTeacherTasks } from '../../../scripts/teacher/taskTypes'
 import {
   resolveDisplayTaskState,
   resolveTaskLifecycle,
@@ -618,7 +618,7 @@ export default {
           id: 'type',
           icon: 'bi-journal-bookmark',
           label: this.t('teacher.hifz_task_type'),
-          value: assignmentDisplayLabel(assignment, this.t.bind(this)) || '—',
+          value: (this.mobileShell ? assignmentPlainLabel : assignmentDisplayLabel)(assignment, this.t.bind(this)) || '—',
         },
         { id: 'due', icon: 'bi-calendar-event', label: this.t('teacher.due'), value: this.selectedDue },
       ]
@@ -700,7 +700,7 @@ export default {
         key: item.id,
         source: item,
         icon: assignment.kind === 'ai_recite' ? 'bi bi-mic' : 'bi bi-journal-text',
-        typeLabel: assignmentDisplayLabel(assignment, this.t.bind(this)),
+        typeLabel: (this.mobileShell ? assignmentPlainLabel : assignmentDisplayLabel)(assignment, this.t.bind(this)),
         title: assignmentHeadline(assignment, `${assignment.surah_name || this.t('teacher.surah')} ${assignment.ayah_start}–${assignment.ayah_end}`),
         assigned,
         due,

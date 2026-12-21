@@ -73,7 +73,7 @@
           <label class="form-label" :for="`${formId}-category`">{{ t('teacher.hifz_task_type') }}</label>
           <select :id="`${formId}-category`" ref="categoryField" class="form-select" :value="form.task_type || ''" required @change="onTaskTypeChange($event.target.value)">
             <option value="" disabled>{{ t('teacher.hifz_choose_type') }}</option>
-            <option v-for="type in taskTypes" :key="type.id" :value="type.id">{{ t(type.labelKey) }}</option>
+            <option v-for="type in taskTypes" :key="type.id" :value="type.id">{{ mobileShell ? teacherTaskTypePlainLabel(type.id, t) : t(type.labelKey) }}</option>
           </select>
         </div>
         <div class="teacher-form-field teacher-form-field--half">
@@ -180,6 +180,7 @@ import {
   applyTeacherTaskType,
   defaultAyahRange,
   teacherTaskTypesForForm,
+  teacherTaskTypePlainLabel,
   TEACHER_TASK_TYPES,
 } from '../../scripts/teacher/taskTypes'
 import { filterStudentDirectory, normalizeStudentSearchQuery } from '../../scripts/teacher/studentDirectory'
@@ -289,6 +290,9 @@ export default {
     planPrefillNote() {
       if (this.editing || this.form.lesson_fields_edited || !this.form.plan_prefilled) return ''
       return this.t('teacher.task_plan_prefill_note')
+    },
+    teacherTaskTypePlainLabel() {
+      return teacherTaskTypePlainLabel
     },
     taskTypes() {
       return teacherTaskTypesForForm(this.form.task_type)

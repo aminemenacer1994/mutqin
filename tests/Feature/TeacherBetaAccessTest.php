@@ -120,9 +120,12 @@ class TeacherBetaAccessTest extends TestCase
             ->assertOk()
             ->assertSee('teacher-dashboard', false)
             ->assertDontSee('<a class="nav-link nav-link-home', false)
-            ->assertSee('nav-link-preview', false)
-            ->assertSee(__('ui.teacher_beta_preview_nav'), false)
-            ->assertSee(route('preview.home'), false);
+            ->assertDontSee('<a class="nav-link nav-link-memorisation', false);
+
+        $this->actingAs($teacher['user']->fresh())
+            ->get('/preview')
+            ->assertOk()
+            ->assertSee('mutqin20-landing', false);
     }
 
     public function test_uninvited_accounts_cannot_use_other_platforms_or_escalate(): void
@@ -166,7 +169,6 @@ class TeacherBetaAccessTest extends TestCase
         $this->actingAs($teacher)->get('/preview')
             ->assertOk()
             ->assertSee('mutqin20-landing', false)
-            ->assertSee('nav-link-preview', false)
             ->assertSee(route('teacher.dashboard'), false)
             ->assertDontSee('<a class="nav-link nav-link-memorisation', false);
         $this->actingAs($teacher)->get('/preview/students')->assertNotFound();

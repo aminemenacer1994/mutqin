@@ -82,7 +82,7 @@
       "tasks": []
     },
     {
-      "plan_title": "Layla tajweed",
+      "plan_title": "Layla revision",
       "student": "layla@example.test",
       "learning_objective": "Clear madd",
       "learning_requirements": "Short sessions only",
@@ -92,7 +92,7 @@
       "tasks": [
         {
           "learning_category": "sabqi",
-          "task_type": "Tajweed",
+          "task_type": "Revision",
           "surah": "يس",
           "ayah_start": 1,
           "ayah_end": 3,

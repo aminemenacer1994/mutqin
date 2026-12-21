@@ -40,6 +40,7 @@ import {
 } from '../teacher/assignmentSuggestion.js'
 import { applyTeacherTaskType, defaultAyahRange, isTajweedTeacherTask, resolveTeacherTaskType } from '../teacher/taskTypes'
 import { teacherErrorMessage } from '../teacher/errors'
+import { markTeacherSessionExpiredUi } from '../teacher/sessionExpiredUi'
 import {
   loadRecentStudents,
   materializeRecentStudents,
@@ -329,7 +330,10 @@ export function useTeacherDashboard(authRef) {
     } catch (err) {
       if (requestId !== overviewRequestId) return
       const status = Number(err?.response?.status || 0)
-      if (status === 401) sessionExpired.value = true
+      if (status === 401) {
+        markTeacherSessionExpiredUi()
+        sessionExpired.value = true
+      }
       error.value = !overview.value && !sessionExpired.value
       failureKind.value = classifyRequestFailure(err)
       overviewError.value = teacherErrorMessage(err, t, { purpose: 'load' })

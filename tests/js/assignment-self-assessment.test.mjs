@@ -15,7 +15,7 @@ assert.match(dashboard, /assignment_self_assessment_submit_without/, 'Self-asses
 assert.match(dashboard, /saveLearnerSelfAssessment/, 'A student can add the assessment after submission')
 assert.doesNotMatch(learner, /@click="requestSubmissionAssessment"/, 'Submission modal no longer prompts for self-assessment')
 assert.match(teacher, /selectedSelfAssessment/, 'Teacher submission review shows the linked assessment')
-assert.match(teacher, /assignment_self_assessment_assign_revision/, 'Teacher can act on difficult feedback from the review')
+assert.match(plan, /assignment_self_assessment_assign_revision/, 'Teacher can act on difficult feedback from the plan')
 assert.match(plan, /assignReflection/, 'Learning-plan view can use the reflection to assign revision')
 assert.match(css, /@media \(max-width: 575\.98px\)/, 'Self-assessment dialog has a mobile layout')
 assert.match(css, /var\(--dash-surface\)/, 'Self-assessment uses theme-aware surfaces for dark mode')

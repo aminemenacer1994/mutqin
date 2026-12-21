@@ -202,3 +202,33 @@ export function assignmentDisplayLabel(assignment, t) {
   const stage = hifzStageLabel(assignment.hifz_category, t)
   return stage ? `${type} · ${stage}` : type
 }
+
+const PLAIN_TYPE_KEYS = {
+  nazra: 'teacher.mobile_type_reading',
+  hifz: 'teacher.mobile_type_memorisation',
+  new_memorisation: 'teacher.mobile_type_memorisation',
+  revision: 'teacher.activity_revision',
+  recitation_check: 'teacher.task_type_recite',
+  hifz_examination: 'teacher.activity_hifz_examination',
+}
+
+const PLAIN_STAGE_KEYS = {
+  sabaq: 'teacher.mobile_stage_new',
+  sabqi: 'teacher.mobile_stage_recent',
+  manzil: 'teacher.mobile_stage_older',
+}
+
+/** Beginner-friendly assignment labels for the teacher phone shell. */
+export function assignmentPlainLabel(assignment, t) {
+  if (!assignment) return ''
+  const typeId = resolveTeacherTaskType(assignment.kind, assignment.hifz_category, assignment.activity)
+  const type = t(PLAIN_TYPE_KEYS[typeId] || 'teacher.hifz_uncategorized')
+  if (!assignmentUsesHifzStage(assignment.kind, assignment.hifz_category, assignment.activity)) return type
+  const stageKey = PLAIN_STAGE_KEYS[assignment.hifz_category]
+  const stage = stageKey ? t(stageKey) : ''
+  return stage ? `${type} · ${stage}` : type
+}
+
+export function teacherTaskTypePlainLabel(typeId, t) {
+  return t(PLAIN_TYPE_KEYS[typeId] || TEACHER_TASK_TYPES.find((entry) => entry.id === typeId)?.labelKey || 'teacher.hifz_uncategorized')
+}

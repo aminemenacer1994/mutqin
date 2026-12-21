@@ -26,7 +26,7 @@ assert.match(hifz, /teacher-progress__point/, 'Recitation chart points can be ho
 assert.match(hifz, /progress_chart_help/, 'The chart explains that each dot is a check of the same passage')
 
 assert.match(plan, /assignRecommendation\(row\)/, 'A recommendation has one direct primary assignment action')
-assert.match(plan, /openRecommendationEdit\(row\)/, 'A recommendation can be edited without a hidden menu')
+assert.match(plan, /dismissRecommendation\(row\)/, 'A recommendation can be dismissed without a hidden menu')
 assert.match(plan, /plan_dismiss/, 'A recommendation can be dismissed')
 assert.match(plan, /plan_revision_history/, 'Earlier recommendations stay available')
 assert.match(plan, /plan_following/, 'Plan cards answer whether the student is following the plan')

@@ -62,6 +62,7 @@
 
 <script>
 import { i18nMixin } from '../../../mixins/i18nMixin'
+import { teacherViewportMixin } from '../../../mixins/teacherViewportMixin'
 import { ayahRangeLabel, compareTeacherRecitationNewest, scoreBadgeTone, teacherAttemptHasPlayableRecording, teacherRecitationEvidenceRow } from '../../../scripts/teacher/formatters'
 import TeacherEmpty from '../TeacherEmpty.vue'
 import TeacherRecitationPlaybackReview from '../TeacherRecitationPlaybackReview.vue'
@@ -80,7 +81,7 @@ function shortRange(attempt) {
 export default {
   name: 'TeacherStudentProfileAi',
   components: { TeacherEmpty, TeacherRecitationPlaybackReview, TeacherRecordList },
-  mixins: [i18nMixin],
+  mixins: [i18nMixin, teacherViewportMixin],
   data() { return { passageFilter: '', statusFilter: 'all', dateFilter: '', query: '', reviewedIds: [], queuedAttemptId: null } },
   props: {
     profile: { type: Object, required: true },
@@ -255,7 +256,7 @@ export default {
         : ''
       const accuracy = typeof attempt.accuracy_percent === 'number' ? attempt.accuracy_percent : null
       const score = accuracy !== null
-        ? `${this.t('teacher.ai_word_match')} ${accuracy}%`
+        ? `${this.t(this.mobileShell ? 'teacher.mobile_word_check' : 'teacher.ai_word_match')} ${accuracy}%`
         : this.t('teacher.recite_not_assessed')
       const when = this.formatWhen(attempt.created_at)
       const sortTs = Date.parse(attempt.created_at) || Number(attempt.id) || 0

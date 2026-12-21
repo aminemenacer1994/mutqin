@@ -59,7 +59,7 @@ assert.equal(teacherAttentionRank(waiting) < teacherAttentionRank(late), true)
 assert.deepEqual(teacherAttentionAction(waiting, tTeacher), {
   id: 'review_recitation',
   label: 'teacher.overview_action_review',
-  section: 'ai',
+  section: 'recitations',
   focus: { attemptId: 44 },
 })
 assert.equal(teacherAttentionAction(late, tTeacher).focus.taskId, 12)

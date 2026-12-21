@@ -33,7 +33,28 @@
         <div class="teacher-attendance__planner-top">
           <div class="teacher-attendance__planner-title">
             <p class="teacher-attendance__planner-kicker">{{ t('teacher.attendance_week') }}</p>
-            <h2 class="teacher-attendance__planner-date">{{ formatDay(focusDay) }}</h2>
+            <div class="teacher-attendance__date-row">
+              <button
+                v-if="mobileShell"
+                type="button"
+                class="btn btn-outline-secondary teacher-attendance__icon-btn"
+                :aria-label="t('teacher.attendance_previous_day')"
+                @click="shiftDay(-1)"
+              >
+                <i class="bi bi-chevron-left" aria-hidden="true"></i>
+              </button>
+              <h2 class="teacher-attendance__planner-date">{{ formatDay(focusDay) }}</h2>
+              <button
+                v-if="mobileShell"
+                type="button"
+                class="btn btn-outline-secondary teacher-attendance__icon-btn"
+                :aria-label="t('teacher.attendance_next_day')"
+                :disabled="!canMark(nextFocusDay)"
+                @click="shiftDay(1)"
+              >
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+              </button>
+            </div>
             <p v-if="activeLesson" class="teacher-attendance__lesson-pill">
               <i class="bi bi-book" aria-hidden="true"></i>
               <span>{{ activeLesson.title || t('teacher.attendance_lesson_untitled') }}</span>
@@ -635,6 +656,12 @@ export default {
     lessonMarkKey() {
       return `${this.activeLesson?.id || 0}-${this.markStudentId}-${this.markSurah}-${this.markFrom}-${this.markTo}`
     },
+    nextFocusDay() {
+      if (!this.focusDay) return ''
+      const anchor = this.localDate(this.focusDay)
+      anchor.setDate(anchor.getDate() + 1)
+      return this.dateString(anchor)
+    },
     weekLabel() {
       const days = this.weekDays
       if (!days.length) return ''
@@ -952,6 +979,11 @@ export default {
         const active = this.$el?.querySelector?.('.teacher-attendance__day-strip button.is-active')
         active?.scrollIntoView?.({ inline: 'center', block: 'nearest' })
       })
+    },
+    shiftDay(step) {
+      const anchor = this.localDate(this.focusDay || this.today)
+      anchor.setDate(anchor.getDate() + step)
+      this.onDatePicked(this.dateString(anchor))
     },
     shiftWeek(step) {
       const anchor = this.localDate(this.focusDay || this.today)
