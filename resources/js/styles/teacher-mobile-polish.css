@@ -1772,6 +1772,16 @@
     min-width: 40px !important;
     min-height: 40px !important;
     padding: 0 !important;
+    border: 0 !important;
+    border-radius: 14px !important;
+    background: var(--teacher-accent-soft, #e7f0ea) !important;
+    background-image: none !important;
+    color: var(--teacher-accent-ink, #16382f) !important;
+    box-shadow: none !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-playback__request-recording span {
+    display: none !important;
   }
 
   html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-playback-studio .modal-body,
@@ -3313,14 +3323,24 @@
     box-shadow: none !important;
   }
 
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) :is(
+    .teacher-page-header__aside,
+    .teacher-hero__actions,
+    .teacher-profile-hero__actions
+  ) .btn-primary,
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] :is(.teacher-page-header__aside, .teacher-hero__actions) .btn-primary {
-    background: color-mix(in srgb, var(--accent, #1f6b4a) 12%, var(--teacher-surface, #fff)) !important;
+    background: var(--teacher-accent-soft, #e7f0ea) !important;
     background-image: none !important;
     border: 0 !important;
-    color: var(--accent, #1f6b4a) !important;
-    box-shadow: var(--tm-shadow-sm, 0 1px 2px rgba(16, 36, 31, 0.06)) !important;
+    color: var(--teacher-accent-ink, #16382f) !important;
+    box-shadow: none !important;
   }
 
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) :is(
+    .teacher-page-header__aside,
+    .teacher-hero__actions,
+    .teacher-profile-hero__actions
+  ) .btn-primary .bi,
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] :is(.teacher-page-header__aside, .teacher-hero__actions) .btn-primary .bi {
     color: inherit !important;
   }

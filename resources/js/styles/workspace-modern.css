@@ -124,9 +124,6 @@ html[data-theme="dark"] :is(.teacher-dashboard, .teacher-dialog, .teacher-audio-
     var(--workspace-bg);
 }
 
-html[data-theme] :is(.teacher-dashboard, .teacher-dialog) .btn-primary,
-html[data-theme] :is(.teacher-dashboard, .teacher-dialog) .btn-primary:hover:not(:disabled),
-html[data-theme] :is(.teacher-dashboard, .teacher-dialog) .btn-primary:focus-visible,
 html[data-theme] .learner-workspace .dash-btn--primary,
 html[data-theme] .learner-workspace .dash-btn--primary:hover:not(:disabled),
 html[data-theme] .learner-workspace .dash-btn--primary:focus-visible,
@@ -145,7 +142,6 @@ html[data-theme] .learner-workspace .dash-jump__link.is-active {
   border-radius: 12px;
 }
 
-:is(.teacher-dashboard, .teacher-dialog) .btn-primary:hover:not(:disabled),
 .learner-workspace .dash-btn--primary:hover:not(:disabled) {
   filter: saturate(1.05) brightness(1.04);
 }
@@ -1325,13 +1321,14 @@ html[data-theme="dark"] :is(.teacher-dashboard, .teacher-dialog) .teacher-voice-
 
 /* Teacher mobile: icon hit areas use soft tiles, not gradient slabs */
 @media (max-width: 991.98px) {
-  html[data-theme] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] :is(.teacher-dashboard, .teacher-dialog) :is(
+  html[data-theme]:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) :is(.teacher-dashboard, .teacher-dialog) :is(
     .teacher-page-header__aside .btn-primary,
     .teacher-hero__actions .btn-primary,
     .teacher-task-add.btn-primary,
     .teacher-profile-hero__assign.btn-primary,
     .teacher-plan-hub__header-actions .btn-primary,
-    .teacher-attendance__page-actions .btn-primary
+    .teacher-attendance__page-actions .btn-primary,
+    .teacher-playback__request-recording.btn-primary
   ) {
     display: inline-grid !important;
     place-items: center !important;
@@ -1343,12 +1340,13 @@ html[data-theme="dark"] :is(.teacher-dashboard, .teacher-dialog) .teacher-voice-
     border: 0 !important;
     border-radius: 14px !important;
     background: var(--workspace-accent-soft) !important;
+    background-image: none !important;
     color: var(--workspace-accent-strong) !important;
     box-shadow: none !important;
     filter: none !important;
   }
 
-  html[data-theme] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] :is(.teacher-dashboard, .teacher-dialog) :is(
+  html[data-theme]:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) :is(.teacher-dashboard, .teacher-dialog) :is(
     .teacher-page-header__aside .btn-outline-secondary,
     .teacher-hero__actions .btn-outline-secondary
   ) {
@@ -1367,7 +1365,7 @@ html[data-theme="dark"] :is(.teacher-dashboard, .teacher-dialog) .teacher-voice-
     filter: none !important;
   }
 
-  html[data-theme] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] :is(.teacher-dashboard, .teacher-dialog) :is(
+  html[data-theme]:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) :is(.teacher-dashboard, .teacher-dialog) :is(
     .teacher-task-row__review.btn-primary,
     .teacher-student-tasks__row-actions .btn-primary
   ) {
@@ -1380,11 +1378,12 @@ html[data-theme="dark"] :is(.teacher-dashboard, .teacher-dialog) .teacher-voice-
     filter: none !important;
   }
 
-  html[data-theme] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-dashboard :is(
+  html[data-theme]:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) :is(.teacher-dashboard, .teacher-dialog) :is(
     .teacher-page-header__aside .btn-primary,
     .teacher-hero__actions .btn-primary,
     .teacher-task-add,
     .teacher-profile-hero__assign,
+    .teacher-playback__request-recording,
     .teacher-filter-disclosure__toggle
   ) :is(.bi, i) {
     margin: 0 !important;
