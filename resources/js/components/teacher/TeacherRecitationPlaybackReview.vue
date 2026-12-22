@@ -305,20 +305,6 @@
                 </div>
                 <details v-if="payload.review_summary" class="teacher-playback__rollup" :open="mobileShell" :aria-label="t('teacher.playback_review_summary_title')">
                   <summary>{{ t('teacher.playback_review_summary_title') }}</summary>
-                  <dl class="teacher-playback__summary-counts teacher-playback__summary-counts--compact">
-                    <div>
-                      <dt>{{ t('teacher.playback_summary_ai_unverified') }}</dt>
-                      <dd>{{ payload.review_summary.ai_flags?.unverified_suggestions ?? 0 }}</dd>
-                    </div>
-                    <div class="is-flagged">
-                      <dt>{{ t('teacher.playback_summary_confirmed') }}</dt>
-                      <dd>{{ payload.review_summary.ai_flags?.teacher_confirmed ?? 0 }}</dd>
-                    </div>
-                    <div class="is-correct">
-                      <dt>{{ t('teacher.playback_summary_dismissed') }}</dt>
-                      <dd>{{ payload.review_summary.ai_flags?.teacher_dismissed ?? 0 }}</dd>
-                    </div>
-                  </dl>
                   <p v-if="payload.review_summary.passage_feedback" class="teacher-playback__saved">{{ payload.review_summary.passage_feedback }}</p>
                   <ul v-if="payload.review_summary.segment_comments?.length" class="teacher-playback__history">
                     <li v-for="line in payload.review_summary.segment_comments" :key="line.id">

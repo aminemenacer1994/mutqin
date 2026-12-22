@@ -1339,7 +1339,7 @@ html[data-theme="dark"] :is(.teacher-dashboard, .teacher-dialog) .teacher-voice-
     padding: 0 !important;
     border: 0 !important;
     border-radius: 14px !important;
-    background: var(--workspace-accent-soft) !important;
+    background: transparent !important;
     background-image: none !important;
     color: var(--workspace-accent-strong) !important;
     box-shadow: none !important;

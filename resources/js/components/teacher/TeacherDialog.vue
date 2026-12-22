@@ -29,7 +29,9 @@
                 </button>
                 <slot name="pills" />
               </div>
-              <button type="button" class="btn-close" :aria-label="closeLabel" :title="closeLabel" :disabled="busy" @click="requestClose"></button>
+              <button type="button" class="teacher-dialog__dismiss" :aria-label="closeLabel" :title="closeLabel" :disabled="busy" @click="requestClose">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+              </button>
             </div>
             <div v-else class="modal-header align-items-start">
               <div class="min-w-0">
@@ -39,7 +41,9 @@
                   <slot name="pills" />
                 </div>
               </div>
-              <button type="button" class="btn-close" :aria-label="closeLabel" :title="closeLabel" :disabled="busy" @click="requestClose"></button>
+              <button type="button" class="teacher-dialog__dismiss" :aria-label="closeLabel" :title="closeLabel" :disabled="busy" @click="requestClose">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+              </button>
             </div>
             <div v-if="confirmDiscard" class="teacher-dialog__discard" role="alert">
               <p>{{ t('teacher.unsaved_changes') }}</p>

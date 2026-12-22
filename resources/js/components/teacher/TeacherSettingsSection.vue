@@ -8,7 +8,8 @@
     <div
       :id="tabsId"
       ref="tabStrip"
-      class="nav nav-tabs teacher-tabs teacher-tabs--scroll"
+      class="nav nav-tabs teacher-tabs"
+      :class="mobileShell ? 'teacher-account-tabs--mobile' : 'teacher-tabs--scroll'"
       role="tablist"
       :aria-label="t('teacher.nav_settings')"
       aria-orientation="horizontal"
@@ -20,10 +21,10 @@
         role="tab"
         :id="tabId(tab.id)"
         class="nav-link teacher-tabs__tab"
-        :class="{ 'is-active': selectedSection === tab.id, active: selectedSection === tab.id }"
-        :aria-selected="selectedSection === tab.id ? 'true' : 'false'"
-        :aria-controls="panelId"
-        :tabindex="selectedSection === tab.id ? 0 : -1"
+        :class="{ 'is-active': activeAccountTab === tab.id, active: activeAccountTab === tab.id }"
+        :aria-selected="activeAccountTab === tab.id ? 'true' : 'false'"
+        :aria-controls="mobileShell ? accountModalPanelId : panelId"
+        :tabindex="activeAccountTab === tab.id ? 0 : -1"
         @keydown="onTabKeydown($event, tab.id)"
         @click="selectSection(tab.id)"
       >
@@ -33,6 +34,7 @@
     </div>
 
     <div
+      v-if="!mobileShell"
       :id="panelId"
       class="teacher-tab-panel"
       :class="`is-${selectedSection}`"
@@ -134,6 +136,116 @@
 
     </div>
 
+    <TeacherDialog
+      v-if="mobileShell"
+      :open="Boolean(modalSection)"
+      size="md"
+      :title="accountModalTitle"
+      :close-label="t('teacher.close')"
+      @close="closeAccountModal"
+    >
+      <div
+        :id="accountModalPanelId"
+        class="teacher-tab-panel teacher-account-page__modal-panel"
+        :class="modalSection ? `is-${modalSection}` : null"
+        role="tabpanel"
+        :aria-labelledby="modalSection ? tabId(modalSection) : undefined"
+        tabindex="0"
+      >
+        <section
+          v-if="modalSection === 'profile'"
+          class="card teacher-account teacher-account__profile teacher-account__profile--streamlined"
+          :aria-labelledby="profileHeadingId"
+        >
+          <h2 :id="profileHeadingId" class="visually-hidden">{{ t('teacher.account_profile_title') }}</h2>
+          <div class="teacher-account__identity teacher-account__identity--profile">
+            <ProfileAvatar
+              class="teacher-profile-hero__avatar"
+              :name="teacher?.name || teacherName"
+              :email="teacher?.email"
+              :avatar-url="teacher?.avatar_url"
+              :initials="teacher?.avatar_initials"
+              size="lg"
+            />
+            <div class="teacher-account__identity-copy">
+              <h3>{{ teacher?.name || teacherName }}</h3>
+              <p v-if="teacher?.email" class="teacher-account__email">{{ teacher.email }}</p>
+              <p v-if="teacher?.organisation?.name" class="teacher-account__org"><i class="bi bi-building" aria-hidden="true"></i>{{ teacher.organisation.name }}</p>
+            </div>
+          </div>
+          <form v-if="teacherBeta" method="post" action="/teacher/onboarding" class="teacher-account__restart-form">
+            <input type="hidden" name="_token" :value="csrfToken">
+            <input type="hidden" name="action" value="restart">
+            <button class="btn btn-outline-secondary btn-sm teacher-account__restart" :aria-label="t('beta_setup.restart')">
+              <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+              <span>{{ t('beta_setup.restart') }}</span>
+            </button>
+          </form>
+        </section>
+
+        <section
+          v-else-if="modalSection === 'classes'"
+          class="card teacher-account teacher-account__classes-panel"
+          :aria-labelledby="classesHeadingId"
+        >
+          <div class="teacher-account__section-head">
+            <span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-people"></i></span>
+            <div><h2 :id="classesHeadingId">{{ t('teacher.account_classes') }}</h2><p>{{ t('teacher.authorised_count', { n: classStudentCount }) }}</p></div>
+          </div>
+          <form class="teacher-account__create-class" @submit.prevent="createClass">
+            <label class="visually-hidden" :for="classNameId">{{ t('teacher.group_name') }}</label>
+            <input :id="classNameId" v-model="newClassName" type="text" maxlength="120" :placeholder="t('teacher.group_name')" :disabled="creatingClass">
+            <button type="submit" class="btn btn-outline-secondary btn-sm" :disabled="creatingClass || !newClassName.trim()"><i class="bi" :class="creatingClass ? 'bi-arrow-repeat' : 'bi-plus-lg'" aria-hidden="true"></i>{{ creatingClass ? t('teacher.saving') : t('teacher.create_group') }}</button>
+          </form>
+          <p v-if="classError" class="teacher-account__error" role="alert">{{ classError }}</p>
+          <ul v-if="classes.length" class="teacher-account__classes">
+            <li v-for="group in classes" :key="group.id">
+              <span class="teacher-account__link-icon" aria-hidden="true"><i class="bi bi-people"></i></span>
+              <span class="teacher-account__link-text"><span class="teacher-account__link-title">{{ group.name }}</span><span class="teacher-account__link-desc">{{ t('teacher.account_class_students', { n: group.authorised_students || 0 }) }}</span></span>
+              <button type="button" class="btn btn-link btn-sm teacher-account__class-manage" @click="openClass(group)">{{ t('teacher.manage') }}</button>
+            </li>
+          </ul>
+          <p v-else class="teacher-account__empty">{{ t('teacher.groups_empty') }}</p>
+        </section>
+
+        <section
+          v-else-if="modalSection === 'preferences'"
+          class="card teacher-account teacher-account__preferences"
+          :aria-labelledby="preferencesHeadingId"
+        >
+          <div class="teacher-account__section-head">
+            <span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-sliders"></i></span>
+            <div>
+              <h2 :id="preferencesHeadingId">{{ t('parent.settings_workspace_title') }}</h2>
+              <p>{{ t('parent.settings_workspace_hint') }}</p>
+            </div>
+          </div>
+          <p v-if="workspaceError" class="teacher-account__error" role="alert">{{ workspaceError }}</p>
+          <div class="learner-settings__form">
+            <label :for="themeFieldId">{{ t('parent.settings_theme_label') }}</label>
+            <p class="teacher-meta mb-2">{{ t('parent.settings_theme_help') }}</p>
+            <select
+              :id="themeFieldId"
+              class="form-select"
+              :value="workspaceDraft.theme"
+              :disabled="workspaceSaving"
+              @change="setThemeChoice($event.target.value)"
+            >
+              <option v-for="mode in themeModes" :key="mode.id" :value="mode.id">{{ t(`parent.settings_theme_${mode.id}`) }}</option>
+            </select>
+            <p v-if="workspaceNotice" class="teacher-meta mt-3 mb-0" role="status">{{ workspaceNotice }}</p>
+          </div>
+        </section>
+
+        <section
+          v-else-if="modalSection === 'photo'"
+          class="card teacher-account teacher-account__photo"
+        >
+          <ProfileAvatarSettings :display-name="teacher?.name || teacherName" />
+        </section>
+      </div>
+    </TeacherDialog>
+
     <TeacherDialog :open="Boolean(activeClass)" size="md" :title="activeClass?.name || t('teacher.account_classes')" :close-label="t('teacher.close')" :busy="classLoading || membershipActionId !== null" @close="closeClass">
       <p v-if="classLoading" class="teacher-loading-inline" role="status">{{ t('teacher.loading') }}</p>
       <p v-else-if="classError" class="teacher-account__error" role="alert">{{ classError }}</p>
@@ -197,17 +309,14 @@ export default {
     groups: { type: Array, default: () => [] },
   },
   emits: ['export', 'refresh-classes', 'navigate'],
-  mounted() {
-    if (!this.accountTabs.some((tab) => tab.id === this.selectedSection)) {
-      this.selectedSection = 'profile'
-    }
-  },
   data() {
     const uid = Math.random().toString(36).slice(2, 9)
     return {
       selectedSection: 'profile',
+      modalSection: null,
       tabsId: `teacher-account-tabs-${uid}`,
       panelId: `teacher-account-panel-${uid}`,
+      accountModalPanelId: `teacher-account-modal-panel-${uid}`,
       tabPrefix: `teacher-account-tab-${uid}`,
       profileHeadingId: `teacher-account-profile-${uid}`,
       preferencesHeadingId: `teacher-account-preferences-${uid}`,
@@ -265,6 +374,13 @@ export default {
       })}`
     },
     classStudentCount() { return this.classes.reduce((total, group) => total + Number(group.authorised_students || 0), 0) },
+    activeAccountTab() {
+      return this.mobileShell ? (this.modalSection || '') : this.selectedSection
+    },
+    accountModalTitle() {
+      const tab = this.accountTabs.find((row) => row.id === this.modalSection)
+      return tab ? this.t(tab.label) : this.t('teacher.nav_settings')
+    },
   },
   watch: {
     accountTabs(tabs) {
@@ -274,12 +390,22 @@ export default {
     },
   },
   mounted() {
+    if (!this.accountTabs.some((tab) => tab.id === this.selectedSection)) {
+      this.selectedSection = 'profile'
+    }
     const section = new URL(window.location.href).searchParams.get('account_section')
     if (section && this.accountTabs.some((tab) => tab.id === section)) {
-      this.selectedSection = section
+      if (this.mobileShell) {
+        this.modalSection = section
+      } else {
+        this.selectedSection = section
+      }
     }
   },
   methods: {
+    closeAccountModal() {
+      this.modalSection = null
+    },
     tabId(id) { return `${this.tabPrefix}-${id}` },
     onTabKeydown(event, id) {
       const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End']
@@ -298,6 +424,11 @@ export default {
     },
     selectSection(id, focus = false) {
       if (!this.accountTabs.some((tab) => tab.id === id)) return
+      if (this.mobileShell) {
+        this.modalSection = id
+        if (focus) this.$nextTick(() => document.getElementById(this.tabId(id))?.focus({ preventScroll: true }))
+        return
+      }
       this.selectedSection = id
       this.$nextTick(() => {
         this.revealActiveTab(id)
@@ -305,6 +436,7 @@ export default {
       })
     },
     revealActiveTab(id = this.selectedSection) {
+      if (this.mobileShell) return
       const strip = this.$refs.tabStrip
       const tab = document.getElementById(this.tabId(id))
       if (!strip || !tab) return

@@ -254,6 +254,7 @@
         </section>
       </article>
       <template #footer>
+        <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="detailId = null">{{ t('teacher.close') }}</button>
         <button type="button" class="btn btn-primary" :disabled="busy" @click="editDetailPlan">{{ t('teacher.plan_edit') }}</button>
       </template>
     </TeacherDialog>

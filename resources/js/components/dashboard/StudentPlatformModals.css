@@ -71,52 +71,59 @@
   background-color: color-mix(in srgb, var(--teacher-panel-soft, #f6f1eb) 80%, transparent);
 }
 
-.teacher-dialog.student-platform-modal.learner-assignment-modal .modal-body,
-.teacher-dialog.student-platform-modal.learner-submission-modal .modal-body {
+.teacher-dialog.student-platform-modal .modal-body {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 1.15rem 1.25rem 1.2rem;
-  background: var(--teacher-surface, #fff);
+  padding: 1.2rem 1.3rem 1.35rem;
+  background: color-mix(in srgb, var(--teacher-panel-soft, #f6f1eb) 32%, var(--teacher-surface, #fff));
 }
 
-.teacher-dialog.student-platform-modal.learner-assignment-modal .modal-footer,
-.teacher-dialog.student-platform-modal.learner-submission-modal .modal-footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 0.5rem;
+.teacher-dialog.student-platform-modal.learner-assignment-modal .modal-body,
+.teacher-dialog.student-platform-modal.learner-submission-modal .modal-body {
+  padding: 1.2rem 1.3rem 1.35rem;
+}
+
+.teacher-dialog.student-platform-modal .modal-footer {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+  align-items: stretch;
+  justify-items: stretch;
   width: 100%;
-  padding: 0.85rem 1.2rem 1rem !important;
+  min-width: 0;
+  padding: 0.9rem 1.25rem calc(1rem + env(safe-area-inset-bottom, 0px)) !important;
   border-top: 1px solid color-mix(in srgb, var(--teacher-line, #e6ddd4) 80%, transparent);
   background: var(--teacher-surface, #fff);
-  box-shadow: none;
+  box-shadow: 0 -6px 22px color-mix(in srgb, #1a1410 5%, transparent);
 }
 
-.teacher-dialog.student-platform-modal.learner-assignment-modal .modal-footer .btn,
-.teacher-dialog.student-platform-modal.learner-submission-modal .modal-footer .btn {
-  flex: 0 0 auto;
-  width: auto;
+.teacher-dialog.student-platform-modal .modal-footer .btn {
+  width: 100%;
   min-width: 0;
-  min-height: 2.5rem;
-  padding: 0.5rem 1.1rem;
+  min-height: 2.65rem;
+  margin: 0;
+  padding: 0.5rem 0.85rem;
   border-radius: 0.75rem;
   font-size: 0.9375rem;
   font-weight: 650;
   letter-spacing: -0.01em;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.3;
 }
 
-.teacher-dialog.student-platform-modal.learner-assignment-modal .modal-footer .btn-primary,
-.teacher-dialog.student-platform-modal.learner-submission-modal .modal-footer .btn-primary {
+.teacher-dialog.student-platform-modal .modal-footer .btn:only-child {
+  grid-column: 1 / -1;
+}
+
+.teacher-dialog.student-platform-modal .modal-footer .btn-primary {
   box-shadow:
     0 8px 18px color-mix(in srgb, var(--accent-strong, #7b5233) 32%, transparent),
     0 1px 0 color-mix(in srgb, #fff 22%, transparent) inset;
 }
 
-.teacher-dialog.student-platform-modal.learner-assignment-modal .modal-footer .btn-primary:hover,
-.teacher-dialog.student-platform-modal.learner-assignment-modal .modal-footer .btn-primary:focus-visible,
-.teacher-dialog.student-platform-modal.learner-submission-modal .modal-footer .btn-primary:hover,
-.teacher-dialog.student-platform-modal.learner-submission-modal .modal-footer .btn-primary:focus-visible {
+.teacher-dialog.student-platform-modal .modal-footer .btn-primary:hover,
+.teacher-dialog.student-platform-modal .modal-footer .btn-primary:focus-visible {
   box-shadow:
     0 10px 22px color-mix(in srgb, var(--accent-strong, #7b5233) 38%, transparent),
     0 1px 0 color-mix(in srgb, #fff 24%, transparent) inset;
@@ -125,7 +132,7 @@
 .teacher-dialog.student-platform-modal .learner-assignment-modal__body,
 .teacher-dialog.student-platform-modal .student-homework-detail {
   display: grid;
-  gap: 1.2rem;
+  gap: 1.35rem;
   min-width: 0;
 }
 
@@ -186,8 +193,8 @@
 /* Facts */
 .teacher-dialog.student-platform-modal .student-modal-facts {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.05rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
   margin: 0;
   padding: 0;
   border: 0;
@@ -197,12 +204,13 @@
 
 .teacher-dialog.student-platform-modal .student-modal-fact {
   display: grid;
-  gap: 0.12rem;
+  gap: 0.2rem;
   min-width: 0;
   margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--teacher-line, #e6ddd4) 75%, transparent);
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--teacher-panel-soft, #f6f1eb) 55%, var(--teacher-surface, #fff));
 }
 
 .teacher-dialog.student-platform-modal .student-modal-fact__label,
@@ -383,6 +391,23 @@
   border-top: 1px solid color-mix(in srgb, var(--teacher-line, #e6ddd4) 80%, transparent);
 }
 
+.teacher-dialog.student-platform-modal .published-mushaf-passage {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.teacher-dialog.student-platform-modal .published-mushaf-passage h3 {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  line-height: 1.35;
+  color: var(--teacher-text-soft, #8a7563);
+}
+
 .teacher-dialog.student-platform-modal .published-mushaf-passage,
 .teacher-dialog.student-platform-modal .published-mushaf-passage__page {
   box-sizing: border-box;
@@ -390,8 +415,83 @@
   max-width: 100%;
   overflow-x: hidden;
 }
+
 .teacher-dialog.student-platform-modal .published-mushaf-passage__page {
-  padding: 0.9rem 1.15rem;
+  padding: clamp(0.95rem, 2.8vw, 1.25rem) clamp(0.8rem, 2.4vw, 1.15rem);
+  border: 1px solid color-mix(in srgb, var(--teacher-line, #e6ddd4) 88%, transparent);
+  border-radius: 1rem;
+  background: var(--teacher-surface, #fff);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 72%, transparent),
+    0 1px 2px color-mix(in srgb, #1a1410 5%, transparent);
+  container-type: inline-size;
+}
+
+.teacher-dialog.student-platform-modal .published-mushaf-passage__page .teacher-mushaf-marking {
+  --qpc-word-size: clamp(18px, 4.2cqi, 24px);
+  --qpc-line-height: 2.05;
+  --qpc-line-gap: 0.3;
+  --qpc-surah-title-scale: 1.42;
+}
+
+.teacher-dialog.student-platform-modal .published-mushaf-passage__page .qpc-madani-line,
+.teacher-dialog.student-platform-modal .published-mushaf-passage__page .qpc-madani-line--ayah {
+  flex-wrap: wrap !important;
+  white-space: normal !important;
+  row-gap: 0.16em;
+}
+
+.teacher-dialog.student-platform-modal .parent-homework-mushaf-list {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.teacher-dialog.student-platform-modal .parent-homework-note {
+  display: grid;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--teacher-line, #e6ddd4) 85%, transparent);
+  border-radius: 0.9rem;
+  background: var(--teacher-surface, #fff);
+  box-shadow: 0 1px 2px color-mix(in srgb, #1a1410 4%, transparent);
+}
+
+.teacher-dialog.student-platform-modal .parent-homework-note__hit {
+  display: grid;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 0.8rem 0.9rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.teacher-dialog.student-platform-modal .parent-homework-note__body {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0 0.9rem 0.85rem;
+}
+
+.teacher-dialog.student-platform-modal .published-mushaf-colour-guide {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--teacher-line, #e6ddd4) 80%, transparent);
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--teacher-panel-soft, #f6f1eb) 45%, var(--teacher-surface, #fff));
+}
+
+.teacher-dialog.student-platform-modal .published-mushaf-colour-guide__help {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--teacher-text, #1c1917) 72%, var(--teacher-text-soft, #8a7563));
 }
 .teacher-dialog.student-platform-modal .published-mushaf-colour-codes {
   display: flex;
@@ -478,44 +578,112 @@ html[data-theme="dark"] .teacher-dialog.student-platform-modal .student-modal-ca
   background: color-mix(in srgb, var(--warning-soft) 16%, var(--teacher-surface));
 }
 
+html[data-theme="dark"] .teacher-dialog.student-platform-modal .modal-body {
+  background: color-mix(in srgb, var(--teacher-surface-soft, var(--surface-2)) 55%, var(--teacher-surface));
+}
+
+html[data-theme="dark"] .teacher-dialog.student-platform-modal .published-mushaf-passage__page,
+html[data-theme="dark"] .teacher-dialog.student-platform-modal .parent-homework-note {
+  border-color: color-mix(in srgb, var(--teacher-line) 70%, transparent);
+  background: color-mix(in srgb, var(--teacher-surface) 92%, var(--teacher-surface-soft));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 6%, transparent);
+}
+
+html[data-theme="dark"] .teacher-dialog.student-platform-modal .published-mushaf-colour-guide {
+  background: color-mix(in srgb, var(--teacher-accent-soft) 12%, var(--teacher-surface));
+}
+
 @media (max-width: 767.98px) {
   .teacher-dialog.student-platform-modal.learner-assignment-modal .modal-dialog,
   .teacher-dialog.student-platform-modal.learner-submission-modal .modal-dialog {
-    width: min(23.5rem, calc(100vw - 1.25rem));
-    max-width: min(23.5rem, calc(100vw - 1.25rem));
-    max-height: calc(100dvh - 1.25rem);
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: 100dvh;
+    margin: 0;
   }
 
   .teacher-dialog.student-platform-modal.learner-assignment-modal.is-rich .modal-dialog {
-    width: calc(100vw - 1.25rem);
-    max-width: calc(100vw - 1.25rem);
+    width: 100%;
+    max-width: none;
   }
 
   .teacher-dialog.student-platform-modal.learner-assignment-modal .modal-content,
   .teacher-dialog.student-platform-modal.learner-submission-modal .modal-content {
-    max-height: calc(100dvh - 1.25rem);
-    border-radius: 1.25rem;
+    height: 100%;
+    max-height: 100dvh;
+    border-radius: 0;
+    border-inline: 0;
+    display: flex;
+    flex-direction: column;
   }
 
   .teacher-dialog.student-platform-modal.learner-assignment-modal .modal-header,
-  .teacher-dialog.student-platform-modal.learner-submission-modal .modal-header,
-  .teacher-dialog.student-platform-modal.learner-assignment-modal .modal-body,
-  .teacher-dialog.student-platform-modal.learner-submission-modal .modal-body,
-  .teacher-dialog.student-platform-modal.learner-assignment-modal .modal-footer,
-  .teacher-dialog.student-platform-modal.learner-submission-modal .modal-footer {
-    padding-inline: 1.05rem !important;
-  }
-
-  .teacher-dialog.student-platform-modal.learner-assignment-modal .modal-footer,
-  .teacher-dialog.student-platform-modal.learner-submission-modal .modal-footer {
-    display: flex;
-    justify-content: flex-end;
-  }
-
-  .teacher-dialog.student-platform-modal.learner-assignment-modal .modal-footer .btn,
-  .teacher-dialog.student-platform-modal.learner-submission-modal .modal-footer .btn {
-    width: auto;
+  .teacher-dialog.student-platform-modal.learner-submission-modal .modal-header {
     flex: 0 0 auto;
+    padding: max(1rem, env(safe-area-inset-top, 0px)) 1.25rem 0.95rem !important;
+  }
+
+  .teacher-dialog.student-platform-modal .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0.85rem 1.25rem 1.45rem !important;
+  }
+
+  .teacher-dialog.student-platform-modal .modal-footer {
+    flex: 0 0 auto;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex-direction: unset !important;
+    gap: 0.55rem;
+    padding: 0.85rem 1.25rem max(1rem, env(safe-area-inset-bottom)) !important;
+    box-shadow: 0 -8px 24px color-mix(in srgb, #1a1410 7%, transparent);
+  }
+
+  .teacher-dialog.student-platform-modal .modal-footer .btn,
+  .teacher-dialog.student-platform-modal .modal-footer .btn-primary {
+    width: 100% !important;
+    flex: unset !important;
+    order: unset !important;
+    min-height: 2.85rem;
     font-size: 0.9375rem;
+    border-radius: 0.85rem;
+  }
+
+  .teacher-dialog.student-platform-modal .published-mushaf-passage__page {
+    padding: 0.85rem 0.75rem 0.95rem;
+    border-radius: 0.9rem;
+  }
+
+  .teacher-dialog.student-platform-modal .published-mushaf-passage__page .teacher-mushaf-marking {
+    --qpc-word-size: clamp(17px, 4.8vw, 22px);
+    --qpc-line-height: 2.12;
+  }
+
+  .teacher-dialog.student-platform-modal .learner-assignment-modal__body,
+  .teacher-dialog.student-platform-modal .student-homework-detail {
+    gap: 1.25rem;
+  }
+
+  .teacher-dialog.student-platform-modal .student-modal-hero {
+    padding: 1rem 1.05rem;
+    border-radius: 1rem;
+  }
+
+  .teacher-dialog.student-platform-modal .student-modal-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+
+  .teacher-dialog.student-platform-modal .student-modal-fact:only-child,
+  .teacher-dialog.student-platform-modal .student-modal-fact:nth-last-child(1):nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .teacher-dialog.student-platform-modal .learner-assignment-modal__section,
+  .teacher-dialog.student-platform-modal .student-modal-section {
+    gap: 0.65rem;
+    padding-top: 1.15rem;
   }
 }

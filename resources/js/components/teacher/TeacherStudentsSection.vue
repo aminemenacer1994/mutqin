@@ -39,7 +39,7 @@
           class="teacher-field teacher-field--inline teacher-student-toolbar__field"
           :class="{ 'is-filtered': Boolean(filters.activity) }"
         >
-          <span class="visually-hidden">{{ t('teacher.activity_filter') }}</span>
+          <span :class="mobileShell ? 'form-label' : 'visually-hidden'">{{ t('teacher.activity_filter') }}</span>
           <select class="form-select form-select-sm" :value="filters.activity" @change="onFilterChange('activity', $event.target.value)">
             <option value="">{{ t('teacher.filter_any_activity') }}</option>
             <option value="active_7">{{ t('teacher.active_7') }}</option>
@@ -51,7 +51,7 @@
           class="teacher-field teacher-field--inline teacher-student-toolbar__field"
           :class="{ 'is-filtered': Boolean(filters.learning_status) }"
         >
-          <span class="visually-hidden">{{ t('teacher.performance_status_label') }}</span>
+          <span :class="mobileShell ? 'form-label' : 'visually-hidden'">{{ t('teacher.performance_status_label') }}</span>
           <select class="form-select form-select-sm" :value="filters.learning_status || ''" @change="onFilterChange('learning_status', $event.target.value)">
             <option value="">{{ t('teacher.filter_any_status') }}</option>
             <option v-for="status in learningStatusOptions" :key="status" :value="status">{{ learningStatusOptionLabel(status) }}</option>
@@ -61,7 +61,7 @@
           class="teacher-field teacher-field--inline teacher-student-toolbar__field"
           :class="{ 'is-filtered': filters.sort && filters.sort !== 'newest' }"
         >
-          <span class="visually-hidden">{{ t('teacher.sort_by') }}</span>
+          <span :class="mobileShell ? 'form-label' : 'visually-hidden'">{{ t('teacher.sort_by') }}</span>
           <select class="form-select form-select-sm" :value="filters.sort || 'newest'" @change="onFilterChange('sort', $event.target.value)">
             <option value="newest">{{ t('teacher.sort_newest') }}</option>
             <option value="name">{{ t('teacher.sort_name') }}</option>

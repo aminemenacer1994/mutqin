@@ -1,0 +1,48 @@
+/* Mobile UX pass — loaded via TeacherDashboard.css import (ships in teacher-dashboard.css bundle). */
+@media (max-width: 991.98px) {
+  [data-platform-shell="teacher"] .teacher-page-header__aside .btn-primary:is(.teacher-task-add, :has(.bi-plus-lg), :has(.bi-person-plus)),
+  [data-platform-shell="teacher"] .teacher-hero__actions .btn-primary:is(:has(.bi-plus-lg), :has(.bi-person-plus)) {
+    display: inline-grid !important;
+    place-items: center !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
+    height: 44px !important;
+    flex: 0 0 44px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: transparent !important;
+    background-image: none !important;
+    color: var(--teacher-accent-ink, #16382f) !important;
+    box-shadow: none !important;
+    filter: none !important;
+  }
+
+  [data-platform-shell="teacher"] .teacher-filter-modal__body .teacher-student-toolbar__field .form-label,
+  [data-platform-shell="teacher"] .teacher-filter-modal__body .teacher-homework-field .form-label {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 12px;
+    font-weight: 650;
+    color: var(--teacher-text-soft);
+  }
+
+  html:has([data-platform-shell="teacher"]) .teacher-dialog:not(.teacher-dialog--full-mobile) {
+    padding: max(12px, env(safe-area-inset-top, 0px)) 12px max(12px, env(safe-area-inset-bottom, 0px)) !important;
+    align-items: flex-start !important;
+  }
+
+  html:has([data-platform-shell="teacher"]) .teacher-dialog--full-mobile {
+    padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px) !important;
+    box-sizing: border-box !important;
+  }
+
+  [data-platform-shell="teacher"] .teacher-playback__rollup .teacher-playback__summary-counts--compact {
+    display: none !important;
+  }
+
+  [data-platform-shell="teacher"] .teacher-account-page .teacher-tab-panel:not(.teacher-account-page__modal-panel) {
+    display: none !important;
+  }
+}

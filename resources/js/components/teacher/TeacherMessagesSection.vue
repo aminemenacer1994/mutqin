@@ -14,7 +14,7 @@
     </header>
 
     <div v-if="!(mobileShell && threadOpen)" class="teacher-toolbar teacher-toolbar--filters teacher-toolbar--notion teacher-messages-toolbar d-flex flex-wrap align-items-center gap-2">
-      <label v-if="activeTab === 'students'" class="input-group teacher-search teacher-search--compact flex-grow-1">
+      <label v-if="activeTab === 'students'" class="input-group teacher-search teacher-search--compact teacher-messages-toolbar__search flex-grow-1">
         <span class="visually-hidden">{{ t('teacher.student_search_placeholder') }}</span>
         <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
         <input
@@ -26,7 +26,10 @@
           @input="onStudentQueryInput"
         >
       </label>
-      <div class="teacher-task-filter-shell" :class="{ 'teacher-messages-toolbar__tabs--solo': activeTab === 'parents' }">
+      <div
+        class="teacher-task-filter-shell teacher-messages-toolbar__segments"
+        :class="{ 'teacher-messages-toolbar__tabs--solo': activeTab === 'parents' }"
+      >
         <div class="btn-group btn-group-sm teacher-task-filters flex-wrap" role="tablist" :aria-label="t('teacher.messages')">
           <button
             type="button"

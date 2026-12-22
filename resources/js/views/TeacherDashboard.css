@@ -2569,6 +2569,9 @@ html[data-theme="dark"] .teacher-progress__meter > span { background: #3dbe86; }
 .teacher-dialog .modal-header { display: flex; flex: 0 0 auto; align-items: center; gap: 16px; padding: 18px 24px 14px !important; border-bottom: 1px solid var(--teacher-line); background: var(--teacher-surface); }
 .teacher-dialog .modal-title { margin: 0; font-size: 1.15rem; font-weight: 650; line-height: 1.3; letter-spacing: -0.02em; }
 .teacher-dialog .btn-close { flex: 0 0 auto; min-width: 32px; min-height: 32px; width: 32px; height: 32px; margin: -4px -8px -4px auto; padding: 8px; border-radius: 8px; background-size: 12px; }
+.teacher-dialog .teacher-dialog__dismiss { display: inline-grid; place-items: center; flex: 0 0 auto; width: 32px; min-width: 32px; height: 32px; min-height: 32px; margin: -4px -8px -4px auto; padding: 0; border: 0; border-radius: 8px; background: color-mix(in srgb, var(--teacher-text) 7%, var(--teacher-surface)); color: var(--teacher-text); cursor: pointer; }
+.teacher-dialog .teacher-dialog__dismiss .bi { font-size: 14px; line-height: 1; }
+.teacher-dialog .teacher-dialog__dismiss:disabled { opacity: 0.5; cursor: not-allowed; }
 .teacher-dialog .modal-body { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 22px 28px 28px; }
 .teacher-dialog .teacher-task-conversation__thread { width: 100%; margin: 0; max-height: 168px; min-height: 0; justify-content: flex-start; overflow: auto; gap: 8px; padding: 10px 12px; border: 1px solid var(--teacher-line); border-radius: 10px; background: var(--teacher-surface-soft); }
 .teacher-dialog .modal-footer { position: sticky; bottom: 0; z-index: 2; display: flex; flex: 0 0 auto; flex-wrap: wrap; justify-content: end; gap: 10px; width: 100%; min-width: 0; max-width: 100%; overflow-x: hidden; padding: 16px 28px calc(18px + env(safe-area-inset-bottom)); border-top: 1px solid var(--teacher-line); background: var(--teacher-surface); box-shadow: 0 -8px 24px color-mix(in srgb, var(--text) 4%, transparent); }
@@ -2577,7 +2580,8 @@ html[data-theme="dark"] .teacher-progress__meter > span { background: #3dbe86; }
 .teacher-dialog__context { font-size: 13px; color: var(--teacher-text-soft); }
 .teacher-dialog .teacher-dialog__header.is-inline { flex-wrap: wrap; align-items: center; }
 .teacher-dialog__pills { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
-.teacher-dialog__header.is-inline .btn-close { margin-inline-start: auto; }
+.teacher-dialog__header.is-inline .btn-close,
+.teacher-dialog__header.is-inline .teacher-dialog__dismiss { margin-inline-start: auto; }
 .teacher-dialog .badge.text-bg-light { padding: 4px 8px; font-size: 11px; border: 0 !important; color: var(--teacher-text-soft) !important; background: var(--teacher-surface-soft) !important; }
 .teacher-dialog__discard { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 24px; color: var(--teacher-danger); background: var(--teacher-danger-soft); border-bottom: 1px solid var(--teacher-line); }
 .teacher-dialog__discard p { flex: 1 1 180px; margin: 0; }
@@ -9372,9 +9376,21 @@ html[data-theme="dark"] .teacher-dashboard .teacher-attendance--workspace {
 }
 .teacher-dialog.teacher-homework-detail .teacher-task-breakdown__meta,
 .teacher-dialog.teacher-task-detail-dialog .teacher-task-breakdown__meta {
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  gap: 10px;
   border: 0;
   padding: 0;
+}
+.teacher-dialog.teacher-homework-detail .teacher-task-breakdown__meta > div,
+.teacher-dialog.teacher-task-detail-dialog .teacher-task-breakdown__meta > div {
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--teacher-line) 85%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--teacher-text) 3%, var(--teacher-surface));
+}
+.teacher-dialog.teacher-homework-detail .teacher-task-breakdown__meta > div + div,
+.teacher-dialog.teacher-task-detail-dialog .teacher-task-breakdown__meta > div + div {
+  border-inline-start: 1px solid color-mix(in srgb, var(--teacher-line) 85%, transparent);
 }
 .teacher-dialog.teacher-homework-detail .teacher-student-tasks__self-assessment,
 .teacher-dialog.teacher-task-detail-dialog .teacher-student-tasks__self-assessment {
@@ -10810,3 +10826,5 @@ html[data-theme="dark"] .teacher-dashboard .teacher-attendance--workspace .teach
   display: flex;
   align-items: center;
 }
+
+@import './TeacherDashboard.mobile-ux-2026-12-22.css';

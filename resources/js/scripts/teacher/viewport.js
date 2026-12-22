@@ -22,6 +22,11 @@ export function useTeacherViewport() {
     const mobile = readTeacherMobileShell()
     isMobileShell.value = mobile
     viewport.value = teacherViewportLabel(mobile)
+    try {
+      document.documentElement.dataset.mutqinViewport = mobile ? 'mobile' : 'desktop'
+    } catch {
+      /* document may be unavailable during teardown */
+    }
   }
 
   onMounted(() => {
