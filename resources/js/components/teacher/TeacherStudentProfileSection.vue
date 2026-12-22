@@ -121,7 +121,7 @@
             </div>
           </div>
           <div
-            v-if="section === 'memorisation' && !sectionRefreshing"
+            v-if="section === 'memorisation' && !sectionRefreshing && !mobileShell"
             class="teacher-profile-progress teacher-profile-progress--tab"
           >
             <TeacherHifzProgress
@@ -155,7 +155,7 @@
             />
           </div>
           <TeacherStudentProfileAttendance
-            v-if="section === 'attendance' && !sectionRefreshing"
+            v-if="section === 'attendance' && !sectionRefreshing && !mobileShell"
             :profile="tabProfile"
             :format-when="formatWhen"
           />

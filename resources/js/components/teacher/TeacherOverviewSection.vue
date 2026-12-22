@@ -40,17 +40,6 @@
     <TeacherSectionPane v-if="attentionRows.length" :title="t('teacher.overview_need_look')" icon="bi bi-exclamation-circle" tone="warn" flat>
       <TeacherAttentionList :rows="attentionRows" :format-when="formatWhen" @open-student="openStudent" @assign-revision="$emit('assign-revision', $event)" />
     </TeacherSectionPane>
-    <TeacherSectionPane v-if="mobileShell && overview.recently_active?.length" :title="t('teacher.overview_recent_activity')" flat>
-      <ul class="teacher-activity-list">
-        <li v-for="student in overview.recently_active.slice(0, 5)" :key="student.id">
-          <button type="button" @click="openStudent(student.id, 'memorisation')">
-            <ProfileAvatar :name="student.name" :avatar-url="student.avatar_url" size="sm" />
-            <span class="teacher-activity-list__copy"><strong dir="auto">{{ student.name }}</strong><small>{{ student.last_activity_at ? formatWhen(student.last_activity_at) : t('teacher.no_activity') }}</small></span>
-            <i class="bi bi-chevron-right" aria-hidden="true"></i>
-          </button>
-        </li>
-      </ul>
-    </TeacherSectionPane>
   </section>
 </template>
 

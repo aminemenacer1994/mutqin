@@ -131,13 +131,6 @@ const html = `<!doctype html>
                       <button type="button" class="btn btn-outline-secondary btn-sm" id="send-feedback">Send feedback</button>
                     </div>
                   </section>
-                  <section class="teacher-playback__section teacher-playback__revision">
-                    <h2>Revision and follow-up</h2>
-                    <p class="teacher-playback__hint">Optional. Assigning a revision does not complete the review.</p>
-                    <label class="teacher-playback__field"><span>Due date</span><input id="revision-due" type="date" value="2026-11-30"></label>
-                    <label class="teacher-playback__field"><span>Note for the student</span><textarea id="revision-note" rows="2">Repeat the flagged words.</textarea></label>
-                    <button type="button" class="btn btn-outline-secondary btn-sm" id="assign-revision">Assign revision</button>
-                  </section>
                 </aside>
               </div>
             </div>
@@ -147,7 +140,8 @@ const html = `<!doctype html>
               <p class="teacher-playback__review-copy"><strong>Awaiting review</strong></p>
               <div class="teacher-playback__review-actions">
                 <button type="button" class="btn btn-outline-secondary" id="review-next">Next</button>
-                <button type="button" class="btn btn-primary teacher-playback__mark" id="review-complete">Complete review</button>
+                <button type="button" class="btn btn-outline-secondary" id="review-close">Close</button>
+                <button type="button" class="btn btn-primary teacher-playback__mark" id="review-complete">Mark complete</button>
               </div>
             </div>
           </div>
@@ -198,7 +192,6 @@ try {
         }
       }
       body.scrollTop = body.scrollHeight
-      const assign = document.querySelector('#assign-revision').getBoundingClientRect()
       const footerBox = footer.getBoundingClientRect()
       const next = document.querySelector('#review-next').getBoundingClientRect()
       const complete = document.querySelector('#review-complete').getBoundingClientRect()
@@ -211,16 +204,14 @@ try {
         contentScroll: content.scrollHeight - content.clientHeight,
         horizontal: body.scrollWidth - body.clientWidth,
         sideOverflow: getComputedStyle(side).overflowY,
-        assignAboveFooter: assign.bottom <= footerBox.top + 1,
-        assignVisible: assign.height > 0 && assign.top < footerBox.top,
         nextVisible: next.top >= footerBox.top - 1 && next.bottom <= footerBox.bottom + 1 && next.width > 0,
+        closeVisible: document.querySelector('#review-close').getBoundingClientRect().width > 0,
         completeVisible: complete.top >= footerBox.top - 1 && complete.bottom <= footerBox.bottom + 1 && complete.width > 0,
         glyphInside: glyph.right <= sideBox.right + 1 && glyph.left >= sideBox.left - 1,
         mushafHorizontal: mushaf.scrollWidth - mushaf.clientWidth,
         mushafVisible: mushaf.getBoundingClientRect().height >= 150,
         wordNote: document.querySelector('#word-note').value,
         feedbackNote: document.querySelector('#feedback-note').value,
-        revisionNote: document.querySelector('#revision-note').value,
       }
     })
     assert.deepEqual(report.hits, [], `${viewport.name}: a control overlaps the footer`)
@@ -228,8 +219,7 @@ try {
     assert.ok(report.contentScroll <= 2, `${viewport.name}: the dialog shell does not scroll`)
     assert.ok(report.horizontal <= 1, `${viewport.name}: no horizontal overflow`)
     assert.equal(['visible', 'clip'].includes(report.sideOverflow), true, `${viewport.name}: coaching is not a nested scroller (${report.sideOverflow})`)
-    assert.equal(report.assignAboveFooter, true, `${viewport.name}: Assign revision stays above the footer`)
-    assert.equal(report.assignVisible, true, `${viewport.name}: Assign revision is reachable`)
+    assert.equal(report.closeVisible, true, `${viewport.name}: Close stays in the footer`)
     assert.equal(report.nextVisible, true, `${viewport.name}: Next stays in the footer`)
     assert.equal(report.completeVisible, true, `${viewport.name}: Complete review stays in the footer`)
     assert.equal(report.glyphInside, true, `${viewport.name}: long Arabic stays inside the coaching column`)
@@ -237,8 +227,6 @@ try {
     assert.equal(report.mushafVisible, true, `${viewport.name}: the Qur'an panel keeps usable reading space`)
     assert.equal(report.wordNote, 'unsaved correction')
     assert.equal(report.feedbackNote, 'Practise the ayah slowly.')
-    assert.equal(report.revisionNote, 'Repeat the flagged words.')
-
     await page.locator('summary').click()
     const kept = await page.evaluate(() => ({
       due: document.querySelector('#word-due').value,

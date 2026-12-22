@@ -34,7 +34,7 @@
             class="btn btn-outline-secondary btn-sm"
             :class="{ 'is-active': activeTab === 'students' }"
             :aria-selected="activeTab === 'students' ? 'true' : 'false'"
-            @click="activeTab = 'students'"
+            @click="openStudentsTab"
           >
             {{ t('teacher.messages_tab_students') }}
             <span v-if="studentUnreadTotal" class="teacher-task-filter__count">{{ studentUnreadTotal }}</span>
@@ -144,15 +144,32 @@
       </aside>
 
       <div class="teacher-messages-desk__thread" role="tabpanel" :aria-label="threadLabel">
+          <header
+            v-if="mobileShell && (activeStudent || activeParent)"
+            class="teacher-messages-desk__thread-head"
+          >
+            <h2 class="teacher-messages-desk__thread-title">
+              {{ activeTab === 'students' ? (activeStudent?.name || '') : (activeParent?.parent_name || '') }}
+            </h2>
+            <button
+              type="button"
+              class="teacher-messages-desk__back"
+              :aria-label="t('common.back')"
+              :title="t('common.back')"
+              @click="closeThread"
+            >
+              <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            </button>
+          </header>
           <button
-            v-if="activeStudent || activeParent"
+            v-else-if="activeStudent || activeParent"
             type="button"
             class="teacher-messages-desk__back"
             :aria-label="t('common.back')"
             @click="closeThread"
           >
             <i class="bi bi-arrow-left" aria-hidden="true"></i>
-            <span v-if="!mobileShell">{{ t('common.back') }}</span>
+            <span>{{ t('common.back') }}</span>
           </button>
           <TeacherEmpty
             v-if="activeTab === 'students' && !activeStudent"
@@ -165,6 +182,7 @@
             :key="activeStudentId"
             :profile="activeStudentProfile"
             :format-when="formatWhen"
+            :hide-title="mobileShell"
           />
 
           <TeacherEmpty
@@ -175,10 +193,11 @@
           />
           <GuardianConversation
             v-else-if="activeTab === 'parents' && activeParent"
+            :key="activeParentKey"
             :messages="parentMessages"
             viewer="teacher"
-            :title="activeParent.parent_name"
-            :subtitle="t('teacher.guardian_about', { student: activeParent.student_name })"
+            :title="mobileShell ? '' : activeParent.parent_name"
+            :subtitle="mobileShell ? '' : t('teacher.guardian_about', { student: activeParent.student_name })"
             :sending="parentSending"
             :error="parentSendError"
             :sent-token="parentSentToken"
@@ -360,8 +379,20 @@ export default {
       this.activeParentKey = null
       this.$nextTick(() => this.threadReturnFocus?.focus({ preventScroll: true }))
     },
+    openStudentsTab() {
+      if (this.activeTab !== 'students') {
+        this.activeTab = 'students'
+        this.activeParentKey = null
+        this.parentMessages = []
+        this.parentSendError = ''
+      }
+    },
     openParentsTab() {
-      this.activeTab = 'parents'
+      if (this.activeTab !== 'parents') {
+        this.activeTab = 'parents'
+        this.activeStudentId = null
+        this.parentSendError = ''
+      }
       if (!this.parentLoaded) this.loadParentThreads()
     },
     async loadParentThreads() {

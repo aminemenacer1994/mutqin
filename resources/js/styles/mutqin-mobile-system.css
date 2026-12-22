@@ -258,9 +258,7 @@
 
   /* ---------- Cards: Cleo grouped + Waymo history + stoic prompt ---------- */
   :is(
-    .teacher-pane,
     .teacher-metric,
-    .teacher-hero,
     .learner-home__next-action,
     .learner-home__today,
     .profile-card,
@@ -275,6 +273,22 @@
   ) {
     background: var(--surface) !important;
     border: 1px solid var(--m-hairline) !important;
+    border-radius: var(--m-card-radius) !important;
+    box-shadow: var(--m-card-shadow) !important;
+  }
+
+  /* Teacher home greeting stays flush with the page; overview panes use soft fill only. */
+  [data-platform-shell="teacher"] .teacher-hero {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+
+  [data-platform-shell="teacher"] .teacher-overview .teacher-pane,
+  [data-platform-shell="teacher"] .teacher-overview-queue {
+    background: var(--surface) !important;
+    border: 0 !important;
     border-radius: var(--m-card-radius) !important;
     box-shadow: var(--m-card-shadow) !important;
   }
@@ -406,12 +420,12 @@
   }
 
   .teacher-dashboard .teacher-nav-shell--mobile .teacher-nav__link .bi {
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
+    display: block;
+    width: auto;
+    height: auto;
     font-size: 20px !important;
-    border-radius: 999px;
+    border-radius: 0;
+    background: transparent !important;
   }
 
   .teacher-dashboard .teacher-nav-shell--mobile .teacher-nav__link.is-active {
@@ -420,8 +434,8 @@
   }
 
   .teacher-dashboard .teacher-nav-shell--mobile .teacher-nav__link.is-active .bi {
-    background: var(--accent);
-    color: var(--text-on-accent);
+    background: transparent !important;
+    color: inherit;
   }
 
   .teacher-dashboard .teacher-nav-shell--mobile .teacher-nav__label {

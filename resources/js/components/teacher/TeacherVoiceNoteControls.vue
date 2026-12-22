@@ -22,7 +22,7 @@
           @click="pauseRecording"
         >
           <i class="bi bi-pause-fill" aria-hidden="true"></i>
-          <span>{{ t('teacher.pause_voice_note') }}</span>
+          <span v-if="!iconOnly">{{ t('teacher.pause_voice_note') }}</span>
         </button>
         <button
           v-if="recordingState === 'paused'"
@@ -32,15 +32,15 @@
           @click="resumeRecording"
         >
           <i class="bi bi-mic" aria-hidden="true"></i>
-          <span>{{ t('teacher.resume_voice_note') }}</span>
+          <span v-if="!iconOnly">{{ t('teacher.resume_voice_note') }}</span>
         </button>
         <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="disabled" @click="discardRecording">
           <i class="bi bi-x-lg" aria-hidden="true"></i>
-          <span>{{ t('teacher.discard_recording') }}</span>
+          <span v-if="!iconOnly">{{ t('teacher.discard_recording') }}</span>
         </button>
         <button type="button" class="btn btn-primary btn-sm teacher-voice-note__stop" :disabled="disabled" @click="stopRecording">
           <i class="bi bi-stop-fill" aria-hidden="true"></i>
-          <span>{{ t('teacher.stop_voice_note') }}</span>
+          <span v-if="!iconOnly">{{ t('teacher.stop_voice_note') }}</span>
         </button>
       </div>
     </div>
@@ -56,11 +56,11 @@
       <div class="teacher-voice-note__tools">
         <button type="button" class="btn btn-outline-secondary btn-sm" @click="rerecord">
           <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
-          <span>{{ t('teacher.rerecord_voice_note') }}</span>
+          <span v-if="!iconOnly">{{ t('teacher.rerecord_voice_note') }}</span>
         </button>
         <button type="button" class="btn btn-outline-secondary btn-sm" @click="discardRecording">
           <i class="bi bi-trash3" aria-hidden="true"></i>
-          <span>{{ t('teacher.remove_voice_note') }}</span>
+          <span v-if="!iconOnly">{{ t('teacher.remove_voice_note') }}</span>
         </button>
       </div>
     </div>
@@ -69,11 +69,14 @@
       v-else-if="recordingSupported"
       type="button"
       class="btn btn-outline-secondary teacher-voice-note__start"
+      :class="{ 'teacher-voice-note__start--icon': iconOnly }"
       :disabled="disabled"
+      :aria-label="recordButtonLabel"
+      :title="recordButtonLabel"
       @click="startRecording"
     >
       <i class="bi bi-mic" aria-hidden="true"></i>
-      <span>{{ recordButtonLabel }}</span>
+      <span v-if="!iconOnly">{{ recordButtonLabel }}</span>
     </button>
     <p v-if="!recordingSupported" class="teacher-voice-note__error" role="alert">{{ t('teacher.microphone_unsupported') }}</p>
     <p v-if="recordingError" class="teacher-voice-note__error" role="alert">{{ recordingError }}</p>
@@ -96,6 +99,7 @@ export default {
     disabled: { type: Boolean, default: false },
     recordLabel: { type: String, default: '' },
     variant: { type: String, default: 'inline' },
+    iconOnly: { type: Boolean, default: false },
   },
   emits: ['state-change'],
   data() {

@@ -133,7 +133,7 @@ html[data-theme] .learner-workspace .dash-btn--primary:focus-visible,
 html[data-theme] .learner-workspace .dash-continue-card--saved .dash-continue-card__cta,
 html[data-theme] .learner-workspace .dash-continue-card--saved:hover .dash-continue-card__cta,
 html[data-theme] .learner-workspace .dash-continue-card--saved:focus-visible .dash-continue-card__cta,
-html[data-theme] .teacher-dashboard .teacher-nav__link.is-active,
+html[data-theme] .teacher-dashboard .teacher-nav-shell--desktop .teacher-nav__link.is-active,
 html[data-theme] .learner-workspace .dash-jump__link.is-active {
   color: var(--workspace-on-gradient) !important;
   background: var(--workspace-gradient) !important;
@@ -1321,4 +1321,76 @@ html[data-theme="dark"] :is(.teacher-dashboard, .teacher-dialog) .teacher-voice-
   background: var(--teacher-surface-soft);
   color: var(--teacher-text);
   border-color: color-mix(in srgb, var(--teacher-text) 24%, transparent);
+}
+
+/* Teacher mobile: icon hit areas use soft tiles, not gradient slabs */
+@media (max-width: 991.98px) {
+  html[data-theme] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] :is(.teacher-dashboard, .teacher-dialog) :is(
+    .teacher-page-header__aside .btn-primary,
+    .teacher-hero__actions .btn-primary,
+    .teacher-task-add.btn-primary,
+    .teacher-profile-hero__assign.btn-primary,
+    .teacher-plan-hub__header-actions .btn-primary,
+    .teacher-attendance__page-actions .btn-primary
+  ) {
+    display: inline-grid !important;
+    place-items: center !important;
+    width: 42px !important;
+    height: 42px !important;
+    min-width: 42px !important;
+    min-height: 42px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 14px !important;
+    background: var(--workspace-accent-soft) !important;
+    color: var(--workspace-accent-strong) !important;
+    box-shadow: none !important;
+    filter: none !important;
+  }
+
+  html[data-theme] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] :is(.teacher-dashboard, .teacher-dialog) :is(
+    .teacher-page-header__aside .btn-outline-secondary,
+    .teacher-hero__actions .btn-outline-secondary
+  ) {
+    display: inline-grid !important;
+    place-items: center !important;
+    width: 42px !important;
+    height: 42px !important;
+    min-width: 42px !important;
+    min-height: 42px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 14px !important;
+    background: color-mix(in srgb, var(--workspace-ink) 7%, var(--workspace-surface)) !important;
+    color: var(--workspace-ink) !important;
+    box-shadow: none !important;
+    filter: none !important;
+  }
+
+  html[data-theme] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] :is(.teacher-dashboard, .teacher-dialog) :is(
+    .teacher-task-row__review.btn-primary,
+    .teacher-student-tasks__row-actions .btn-primary
+  ) {
+    display: inline-grid !important;
+    place-items: center !important;
+    background: color-mix(in srgb, var(--workspace-ink) 7%, var(--workspace-surface)) !important;
+    color: var(--workspace-ink) !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    filter: none !important;
+  }
+
+  html[data-theme] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-dashboard :is(
+    .teacher-page-header__aside .btn-primary,
+    .teacher-hero__actions .btn-primary,
+    .teacher-task-add,
+    .teacher-profile-hero__assign,
+    .teacher-filter-disclosure__toggle
+  ) :is(.bi, i) {
+    margin: 0 !important;
+    padding: 0 !important;
+    line-height: 1 !important;
+    display: block !important;
+    font-size: 1.2rem !important;
+  }
 }

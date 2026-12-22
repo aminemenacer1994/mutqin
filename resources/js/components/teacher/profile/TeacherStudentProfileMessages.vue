@@ -3,9 +3,9 @@
     class="teacher-messages-pane teacher-messages-pane--student"
     tone="neutral"
     flat
-    :title="embeddedInTabs ? '' : (profile.student && profile.student.name ? profile.student.name : t('teacher.messages'))"
+    :title="hideTitle || embeddedInTabs ? '' : (profile.student && profile.student.name ? profile.student.name : t('teacher.messages'))"
     hint=""
-    :icon="embeddedInTabs ? '' : 'bi bi-chat-dots'"
+    :icon="hideTitle || embeddedInTabs ? '' : 'bi bi-chat-dots'"
   >
     <div class="teacher-messages-layout teacher-messages-layout--profile">
     <section class="teacher-direct-thread teacher-direct-thread--chat teacher-direct-thread--full" :aria-label="profile.student && profile.student.name ? profile.student.name : t('teacher.messages')">
@@ -60,27 +60,6 @@
             <footer class="teacher-direct-thread__bubble-foot">
               <time :datetime="message.created_at">{{ formatMessageWhen(message.created_at) }}</time>
               <small v-if="showReceipt(message)">{{ t('teacher.message_read') }}</small>
-              <button
-                v-if="message.body"
-                type="button"
-                class="teacher-direct-thread__tool"
-                :aria-label="copiedId === message.id ? t('teacher.message_copied') : t('teacher.message_copy')"
-                :title="copiedId === message.id ? t('teacher.message_copied') : t('teacher.message_copy')"
-                @click="copyMessage(message)"
-              >
-                <i class="bi" :class="copiedId === message.id ? 'bi-check2' : 'bi-clipboard'" aria-hidden="true"></i>
-              </button>
-              <button
-                v-if="message.sender === 'teacher' && !message.task"
-                type="button"
-                class="teacher-direct-thread__delete"
-                :aria-label="t('teacher.delete_message')"
-                :title="t('teacher.delete_message')"
-                :disabled="deletingId === message.id"
-                @click="deleteMessage(message)"
-              >
-                <i class="bi bi-trash3" aria-hidden="true"></i>
-              </button>
             </footer>
           </article>
         </template>
@@ -105,9 +84,9 @@
             <button v-if="draft || hasVoiceNote" type="button" class="teacher-direct-thread__tool" :disabled="saving" :aria-label="t('teacher.clear_message')" :title="t('teacher.clear_message')" @click="clearComposer">
               <i class="bi bi-eraser" aria-hidden="true"></i>
             </button>
-            <button type="submit" class="btn btn-primary btn-sm teacher-direct-thread__send" :disabled="!canSend" :aria-label="t('teacher.send_message')">
+            <button type="submit" class="teacher-direct-thread__send teacher-direct-thread__tool" :disabled="!canSend" :aria-label="t('teacher.send_message')">
               <i class="bi" :class="saving ? 'bi-arrow-repeat' : 'bi-send-fill'" aria-hidden="true"></i>
-              <span>{{ saving ? t('teacher.saving') : t('teacher.send_message') }}</span>
+              <span class="visually-hidden">{{ saving ? t('teacher.saving') : t('teacher.send_message') }}</span>
             </button>
           </div>
         </div>
@@ -143,6 +122,7 @@ export default {
     formatWhen: { type: Function, required: true },
     taskContext: { type: Object, default: null },
     embeddedInTabs: { type: Boolean, default: false },
+    hideTitle: { type: Boolean, default: false },
   },
   emits: ['open-task', 'open-tasks', 'open-recitations', 'clear-context', 'unsent-change', 'unread-change', 'marked-read', 'sent'],
   data() {

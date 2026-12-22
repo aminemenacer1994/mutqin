@@ -282,8 +282,8 @@
                 <p v-if="checkerScore" class="teacher-playback__score">{{ checkerScore }}</p>
                 <p v-if="wordingFormula && !scoreMethodNote" class="teacher-playback__hint">{{ wordingFormula }}</p>
                 <p v-if="scoreMethodNote" class="teacher-playback__hint" role="note">{{ scoreMethodNote }}</p>
-                <p class="teacher-playback__hint">{{ t('teacher.playback_ai_wording_only') }}</p>
-                <p v-if="hasAudio && !audioError" class="teacher-playback__hint">{{ t('teacher.playback_listen_first') }}</p>
+                <p v-if="!mobileShell" class="teacher-playback__hint">{{ t('teacher.playback_ai_wording_only') }}</p>
+                <p v-if="!mobileShell && hasAudio && !audioError" class="teacher-playback__hint">{{ t('teacher.playback_listen_first') }}</p>
                 <div class="teacher-playback__summary" :aria-label="t('teacher.playback_wording_summary')">
                   <dl v-if="assessedWords.length" class="teacher-playback__summary-counts">
                     <div class="is-correct" :class="{ 'is-empty': !summary.counts.correct }"><dt>{{ t('teacher.playback_matched_count') }}</dt><dd>{{ summary.counts.correct }}</dd></div>
@@ -327,7 +327,7 @@
                       <span v-else-if="line.has_audio"> · {{ t('teacher.voice_note') }}</span>
                     </li>
                   </ul>
-                  <p v-if="payload.review_summary.revision?.title" class="teacher-playback__hint">
+                  <p v-if="!mobileShell && payload.review_summary.revision?.title" class="teacher-playback__hint">
                     {{ t('teacher.playback_revision_sent') }}: {{ payload.review_summary.revision.title }}
                   </p>
                 </details>
@@ -386,7 +386,7 @@
                           <span v-if="glyphForKey(item.key)" class="teacher-playback__arabic" lang="ar" dir="rtl" :style="{ fontFamily: glyphForKey(item.key).fontFamily }">{{ glyphForKey(item.key).text }}</span>
                           <span v-else>{{ item.ayah ? t('teacher.ayah_n', { n: item.ayah }) : t('teacher.unavailable') }}</span>
                         </button>
-                        <p v-if="item.previous_recitation" class="teacher-playback__hint">{{ t('teacher.learner_mistake_previous_recitation') }}</p>
+                        <p v-if="!mobileShell && item.previous_recitation" class="teacher-playback__hint">{{ t('teacher.learner_mistake_previous_recitation') }}</p>
                       </li>
                     </ul>
                   </li>
@@ -405,10 +405,10 @@
                 tone="assessment"
                 :aria-label="t('teacher.playback_teacher_assessment')"
               >
-                <template #bar-end>
+                <template v-if="!mobileShell" #bar-end>
                   <span v-if="!soundEvidenceReady" class="teacher-playback__fold-state">{{ t('teacher.playback_sound_unverified') }}</span>
                 </template>
-                <p v-if="!soundEvidenceReady" class="teacher-playback__hint">{{ t('teacher.playback_sound_needs_evidence') }}</p>
+                <p v-if="!mobileShell && !soundEvidenceReady" class="teacher-playback__hint">{{ t('teacher.playback_sound_needs_evidence') }}</p>
                 <label v-if="!soundEvidenceReady" class="teacher-playback__heard-live">
                   <input v-model="heardLive" type="checkbox" :disabled="Boolean(saving)" @change="assessmentDirty = true">
                   <span>{{ t('teacher.playback_heard_live') }}</span>
@@ -428,8 +428,10 @@
                   <span>{{ t('teacher.playback_general_feedback') }}</span>
                   <textarea v-model="assessmentGeneral" class="form-control" rows="2" maxlength="2000" :disabled="Boolean(saving)" :placeholder="t('teacher.playback_feedback_placeholder')" @input="assessmentDirty = true"></textarea>
                 </label>
-                <button type="button" class="btn btn-primary btn-sm" :disabled="Boolean(saving) || !assessmentReady" @click="saveAssessment">
-                  {{ saving === 'assessment' ? t('teacher.saving') : t('teacher.playback_save_assessment') }}
+                <button type="button" class="btn btn-primary btn-sm" :disabled="Boolean(saving) || !assessmentReady" :aria-label="t('teacher.playback_save_assessment')" :title="t('teacher.playback_save_assessment')" @click="saveAssessment">
+                  <i v-if="mobileShell" class="bi bi-check2" aria-hidden="true"></i>
+                  <span v-if="!mobileShell">{{ saving === 'assessment' ? t('teacher.saving') : t('teacher.playback_save_assessment') }}</span>
+                  <span v-else-if="saving === 'assessment'" class="visually-hidden">{{ t('teacher.saving') }}</span>
                 </button>
               </TeacherPlaybackSideSection>
 
@@ -439,7 +441,6 @@
                 tone="response"
                 :aria-label="t('teacher.playback_feedback')"
               >
-                <p class="teacher-playback__hint">{{ t('teacher.playback_feedback_optional') }}</p>
                 <div v-if="payload.review?.feedback" class="teacher-playback__saved-feedback">
                   <p v-if="payload.review.feedback.body" class="teacher-playback__saved">{{ payload.review.feedback.body }}</p>
                 </div>
@@ -448,45 +449,12 @@
                   <textarea v-model="feedback" rows="2" maxlength="2000" :placeholder="t('teacher.playback_feedback_placeholder')" :disabled="Boolean(saving)"></textarea>
                 </label>
                 <div class="teacher-playback__action-row">
-                  <TeacherVoiceNoteControls ref="voice" :disabled="Boolean(saving)" @state-change="voiceState = $event" />
-                  <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="Boolean(saving) || (!feedback.trim() && !voiceState.hasRecording) || voiceState.active" @click="sendFeedback">
+                  <TeacherVoiceNoteControls ref="voice" :disabled="Boolean(saving)" :icon-only="mobileShell" @state-change="voiceState = $event" />
+                  <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="Boolean(saving) || (!feedback.trim() && !voiceState.hasRecording) || voiceState.active" :aria-label="t('teacher.playback_send_feedback')" :title="t('teacher.playback_send_feedback')" @click="sendFeedback">
                     <i class="bi bi-send" aria-hidden="true"></i>
-                    {{ saving === 'feedback' ? t('teacher.saving') : t('teacher.playback_send_feedback') }}
+                    <span v-if="!mobileShell">{{ saving === 'feedback' ? t('teacher.saving') : t('teacher.playback_send_feedback') }}</span>
                   </button>
                 </div>
-              </TeacherPlaybackSideSection>
-
-              <TeacherPlaybackSideSection
-                v-if="payload.suggested_revision || payload.review?.revision"
-                v-model:open="sidePanelOpen.revision"
-                :title="t('teacher.playback_assign_revision')"
-                tone="revision"
-                :aria-label="t('teacher.playback_assign_revision')"
-              >
-                <p class="teacher-playback__hint">{{ t('teacher.playback_revision_optional') }}</p>
-                <p class="teacher-playback__hint">{{ revisionHelp }}</p>
-                <div v-if="revisionAyahs.length" class="teacher-playback__chips" :aria-label="t('teacher.playback_weak_ayahs')">
-                  <span v-for="ayah in revisionAyahs" :key="ayah">{{ t('teacher.ayah_n', { n: ayah }) }}</span>
-                </div>
-                <label class="teacher-playback__field">
-                  <span>{{ t('teacher.playback_revision_due') }}</span>
-                  <input v-model="dueAt" type="date" :min="today" :disabled="Boolean(saving) || !payload.suggested_revision || Boolean(payload.review?.revision)">
-                </label>
-                <label class="teacher-playback__field">
-                  <span>{{ t('teacher.playback_revision_note') }}</span>
-                  <textarea v-model="revisionNote" rows="2" maxlength="2000" :placeholder="t('teacher.playback_revision_note_placeholder')" :disabled="Boolean(saving) || !payload.suggested_revision || Boolean(payload.review?.revision)"></textarea>
-                </label>
-                <button
-                  type="button"
-                  class="btn btn-outline-secondary btn-sm"
-                  :disabled="Boolean(saving) || Boolean(payload.review?.revision) || !payload.suggested_revision || !dueAt || dueAt < today"
-                  @click="assignRevision"
-                >
-                  <i class="bi bi-journal-check" aria-hidden="true"></i>
-                  {{ saving === 'revision' ? t('teacher.saving') : t('teacher.playback_assign') }}
-                </button>
-                <p v-if="payload.review?.revision" class="teacher-playback__saved">{{ t('teacher.playback_revision_sent') }}<template v-if="assignedRevisionLabel"><br>{{ assignedRevisionLabel }}</template></p>
-                <p v-if="followUpLabel" class="teacher-playback__hint">{{ followUpLabel }}</p>
               </TeacherPlaybackSideSection>
 
               </div>
@@ -499,12 +467,15 @@
           </div>
     </div>
     <template #footer>
-      <div v-if="payload && !loading && !mobileShell" class="teacher-playback__review-status">
+      <div v-if="payload && !loading" class="teacher-playback__review-status">
         <div class="teacher-playback__review-actions">
-          <button v-if="activeQueue.length > 1" type="button" class="btn btn-outline-secondary" :disabled="!hasPrevious || Boolean(saving) || moving || loading" @click="requestPrevious">
+          <button type="button" class="btn btn-outline-secondary" :disabled="Boolean(saving)" @click="$emit('close')">
+            {{ t('teacher.close') }}
+          </button>
+          <button v-if="activeQueue.length > 1 && !mobileShell" type="button" class="btn btn-outline-secondary" :disabled="!hasPrevious || Boolean(saving) || moving || loading" @click="requestPrevious">
             {{ t('teacher.playback_previous') }}
           </button>
-          <button v-if="activeQueue.length > 1" type="button" class="btn btn-outline-secondary" :disabled="!hasNext || Boolean(saving) || moving || loading" @click="requestNext">
+          <button v-if="activeQueue.length > 1 && !mobileShell" type="button" class="btn btn-outline-secondary" :disabled="!hasNext || Boolean(saving) || moving || loading" @click="requestNext">
             {{ t('teacher.playback_next') }}
           </button>
           <button
@@ -515,7 +486,7 @@
             @click="completeReview"
           >
             <i class="bi" :class="saving === 'review' ? 'bi-arrow-repeat' : 'bi-check2-circle'" aria-hidden="true"></i>
-            {{ saving === 'review' ? t('teacher.saving') : t('teacher.playback_complete_review') }}
+            {{ saving === 'review' ? t('teacher.saving') : t('teacher.task_mark_complete') }}
           </button>
         </div>
         <div v-if="navPrompt" class="teacher-playback__nav-prompt" role="group" :aria-label="t('teacher.playback_unsaved_prompt')">
@@ -674,7 +645,6 @@ export default {
         attention: true,
         assessment: true,
         segments: true,
-        revision: true,
         response: readTeacherMobileShell(),
         private: false,
       },
@@ -819,7 +789,7 @@ export default {
     },
     pendingRevision() {
       if (!this.payload?.suggested_revision || this.payload?.review?.revision) return false
-      return Boolean(this.revisionNote.trim() || (this.dueAt && this.initialDueAt && this.dueAt !== this.initialDueAt))
+      return Boolean(this.revisionNote.trim())
     },
     reviewLabel() {
       if (this.payload?.review?.revision) return this.t('teacher.recite_revision_requested')
@@ -1889,18 +1859,9 @@ export default {
       if (saved) this.actionMessage = this.t('teacher.playback_revision_sent')
       this.saving = ''
     },
-    async assignRevision() {
-      if (this.saving || this.payload?.review?.revision || !this.payload?.suggested_revision || !this.dueAt || this.dueAt < this.today) return
-      this.saving = 'revision'
-      this.actionError = ''
-      this.actionMessage = ''
-      const saved = await this.persistRevision(true)
-      if (saved) this.actionMessage = this.t('teacher.playback_revision_sent')
-      this.saving = ''
-    },
     async persistRevision(force = false) {
       if (this.payload?.review?.revision) return true
-      const pending = force || Boolean(this.revisionNote.trim() || (this.dueAt && this.initialDueAt && this.dueAt !== this.initialDueAt))
+      const pending = force || Boolean(this.revisionNote.trim())
       if (!pending) return true
       if (!this.payload?.suggested_revision || !this.dueAt || this.dueAt < this.today) {
         this.actionError = this.t('teacher.playback_revision_unsaved')

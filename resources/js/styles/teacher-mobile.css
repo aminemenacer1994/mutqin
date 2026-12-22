@@ -1442,8 +1442,8 @@
   }
 
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] :is(.teacher-page-header__aside, .teacher-hero__actions) .btn .bi {
-    font-size: 14px !important;
-    margin-inline-end: 6px;
+    font-size: 1.15rem !important;
+    margin: 0 !important;
   }
 
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-page-header__aside .btn-outline-secondary {
@@ -1775,36 +1775,34 @@
     line-height: 1.2 !important;
   }
 
-  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile:not(.teacher-account-page) > .teacher-tabs,
-  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile .teacher-tabs,
-  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-tabs.teacher-tabs--scroll {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    overflow-y: hidden !important;
-    -webkit-overflow-scrolling: touch;
-    gap: 6px !important;
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile:not(.teacher-account-page) > .teacher-tabs {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    overflow: visible !important;
+    gap: 4px !important;
     padding: 4px !important;
     border: 0 !important;
     border-radius: 14px;
     background: color-mix(in srgb, var(--teacher-text) 5%, transparent);
-    scrollbar-width: none;
   }
 
-  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile .teacher-tabs::-webkit-scrollbar,
-  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-tabs.teacher-tabs--scroll::-webkit-scrollbar {
-    display: none;
-  }
-
-  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile .teacher-tabs__tab.nav-link {
-    flex: 0 0 auto !important;
-    min-width: max-content !important;
-    min-height: 34px !important;
-    padding: 6px 12px !important;
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile:not(.teacher-account-page) > .teacher-tabs .teacher-tabs__tab.nav-link {
+    flex: none !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 40px !important;
+    padding: 8px 4px !important;
     border: 0 !important;
     border-radius: 10px !important;
-    font-size: 13px !important;
+    font-size: 12px !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
     white-space: nowrap !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile:not(.teacher-account-page) > .teacher-tabs .teacher-tabs__tab.nav-link i {
+    display: none !important;
   }
 
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-account-page .teacher-tabs {

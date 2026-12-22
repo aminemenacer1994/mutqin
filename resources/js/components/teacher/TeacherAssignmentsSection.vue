@@ -142,7 +142,7 @@
             </span>
           </button>
           <div class="teacher-task-row__aside">
-            <span class="teacher-task-row__status" :class="`is-${item.statusTone}`">
+            <span v-if="!mobileShell" class="teacher-task-row__status" :class="`is-${item.statusTone}`">
               <i :class="item.statusIcon" aria-hidden="true"></i>
               <span>{{ item.statusLabel }}</span>
             </span>
@@ -296,6 +296,7 @@
         />
         <section class="teacher-homework-detail__section">
           <TeacherTaskDetailBreakdown
+            expanded
             :show-status="detailPhase === 'done'"
             :recipient="detailItem.recipientPayload"
             :format-when="formatAssignmentWhen"
@@ -407,30 +408,37 @@
           @dismiss="dismissVisibleSuggestion"
         />
       </template>
-      <template v-if="detailItem && detailPhase === 'done' && !mobileShell" #footer>
-        <TeacherReopenHomework
-          :recipient="detailItem.recipientPayload"
-          @reopened="onHomeworkReopened"
-        />
+      <template v-if="detailItem && detailPhase === 'done'" #footer>
+        <div class="teacher-homework-detail__actions">
+          <button type="button" class="btn btn-outline-secondary" @click="closeDetail">{{ t('teacher.close') }}</button>
+          <TeacherReopenHomework
+            v-if="!mobileShell"
+            :recipient="detailItem.recipientPayload"
+            @reopened="onHomeworkReopened"
+          />
+        </div>
       </template>
       <template v-else-if="detailItem && detailPhase !== 'done'" #footer>
-        <TeacherReviewActionBar
-          v-if="detailPhase === 'submitted'"
-          :busy="reviewSaving"
-          :saving="composerState.saving"
-          :recording="composerState.recording"
-          :has-draft="composerState.hasDraft"
-          :can-send="composerState.canSend"
-          :has-next-review="hasNextReview"
-          :queue-position="reviewQueuePosition"
-          @request-revision="requestCorrection(detailItem)"
-          @clear="$refs.feedbackComposer?.clear()"
-          @save-draft="$refs.feedbackComposer?.saveDraft()"
-          @send="$refs.feedbackComposer?.send()"
-          @complete="approveSubmission(detailItem)"
-          @complete-next="approveSubmission(detailItem, true)"
-        />
+        <div v-if="detailPhase === 'submitted'" class="teacher-homework-detail__actions teacher-homework-detail__actions--review">
+          <button type="button" class="btn btn-outline-secondary" @click="closeDetail">{{ t('teacher.close') }}</button>
+          <TeacherReviewActionBar
+            :busy="reviewSaving"
+            :saving="composerState.saving"
+            :recording="composerState.recording"
+            :has-draft="composerState.hasDraft"
+            :can-send="composerState.canSend"
+            :has-next-review="hasNextReview"
+            :queue-position="reviewQueuePosition"
+            @request-revision="requestCorrection(detailItem)"
+            @clear="$refs.feedbackComposer?.clear()"
+            @save-draft="$refs.feedbackComposer?.saveDraft()"
+            @send="$refs.feedbackComposer?.send()"
+            @complete="approveSubmission(detailItem)"
+            @complete-next="approveSubmission(detailItem, true)"
+          />
+        </div>
         <div v-else-if="detailPhase === 'todo'" class="teacher-homework-detail__actions">
+            <button type="button" class="btn btn-outline-secondary" @click="closeDetail">{{ t('teacher.close') }}</button>
             <label v-if="detailItem.recordingRequired" class="btn btn-primary mb-0">
               {{ reviewSaving ? t('teacher.saving_pending') : t('teacher.task_record_submission') }}
               <input class="visually-hidden" type="file" accept="audio/*,.webm,.mp3,.m4a,.wav,.ogg" :disabled="reviewSaving" @change="recordSubmissionFile(detailItem, $event)">
@@ -445,9 +453,8 @@
             >{{ t('teacher.retry') }}</button>
             <template v-if="detailItem.canManage && !mobileShell">
               <button type="button" class="btn btn-outline-secondary" :disabled="saving" @click="openRemove(detailItem)">{{ t('teacher.task_remove') }}</button>
-              <button type="button" class="btn btn-primary" @click="editFromDetail(detailItem)">{{ t('teacher.task_edit') }}</button>
+              <button type="button" class="btn btn-outline-secondary" @click="editFromDetail(detailItem)">{{ t('teacher.task_edit') }}</button>
             </template>
-            <button v-if="mobileShell" type="button" class="btn btn-outline-secondary" @click="closeDetail">{{ t('teacher.close') }}</button>
         </div>
       </template>
     </TeacherDialog>

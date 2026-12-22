@@ -22,8 +22,13 @@
       </li>
     </ul>
 
-    <details v-if="!compact" class="teacher-task-breakdown__layout teacher-task-breakdown__history" :open="mobileShell">
-      <summary>
+    <component
+      :is="expanded ? 'div' : 'details'"
+      v-if="!compact"
+      class="teacher-task-breakdown__layout teacher-task-breakdown__history"
+      :open="expanded ? undefined : mobileShell"
+    >
+      <summary v-if="!expanded">
         <span>{{ detailsSummary }}</span>
         <i class="bi bi-chevron-down" aria-hidden="true"></i>
       </summary>
@@ -90,7 +95,7 @@
           </li>
         </ol>
       </section>
-    </details>
+    </component>
 
     <details v-if="!compact && attemptLog.length" class="teacher-task-breakdown__attempts" :open="mobileShell">
       <summary>{{ t('teacher.task_attempt_log_title') }}</summary>
@@ -133,6 +138,7 @@ export default {
     meta: { type: Array, default: () => [] },
     badges: { type: Array, default: () => [] },
     compact: { type: Boolean, default: false },
+    expanded: { type: Boolean, default: false },
     showStatus: { type: Boolean, default: true },
   },
   computed: {

@@ -447,12 +447,8 @@
 
 @media (max-width: 767.98px) {
   [data-platform-shell="student"] .learner-messages-workspace.is-messages-modal::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    background: color-mix(in srgb, var(--teacher-text, #14332c) 42%, transparent);
-    pointer-events: none;
+    display: none !important;
+    content: none !important;
   }
 
   [data-platform-shell="student"] .learner-messages-workspace.is-detail-open {
@@ -463,10 +459,10 @@
     width: 100%;
     height: calc(var(--learner-messages-visible-height, 100dvh) - var(--learner-header-height, 56px) - var(--teacher-mobile-nav-offset, 0px));
     max-height: none;
-    padding: 0 10px 10px;
+    padding: 0 16px max(12px, env(safe-area-inset-bottom));
     background: var(--teacher-surface, var(--dash-card-bg));
-    border-radius: 20px 20px 0 0;
-    box-shadow: 0 -8px 40px rgba(16, 36, 31, 0.14);
+    border-radius: 0;
+    box-shadow: none;
     overscroll-behavior: contain;
   }
 

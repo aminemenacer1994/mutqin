@@ -13,7 +13,7 @@
           <TeacherNav
             variant="desktop"
             :items="teacherNavItems"
-            :admin-items="TEACHER_ADMIN_NAV"
+            :admin-items="teacherVisibleAdminNav()"
             :counts="deskCounts"
             :badges="navBadges"
             :active-view="view"
@@ -113,7 +113,7 @@
               :loading-more="studentsLoadingMore"
               :format-when="formatWhen"
               :directory-students="directoryStudents"
-              :hide-import="teacherBeta"
+              :hide-import="teacherBeta || isMobileShell"
               @update:filters="updateFilters"
               @search="loadStudents(1, false, { soft: true })"
               @queue-search="queueStudentSearch"
@@ -149,7 +149,7 @@
               :section="profileSection"
               :learning-subview="profileLearningSubview"
               :task-focus="profileFocus"
-              :tabs="TEACHER_PROFILE_TABS"
+              :tabs="teacherProfileTabs"
               :loading="profileLoading"
               :error="formError"
               :metric="metric"
@@ -317,7 +317,7 @@ import TeacherWorkspaceSkeleton from '../components/teacher/TeacherWorkspaceSkel
 import TeacherTaskSheet from '../components/teacher/TeacherTaskSheet.vue'
 import { useTeacherDashboard } from '../scripts/composables/useTeacherDashboard'
 import { startVisiblePoll } from '../scripts/teacher/pollWhenVisible'
-import { TEACHER_NAV, teacherMobileMoreNav, teacherMobilePrimaryNav } from '../scripts/teacher/constants'
+import { TEACHER_NAV, teacherMobileMoreNav, teacherMobilePrimaryNav, teacherProfileTabsForViewport, teacherVisibleAdminNav } from '../scripts/teacher/constants'
 import { teacherDeskCounts } from '../scripts/teacher/formatters'
 import { teacherAssignmentsNavCount } from '../scripts/teacher/taskState'
 import { useTeacherViewport } from '../scripts/teacher/viewport'
@@ -528,6 +528,7 @@ export default {
     }
     function onProfileSection(tab) {
       if (!dashboard.profile.value?.student?.id) return
+      if (isMobileShell.value && (tab === 'memorisation' || tab === 'attendance')) return
       dashboard.noteNavigation()
       dashboard.profileFocus.value = null
       dashboard.loadProfile(dashboard.profile.value.student.id, tab, true)
@@ -574,6 +575,15 @@ export default {
       ? teacherMobilePrimaryNav().filter((item) => item.id !== 'overview')
       : teacherMobilePrimaryNav())
     const teacherMobileMore = teacherMobileMoreNav()
+    const teacherProfileTabs = computed(() => teacherProfileTabsForViewport(isMobileShell.value))
+    watch(
+      [isMobileShell, () => dashboard.profileSection.value],
+      ([mobile, section]) => {
+        if (!mobile || (section !== 'memorisation' && section !== 'attendance')) return
+        if (!dashboard.profile.value?.student?.id) return
+        dashboard.loadProfile(dashboard.profile.value.student.id, 'tasks', true)
+      },
+    )
     return {
       ...dashboard,
       teacherBeta,
@@ -585,6 +595,8 @@ export default {
       navBadges,
       teacherMobilePrimary,
       teacherMobileMore,
+      teacherProfileTabs,
+      teacherVisibleAdminNav,
       updateFilters,
       onProfileSection,
       openAssignments,

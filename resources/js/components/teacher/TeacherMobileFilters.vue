@@ -13,8 +13,21 @@
     >
       <i class="bi bi-funnel" aria-hidden="true"></i>
     </button>
-    <div v-show="open" class="teacher-filter-disclosure__panel">
-      <slot />
+    <div v-show="open" class="teacher-filter-disclosure__panel" role="dialog" :aria-label="t('teacher.filters')">
+      <div class="teacher-filter-disclosure__panel-head">
+        <p class="teacher-filter-disclosure__panel-title">{{ t('teacher.filters') }}</p>
+        <button
+          type="button"
+          class="teacher-filter-disclosure__panel-close"
+          :aria-label="t('teacher.close')"
+          @click="open = false"
+        >
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="teacher-filter-disclosure__panel-body">
+        <slot />
+      </div>
     </div>
   </div>
 </template>

@@ -85,9 +85,9 @@
             <button type="button" class="teacher-mobile-plan-row" @click="openDetail(plan)">
               <span>
                 <strong dir="auto">{{ plan.title }}</strong>
-                <small v-if="!studentId" dir="auto">{{ plan.student?.name || studentLabel }}</small>
-                <small>{{ [learningTarget(plan), planKindLabel(plan), cadenceLabel(plan.cadence)].filter(Boolean).join(' · ') }}</small>
-                <small>{{ planProgressText(plan) }} · {{ badge(plan).label }}<template v-if="planHasWaitingRevision(plan)"> · {{ t('teacher.plan_revision_waiting') }}</template></small>
+                <small v-if="!studentId && !mobileShell" dir="auto">{{ plan.student?.name || studentLabel }}</small>
+                <small v-if="!mobileShell">{{ [learningTarget(plan), planKindLabel(plan), cadenceLabel(plan.cadence)].filter(Boolean).join(' · ') }}</small>
+                <small>{{ mobileShell ? planProgressText(plan) : `${planProgressText(plan)} · ${badge(plan).label}${planHasWaitingRevision(plan) ? ` · ${t('teacher.plan_revision_waiting')}` : ''}` }}</small>
               </span>
               <i class="bi bi-chevron-right" aria-hidden="true"></i>
             </button>

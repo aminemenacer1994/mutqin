@@ -5,17 +5,6 @@
         <h1 class="teacher-page-header__title">{{ t('teacher.nav_settings') }}</h1>
       </div>
     </header>
-    <div v-if="mobileShell" class="teacher-account-shortcuts">
-      <button type="button" class="teacher-account-shortcuts__item" @click="$emit('navigate', 'plans')">
-        <i class="bi bi-calendar-week" aria-hidden="true"></i>
-        <span>{{ t('teacher.nav_plans') }}</span>
-      </button>
-      <button type="button" class="teacher-account-shortcuts__item" @click="$emit('navigate', 'attendance')">
-        <i class="bi bi-calendar-check" aria-hidden="true"></i>
-        <span>{{ t('teacher.nav_attendance') }}</span>
-      </button>
-    </div>
-
     <div
       :id="tabsId"
       ref="tabStrip"
@@ -53,7 +42,7 @@
     >
       <section
         v-if="selectedSection === 'profile'"
-        class="card teacher-account teacher-account__profile teacher-account__profile--streamlined"
+        class="card teacher-account teacher-account__profile"
         :aria-labelledby="profileHeadingId"
       >
         <h2 :id="profileHeadingId" class="visually-hidden">{{ t('teacher.account_profile_title') }}</h2>

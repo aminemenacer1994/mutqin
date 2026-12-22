@@ -26,6 +26,11 @@ export const TEACHER_ADMIN_NAV = [
   { id: 'attendance', label: 'teacher.nav_attendance', icon: 'bi bi-calendar-check' },
 ]
 
+/** Attendance is intentionally omitted from the live sidebar and phone More sheet. */
+export function teacherVisibleAdminNav() {
+  return []
+}
+
 /** Bottom bar on viewports under 992px — five destinations including Account. */
 export function teacherMobilePrimaryNav() {
   const primary = TEACHER_NAV.filter((item) => TEACHER_MOBILE_PRIMARY_NAV_IDS.includes(item.id))
@@ -35,13 +40,9 @@ export function teacherMobilePrimaryNav() {
   ]
 }
 
-/** Plans and attendance stay reachable from Account on mobile; desktop sidebar unchanged. */
+/** Plans stay reachable from Account on mobile; attendance is hidden on phone. */
 export function teacherMobileMoreNav() {
-  const secondary = TEACHER_NAV.filter((item) => item.id === 'plans')
-  return [
-    ...secondary,
-    ...TEACHER_ADMIN_NAV,
-  ]
+  return TEACHER_NAV.filter((item) => item.id === 'plans')
 }
 
 /** Profile sections. Older links still resolve through canonicalTeacherProfileSection. */
@@ -52,6 +53,12 @@ export const TEACHER_PROFILE_TABS = [
   { id: 'plans', label: 'teacher.nav_plans', icon: 'bi bi-calendar-week' },
   { id: 'attendance', label: 'teacher.nav_attendance', icon: 'bi bi-calendar-check' },
 ]
+
+/** Progress and attendance tabs are desktop-only; phone profiles stay on homework, recitations and plans. */
+export function teacherProfileTabsForViewport(mobileShell) {
+  if (!mobileShell) return TEACHER_PROFILE_TABS
+  return TEACHER_PROFILE_TABS.filter((tab) => tab.id !== 'memorisation' && tab.id !== 'attendance')
+}
 
 export { canonicalTeacherProfileSection, teacherProfileFetchSection } from './profileSections.js'
 

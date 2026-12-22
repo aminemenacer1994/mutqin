@@ -13,11 +13,11 @@ const wording = sectionIndex('wording')
 const attention = sectionIndex('attention')
 const assessment = sectionIndex('assessment')
 const response = sectionIndex('response')
-const revision = sectionIndex('revision')
 assert.ok(
-  wording > 0 && attention > wording && assessment > attention && response > assessment && revision > response,
-  'Wording summary, attention, assessment, feedback, then revision',
+  wording > 0 && attention > wording && assessment > attention && response > assessment,
+  'Wording summary, attention, assessment, then feedback',
 )
+assert.equal(sectionIndex('revision'), -1, 'Assign revision is not shown in the review studio')
 assert.match(template, /teacher-plan-steps teacher-playback__steps/, 'The review flow shows its steps')
 assert.match(source, /playback_step_check/, 'Step one is check result')
 assert.match(source, /playback_step_follow_up/, 'Step two is assessment and follow-up')
@@ -31,9 +31,10 @@ assert.match(template, /checkerScore/, 'Wording summary shows the existing perce
 assert.match(template, /playback_heard_live/, 'A teacher can record a live hearing')
 assert.match(template, /playback_listen_first/, 'A recording asks the teacher to listen first')
 assert.match(template, /playback_sound_needs_evidence/, 'Evidence notice appears when Tajweed or pronunciation is still unverified')
-assert.match(template, /playback_feedback_optional/, 'Written feedback explains itself')
-assert.match(template, /playback_revision_optional/, 'Revision explains itself')
-assert.match(template, /teacher-playback__mark/, 'Complete review stays in the footer')
+assert.doesNotMatch(template, /playback_feedback_optional/, 'Written feedback skips optional helper copy')
+assert.match(template, /teacher-playback__mark/, 'Mark complete stays in the footer')
+assert.match(template, /teacher\.task_mark_complete/, 'Recitation footer uses Mark complete')
+assert.match(template, /teacher\.close/, 'Recitation footer includes Close')
 assert.match(template, /playback_next/, 'Next stays in the footer')
 assert.match(template, /teacher-playback__status--empty/, 'An unavailable playback renders a visible state')
 assert.match(template, /teacher-playback__empty[\s\S]*\$emit\('close'\)/, 'An unavailable playback can be closed directly')
