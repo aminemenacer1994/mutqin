@@ -54,9 +54,8 @@ export const TEACHER_PROFILE_TABS = [
   { id: 'attendance', label: 'teacher.nav_attendance', icon: 'bi bi-calendar-check' },
 ]
 
-/** Progress and attendance tabs are desktop-only; phone profiles stay on homework, recitations and plans. */
-export function teacherProfileTabsForViewport(mobileShell) {
-  if (!mobileShell) return TEACHER_PROFILE_TABS
+/** Progress and attendance are hidden in the profile tab strip (desktop and mobile). */
+export function teacherProfileTabsForViewport() {
   return TEACHER_PROFILE_TABS.filter((tab) => tab.id !== 'memorisation' && tab.id !== 'attendance')
 }
 

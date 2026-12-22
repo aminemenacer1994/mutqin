@@ -12,7 +12,7 @@
   </div>
   <div v-else class="teacher-review-bar">
   <p
-    v-if="showDecisions && hasNextReview"
+    v-if="showDecisions && hasNextReview && mobileShell"
     class="teacher-review-bar__queue-hint"
     role="status"
   >

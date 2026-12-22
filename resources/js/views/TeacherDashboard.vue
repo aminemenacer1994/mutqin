@@ -129,7 +129,7 @@
 
             <TeacherPlansView v-else-if="view === 'plans'" :initial-student-id="plansStudentId" />
 
-            <TeacherAttendanceSection v-else-if="view === 'attendance'" :refresh-key="rosterRefreshKey" />
+            <TeacherAttendanceSection v-else-if="view === 'attendance' && isMobileShell" :refresh-key="rosterRefreshKey" />
 
             <TeacherMessagesSection
               v-else-if="view === 'messages'"
@@ -529,7 +529,7 @@ export default {
     }
     function onProfileSection(tab) {
       if (!dashboard.profile.value?.student?.id) return
-      if (isMobileShell.value && (tab === 'memorisation' || tab === 'attendance')) return
+      if (tab === 'memorisation' || tab === 'attendance') return
       dashboard.noteNavigation()
       dashboard.profileFocus.value = null
       dashboard.loadProfile(dashboard.profile.value.student.id, tab, true)
@@ -576,11 +576,19 @@ export default {
       ? teacherMobilePrimaryNav().filter((item) => item.id !== 'overview')
       : teacherMobilePrimaryNav())
     const teacherMobileMore = teacherMobileMoreNav()
-    const teacherProfileTabs = computed(() => teacherProfileTabsForViewport(isMobileShell.value))
+    const teacherProfileTabs = computed(() => teacherProfileTabsForViewport())
     watch(
-      [isMobileShell, () => dashboard.profileSection.value],
-      ([mobile, section]) => {
-        if (!mobile || (section !== 'memorisation' && section !== 'attendance')) return
+      () => dashboard.view.value,
+      (currentView) => {
+        if (!isMobileShell.value && currentView === 'attendance') {
+          dashboard.openView('overview')
+        }
+      },
+    )
+    watch(
+      () => dashboard.profileSection.value,
+      (section) => {
+        if (section !== 'memorisation' && section !== 'attendance') return
         if (!dashboard.profile.value?.student?.id) return
         dashboard.loadProfile(dashboard.profile.value.student.id, 'tasks', true)
       },

@@ -19,7 +19,7 @@
       <p v-if="planPrefillNote" class="teacher-homework-form__preview">{{ planPrefillNote }}</p>
       <p v-if="passagePreview" class="teacher-homework-form__preview">{{ passagePreview }}</p>
       <div class="teacher-form-grid teacher-form-grid--task">
-        <div v-if="!bulkStudents.length && !(mobileShell && !editing)" class="teacher-form-field teacher-form-field--half">
+        <div v-if="!bulkStudents.length && !(mobileShell && !editing)" class="teacher-form-field" :class="mobileShell ? 'teacher-form-field--half' : 'teacher-form-field--full'">
           <label class="form-label" :for="`${formId}-student`">{{ t('teacher.student') }}</label>
           <div class="teacher-task-modal__student-picker">
             <input
@@ -51,25 +51,7 @@
             </ul>
           </div>
         </div>
-        <div v-if="!editing && !mobileShell" class="teacher-form-field" :class="bulkStudents.length ? 'teacher-form-field--full' : 'teacher-form-field--half'">
-          <details class="teacher-bulk-picker">
-            <summary>
-              {{ t('teacher.mobile_multiple_students') }}
-              <span v-if="bulkStudents.length" class="teacher-bulk-picker__count">{{ t('teacher.task_bulk_selected', { n: bulkStudents.length }) }}</span>
-            </summary>
-            <label class="teacher-field">
-              <span>{{ t('teacher.search') }}</span>
-              <input v-model="bulkQuery" class="form-control" type="search" autocomplete="off">
-            </label>
-            <div class="teacher-bulk-picker__list">
-              <label v-for="student in bulkOptions" :key="student.id">
-                <input type="checkbox" :checked="selectedStudentIds.includes(Number(student.id))" @change="toggleBulkStudent(student, $event.target.checked)">
-                <span dir="auto">{{ rosterDisplayName(student) }}</span>
-              </label>
-            </div>
-          </details>
-        </div>
-        <div v-else-if="!editing && mobileShell" class="teacher-form-field teacher-form-field--full teacher-task-form__mobile-students">
+        <div v-if="!editing && mobileShell" class="teacher-form-field teacher-form-field--full teacher-task-form__mobile-students">
           <label class="form-label" :for="`${formId}-bulk-search`">{{ t('teacher.search') }}</label>
           <input :id="`${formId}-bulk-search`" v-model="bulkQuery" class="form-control" type="search" autocomplete="off" :placeholder="t('teacher.student_search_placeholder')">
           <div v-if="bulkQuery.trim()" class="teacher-bulk-picker__list">

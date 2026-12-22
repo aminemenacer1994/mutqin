@@ -23,12 +23,12 @@
     </ul>
 
     <component
-      :is="expanded ? 'div' : 'details'"
+      :is="expanded || !mobileShell ? 'div' : 'details'"
       v-if="!compact"
       class="teacher-task-breakdown__layout teacher-task-breakdown__history"
-      :open="expanded ? undefined : mobileShell"
+      :open="expanded || !mobileShell ? undefined : mobileShell"
     >
-      <summary v-if="!expanded">
+      <summary v-if="!expanded && mobileShell">
         <span>{{ detailsSummary }}</span>
         <i class="bi bi-chevron-down" aria-hidden="true"></i>
       </summary>

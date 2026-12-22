@@ -233,16 +233,6 @@
                   <div class="teacher-task-row__aside">
                     <span class="teacher-task-row__controls">
                       <button type="button" class="btn btn-sm btn-primary teacher-task-row__review" :aria-label="`${rowPrimaryLabel(item)}: ${item.studentName}`" @click="runRowPrimary(item)">{{ rowPrimaryLabel(item) }}</button>
-                      <div class="teacher-plan-menu teacher-plan-menu--table">
-                        <DashIconButton
-                          :label="t('teacher.task_more')"
-                          icon="bi-three-dots"
-                          :show-tooltip="false"
-                          button-class="teacher-plan-menu__toggle"
-                          :aria-expanded="isTaskMenuOpen(item, 'table') ? 'true' : 'false'"
-                          @click.stop="toggleTaskMenu(item, 'table', $event)"
-                        />
-                      </div>
                     </span>
                   </div>
                 </td>
@@ -399,14 +389,12 @@
         />
       </template>
       <template v-if="detailItem && detailPhase === 'done' && !mobileShell" #footer>
-        <div class="teacher-homework-detail__actions">
-          <TeacherReopenHomework
-            :recipient="detailItem.recipientPayload"
-            @reopened="onHomeworkReopened"
-          />
-        </div>
+        <button type="button" class="btn btn-outline-secondary" @click="closeDetail">{{ t('teacher.close') }}</button>
       </template>
-      <template v-else-if="detailItem && detailPhase !== 'done'" #footer>
+      <template v-else-if="detailItem && detailPhase === 'todo' && !mobileShell" #footer>
+        <button type="button" class="btn btn-outline-secondary" @click="closeDetail">{{ t('teacher.close') }}</button>
+      </template>
+      <template v-else-if="detailItem && detailPhase !== 'done' && detailPhase !== 'todo'" #footer>
         <div v-if="detailPhase === 'submitted'" class="teacher-homework-detail__actions teacher-homework-detail__actions--review">
           <TeacherReviewActionBar
             :busy="reviewSaving"
@@ -437,10 +425,6 @@
               :disabled="reviewSaving"
               @click="recordSubmission(detailItem, pendingSubmissionFile)"
             >{{ t('teacher.retry') }}</button>
-            <template v-if="detailItem.canManage && !mobileShell">
-              <button type="button" class="btn btn-outline-secondary" :disabled="saving" @click="openRemove(detailItem)">{{ t('teacher.task_remove') }}</button>
-              <button type="button" class="btn btn-outline-secondary" @click="editFromDetail(detailItem)">{{ t('teacher.task_edit') }}</button>
-            </template>
         </div>
       </template>
     </TeacherDialog>
@@ -579,7 +563,6 @@ import TeacherReviewActionBar from './TeacherReviewActionBar.vue'
 import TeacherHomeworkSubmissionWordingAudio from './TeacherHomeworkSubmissionWordingAudio.vue'
 import TeacherPreviousPassageFeedback from './TeacherPreviousPassageFeedback.vue'
 import TeacherHomeworkStudentProgressField from './TeacherHomeworkStudentProgressField.vue'
-import TeacherReopenHomework from './TeacherReopenHomework.vue'
 import { learningApi } from '../../scripts/api/learning'
 import { hasAnotherWaitingReview, nextWaitingReview, reviewQueuePosition } from '../../scripts/teacher/homeworkReviewQueue'
 import { applyHomeworkBoardRecipient } from '../../scripts/teacher/assignmentRecipientStateSync'
@@ -598,7 +581,6 @@ export default {
     TeacherHomeworkSubmissionWordingAudio,
     TeacherPreviousPassageFeedback,
     TeacherHomeworkStudentProgressField,
-    TeacherReopenHomework,
     TeacherDialog,
     TeacherConsequentialConfirm,
     TeacherEmpty,
@@ -1390,15 +1372,6 @@ export default {
       } finally {
         this.reviewSaving = false
       }
-    },
-    onHomeworkReopened(recipient) {
-      if (recipient && this.detailItem) {
-        this.syncReviewItem(this.detailItem, recipient, this.detailItem.key)
-      } else if (recipient) {
-        this.reconcileAssignmentRecipient?.(recipient.id, recipient)
-      }
-      this.closeDetail()
-      this.$emit('refresh')
     },
     syncReviewItem(item, recipient, targetKey = item?.key) {
       if (!item || !recipient) return

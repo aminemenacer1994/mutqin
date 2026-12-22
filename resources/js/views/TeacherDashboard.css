@@ -10693,3 +10693,120 @@ html[data-theme="dark"] .teacher-dashboard .teacher-attendance--workspace .teach
 .teacher-dialog .teacher-task-breakdown__history .teacher-task-breakdown__timeline-panel {
   margin-block: 12px;
 }
+
+/* ── Desktop UI polish (Dec 2026) ───────────────────────────────────────── */
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-overview--desktop .teacher-metric-strip {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: 100%;
+}
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-overview--desktop .teacher-metric-strip .teacher-metric {
+  width: 100%;
+}
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-metric__icon {
+  display: grid;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: none;
+}
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-metric__icon .bi {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-assignments--desktop .teacher-task-row__controls {
+  border-inline-start: 0;
+  padding-inline-start: 0;
+  gap: 8px;
+}
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-assignments--desktop .teacher-homework-card.teacher-task-row {
+  border-bottom: 0;
+  box-shadow: none;
+}
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-table--homework .teacher-table__row + .teacher-table__row td {
+  border-top: 0;
+}
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-profile .teacher-student-tasks__row {
+  border-bottom: 0;
+}
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-student-tasks__row-actions {
+  gap: 8px;
+}
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-direct-thread__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-direct-thread__search .bi {
+  flex: 0 0 auto;
+  color: var(--teacher-text-soft);
+  font-size: 15px;
+  line-height: 1;
+}
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-direct-thread__search input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-review-bar__queue-hint {
+  display: none !important;
+}
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-dialog .teacher-task-breakdown__history:not(details) {
+  border-block: 0;
+}
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-dialog .teacher-homework-detail__section {
+  border-top: 0;
+  margin-top: 12px;
+  padding-top: 0;
+}
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-dialog .teacher-homework-detail__section:first-child {
+  margin-top: 0;
+}
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-task-breakdown__mark,
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-task-breakdown__checks-mark {
+  border-radius: 50%;
+  overflow: hidden;
+}
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-task-breakdown__mark .bi,
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-task-breakdown__checks-mark .bi {
+  display: block;
+  line-height: 1;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-profile-plans .teacher-plan-table-shell .teacher-table--plans {
+  font-size: 13px;
+}
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-profile-plans .teacher-table--plans thead th {
+  padding: 10px 12px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--teacher-text-soft);
+  border-bottom: 1px solid var(--teacher-line);
+}
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-profile-plans .teacher-table--plans tbody td {
+  padding: 11px 12px;
+  vertical-align: top;
+}
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-profile-plans .teacher-table--plans .teacher-plan-table__title,
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-profile-plans .teacher-table--plans .teacher-table__cell--meta,
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-profile-plans .teacher-table--plans .teacher-plan-table__plan {
+  text-align: start;
+}
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-profile-plans .teacher-plan-revisions__row {
+  border-top: 0;
+  padding: 10px 12px;
+}
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-profile-plans .teacher-plan-board__group.teacher-profile-sheet {
+  padding: 0;
+  overflow: hidden;
+}
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-messages-toolbar .teacher-search {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+}
+[data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-messages-toolbar .teacher-search .input-group-text {
+  display: flex;
+  align-items: center;
+}

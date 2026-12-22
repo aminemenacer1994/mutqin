@@ -86,21 +86,6 @@
               >
                 <i class="bi bi-eye" aria-hidden="true"></i>
               </button>
-              <div v-if="!mobileShell" class="teacher-plan-menu teacher-student-tasks__menu">
-                <DashIconButton
-                  :label="t('teacher.task_more')"
-                  icon="bi-three-dots"
-                  :show-tooltip="false"
-                  button-class="teacher-plan-menu__toggle"
-                  :aria-expanded="rowMenuKey === row.key ? 'true' : 'false'"
-                  @click.stop="toggleRowMenu(row)"
-                />
-                <div v-if="rowMenuKey === row.key" class="teacher-plan-menu__list" role="menu">
-                  <button type="button" role="menuitem" @click="openRow(row)">{{ t('teacher.task_view') }}</button>
-                  <button v-if="row.canChange" type="button" role="menuitem" @click="editRow(row)">{{ t('teacher.task_edit') }}</button>
-                  <button v-if="row.canChange" type="button" role="menuitem" class="is-danger" @click="removeRow(row)">{{ t('teacher.task_remove') }}</button>
-                </div>
-              </div>
             </div>
           </article>
         </li>
@@ -241,12 +226,10 @@
 
     </article>
       <template v-if="detailPhase === 'done' && !mobileShell" #footer>
-        <div class="teacher-homework-detail__actions">
-          <TeacherReopenHomework
-            :recipient="selectedAssignment"
-            @reopened="onHomeworkReopened"
-          />
-        </div>
+        <button type="button" class="btn btn-outline-secondary" @click="closeTask">{{ t('teacher.close') }}</button>
+      </template>
+      <template v-else-if="detailPhase === 'todo' && !mobileShell" #footer>
+        <button type="button" class="btn btn-outline-secondary" @click="closeTask">{{ t('teacher.close') }}</button>
       </template>
       <template v-else-if="detailPhase === 'submitted'" #footer>
         <div class="teacher-homework-detail__actions teacher-homework-detail__actions--review">
@@ -282,9 +265,6 @@
             :disabled="Boolean(actionBusy)"
             @click="recordSubmission(pendingSubmissionFile)"
           >{{ t('teacher.retry') }}</button>
-          <button v-if="!mobileShell" type="button" class="btn btn-outline-secondary" @click="removeTarget = selectedAssignment">{{ t('teacher.task_remove') }}</button>
-          <button v-if="canEdit && !mobileShell" type="button" class="btn btn-outline-secondary" @click="toggleReschedule">{{ t('teacher.task_reschedule') }}</button>
-          <button v-if="canEdit && !mobileShell" type="button" class="btn btn-outline-secondary" @click="$emit('edit-task', selectedAssignment)">{{ t('teacher.task_edit') }}</button>
         </div>
       </template>
     </TeacherDialog>
@@ -362,7 +342,6 @@ import TeacherDialog from '../TeacherDialog.vue'
 import TeacherEmpty from '../TeacherEmpty.vue'
 import TeacherRecitationPlaybackReview from '../TeacherRecitationPlaybackReview.vue'
 import TeacherWorkspaceSkeleton from '../TeacherWorkspaceSkeleton.vue'
-import TeacherReopenHomework from '../TeacherReopenHomework.vue'
 
 export default {
   name: 'TeacherStudentProfileTasks',
@@ -380,7 +359,6 @@ export default {
     TeacherRecitationPlaybackReview,
     TeacherTaskDetailBreakdown,
     TeacherWorkspaceSkeleton,
-    TeacherReopenHomework,
   },
   mixins: [i18nMixin, teacherViewportMixin, teacherSuggestionMixin],
   inject: { reconcileAssignmentRecipient: { default: null } },
@@ -1061,13 +1039,6 @@ export default {
       } finally {
         this.actionBusy = ''
       }
-    },
-    onHomeworkReopened(recipient) {
-      if (recipient) {
-        this.reconcileAssignmentRecipient?.(recipient.id, recipient)
-      }
-      this.closeTask()
-      this.$emit('refresh')
     },
   },
 }

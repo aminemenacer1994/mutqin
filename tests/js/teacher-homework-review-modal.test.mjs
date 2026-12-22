@@ -34,7 +34,7 @@ for (const [name, source] of [['assignments', assignments], ['profile', profile]
   assert.doesNotMatch(footer, /teacher\.close/, `${name}: review footer does not duplicate Close`)
 }
 
-assert.match(breakdown, /:is="expanded \? 'div' : 'details'"/, 'breakdown uses details unless expanded')
+assert.match(breakdown, /:is="expanded \|\| !mobileShell \? 'div' : 'details'"/, 'breakdown stays open on desktop')
 assert.match(reviewBar, /teacher\.task_complete_and_next/, 'footer keeps Complete & next')
 assert.match(reviewBar, /teacher\.task_mark_complete/, 'footer keeps Mark complete')
 assert.match(reviewBar, /teacher\.task_request_revision/, 'footer keeps Request another attempt')
