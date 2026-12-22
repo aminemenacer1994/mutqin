@@ -112,6 +112,7 @@
     <div class="teacher-students-results" :class="{ 'is-syncing': refreshing }">
     <TeacherStudentTable
       :students="students"
+      :roster-directory="directoryStudents.length ? directoryStudents : students"
       :format-when="formatWhen"
       :compact="compactView"
       :visible-columns="visibleColumns"

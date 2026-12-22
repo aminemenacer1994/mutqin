@@ -75,10 +75,10 @@ import ProfileAvatar from '../shared/ProfileAvatar.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import {
   createStudentSearchDebouncer,
+  createStudentRosterNameContext,
   filterStudentDirectory,
   normalizeStudentSearchQuery,
   studentDirectoryPrimaryName,
-  studentDirectorySubtitle,
 } from '../../scripts/teacher/studentDirectory'
 
 let uid = 0
@@ -134,6 +134,9 @@ export default {
         ? this.t('teacher.student_no_results')
         : this.t('teacher.student_search_type')
     },
+    rosterNames() {
+      return createStudentRosterNameContext(this.directory)
+    },
   },
   watch: {
     modelValue() {
@@ -152,7 +155,7 @@ export default {
       return studentDirectoryPrimaryName(student)
     },
     subtitle(student) {
-      return studentDirectorySubtitle(student)
+      return this.rosterNames.subtitle(student)
     },
     onInput(event) {
       const value = event.target.value

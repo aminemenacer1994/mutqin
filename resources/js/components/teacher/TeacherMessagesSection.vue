@@ -105,7 +105,8 @@
                   size="sm"
                 />
                 <span class="teacher-activity-list__copy">
-                  <strong>{{ student.name }}</strong>
+                  <strong>{{ rosterDisplayName(student) }}</strong>
+                  <small v-if="rosterSubtitle(student)">{{ rosterSubtitle(student) }}</small>
                 </span>
                 <span v-if="studentUnread(student)" class="teacher-pill is-flagged">{{ studentUnread(student) }}</span>
                 <i v-else class="bi bi-chevron-right teacher-activity-list__action" aria-hidden="true"></i>
@@ -223,7 +224,11 @@ import GuardianConversation from '../shared/GuardianConversation.vue'
 import TeacherEmpty from './TeacherEmpty.vue'
 import TeacherSectionPane from './TeacherSectionPane.vue'
 import TeacherStudentProfileMessages from './profile/TeacherStudentProfileMessages.vue'
-import { createStudentSearchDebouncer, studentMatchesQuery } from '../../scripts/teacher/studentDirectory'
+import {
+  createStudentRosterNameContext,
+  createStudentSearchDebouncer,
+  studentMatchesQuery,
+} from '../../scripts/teacher/studentDirectory'
 import { registerMobileRefreshHandler } from '../../scripts/mobile/mobileRefreshHub'
 
 export default {
@@ -306,6 +311,9 @@ export default {
     parentUnreadTotal() {
       return this.parentThreads.reduce((sum, row) => sum + Number(row.unread || 0), 0)
     },
+    rosterNames() {
+      return createStudentRosterNameContext(this.students)
+    },
   },
   watch: {
     focused: { immediate: true, handler(value) { this.$emit('focus-change', value); setModalScrollLock(this, value); this.syncViewport() } },
@@ -333,6 +341,12 @@ export default {
     this._unregisterMobileRefresh = null
   },
   methods: {
+    rosterDisplayName(student) {
+      return this.rosterNames.displayName(student)
+    },
+    rosterSubtitle(student) {
+      return this.rosterNames.isAmbiguous(student) ? this.rosterNames.subtitle(student) : ''
+    },
     syncViewport() {
       const viewport = window.visualViewport
       this.viewportStyle = { '--teacher-thread-height': `${viewport?.height || window.innerHeight}px`, '--teacher-thread-top': `${viewport?.offsetTop || 0}px` }

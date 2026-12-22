@@ -122,15 +122,110 @@ export function studentDirectoryPrimaryName(student) {
   return String(student?.name ?? student?.name_ar ?? student?.arabic_name ?? '').trim()
 }
 
-export function studentDirectorySubtitle(student) {
+/** Normalized display name for duplicate detection within a teacher roster. */
+export function studentNameCollisionKey(student) {
+  const name = studentDirectoryPrimaryName(student).replace(/\s+/g, ' ').trim()
+  return name ? foldStudentSearchText(name) : ''
+}
+
+/**
+ * @param {Iterable<object>} students
+ * @returns {Set<string>}
+ */
+export function buildStudentNameCollisionKeys(students) {
+  const counts = new Map()
+  for (const row of students || []) {
+    const key = studentNameCollisionKey(row)
+    if (!key) continue
+    counts.set(key, (counts.get(key) || 0) + 1)
+  }
+  const colliding = new Set()
+  for (const [key, count] of counts) {
+    if (count > 1) colliding.add(key)
+  }
+  return colliding
+}
+
+export function isStudentNameAmbiguous(student, collidingKeys) {
+  if (!collidingKeys || collidingKeys.size === 0) return false
+  const key = studentNameCollisionKey(student)
+  return Boolean(key && collidingKeys.has(key))
+}
+
+export function studentAuthorizedClassLabel(student) {
   const groupNames = (Array.isArray(student?.groups) ? student.groups : [])
     .map((group) => String(group?.name ?? '').trim())
     .filter(Boolean)
   if (groupNames.length) return groupNames.join(', ')
+  const groupName = String(student?.group_name || student?.class_name || '').trim()
+  return groupName
+}
+
+export function maskStudentEmail(email) {
+  const value = String(email ?? '').trim()
+  const at = value.indexOf('@')
+  if (at <= 0) return ''
+  const local = value.slice(0, at)
+  const domain = value.slice(at + 1)
+  if (!domain) return ''
+  const visible = local.slice(0, 1)
+  return `${visible}***@${domain}`
+}
+
+/** Class, masked email, or masked id — used only when names collide. */
+export function studentDisambiguationHint(student) {
+  const groupLabel = studentAuthorizedClassLabel(student)
+  if (groupLabel) return groupLabel
+  const masked = maskStudentEmail(student?.email)
+  if (masked) return masked
+  const id = Number(student?.id)
+  return id > 0 ? `#${id}` : ''
+}
+
+export function studentRosterDisplayName(student, collidingKeys) {
+  const name = studentDirectoryPrimaryName(student)
+  if (!name) return ''
+  if (!isStudentNameAmbiguous(student, collidingKeys)) return name
+  const hint = studentDisambiguationHint(student)
+  return hint ? `${name} · ${hint}` : name
+}
+
+/**
+ * @param {object} student
+ * @param {{ collidingKeys?: Set<string> }} [options]
+ */
+export function studentDirectorySubtitle(student, options = {}) {
+  const collidingKeys = options.collidingKeys
+  if (isStudentNameAmbiguous(student, collidingKeys)) {
+    return studentDisambiguationHint(student)
+  }
+
+  const groupNames = studentAuthorizedClassLabel(student)
+  if (groupNames) return groupNames
   const displayName = studentDirectoryPrimaryName(student)
   const arabic = String(student?.name_ar || student?.arabic_name || '').trim()
   if (arabic && arabic !== displayName) return arabic
   if (student?.email) return String(student.email)
   const id = Number(student?.id)
   return id > 0 ? `#${id}` : ''
+}
+
+/**
+ * Helpers for roster lists and selectors that share one collision index.
+ * @param {Iterable<object>} students
+ */
+export function createStudentRosterNameContext(students) {
+  const collidingKeys = buildStudentNameCollisionKeys(students)
+  return {
+    collidingKeys,
+    isAmbiguous(student) {
+      return isStudentNameAmbiguous(student, collidingKeys)
+    },
+    displayName(student) {
+      return studentRosterDisplayName(student, collidingKeys)
+    },
+    subtitle(student) {
+      return studentDirectorySubtitle(student, { collidingKeys })
+    },
+  }
 }

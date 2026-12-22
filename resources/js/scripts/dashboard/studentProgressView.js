@@ -461,7 +461,7 @@ export function mapWordingPassageRows(t, passages) {
     const first = passage?.first
     const latest = passage?.latest
     return {
-      key: `${passage?.label || 'passage'}-${first}-${latest}`,
+      key: passage?.key || `${passage?.label || 'passage'}-${first}-${latest}`,
       label: passage?.label || '',
       checks,
       first: first != null ? Number(first) : null,

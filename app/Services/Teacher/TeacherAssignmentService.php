@@ -763,7 +763,6 @@ class TeacherAssignmentService
                 $evidence['correction_activity_baseline'],
             );
             $locked->forceFill([
-                'started_at' => $locked->started_at ?? $completedAt,
                 'status' => AssignmentStatus::AwaitingConfirmation->value,
                 'student_completed_at' => $completedAt,
                 'completion_evidence' => array_merge($evidence, [
@@ -1451,10 +1450,16 @@ class TeacherAssignmentService
             $scope = 'correction';
         }
         if ($recipient->student_completed_at !== null && $scope !== 'correction') {
-            $evidenceCount = is_array($recipient->completion_evidence)
-                ? (int) ($recipient->completion_evidence['activity_count'] ?? $target)
-                : $target;
-            $activityCount = max($target, $evidenceCount, $activityCount);
+            if ($this->activeSubmissionIsTeacherRecorded($recipient)) {
+                $evidence = is_array($recipient->completion_evidence) ? $recipient->completion_evidence : [];
+                $stored = (int) ($evidence['activity_count'] ?? $lifetimeActivityCount);
+                $activityCount = max($stored, $lifetimeActivityCount);
+            } else {
+                $evidenceCount = is_array($recipient->completion_evidence)
+                    ? (int) ($recipient->completion_evidence['activity_count'] ?? $target)
+                    : $target;
+                $activityCount = max($target, $evidenceCount, $activityCount);
+            }
         }
 
         return [
@@ -1613,6 +1618,7 @@ class TeacherAssignmentService
             'review_state' => $this->reviewState($recipient),
             'review_version' => count($recipient->completion_evidence['reviews'] ?? []),
             'student_submitted_at' => $recipient->student_completed_at?->toIso8601String(),
+            'submission_provenance' => $this->submissionProvenance($recipient),
             'teacher_approved_at' => $status === AssignmentStatus::Completed->value && $recipient->completed_at !== null
                 ? $recipient->completed_at->toIso8601String()
                 : null,
@@ -2210,6 +2216,51 @@ class TeacherAssignmentService
         ));
 
         return $evidence;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $evidence
+     * @return array<string, mixed>|null
+     */
+    private function latestSubmission(?array $evidence): ?array
+    {
+        if ($evidence === null) {
+            return null;
+        }
+
+        $submissions = $evidence['submissions'] ?? null;
+        if (! is_array($submissions) || $submissions === []) {
+            return null;
+        }
+
+        $last = end($submissions);
+
+        return is_array($last) ? $last : null;
+    }
+
+    private function activeSubmissionIsTeacherRecorded(TeacherAssignmentRecipient $recipient): bool
+    {
+        if ($recipient->student_completed_at === null) {
+            return false;
+        }
+
+        $evidence = is_array($recipient->completion_evidence) ? $recipient->completion_evidence : [];
+        $last = $this->latestSubmission($evidence);
+        if ($last !== null) {
+            return ($last['kind'] ?? null) === 'teacher_recorded'
+                || ! empty($last['recorded_by_teacher_id']);
+        }
+
+        return ! empty($evidence['recorded_by_teacher_id']);
+    }
+
+    public function submissionProvenance(TeacherAssignmentRecipient $recipient): ?string
+    {
+        if ($recipient->student_completed_at === null) {
+            return null;
+        }
+
+        return $this->activeSubmissionIsTeacherRecorded($recipient) ? 'teacher_recorded' : 'student';
     }
 
     public function reviewState(TeacherAssignmentRecipient $recipient): ?string

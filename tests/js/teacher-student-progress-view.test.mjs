@@ -14,6 +14,7 @@ import {
   teacherProgressWindowRange,
   weakPassagesForDisplay,
 } from '../../resources/js/scripts/teacher/teacherStudentProgressView.js'
+import { primaryRecitationImprovementPassage } from '../../resources/js/scripts/dashboard/studentProgressView.js'
 
 const t = (key, params = {}) => {
   if (key === 'teacher.progress_passage_ayahs' && params.surah) {
@@ -157,6 +158,62 @@ test('improving review status does not hide a falling recitation score', () => {
   assert.equal(view.chart.coords.length, 2)
   assert.equal(view.wordingRows[0].changeLabel, 'teacher.progress_score_down')
   assert.equal(view.wordingRows[0].meter, 80)
+})
+
+test('chart follows before-and-after comparable group when present', () => {
+  const comparableKey = '67|1|10|practice|memorising|align-v1|words-v1'
+  const otherKey = '67|1|10|practice|memorising|align-v2|words-v2'
+  const passages = [
+    {
+      key: otherKey,
+      label: 'Al-Mulk · 1–10',
+      direction: 'up',
+      first: 70,
+      latest: 95,
+      delta: 25,
+      checks: 3,
+      scores: [
+        { value: 70, at: '2026-12-01T10:00:00Z' },
+        { value: 88, at: '2026-12-07T10:00:00Z' },
+        { value: 95, at: '2026-12-08T10:00:00Z' },
+      ],
+    },
+    {
+      key: comparableKey,
+      label: 'Al-Mulk · 1–10',
+      direction: 'up',
+      first: 72,
+      latest: 80,
+      delta: 8,
+      checks: 2,
+      scores: [
+        { value: 72, at: '2026-11-20T10:00:00Z' },
+        { value: 80, at: '2026-12-02T10:00:00Z' },
+      ],
+    },
+  ]
+  const improvementPassages = [{
+    key: comparableKey,
+    label: 'Al-Mulk · 1–10',
+    status: 'comparable',
+    baseline_at: '2026-11-20T10:00:00Z',
+    latest_at: '2026-12-02T10:00:00Z',
+    baseline: { attempt_id: 1, at: '2026-11-20T10:00:00Z', audio: { available: false } },
+    latest: { attempt_id: 2, at: '2026-12-02T10:00:00Z', audio: { available: false }, attempt_id: 2 },
+    wording: { comparison: 'counts_only', baseline_mistakes: 2, latest_mistakes: 1, delta: -1 },
+  }]
+  assert.equal(primaryRecitationImprovementPassage(improvementPassages)?.key, comparableKey)
+  const view = composeTeacherProgressView({
+    hifz: { coverage: { learning_ayahs: 0, new_memorisation: { items: [] }, recent_revision: { items: [], ayahs: 0 }, older_revision: { items: [], ayahs: 0 } }, validated_memorisation: { validated_ayahs: 0, ranges: { items: [] } } },
+    period: { newly_validated_ayahs: 0, revision: { reviewed_ayahs: 0, memorised_ayahs: 0, percent: 0 }, corrected_mistakes: [], wording: { comparable_passages: 2, passages } },
+    learningStatus: { key: 'on_track' },
+    improvementPassages,
+    t,
+    formatWhen: (value) => value,
+  })
+  assert.equal(view.chart.coords.length, 2)
+  assert.equal(view.chart.points[1].value, 80)
+  assert.match(view.chart.label, /Mulk/)
 })
 
 test('progress view can focus a single recitation passage', () => {

@@ -76,7 +76,7 @@
           <span class="visually-hidden">{{ t('teacher.student') }}</span>
           <select v-model="studentFilter" class="form-select form-select-sm">
             <option value="">{{ t('teacher.all_students') }}</option>
-            <option v-for="student in studentOptions" :key="student.id" :value="student.id">{{ student.name }}</option>
+            <option v-for="student in studentOptions" :key="student.id" :value="student.id">{{ student.label }}</option>
           </select>
         </label>
         <label v-if="typeOptions.length > 1" class="teacher-homework-field">
@@ -296,7 +296,6 @@
         />
         <section class="teacher-homework-detail__section">
           <TeacherTaskDetailBreakdown
-            expanded
             :show-status="detailPhase === 'done'"
             :recipient="detailItem.recipientPayload"
             :format-when="formatAssignmentWhen"
@@ -321,6 +320,7 @@
             :feedback="previousPassageFeedback(detailItem)"
             :heading="t('teacher.playback_previous_passage_feedback')"
             :when="formatAssignmentWhen(previousPassageFeedback(detailItem).created_at)"
+            collapsed
           />
           <ul v-if="previousAttempts(detailItem).length" class="teacher-homework-detail__attempts list-unstyled">
             <li v-for="attempt in previousAttempts(detailItem)" :key="attempt.attempt_id || attempt.n">
@@ -341,13 +341,8 @@
               :feedback="previousPassageFeedback(detailItem)"
               :heading="t('teacher.playback_previous_passage_feedback')"
               :when="formatAssignmentWhen(previousPassageFeedback(detailItem).created_at)"
+              collapsed
             />
-            <ul v-if="previousAttempts(detailItem).length > 1" class="teacher-homework-detail__attempts list-unstyled">
-              <li v-for="attempt in previousAttempts(detailItem)" :key="attempt.attempt_id || attempt.n">
-                <span>{{ t('teacher.learner_attempt_row', { n: attempt.n }) }}</span>
-                <span v-if="attempt.score != null"> · {{ attempt.score }}%</span>
-              </li>
-            </ul>
             <TeacherAudioFeedbackComposer
               v-if="detailItem"
               :key="detailItem.recipientId"
@@ -371,16 +366,11 @@
               v-model="studentProgressDraft"
               :previous-status="detailPreviousStudentProgress"
               :disabled="reviewSaving"
+              compact
             />
             <TeacherFeedback :message="reviewError" />
           </template>
           <template v-else-if="detailPhase === 'done'">
-            <ul v-if="previousAttempts(detailItem).length > 1" class="teacher-homework-detail__attempts list-unstyled">
-              <li v-for="attempt in previousAttempts(detailItem)" :key="attempt.attempt_id || attempt.n">
-                <span>{{ t('teacher.learner_attempt_row', { n: attempt.n }) }}</span>
-                <span v-if="attempt.score != null"> · {{ attempt.score }}%</span>
-              </li>
-            </ul>
             <TeacherTaskConversation
               v-if="detailItem.messages?.length"
               :messages="detailItem.messages"
@@ -408,11 +398,9 @@
           @dismiss="dismissVisibleSuggestion"
         />
       </template>
-      <template v-if="detailItem && detailPhase === 'done'" #footer>
+      <template v-if="detailItem && detailPhase === 'done' && !mobileShell" #footer>
         <div class="teacher-homework-detail__actions">
-          <button type="button" class="btn btn-outline-secondary" @click="closeDetail">{{ t('teacher.close') }}</button>
           <TeacherReopenHomework
-            v-if="!mobileShell"
             :recipient="detailItem.recipientPayload"
             @reopened="onHomeworkReopened"
           />
@@ -420,7 +408,6 @@
       </template>
       <template v-else-if="detailItem && detailPhase !== 'done'" #footer>
         <div v-if="detailPhase === 'submitted'" class="teacher-homework-detail__actions teacher-homework-detail__actions--review">
-          <button type="button" class="btn btn-outline-secondary" @click="closeDetail">{{ t('teacher.close') }}</button>
           <TeacherReviewActionBar
             :busy="reviewSaving"
             :saving="composerState.saving"
@@ -438,7 +425,6 @@
           />
         </div>
         <div v-else-if="detailPhase === 'todo'" class="teacher-homework-detail__actions">
-            <button type="button" class="btn btn-outline-secondary" @click="closeDetail">{{ t('teacher.close') }}</button>
             <label v-if="detailItem.recordingRequired" class="btn btn-primary mb-0">
               {{ reviewSaving ? t('teacher.saving_pending') : t('teacher.task_record_submission') }}
               <input class="visually-hidden" type="file" accept="audio/*,.webm,.mp3,.m4a,.wav,.ogg" :disabled="reviewSaving" @change="recordSubmissionFile(detailItem, $event)">
@@ -558,11 +544,14 @@
 <script>
 import TeacherMobileFilters from './TeacherMobileFilters.vue'
 import { teacherErrorMessage } from '../../scripts/teacher/errors'
+import { teacherHomeworkOperationKey } from '../../scripts/teacher/feedbackResultMessages'
+import { pushAppToast } from '../../utils/appToast'
 import TeacherFeedback from './TeacherFeedback.vue'
 import BetaTeacherTip from './BetaTeacherTip.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { assignmentDisplayLabel, assignmentPlainLabel, isTajweedTeacherTask } from '../../scripts/teacher/taskTypes'
 import { assignmentHeadline, assignmentPassageKey, assignmentProgressLabel, formatTeacherWhen, studentInitial } from '../../scripts/teacher/formatters'
+import { createStudentRosterNameContext } from '../../scripts/teacher/studentDirectory'
 import {
   TASK_STATE,
   formatTaskDueUrgency,
@@ -593,6 +582,7 @@ import TeacherHomeworkStudentProgressField from './TeacherHomeworkStudentProgres
 import TeacherReopenHomework from './TeacherReopenHomework.vue'
 import { learningApi } from '../../scripts/api/learning'
 import { hasAnotherWaitingReview, nextWaitingReview, reviewQueuePosition } from '../../scripts/teacher/homeworkReviewQueue'
+import { applyHomeworkBoardRecipient } from '../../scripts/teacher/assignmentRecipientStateSync'
 import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
 import { unwrapLocale } from '../../utils/i18nFormat.js'
 
@@ -619,6 +609,7 @@ export default {
     TeacherWorkspaceSkeleton,
   },
   mixins: [i18nMixin, teacherViewportMixin, teacherSuggestionMixin],
+  inject: { reconcileAssignmentRecipient: { default: null } },
   props: {
     form: { type: Object, required: true },
     formOpen: { type: Boolean, default: false },
@@ -799,9 +790,18 @@ export default {
       this.flatItems.forEach((item) => {
         if (item.studentId) map.set(String(item.studentId), item.studentName)
       })
+      const rosterNames = createStudentRosterNameContext(this.students)
       return [...map.entries()]
-        .map(([id, name]) => ({ id, name }))
-        .sort((a, b) => a.name.localeCompare(b.name))
+        .map(([id, name]) => {
+          const roster = (this.students || []).find((row) => String(row.id) === id)
+          const student = roster || { id, name }
+          return {
+            id,
+            name,
+            label: roster ? rosterNames.displayName(roster) : name,
+          }
+        })
+        .sort((a, b) => a.label.localeCompare(b.label))
     },
     typeOptions() {
       return [...new Set(this.flatItems.map((item) => item.categoryLabel).filter(Boolean))]
@@ -1301,7 +1301,7 @@ export default {
       try {
         const payload = await learningApi.recordTeacherAssignmentSubmission(target.recipientId, recording)
         this.pendingSubmissionFile = null
-        if (payload?.recipient) this.syncReviewItem(target, payload.recipient)
+        if (payload?.recipient) this.syncReviewItem(target, payload.recipient, target.key)
         this.$emit('refresh')
       } catch (error) {
         this.reviewError = teacherErrorMessage(error, this.t.bind(this))
@@ -1319,6 +1319,7 @@ export default {
     async approveSubmission(item, goNext = false) {
       const target = item || this.detailItem || this.messageItem
       if (!target?.recipientId || this.reviewSaving) return
+      const targetKey = target.key
       const composer = this.$refs.feedbackComposer
       if (composer?.voiceState?.active) {
         this.reviewError = this.t('teacher.finish_voice_note_before_save')
@@ -1330,18 +1331,20 @@ export default {
       this.reviewCaughtUp = false
       try {
         if (composer?.canSend) {
-          const sent = await composer.send()
+          const sent = await composer.send({ notify: false })
           if (!sent) return
         }
         const payload = await learningApi.approveTeacherAssignmentRecipient(target.recipientId, this.reviewProgressPayload())
-        if (payload?.recipient) this.syncReviewItem(target, payload.recipient)
+        if (payload?.recipient) this.syncReviewItem(target, payload.recipient, targetKey)
         this.correctionNote = ''
         this.studentProgressDraft = ''
         this.queueReviewSuggestion(target.studentId, target.recipientId)
+        const completeKey = teacherHomeworkOperationKey('complete')
+        if (completeKey) pushAppToast({ kind: 'success', message: this.t(`teacher.${completeKey}`) })
         this.$emit('refresh')
         const waiting = (item) => item.taskStateBase === TASK_STATE.WAITING_REVIEW
         const nextItem = nextWaitingReview(this.filteredItems, target.key, (row) => row.key, waiting)
-        if (goNext && nextItem && nextItem.key !== target.key) {
+        if (goNext && nextItem && nextItem.key !== target.key && this.detailItem?.key === targetKey) {
           this.reviewAdvancePending = true
           this.openDetail(nextItem)
         } else if (!nextItem) {
@@ -1357,6 +1360,7 @@ export default {
     async requestCorrection(item) {
       const target = item || this.detailItem || this.messageItem
       if (!target?.recipientId || this.reviewSaving) return
+      const targetKey = target.key
       const composer = this.$refs.feedbackComposer
       const note = this.correctionNote.trim() || String(composer?.draftText?.() || '').trim()
       const hasVoice = Boolean(composer?.hasRecording)
@@ -1369,15 +1373,17 @@ export default {
       this.messageError = ''
       try {
         if (composer?.canSend) {
-          const sent = await composer.send()
+          const sent = await composer.send({ notify: false })
           if (!sent) return
         } else if (note) {
           await this.onSendMessage(target.recipientId, note)
         }
         const payload = await learningApi.requestTeacherAssignmentCorrection(target.recipientId, note, this.reviewProgressPayload())
-        if (payload?.recipient) this.syncReviewItem(target, payload.recipient)
+        if (payload?.recipient) this.syncReviewItem(target, payload.recipient, targetKey)
         this.correctionNote = ''
         this.studentProgressDraft = ''
+        const returnKey = teacherHomeworkOperationKey('return')
+        if (returnKey) pushAppToast({ kind: 'success', message: this.t(`teacher.${returnKey}`) })
         this.$emit('refresh')
       } catch (error) {
         this.reviewError = teacherErrorMessage(error, this.t.bind(this))
@@ -1385,22 +1391,28 @@ export default {
         this.reviewSaving = false
       }
     },
-    onHomeworkReopened() {
+    onHomeworkReopened(recipient) {
+      if (recipient && this.detailItem) {
+        this.syncReviewItem(this.detailItem, recipient, this.detailItem.key)
+      } else if (recipient) {
+        this.reconcileAssignmentRecipient?.(recipient.id, recipient)
+      }
       this.closeDetail()
       this.$emit('refresh')
     },
-    syncReviewItem(item, recipient) {
-      if (!item) return
-      item.recipientPayload = { ...item.recipientPayload, ...recipient }
-      const assignment = item.assignment || {}
-      const snapshot = taskStateFromTeacherItem(recipient, assignment)
-      const displayState = snapshot.display
-      item.status = recipient.status
-      item.taskStateBase = snapshot.base
-      item.taskStateDisplay = displayState
-      item.statusLabel = this.statusLabel(recipient, snapshot)
-      item.statusTone = teacherListStatusTone(recipient, this.statusState(recipient, snapshot))
-      item.statusIcon = `bi ${taskStateIcon(this.statusState(recipient, snapshot))}`
+    syncReviewItem(item, recipient, targetKey = item?.key) {
+      if (!item || !recipient) return
+      this.reconcileAssignmentRecipient?.(recipient.id ?? item.recipientId, recipient)
+      const row = targetKey
+        ? this.flatItems.find((entry) => entry.key === targetKey) || item
+        : item
+      applyHomeworkBoardRecipient(row, recipient, {
+        statusLabel: (merged, snapshot) => this.statusLabel(merged, snapshot),
+        statusState: (merged, snapshot) => this.statusState(merged, snapshot),
+      })
+      if (this.detailItem?.key === row.key) {
+        this.detailItem = row
+      }
     },
     messageWhen(message) {
       try {

@@ -250,6 +250,7 @@ export default {
         lastAssessment: this.lastTeacherAssessment,
         recommendations: this.recommendations,
         selectedPassageKey: this.selectedPassageKey,
+        improvementPassages: this.comparisonPassages,
         t: this.t.bind(this),
         formatWhen: this.formatWhen,
       })

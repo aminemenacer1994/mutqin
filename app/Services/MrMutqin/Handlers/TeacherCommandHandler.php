@@ -111,7 +111,13 @@ final class TeacherCommandHandler
                 'reason' => 'ambiguous_student',
                 'clarify' => __('mr_mutqin.clarify_ambiguous_student'),
                 'clarification' => [
-                    'options' => array_slice($matches, 0, 5),
+                    'options' => array_map(
+                        fn (array $row) => [
+                            'id' => $row['id'],
+                            'name' => $this->disambiguatedStudentLabel($row, $matches),
+                        ],
+                        array_slice($matches, 0, 5),
+                    ),
                 ],
             ];
         }
@@ -147,21 +153,45 @@ final class TeacherCommandHandler
         }
 
         $normalized = Str::lower($needle);
-        $rows = User::query()->whereIn('id', $ids)->get(['id', 'name']);
+        $rows = User::query()->whereIn('id', $ids)->get(['id', 'name', 'email']);
         $exact = [];
         $partial = [];
 
         foreach ($rows as $row) {
             $name = (string) $row->name;
             $lower = Str::lower($name);
+            $entry = ['id' => (int) $row->id, 'name' => $name, 'email' => (string) $row->email];
             if ($lower === $normalized || Str::startsWith($lower, $normalized)) {
-                $exact[] = ['id' => (int) $row->id, 'name' => $name];
+                $exact[] = $entry;
             } elseif (str_contains($lower, $normalized)) {
-                $partial[] = ['id' => (int) $row->id, 'name' => $name];
+                $partial[] = $entry;
             }
         }
 
         return $exact !== [] ? $exact : $partial;
+    }
+
+    /**
+     * @param  list<array{id: int, name: string, email?: string}>  $matches
+     */
+    private function disambiguatedStudentLabel(array $student, array $matches): string
+    {
+        $name = trim((string) ($student['name'] ?? ''));
+        if ($name === '' || count($matches) <= 1) {
+            return $name;
+        }
+
+        $email = trim((string) ($student['email'] ?? ''));
+        if ($email !== '' && str_contains($email, '@')) {
+            [$local, $domain] = explode('@', $email, 2);
+            $masked = mb_substr($local, 0, 1, 'UTF-8').'***@'.$domain;
+
+            return $name.' · '.$masked;
+        }
+
+        $id = (int) ($student['id'] ?? 0);
+
+        return $id > 0 ? $name.' · #'.$id : $name;
     }
 
     /**

@@ -132,7 +132,6 @@
       />
       <section class="teacher-homework-detail__section">
         <TeacherTaskDetailBreakdown
-          expanded
           :show-status="detailPhase === 'done'"
           :recipient="selectedAssignment"
           :format-when="formatWhen"
@@ -150,6 +149,7 @@
           :feedback="previousPassageFeedback(selectedAssignment)"
           :heading="t('teacher.playback_previous_passage_feedback')"
           :when="formatWhen(previousPassageFeedback(selectedAssignment).created_at)"
+          collapsed
         />
         <ul v-if="submissions.length" class="list-unstyled mb-0">
           <li v-for="submission in submissions" :key="submission.id">
@@ -176,6 +176,7 @@
           :feedback="previousPassageFeedback(selectedAssignment)"
           :heading="t('teacher.playback_previous_passage_feedback')"
           :when="formatWhen(previousPassageFeedback(selectedAssignment).created_at)"
+          collapsed
         />
         <TeacherAudioFeedbackComposer
           v-if="detailPhase === 'submitted' && selectedAssignment"
@@ -202,6 +203,7 @@
           v-model="studentProgressDraft"
           :previous-status="previousStudentProgress"
           :disabled="Boolean(actionBusy)"
+          compact
         />
         <TeacherTaskConversation
           v-if="lifecycle === 'completed' && selectedMessages.length"
@@ -238,11 +240,9 @@
       </form>
 
     </article>
-      <template v-if="detailPhase === 'done'" #footer>
+      <template v-if="detailPhase === 'done' && !mobileShell" #footer>
         <div class="teacher-homework-detail__actions">
-          <button type="button" class="btn btn-outline-secondary" @click="closeTask">{{ t('teacher.close') }}</button>
           <TeacherReopenHomework
-            v-if="!mobileShell"
             :recipient="selectedAssignment"
             @reopened="onHomeworkReopened"
           />
@@ -250,7 +250,6 @@
       </template>
       <template v-else-if="detailPhase === 'submitted'" #footer>
         <div class="teacher-homework-detail__actions teacher-homework-detail__actions--review">
-          <button type="button" class="btn btn-outline-secondary" @click="closeTask">{{ t('teacher.close') }}</button>
           <TeacherReviewActionBar
             :show-decisions="canComplete && lifecycle !== 'revision_requested'"
             :busy="Boolean(actionBusy)"
@@ -271,7 +270,6 @@
       </template>
       <template v-else-if="detailPhase === 'todo'" #footer>
         <div class="teacher-homework-detail__actions">
-          <button type="button" class="btn btn-outline-secondary" @click="closeTask">{{ t('teacher.close') }}</button>
           <label v-if="selectedRecordingRequired" class="btn btn-primary mb-0">
             {{ actionBusy === 'record' ? t('teacher.saving_pending') : t('teacher.task_record_submission') }}
             <input class="visually-hidden" type="file" accept="audio/*,.webm,.mp3,.m4a,.wav,.ogg" :disabled="Boolean(actionBusy)" @change="recordSubmissionFile">
@@ -326,6 +324,8 @@
 
 <script>
 import { teacherErrorMessage } from '../../../scripts/teacher/errors'
+import { teacherHomeworkOperationKey } from '../../../scripts/teacher/feedbackResultMessages'
+import { pushAppToast } from '../../../utils/appToast'
 import { i18nMixin } from '../../../mixins/i18nMixin'
 import { teacherViewportMixin } from '../../../mixins/teacherViewportMixin'
 import { learningApi } from '../../../scripts/api/learning'
@@ -383,6 +383,7 @@ export default {
     TeacherReopenHomework,
   },
   mixins: [i18nMixin, teacherViewportMixin, teacherSuggestionMixin],
+  inject: { reconcileAssignmentRecipient: { default: null } },
   props: {
     profile: { type: Object, required: true },
     formatWhen: { type: Function, required: true },
@@ -1007,7 +1008,7 @@ export default {
       this.actionError = ''
       try {
         if (composer?.canSend) {
-          const sent = await composer.send()
+          const sent = await composer.send({ notify: false })
           if (!sent) return
         }
         const studentId = this.profile?.student?.id
@@ -1015,6 +1016,8 @@ export default {
         await learningApi.approveTeacherAssignmentRecipient(recipientId, this.reviewProgressPayload())
         this.queueReviewSuggestion(studentId, recipientId)
         this.actionNotice = ''
+        const completeKey = teacherHomeworkOperationKey('complete')
+        if (completeKey) pushAppToast({ kind: 'success', message: this.t(`teacher.${completeKey}`) })
         this.composing = false
         this.revisionNote = ''
         this.studentProgressDraft = ''
@@ -1039,11 +1042,16 @@ export default {
       this.actionError = ''
       try {
         if (composer?.canSend) {
-          const sent = await composer.send()
+          const sent = await composer.send({ notify: false })
           if (!sent) return
         }
-        await learningApi.requestTeacherAssignmentCorrection(this.selectedAssignment.id, note, this.reviewProgressPayload())
-        this.actionNotice = this.t('teacher.task_revision_notice')
+        const payload = await learningApi.requestTeacherAssignmentCorrection(this.selectedAssignment.id, note, this.reviewProgressPayload())
+        if (payload?.recipient) {
+          this.reconcileAssignmentRecipient?.(this.selectedAssignment.id, payload.recipient)
+        }
+        this.actionNotice = ''
+        const returnKey = teacherHomeworkOperationKey('return')
+        if (returnKey) pushAppToast({ kind: 'success', message: this.t(`teacher.${returnKey}`) })
         this.composing = false
         this.revisionNote = ''
         this.studentProgressDraft = ''
@@ -1054,7 +1062,10 @@ export default {
         this.actionBusy = ''
       }
     },
-    onHomeworkReopened() {
+    onHomeworkReopened(recipient) {
+      if (recipient) {
+        this.reconcileAssignmentRecipient?.(recipient.id, recipient)
+      }
       this.closeTask()
       this.$emit('refresh')
     },

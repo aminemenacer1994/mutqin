@@ -38,6 +38,10 @@ import {
   suggestionAssignmentDraft,
   suggestionStateAfterDismiss,
 } from '../teacher/assignmentSuggestion.js'
+import {
+  patchRecipientInAssignmentRows,
+  patchRecipientInProfileAssignments,
+} from '../teacher/assignmentRecipientStateSync.js'
 import { applyTeacherTaskType, defaultAyahRange, isTajweedTeacherTask, resolveTeacherTaskType } from '../teacher/taskTypes'
 import { teacherErrorMessage } from '../teacher/errors'
 import { markTeacherSessionExpiredUi } from '../teacher/sessionExpiredUi'
@@ -1018,6 +1022,31 @@ export function useTeacherDashboard(authRef) {
     return null
   }
 
+  /** Optimistic reconcile after return, reopen, approve, and related review mutations. */
+  function reconcileAssignmentRecipient(recipientId, recipient) {
+    const id = Number(recipientId)
+    if (!id || !recipient || typeof recipient !== 'object') return false
+    let patched = patchRecipientInAssignmentRows(assignmentRows.value, id, recipient)
+    const studentId = Number(recipient.student_id) || Number(studentIdForRecipient(id))
+    if (studentId > 0) {
+      const studentKey = String(studentId)
+      const cached = profileSectionPayloads.value[studentKey]
+      if (cached?.tasks?.assignments) {
+        patched = patchRecipientInProfileAssignments(cached.tasks.assignments, id, recipient) || patched
+      }
+      if (Number(profile.value?.student?.id) === studentId) {
+        if (profileSection.value === 'tasks' && profile.value.payload?.assignments) {
+          patched = patchRecipientInProfileAssignments(profile.value.payload.assignments, id, recipient) || patched
+        }
+        const sectionPayload = profile.value.sectionPayloads?.tasks
+        if (sectionPayload?.assignments) {
+          patched = patchRecipientInProfileAssignments(sectionPayload.assignments, id, recipient) || patched
+        }
+      }
+    }
+    return patched
+  }
+
   function setMonitorPeriod(period) {
     const next = period === 'month' ? 'month' : 'week'
     const id = profile.value?.student?.id
@@ -1398,6 +1427,7 @@ export function useTeacherDashboard(authRef) {
     beginEditAssignment,
     beginEditStudentTask,
     refreshStudentProfile,
+    reconcileAssignmentRecipient,
     archiveStudent,
     restoreStudent,
     publishTeacherWork,

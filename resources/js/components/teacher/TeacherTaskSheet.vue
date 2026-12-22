@@ -46,7 +46,7 @@
               @blur="closeStudentOptions"
             >
             <ul v-if="studentOptionsOpen && !editing" :id="`${formId}-student-options`" class="teacher-task-modal__student-options" role="listbox">
-              <li v-for="(student, index) in filteredStudents" :key="student.id" :id="`${formId}-student-option-${index}`" role="option" :aria-selected="index === highlightedStudent" :class="{ 'is-highlighted': index === highlightedStudent }" @mousedown.prevent @click.prevent="chooseStudent(student)">{{ student.name }}</li>
+              <li v-for="(student, index) in filteredStudents" :key="student.id" :id="`${formId}-student-option-${index}`" role="option" :aria-selected="index === highlightedStudent" :class="{ 'is-highlighted': index === highlightedStudent }" @mousedown.prevent @click.prevent="chooseStudent(student)">{{ rosterDisplayName(student) }}</li>
               <li v-if="!filteredStudents.length" class="teacher-task-modal__student-no-results">{{ t('teacher.student_no_results') }}</li>
             </ul>
           </div>
@@ -64,7 +64,7 @@
             <div class="teacher-bulk-picker__list">
               <label v-for="student in bulkOptions" :key="student.id">
                 <input type="checkbox" :checked="selectedStudentIds.includes(Number(student.id))" @change="toggleBulkStudent(student, $event.target.checked)">
-                <span dir="auto">{{ student.name }}</span>
+                <span dir="auto">{{ rosterDisplayName(student) }}</span>
               </label>
             </div>
           </details>
@@ -75,12 +75,12 @@
           <div v-if="bulkQuery.trim()" class="teacher-bulk-picker__list">
             <label v-for="student in bulkOptions" :key="`m-${student.id}`">
               <input type="checkbox" :checked="selectedStudentIds.includes(Number(student.id))" @change="toggleBulkStudent(student, $event.target.checked)">
-              <span dir="auto">{{ student.name }}</span>
+              <span dir="auto">{{ rosterDisplayName(student) }}</span>
             </label>
           </div>
           <ul v-if="selectedStudentIds.length" class="teacher-task-form__selected-students">
             <li v-for="id in selectedStudentIds" :key="`sel-${id}`">
-              <span dir="auto">{{ students.find((student) => Number(student.id) === Number(id))?.name || id }}</span>
+              <span dir="auto">{{ rosterDisplayName(students.find((student) => Number(student.id) === Number(id)) || { id, name: String(id) }) }}</span>
               <button type="button" class="btn btn-link btn-sm" :aria-label="t('teacher.close')" @click="toggleBulkStudent({ id }, false)">×</button>
             </li>
           </ul>
@@ -199,7 +199,11 @@ import {
   teacherTaskTypePlainLabel,
   TEACHER_TASK_TYPES,
 } from '../../scripts/teacher/taskTypes'
-import { filterStudentDirectory, normalizeStudentSearchQuery } from '../../scripts/teacher/studentDirectory'
+import {
+  createStudentRosterNameContext,
+  filterStudentDirectory,
+  normalizeStudentSearchQuery,
+} from '../../scripts/teacher/studentDirectory'
 
 let sheetUid = 0
 
@@ -274,6 +278,9 @@ export default {
   beforeUnmount() { window.clearTimeout(this.studentBlurTimer) },
   computed: {
     isDirty() { return this.initialForm !== JSON.stringify(this.form) },
+    rosterNames() {
+      return createStudentRosterNameContext(this.students)
+    },
     filteredStudents() {
       const query = normalizeStudentSearchQuery(this.studentQuery)
       if (!query) return (this.students || []).slice(0, 10)
@@ -393,6 +400,9 @@ export default {
     },
   },
   methods: {
+    rosterDisplayName(student) {
+      return this.rosterNames.displayName(student)
+    },
     keepRecordingVisible(event) {
       if (this.mobileShell && this.instructionVoiceState?.active && !event.target.open) event.target.open = true
     },

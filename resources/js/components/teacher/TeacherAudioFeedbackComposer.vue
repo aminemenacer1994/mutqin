@@ -57,6 +57,7 @@
 
 <script>
 import { teacherErrorMessage } from '../../scripts/teacher/errors'
+import { teacherFeedbackSentKey } from '../../scripts/teacher/feedbackResultMessages'
 import TeacherFeedback from './TeacherFeedback.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { learningApi } from '../../scripts/api/learning'
@@ -175,10 +176,12 @@ export default {
       const line = `${this.t('teacher.task_ayah_reference')}: ${ayah}`
       return body ? `${body}\n${line}` : line
     },
-    async send() {
+    async send(options = {}) {
+      const { notify = true } = options
       if (this.saving || !this.canSend) return false
       const body = this.feedbackBody()
       const recording = this.$refs.voice?.recordingPayload?.() || null
+      const hadRecording = Boolean(recording?.blob)
       this.saving = true
       this.error = ''
       this.success = ''
@@ -199,9 +202,12 @@ export default {
         }
         if (message?.id && this.recipientId) this.sentMessages.push(message)
         this.clear()
-        this.success = this.t('teacher.audio_feedback_sent')
-        if (this.successTimer) clearTimeout(this.successTimer)
-        this.successTimer = window.setTimeout(() => { this.success = '' }, 2800)
+        if (notify) {
+          const key = teacherFeedbackSentKey(message, { text: body, hadRecording })
+          this.success = this.t(`teacher.${key}`)
+          if (this.successTimer) clearTimeout(this.successTimer)
+          this.successTimer = window.setTimeout(() => { this.success = '' }, 2800)
+        }
         this.$emit('sent', message)
         return true
       } catch (err) {

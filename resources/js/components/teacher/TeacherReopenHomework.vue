@@ -36,17 +36,24 @@ export default {
     },
     async save() {
       if (this.busy) return
+      const recipientId = this.recipient.id
+      const requestId = this.requestId
       this.busy = true
       this.error = ''
       try {
-        const result = await learningApi.reopenTeacherAssignmentRecipient(this.recipient.id, {
-          note: this.note.trim() || null, review_version: this.version, client_request_id: this.requestId,
+        const result = await learningApi.reopenTeacherAssignmentRecipient(recipientId, {
+          note: this.note.trim() || null, review_version: this.version, client_request_id: requestId,
         })
+        if (Number(this.recipient?.id) !== Number(recipientId) || this.requestId !== requestId) return
         this.open = false
         this.$emit('reopened', result.recipient)
         pushAppToast({ kind: 'success', message: this.t('teacher.reopen_homework_saved') })
       } catch (error) { this.error = teacherErrorMessage(error, this.t.bind(this)) }
-      finally { this.busy = false }
+      finally {
+        if (Number(this.recipient?.id) === Number(recipientId) && this.requestId === requestId) {
+          this.busy = false
+        }
+      }
     },
   },
 }

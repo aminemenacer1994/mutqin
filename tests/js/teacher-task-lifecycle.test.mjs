@@ -96,4 +96,19 @@ assert.equal(reopenedTimeline.find(step => step.id === 'previous-approval-0')?.w
 assert.equal(reopenedTimeline.find(step => step.id === 'revision-0')?.label, t('teacher.task_step_reopened'))
 assert.equal(reopenedTimeline.find(step => step.id === 'revision-0')?.state, 'is-current')
 
+const teacherRecorded = teacherTaskDetailTimeline({
+  status: 'awaiting_confirmation',
+  student_submitted_at: '2026-03-01T12:00:00Z',
+  submission_provenance: 'teacher_recorded',
+  assignment: { created_at: '2026-03-01T10:00:00Z', due_at: nextWeek, kind: 'practice' },
+  progress: { target: 3, activity_count: 0, completed: 0 },
+}, t, formatWhen)
+const startedStep = teacherRecorded.find((step) => step.id === 'started')
+const practiceStep = teacherRecorded.find((step) => step.id === 'practice')
+const submittedStep = teacherRecorded.find((step) => step.id === 'submitted')
+assert.equal(startedStep?.state, 'is-upcoming')
+assert.equal(practiceStep?.state, 'is-upcoming')
+assert.equal(practiceStep?.state !== 'is-done', true)
+assert.equal(submittedStep?.label, 'teacher.task_step_submission_recorded_by_teacher')
+
 console.log('teacher-task-lifecycle.test.mjs: ok')

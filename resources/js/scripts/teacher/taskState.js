@@ -475,16 +475,20 @@ export function teacherTaskDetailTimeline(row, t, formatWhen) {
   }
 
   const submittedAt = row.student_submitted_at
+  const teacherRecordedSubmission = row.submission_provenance === 'teacher_recorded'
   const handedIn = Boolean(submittedAt)
     || lifecycle === TASK_LIFECYCLE.SUBMITTED
     || lifecycle === TASK_LIFECYCLE.NEEDS_REVIEW
     || lifecycle === TASK_LIFECYCLE.COMPLETED
     || lifecycle === TASK_LIFECYCLE.REVISION_REQUESTED
   const submittedCurrent = lifecycle === TASK_LIFECYCLE.SUBMITTED || lifecycle === TASK_LIFECYCLE.NEEDS_REVIEW
+  const submittedLabelKey = teacherRecordedSubmission
+    ? 'teacher.task_step_submission_recorded_by_teacher'
+    : 'teacher.task_step_submitted'
   steps.push({
     id: 'submitted',
     icon: 'bi-inbox',
-    label: t('teacher.task_step_submitted'),
+    label: t(submittedLabelKey),
     when: submittedAt ? formatWhen(submittedAt) : '',
     iso: submittedAt || '',
     pending: handedIn && !submittedAt ? t('teacher.task_step_submitted_no_timestamp') : (!handedIn ? t('teacher.task_step_not_yet') : ''),

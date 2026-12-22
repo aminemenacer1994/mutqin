@@ -7,6 +7,8 @@ use App\Models\AiReciteAttempt;
 use App\Models\MemorisationAssessment;
 use App\Models\User;
 use App\Services\Learning\StudentRecitationImprovementService;
+use App\Services\Teacher\StudentHifzProgressService;
+use App\Support\ComparableWordingAttemptQuery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -128,6 +130,102 @@ class StudentRecitationImprovementTest extends TestCase
         $this->assertSame('unavailable', $payload['passages'][0]['wording']['comparison']);
         $this->assertNull($payload['passages'][0]['wording']['delta']);
         $this->assertNull($payload['passages'][0]['baseline']['audio']['duration_ms']);
+    }
+
+    public function test_wording_trend_and_improvement_share_comparable_latest(): void
+    {
+        $student = User::factory()->create(['account_role' => AccountRole::Student->value]);
+        $sharedRange = ['surah' => 67, 'from' => 1, 'to' => 10];
+        $wordStatuses = [
+            ['ayah_number' => 1, 'ayah_word_index' => 0, 'status' => 'correct', 'expected_word' => 'test'],
+        ];
+
+        $assessmentA = MemorisationAssessment::query()->create([
+            'user_id' => $student->id,
+            'surah_number' => 67,
+            'start_ayah' => 1,
+            'end_ayah' => 10,
+            'status' => MemorisationAssessment::STATUS_COMPLETED,
+            'overall_accuracy' => 72,
+            'model_version' => 'align-v1',
+            'algorithm_version' => 'words-v1',
+            'practice_mode' => 'memorising',
+        ]);
+        $assessmentB = MemorisationAssessment::query()->create([
+            'user_id' => $student->id,
+            'surah_number' => 67,
+            'start_ayah' => 1,
+            'end_ayah' => 10,
+            'status' => MemorisationAssessment::STATUS_COMPLETED,
+            'overall_accuracy' => 80,
+            'model_version' => 'align-v1',
+            'algorithm_version' => 'words-v1',
+            'practice_mode' => 'memorising',
+        ]);
+        $assessmentOther = MemorisationAssessment::query()->create([
+            'user_id' => $student->id,
+            'surah_number' => 67,
+            'start_ayah' => 1,
+            'end_ayah' => 10,
+            'status' => MemorisationAssessment::STATUS_COMPLETED,
+            'overall_accuracy' => 95,
+            'model_version' => 'align-v2',
+            'algorithm_version' => 'words-v2',
+            'practice_mode' => 'memorising',
+        ]);
+
+        $first = AiReciteAttempt::query()->create([
+            'user_id' => $student->id,
+            'memorisation_assessment_id' => $assessmentA->id,
+            'attempt_number' => 1,
+            'accuracy_percent' => 72,
+            'band' => 'mixed',
+            'ayah_range' => $sharedRange,
+            'word_statuses' => $wordStatuses,
+        ]);
+        $first->forceFill(['created_at' => now()->subDays(10)])->save();
+
+        $latestComparable = AiReciteAttempt::query()->create([
+            'user_id' => $student->id,
+            'memorisation_assessment_id' => $assessmentB->id,
+            'attempt_number' => 1,
+            'accuracy_percent' => 80,
+            'band' => 'mixed',
+            'ayah_range' => $sharedRange,
+            'word_statuses' => $wordStatuses,
+        ]);
+        $latestComparable->forceFill(['created_at' => now()->subDays(2)])->save();
+
+        $ineligibleLater = AiReciteAttempt::query()->create([
+            'user_id' => $student->id,
+            'memorisation_assessment_id' => $assessmentOther->id,
+            'attempt_number' => 1,
+            'accuracy_percent' => 95,
+            'band' => 'strong',
+            'ayah_range' => $sharedRange,
+            'word_statuses' => $wordStatuses,
+        ]);
+        $ineligibleLater->forceFill(['created_at' => now()->subDay()])->save();
+
+        $from = now()->subDays(30)->startOfDay();
+        $to = now()->endOfDay();
+        $groupKey = ComparableWordingAttemptQuery::groupKey($latestComparable);
+        $this->assertNotNull($groupKey);
+
+        $improvement = app(StudentRecitationImprovementService::class)->build($student, $from, $to);
+        $comparablePassage = collect($improvement['passages'])->firstWhere('key', $groupKey);
+        $this->assertNotNull($comparablePassage);
+        $this->assertSame((int) $latestComparable->id, (int) $comparablePassage['latest']['attempt_id']);
+        $this->assertSame((int) $first->id, (int) $comparablePassage['baseline']['attempt_id']);
+
+        $learner = app(StudentHifzProgressService::class)->forLearner($student, 'month');
+        $trendPassage = collect($learner['recitation']['wording_match']['passages'] ?? [])
+            ->firstWhere('key', $groupKey);
+        $this->assertNotNull($trendPassage);
+        $this->assertSame(80.0, (float) $trendPassage['latest']);
+        $this->assertCount(2, $trendPassage['scores']);
+        $this->assertSame((int) $latestComparable->id, (int) $trendPassage['scores'][1]['attempt_id']);
+        $this->assertNotSame((int) $ineligibleLater->id, (int) collect($trendPassage['scores'])->pluck('attempt_id')->last());
     }
 
     public function test_snapshot_includes_improvement_block(): void

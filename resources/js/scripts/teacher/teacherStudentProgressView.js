@@ -1,4 +1,9 @@
-import { inclusiveCalendarDays, mapWordingPassageRows, wordingTrendSummary } from '../dashboard/studentProgressView.js'
+import {
+  inclusiveCalendarDays,
+  mapWordingPassageRows,
+  primaryRecitationImprovementPassage,
+  wordingTrendSummary,
+} from '../dashboard/studentProgressView.js'
 
 export { mapWordingPassageRows, wordingTrendSummary }
 
@@ -415,6 +420,7 @@ export function composeTeacherProgressView({
   lastAssessment = null,
   recommendations = [],
   selectedPassageKey = '',
+  improvementPassages = null,
   t,
   formatWhen = (value) => value,
 } = {}) {
@@ -539,8 +545,13 @@ export function composeTeacherProgressView({
   const answer = teacherProgressAnswer(t, learningStatus, wordingRows)
   const verdictFacts = teacherProgressVerdictFacts(t, answer)
   const primaryForChart = primaryWordingRow(wordingRows)
+  const improvementPassage = primaryRecitationImprovementPassage(
+  Array.isArray(improvementPassages) ? improvementPassages : (period?.improvement?.passages || []))
   let chartPassageList = chartPassages
-  if (!selectedPassageKey && allPassages.length > 1 && primaryForChart?.key) {
+  if (!selectedPassageKey && improvementPassage?.key) {
+    const narrowed = filterWordingPassagesByKey(allPassages, improvementPassage.key, t)
+    if (narrowed.length) chartPassageList = narrowed
+  } else if (!selectedPassageKey && allPassages.length > 1 && primaryForChart?.key) {
     const narrowed = filterWordingPassagesByKey(allPassages, primaryForChart.key, t)
     if (narrowed.length) chartPassageList = narrowed
   }

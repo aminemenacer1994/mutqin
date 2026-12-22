@@ -522,6 +522,7 @@ export default {
     provide('openSuggestedAssignment', dashboard.beginSuggestedAssignment)
     provide('dismissSuggestedAssignment', dashboard.dismissSuggestedAssignment)
     provide('pinReviewSuggestion', dashboard.pinReviewSuggestion)
+    provide('reconcileAssignmentRecipient', dashboard.reconcileAssignmentRecipient)
     function updateFilters(next) {
       dashboard.filters.value = next
       dashboard.syncUrl()

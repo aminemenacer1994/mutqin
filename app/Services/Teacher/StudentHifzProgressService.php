@@ -19,6 +19,7 @@ use App\Services\Learning\StudentRecitationImprovementService;
 use App\Services\Learning\StudentAiFeedbackService;
 use App\Services\Learning\StudentWeeklyLearningSummaryService;
 use App\Services\Performance\StudentLearnerPerformanceService;
+use App\Support\ComparableWordingAttemptQuery;
 use App\Support\QuranMetadata;
 use App\Support\ScoredAttemptIdentity;
 use App\Support\SmartRevisionSettings;
@@ -765,50 +766,27 @@ class StudentHifzProgressService
      */
     private function wordingTrend(User $student, ?Carbon $from, ?Carbon $to): array
     {
-        $attempts = ScoredAttemptIdentity::unique(
-            AiReciteAttempt::query()->validScored()
-                ->where('user_id', $student->id)
-                ->when($from, fn ($query) => $query->where('created_at', '>=', $from))
-                ->when($to, fn ($query) => $query->where('created_at', '<=', $to))
-                ->orderBy('created_at')
-                ->orderBy('id')
-                ->get([
-                    'id',
-                    'user_session_id',
-                    'memorisation_assessment_id',
-                    'teacher_assignment_recipient_id',
-                    'session_recommendation_id',
-                    'attempt_number',
-                    'ayah_range',
-                    'accuracy_percent',
-                    'band',
-                    'created_at',
-                ])
-        )->sortBy(fn (AiReciteAttempt $attempt) => [
-            $attempt->created_at?->getTimestamp() ?? 0,
-            $attempt->id,
-        ])->values();
+        $attempts = app(ComparableWordingAttemptQuery::class)->eligibleAttempts($student, $from, $to);
 
         $groups = [];
         foreach ($attempts as $attempt) {
-            $range = is_array($attempt->ayah_range) ? $attempt->ayah_range : [];
-            $surah = (int) ($range['surah'] ?? $range['surah_number'] ?? 0);
-            $start = (int) ($range['from'] ?? $range['start'] ?? 0);
-            $end = (int) ($range['to'] ?? $range['end'] ?? $start);
-            if ($surah < 1 || $start < 1 || $attempt->accuracy_percent === null) {
+            $range = ComparableWordingAttemptQuery::attemptRange($attempt);
+            $key = ComparableWordingAttemptQuery::groupKey($attempt);
+            if ($key === null || $attempt->accuracy_percent === null) {
                 continue;
             }
-            $key = $surah.'|'.$start.'|'.$end;
             $groups[$key] ??= [
-                'surah_number' => $surah,
-                'ayah_start' => $start,
-                'ayah_end' => $end,
-                'label' => QuranMetadata::name($surah).' · '.$start.($end !== $start ? '–'.$end : ''),
+                'key' => $key,
+                'surah_number' => $range['surah'],
+                'ayah_start' => $range['from'],
+                'ayah_end' => $range['to'],
+                'label' => QuranMetadata::name($range['surah']).' · '.$range['from'].($range['to'] !== $range['from'] ? '–'.$range['to'] : ''),
                 'scores' => [],
             ];
             $groups[$key]['scores'][] = [
                 'value' => (float) $attempt->accuracy_percent,
                 'at' => $attempt->created_at?->toIso8601String(),
+                'attempt_id' => (int) $attempt->id,
             ];
         }
 
@@ -831,6 +809,7 @@ class StudentHifzProgressService
                 $down++;
             }
             $passages[] = [
+                'key' => $group['key'],
                 'label' => $group['label'],
                 'checks' => count($group['scores']),
                 'first' => round($firstValue, 1),
@@ -845,6 +824,7 @@ class StudentHifzProgressService
                     return [
                         'value' => round((float) ($point['value'] ?? 0), 1),
                         'at' => $point['at'] ?? null,
+                        'attempt_id' => isset($point['attempt_id']) ? (int) $point['attempt_id'] : null,
                     ];
                 }, array_slice($group['scores'], -12)),
             ];

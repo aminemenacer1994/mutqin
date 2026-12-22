@@ -5,8 +5,8 @@
         <button type="button" class="teacher-mobile-student-row" :aria-label="t('teacher.open_profile_for', { name: student.name })" @click="$emit('open', student.id)">
           <ProfileAvatar :name="student.name" :avatar-url="student.avatar_url" :initials="student.avatar_initials" size="sm" />
           <span class="teacher-mobile-student-row__copy">
-            <strong dir="auto">{{ student.name }}</strong>
-            <small>{{ mobileLearningLabel(student) }}</small>
+            <strong dir="auto">{{ rosterName(student) }}</strong>
+            <small>{{ mobileSecondaryLabel(student) }}</small>
           </span>
           <i class="bi bi-chevron-right" aria-hidden="true"></i>
         </button>
@@ -105,6 +105,7 @@ import { i18nMixin } from '../../mixins/i18nMixin'
 import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
 import ProfileAvatar from '../shared/ProfileAvatar.vue'
 import { attentionReasonTags, studentInitial } from '../../scripts/teacher/formatters'
+import { createStudentRosterNameContext } from '../../scripts/teacher/studentDirectory'
 import { metricScopeText, monitorAttendanceKey, monitorOutstanding, monitorRatio, withMetricScope } from '../../scripts/teacher/homeworkMonitor'
 import {
   lastAssessmentLabel,
@@ -117,6 +118,7 @@ export default {
   mixins: [i18nMixin, teacherViewportMixin],
   props: {
     students: { type: Array, default: () => [] },
+    rosterDirectory: { type: Array, default: () => [] },
     formatWhen: { type: Function, required: true },
     compact: { type: Boolean, default: false },
     selected: { type: Array, default: () => [] },
@@ -149,9 +151,22 @@ export default {
     assessmentColumnLabel() {
       return withMetricScope(this.t('teacher.performance_col_assessment'), this.allTimeScope)
     },
+    rosterNames() {
+      const directory = this.rosterDirectory.length ? this.rosterDirectory : this.students
+      return createStudentRosterNameContext(directory)
+    },
   },
   emits: ['open', 'toggle', 'restore', 'view-homework', 'view-history', 'view-mistakes', 'contact-parent', 'review', 'remind', 'assign'],
   methods: {
+    rosterName(student) {
+      return this.rosterNames.displayName(student)
+    },
+    mobileSecondaryLabel(student) {
+      const base = this.mobileLearningLabel(student)
+      const hint = this.rosterNames.isAmbiguous(student) ? this.rosterNames.subtitle(student) : ''
+      if (hint && hint !== base) return `${hint} · ${base}`
+      return base
+    },
     mobileLearningLabel(student) {
       const type = TEACHER_TASK_TYPES.find(type => type.id === student.lesson_context?.task_type)
       return type ? this.t(type.labelKey) : this.outstandingLabel(student)

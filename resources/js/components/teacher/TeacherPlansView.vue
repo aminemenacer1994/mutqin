@@ -28,7 +28,7 @@
         <span class="visually-hidden">{{ t('teacher.student') }}</span>
         <select ref="picker" v-model="studentId" class="form-select form-select-sm">
           <option value="">{{ t('teacher.all_students') }}</option>
-          <option v-for="student in students" :key="student.id" :value="String(student.id)">{{ student.name }}</option>
+          <option v-for="student in students" :key="student.id" :value="String(student.id)">{{ planStudentLabel(student) }}</option>
         </select>
       </label>
     </div>
@@ -61,6 +61,7 @@ import { i18nMixin } from '../../mixins/i18nMixin'
 import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
 import { learningApi } from '../../scripts/api/learning'
 import TeacherStudentProfilePlan from './profile/TeacherStudentProfilePlan.vue'
+import { createStudentRosterNameContext } from '../../scripts/teacher/studentDirectory'
 export default {
   name: 'TeacherPlansView',
   components: { TeacherFeedback, BetaTeacherTip, TeacherStudentProfilePlan },
@@ -93,6 +94,11 @@ export default {
     initialStudentId(value) {
       this.studentId = value ? String(value) : ''
       this.focusPlanId = null
+    },
+  },
+  computed: {
+    rosterNames() {
+      return createStudentRosterNameContext(this.students)
     },
   },
   mounted() {
@@ -139,7 +145,13 @@ export default {
       if (id) this.studentId = String(id)
       if (plan?.id) this.focusPlanId = plan.id
     },
-    studentName(id) { return this.students.find((student) => String(student.id) === String(id))?.name || '' },
+    studentName(id) {
+      const student = this.students.find((row) => String(row.id) === String(id))
+      return student ? this.rosterNames.displayName(student) : ''
+    },
+    planStudentLabel(student) {
+      return this.rosterNames.displayName(student)
+    },
     openLinkedTask(payload) {
       const studentId = payload?.studentId
       if (!studentId || typeof this.openTeacherStudent !== 'function') return

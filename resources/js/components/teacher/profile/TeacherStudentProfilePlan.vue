@@ -278,7 +278,7 @@
           <span>{{ t('teacher.plan_student') }}</span>
           <select v-if="students.length && !editingPlan" v-model="form.student_id" class="form-select" @change="loadSuggestions">
             <option value="">{{ t('teacher.student') }}</option>
-            <option v-for="student in students" :key="student.id" :value="String(student.id)">{{ student.name }}</option>
+            <option v-for="student in students" :key="student.id" :value="String(student.id)">{{ rosterStudentLabel(student) }}</option>
           </select>
           <input v-else class="form-control" type="text" :value="selectedStudentName" readonly>
         </label>
@@ -416,9 +416,11 @@
 <script>
 import TeacherFeedback from '../TeacherFeedback.vue'
 import { teacherErrorMessage } from '../../../scripts/teacher/errors'
+import { teacherFeedbackSentKey, teacherHomeworkOperationKey } from '../../../scripts/teacher/feedbackResultMessages'
 import { i18nMixin } from '../../../mixins/i18nMixin'
 import { teacherViewportMixin } from '../../../mixins/teacherViewportMixin'
 import { assignmentAttemptHelp, assignmentRequirementLabel } from '../../../scripts/teacher/formatters'
+import { createStudentRosterNameContext } from '../../../scripts/teacher/studentDirectory'
 import { assignmentDisplayLabel, isTajweedTeacherTask } from '../../../scripts/teacher/taskTypes'
 import { activityProgressPercent, progressMeterStyle } from '../../../scripts/teacher/activityProgress'
 import { learningApi } from '../../../scripts/api/learning'
@@ -630,6 +632,9 @@ export default {
       return end ? `${cadence} · ${start} – ${end}` : cadence
     },
     formValid() { return this.stepValid(1) && this.stepValid(2) },
+    rosterNames() {
+      return createStudentRosterNameContext(this.students)
+    },
     studentLabel() { return this.studentName || this.plans[0]?.student?.name || this.t('teacher.student') },
     planSuggestion() {
       if (!this.detailPlan || !this.reviewSuggestion) return null
@@ -799,6 +804,9 @@ export default {
     }
   },
   methods: {
+    rosterStudentLabel(student) {
+      return this.rosterNames.displayName(student)
+    },
     togglePlanMenu(plan, event) {
       const toggle = event?.currentTarget
       if (!toggle) return
@@ -1486,10 +1494,12 @@ export default {
       this.busy = true
       this.error = ''
       try {
-        await learningApi.sendTeacherAssignmentMessage(item.recipient_id, body, recording)
+        const payload = await learningApi.sendTeacherAssignmentMessage(item.recipient_id, body, recording)
+        const message = payload?.message || payload
         this.feedbackDrafts[item.id] = ''
         voice?.discardRecording?.()
-        this.success = this.t('teacher.plan_feedback_sent')
+        const key = teacherFeedbackSentKey(message, { text: body, hadRecording: Boolean(recording?.blob) })
+        this.success = this.t(`teacher.${key}`)
       } catch (error) {
         this.error = teacherErrorMessage(error, this.t.bind(this))
       } finally {
@@ -1501,7 +1511,8 @@ export default {
       this.error = ''
       try {
         await learningApi.requestTeacherAssignmentCorrection(item.recipient_id, this.feedbackDrafts[item.id] || '')
-        this.success = this.t('teacher.plan_attempt_requested')
+        const returnKey = teacherHomeworkOperationKey('return')
+        this.success = this.t(`teacher.${returnKey}`)
         await this.reload()
       } catch (error) {
         this.error = teacherErrorMessage(error, this.t.bind(this))

@@ -2213,8 +2213,7 @@ html[data-theme="dark"] .teacher-progress__meter > span { background: #3dbe86; }
 .teacher-dialog .modal-footer > .teacher-homework-detail__actions { flex: 1 1 auto; width: 100%; min-width: 0; }
 .teacher-homework-detail__actions { display: flex; flex-flow: row wrap; align-items: center; gap: 10px 12px; width: 100%; min-width: 0; overflow-x: hidden; }
 .teacher-homework-detail__actions--review { flex-direction: column; align-items: stretch; gap: 14px; }
-.teacher-homework-detail__actions--review > .btn-outline-secondary { align-self: flex-start; }
-.teacher-homework-detail__actions--review .teacher-review-bar { margin-top: 2px; }
+.teacher-homework-detail__actions--review .teacher-review-bar { width: 100%; min-width: 0; }
 .teacher-homework-detail__actions .btn { flex: 0 0 auto; width: auto; white-space: nowrap; }
 .teacher-dialog.teacher-homework-message .modal-dialog.modal-lg { width: min(720px, calc(100vw - 32px)); max-width: min(720px, calc(100vw - 32px)); }
 .teacher-dialog.teacher-homework-message .modal-body { flex: 0 1 auto; padding: 16px 28px 24px; }
