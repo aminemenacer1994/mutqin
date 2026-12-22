@@ -152,9 +152,6 @@
             v-if="mobileShell && (activeStudent || activeParent)"
             class="teacher-messages-desk__thread-head"
           >
-            <h2 class="teacher-messages-desk__thread-title">
-              {{ activeTab === 'students' ? (activeStudent?.name || '') : (activeParent?.parent_name || '') }}
-            </h2>
             <button
               type="button"
               class="teacher-messages-desk__back"
@@ -164,6 +161,14 @@
             >
               <i class="bi bi-arrow-left" aria-hidden="true"></i>
             </button>
+            <div class="teacher-messages-desk__thread-copy">
+              <h2 class="teacher-messages-desk__thread-title">
+                {{ activeTab === 'students' ? (activeStudent?.name || '') : (activeParent?.parent_name || '') }}
+              </h2>
+              <p v-if="activeTab === 'parents' && activeParent?.student_name" class="teacher-messages-desk__thread-sub">
+                {{ t('teacher.guardian_about', { student: activeParent.student_name }) }}
+              </p>
+            </div>
           </header>
           <button
             v-else-if="activeStudent || activeParent"

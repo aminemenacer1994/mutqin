@@ -42,7 +42,4 @@
     display: none !important;
   }
 
-  [data-platform-shell="teacher"] .teacher-account-page .teacher-tab-panel:not(.teacher-account-page__modal-panel) {
-    display: none !important;
-  }
 }
