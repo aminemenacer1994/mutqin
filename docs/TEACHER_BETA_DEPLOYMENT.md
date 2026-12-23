@@ -57,6 +57,12 @@ php artisan migrate --force
 php artisan mutqin:seed-teacher-beta
 ```
 
+Optional on beta only: set `MUTQIN_TEACHER_BETA_OPERATOR_PASSWORD` (8+ characters) before
+`mutqin:seed-teacher-beta` so allowlisted operators (`MUTQIN_ADMIN_EMAILS` / optional
+`MUTQIN_TEACHER_BETA_ADMIN_EMAILS`) are created or refreshed with that password and receive
+the full private-beta demo classroom (10 sample students, homework, plans, attendance).
+The password is never logged or printed.
+
 ## 3. Verify after deploy
 
 ```bash

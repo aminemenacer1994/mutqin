@@ -62,6 +62,12 @@ return [
         'invite_link_ttl_hours' => max(1, (int) env('MUTQIN_TEACHER_BETA_INVITE_LINK_TTL_HOURS', 168)),
         'billing_disabled' => filter_var(env('MUTQIN_TEACHER_BETA_BILLING_DISABLED', true), FILTER_VALIDATE_BOOL),
         'real_student_imports' => filter_var(env('MUTQIN_TEACHER_BETA_REAL_STUDENT_IMPORTS', false), FILTER_VALIDATE_BOOL),
+        /*
+         | Optional password applied to beta operator accounts when
+         | mutqin:seed-teacher-beta runs. Never printed or committed. When set, missing
+         | allowlisted operators are created; existing rows get password + workspace refresh.
+         */
+        'operator_password' => env('MUTQIN_TEACHER_BETA_OPERATOR_PASSWORD'),
     ],
 
     /*

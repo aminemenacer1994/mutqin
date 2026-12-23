@@ -9,7 +9,7 @@ class SeedTeacherBetaCommand extends Command
 {
     protected $signature = 'mutqin:seed-teacher-beta';
 
-    protected $description = 'Seed private teacher beta program settings on beta.mutqin.ai (idempotent, safe on production beta DB).';
+    protected $description = 'Seed teacher beta program settings, operator workspaces, and demo classrooms on beta.mutqin.ai (idempotent).';
 
     public function handle(): int
     {

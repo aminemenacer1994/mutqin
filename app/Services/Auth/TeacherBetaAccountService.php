@@ -66,13 +66,23 @@ class TeacherBetaAccountService
             return $user;
         }
 
+        $user = $this->provisionBetaAdministratorWorkspace($user);
+        EnsureBetaDemoClassroomJob::dispatch((int) $user->id)->afterResponse();
+
+        return $user;
+    }
+
+    /**
+     * Isolated teacher org + classroom for beta operators (does not change primary account_role).
+     */
+    public function provisionBetaAdministratorWorkspace(User $user): User
+    {
         $this->roles->grant($user, AccountRole::Teacher);
         $user = $user->fresh() ?? $user;
 
         TeacherOnboarding::offer($user);
         $user = $this->ensurePersonalClassroom($user);
         BetaTeacherOnboarding::primeSpotlightTour($user->fresh() ?? $user);
-        EnsureBetaDemoClassroomJob::dispatch((int) $user->id)->afterResponse();
 
         return $user->fresh() ?? $user;
     }

@@ -309,6 +309,24 @@ final class TeacherBeta
         ))));
     }
 
+    /**
+     * @return list<string>
+     */
+    public static function betaAdministratorEmails(): array
+    {
+        $allowlisted = AdminEmails::allowlist();
+        if ($allowlisted === []) {
+            return [];
+        }
+
+        $narrow = self::configuredAdministratorEmails();
+        if ($narrow === []) {
+            return $allowlisted;
+        }
+
+        return array_values(array_intersect($allowlisted, $narrow));
+    }
+
     public static function isClosedPath(Request $request): bool
     {
         return $request->is(
