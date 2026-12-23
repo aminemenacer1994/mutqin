@@ -398,6 +398,7 @@ export default {
     const tourRun = ref(0)
     const tourSpotlight = ref('')
     const tourState = ref(props.auth?.beta_onboarding?.tour || {})
+    const tourAutoStarted = ref(false)
     function beginTour(step = resumeTeacherTourStep(tourState.value)) {
       tourSpotlight.value = ''
       tourStep.value = Math.max(0, Number(step) || 0)
@@ -407,6 +408,12 @@ export default {
     function closeTour() {
       tourOpen.value = false
       tourSpotlight.value = ''
+    }
+    function maybeAutoStartBetaTour() {
+      if (!teacherBeta.value || tourAutoStarted.value || tourOpen.value || dashboard.sessionExpired.value) return
+      if ((tourState.value?.status || 'pending') !== 'pending') return
+      tourAutoStarted.value = true
+      beginTour(0)
     }
     const studentAddOpen = ref(false)
     const focusedConversation = ref(false)
@@ -424,6 +431,10 @@ export default {
       if (!dashboard.teacherGroups.value?.length) dashboard.loadTeacherGroups()
     }
     function openStudentImport() {
+      if (teacherBeta.value) {
+        openStudentAdd()
+        return
+      }
       studentImportOpen.value = true
       if (!dashboard.teacherGroups.value?.length) dashboard.loadTeacherGroups()
     }
@@ -470,12 +481,12 @@ export default {
     }
     onMounted(() => {
       window.addEventListener('mutqin:teacher-session-expired', onSessionExpired)
-      if (props.auth?.onboarding_completed) pushAppToast({ kind: 'success', message: t('beta_setup.completed') })
       const params = new URLSearchParams(window.location.search)
-      if (params.get('import') === '1') {
+      if (params.get('import') === '1' && !teacherBeta.value) {
         openStudentImport()
         dashboard.openView('students')
       }
+      maybeAutoStartBetaTour()
       stopMobileRefresh = installMobileWorkspaceRefresh({
         enabled: () => isMobileShell.value,
         isBlocked: () => teacherMobileRefreshBlocked({
@@ -592,6 +603,10 @@ export default {
         if (!dashboard.profile.value?.student?.id) return
         dashboard.loadProfile(dashboard.profile.value.student.id, 'tasks', true)
       },
+    )
+    watch(
+      () => [teacherBeta.value, dashboard.loading.value, dashboard.sessionExpired.value],
+      () => maybeAutoStartBetaTour(),
     )
     return {
       ...dashboard,

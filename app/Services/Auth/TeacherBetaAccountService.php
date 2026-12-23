@@ -14,6 +14,8 @@ use App\Models\User;
 use App\Services\Organisations\GroupMembershipService;
 use App\Support\AdminEmails;
 use App\Support\Registration\OrganisationName;
+use App\Services\Teacher\TeacherOnboardingMigration;
+use App\Support\BetaTeacherOnboarding;
 use App\Support\TeacherBeta;
 use App\Support\TeacherOnboarding;
 use Illuminate\Support\Facades\DB;
@@ -72,7 +74,11 @@ class TeacherBetaAccountService
         $user = $this->ensureTeacherRole($user);
         TeacherOnboarding::offer($user->fresh());
 
-        return $this->ensurePersonalClassroom($user->fresh() ?? $user);
+        $user = $this->ensurePersonalClassroom($user->fresh() ?? $user);
+        app(TeacherOnboardingMigration::class)->ensureBetaDemoClassroom($user->fresh() ?? $user);
+        BetaTeacherOnboarding::primeSpotlightTour($user->fresh() ?? $user);
+
+        return $user->fresh() ?? $user;
     }
 
     /**

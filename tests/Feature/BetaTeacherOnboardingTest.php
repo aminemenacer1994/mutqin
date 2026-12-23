@@ -41,32 +41,18 @@ class BetaTeacherOnboardingTest extends TestCase
         Storage::fake('student_imports');
     }
 
-    private function teacher(): User
+    private function teacher(bool $visitDashboard = true): User
     {
         $result = $this->betaTeacher(Str::uuid().'@school.test', 'Amina Teacher');
         $teacher = $result['user'];
-        $this->actingAs($teacher)->get('/teacher')->assertOk();
-
-        $teacher = $teacher->fresh();
         $this->actingAs($teacher);
+        if ($visitDashboard) {
+            $this->get('/teacher')->assertOk();
+            $teacher = $teacher->fresh();
+            $this->actingAs($teacher);
+        }
 
         return $teacher;
-    }
-
-    private function continue(): void
-    {
-        $this->patchJson('/api/teacher/onboarding', ['action' => 'continue'])
-            ->assertOk()->assertJsonPath('state.step', 'profile')->assertJsonPath('state.completed', false);
-        $this->patchJson('/api/teacher/onboarding', [
-            'action' => 'continue',
-            'name' => 'Amina Teacher',
-            'context' => 'independent',
-            'classroom_size' => '1_10',
-        ])->assertOk()->assertJsonPath('state.step', 'focus');
-        $this->patchJson('/api/teacher/onboarding', [
-            'action' => 'continue',
-            'focus' => ['hifz', 'revision'],
-        ])->assertOk()->assertJsonPath('state.step', 'students')->assertJsonPath('state.completed', false);
     }
 
     public function test_teacher_dashboard_seeds_demo_data_before_onboarding_completes(): void
@@ -81,7 +67,10 @@ class BetaTeacherOnboardingTest extends TestCase
         $this->assertSame(10, User::query()->where('email', 'like', '%@students.beta.mutqin.test')->count());
         $this->assertGreaterThanOrEqual(BetaDemoClassroomPlanter::MIN_HOMEWORK * 10, TeacherAssignment::query()->where('teacher_id', $teacher->id)->count());
         $this->assertGreaterThanOrEqual(BetaDemoClassroomPlanter::MIN_LEARNING_PLANS * 10, LearningPlan::query()->where('teacher_id', $teacher->id)->count());
-        $this->assertFalse(BetaTeacherOnboarding::state($teacher->fresh())['completed']);
+        $state = BetaTeacherOnboarding::state($teacher->fresh());
+        $this->assertTrue($state['completed']);
+        $this->assertSame('pending', $state['tour']['status']);
+        $this->assertSame(BetaTeacherOnboarding::TOUR_VERSION, $state['tour']['version']);
     }
 
     public function test_dashboard_does_not_redirect_to_the_previous_asset_when_a_teacher_has_multiple_classes(): void
@@ -167,99 +156,36 @@ class BetaTeacherOnboardingTest extends TestCase
         $this->post('/login', ['email' => $form['email'], 'password' => 'Secret-pass-123'])->assertRedirect(route('teacher.dashboard'));
     }
 
-    public function test_skip_resume_and_completed_setup_are_idempotent(): void
+    public function test_legacy_setup_wizard_actions_are_unavailable_after_spotlight_prime(): void
     {
         $teacher = $this->teacher();
+        $this->patchJson('/api/teacher/onboarding', ['action' => 'continue'])->assertUnprocessable();
         $this->patchJson('/api/teacher/onboarding', ['action' => 'complete'])->assertUnprocessable();
-        $this->patchJson('/api/teacher/onboarding', ['action' => 'continue'])->assertOk()->assertJsonPath('state.step', 'profile');
-        $this->patchJson('/api/teacher/onboarding', ['action' => 'continue', 'name' => ''])->assertUnprocessable();
-        $this->patchJson('/api/teacher/onboarding', [
-            'action' => 'continue',
-            'name' => 'Amina Teacher',
-            'context' => 'madrassah',
-            'classroom_size' => '11_30',
-        ])->assertOk()->assertJsonPath('state.step', 'focus')->assertJsonPath('state.environment', 'institution');
-        $this->patchJson('/api/teacher/onboarding', [
-            'action' => 'continue',
-            'focus' => ['hifz', 'tajweed'],
-        ])->assertOk()->assertJsonPath('state.step', 'students')->assertJsonPath('state.focus', ['hifz', 'tajweed']);
+        $this->postJson('/api/teacher/onboarding/students', [
+            'student_name' => 'Sample Student',
+            'request_id' => (string) Str::uuid(),
+        ])->assertConflict();
+        $this->assertSame(10, User::query()->where('email', 'like', '%@students.beta.mutqin.test')->count());
+        $this->get('/teacher/onboarding')->assertRedirect(route('teacher.dashboard'));
         $this->post('/sign-out');
         $teacher->update(['password' => 'Secret-pass-123']);
         $this->post('/login', ['email' => $teacher->email, 'password' => 'Secret-pass-123'])->assertRedirect(route('teacher.dashboard'));
-        $this->get('/teacher/onboarding')->assertRedirect(route('teacher.dashboard'));
-        $this->patchJson('/api/teacher/onboarding', ['action' => 'continue'])->assertOk()->assertJsonPath('state.step', 'students');
-        $this->patchJson('/api/teacher/onboarding', ['action' => 'complete'])->assertOk()->assertJsonPath('state.completed', true);
-        $completed = $teacher->fresh()->teacher_onboarding['completed_at'];
-        $this->travel(1)->minutes();
-        $this->patchJson('/api/teacher/onboarding', ['action' => 'complete'])->assertOk();
-        $this->assertSame($completed, $teacher->fresh()->teacher_onboarding['completed_at']);
-        $this->assertDatabaseCount('student_import_batches', 1);
-        $this->assertSame(10, User::query()->where('email', 'like', '%@students.beta.mutqin.test')->count());
-        $this->assertDatabaseCount('users', 11);
-        $this->actingAs($teacher->fresh())->get('/teacher/onboarding')->assertRedirect(route('teacher.dashboard'));
-        $this->get('/teacher')->assertOk();
-        $this->post('/sign-out');
-        $this->post('/login', ['email' => $teacher->email, 'password' => 'Secret-pass-123'])->assertRedirect(route('teacher.dashboard'));
     }
 
-    public function test_name_creation_reuses_import_and_retries_do_not_duplicate_records(): void
+    public function test_demo_classroom_is_seeded_without_the_setup_wizard(): void
     {
         $teacher = $this->teacher();
-        $this->continue();
-        $payload = ['student_name' => 'Sample Student', 'request_id' => (string) Str::uuid()];
-        $this->postJson('/api/teacher/onboarding/students', $payload)->assertCreated();
-        $this->postJson('/api/teacher/onboarding/students', $payload)->assertOk();
-        $this->assertDatabaseCount('student_import_batches', 2);
-        $this->assertDatabaseCount('users', 12);
-        $this->assertFalse(BetaTeacherOnboarding::state($teacher->fresh())['completed']);
-        $this->postJson('/api/teacher/onboarding/students', [...$payload, 'request_id' => (string) Str::uuid()])->assertUnprocessable();
-        $this->assertDatabaseCount('users', 12);
-        $student = User::where('name', 'Sample Student')->firstOrFail();
-        $this->getJson(route('api.teacher.students.show', $student))->assertOk();
-        $this->patchJson('/api/teacher/onboarding', ['action' => 'complete'])->assertOk();
-        $this->postJson('/api/teacher/onboarding/students', $payload)->assertOk();
-        $this->postJson('/api/teacher/onboarding/students', ['student_name' => 'Too Late', 'request_id' => (string) Str::uuid()])->assertConflict();
-    }
-
-    public function test_sample_classroom_seeds_ten_students_idempotently(): void
-    {
-        $teacher = $this->teacher();
-        $this->continue();
-        $payload = ['request_id' => (string) Str::uuid()];
-        $this->postJson('/api/teacher/onboarding/students/sample', $payload)
-            ->assertCreated()
-            ->assertJsonPath('sample', true)
-            ->assertJsonPath('count', 10);
-        $this->postJson('/api/teacher/onboarding/students/sample', $payload)->assertOk();
         $this->assertSame(10, User::query()->where('email', 'like', '%@students.beta.mutqin.test')->count());
         $this->get('/teacher')->assertOk();
-        $this->patchJson('/api/teacher/onboarding', ['action' => 'back'])->assertOk()->assertJsonPath('state.step', 'focus');
-        $this->patchJson('/api/teacher/onboarding', ['action' => 'back'])->assertOk()->assertJsonPath('state.step', 'profile');
-    }
-
-    public function test_csv_template_review_and_commit_work_during_onboarding(): void
-    {
-        config(['mutqin.teacher_beta.real_student_imports' => true]);
-        $teacher = $this->teacher();
-        $this->continue();
-        $this->get('/api/teacher/imports/samples/csv')->assertOk()->assertDownload('mutqin-students-sample.csv');
-        $group = LearningGroup::where('organisation_id', $teacher->organisation_id)->firstOrFail();
-        $response = $this->postJson(route('api.teacher.groups.imports.store', $group), [
-            'files' => [UploadedFile::fake()->createWithContent('students.csv', "name,email\nSample Learner,sample@school.test\n")],
-        ])->assertCreated();
-        $batch = StudentImportBatch::findOrFail($response->json('id'));
-        $this->postJson(route('api.teacher.imports.commit', $batch), ['run_async' => false])->assertOk();
-        $this->assertDatabaseHas('users', ['email' => 'sample@school.test']);
-        $this->postJson(route('api.teacher.imports.commit', $batch), ['run_async' => false]);
-        $this->assertSame(1, User::where('email', 'sample@school.test')->count());
-        $this->assertFalse(BetaTeacherOnboarding::state($teacher->fresh())['completed']);
+        $this->assertSame(10, User::query()->where('email', 'like', '%@students.beta.mutqin.test')->count());
+        $state = BetaTeacherOnboarding::state($teacher->fresh());
+        $this->assertTrue($state['completed']);
+        $this->assertSame('pending', $state['tour']['status']);
     }
 
     public function test_dismissals_are_account_scoped_and_profile_restarts_only_guidance(): void
     {
         $teacher = $this->teacher();
-        $this->continue();
-        $this->patchJson('/api/teacher/onboarding', ['action' => 'complete'])->assertOk();
         foreach (BetaTeacherOnboarding::SECTIONS as $section) {
             $this->patchJson('/api/teacher/onboarding', ['action' => 'dismiss', 'section' => $section])->assertOk();
         }
@@ -310,8 +236,6 @@ class BetaTeacherOnboardingTest extends TestCase
     public function test_checklist_is_saved_per_teacher_and_can_be_hidden_restored_and_unchecked(): void
     {
         $teacher = $this->teacher();
-        $this->continue();
-        $this->patchJson('/api/teacher/onboarding', ['action' => 'complete'])->assertOk();
         $this->patchJson('/api/teacher/onboarding', ['action' => 'check', 'item' => 'students', 'checked' => true])
             ->assertOk()->assertJsonPath('state.checklist', ['students']);
         $this->patchJson('/api/teacher/onboarding', ['action' => 'check', 'item' => 'students', 'checked' => true])
@@ -335,10 +259,10 @@ class BetaTeacherOnboardingTest extends TestCase
     public function test_added_students_remain_visible_when_setup_is_reloaded(): void
     {
         $teacher = $this->teacher();
-        $this->continue();
         $authorizer = app(StudentAccessAuthorizer::class);
         $this->assertSame(10, $authorizer->authorizedStudentIds($teacher->fresh())->count());
-        $this->postJson('/api/teacher/onboarding/students', ['student_name' => 'Practice Student', 'request_id' => (string) Str::uuid()])->assertCreated();
+        $this->postJson(route('api.teacher.students.store'), ['name' => 'Practice Student'])
+            ->assertCreated();
         $this->assertSame(11, $authorizer->authorizedStudentIds($teacher->fresh())->count());
         $other = $this->teacher();
         $this->assertSame(10, $authorizer->authorizedStudentIds($other->fresh())->count());
@@ -352,13 +276,13 @@ class BetaTeacherOnboardingTest extends TestCase
             'action' => 'tour',
             'status' => 'active',
             'step' => 2,
-            'version' => 2,
+            'version' => BetaTeacherOnboarding::TOUR_VERSION,
         ])->assertOk()->assertJsonPath('state.tour.status', 'active')->assertJsonPath('state.tour.step', 2);
         $this->patchJson('/api/teacher/onboarding', [
             'action' => 'tour',
             'status' => 'completed',
-            'step' => 6,
-            'version' => 2,
+            'step' => 2,
+            'version' => BetaTeacherOnboarding::TOUR_VERSION,
         ])->assertOk()->assertJsonPath('state.tour.status', 'completed');
         $this->post('/teacher/onboarding', ['action' => 'restart'])->assertRedirect(route('teacher.dashboard'));
         $this->assertSame('pending', BetaTeacherOnboarding::state($teacher->fresh())['tour']['status']);

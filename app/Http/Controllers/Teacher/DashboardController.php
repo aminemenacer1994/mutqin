@@ -48,6 +48,8 @@ class DashboardController extends Controller
                 ]);
             }
             $user = $user->fresh() ?? $user;
+            BetaTeacherOnboarding::primeSpotlightTour($user);
+            $user = $user->fresh() ?? $user;
         }
         $aiUsage = $teacherBeta
             ? app(UserAiReciteUsageService::class)->inspect($user)

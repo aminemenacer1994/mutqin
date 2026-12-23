@@ -7,7 +7,7 @@ Separate Laravel Cloud **application** and **MySQL database** from production `m
 1. In the beta environment diagram, **Add domain** → `beta.mutqin.ai`.
 2. Add the DNS records Laravel Cloud shows (usually CNAME or A) at your registrar.
 3. Wait until the domain shows **Active** (not Pending).
-4. Use **`https://beta.mutqin.ai`** in the browser. The public homepage, login, and register pages match localhost and `mutqin.ai`.
+4. Use **`https://beta.mutqin.ai`** in the browser. While `MUTQIN_TEACHER_BETA_ENABLED=true`, the `*.laravel.cloud` hostname redirects there so guests reach register/login, not the marketing homepage.
 
 ## 2. Environment variables (override injected values)
 
@@ -73,9 +73,9 @@ do not deploy to Cloud.
 
 Smoke as a guest on `https://beta.mutqin.ai`:
 
-- `/` → marketing homepage (same as localhost and `mutqin.ai`)
-- `/register` → public account form
-- `/robots.txt` → `Allow: /`
+- `/` → register (not the marketing homepage)
+- `/register` → teacher account form
+- `/robots.txt` → `Disallow: /`
 
 Optional capacity invite email (points teachers to `/register`):
 

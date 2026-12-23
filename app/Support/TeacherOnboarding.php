@@ -82,6 +82,8 @@ final class TeacherOnboarding
         }
 
         if (self::privateBetaSkipsClassroomSetup()) {
+            BetaTeacherOnboarding::primeSpotlightTour($user);
+
             return;
         }
 

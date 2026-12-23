@@ -10,18 +10,29 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Teacher-only private beta helpers.
+ * Teacher-only private beta for beta.mutqin.ai.
  *
- * Deployed hosts, including beta.mutqin.ai, serve the same public product as
- * localhost and mutqin.ai. Automated tests can still turn the private-beta
- * lockdown on with the feature flag.
+ * Guests may only register or sign in; allowed teachers then use the teacher
+ * platform navigation. Production mutqin.ai is unchanged because enforcement
+ * also requires the beta request host.
  */
 final class TeacherBeta
 {
     public static function enabled(): bool
     {
         if (! app()->environment('testing')) {
-            return false;
+            $raw = self::runtimeEnv('MUTQIN_TEACHER_BETA_ENABLED');
+            if ($raw !== null) {
+                return filter_var($raw, FILTER_VALIDATE_BOOL);
+            }
+
+            // Laravel Cloud config:cache can freeze this flag off when the
+            // build did not see the dashboard env var. A deployment whose
+            // APP_URL is the beta host is the beta app.
+            $betaHost = self::configuredHost();
+            if ($betaHost !== '' && self::applicationHost() === $betaHost) {
+                return true;
+            }
         }
 
         return (bool) config('mutqin.teacher_beta.enabled', false);
@@ -190,10 +201,10 @@ final class TeacherBeta
             $host = self::applicationHost();
         }
 
-        // Live beta.mutqin.ai matches localhost and mutqin.ai: public homepage,
-        // marketing pages, and multi-role registration.
-        if (! app()->environment('testing')) {
-            return false;
+        // beta.mutqin.ai is register/login → teacher platform only. A cached
+        // MUTQIN_TEACHER_BETA_ENABLED=false must not reopen the public site.
+        if (! app()->environment('testing') && $host === self::configuredHost()) {
+            return true;
         }
 
         if (! self::enabled() || self::host() === '') {

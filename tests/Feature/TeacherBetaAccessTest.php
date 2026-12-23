@@ -46,35 +46,31 @@ class TeacherBetaAccessTest extends TestCase
             ->assertRedirect(route('memorisation'));
     }
 
-    public function test_deployed_beta_host_serves_the_public_homepage_like_mutqin_ai(): void
+    public function test_deployed_beta_host_only_exposes_register_login_and_teacher_navigation(): void
     {
         $this->app['env'] = 'production';
         $this->useHost('https://beta.mutqin.ai', enabled: true);
         $this->withServerVariables(['HTTP_HOST' => 'beta.mutqin.ai', 'HTTPS' => 'on']);
+        $betaRequest = Request::create('https://beta.mutqin.ai/', 'GET');
 
-        $this->assertFalse(TeacherBeta::enabled());
-        $this->assertFalse(TeacherBeta::enforced());
+        $this->assertTrue(TeacherBeta::enabled());
+        $this->assertTrue(TeacherBeta::enforced($betaRequest));
 
-        $this->get('/')
-            ->assertOk()
-            ->assertSee('<homepage>', false)
-            ->assertSee('Qur’an memorisation, revision, and AI recitation', false)
-            ->assertDontSee('class="auth-heading">Create your account', false);
-
-        $this->get('/pricing')->assertOk();
+        $this->get('/')->assertRedirect(route('register'));
+        $this->get('/pricing')->assertRedirect(route('login'));
         $this->get('/login')
             ->assertOk()
-            ->assertSee('data-public-register="1"', false)
-            ->assertDontSee('class="app-navbar-beta-badge"', false);
+            ->assertDontSee('data-public-register="1"', false)
+            ->assertSee(__('ui.teacher_beta_login_notice'), false);
         $this->get('/register')
             ->assertOk()
-            ->assertSee(__('ui.create_account'), false)
-            ->assertDontSee('name="account_role" value="teacher"', false);
+            ->assertSee(__('ui.teacher_beta_register_subtitle'), false)
+            ->assertSee('name="account_role" value="teacher"', false);
 
         $this->get('/robots.txt')
             ->assertOk()
-            ->assertSee("Allow: /\n", false)
-            ->assertDontSee("Disallow: /\n", false);
+            ->assertSee("Disallow: /\n", false)
+            ->assertDontSee("Allow: /\n", false);
     }
 
     public function test_beta_host_stays_open_until_the_feature_flag_is_enabled(): void
@@ -134,6 +130,10 @@ class TeacherBetaAccessTest extends TestCase
         $this->assertTrue($teacher->isTeacher());
         $this->assertTrue(TeacherBeta::allows($teacher));
         $this->assertNotNull($teacher->organisation_id);
+        $onboarding = \App\Support\BetaTeacherOnboarding::state($teacher->fresh());
+        $this->assertTrue($onboarding['completed']);
+        $this->assertSame('pending', $onboarding['tour']['status']);
+        $this->assertGreaterThan(0, User::query()->where('email', 'like', '%@students.beta.mutqin.test')->count());
     }
 
     public function test_login_lands_on_the_teacher_dashboard(): void

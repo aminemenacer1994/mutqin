@@ -76,12 +76,19 @@ class BetaOnboardingController extends Controller
             $stored = $user->teacher_onboarding ?? [];
             $beta = $stored['beta'] ?? [];
             $state = BetaTeacherOnboarding::state($user);
+            if (
+                $state['completed']
+                && in_array($data['action'], ['continue', 'back', 'complete'], true)
+            ) {
+                abort(422);
+            }
+
             if ($data['action'] === 'dismiss') {
                 $beta['dismissed'] = array_values(array_unique([...$state['dismissed'], $data['section']]));
             } elseif ($data['action'] === 'restart') {
                 $beta['dismissed'] = [];
                 $beta['checklist_hidden'] = false;
-                $beta['tour'] = ['status' => 'pending', 'step' => 0, 'version' => 2];
+                $beta['tour'] = ['status' => 'pending', 'step' => 0, 'version' => BetaTeacherOnboarding::TOUR_VERSION];
             } elseif ($data['action'] === 'tour') {
                 $beta['tour'] = [
                     'status' => $data['status'],
