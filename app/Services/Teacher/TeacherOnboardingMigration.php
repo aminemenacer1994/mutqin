@@ -772,13 +772,7 @@ class TeacherOnboardingMigration
                 return;
             }
 
-            $planter = app(BetaDemoClassroomPlanter::class);
-            $planter->pruneDemoHomeworkRecordingNotes($teacher);
-            foreach ($students->values() as $studentIndex => $student) {
-                if ($student instanceof User) {
-                    $planter->plant($teacher, $student, $group, $studentIndex);
-                }
-            }
+            app(BetaDemoClassroomPlanter::class)->plantClassroom($teacher, $group, $students->values());
         } catch (\Throwable $error) {
             if (app()->environment('testing')) {
                 throw $error;

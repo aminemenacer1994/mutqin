@@ -20,7 +20,10 @@ use App\Models\TeacherNote;
 use App\Models\User;
 use App\Services\Memorisation\RecitationScoringThresholds;
 use App\Support\QuranMetadata;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -82,12 +85,89 @@ final class BetaDemoClassroomPlanter
 
     private const ACTIVITIES = ['nazra', 'hifz', 'tajweed', 'revision'];
 
+    private ?bool $supportsAssignmentActivity = null;
+
+    private ?bool $supportsAssignmentHifzCategory = null;
+
+    private ?bool $supportsAssignmentRecordingRequired = null;
+
+    /** @var array<int, list<string>> */
+    private array $homeworkFeedbacksByStudentIndex = [];
+
+    /** @var array<string, true> */
+    private array $existingPlanMarkers = [];
+
+    /** @var array<string, true> */
+    private array $existingAssessmentKeys = [];
+
+    /** @var array<int, int> */
+    private array $memorisationProgressCountsByUser = [];
+
+    /** @var array<string, true> */
+    private array $existingAttendanceKeys = [];
+
+    /** @var array<string, true> */
+    private array $existingNoteBodies = [];
+
+    /** @var array<int, string> */
+    private array $surahNameCache = [];
+
+    /**
+     * @param  iterable<int, User>|Collection<int, User>  $students
+     */
+    public function plantClassroom(User $teacher, LearningGroup $group, iterable $students): void
+    {
+        if ($teacher->organisation_id === null) {
+            return;
+        }
+
+        /** @var array<int, User> $indexed */
+        $indexed = [];
+        foreach ($students as $studentIndex => $student) {
+            if ($student instanceof User) {
+                $indexed[(int) $studentIndex] = $student;
+            }
+        }
+
+        if ($indexed === []) {
+            return;
+        }
+
+        $this->resetSeedContext();
+        $this->warmSeedContext($teacher, $indexed);
+        $this->pruneDemoHomeworkRecordingNotes($teacher);
+        $this->pruneDuplicateDemoHomeworkForClassroom($teacher, array_values($indexed));
+
+        Model::withoutEvents(function () use ($teacher, $group, $indexed): void {
+            DB::transaction(function () use ($teacher, $group, $indexed): void {
+                foreach ($indexed as $studentIndex => $student) {
+                    $this->plantSeeds($teacher, $student, $group, (int) $studentIndex);
+                }
+            });
+        });
+
+        $this->resetSeedContext();
+    }
+
     public function plant(User $teacher, User $student, LearningGroup $group, int $studentIndex): void
     {
         if ($teacher->organisation_id === null) {
             return;
         }
 
+        $this->resetSeedContext();
+        $this->warmSeedContext($teacher, [$studentIndex => $student]);
+        $this->pruneDuplicateDemoHomework($teacher, $student, $studentIndex);
+
+        Model::withoutEvents(function () use ($teacher, $student, $group, $studentIndex): void {
+            $this->plantSeeds($teacher, $student, $group, $studentIndex);
+        });
+
+        $this->resetSeedContext();
+    }
+
+    private function plantSeeds(User $teacher, User $student, LearningGroup $group, int $studentIndex): void
+    {
         $this->seedHomework($teacher, $student, $group, $studentIndex);
         $this->seedLearningPlans($teacher, $student, $studentIndex);
         $this->seedProgressChecks($student, $studentIndex);
@@ -95,6 +175,135 @@ final class BetaDemoClassroomPlanter
         $this->seedAttendance($teacher, $student, $group, $studentIndex);
         $this->seedWelcomeMessage($teacher, $student, $studentIndex);
         $this->seedFollowUpMessage($teacher, $student, $studentIndex);
+    }
+
+    private function resetSeedContext(): void
+    {
+        $this->supportsAssignmentActivity = null;
+        $this->supportsAssignmentHifzCategory = null;
+        $this->supportsAssignmentRecordingRequired = null;
+        $this->homeworkFeedbacksByStudentIndex = [];
+        $this->existingPlanMarkers = [];
+        $this->existingAssessmentKeys = [];
+        $this->memorisationProgressCountsByUser = [];
+        $this->existingAttendanceKeys = [];
+        $this->existingNoteBodies = [];
+    }
+
+    /**
+     * @param  array<int, User>  $studentsByIndex
+     */
+    private function warmSeedContext(User $teacher, array $studentsByIndex): void
+    {
+        if ($this->supportsAssignmentActivity === null) {
+            $this->supportsAssignmentActivity = Schema::hasColumn('teacher_assignments', 'activity');
+            $this->supportsAssignmentHifzCategory = Schema::hasColumn('teacher_assignments', 'hifz_category');
+            $this->supportsAssignmentRecordingRequired = Schema::hasColumn('teacher_assignments', 'recording_required');
+        }
+
+        foreach (TeacherAssignment::query()
+            ->where('teacher_id', $teacher->id)
+            ->where('feedback', 'like', self::MARKER.' · homework ·%')
+            ->pluck('feedback') as $feedback) {
+            $text = (string) $feedback;
+            if (preg_match('/· homework · (\d+) · /', $text, $match) === 1) {
+                $this->homeworkFeedbacksByStudentIndex[(int) $match[1]][] = $text;
+            }
+        }
+
+        $studentIds = array_values(array_map(static fn (User $student): int => (int) $student->id, $studentsByIndex));
+        if ($studentIds === []) {
+            return;
+        }
+
+        foreach (LearningPlan::query()
+            ->where('teacher_id', $teacher->id)
+            ->whereIn('student_id', $studentIds)
+            ->where('notes', 'like', self::MARKER.' · plan ·%')
+            ->get(['student_id', 'notes']) as $plan) {
+            $this->existingPlanMarkers[(int) $plan->student_id.':'.(string) $plan->notes] = true;
+        }
+
+        foreach (MemorisationAssessment::query()
+            ->whereIn('user_id', $studentIds)
+            ->where(function ($query): void {
+                $query->where('idempotency_key', 'like', 'beta-demo-progress:%')
+                    ->orWhere('idempotency_key', 'like', 'beta-demo-homework:%');
+            })
+            ->pluck('idempotency_key') as $key) {
+            $this->existingAssessmentKeys[(string) $key] = true;
+        }
+
+        foreach (MemorisationProgress::query()
+            ->whereIn('user_id', $studentIds)
+            ->where('metadata->demo_beta', true)
+            ->selectRaw('user_id, count(*) as aggregate')
+            ->groupBy('user_id')
+            ->pluck('aggregate', 'user_id') as $userId => $count) {
+            $this->memorisationProgressCountsByUser[(int) $userId] = (int) $count;
+        }
+
+        foreach (TeacherAttendanceRecord::query()
+            ->where('teacher_id', $teacher->id)
+            ->whereIn('student_id', $studentIds)
+            ->get(['student_id', 'attendance_date']) as $row) {
+            $date = $row->attendance_date;
+            $dateKey = $date instanceof Carbon ? $date->toDateString() : (string) $date;
+            $this->existingAttendanceKeys[(int) $row->student_id.':'.$dateKey] = true;
+        }
+
+        foreach (TeacherNote::query()
+            ->where('teacher_id', $teacher->id)
+            ->whereIn('student_id', $studentIds)
+            ->where('body', 'like', self::MARKER.'%')
+            ->pluck('body') as $body) {
+            $this->existingNoteBodies[(string) $body] = true;
+        }
+    }
+
+    private function surahName(int $surah): string
+    {
+        return $this->surahNameCache[$surah] ??= QuranMetadata::name($surah);
+    }
+
+    /**
+     * @param  list<User>  $students
+     */
+    private function pruneDuplicateDemoHomeworkForClassroom(User $teacher, array $students): void
+    {
+        $studentIds = array_map(static fn (User $student): int => (int) $student->id, $students);
+        if ($studentIds === []) {
+            return;
+        }
+
+        $recipients = TeacherAssignmentRecipient::query()
+            ->whereIn('student_id', $studentIds)
+            ->whereHas('assignment', fn ($query) => $query
+                ->where('teacher_id', $teacher->id)
+                ->where('feedback', 'like', self::MARKER.' · homework ·%'))
+            ->with('assignment')
+            ->orderBy('id')
+            ->get()
+            ->groupBy('student_id');
+
+        foreach ($recipients as $group) {
+            foreach ($group->groupBy(fn (TeacherAssignmentRecipient $row) => (string) $row->assignment?->feedback) as $duplicates) {
+                if ($duplicates->count() < 2) {
+                    continue;
+                }
+                foreach ($duplicates->slice(1) as $duplicate) {
+                    if (! $duplicate instanceof TeacherAssignmentRecipient) {
+                        continue;
+                    }
+                    $assignment = $duplicate->assignment;
+                    AiReciteAttempt::query()->where('teacher_assignment_recipient_id', $duplicate->id)->delete();
+                    $duplicate->delete();
+                    if ($assignment instanceof TeacherAssignment && $assignment->recipients()->count() === 0) {
+                        $assignment->delete();
+                    }
+                }
+            }
+        }
     }
 
     private function seedHomework(User $teacher, User $student, LearningGroup $group, int $studentIndex): void
@@ -133,18 +342,19 @@ final class BetaDemoClassroomPlanter
                 'updated_at' => $createdAt,
             ];
 
-            if (Schema::hasColumn('teacher_assignments', 'activity')) {
+            if ($this->supportsAssignmentActivity) {
                 $payload['activity'] = $activity;
             }
-            if (Schema::hasColumn('teacher_assignments', 'hifz_category')) {
+            if ($this->supportsAssignmentHifzCategory) {
                 $payload['hifz_category'] = ['sabaq', 'sabqi', 'manzil'][$offset % 3];
             }
-            if (Schema::hasColumn('teacher_assignments', 'recording_required')) {
+            if ($this->supportsAssignmentRecordingRequired) {
                 $payload['recording_required'] = false;
             }
 
             $assignment = new TeacherAssignment;
             $assignment->forceFill($payload)->save();
+            $this->homeworkFeedbacksByStudentIndex[$studentIndex][] = (string) $payload['feedback'];
 
             $checksDone = max(0, min($target, (int) ($slot['checks_done'] ?? 0)));
             $approved = (bool) ($slot['approved'] ?? false);
@@ -269,21 +479,27 @@ final class BetaDemoClassroomPlanter
 
     private function demoHomeworkSlotExists(User $teacher, int $studentIndex, string $slotId): bool
     {
-        return TeacherAssignment::query()
-            ->where('teacher_id', $teacher->id)
-            ->where('feedback', 'like', self::MARKER.' · homework · '.$studentIndex.' · '.$slotId.' ·%')
-            ->exists();
+        unset($teacher);
+
+        $needle = self::MARKER.' · homework · '.$studentIndex.' · '.$slotId.' ·';
+
+        foreach ($this->homeworkFeedbacksByStudentIndex[$studentIndex] ?? [] as $feedback) {
+            if (str_starts_with($feedback, $needle)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function demoHomeworkNeedsRebuild(User $teacher, int $studentIndex): bool
     {
+        unset($teacher);
+
         $slots = $this->homeworkSlots($studentIndex);
         $expectedIds = array_map(static fn (array $slot): string => (string) $slot['id'], $slots);
 
-        $feedbacks = TeacherAssignment::query()
-            ->where('teacher_id', $teacher->id)
-            ->where('feedback', 'like', self::MARKER.' · homework · '.$studentIndex.' ·%')
-            ->pluck('feedback');
+        $feedbacks = collect($this->homeworkFeedbacksByStudentIndex[$studentIndex] ?? []);
 
         if ($feedbacks->isEmpty()) {
             return false;
@@ -375,6 +591,8 @@ final class BetaDemoClassroomPlanter
                 $assignment->delete();
             }
         });
+
+        $this->homeworkFeedbacksByStudentIndex[$studentIndex] = [];
     }
 
     private function seedLearningPlans(User $teacher, User $student, int $studentIndex): void
@@ -384,11 +602,7 @@ final class BetaDemoClassroomPlanter
 
         for ($planIndex = 0; $planIndex < self::MIN_LEARNING_PLANS; $planIndex++) {
             $planMarker = self::MARKER.' · plan · '.$studentIndex.' · '.$planIndex;
-            if (LearningPlan::query()
-                ->where('teacher_id', $teacher->id)
-                ->where('student_id', $student->id)
-                ->where('notes', $planMarker)
-                ->exists()) {
+            if (isset($this->existingPlanMarkers[$student->id.':'.$planMarker])) {
                 $itemCursor += $itemDistribution[$planIndex];
 
                 continue;
@@ -408,6 +622,7 @@ final class BetaDemoClassroomPlanter
                 'created_at' => $createdAt,
                 'updated_at' => $createdAt,
             ])->save();
+            $this->existingPlanMarkers[$student->id.':'.$planMarker] = true;
 
             $itemsInPlan = $itemDistribution[$planIndex];
             for ($offset = 0; $offset < $itemsInPlan; $offset++) {
@@ -444,7 +659,7 @@ final class BetaDemoClassroomPlanter
     {
         for ($index = 0; $index < self::MIN_PROGRESS_CHECKS; $index++) {
             $idempotencyKey = 'beta-demo-progress:'.$student->id.':'.$index;
-            if (MemorisationAssessment::query()->where('idempotency_key', $idempotencyKey)->exists()) {
+            if (isset($this->existingAssessmentKeys[$idempotencyKey])) {
                 continue;
             }
 
@@ -462,7 +677,7 @@ final class BetaDemoClassroomPlanter
                 'assessment_type' => MemorisationAssessment::TYPE_DASHBOARD_AI_RECITE,
                 'status' => MemorisationAssessment::STATUS_COMPLETED,
                 'idempotency_key' => $idempotencyKey,
-                'surah_name' => QuranMetadata::name($range['surah']),
+                'surah_name' => $this->surahName($range['surah']),
                 'overall_accuracy' => $accuracy,
                 'recognition_data' => ['raw' => ['transcript' => 'Demo recitation check '.$index]],
                 'ayah_results' => [['ayah' => $range['from'], 'accuracy' => $accuracy]],
@@ -470,6 +685,7 @@ final class BetaDemoClassroomPlanter
                 'created_at' => $at,
                 'updated_at' => $at,
             ])->save();
+            $this->existingAssessmentKeys[$idempotencyKey] = true;
 
             [$colorCounts, $statuses] = $this->wordEvidence($mistakes, $accuracy, $range);
 
@@ -487,7 +703,7 @@ final class BetaDemoClassroomPlanter
                     'surah' => $range['surah'],
                     'from' => $range['from'],
                     'to' => $range['to'],
-                    'surah_name' => QuranMetadata::name($range['surah']),
+                    'surah_name' => $this->surahName($range['surah']),
                 ],
                 'color_counts' => $colorCounts,
                 'word_statuses' => $statuses,
@@ -502,10 +718,7 @@ final class BetaDemoClassroomPlanter
 
     private function seedMemorisationProgress(User $student, int $studentIndex): void
     {
-        $existing = MemorisationProgress::query()
-            ->where('user_id', $student->id)
-            ->where('metadata->demo_beta', true)
-            ->count();
+        $existing = $this->memorisationProgressCountsByUser[$student->id] ?? 0;
 
         if ($existing >= self::MIN_MEMORISATION_PROGRESS) {
             return;
@@ -535,6 +748,7 @@ final class BetaDemoClassroomPlanter
                     ],
                 ]
             );
+            $this->memorisationProgressCountsByUser[$student->id] = ($this->memorisationProgressCountsByUser[$student->id] ?? 0) + 1;
         }
     }
 
@@ -544,12 +758,8 @@ final class BetaDemoClassroomPlanter
 
         for ($index = 0; $index < self::MIN_ATTENDANCE; $index++) {
             $date = now()->subDays($index + 1 + ($studentIndex % 3));
-            $exists = TeacherAttendanceRecord::query()
-                ->where('teacher_id', $teacher->id)
-                ->where('student_id', $student->id)
-                ->whereDate('attendance_date', $date->toDateString())
-                ->exists();
-            if ($exists) {
+            $attendanceKey = $student->id.':'.$date->toDateString();
+            if (isset($this->existingAttendanceKeys[$attendanceKey])) {
                 continue;
             }
 
@@ -562,17 +772,14 @@ final class BetaDemoClassroomPlanter
                 'created_at' => $date,
                 'updated_at' => $date,
             ])->save();
+            $this->existingAttendanceKeys[$attendanceKey] = true;
         }
     }
 
     private function seedWelcomeMessage(User $teacher, User $student, int $studentIndex): void
     {
         $messageMarker = self::MARKER.' · welcome · '.$studentIndex;
-        if (TeacherNote::query()
-            ->where('teacher_id', $teacher->id)
-            ->where('student_id', $student->id)
-            ->where('body', $messageMarker)
-            ->exists()) {
+        if (isset($this->existingNoteBodies[$messageMarker])) {
             return;
         }
 
@@ -583,16 +790,13 @@ final class BetaDemoClassroomPlanter
             'kind' => TeacherNoteKind::TeacherMessage,
             'body' => $messageMarker,
         ])->save();
+        $this->existingNoteBodies[$messageMarker] = true;
     }
 
     private function seedFollowUpMessage(User $teacher, User $student, int $studentIndex): void
     {
         $messageMarker = self::MARKER.' · check-in · '.$studentIndex;
-        if (TeacherNote::query()
-            ->where('teacher_id', $teacher->id)
-            ->where('student_id', $student->id)
-            ->where('body', $messageMarker)
-            ->exists()) {
+        if (isset($this->existingNoteBodies[$messageMarker])) {
             return;
         }
 
@@ -603,24 +807,20 @@ final class BetaDemoClassroomPlanter
             'kind' => TeacherNoteKind::TeacherMessage,
             'body' => $messageMarker,
         ])->save();
+        $this->existingNoteBodies[$messageMarker] = true;
     }
 
     /**
      * @param  array{surah: int, from: int, to: int}  $range
      */
-  /**
-     * @param  array{surah: int, from: int, to: int}  $range
-     */
     private function attachHomeworkScoredChecks(User $student, TeacherAssignmentRecipient $recipient, array $range, int $count, int $accuracy, Carbon $baseAt): void
     {
-        $existing = AiReciteAttempt::query()
-            ->where('teacher_assignment_recipient_id', $recipient->id)
-            ->count();
-        if ($existing >= $count) {
-            return;
-        }
+        for ($index = 0; $index < $count; $index++) {
+            $idempotencyKey = 'beta-demo-homework:'.$recipient->id.':'.$index;
+            if (isset($this->existingAssessmentKeys[$idempotencyKey])) {
+                continue;
+            }
 
-        for ($index = $existing; $index < $count; $index++) {
             $at = $baseAt->copy()->addHours($index + 1);
             $attemptAccuracy = min(100, max(72, $accuracy - ($index * 2)));
             $assessment = new MemorisationAssessment;
@@ -631,8 +831,8 @@ final class BetaDemoClassroomPlanter
                 'end_ayah' => $range['to'],
                 'assessment_type' => MemorisationAssessment::TYPE_DASHBOARD_AI_RECITE,
                 'status' => MemorisationAssessment::STATUS_COMPLETED,
-                'idempotency_key' => 'beta-demo-homework:'.$recipient->id.':'.$index,
-                'surah_name' => QuranMetadata::name($range['surah']),
+                'idempotency_key' => $idempotencyKey,
+                'surah_name' => $this->surahName($range['surah']),
                 'overall_accuracy' => $attemptAccuracy,
                 'recognition_data' => ['raw' => ['transcript' => 'Demo homework check '.($index + 1)]],
                 'ayah_results' => [['ayah' => $range['from'], 'accuracy' => $attemptAccuracy]],
@@ -640,6 +840,7 @@ final class BetaDemoClassroomPlanter
                 'created_at' => $at,
                 'updated_at' => $at,
             ])->save();
+            $this->existingAssessmentKeys[$idempotencyKey] = true;
 
             $mistakes = $attemptAccuracy >= 95 ? [] : $this->mistakes($range, $attemptAccuracy, (int) $recipient->id + $index);
             [$colorCounts, $statuses] = $this->wordEvidence($mistakes, $attemptAccuracy, $range);
@@ -657,7 +858,7 @@ final class BetaDemoClassroomPlanter
                     'surah' => $range['surah'],
                     'from' => $range['from'],
                     'to' => $range['to'],
-                    'surah_name' => QuranMetadata::name($range['surah']),
+                    'surah_name' => $this->surahName($range['surah']),
                 ],
                 'color_counts' => $colorCounts,
                 'word_statuses' => $statuses,
@@ -762,6 +963,6 @@ final class BetaDemoClassroomPlanter
      */
     private function rangeLabel(array $range): string
     {
-        return QuranMetadata::name($range['surah']).' '.$range['from'].'–'.$range['to'];
+        return $this->surahName($range['surah']).' '.$range['from'].'–'.$range['to'];
     }
 }
