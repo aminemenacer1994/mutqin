@@ -35,48 +35,82 @@
         <div class="learner-teacher__workspace" :class="{ 'learner-teacher__workspace--single': !showLearningSidebar }">
         <section class="learner-teacher__block">
           <h2 id="learner-teacher-heading" class="visually-hidden">{{ t('dashboard.learning_lessons_title') }}</h2>
-          <div class="learner-teacher__assignments-toolbar" data-testid="learner-assignments-toolbar">
-            <div
-              class="teacher-tabs learner-teacher__filters learner-teacher__filters--segmented"
-              role="tablist"
-              :aria-label="t('teacher.learner_assignments_filter_label')"
+          <div
+            v-if="mobileShell"
+            class="teacher-homework-stats"
+            role="group"
+            :aria-label="t('teacher.learner_assignments_filter_label')"
+          >
+            <button
+              v-for="stat in mobileHomeworkStats"
+              :key="stat.id"
+              type="button"
+              class="teacher-homework-stat"
+              :class="[`is-${stat.tone}`, { 'is-active': activeFilter === stat.id }]"
+              :aria-pressed="activeFilter === stat.id ? 'true' : 'false'"
+              @click="setFilter(stat.id)"
             >
-              <button
-                v-for="filter in primaryFilters"
-                :key="filter.id"
-                type="button"
-                class="teacher-tabs__tab nav-link learner-teacher__filter"
-                :class="{ 'is-active': activeFilter === filter.id }"
-                role="tab"
-                :id="`learner-filter-${filter.id}`"
-                :tabindex="activeFilter === filter.id ? 0 : -1"
-                :aria-selected="activeFilter === filter.id ? 'true' : 'false'"
-                :aria-controls="`learner-teacher-panel-${filter.id}`"
-                @click="setFilter(filter.id)"
-                @keydown="onTaskFilterKeydown($event, filter.id)"
+              <span class="teacher-homework-stat__label">{{ stat.label }}</span>
+            </button>
+          </div>
+
+          <div
+            class="teacher-toolbar teacher-toolbar--filters teacher-toolbar--notion teacher-homework-toolbar teacher-homework-toolbar--learner d-flex align-items-center gap-2 learner-teacher__assignments-toolbar"
+            data-testid="learner-assignments-toolbar"
+            role="group"
+            :aria-label="t('teacher.filters')"
+          >
+            <label
+              class="input-group teacher-search teacher-search--compact teacher-search--tasks flex-grow-1"
+            >
+              <span class="visually-hidden">{{ t('dashboard.student_assignment_search') }}</span>
+              <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
+              <input
+                v-model="assignmentSearch"
+                class="form-control"
+                type="search"
+                maxlength="120"
+                :placeholder="t('dashboard.student_assignment_search_short')"
+                autocomplete="off"
+                @input="scheduleAssignmentSearch"
               >
-                {{ filter.label }}
-                <span class="teacher-tabs__count learner-teacher__filter-count">{{ filter.count }}</span>
-              </button>
-            </div>
-            <div class="student-assignment-filters">
-              <label class="student-assignment-search">
-                <span class="visually-hidden">{{ t('dashboard.student_assignment_search') }}</span>
-                <i class="bi bi-search" aria-hidden="true"></i>
-                <input
-                  v-model="assignmentSearch"
-                  type="search"
-                  class="student-assignment-search__input"
-                  maxlength="120"
-                  :placeholder="t('dashboard.student_assignment_search')"
-                  autocomplete="off"
-                  @input="scheduleAssignmentSearch"
+            </label>
+            <TeacherMobileFilters v-if="mobileShell" class="teacher-homework-toolbar__filters" :active="hasActiveAssignmentFilters">
+              <div class="teacher-homework-toolbar__fields d-flex align-items-center gap-2">
+                <label class="teacher-homework-field">
+                  <span class="form-label">{{ t('teacher.learner_assignments_filter_label') }}</span>
+                  <select
+                    class="form-select learner-teacher__status-select-input"
+                    :value="activeFilter"
+                    :aria-controls="`learner-teacher-panel-${activeFilter}`"
+                    @change="setFilter($event.target.value)"
+                  >
+                    <option v-for="filter in primaryFilters" :key="filter.id" :value="filter.id">
+                      {{ filter.label }} ({{ filter.count }})
+                    </option>
+                  </select>
+                </label>
+              </div>
+            </TeacherMobileFilters>
+            <div v-else class="learner-teacher__filter-row learner-teacher__filter-row--desktop">
+              <label class="learner-teacher__status-select">
+                <span class="visually-hidden">{{ t('teacher.learner_assignments_filter_label') }}</span>
+                <i class="bi bi-sliders2" aria-hidden="true"></i>
+                <select
+                  class="form-select learner-teacher__status-select-input"
+                  :value="activeFilter"
+                  :aria-controls="`learner-teacher-panel-${activeFilter}`"
+                  @change="setFilter($event.target.value)"
                 >
+                  <option v-for="filter in primaryFilters" :key="filter.id" :value="filter.id">
+                    {{ filter.label }} ({{ filter.count }})
+                  </option>
+                </select>
               </label>
             </div>
           </div>
 
-            <div :id="`learner-teacher-panel-${activeFilter}`" :aria-labelledby="`learner-filter-${activeFilter}`" role="tabpanel">
+            <div :id="`learner-teacher-panel-${activeFilter}`" role="region" :aria-label="primaryFilters.find(f => f.id === activeFilter)?.label">
             <TeacherWorkspaceSkeleton
               v-if="assignmentListLoading && !listItems.length"
               variant="learner-task-rows"
@@ -169,28 +203,34 @@
                       <component
                         :is="primaryAction(entry.item)?.href ? 'a' : 'button'"
                         v-if="primaryAction(entry.item)"
-                        class="dash-btn dash-btn--primary dash-btn--sm btn btn-primary btn-sm learner-teacher__task-row__cta-primary"
+                        class="dash-btn dash-btn--primary dash-btn--sm btn btn-primary btn-sm learner-teacher__task-row__cta-primary student-icon-btn"
                         :class="{ 'is-disabled': savingId === entry.item.id && !primaryAction(entry.item)?.href }"
                         :href="primaryAction(entry.item)?.href || undefined"
                         :disabled="!primaryAction(entry.item)?.href && savingId === entry.item.id"
+                        :aria-label="primaryAction(entry.item).label"
                         @click="!primaryAction(entry.item)?.href && onPrimaryAction(entry.item)"
                       >
-                        {{ primaryAction(entry.item).label }}
+                        <i class="bi" :class="primaryAction(entry.item).icon || 'bi-play-fill'" aria-hidden="true"></i>
+                        <span class="visually-hidden">{{ primaryAction(entry.item).label }}</span>
                       </component>
                       <a
                         v-if="listenActionHref(entry.item)"
-                        class="dash-btn dash-btn--ghost dash-btn--sm btn btn-outline-secondary btn-sm learner-teacher__task-row__cta-listen"
+                        class="dash-btn dash-btn--ghost dash-btn--sm btn btn-outline-secondary btn-sm learner-teacher__task-row__cta-listen student-icon-btn student-icon-btn--ghost"
                         :href="listenActionHref(entry.item)"
+                        :aria-label="t('teacher.assignment_listen_repeat')"
                       >
-                        {{ t('teacher.assignment_listen_repeat') }}
+                        <i class="bi bi-headphones" aria-hidden="true"></i>
+                        <span class="visually-hidden">{{ t('teacher.assignment_listen_repeat') }}</span>
                       </a>
                       <button
                         v-if="showSecondaryDetailsAction(entry.item)"
                         type="button"
-                        class="dash-btn dash-btn--ghost dash-btn--sm btn btn-outline-secondary btn-sm learner-teacher__task-row__cta-details"
+                        class="dash-btn dash-btn--ghost dash-btn--sm btn btn-outline-secondary btn-sm learner-teacher__task-row__cta-details student-icon-btn student-icon-btn--ghost"
+                        :aria-label="t('teacher.learner_assignments_details')"
                         @click="openAssignmentDetail(entry.item)"
                       >
-                        {{ t('teacher.learner_assignments_details') }}
+                        <i class="bi bi-card-text" aria-hidden="true"></i>
+                        <span class="visually-hidden">{{ t('teacher.learner_assignments_details') }}</span>
                       </button>
                     </div>
                   </div>
@@ -209,13 +249,6 @@
         </section>
 
         <div v-if="showLearningSidebar" class="learner-teacher__sidebar">
-        <LearnerHifzOverview
-          v-if="hasHifzCoverage"
-          embedded
-          class="learner-teacher__hifz-panel"
-          :summary="hifzSummary"
-          @open-progress="$emit('open-progress')"
-        />
         <LearnerRevisionTargets
           v-if="revisionTargets.length"
           embedded
@@ -629,7 +662,6 @@ import {
   resolveCardExpanded,
 } from '../../scripts/teacher/learnerCardExpansion.js'
 import LearnerWordCorrections from './LearnerWordCorrections.vue'
-import LearnerHifzOverview from './LearnerHifzOverview.vue'
 import LearnerRevisionTargets from './LearnerRevisionTargets.vue'
 import LearnerAttemptPlaybackModal from '@/components/shared/LearnerAttemptPlaybackModal.vue'
 import DashIconButton from '../shared/DashIconButton.vue'
@@ -639,6 +671,8 @@ import TeacherReciteEvidenceModal from './TeacherReciteEvidenceModal.vue'
 import LearnerTaskThreadPanel from './LearnerTaskThreadPanel.vue'
 import TeacherWorkspaceSkeleton from './TeacherWorkspaceSkeleton.vue'
 import TeacherEmpty from './TeacherEmpty.vue'
+import TeacherMobileFilters from './TeacherMobileFilters.vue'
+import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
 import TeacherAudioFeedbackPlayer from './TeacherAudioFeedbackPlayer.vue'
 import TeacherPreviousPassageFeedback from './TeacherPreviousPassageFeedback.vue'
 import { resolveLearnerCompletionAttempt } from '../../scripts/teacher/learnerCompletionMistakes.js'
@@ -652,7 +686,6 @@ export default {
     DashIconButton,
     TeacherDialog,
     LearnerWordCorrections,
-    LearnerHifzOverview,
     LearnerRevisionTargets,
     LearnerCompletionMistakePanel,
     LearnerAttemptPlaybackModal,
@@ -661,6 +694,7 @@ export default {
     LearnerTaskThreadPanel,
     TeacherWorkspaceSkeleton,
     TeacherEmpty,
+    TeacherMobileFilters,
     TeacherAudioFeedbackPlayer,
     TeacherPreviousPassageFeedback,
     StudentModalStatusHero,
@@ -669,7 +703,7 @@ export default {
     StudentModalCallout,
     StudentModalSection,
   },
-  mixins: [i18nMixin],
+  mixins: [i18nMixin, teacherViewportMixin],
   props: {
     support: { type: Object, default: null },
     loading: { type: Boolean, default: false },
@@ -809,7 +843,7 @@ export default {
         .map((row) => row.id)
     },
     showLearningSidebar() {
-      return Boolean(this.hasHifzCoverage || this.revisionTargets.length || this.wordCorrections.length)
+      return Boolean(this.revisionTargets.length || this.wordCorrections.length)
     },
     teacherNames() {
       const fromAssignments = [...new Set(this.assignments.map((row) => row?.teacher_name).filter(Boolean))]
@@ -968,6 +1002,22 @@ export default {
         { id: 'review', label: this.t('dashboard.learning_status_submitted'), count: counts.review || 0 },
         { id: 'completed', label: this.t('dashboard.learning_status_completed'), count: counts.completed || 0 },
       ]
+    },
+    mobileHomeworkStats() {
+      const counts = this.bucketCounts
+      return [
+        { id: 'actionable', label: this.t('dashboard.learning_status_todo'), count: counts.actionable || 0, tone: 'neutral' },
+        { id: 'review', label: this.t('dashboard.learning_status_submitted'), count: counts.review || 0, tone: 'warn' },
+        { id: 'completed', label: this.t('dashboard.learning_status_completed'), count: counts.completed || 0, tone: 'good' },
+      ]
+    },
+    hasActiveAssignmentFilters() {
+      return Boolean(
+        this.assignmentSearch
+          || this.activeFilter !== 'actionable'
+          || this.activeCategory !== 'all'
+          || this.activeDueFilter !== 'all',
+      )
     },
     secondaryDueFilters() {
       const counts = countDueWindows(this.assignments, {
@@ -1717,6 +1767,12 @@ export default {
           t: this.t.bind(this),
           formatDate: (value) => this.displayDate(value),
         })
+        if (due.window === 'overdue') {
+          const date = this.displayDate(row?.assignment?.due_at)
+          return date
+            ? { text: `${this.t('teacher.due')} ${date}`, tone: 'danger', window: 'overdue' }
+            : { text: '', tone: 'danger', window: 'overdue' }
+        }
         const status = this.cardStatusText(row)
         if (due.text && due.text !== status) {
           return { text: due.text, tone: due.tone, window: due.window }

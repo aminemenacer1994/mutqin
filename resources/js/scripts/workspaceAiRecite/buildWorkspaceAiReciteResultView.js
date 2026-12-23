@@ -357,7 +357,13 @@ export function buildWorkspaceAiReciteResultView(input = {}, t = (key) => key) {
   }))
   const focusAyahRows = buildFocusAyahRows(wordStatuses, weakAyahs, t)
   const primaryWeakAyah = weakAyahs[0] || null
-  const understandingText = reciteFocus.explanation
+  const presentationMode = String(reviewDetails.presentationMode || 'standard')
+  const understandingText = presentationMode === 'insufficient_audio'
+    ? (reviewDetails.summaryLine
+      || reviewDetails.focus
+      || t('memorisation.postSession.recommendation.insufficientAudioStatus')
+      || 'Check your microphone or connection and try again.')
+    : reciteFocus.explanation
   const infoArchitecture = buildPostSessionInfoArchitecture({
     t,
     outcome: reviewDetails.outcome || null,
@@ -373,7 +379,7 @@ export function buildWorkspaceAiReciteResultView(input = {}, t = (key) => key) {
   })
   infoArchitecture.mainFocus = {
     ...infoArchitecture.mainFocus,
-    explanation: reciteFocus.explanation,
+    explanation: understandingText,
   }
   infoArchitecture.weakAreas = {
     ...infoArchitecture.weakAreas,
@@ -383,7 +389,6 @@ export function buildWorkspaceAiReciteResultView(input = {}, t = (key) => key) {
       : '',
   }
   infoArchitecture.reciteFocus = reciteFocus
-  const presentationMode = String(reviewDetails.presentationMode || 'standard')
   const detailsMetrics = buildDetailsMetrics(reviewDetails, t)
   const colourSegments = buildColourSegments(reviewDetails, t)
   const outcomeStatChips = buildOutcomeStatChips(reviewDetails, durationSeconds, t, reciteFocus)

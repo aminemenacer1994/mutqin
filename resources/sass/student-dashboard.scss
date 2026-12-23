@@ -4,6 +4,9 @@
 @import '../js/views/Dashboard.learner-teacher.css';
 @import '../js/views/Dashboard.progress.css';
 @import '../js/views/Dashboard.student.css';
+@import '../js/styles/platform-mobile.css';
 @import '../js/styles/mutqin-mobile-system.css';
 /* Progress workspace loads after teacher-dashboard.css in the layout so these rules win the cascade. */
 @import '../js/views/progress-workspace.css';
+/* Student mobile overrides load last so clipped tabs and cards stay readable. */
+@import '../js/styles/student-mobile.css';

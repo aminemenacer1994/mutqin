@@ -488,7 +488,7 @@ class TeacherDemoSeeder extends Seeder
             'paused_at' => $paused ? $at : null,
             'ended_at' => $paused ? null : $at,
             'attempt_number' => $index + 1,
-            'start_idempotency_key' => 'teacher-demo:'.$definition['email'].':session:'.$index,
+            'start_idempotency_key' => sprintf('teacher-demo:s%02d:session:%d', $definition['number'], $index),
             'metadata' => [
                 'range_start' => $range['from'],
                 'range_end' => $range['to'],
@@ -521,7 +521,7 @@ class TeacherDemoSeeder extends Seeder
             'end_ayah' => $range['to'],
             'assessment_type' => MemorisationAssessment::TYPE_DASHBOARD_AI_RECITE,
             'status' => MemorisationAssessment::STATUS_COMPLETED,
-            'idempotency_key' => 'teacher-demo:'.$definition['email'].':session-assessment:'.$session->id,
+            'idempotency_key' => sprintf('teacher-demo:s%02d:session-assess:%d', $definition['number'], $session->id),
             'surah_name' => QuranMetadata::name($range['surah']),
             'recognition_data' => ['raw' => ['transcript' => 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ']],
             'overall_accuracy' => $accuracy,

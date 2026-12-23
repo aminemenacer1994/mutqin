@@ -6,25 +6,26 @@
     :aria-label="t('dashboard.notifications_inbox_title')"
     :data-testid="`${audience}-notifications`"
   >
-    <header class="teacher-pane__head learner-home__section-head">
+    <header class="teacher-pane__head learner-notifications__head">
       <div class="teacher-pane__titles">
         <h2 class="teacher-pane__title">
           {{ t('dashboard.notifications_inbox_title') }}
-          <span v-if="unreadCount" class="teacher-badge ms-2">{{ unreadCount }} {{ t('dashboard.notifications_unread') }}</span>
+          <span v-if="unreadCount" class="learner-notifications__count">{{ unreadCount }}</span>
         </h2>
         <p v-if="!compact" class="teacher-meta">{{ inboxHint }}</p>
       </div>
       <button
         v-if="unreadCount"
         type="button"
-        class="dash-text-link"
+        class="learner-notifications__mark-all"
         :disabled="markingAll"
+        :aria-label="t('dashboard.notifications_mark_all_read')"
         @click="markAllRead"
       >
-        {{ t('dashboard.notifications_mark_all_read') }}
+        <i class="bi bi-check2-all" aria-hidden="true"></i>
       </button>
     </header>
-    <div class="teacher-pane__body">
+    <div class="teacher-pane__body learner-notifications__body">
       <p v-if="loading" class="teacher-meta" role="status">{{ t('common.loading') }}</p>
       <p v-else-if="error" class="teacher-meta" role="alert">
         {{ t('dashboard.notifications_error') }}
@@ -48,7 +49,7 @@
               <span v-else-if="noticePreview(item)" class="teacher-meta">{{ noticePreview(item) }}</span>
               <time v-if="item.created_at" class="teacher-meta" :datetime="item.created_at">{{ when(item.created_at) }}</time>
             </span>
-            <span v-if="item.unread" class="learner-notifications__unread">{{ t('dashboard.notifications_unread') }}</span>
+            <span v-if="item.unread" class="learner-notifications__dot" aria-hidden="true"></span>
           </button>
         </li>
       </ul>

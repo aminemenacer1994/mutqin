@@ -41,14 +41,18 @@ const disconnectedAfterSupport = learnerHasLearningNetwork({
 })
 assert.equal(disconnectedAfterSupport, false)
 
-const navStandalone = studentNavItems({ learning: false, messaging: false })
-assert.deepEqual(navStandalone.map((item) => item.id), ['home', 'practice', 'progress', 'activity'])
+const navStandalone = studentNavItems({ messaging: false })
+assert.deepEqual(navStandalone.map((item) => item.id), ['home', 'learning', 'progress'])
 
-const navConnected = studentNavItems({ learning: true, messaging: true })
-assert.deepEqual(navConnected.map((item) => item.id), ['home', 'learning', 'practice', 'progress', 'activity', 'messages'])
+const navConnected = studentNavItems({ messaging: true })
+assert.deepEqual(navConnected.map((item) => item.id), ['home', 'learning', 'progress', 'messages'])
 
-assert.deepEqual(studentMobilePrimaryNav({ learning: true }).map((item) => item.id), ['home', 'learning', 'practice', 'progress'])
-assert.ok(studentMobileMoreNav({ messaging: false, teacherSection: false }).some((item) => item.id === 'activity'))
+assert.deepEqual(
+  studentMobilePrimaryNav({ messaging: true }).map((item) => item.id),
+  ['home', 'learning', 'progress', 'messages', 'settings'],
+)
+assert.ok(studentMobilePrimaryNav({ messaging: false }).some((item) => item.id === 'settings'))
+assert.deepEqual(studentMobileMoreNav().map((item) => item.id), [])
 
 const dashboard = readFileSync(new URL('../../resources/js/views/Dashboard.vue', import.meta.url), 'utf8')
 assert.match(dashboard, /learnerHasLearningNetwork/)

@@ -1,0 +1,60 @@
+/*
+ * Student-only mobile polish on top of shared teacher-mobile-polish (viewport-gated).
+ */
+
+@media (max-width: 991.98px) {
+  [data-platform-shell="student"][data-teacher-viewport="mobile"] .teacher-dashboard__main {
+    padding-bottom: var(--teacher-mobile-nav-offset, calc(4.15rem + env(safe-area-inset-bottom, 0px))) !important;
+  }
+
+  [data-platform-shell="student"][data-teacher-viewport="mobile"] .learner-home__stack > section,
+  [data-platform-shell="student"][data-teacher-viewport="mobile"] .learner-home__next-action {
+    padding: 10px 12px !important;
+    border: 0 !important;
+    border-radius: var(--tm-radius, 18px) !important;
+    background: var(--teacher-surface, #fff) !important;
+    box-shadow: var(--tm-shadow-sm, 0 4px 14px rgba(16, 36, 31, 0.06)) !important;
+  }
+
+  [data-platform-shell="student"][data-teacher-viewport="mobile"] .student-progress__zone {
+    margin-bottom: 14px !important;
+    padding: 12px 12px 14px !important;
+    border: 0 !important;
+    border-radius: var(--tm-radius, 18px) !important;
+    background: var(--teacher-surface, #fff) !important;
+    box-shadow: var(--tm-shadow-sm, 0 4px 14px rgba(16, 36, 31, 0.06)) !important;
+  }
+
+  [data-platform-shell="student"][data-teacher-viewport="mobile"] .student-progress__zone-title {
+    font-size: 1.05rem !important;
+    font-weight: 720 !important;
+    letter-spacing: -0.02em;
+    margin-bottom: 10px !important;
+  }
+
+  [data-platform-shell="student"][data-teacher-viewport="mobile"] #dash-my-learning .learner-teacher__card-list--tasks {
+    display: grid !important;
+    gap: 8px !important;
+    padding: 4px 2px !important;
+    border-radius: var(--tm-radius, 18px) !important;
+    background: var(--teacher-surface, #fff) !important;
+    box-shadow: var(--tm-shadow, 0 10px 28px rgba(16, 36, 31, 0.08)) !important;
+    list-style: none;
+  }
+
+  [data-platform-shell="student"][data-teacher-viewport="mobile"] #dash-my-learning .learner-teacher__task-row {
+    border: 0 !important;
+    border-radius: 14px !important;
+    box-shadow: var(--tm-shadow-sm, 0 4px 14px rgba(16, 36, 31, 0.06)) !important;
+    padding: 10px 10px !important;
+  }
+
+  [data-platform-shell="student"][data-teacher-viewport="mobile"] #dash-my-learning .learner-teacher__task-row__family,
+  [data-platform-shell="student"][data-teacher-viewport="mobile"] #dash-my-learning .learner-teacher__task-row__meta--jargon {
+    display: none !important;
+  }
+
+  [data-platform-shell="student"][data-teacher-viewport="mobile"] .teacher-nav-shell--mobile .teacher-nav {
+    grid-template-columns: repeat(var(--student-mobile-nav-columns, 5), minmax(0, 1fr)) !important;
+  }
+}

@@ -1,0 +1,468 @@
+/*
+ * Student-platform mobile layout. Loaded only with student-dashboard.css.
+ * Keeps teacher workspace rules untouched.
+ */
+
+@media (max-width: 991.98px) {
+  [data-platform-shell="student"].learner-workspace {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+
+  [data-platform-shell="student"] .teacher-dashboard__shell {
+    padding-top: 12px;
+    padding-bottom: 24px;
+  }
+
+  [data-platform-shell="student"] .teacher-page-header {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  [data-platform-shell="student"] .teacher-page-header__title {
+    overflow: visible;
+    white-space: normal;
+    line-height: 1.2;
+  }
+
+  [data-platform-shell="student"] .teacher-page-header__subtitle {
+    max-width: none;
+  }
+
+  /* Bottom nav active state: teacher-mobile-polish when data-teacher-viewport="mobile". */
+
+  /* Progress: every section stays visible. No clipped horizontal tabs. */
+  [data-platform-shell="student"].learner-workspace.user-dashboard .student-progress__chrome,
+  [data-platform-shell="student"] .student-progress__chrome {
+    position: static !important;
+    top: auto !important;
+    z-index: auto;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  [data-platform-shell="student"] .student-progress__tabs,
+  [data-platform-shell="student"] .student-progress__tabs.teacher-tabs,
+  [data-platform-shell="student"] .student-progress__tabs.nav-tabs {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+    overflow: visible !important;
+    padding: 4px !important;
+    border: 0 !important;
+    border-radius: 14px !important;
+    background: color-mix(in srgb, var(--teacher-text, #14332c) 5%, var(--teacher-surface, #fff)) !important;
+  }
+
+  [data-platform-shell="student"] .student-progress__tabs .teacher-tabs__tab,
+  [data-platform-shell="student"] .student-progress__tabs .nav-link {
+    flex: 1 1 auto !important;
+    width: 100%;
+    min-width: 0 !important;
+    min-height: 44px;
+    padding: 8px 6px !important;
+    white-space: normal !important;
+    text-align: center;
+    line-height: 1.25;
+    overflow: visible;
+    border: 0 !important;
+    border-radius: 10px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    font-size: 12px !important;
+    font-weight: 650 !important;
+  }
+
+  [data-platform-shell="student"] .student-progress__tabs .teacher-tabs__tab.is-active,
+  [data-platform-shell="student"] .student-progress__tabs .nav-link.is-active {
+    background: var(--teacher-surface, #fff) !important;
+    color: var(--teacher-text, #14332c) !important;
+    box-shadow: var(--tm-shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.08)) !important;
+  }
+
+  [data-platform-shell="student"] .student-progress__tabs .teacher-tabs__tab:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  [data-platform-shell="student"] .student-progress__window {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+
+  [data-platform-shell="student"] .student-progress__window .btn {
+    width: 100%;
+    min-height: 44px;
+    white-space: normal;
+  }
+
+  [data-platform-shell="student"] .student-progress__filter-hint {
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  [data-platform-shell="student"] #dash-my-learning .learner-teacher__filter-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-platform-shell="student"] #dash-my-learning .student-assignment-search {
+    max-width: 100%;
+    min-height: 40px !important;
+    padding: 6px 12px !important;
+  }
+
+  [data-platform-shell="student"] #dash-my-learning .student-assignment-search__input {
+    font-size: 15px !important;
+    min-height: 28px !important;
+  }
+
+  [data-platform-shell="student"].learner-workspace.user-dashboard #dash-my-learning .learner-teacher__task-rows--status .learner-teacher__task-row__head,
+  [data-platform-shell="student"] #dash-my-learning .learner-teacher__task-row__head {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  [data-platform-shell="student"].learner-workspace.user-dashboard #dash-my-learning .learner-teacher__task-row__title,
+  [data-platform-shell="student"] #dash-my-learning .learner-teacher__task-row__title {
+    flex: 1 1 100% !important;
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
+  }
+
+  [data-platform-shell="student"] #dash-my-learning .learner-teacher__family {
+    order: 3;
+  }
+
+  [data-platform-shell="student"].learner-workspace.user-dashboard #dash-my-learning .learner-teacher__task-rows--status .learner-teacher__task-row__actions,
+  [data-platform-shell="student"] #dash-my-learning .learner-teacher__task-row__actions {
+    flex-wrap: wrap !important;
+  }
+
+  [data-platform-shell="student"] #dash-my-learning .learner-teacher__task-row__actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+    width: 100%;
+  }
+
+  [data-platform-shell="student"] #dash-my-learning .learner-teacher__task-row__cta-group {
+    display: contents;
+  }
+
+  [data-platform-shell="student"] #dash-my-learning .learner-teacher__task-row__actions {
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    width: 100%;
+  }
+
+  [data-platform-shell="student"] #dash-my-learning .learner-teacher__task-row__cta-group {
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    width: auto;
+  }
+
+  [data-platform-shell="student"] .student-icon-btn {
+    display: inline-grid !important;
+    place-items: center;
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 !important;
+    border-radius: 12px !important;
+  }
+
+  [data-platform-shell="student"] .student-icon-btn .bi {
+    font-size: 1.15rem;
+    line-height: 1;
+  }
+
+  [data-platform-shell="student"] .student-icon-btn--ghost {
+    border: 1px solid var(--teacher-line, var(--m-hairline)) !important;
+    background: var(--teacher-surface, var(--surface)) !important;
+    color: var(--teacher-text, var(--text)) !important;
+  }
+
+  [data-platform-shell="student"] .learner-my-plan {
+    margin-top: 8px;
+  }
+
+  [data-platform-shell="student"] .learner-my-plan__week-item {
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  [data-platform-shell="student"] .learner-my-plan__week-status {
+    flex: 0 0 auto;
+  }
+
+  /* Recitation cards: stack so wording stays readable. */
+  [data-platform-shell="student"].learner-workspace.teacher-dashboard .dash-review-workspace .dash-fb-card__summary,
+  [data-platform-shell="student"].learner-workspace .dash-review-workspace .dash-fb-card__summary,
+  [data-platform-shell="student"] .dash-fb-card__summary {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas:
+      "score"
+      "body" !important;
+    gap: 12px !important;
+    min-width: 0;
+    width: 100%;
+  }
+
+  [data-platform-shell="student"].learner-workspace.teacher-dashboard .dash-review-workspace .dash-fb-card,
+  [data-platform-shell="student"] .dash-fb-card,
+  [data-platform-shell="student"] .dash-fb-cards,
+  [data-platform-shell="student"] .dash-review-feed-scroll,
+  [data-platform-shell="student"] .dash-ai-results__panel--list,
+  [data-platform-shell="student"] .dash-ai-results__layout {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  [data-platform-shell="student"] .dash-review-feed-scroll,
+  [data-platform-shell="student"] .user-dashboard--progress .dash-review-feed-scroll,
+  [data-platform-shell="student"] .dash-ai-results .dash-review-feed-scroll {
+    max-height: none !important;
+    overflow: visible !important;
+    scrollbar-gutter: auto;
+  }
+
+  [data-platform-shell="student"] #progress-recitation .dash-section__body,
+  [data-platform-shell="student"] #progress-recitation .student-progress__split,
+  [data-platform-shell="student"] .dash-ai-results .dash-section__body,
+  [data-platform-shell="student"] .dash-ai-results__layout {
+    padding-inline: 12px !important;
+  }
+
+  [data-platform-shell="student"].learner-workspace.teacher-dashboard .dash-review-workspace .dash-fb-card__score,
+  [data-platform-shell="student"] .dash-fb-card__score {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: baseline;
+    gap: 8px;
+    width: auto !important;
+    max-width: 100%;
+  }
+
+  [data-platform-shell="student"] .dash-fb-card__score-label {
+    white-space: normal !important;
+  }
+
+  [data-platform-shell="student"] .dash-fb-card__body,
+  [data-platform-shell="student"] .dash-fb-card__note,
+  [data-platform-shell="student"] .dash-fb-card__meta,
+  [data-platform-shell="student"] .dash-fb-card__title {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    overflow-wrap: break-word;
+    word-break: normal;
+    white-space: normal;
+  }
+
+  [data-platform-shell="student"] .dash-fb-card__title {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+  }
+
+  [data-platform-shell="student"].learner-workspace.teacher-dashboard .dash-review-workspace .dash-fb-card__actions,
+  [data-platform-shell="student"] .dash-fb-card__actions {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    width: 100% !important;
+  }
+
+  [data-platform-shell="student"] .dash-fb-card__actions .dash-btn,
+  [data-platform-shell="student"] .dash-ai-results__all-link {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+    white-space: normal;
+    overflow: visible;
+  }
+
+  [data-platform-shell="student"] .learner-home__next-action-cta,
+  [data-platform-shell="student"] .student-continue > .btn {
+    width: 100%;
+    min-height: 48px;
+  }
+
+  [data-platform-shell="student"] .teacher-nav-shell--mobile .teacher-nav__label {
+    font-size: 11px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  /* Home: flush lists like teacher overview — no grey card shells behind rows */
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="student"] .dash-home-pane :is(.teacher-pane, .student-continue, .learner-home__next-action, .learner-notifications) {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="student"] .learner-home__next-action {
+    border-inline-start: 3px solid var(--teacher-accent, var(--accent)) !important;
+    padding-inline: 12px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="student"] .student-progress__chrome {
+    padding: 0 0 12px !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="student"] .teacher-page-header__subtitle {
+    display: none;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="student"] .learner-notifications--compact .teacher-pane__body,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="student"] .learner-notifications__body {
+    padding: 0 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="student"] .learner-notifications__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 2px 8px !important;
+    border: 0 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="student"] .learner-notifications__head .teacher-pane__title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 1rem !important;
+    font-weight: 650 !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="student"] .learner-notifications__count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--teacher-accent-soft, color-mix(in srgb, var(--accent) 12%, transparent));
+    color: var(--teacher-accent-ink, var(--accent));
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="student"] .learner-notifications__mark-all {
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid var(--teacher-line, var(--m-hairline));
+    border-radius: 12px;
+    background: var(--teacher-surface, var(--surface));
+    color: var(--teacher-text, var(--text));
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="student"] .learner-notifications__row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: start;
+    width: 100%;
+    padding: 10px 2px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--teacher-line, var(--m-hairline)) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    text-align: start;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="student"] .learner-notifications__item.is-unread .learner-notifications__row {
+    background: transparent !important;
+    padding-inline: 2px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="student"] .learner-notifications__row strong {
+    font-size: 14px !important;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="student"] .learner-notifications__copy .teacher-meta {
+    font-size: 12px !important;
+    line-height: 1.35;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="student"] .learner-notifications__dot {
+    width: 8px;
+    height: 8px;
+    margin-top: 6px;
+    border-radius: 999px;
+    background: var(--teacher-accent, var(--accent));
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="student"] .student-progress__lead--muted {
+    color: var(--teacher-text-soft, var(--text-muted));
+    font-size: 14px;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="student"] .teacher-hifz__summary {
+    gap: 12px;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="student"] .teacher-dialog.student-platform-modal .modal-content {
+    border-radius: 20px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="student"] .teacher-dialog.student-platform-modal .modal-header,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="student"] .teacher-dialog.student-platform-modal .modal-body,
+  html[data-mutqin-viewport="mobile"] [data-platform-shell="student"] .teacher-dialog.student-platform-modal .modal-footer {
+    padding-inline: 16px !important;
+  }
+}
+
+@media (max-width: 399.98px) {
+  body:has([data-platform-shell="student"]) .navbar-quick-actions > .global-lang-switcher,
+  body:has([data-platform-shell="student"]) .navbar-inline-tools > .global-lang-switcher {
+    width: auto !important;
+    min-width: var(--tap, 44px);
+    max-width: min(42vw, 8.5rem);
+  }
+
+  body:has([data-platform-shell="student"]) .navbar-quick-actions .app-lang-toggle {
+    width: auto;
+    min-width: var(--tap, 44px);
+    max-width: 100%;
+    padding-inline: 0.45rem 0.55rem;
+    gap: 0.3rem;
+    justify-content: flex-start;
+  }
+
+  body:has([data-platform-shell="student"]) .navbar-quick-actions .app-lang-label {
+    display: inline;
+    max-width: 2.5rem;
+    font-size: 0.75rem;
+  }
+
+  body:has([data-platform-shell="student"]) .navbar-quick-actions .app-lang-chevron {
+    display: inline-flex;
+  }
+}

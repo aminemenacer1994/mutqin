@@ -124,33 +124,18 @@ export function studentMobilePrimaryNav({ messaging = false } = {}) {
       icon: 'bi bi-chat-left-text',
     })
   }
+  items.push({
+    id: 'settings',
+    label: 'dashboard.jump_profile',
+    mobileLabel: 'dashboard.jump_profile',
+    icon: 'bi bi-person',
+  })
   return items
 }
 
-/** More sheet: teachers, saved sessions, profile, help. Practice and Activity are not destinations. */
-export function studentMobileMoreNav({
-  teacherSection = false,
-  savedSessionsHref = '/memorisation?panel=saved',
-} = {}) {
-  const items = []
-  if (teacherSection) {
-    items.push({
-      id: 'teachers',
-      label: 'dashboard.settings_teachers_title',
-      icon: 'bi bi-people',
-    })
-  }
-  items.push(
-    {
-      id: 'saved',
-      label: 'dashboard.more_saved_sessions',
-      icon: 'bi bi-bookmark-heart',
-      href: savedSessionsHref,
-    },
-    { id: 'settings', label: 'dashboard.jump_profile', icon: 'bi bi-person' },
-    { id: 'help', label: 'dashboard.more_help', icon: 'bi bi-question-circle', href: '/guides' },
-  )
-  return items
+/** Reserved for future overflow destinations. Profile lives in the bottom bar. */
+export function studentMobileMoreNav() {
+  return []
 }
 
 export function normalizeIndividualDashboardPane(value, fallback = 'progress') {

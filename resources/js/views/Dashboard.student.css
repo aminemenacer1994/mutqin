@@ -2795,6 +2795,96 @@ html[data-theme="dark"] [data-platform-shell="student"] .dash-word.is-unassessed
 .learner-workspace .learner-settings__status { margin: 8px 0; color: var(--teacher-accent-ink); }
 .learner-workspace .learner-learning-connections .teacher-pane__head { border-bottom: 0; }
 .learner-workspace .learner-home__stack > .learner-notifications { margin-bottom: 0; }
+
+[data-platform-shell="student"] .learner-notifications__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+
+[data-platform-shell="student"] .learner-notifications__head .teacher-pane__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+[data-platform-shell="student"] .learner-notifications__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--teacher-accent-soft);
+  color: var(--teacher-accent-ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+[data-platform-shell="student"] .learner-notifications__mark-all {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--teacher-line);
+  border-radius: 12px;
+  background: var(--teacher-surface);
+  color: var(--teacher-text);
+}
+
+[data-platform-shell="student"] .learner-notifications__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  width: 100%;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid var(--teacher-line);
+  border-radius: 0;
+  background: transparent;
+  text-align: start;
+}
+
+[data-platform-shell="student"] .learner-notifications__item.is-unread .learner-notifications__row {
+  background: transparent;
+}
+
+[data-platform-shell="student"] .learner-notifications__dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: var(--teacher-accent);
+}
+
+[data-platform-shell="student"] .student-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 12px;
+}
+
+[data-platform-shell="student"] .student-icon-btn .bi {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+[data-platform-shell="student"] .student-progress__lead--muted {
+  color: var(--teacher-text-soft);
+  font-size: 14px;
+}
 .learner-workspace .learner-home__next-action-body > :is(p, time) { margin: 0; }
 .learner-workspace .learner-home__next-action-body--feedback .learner-home__feedback-preview { padding: 0; background: transparent; }
 
@@ -2983,4 +3073,152 @@ html[data-theme="dark"] [data-platform-shell="student"] .dash-word.is-unassessed
     border-inline-start: 0;
     border-top: 1px solid var(--teacher-line);
   }
+}
+
+/* ---------- Homework: compact list + status dropdown ---------- */
+.learner-workspace.user-dashboard #dash-my-learning .learner-teacher__filter-row {
+  display: grid;
+  grid-template-columns: minmax(9rem, 0.95fr) minmax(0, 1.35fr);
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+}
+
+.learner-workspace.user-dashboard #dash-my-learning .learner-teacher__status-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 10px;
+  min-height: 44px;
+  border: 1px solid var(--teacher-line, var(--dash-border));
+  border-radius: 12px;
+  background: var(--teacher-surface, var(--dash-surface));
+}
+
+.learner-workspace.user-dashboard #dash-my-learning .learner-teacher__status-select-input {
+  border: 0;
+  padding: 0;
+  min-height: 40px;
+  background: transparent;
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.learner-workspace.user-dashboard #dash-my-learning .learner-teacher__task-row {
+  gap: 10px;
+  padding: 12px 0;
+}
+
+.learner-workspace.user-dashboard #dash-my-learning .learner-teacher__task-row__title {
+  font-size: 1rem;
+}
+
+.learner-workspace.user-dashboard #dash-my-learning .learner-teacher__feedback-preview {
+  display: none;
+}
+
+@media (max-width: 575.98px) {
+  .learner-workspace.user-dashboard #dash-my-learning .learner-teacher__filter-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Progress: single scroll, colour-coded zones ---------- */
+.learner-workspace.user-dashboard .student-progress__chrome--unified {
+  align-items: stretch;
+}
+
+.learner-workspace.user-dashboard .student-progress__unified {
+  display: grid;
+  gap: 14px;
+}
+
+.learner-workspace.user-dashboard .student-progress__zone {
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--teacher-line, var(--dash-border));
+  border-radius: var(--teacher-radius, 16px);
+  background: var(--teacher-surface, var(--dash-surface));
+}
+
+.learner-workspace.user-dashboard .student-progress__zone--overview {
+  border-inline-start: 4px solid color-mix(in srgb, var(--accent-strong, #176348) 85%, #fff);
+}
+
+.learner-workspace.user-dashboard .student-progress__zone--memorisation {
+  border-inline-start: 4px solid #3d7dd6;
+  background: color-mix(in srgb, #3d7dd6 5%, var(--teacher-surface, #fff));
+}
+
+.learner-workspace.user-dashboard .student-progress__zone--recitation {
+  border-inline-start: 4px solid #c45c2a;
+  background: color-mix(in srgb, #c45c2a 6%, var(--teacher-surface, #fff));
+}
+
+.learner-workspace.user-dashboard .student-progress__zone--notes {
+  border-inline-start: 4px solid #6b5cc6;
+  background: color-mix(in srgb, #6b5cc6 6%, var(--teacher-surface, #fff));
+}
+
+.learner-workspace.user-dashboard .student-progress__zone-title {
+  margin: 0 0 12px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.learner-workspace.user-dashboard .student-progress__zone .dash-section__body {
+  padding: 0;
+}
+
+.learner-workspace.user-dashboard .student-progress__ranges-details {
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+.learner-workspace.user-dashboard .dash-ai-results .dash-fb-card__authority,
+.learner-workspace.user-dashboard .dash-ai-results .dash-fb-card__note,
+.learner-workspace.user-dashboard .dash-ai-results .dash-ai-results__holding,
+.learner-workspace.user-dashboard .dash-ai-results .dash-ai-results__summary-line,
+.learner-workspace.user-dashboard .dash-ai-results .dash-fb-card__meta,
+.learner-workspace.user-dashboard .student-progress__zone .student-progress__hint,
+.learner-workspace.user-dashboard .student-progress__zone .dash-section__hint,
+.learner-workspace.user-dashboard .student-progress__zone .student-progress__details,
+.learner-workspace.user-dashboard .student-progress__zone .teacher-metric__hint,
+.learner-workspace.user-dashboard .student-progress__zone .workspace-metric__hint {
+  display: none !important;
+}
+
+.learner-workspace.user-dashboard .dash-ai-results .dash-fb-card__score {
+  border-radius: 12px;
+}
+
+.learner-workspace.user-dashboard .dash-ai-results .dash-fb-card.is-strong .dash-fb-card__score {
+  background: color-mix(in srgb, #2d8a5c 18%, transparent);
+  color: #145a38;
+}
+
+.learner-workspace.user-dashboard .dash-ai-results .dash-fb-card.is-mixed .dash-fb-card__score {
+  background: color-mix(in srgb, #c9922e 22%, transparent);
+  color: #6b4a08;
+}
+
+.learner-workspace.user-dashboard .dash-ai-results .dash-fb-card.is-weak .dash-fb-card__score,
+.learner-workspace.user-dashboard .dash-ai-results .dash-fb-card.is-needs_practice .dash-fb-card__score {
+  background: color-mix(in srgb, #c45c2a 20%, transparent);
+  color: #7a3014;
+}
+
+.learner-workspace.user-dashboard .dash-drawer__band-select {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+
+.learner-workspace.user-dashboard .dash-drawer__band-select .form-select {
+  min-height: 44px;
+  border-radius: 12px;
 }

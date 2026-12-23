@@ -18,7 +18,7 @@
           <input
             v-model="searchDraft"
             type="search"
-            :placeholder="t('dashboard.messages_search')"
+            :placeholder="t('dashboard.messages_search_short')"
             autocomplete="off"
           >
         </label>

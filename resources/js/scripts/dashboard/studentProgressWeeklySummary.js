@@ -1,4 +1,5 @@
 import { progressMetricDisplay } from './studentProgressView.js'
+import { formatUnambiguousDate } from '../../utils/appDateTime.js'
 
 function asInt(value) {
   const n = Number(value)
@@ -47,14 +48,14 @@ function provenanceBadge(t, provenance) {
 /**
  * Compact stat rows for the calendar-week summary card on the progress overview.
  */
-export function buildWeeklyLearningSummaryView(t, summary) {
+export function buildWeeklyLearningSummaryView(t, summary, locale = 'en') {
   if (!summary || typeof summary !== 'object') {
     return { periodLabel: '', rows: [], compareLine: '', noteLine: '', empty: true }
   }
 
   const period = summary.period || {}
-  const from = period.from ? String(period.from) : ''
-  const to = period.to ? String(period.to) : ''
+  const from = period.from ? (formatUnambiguousDate(String(period.from), locale) || String(period.from)) : ''
+  const to = period.to ? (formatUnambiguousDate(String(period.to), locale) || String(period.to)) : ''
   const periodLabel = from && to
     ? t('dashboard.progress_weekly_period', { from, to })
     : t('dashboard.progress_weekly_period_short')

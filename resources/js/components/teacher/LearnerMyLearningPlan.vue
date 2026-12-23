@@ -40,7 +40,7 @@
       <div class="learner-my-plan__next-copy">
         <p class="learner-my-plan__next-kicker"><i class="bi bi-flag" aria-hidden="true"></i>{{ t('teacher.plan_next_milestone') }}</p>
         <p class="learner-my-plan__next-label">{{ nextAction.label }}</p>
-        <p class="learner-my-plan__next-due">{{ activityLabel(nextAction) }} · {{ stageLabel(nextAction) }}<template v-if="nextAction.due_on"> · {{ t('teacher.due') }} {{ nextAction.due_on }}</template></p>
+        <p class="learner-my-plan__next-due">{{ activityLabel(nextAction) }} · {{ stageLabel(nextAction) }}<template v-if="nextAction.due_on"> · {{ t('teacher.due') }} {{ formatPlanDate(nextAction.due_on) }}</template></p>
       </div>
       <button
         v-if="showContinue && nextRecipient"
@@ -61,7 +61,7 @@
       >
         <span class="learner-my-plan__week-copy">
           <span class="learner-my-plan__week-label">{{ item.label }}</span>
-          <small>{{ activityLabel(item) }} · {{ stageLabel(item) }}<template v-if="item.due_on"> · {{ item.due_on }}</template></small>
+          <small>{{ activityLabel(item) }} · {{ stageLabel(item) }}<template v-if="item.due_on"> · {{ formatPlanDate(item.due_on) }}</template></small>
         </span>
         <span class="learner-my-plan__week-status">{{ displayStatusLabel(item.display_status) }}</span>
       </li>
@@ -73,6 +73,7 @@
 <script>
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { activityProgressPercent, progressMeterStyle } from '../../scripts/teacher/activityProgress'
+import { formatLearnerDisplayDate } from '../../utils/learnerDisplayDate'
 
 export default {
   name: 'LearnerMyLearningPlan',
@@ -148,6 +149,10 @@ export default {
         manzil: 'teacher.hifz_manzil',
       }[item?.hifz_category]
       return key ? this.t(key) : ''
+    },
+    formatPlanDate(value) {
+      const locale = this.$i18n?.locale?.value || this.$i18n?.locale || 'en'
+      return formatLearnerDisplayDate(value, this.t.bind(this), locale) || value
     },
   },
 }

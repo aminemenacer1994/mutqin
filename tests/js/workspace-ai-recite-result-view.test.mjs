@@ -176,6 +176,9 @@ const insufficient = buildWorkspaceAiReciteResultView({
 
 assert.equal(insufficient.presentationMode, 'insufficient_audio', 'silence maps to insufficient audio')
 assert.equal(insufficient.outcomeStatChips.length, 0, 'insufficient audio hides stat chips')
+assert.equal(insufficient.reviewDetails.accuracy, null, 'insufficient audio has no scored accuracy')
+assert.doesNotMatch(String(insufficient.understandingText || ''), /secure/i, 'failed assessment does not say the set is secure')
+assert.match(modal, /view\.presentationMode !== 'insufficient_audio'/, 'modal hides the score ring when audio could not be assessed')
 
 assert.match(modal, /post-session-simple__ai-disclaimer/, 'modal shows AI accuracy disclaimer')
 assert.match(modal, /workspace-recite-ai-disclaimer/, 'modal disclaimer has test id')

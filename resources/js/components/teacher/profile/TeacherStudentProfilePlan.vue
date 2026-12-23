@@ -62,9 +62,17 @@
                 <i class="bi bi-send" aria-hidden="true"></i>
                 <span v-if="!mobileShell">{{ t('teacher.plan_send_revision') }}</span>
               </button>
-              <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="busy" :aria-label="t('teacher.plan_dismiss')" :title="t('teacher.plan_dismiss')" @click="dismissRecommendation(row)">
+              <button
+                v-if="!mobileShell"
+                type="button"
+                class="btn btn-outline-secondary btn-sm"
+                :disabled="busy"
+                :aria-label="t('teacher.plan_dismiss')"
+                :title="t('teacher.plan_dismiss')"
+                @click="dismissRecommendation(row)"
+              >
                 <i class="bi bi-x-lg" aria-hidden="true"></i>
-                <span v-if="!mobileShell">{{ t('teacher.plan_dismiss') }}</span>
+                <span>{{ t('teacher.plan_dismiss') }}</span>
               </button>
             </div>
           </article>
@@ -91,7 +99,7 @@
               </span>
               <i class="bi bi-chevron-right" aria-hidden="true"></i>
             </button>
-            <div class="teacher-plan-card__icons">
+            <div v-if="!mobileShell" class="teacher-plan-card__icons">
               <button type="button" class="btn btn-sm btn-outline-secondary teacher-plan-card__icon" :aria-label="t('teacher.plan_view')" :title="t('teacher.plan_view')" @click="openDetail(plan)">
                 <i class="bi bi-eye" aria-hidden="true"></i>
               </button>

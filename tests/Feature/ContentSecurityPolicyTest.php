@@ -98,6 +98,25 @@ class ContentSecurityPolicyTest extends TestCase
         $this->assertStringContainsString('https://eu-assets.i.posthog.com', $policy);
     }
 
+    public function test_teacher_dashboard_allows_same_origin_scripts(): void
+    {
+        $this->enableTeacherFeatures();
+
+        $user = User::factory()->create([
+            'email_verified_at' => now(),
+            'account_role' => 'teacher',
+        ]);
+
+        $policy = $this->actingAs($user)
+            ->get('/teacher')
+            ->assertOk()
+            ->headers->get('Content-Security-Policy');
+
+        $this->assertNotNull($policy);
+        $this->assertStringContainsString("script-src 'self'", (string) $policy);
+        $this->assertStringNotContainsString("script-src 'none'", (string) $policy);
+    }
+
     public function test_middleware_replaces_script_src_none_policy(): void
     {
         $middleware = new SetMutqinContentSecurityPolicy;

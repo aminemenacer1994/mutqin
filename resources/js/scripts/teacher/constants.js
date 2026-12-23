@@ -5,7 +5,7 @@ export const TEACHER_VIEWS = ['overview', 'students', 'student', 'plans', 'assig
 
 export const TEACHER_CHART_DAY_OPTIONS = [7, 30, 90]
 
-export const TEACHER_MOBILE_PRIMARY_NAV_IDS = Object.freeze(['overview', 'students', 'assignments', 'messages', 'settings'])
+export const TEACHER_MOBILE_PRIMARY_NAV_IDS = Object.freeze(['overview', 'students', 'assignments', 'messages', 'plans', 'settings'])
 
 export const TEACHER_NAV = [
   { id: 'overview', label: 'teacher.nav_overview', mobileLabel: 'teacher.nav_home', icon: 'bi bi-house' },
@@ -17,7 +17,13 @@ export const TEACHER_NAV = [
     mobileLabel: 'teacher.nav_assignments_short',
     icon: 'bi bi-journal-text',
   },
-  { id: 'plans', label: 'teacher.nav_plans', shortLabel: 'teacher.nav_plans_short', icon: 'bi bi-calendar-week', mobile: false },
+  {
+    id: 'plans',
+    label: 'teacher.nav_plans',
+    shortLabel: 'teacher.nav_plans_short',
+    mobileLabel: 'teacher.nav_plans_short',
+    icon: 'bi bi-calendar-week',
+  },
   { id: 'messages', label: 'teacher.messages', icon: 'bi bi-chat-dots' },
 ]
 
@@ -40,9 +46,9 @@ export function teacherMobilePrimaryNav() {
   ]
 }
 
-/** Plans stay reachable from Account on mobile; attendance is hidden on phone. */
+/** Plans live in the bottom bar on mobile; attendance stays hidden on phone. */
 export function teacherMobileMoreNav() {
-  return TEACHER_NAV.filter((item) => item.id === 'plans')
+  return []
 }
 
 /** Profile sections. Older links still resolve through canonicalTeacherProfileSection. */

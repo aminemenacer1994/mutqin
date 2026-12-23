@@ -10,6 +10,8 @@ function read(rel) {
 }
 
 const dash = read('resources/js/views/TeacherDashboard.vue')
+const studentDash = read('resources/js/views/Dashboard.vue')
+const mobilePolish = read('resources/js/styles/teacher-mobile-polish.css')
 const viewport = read('resources/js/scripts/teacher/viewport.js')
 const mixin = read('resources/js/mixins/teacherViewportMixin.js')
 const css = read('resources/js/views/TeacherDashboard.css')
@@ -21,6 +23,10 @@ assert.match(dash, /useTeacherViewport/, 'Dashboard binds viewport')
 assert.match(dash, /data-teacher-viewport/, 'Viewport data attribute on shell')
 assert.match(dash, /teacher-dashboard--mobile/, 'Mobile shell class')
 assert.match(dash, /provide\('teacherIsMobileShell'/, 'Viewport provided to sections')
+assert.match(studentDash, /useTeacherViewport/, 'Student dashboard binds viewport')
+assert.match(studentDash, /data-teacher-viewport/, 'Student shell exposes viewport attribute')
+assert.match(studentDash, /teacher-dashboard--mobile/, 'Student mobile shell class')
+assert.match(mobilePolish, /\[data-platform-shell="student"\]\[data-teacher-viewport="mobile"\]/, 'Mobile polish applies to student shell')
 assert.match(mixin, /teacherIsMobileShell/, 'Shared inject mixin')
 
 assert.match(css, /\[data-teacher-viewport="mobile"\].*teacher-hero--mobile/s, 'Mobile hero scoped to mobile viewport')

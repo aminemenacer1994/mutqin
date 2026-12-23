@@ -84,7 +84,7 @@
         @click="toggleCompactView"
       />
       <DashIconButton
-        v-if="hasFilters"
+        v-if="hasFilters && desktopShell"
         :label="t('teacher.clear_filters')"
         :hint="t('teacher.clear_filters')"
         icon="bi-x-circle"

@@ -433,6 +433,17 @@
     background: transparent !important;
   }
 
+  [data-platform-shell="student"].teacher-dashboard:not([data-teacher-viewport="mobile"]) .teacher-nav-shell--mobile .teacher-nav__link.is-active {
+    color: #fff !important;
+    background: var(--accent-strong, #176348) !important;
+    box-shadow: 0 2px 10px color-mix(in srgb, var(--accent-strong, #176348) 32%, transparent) !important;
+  }
+
+  html[data-theme="dark"] [data-platform-shell="student"].teacher-dashboard:not([data-teacher-viewport="mobile"]) .teacher-nav-shell--mobile .teacher-nav__link.is-active {
+    color: #142820 !important;
+    background: var(--accent, #8fd4b5) !important;
+  }
+
   .teacher-dashboard .teacher-nav-shell--mobile .teacher-nav__link.is-active .bi {
     background: transparent !important;
     color: inherit;
@@ -557,7 +568,7 @@
     min-height: 48px;
   }
 
-  .teacher-dialog--full-mobile .modal-content {
+  .teacher-dialog--full-mobile:not(.teacher-homework-detail):not(.teacher-task-detail-dialog) .modal-content {
     border-radius: 0 !important;
   }
 

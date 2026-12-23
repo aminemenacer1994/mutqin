@@ -14,7 +14,7 @@
           <header class="dash-fb-card__head">
             <h3 class="dash-fb-card__title">
               <span>{{ title }}</span>
-              <span v-if="rangeLabel" class="dash-fb-card__range">{{ rangeLabel }}</span>
+              <span v-if="rangeLabel" class="dash-fb-card__range"> {{ rangeLabel }}</span>
             </h3>
           </header>
 

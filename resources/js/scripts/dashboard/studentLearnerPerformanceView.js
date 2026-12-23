@@ -103,7 +103,18 @@ export function buildRecallLine(t, recall) {
   const assisted = Number(recall?.assisted_checks || 0)
   const independent = Number(recall?.independent_checks || 0)
   if (!assisted && !independent) return ''
-  return t('dashboard.progress_performance_recall', { assisted, independent })
+  const assistedLabel = assisted === 1
+    ? t('dashboard.progress_performance_recall_assisted_one')
+    : t('dashboard.progress_performance_recall_assisted', { n: assisted })
+  const independentLabel = independent === 1
+    ? t('dashboard.progress_performance_recall_independent_one')
+    : t('dashboard.progress_performance_recall_independent', { n: independent })
+  return t('dashboard.progress_performance_recall', {
+    assisted,
+    independent,
+    assistedLabel,
+    independentLabel,
+  })
 }
 
 export function mapActionableLinks(t, links = []) {

@@ -60,11 +60,11 @@
   align-items: center;
   gap: 8px;
   min-width: min(14rem, 100%);
-  min-height: 40px;
-  padding: 6px 12px;
-  border: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--teacher-line, var(--dash-border));
   border-radius: 12px;
-  background: color-mix(in srgb, var(--teacher-text, #14332c) 5%, var(--teacher-surface, var(--dash-card-bg)));
+  background: var(--teacher-surface, var(--dash-card-bg));
   color: var(--teacher-text-soft, var(--dash-muted));
   box-shadow: none;
 }

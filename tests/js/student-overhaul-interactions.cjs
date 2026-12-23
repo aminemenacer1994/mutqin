@@ -82,11 +82,12 @@ async function main() {
     await page.keyboard.press('Escape')
     await taskConversation.waitFor({ state: 'hidden' })
     check('Assignment conversation opens as one shared dialog')
-    for (const status of ['progress', 'review', 'revision', 'completed', 'todo']) {
+    const statusSelect = page.locator('.learner-teacher__status-select-input')
+    for (const status of ['all', 'actionable', 'review', 'completed']) {
       const statusResponse = page.waitForResponse(r => r.url().includes('/api/me/assignments?') && new URL(r.url()).searchParams.get('status') === status)
-      await page.locator(`#learner-filter-${status}`).click()
+      await statusSelect.selectOption(status)
       await statusResponse
-      assert.equal(await page.locator(`#learner-filter-${status}`).getAttribute('aria-selected'), 'true')
+      assert.equal(await statusSelect.inputValue(), status)
     }
     const search = page.locator('.student-assignment-search input')
     const noMatchResponse = page.waitForResponse(r => r.url().includes('/api/me/assignments?') && new URL(r.url()).searchParams.get('search') === 'no matching assignment')
@@ -102,19 +103,15 @@ async function main() {
     await page.locator('#dash-my-learning .alert-danger:visible').getByRole('button', { name: /retry|try again/i }).click()
     await page.locator('.learner-teacher__task-row:visible').first().waitFor()
     expectedFailure = false
-    check('Five status tabs, search, failed request and retry')
+    check('Status dropdown, search, failed request and retry')
     await navigate('Progress')
-    await page.locator('#tab-progress-memorisation').click()
-    await page.locator('#progress-memorisation:visible').waitFor()
-    assert.ok(page.url().includes('progress_section=progress-memorisation'))
-    await page.keyboard.press('ArrowRight')
-    await page.locator('#progress-recitation:visible').waitFor()
-    await page.goBack()
-    await page.locator('#progress-memorisation:visible').waitFor()
-    await page.locator('#tab-achievements').click()
-    assert.equal(await page.locator('#dash-progress').isVisible(), false)
-    await page.screenshot({ path: path.join(out, 'achievements.png'), fullPage: true })
-    check('Progress keyboard tabs and browser history')
+    await page.locator('#progress-memorisation').scrollIntoViewIfNeeded()
+    await page.locator('#progress-memorisation').waitFor({ state: 'visible' })
+    await page.locator('#progress-recitation').scrollIntoViewIfNeeded()
+    await page.locator('#progress-recitation').waitFor({ state: 'visible' })
+  assert.equal(await page.locator('#dash-progress').isVisible(), true, 'overview stays visible on unified progress page')
+    await page.screenshot({ path: path.join(out, 'progress-unified.png'), fullPage: true })
+    check('Unified progress scroll sections')
     await navigate('Settings')
     for (const name of [/Teachers.*classes/i, /parent|guardian/i, 'Preferences', 'Security', 'Profile']) {
       const button = page.locator('.learner-settings nav').getByRole('button', { name, exact: true })

@@ -95,7 +95,7 @@
         </label>
       </div>
       <DashIconButton
-        v-if="hasActiveTaskFilters"
+        v-if="hasActiveTaskFilters && desktopShell"
         :label="t('teacher.clear_filters')"
         icon="bi-x-lg"
         button-class="btn btn-outline-secondary btn-sm teacher-task-filters__clear"
@@ -323,6 +323,7 @@
         <section
           v-if="detailPhase === 'submitted' || detailPhase === 'done'"
           class="teacher-homework-detail__section"
+          :class="{ 'teacher-homework-detail__section--completed': detailPhase === 'done' }"
           :aria-label="t('teacher.task_give_feedback')"
         >
           <template v-if="detailPhase === 'submitted'">

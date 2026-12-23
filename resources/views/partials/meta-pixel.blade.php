@@ -1,3 +1,6 @@
+@if (request()->boolean('mutqin_embed') || request()->headers->get('Sec-Fetch-Dest') === 'iframe')
+{{-- Skip marketing pixels in embedded IDE / iframe previews (strict CSP). --}}
+@else
 <script>
 (function () {
     var started = false;
@@ -36,3 +39,4 @@
     sync();
 })();
 </script>
+@endif

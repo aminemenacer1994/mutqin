@@ -43,7 +43,6 @@
             <span v-if="studentUnreadTotal" class="teacher-task-filter__count">{{ studentUnreadTotal }}</span>
           </button>
           <button
-            v-if="!teacherBeta"
             type="button"
             role="tab"
             class="btn btn-outline-secondary btn-sm"

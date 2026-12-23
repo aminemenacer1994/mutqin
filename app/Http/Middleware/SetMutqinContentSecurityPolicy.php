@@ -28,6 +28,8 @@ class SetMutqinContentSecurityPolicy
             return $response;
         }
 
+        $this->stripMetaContentSecurityPolicyFromBody($response);
+
         $response->headers->remove('Content-Security-Policy');
         $response->headers->remove('Content-Security-Policy-Report-Only');
         $response->headers->set('Content-Security-Policy', self::buildPolicy($request));
@@ -49,12 +51,51 @@ class SetMutqinContentSecurityPolicy
             return true;
         }
 
+        // default-src 'none' without script-src makes scripts inherit 'none'.
+        if (preg_match("/default-src\s+'none'/", $existing) === 1
+            && ! str_contains($existing, 'script-src')) {
+            return true;
+        }
+
         // Broken or foreign policies that omit same-origin scripts.
         if (! str_contains($existing, "'self'")) {
             return true;
         }
 
+        // App shell bootstrapping uses inline scripts (theme, locale, Mix recovery).
+        if (str_contains($existing, 'script-src')
+            && ! str_contains($existing, 'unsafe-inline')
+            && ! str_contains($existing, 'nonce-')
+            && ! str_contains($existing, 'sha256-')) {
+            return true;
+        }
+
         return false;
+    }
+
+    /**
+     * Embedded IDE previews sometimes inject a meta CSP; strip it so the HTTP header is authoritative.
+     */
+    private function stripMetaContentSecurityPolicyFromBody(Response $response): void
+    {
+        $content = $response->getContent();
+        if (! is_string($content) || $content === '') {
+            return;
+        }
+
+        $stripped = preg_replace(
+            '/<meta\s+http-equiv=["\']Content-Security-Policy(?:-Report-Only)?["\']\s+content=["\'][^"\']*["\']\s*\/?>/i',
+            '',
+            $content,
+            -1,
+            $count
+        );
+
+        if (! is_string($stripped) || $count < 1) {
+            return;
+        }
+
+        $response->setContent($stripped);
     }
 
     public static function buildPolicy(?Request $request = null): string

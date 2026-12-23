@@ -1,5 +1,9 @@
 <template>
-  <section class="teacher-stack teacher-account-page teacher-profile" data-tour="teacher-settings">
+  <section
+    class="teacher-stack teacher-account-page teacher-profile"
+    :class="{ 'is-mobile-panel-open': showMobileAccountPanel }"
+    data-tour="teacher-settings"
+  >
     <header class="teacher-page-header">
       <div>
         <h1 class="teacher-page-header__title">{{ t('teacher.nav_settings') }}</h1>

@@ -18,7 +18,6 @@ export const STUDENT_PROGRESS_SECTION_IDS = Object.freeze([
   'progress-memorisation',
   'progress-recitation',
   'progress-feedback',
-  'achievements',
 ])
 
 /** Count calendar dates rather than elapsed 24-hour blocks across DST. */
@@ -152,7 +151,9 @@ export function recitationChecksReconciliationNote(t, metrics) {
   const recited = Number(metrics?.recited?.value ?? 0)
   const checks = Number(metrics?.ai_checks?.period_value ?? metrics?.ai_checks?.value ?? 0)
   if (!recited && !checks) return ''
-  return t('dashboard.progress_recitation_totals_note', { ayahs: recited, checks })
+  return checks === 1
+    ? t('dashboard.progress_recitation_totals_note_one', { ayahs: recited, checks })
+    : t('dashboard.progress_recitation_totals_note', { ayahs: recited, checks })
 }
 
 function metricIconClass(icon) {
@@ -193,7 +194,9 @@ export function progressOverviewLeadLine(t, metrics, { periodDays = 30 } = {}) {
     bits.push(t('dashboard.progress_overview_lead_recited', { n: recited }))
   }
   if (Number.isFinite(checks) && checks > 0) {
-    bits.push(t('dashboard.progress_overview_lead_checks', { n: checks }))
+    bits.push(checks === 1
+      ? t('dashboard.progress_overview_lead_checks_one')
+      : t('dashboard.progress_overview_lead_checks', { n: checks }))
   }
   if (!bits.length) return t('dashboard.progress_overview_lead_quiet', { days: periodDays })
   return t('dashboard.progress_overview_lead', { detail: bits.join(' · '), days: periodDays })

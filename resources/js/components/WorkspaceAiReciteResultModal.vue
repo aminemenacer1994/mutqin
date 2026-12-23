@@ -101,7 +101,7 @@
                         </h3>
                       </div>
                       <div
-                        v-if="accuracyPercent != null"
+                        v-if="accuracyPercent != null && view.presentationMode !== 'insufficient_audio'"
                         class="wrr-score"
                         :style="accuracyRingStyle"
                         :data-tone="view.outcomeTone || 'mixed'"
@@ -440,8 +440,11 @@ export default {
   },
   computed: {
     accuracyPercent() {
-      const raw = Number(this.view?.reviewDetails?.accuracy)
-      return Number.isFinite(raw) ? Math.max(0, Math.min(100, Math.round(raw))) : null
+      if (this.view?.presentationMode === 'insufficient_audio') return null
+      const raw = this.view?.reviewDetails?.accuracy
+      if (raw == null || raw === '') return null
+      const value = Number(raw)
+      return Number.isFinite(value) ? Math.max(0, Math.min(100, Math.round(value))) : null
     },
     accuracyRingStyle() {
       if (this.accuracyPercent == null) return {}

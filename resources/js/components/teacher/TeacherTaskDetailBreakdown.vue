@@ -100,11 +100,15 @@
     <details v-if="!compact && attemptLog.length" class="teacher-task-breakdown__attempts" :open="mobileShell">
       <summary>{{ t('teacher.task_attempt_log_title') }}</summary>
       <ul>
-        <li v-for="attempt in attemptLog" :key="attempt.key">
-          <strong>{{ attempt.title }}</strong>
-          <span v-if="attempt.when" class="teacher-task-breakdown__attempt-when">{{ attempt.when }}</span>
-          <span v-if="attempt.score !== null" class="teacher-fact" :class="attempt.score >= 85 ? 'teacher-fact--good' : (attempt.score >= 65 ? 'teacher-fact--warn' : 'teacher-fact--danger')">{{ attempt.score }}%</span>
-          <p v-if="attempt.note" class="teacher-task-breakdown__attempt-note">{{ attempt.note }}</p>
+        <li v-for="attempt in attemptLog" :key="attempt.key" class="teacher-task-breakdown__attempt-row">
+          <div class="teacher-task-breakdown__attempt-main">
+            <strong>{{ attempt.title }}</strong>
+            <p v-if="attempt.note" class="teacher-task-breakdown__attempt-note">{{ attempt.note }}</p>
+          </div>
+          <div class="teacher-task-breakdown__attempt-meta">
+            <time v-if="attempt.when" class="teacher-task-breakdown__attempt-when" :datetime="attempt.when">{{ attempt.when }}</time>
+            <span v-if="attempt.score !== null" class="teacher-fact" :class="attempt.score >= 85 ? 'teacher-fact--good' : (attempt.score >= 65 ? 'teacher-fact--warn' : 'teacher-fact--danger')">{{ attempt.score }}%</span>
+          </div>
         </li>
       </ul>
     </details>
