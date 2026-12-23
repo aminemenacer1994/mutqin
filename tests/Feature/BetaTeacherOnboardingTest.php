@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\EnsureBetaDemoClassroomJob;
 use App\Jobs\ProcessStudentImportBatchJob;
 use App\Models\LearningGroup;
 use App\Models\LearningPlan;
@@ -17,7 +18,6 @@ use App\Support\BetaTeacherOnboarding;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
@@ -113,27 +113,27 @@ class BetaTeacherOnboardingTest extends TestCase
 
         $this->actingAs($teacher)->from('https://beta.mutqin.ai/sw.js')->get('/teacher')->assertOk();
 
-        $this->assertSame(10, User::query()->whereIn('email', app(TeacherOnboardingMigration::class)->demoStudentEmails($teacher))->count());
+        Queue::assertPushed(EnsureBetaDemoClassroomJob::class);
         Queue::assertNotPushed(ProcessStudentImportBatchJob::class);
+
+        $jobs = Queue::pushed(EnsureBetaDemoClassroomJob::class);
+        $this->assertCount(1, $jobs);
+        $jobs[0]->handle(app(TeacherOnboardingMigration::class));
+
+        $this->assertSame(10, User::query()->whereIn('email', app(TeacherOnboardingMigration::class)->demoStudentEmails($teacher))->count());
     }
 
     public function test_demo_validation_failure_does_not_redirect_or_block_the_dashboard(): void
     {
+        Queue::fake();
         $teacher = $this->betaTeacher('sample.failure@school.test')['user'];
-        $errors = ['demo' => ['Sample import could not be completed.']];
-        $this->mock(TeacherOnboardingMigration::class)
-            ->shouldReceive('ensureBetaDemoClassroom')
-            ->twice()
-            ->andThrow(ValidationException::withMessages($errors));
-        Log::shouldReceive('warning')->twice()->with('Beta demo classroom setup failed.', [
-            'teacher_id' => $teacher->id,
-            'errors' => $errors,
-        ]);
 
         foreach (['/sw.js', '/teacher'] as $previous) {
             $this->actingAs($teacher)->from('https://beta.mutqin.ai'.$previous)
                 ->get('/teacher')->assertOk()->assertViewIs('teacher.dashboard');
         }
+
+        Queue::assertPushed(EnsureBetaDemoClassroomJob::class);
         $this->assertAuthenticatedAs($teacher);
     }
 

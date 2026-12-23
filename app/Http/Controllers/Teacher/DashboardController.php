@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Teacher;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\EnsureBetaDemoClassroomJob;
 use App\Services\Auth\TeacherBetaAccountService;
 use App\Services\Billing\SubscriptionEntitlement;
-use App\Services\Teacher\TeacherOnboardingMigration;
 use App\Services\UserAiReciteUsageService;
 use App\Support\BetaTeacherOnboarding;
 use App\Support\ParentFeatures;
@@ -13,8 +13,6 @@ use App\Support\TeacherBeta;
 use App\Support\TeacherFeatures;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -37,19 +35,9 @@ class DashboardController extends Controller
         $teacherBeta = TeacherBeta::enforced($request);
         if ($teacherBeta) {
             $user = app(TeacherBetaAccountService::class)->ensurePersonalClassroom($user);
-            try {
-                app(TeacherOnboardingMigration::class)->ensureBetaDemoClassroom($user->fresh() ?? $user);
-            } catch (ValidationException $exception) {
-                // A GET cannot correct sample-import form errors. Let the teacher
-                // enter instead of Laravel redirecting back to /teacher or /sw.js.
-                Log::warning('Beta demo classroom setup failed.', [
-                    'teacher_id' => $user->id,
-                    'errors' => $exception->errors(),
-                ]);
-            }
+            BetaTeacherOnboarding::primeSpotlightTour($user->fresh() ?? $user);
             $user = $user->fresh() ?? $user;
-            BetaTeacherOnboarding::primeSpotlightTour($user);
-            $user = $user->fresh() ?? $user;
+            EnsureBetaDemoClassroomJob::dispatch($user->id)->afterResponse();
         }
         $aiUsage = $teacherBeta
             ? app(UserAiReciteUsageService::class)->inspect($user)

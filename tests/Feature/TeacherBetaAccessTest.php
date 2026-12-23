@@ -119,12 +119,15 @@ class TeacherBetaAccessTest extends TestCase
         $this->post('/login/demo')->assertNotFound();
         $this->post('/auth/google/prepare', ['account_role' => 'student'])->assertNotFound();
 
-        $this->post('/register', [
-            'name' => 'Self Serve Teacher',
-            'email' => 'self.teacher@school.test',
-            'password' => 'secret-pass-1',
-            'password_confirmation' => 'secret-pass-1',
-        ])->assertRedirect(route('teacher.dashboard'));
+        $this->followingRedirects()
+            ->post('/register', [
+                'name' => 'Self Serve Teacher',
+                'email' => 'self.teacher@school.test',
+                'password' => 'secret-pass-1',
+                'password_confirmation' => 'secret-pass-1',
+            ])
+            ->assertOk()
+            ->assertSee('teacher-dashboard', false);
 
         $teacher = User::query()->where('email', 'self.teacher@school.test')->firstOrFail();
         $this->assertTrue($teacher->isTeacher());

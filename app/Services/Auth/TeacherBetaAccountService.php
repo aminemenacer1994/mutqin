@@ -14,7 +14,6 @@ use App\Models\User;
 use App\Services\Organisations\GroupMembershipService;
 use App\Support\AdminEmails;
 use App\Support\Registration\OrganisationName;
-use App\Services\Teacher\TeacherOnboardingMigration;
 use App\Support\BetaTeacherOnboarding;
 use App\Support\TeacherBeta;
 use App\Support\TeacherOnboarding;
@@ -75,7 +74,8 @@ class TeacherBetaAccountService
         TeacherOnboarding::offer($user->fresh());
 
         $user = $this->ensurePersonalClassroom($user->fresh() ?? $user);
-        app(TeacherOnboardingMigration::class)->ensureBetaDemoClassroom($user->fresh() ?? $user);
+        // Demo roster seeding runs on the teacher dashboard via EnsureBetaDemoClassroomJob
+        // so /register stays within gateway timeouts on beta.
         BetaTeacherOnboarding::primeSpotlightTour($user->fresh() ?? $user);
 
         return $user->fresh() ?? $user;
