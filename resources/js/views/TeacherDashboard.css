@@ -9357,8 +9357,8 @@ html[data-theme="dark"] .teacher-dashboard .teacher-attendance--workspace {
   display: flex !important;
   flex-flow: row nowrap;
   align-items: center;
-  gap: 8px 12px;
-  padding: 10px 14px !important;
+  gap: 10px 14px;
+  padding: 20px 36px 16px !important;
   background: var(--teacher-surface);
 }
 .teacher-dialog.teacher-homework-detail .teacher-dialog__header.is-inline .modal-title,
@@ -9413,7 +9413,7 @@ html[data-theme="dark"] .teacher-dashboard .teacher-attendance--workspace {
 }
 .teacher-dialog.teacher-homework-detail .modal-body,
 .teacher-dialog.teacher-task-detail-dialog .modal-body {
-  padding: 16px 18px 20px;
+  padding: 28px 36px 32px !important;
 }
 .teacher-dialog.teacher-homework-detail .teacher-task-breakdown,
 .teacher-dialog.teacher-task-detail-dialog .teacher-task-breakdown {
@@ -9435,7 +9435,7 @@ html[data-theme="dark"] .teacher-dashboard .teacher-attendance--workspace {
 .teacher-dialog.teacher-homework-detail .modal-footer,
 .teacher-dialog.teacher-task-detail-dialog .modal-footer {
   gap: 12px;
-  padding-top: 16px;
+  padding: 16px 36px calc(18px + env(safe-area-inset-bottom)) !important;
 }
 .teacher-dialog.teacher-homework-detail .teacher-task-breakdown__meta,
 .teacher-dialog.teacher-task-detail-dialog .teacher-task-breakdown__meta {
@@ -9446,7 +9446,7 @@ html[data-theme="dark"] .teacher-dashboard .teacher-attendance--workspace {
 }
 .teacher-dialog.teacher-homework-detail .teacher-task-breakdown__meta > div,
 .teacher-dialog.teacher-task-detail-dialog .teacher-task-breakdown__meta > div {
-  padding: 12px 14px;
+  padding: 14px 16px;
   border: 1px solid color-mix(in srgb, var(--teacher-line) 85%, transparent);
   border-radius: 12px;
   background: color-mix(in srgb, var(--teacher-text) 3%, var(--teacher-surface));
@@ -10929,6 +10929,75 @@ html[data-theme="dark"] .teacher-dashboard .teacher-attendance--workspace .teach
 [data-platform-shell="teacher"][data-teacher-viewport="desktop"] .teacher-messages-toolbar .teacher-search .input-group-text {
   display: flex;
   align-items: center;
+}
+
+/* Assignment / plan dialogs: keep generous inset after later compact rules. */
+.teacher-dialog.teacher-homework-detail .modal-content,
+.teacher-dialog.teacher-task-detail-dialog .modal-content,
+.teacher-dialog.teacher-plan-dialog .modal-content {
+  border-radius: 20px;
+  overflow: hidden;
+}
+.teacher-dialog.teacher-homework-detail :is(.modal-header, .teacher-dialog__header.is-inline),
+.teacher-dialog.teacher-task-detail-dialog :is(.modal-header, .teacher-dialog__header.is-inline),
+.teacher-dialog.teacher-plan-dialog :is(.modal-header, .teacher-dialog__header.is-inline) {
+  padding: 22px 36px 16px !important;
+}
+.teacher-dialog.teacher-homework-detail .modal-body,
+.teacher-dialog.teacher-task-detail-dialog .modal-body,
+.teacher-dialog.teacher-plan-dialog .modal-body {
+  padding: 28px 36px 32px !important;
+}
+.teacher-dialog.teacher-homework-detail .modal-footer,
+.teacher-dialog.teacher-task-detail-dialog .modal-footer,
+.teacher-dialog.teacher-plan-dialog .modal-footer {
+  padding: 16px 36px calc(18px + env(safe-area-inset-bottom)) !important;
+  gap: 12px;
+}
+.teacher-dialog.teacher-homework-detail .teacher-task-breakdown,
+.teacher-dialog.teacher-task-detail-dialog .teacher-task-breakdown {
+  gap: 20px;
+  padding: 0;
+}
+.teacher-dialog.teacher-homework-detail .teacher-task-breakdown__timeline time,
+.teacher-dialog.teacher-task-detail-dialog .teacher-task-breakdown__timeline time,
+.teacher-dialog.teacher-homework-detail .teacher-task-breakdown__step-pending,
+.teacher-dialog.teacher-task-detail-dialog .teacher-task-breakdown__step-pending {
+  white-space: nowrap;
+}
+.teacher-dialog.teacher-homework-detail .teacher-homework-detail__attempts,
+.teacher-dialog.teacher-task-detail-dialog .teacher-homework-detail__attempts {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+}
+.teacher-dialog.teacher-homework-detail .teacher-homework-detail__attempts li,
+.teacher-dialog.teacher-task-detail-dialog .teacher-homework-detail__attempts li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--teacher-line);
+}
+.teacher-dialog.teacher-homework-detail .teacher-audio-feedback.is-embedded textarea,
+.teacher-dialog.teacher-task-detail-dialog .teacher-audio-feedback.is-embedded textarea {
+  min-height: 7.5rem;
+  padding: 14px 16px;
+}
+@media (max-width: 767.98px) {
+  .teacher-dialog.teacher-homework-detail :is(.modal-header, .teacher-dialog__header.is-inline),
+  .teacher-dialog.teacher-task-detail-dialog :is(.modal-header, .teacher-dialog__header.is-inline),
+  .teacher-dialog.teacher-plan-dialog :is(.modal-header, .teacher-dialog__header.is-inline) {
+    padding: 18px 22px 14px !important;
+  }
+  .teacher-dialog.teacher-homework-detail .modal-body,
+  .teacher-dialog.teacher-task-detail-dialog .modal-body,
+  .teacher-dialog.teacher-plan-dialog .modal-body {
+    padding: 22px 22px 28px !important;
+  }
+  .teacher-dialog.teacher-homework-detail .modal-footer,
+  .teacher-dialog.teacher-task-detail-dialog .modal-footer,
+  .teacher-dialog.teacher-plan-dialog .modal-footer {
+    padding: 14px 22px calc(16px + env(safe-area-inset-bottom)) !important;
+  }
 }
 
 @import './TeacherDashboard.mobile-ux-2026-12-22.css';
