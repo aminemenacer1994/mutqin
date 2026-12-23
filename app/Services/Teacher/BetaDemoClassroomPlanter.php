@@ -41,8 +41,8 @@ final class BetaDemoClassroomPlanter
 
     public const MIN_MEMORISATION_PROGRESS = 5;
 
-    /** Two demo homework rows per sample student (20 rows for the default roster of ten). */
-    public const MIN_HOMEWORK = 2;
+    /** Five desk states per sample student (50 rows for the default roster of ten). */
+    public const MIN_HOMEWORK = 5;
 
     /**
      * @var list<array{surah: int, from: int, to: int}>
@@ -171,38 +171,43 @@ final class BetaDemoClassroomPlanter
     }
 
     /**
-     * Two labelled slots per demo student (20 assignments for ten students):
-     * students 0–4 → 5 to-do + 5 submitted; students 5–9 → 5 done + 5 overdue.
+     * Five desk states per demo student (pending, in progress, submitted, completed, overdue).
      *
      * @return list<array<string, mixed>>
      */
     private function homeworkSlots(int $studentIndex): array
     {
-        if ($studentIndex < 5) {
-            return [
-                [
-                    'id' => 'todo-0',
-                    'status' => AssignmentStatus::InProgress,
-                    'due_days' => 14,
-                    'kind' => 'ai_recite',
-                    'target' => 3,
-                    'checks_done' => 1,
-                ],
-                [
-                    'id' => 'submitted-0',
-                    'status' => AssignmentStatus::AwaitingConfirmation,
-                    'due_days' => 7,
-                    'kind' => 'ai_recite',
-                    'target' => 3,
-                    'checks_done' => 3,
-                    'submitted' => true,
-                ],
-            ];
-        }
+        unset($studentIndex);
 
         return [
             [
-                'id' => 'done-0',
+                'id' => 'pending-0',
+                'status' => AssignmentStatus::Pending,
+                'due_days' => 21,
+                'kind' => 'ai_recite',
+                'target' => 3,
+                'checks_done' => 0,
+            ],
+            [
+                'id' => 'inprogress-0',
+                'status' => AssignmentStatus::InProgress,
+                'due_days' => 14,
+                'kind' => 'ai_recite',
+                'target' => 3,
+                'checks_done' => 1,
+                'started' => true,
+            ],
+            [
+                'id' => 'submitted-0',
+                'status' => AssignmentStatus::AwaitingConfirmation,
+                'due_days' => 7,
+                'kind' => 'ai_recite',
+                'target' => 3,
+                'checks_done' => 3,
+                'submitted' => true,
+            ],
+            [
+                'id' => 'completed-0',
                 'status' => AssignmentStatus::Completed,
                 'due_days' => 10,
                 'kind' => 'ai_recite',

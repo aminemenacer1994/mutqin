@@ -43,8 +43,11 @@ class BetaDemoClassroomPlanterTest extends TestCase
             ->pluck('feedback');
 
         $this->assertCount(BetaDemoClassroomPlanter::MIN_HOMEWORK, $feedbacks);
-        $this->assertSame(1, $feedbacks->filter(fn (string $row) => str_contains($row, ' · todo-'))->count());
+        $this->assertSame(1, $feedbacks->filter(fn (string $row) => str_contains($row, ' · pending-'))->count());
+        $this->assertSame(1, $feedbacks->filter(fn (string $row) => str_contains($row, ' · inprogress-'))->count());
         $this->assertSame(1, $feedbacks->filter(fn (string $row) => str_contains($row, ' · submitted-'))->count());
+        $this->assertSame(1, $feedbacks->filter(fn (string $row) => str_contains($row, ' · completed-'))->count());
+        $this->assertSame(1, $feedbacks->filter(fn (string $row) => str_contains($row, ' · overdue-'))->count());
 
         $recipientIds = TeacherAssignmentRecipient::query()
             ->where('student_id', $student->id)

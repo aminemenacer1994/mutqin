@@ -66,14 +66,6 @@
               @open-attendance="openView('attendance')"
             />
 
-            <BetaTeacherChecklist
-              v-if="teacherBeta"
-              v-show="teacherBeta ? view === 'assignments' : view === 'overview'"
-              :initial="auth.beta_onboarding || {}"
-              @navigate="openView"
-              @start-tour="beginTour()"
-            />
-
             <TeacherWorkspaceSkeleton
               v-if="view === 'overview' && loading && !overview && !error && !sessionExpired"
               variant="overview"
@@ -200,7 +192,7 @@
               @remove="removeAssignment"
               @refresh="refreshAssignments"
               @open-student="openStudent"
-              @import-students="openStudentImport"
+              @import-students="teacherBeta ? openStudentAdd() : openStudentImport()"
             />
 
             <template v-else-if="view === 'settings'">
@@ -322,7 +314,6 @@ import { teacherDeskCounts } from '../scripts/teacher/formatters'
 import { teacherAssignmentsNavCount } from '../scripts/teacher/taskState'
 import { useTeacherViewport } from '../scripts/teacher/viewport'
 import { createResourceCache } from '../scripts/navigation/resourceCache'
-import BetaTeacherChecklist from '../components/teacher/BetaTeacherChecklist.vue'
 import TeacherWorkspaceTour from '../components/teacher/TeacherWorkspaceTour.vue'
 import { resumeTeacherTourStep } from '../scripts/teacher/workspaceTour'
 import { markTeacherSessionExpiredUi } from '../scripts/teacher/sessionExpiredUi'
@@ -330,7 +321,6 @@ import { markTeacherSessionExpiredUi } from '../scripts/teacher/sessionExpiredUi
 export default {
   name: 'TeacherDashboard',
   components: {
-    BetaTeacherChecklist,
     TeacherWorkspaceTour,
     NetworkFallback,
     TeacherAttendanceSection,

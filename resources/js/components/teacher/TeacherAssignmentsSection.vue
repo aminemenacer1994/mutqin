@@ -263,7 +263,7 @@
     </div>
 
     <TeacherDialog
-      class="teacher-homework-detail"
+      class="teacher-homework-detail teacher-task-detail-dialog"
       compact
       :open="Boolean(detailItem)"
       :title="detailItem ? detailItem.title : t('teacher.task_view')"

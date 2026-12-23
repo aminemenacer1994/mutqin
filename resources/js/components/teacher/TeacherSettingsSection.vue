@@ -21,19 +21,6 @@
         <p v-if="teacher?.organisation?.name" class="teacher-account-hero__org">
           <i class="bi bi-building" aria-hidden="true"></i>{{ teacher.organisation.name }}
         </p>
-        <form
-          v-if="teacherBeta"
-          method="post"
-          action="/teacher/onboarding"
-          class="teacher-account__restart-form teacher-account-hero__restart"
-        >
-          <input type="hidden" name="_token" :value="csrfToken">
-          <input type="hidden" name="action" value="restart">
-          <button class="btn btn-outline-secondary btn-sm teacher-account__restart" :aria-label="t('beta_setup.restart')">
-            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
-            <span>{{ t('beta_setup.restart') }}</span>
-          </button>
-        </form>
       </div>
     </div>
 
@@ -98,14 +85,6 @@
             <p v-if="teacher?.organisation?.name" class="teacher-account__org"><i class="bi bi-building" aria-hidden="true"></i>{{ teacher.organisation.name }}</p>
           </div>
         </div>
-        <form v-if="teacherBeta" method="post" action="/teacher/onboarding" class="teacher-account__restart-form">
-          <input type="hidden" name="_token" :value="csrfToken">
-          <input type="hidden" name="action" value="restart">
-          <button class="btn btn-outline-secondary btn-sm teacher-account__restart" :aria-label="t('beta_setup.restart')">
-            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
-            <span>{{ t('beta_setup.restart') }}</span>
-          </button>
-        </form>
       </section>
 
       <section

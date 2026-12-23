@@ -193,7 +193,8 @@ class BetaTeacherOnboardingTest extends TestCase
         $this->assertCount(7, BetaTeacherOnboarding::state($teacher->fresh())['dismissed']);
         $other = $this->teacher();
         $this->assertSame([], BetaTeacherOnboarding::state($other)['dismissed']);
-        $this->actingAs($teacher->fresh())->get('/profile')->assertOk()->assertSee('Restart teacher guidance');
+        $profile = $this->actingAs($teacher->fresh())->get('/profile')->assertOk();
+        $profile->assertDontSee('action="restart"', false);
         $this->post('/teacher/onboarding', ['action' => 'restart'])->assertRedirect(route('teacher.dashboard'));
         $state = BetaTeacherOnboarding::state($teacher->fresh());
         $this->assertSame([], $state['dismissed']);

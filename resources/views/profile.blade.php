@@ -186,13 +186,6 @@
     @endphp
 
     <section class="container-fluid shell profile-page" v-pre>
-        @if (\App\Support\TeacherBeta::enforced() && $user->isTeacher())
-            <form method="POST" action="{{ route('teacher.onboarding.update') }}" class="mb-3">
-                @csrf
-                <input type="hidden" name="action" value="restart">
-                <button class="btn btn-outline-secondary btn-sm">{{ __('ui.beta_restart_guidance') }}</button>
-            </form>
-        @endif
         @include('partials.individual-account-body')
     </section>
 
