@@ -1,0 +1,98 @@
+/* Assignment / task detail modals — TeacherDialog teleports to <body>, not inside [data-platform-shell]. */
+body.teacher-page .teacher-dialog.teacher-homework-detail,
+body.teacher-page .teacher-dialog.teacher-task-detail-dialog {
+  --td-assignment-pad-x: 48px;
+  --td-assignment-pad-header-top: 26px;
+  --td-assignment-pad-header-bottom: 18px;
+  --td-assignment-pad-body-top: 32px;
+  --td-assignment-pad-body-bottom: 40px;
+  --td-assignment-pad-footer-top: 18px;
+  --td-assignment-pad-footer-bottom: calc(22px + env(safe-area-inset-bottom));
+}
+
+body.teacher-page .teacher-dialog.teacher-homework-detail .modal-dialog,
+body.teacher-page .teacher-dialog.teacher-task-detail-dialog .modal-dialog {
+  width: min(820px, calc(100vw - 96px)) !important;
+  max-width: min(820px, calc(100vw - 96px)) !important;
+}
+
+body.teacher-page .teacher-dialog.teacher-homework-detail :is(.modal-header, .teacher-dialog__header.is-inline),
+body.teacher-page .teacher-dialog.teacher-task-detail-dialog :is(.modal-header, .teacher-dialog__header.is-inline) {
+  padding: var(--td-assignment-pad-header-top) var(--td-assignment-pad-x) var(--td-assignment-pad-header-bottom) !important;
+  gap: 10px 14px !important;
+}
+
+body.teacher-page .teacher-dialog.teacher-homework-detail .modal-body,
+body.teacher-page .teacher-dialog.teacher-task-detail-dialog .modal-body {
+  padding: var(--td-assignment-pad-body-top) var(--td-assignment-pad-x) var(--td-assignment-pad-body-bottom) !important;
+}
+
+body.teacher-page .teacher-dialog.teacher-homework-detail .modal-footer,
+body.teacher-page .teacher-dialog.teacher-task-detail-dialog .modal-footer {
+  padding: var(--td-assignment-pad-footer-top) var(--td-assignment-pad-x) var(--td-assignment-pad-footer-bottom) !important;
+  gap: 12px;
+}
+
+body.teacher-page .teacher-dialog.teacher-homework-detail .modal-content,
+body.teacher-page .teacher-dialog.teacher-task-detail-dialog .modal-content {
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+body.teacher-page .teacher-dialog.teacher-homework-detail .teacher-task-breakdown,
+body.teacher-page .teacher-dialog.teacher-task-detail-dialog .teacher-task-breakdown {
+  gap: 22px;
+  padding: 0;
+}
+
+body.teacher-page .teacher-dialog.teacher-homework-detail .teacher-task-breakdown__timeline-panel,
+body.teacher-page .teacher-dialog.teacher-task-detail-dialog .teacher-task-breakdown__timeline-panel {
+  padding-inline: 4px;
+}
+
+body.teacher-page .teacher-dialog.teacher-homework-detail .teacher-task-breakdown__timeline li,
+body.teacher-page .teacher-dialog.teacher-task-detail-dialog .teacher-task-breakdown__timeline li {
+  padding-inline: 12px;
+}
+
+body.teacher-page .teacher-dialog.teacher-homework-detail .teacher-task-breakdown__meta > div,
+body.teacher-page .teacher-dialog.teacher-task-detail-dialog .teacher-task-breakdown__meta > div {
+  padding: 14px 18px;
+}
+
+@media (max-width: 991.98px) {
+  body.teacher-page .teacher-dialog.teacher-homework-detail,
+  body.teacher-page .teacher-dialog.teacher-task-detail-dialog {
+    --td-assignment-pad-x: 28px;
+    --td-assignment-pad-header-top: 20px;
+    --td-assignment-pad-header-bottom: 14px;
+    --td-assignment-pad-body-top: 26px;
+    --td-assignment-pad-body-bottom: 34px;
+    --td-assignment-pad-footer-top: 16px;
+    --td-assignment-pad-footer-bottom: calc(18px + env(safe-area-inset-bottom));
+  }
+
+  body.teacher-page .teacher-dialog.teacher-homework-detail .modal-dialog,
+  body.teacher-page .teacher-dialog.teacher-task-detail-dialog .modal-dialog {
+    width: min(760px, calc(100vw - 40px)) !important;
+    max-width: min(760px, calc(100vw - 40px)) !important;
+  }
+}
+
+/* teacher-mobile-polish ships tighter sheet padding; restore generous inset on phones. */
+@media (max-width: 991.98px) {
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"])
+    .teacher-dialog--full-mobile:is(.teacher-homework-detail, .teacher-task-detail-dialog) :is(.modal-header, .teacher-dialog__header.is-inline) {
+    padding: max(16px, env(safe-area-inset-top, 0px)) 26px 14px !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"])
+    .teacher-dialog--full-mobile:is(.teacher-homework-detail, .teacher-task-detail-dialog) .modal-body {
+    padding: 24px 26px 34px !important;
+  }
+
+  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"])
+    .teacher-dialog--full-mobile:is(.teacher-homework-detail, .teacher-task-detail-dialog) .modal-footer {
+    padding: 16px 26px max(18px, env(safe-area-inset-bottom)) !important;
+  }
+}

@@ -3459,13 +3459,13 @@
 @media (max-width: 991.98px) {
   html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"])
     .teacher-dialog--full-mobile:is(.teacher-homework-detail, .teacher-task-detail-dialog) .modal-header.is-inline {
-    padding: max(14px, env(safe-area-inset-top, 0px)) 20px 12px !important;
+    padding: max(16px, env(safe-area-inset-top, 0px)) 24px 14px !important;
     gap: 8px 12px !important;
   }
 
   html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"])
     .teacher-dialog--full-mobile:is(.teacher-homework-detail, .teacher-task-detail-dialog) .modal-body {
-    padding: 8px 20px 28px !important;
+    padding: 22px 24px 32px !important;
     gap: 0 !important;
     overflow-y: auto !important;
     -webkit-overflow-scrolling: touch;
