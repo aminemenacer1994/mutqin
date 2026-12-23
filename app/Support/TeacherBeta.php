@@ -10,28 +10,18 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Teacher-only private beta for beta.mutqin.ai.
+ * Teacher-only private beta helpers.
  *
- * The flag defaults off. Production mutqin.ai is unchanged even when the flag
- * is on, because enforcement also requires the beta host.
+ * Deployed hosts, including beta.mutqin.ai, serve the same public product as
+ * localhost and mutqin.ai. Automated tests can still turn the private-beta
+ * lockdown on with the feature flag.
  */
 final class TeacherBeta
 {
     public static function enabled(): bool
     {
         if (! app()->environment('testing')) {
-            $raw = self::runtimeEnv('MUTQIN_TEACHER_BETA_ENABLED');
-            if ($raw !== null) {
-                return filter_var($raw, FILTER_VALIDATE_BOOL);
-            }
-
-            // Laravel Cloud config:cache can freeze this flag off when the
-            // build did not see the dashboard env var. A deployment whose
-            // APP_URL is the beta host is the beta app.
-            $betaHost = self::configuredHost();
-            if ($betaHost !== '' && self::applicationHost() === $betaHost) {
-                return true;
-            }
+            return false;
         }
 
         return (bool) config('mutqin.teacher_beta.enabled', false);
@@ -200,10 +190,10 @@ final class TeacherBeta
             $host = self::applicationHost();
         }
 
-        // beta.mutqin.ai is this product's teacher beta. A cached
-        // MUTQIN_TEACHER_BETA_ENABLED=false must not bring the public site back.
-        if (! app()->environment('testing') && $host === 'beta.mutqin.ai') {
-            return true;
+        // Live beta.mutqin.ai matches localhost and mutqin.ai: public homepage,
+        // marketing pages, and multi-role registration.
+        if (! app()->environment('testing')) {
+            return false;
         }
 
         if (! self::enabled() || self::host() === '') {

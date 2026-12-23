@@ -31,11 +31,12 @@ return [
     'teacher_features_enabled' => filter_var(env('MUTQIN_TEACHER_FEATURES_ENABLED', false), FILTER_VALIDATE_BOOL),
 
     /*
-     | Private teacher beta for beta.mutqin.ai only.
+     | Private teacher beta helpers, used by automated tests.
      |
-     | Off unless MUTQIN_TEACHER_BETA_ENABLED=true. Enforcement also requires the
-     | request host (or APP_URL, for artisan) to match MUTQIN_TEACHER_BETA_HOST.
-     | Production mutqin.ai stays multi-role even if the flag is copied across.
+     | Deployed hosts, including beta.mutqin.ai, serve the public product.
+     | Off unless MUTQIN_TEACHER_BETA_ENABLED=true in tests. Enforcement also
+     | requires the request host (or APP_URL, for artisan) to match
+     | MUTQIN_TEACHER_BETA_HOST. Production mutqin.ai stays multi-role.
      |
      | Beta deployment (separate database and config cache):
      | APP_URL=https://beta.mutqin.ai

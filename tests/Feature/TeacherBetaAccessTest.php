@@ -46,6 +46,37 @@ class TeacherBetaAccessTest extends TestCase
             ->assertRedirect(route('memorisation'));
     }
 
+    public function test_deployed_beta_host_serves_the_public_homepage_like_mutqin_ai(): void
+    {
+        $this->app['env'] = 'production';
+        $this->useHost('https://beta.mutqin.ai', enabled: true);
+        $this->withServerVariables(['HTTP_HOST' => 'beta.mutqin.ai', 'HTTPS' => 'on']);
+
+        $this->assertFalse(TeacherBeta::enabled());
+        $this->assertFalse(TeacherBeta::enforced());
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('<homepage>', false)
+            ->assertSee('Qur’an memorisation, revision, and AI recitation', false)
+            ->assertDontSee('class="auth-heading">Create your account', false);
+
+        $this->get('/pricing')->assertOk();
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('data-public-register="1"', false)
+            ->assertDontSee('class="app-navbar-beta-badge"', false);
+        $this->get('/register')
+            ->assertOk()
+            ->assertSee(__('ui.create_account'), false)
+            ->assertDontSee('name="account_role" value="teacher"', false);
+
+        $this->get('/robots.txt')
+            ->assertOk()
+            ->assertSee("Allow: /\n", false)
+            ->assertDontSee("Disallow: /\n", false);
+    }
+
     public function test_beta_host_stays_open_until_the_feature_flag_is_enabled(): void
     {
         config([
