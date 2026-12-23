@@ -11,7 +11,7 @@ function dashboard() {
   const response = new Promise((yes, no) => { resolve = yes; reject = no })
   const state = Object.fromEntries(Object.entries({ sessionExpired: false, overview: null, overviewRefreshing: false, loading: true, error: false, overviewError: '', failureKind: '', chartDays: 30 }).map(([key, value]) => [key, { value }]))
   const context = vm.createContext({
-    ...state, overviewRequestId: 0, overviewPromise: null, teacherUserId: { value: 1 },
+    ...state, overviewRequestId: 0, overviewPromise: null, teacherUserId: { value: 1 }, view: { value: 'overview' },
     navCache: { touch() {} }, pushAppToast() {},
     learningApi: { getTeacherOverview: () => { calls++; return response } },
     loadAttentionPreview: async () => {}, classifyRequestFailure: () => 'network',

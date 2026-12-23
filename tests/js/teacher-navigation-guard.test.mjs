@@ -6,7 +6,8 @@ const dashboard = readFileSync(new URL('../../resources/js/views/TeacherDashboar
 
 const bootstrap = source.slice(source.indexOf('async function bootstrapData'), source.indexOf('function onHistoryNavigation'))
 assert.match(bootstrap, /const epoch = navigationEpoch/, 'A page load records the navigation it started with')
-assert.ok(bootstrap.indexOf('await loadOverview()') < bootstrap.indexOf('epoch !== navigationEpoch'), 'A newer navigation cancels the startup load')
+assert.match(bootstrap, /await Promise\.all/, 'Startup requests for the current view run in parallel')
+assert.ok(bootstrap.indexOf('await Promise.all') < bootstrap.indexOf('epoch !== navigationEpoch'), 'A newer navigation cancels the startup load')
 assert.ok(bootstrap.lastIndexOf('epoch !== navigationEpoch') < bootstrap.indexOf('await loadProfile'), 'A startup profile load does not run after the teacher has moved on')
 
 assert.match(source, /function openView[\s\S]*?noteNavigation\(\)/, 'Choosing a page counts as navigation')

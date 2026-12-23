@@ -59,7 +59,7 @@ export function useTeacherDashboard(authRef) {
   const formatterLocale = computed(() => unwrapLocale(locale.value ?? locale))
 
   const view = ref(authRef?.teacher_beta ? 'assignments' : 'overview')
-  const loading = ref(true)
+  const loading = ref(view.value === 'overview')
   const error = ref(false)
   const failureKind = ref('failure')
   const sessionExpired = ref(false)
@@ -130,6 +130,7 @@ export function useTeacherDashboard(authRef) {
   let navigationEpoch = 0
   let overviewRequestId = 0
   let overviewPromise = null
+  let rosterPromise = null
   let assignmentRequestId = 0
   const navCache = createResourceCache()
 
@@ -318,7 +319,7 @@ export function useTeacherDashboard(authRef) {
     if (quiet && (!overview.value || overviewRefreshing.value)) return
     const requestId = ++overviewRequestId
     overviewRefreshing.value = true
-    if (!quiet) {
+    if (!quiet && view.value === 'overview') {
       loading.value = !overview.value
       overviewError.value = ''
       error.value = false
@@ -328,7 +329,7 @@ export function useTeacherDashboard(authRef) {
       if (requestId !== overviewRequestId || sessionExpired.value) return
       overview.value = payload
       navCache.touch(`overview:${chartDays.value}`)
-      await loadAttentionPreview()
+      void loadAttentionPreview()
       if (quiet) overviewError.value = ''
       error.value = false
     } catch (err) {
@@ -617,26 +618,38 @@ export function useTeacherDashboard(authRef) {
     }
   }
 
-  async function loadAssignmentRoster() {
+  async function fetchAssignmentRoster() {
     try {
       const roster = []
-      let page = 1
-      let lastPage = 1
-      do {
-        const payload = await learningApi.getTeacherStudents({ page, per_page: 50 })
-        roster.push(...(payload.data || []))
-        lastPage = Number(payload.meta?.last_page || 1)
-        page += 1
-      } while (page <= lastPage)
+      const first = await learningApi.getTeacherStudents({ page: 1, per_page: 50 })
+      roster.push(...(first.data || []))
+      const lastPage = Number(first.meta?.last_page || 1)
+      if (lastPage > 1) {
+        const pages = await Promise.all(
+          Array.from({ length: lastPage - 1 }, (_, index) => (
+            learningApi.getTeacherStudents({ page: index + 2, per_page: 50 })
+          )),
+        )
+        pages.forEach((payload) => roster.push(...(payload.data || [])))
+      }
       assignmentRoster.value = roster
       reconcileRecentStudents()
       navCache.touch('roster')
+      if (!studentsLoaded.value && roster.length && (view.value === 'messages' || view.value === 'assignments')) {
+        studentsLoaded.value = true
+      }
     } catch (err) {
       if (!sessionExpired.value) pushAppToast({ kind: 'info', message: teacherErrorMessage(err, t, { purpose: 'load' }) })
       // The currently loaded student list remains available if the roster refresh fails.
       if (!assignmentRoster.value.length) assignmentRoster.value = students.value
       reconcileRecentStudents()
     }
+  }
+
+  function loadAssignmentRoster() {
+    if (rosterPromise) return rosterPromise
+    rosterPromise = fetchAssignmentRoster().finally(() => { rosterPromise = null })
+    return rosterPromise
   }
 
   function maybeLoadAssignmentRoster(force = false) {
@@ -1294,16 +1307,28 @@ export function useTeacherDashboard(authRef) {
     )
   }
 
+  function bootstrapLoadsForView(currentView) {
+    const jobs = []
+    if (!navCache.fresh(`overview:${chartDays.value}`)) jobs.push(loadOverview())
+    if (currentView === 'students') {
+      jobs.push(loadStudents(1))
+      if (!navCache.fresh('roster')) jobs.push(loadAssignmentRoster())
+    } else if (currentView === 'assignments') {
+      jobs.push(loadAssignments())
+      jobs.push(loadAssignmentRoster())
+    } else if (currentView === 'messages') {
+      jobs.push(loadAssignmentRoster())
+    } else if (currentView === 'settings') {
+      jobs.push(loadTeacherGroups())
+    }
+    return jobs
+  }
+
   async function bootstrapData() {
     const epoch = navigationEpoch
-    if (!navCache.fresh(`overview:${chartDays.value}`)) await loadOverview()
+    const jobs = bootstrapLoadsForView(view.value)
+    if (jobs.length) await Promise.all(jobs)
     if (sessionExpired.value || epoch !== navigationEpoch) return
-    if (['students', 'assignments', 'messages'].includes(view.value)) await loadStudents(1)
-    if (sessionExpired.value || epoch !== navigationEpoch) return
-    if (view.value === 'assignments') await Promise.all([loadAssignments(), loadAssignmentRoster()])
-    if (view.value === 'messages') await loadAssignmentRoster()
-    if (sessionExpired.value || epoch !== navigationEpoch) return
-    if (view.value === 'settings') await loadTeacherGroups()
     const params = new URLSearchParams(window.location.search)
     if (sessionExpired.value || epoch !== navigationEpoch) return
     if (view.value === 'student' && params.get('student')) {

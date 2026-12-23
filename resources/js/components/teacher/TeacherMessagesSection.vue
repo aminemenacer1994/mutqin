@@ -60,9 +60,12 @@
     <p v-if="!mobileShell && activeTab === 'parents'" class="teacher-messages-desk__hint">{{ messagesDeskHint }}</p>
 
     <TeacherSectionPane v-if="loading && !students.length" flat>
-      <div class="teacher-skeletons" role="status">
+      <div class="teacher-skeletons teacher-skeletons--loading" role="status" aria-live="polite" aria-busy="true">
+        <p class="teacher-loading-inline teacher-workspace-skeleton__lead">
+          <span class="app-status__spinner" aria-hidden="true"></span>
+          <span>{{ t('teacher.loading') }}</span>
+        </p>
         <div v-for="n in 4" :key="n" class="teacher-skeleton"></div>
-        <span class="visually-hidden">{{ t('teacher.loading') }}</span>
       </div>
     </TeacherSectionPane>
 

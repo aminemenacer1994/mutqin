@@ -13059,6 +13059,29 @@ html[data-theme="dark"] .teacher-progress__meter > span { background: #3dbe86; }
 .teacher-skeleton { height: 100px; border-radius: 12px; background: var(--surface-soft); animation: teacher-pulse 1.5s ease-in-out infinite; }
 @keyframes teacher-pulse { 50% { opacity: .5; } }
 .teacher-workspace-skeleton { display: grid; gap: 16px; width: 100%; min-width: 0; }
+.teacher-workspace-skeleton__lead {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--teacher-text-soft);
+  font-size: 14px;
+}
+.teacher-workspace-skeleton__lead .app-status__spinner,
+.teacher-loading-inline .app-status__spinner {
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 999px;
+  border: 2px solid color-mix(in srgb, var(--accent, #bd8c58) 28%, transparent);
+  border-top-color: var(--accent, #bd8c58);
+  animation: teacher-status-spin 0.8s linear infinite;
+}
+@keyframes teacher-status-spin {
+  to { transform: rotate(360deg); }
+}
+.teacher-skeletons--loading { grid-template-columns: 1fr; }
+.teacher-skeletons--loading .teacher-skeleton { display: none; }
+.teacher-skeletons--loading .teacher-workspace-skeleton__lead { margin-bottom: 4px; }
 .teacher-workspace-skeleton--learner-task-rows,
 .teacher-workspace-skeleton--metrics { gap: 12px; }
 .teacher-workspace-skeleton__kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
@@ -13110,7 +13133,9 @@ html[data-theme="dark"] .teacher-progress__meter > span { background: #3dbe86; }
 }
 @media (prefers-reduced-motion: reduce), (html[data-reduce-motion="1"]) {
   .teacher-skeleton,
-  .teacher-workspace-skeleton .teacher-skeleton {
+  .teacher-workspace-skeleton .teacher-skeleton,
+  .teacher-workspace-skeleton__lead .app-status__spinner,
+  .teacher-loading-inline .app-status__spinner {
     animation: none;
     opacity: .78;
   }

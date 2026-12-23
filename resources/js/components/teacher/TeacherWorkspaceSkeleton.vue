@@ -8,6 +8,10 @@
     :aria-label="ariaLabel"
   >
     <span class="visually-hidden">{{ ariaLabel }}</span>
+    <p class="teacher-workspace-skeleton__lead" aria-hidden="true">
+      <span class="app-status__spinner"></span>
+      <span>{{ ariaLabel }}</span>
+    </p>
 
     <template v-if="variant === 'overview'">
       <div class="teacher-workspace-skeleton__kpis" aria-hidden="true">
