@@ -27,10 +27,11 @@ assert.doesNotMatch(adminNav, /id: 'messages'/, 'Messages removed from admin nav
 const mainNav = constants.match(/export const TEACHER_NAV = \[[\s\S]*?\]/)?.[0] || ''
 assert.match(mainNav, /id: 'plans'/, 'Learning plans stay in desktop primary nav')
 assert.match(mainNav, /id: 'messages'/, 'Messages in primary nav')
-assert.match(mainNav, /mobile: false/, 'Secondary destinations hidden from mobile bottom bar')
+assert.doesNotMatch(mainNav, /mobile: false/, 'Plans are available on mobile bottom bar')
 assert.doesNotMatch(mainNav, /id: 'attendance'/, 'Attendance removed from primary nav')
 
-assert.match(constants, /overview.*students.*assignments.*messages/s, 'Mobile primary matches Home / Students / Tasks / Messages')
+assert.match(constants, /overview.*students.*assignments.*messages.*plans/s, 'Mobile primary includes plans')
+assert.match(constants, /export function teacherMobileMoreNav\(\) \{\s*return \[\]\s*\}/s, 'Plans no longer live in the mobile More sheet')
 
 assert.match(nav, /adminItems/, 'TeacherNav accepts admin items')
 assert.match(nav, /adminIcon/, 'Admin toggle icon configurable')

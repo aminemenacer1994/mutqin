@@ -62,7 +62,10 @@ export function useTeacherDashboard(authRef) {
   const loading = ref(view.value === 'overview')
   const error = ref(false)
   const failureKind = ref('failure')
-  const sessionExpired = ref(false)
+  const sessionExpired = ref(
+    typeof document !== 'undefined'
+      && document.documentElement?.dataset?.teacherSessionExpired === '1',
+  )
   const formError = ref('')
   const overview = ref(null)
   const chartDays = ref(30)

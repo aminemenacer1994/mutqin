@@ -187,6 +187,20 @@ const MemorisationBootFallback = {
     },
 };
 
+const WorkspacePageBootFallback = {
+    computed: {
+        loadingTitle() {
+            return this.t('common.status.loadingTitle');
+        },
+        loadingDesc() {
+            return this.t('teacher.loading');
+        },
+    },
+    render() {
+        return bootFallbackVnode(this.loadingTitle, this.loadingDesc);
+    },
+};
+
 /**
  * Lazy page/component with loading + recoverable error UI and deploy-safe
  * ChunkLoadError recovery (at most one controlled reload).
@@ -194,6 +208,47 @@ const MemorisationBootFallback = {
  * @param {() => Promise<any>} importer
  * @param {{ feature?: string, loadingComponent?: object, delay?: number }} [options]
  */
+/** Normalise `import()` of a Vue SFC across webpack interop shapes. */
+function resolveVueSfcDefault(mod) {
+    if (!mod) return mod;
+    const candidate = mod.default ?? mod;
+    return candidate && typeof candidate === 'object' && candidate.default ? candidate.default : candidate;
+}
+
+/**
+ * @param {() => Promise<unknown>} importer
+ * @param {string} feature
+ */
+async function loadWorkspacePageModule(importer, feature) {
+    const mod = await wrapChunkImport(importer, { feature });
+    return resolveVueSfcDefault(mod);
+}
+
+/**
+ * Start loading a signed-in workspace chunk immediately, but mount the page
+ * island without waiting — avoids a blank #mainContent while app.js fetches
+ * teacher/parent code after deploy.
+ *
+ * @param {() => Promise<unknown>} importer
+ * @param {string} feature
+ */
+function eagerWorkspacePage(importer, feature) {
+    let modulePromise = null;
+    const load = () => {
+        if (!modulePromise) {
+            modulePromise = loadWorkspacePageModule(importer, feature);
+        }
+        return modulePromise;
+    };
+    return defineAsyncComponent({
+        loader: () => load(),
+        loadingComponent: WorkspacePageBootFallback,
+        errorComponent: PageLoadError,
+        delay: 0,
+        timeout: 120000,
+    });
+}
+
 function lazyPage(importer, options = {}) {
     const feature = options.feature || 'page';
     return defineAsyncComponent({
@@ -428,42 +483,50 @@ async function bootstrapApp() {
         locale: i18n?.global?.locale?.value,
     });
 
-    // /teacher: load the dashboard chunk before mount so UI updates ship with the
-    // same refresh as app.js (avoids a stale lazy chunk after deploy).
+    // Kick off workspace chunks before mount (same deploy freshness as awaiting
+    // the import) but still paint loading UI via eagerWorkspacePage.
     let TeacherDashboardComponent = TeacherDashboard;
     if (typeof document !== 'undefined' && document.querySelector('teacher-dashboard')) {
-        const mod = await import(
-            /* webpackChunkName: "teacher-dashboard" */
-            './views/TeacherDashboard.vue'
+        TeacherDashboardComponent = eagerWorkspacePage(
+            () => import(
+                /* webpackChunkName: "teacher-dashboard" */
+                './views/TeacherDashboard.vue'
+            ),
+            'teacher-dashboard',
         );
-        TeacherDashboardComponent = mod.default;
     }
 
     let ParentDashboardComponent = ParentDashboard;
     if (typeof document !== 'undefined' && document.querySelector('parent-dashboard')) {
-        const mod = await import(
-            /* webpackChunkName: "parent-dashboard" */
-            './views/ParentDashboard.vue'
+        ParentDashboardComponent = eagerWorkspacePage(
+            () => import(
+                /* webpackChunkName: "parent-dashboard" */
+                './views/ParentDashboard.vue'
+            ),
+            'parent-dashboard',
         );
-        ParentDashboardComponent = mod.default;
     }
 
     let ParentInvitationComponent = ParentInvitation;
     if (typeof document !== 'undefined' && document.querySelector('parent-invitation')) {
-        const mod = await import(
-            /* webpackChunkName: "parent-invitation" */
-            './views/ParentInvitation.vue'
+        ParentInvitationComponent = eagerWorkspacePage(
+            () => import(
+                /* webpackChunkName: "parent-invitation" */
+                './views/ParentInvitation.vue'
+            ),
+            'parent-invitation',
         );
-        ParentInvitationComponent = mod.default;
     }
 
     let ParentLinkRedeemComponent = ParentLinkRedeem;
     if (typeof document !== 'undefined' && document.querySelector('parent-link-redeem')) {
-        const mod = await import(
-            /* webpackChunkName: "parent-link-redeem" */
-            './views/ParentLinkRedeem.vue'
+        ParentLinkRedeemComponent = eagerWorkspacePage(
+            () => import(
+                /* webpackChunkName: "parent-link-redeem" */
+                './views/ParentLinkRedeem.vue'
+            ),
+            'parent-link-redeem',
         );
-        ParentLinkRedeemComponent = mod.default;
     }
 
     installErrorTracking(null);

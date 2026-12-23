@@ -3868,7 +3868,7 @@
   }
 
   html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-dialog--full-mobile:is(.teacher-plan-dialog, .teacher-task-dialog):not(.teacher-homework-detail):not(.teacher-task-detail-dialog) > .modal-dialog {
-    max-height: calc(100dvh - max(20px, var(--teacher-safe-top, env(safe-area-inset-top, 0px))) - env(safe-area-inset-bottom, 0px)) !important;
+    max-height: calc(100dvh - env(safe-area-inset-bottom, 0px) - 20px) !important;
     margin: 0 auto !important;
   }
 
@@ -3886,7 +3886,7 @@
   }
 
   html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-dialog--full-mobile.teacher-plan-dialog:not(.is-flow) > .modal-dialog {
-    max-height: calc(100dvh - max(20px, var(--teacher-safe-top, env(safe-area-inset-top, 0px))) - env(safe-area-inset-bottom, 0px)) !important;
+    max-height: calc(100dvh - env(safe-area-inset-bottom, 0px) - 20px) !important;
     margin: 0 auto !important;
   }
 

@@ -276,6 +276,11 @@
         />
     </div>
   </div>
+<main v-else-if="!featuresEnabled" class="teacher-sign-in-state" role="alert">
+  <h1>{{ t('common.status.bootErrorTitle') }}</h1>
+  <p class="teacher-sign-in-state__lead">{{ t('common.status.bootErrorDesc') }}</p>
+  <button type="button" class="btn btn-primary" @click="reloadWorkspace">{{ t('common.status.retry') }}</button>
+</main>
 <TeacherSignInState v-if="sessionExpired" />
 </template>
 
@@ -463,6 +468,9 @@ export default {
       { immediate: true },
     )
 
+    function reloadWorkspace() {
+      window.location.reload()
+    }
     const onSessionExpired = () => {
       markTeacherSessionExpiredUi()
       dashboard.sessionExpired.value = true
@@ -637,6 +645,7 @@ export default {
       onStudentImportFinished,
       onArchiveStudent,
       onRestoreStudent,
+      reloadWorkspace,
     }
   },
 }

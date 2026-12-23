@@ -7,5 +7,17 @@
             Teacher UI styles are missing. Run <code>npx mix</code>, then hard-refresh this page.
         </div>
     @endif
-    <teacher-dashboard :auth='@json($auth)'></teacher-dashboard>
+    <teacher-dashboard :auth='@json($auth)'>
+        <div class="memorisation-boot-fallback" role="status" aria-live="polite">
+            <div class="memorisation-boot-card">
+                <div class="memorisation-boot-card__icon" aria-hidden="true">
+                    <i class="bi bi-hourglass-split"></i>
+                </div>
+                <div class="memorisation-boot-card__copy">
+                    <strong>Loading teacher workspace</strong>
+                    <p>Please wait…</p>
+                </div>
+            </div>
+        </div>
+    </teacher-dashboard>
 @endsection
