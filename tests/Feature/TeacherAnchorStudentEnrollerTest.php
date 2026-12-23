@@ -20,17 +20,17 @@ class TeacherAnchorStudentEnrollerTest extends TestCase
     {
         parent::setUp();
         $this->enableTeacherFeatures();
-        config()->set('mutqin.teacher_anchor_student_emails', ['menacer72@gmail.com']);
+        config()->set('mutqin.teacher_anchor_student_emails', ['anchor.demo@example.com']);
     }
 
     public function test_anchor_student_is_visible_to_every_organisation_network_teacher(): void
     {
         $this->seed(OrganisationNetworkSeeder::class);
 
-        $anchor = User::query()->where('email', 'menacer72@gmail.com')->first();
+        $anchor = User::query()->where('email', 'anchor.demo@example.com')->first();
         $this->assertNotNull($anchor);
         $this->assertSame('student', $anchor->account_role->value);
-        $this->assertSame('Amine Menacer', $anchor->name);
+        $this->assertSame('Demo Student', $anchor->name);
 
         $access = app(StudentAccessAuthorizer::class);
         foreach (OrganisationNetworkCatalog::networks() as $network) {
@@ -39,7 +39,7 @@ class TeacherAnchorStudentEnrollerTest extends TestCase
                 $this->assertNotNull($teacher);
                 $this->assertTrue(
                     $access->authorizedStudentIds($teacher)->contains((int) $anchor->id),
-                    "Expected {$teacherDefinition['email']} to see menacer72@gmail.com"
+                    "Expected {$teacherDefinition['email']} to see anchor.demo@example.com"
                 );
                 $this->assertSame(0, TeacherAttendanceRecord::query()
                     ->where('teacher_id', $teacher->id)
@@ -51,11 +51,10 @@ class TeacherAnchorStudentEnrollerTest extends TestCase
 
     public function test_existing_individual_super_admin_keeps_personal_progress_account(): void
     {
-        $anchor = User::factory()->create([
+        $anchor = User::factory()->admin()->create([
             'email' => 'menacer72@gmail.com',
             'name' => 'Amine Menacer',
             'account_role' => 'individual',
-            'is_admin' => true,
             'email_verified_at' => now(),
         ]);
         config()->set('mutqin.admin_emails', ['menacer72@gmail.com']);
@@ -66,12 +65,12 @@ class TeacherAnchorStudentEnrollerTest extends TestCase
         $this->assertSame('individual', $anchor->account_role->value);
         $this->assertNull($anchor->organisation_id);
         $this->assertTrue($anchor->is_admin);
-        $this->assertGreaterThan(0, $anchor->groupMemberships()->count());
+        $this->assertSame(0, $anchor->groupMemberships()->count());
 
         $access = app(StudentAccessAuthorizer::class);
         $teacher = User::query()->where('account_role', 'teacher')->first();
         $this->assertNotNull($teacher);
-        $this->assertTrue($access->authorizedStudentIds($teacher)->contains((int) $anchor->id));
+        $this->assertFalse($access->authorizedStudentIds($teacher)->contains((int) $anchor->id));
     }
 
     public function test_teacher_demo_seeder_leaves_personal_student_account_untouched(): void

@@ -124,7 +124,7 @@ return [
      */
     'teacher_anchor_student_emails' => array_values(array_filter(array_map(
         static fn (string $email): string => strtolower(trim($email)),
-        explode(',', (string) env('MUTQIN_TEACHER_ANCHOR_STUDENT_EMAILS', 'menacer72@gmail.com'))
+        explode(',', (string) env('MUTQIN_TEACHER_ANCHOR_STUDENT_EMAILS', ''))
     ))),
 
     /*

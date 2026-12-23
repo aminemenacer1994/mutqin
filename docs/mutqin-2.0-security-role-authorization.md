@@ -1,13 +1,20 @@
 # MUTQIN 2.0 — Security and role authorisation audit
 
-**Date:** 2026-11-30  
+**Date:** 2026-12-23 (RBAC audit pass) · prior: 2026-11-30  
 **Scope:** Teacher, student (connected), and parent platforms; guardian invitations; audio and PDF reports; feature flags; platform (role) switching.
 
 ## Executive summary
 
 Server-side authorisation is **centralised** on relationship authorizers (`StudentAccessAuthorizer`, `ParentAccessAuthorizer`), Laravel policies for institution/import objects, and a consistent **404-for-unauthorised** pattern on student-scoped teacher and parent APIs (avoids account enumeration). Platform switching (`PlatformContextResolver`) only changes navigation context; **APIs still enforce account roles and relationship grants**.
 
-This pass added `tests/Feature/EcosystemRoleAuthorizationTest.php` as a cross-role regression matrix. Existing suites already cover most sensitive paths (see test map below). **No new production code defects** were found in routes audited for this pass; remaining risks are operational (feature flags, subscription bypass env) and planned product work (invitation-only public teacher registration).
+`tests/Feature/EcosystemRoleAuthorizationTest.php` is the cross-role regression matrix (extended Dec 2026 with homework review, 401, individual, and parent messaging cases). Existing suites cover most sensitive paths (see test map below).
+
+**Fixes in this pass (server-side only, no UI change):**
+- `EnsureLearnerTeacherSectionEnabled` returns **401** for unauthenticated callers (was 404).
+- Teacher homework review endpoints call `TeacherAssignmentService::abortUnlessTeacherManagesRecipient()` **before** request validation so cross-teacher probes get **404**, not **422** field errors.
+- Parent child `progress` works when `MUTQIN_PARENT_FEATURES_ENABLED` is on and teacher features are off (`ComparableWordingAttemptQuery` no longer loads the full learner circle / learning plans).
+
+Remaining risks are operational (feature flags, subscription bypass env) and planned product work (invitation-only public teacher registration).
 
 ---
 

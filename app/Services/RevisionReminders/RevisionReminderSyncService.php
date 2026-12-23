@@ -562,12 +562,13 @@ final class RevisionReminderSyncService
             ->whereIn('status', RevisionReminderStatus::openValues())
             ->get();
 
+        $progressByKey = MemorisationProgress::query()
+            ->where('user_id', $user->id)
+            ->get(['surah_number', 'ayah_number', 'metadata'])
+            ->keyBy(fn (MemorisationProgress $row) => (int) $row->surah_number.':'.(int) $row->ayah_number);
+
         foreach ($progressReminders as $reminder) {
-            $progress = MemorisationProgress::query()
-                ->where('user_id', $user->id)
-                ->where('surah_number', $reminder->surah_number)
-                ->where('ayah_number', $reminder->ayah_start)
-                ->first();
+            $progress = $progressByKey->get((int) $reminder->surah_number.':'.(int) $reminder->ayah_start);
             if (! $progress) {
                 continue;
             }

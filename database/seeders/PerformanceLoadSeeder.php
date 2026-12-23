@@ -50,6 +50,7 @@ class PerformanceLoadSeeder extends Seeder
             $this->seedAiAttempts($user);
             $this->seedNotes($user);
             $this->seedSyncState($user, $ayahsPerUser);
+            $this->warmAchievementSnapshot($user);
         }
 
         $this->command?->info('Performance load seed complete.');
@@ -63,6 +64,12 @@ class PerformanceLoadSeeder extends Seeder
         AiReciteAttempt::query()->where('user_id', $user->id)->delete();
         AyahNote::query()->where('user_id', $user->id)->delete();
         MemorisationSyncState::query()->where('user_id', $user->id)->delete();
+        \App\Models\UserAchievement::query()->where('user_id', $user->id)->delete();
+    }
+
+    private function warmAchievementSnapshot(User $user): void
+    {
+        app(\App\Services\Achievements\AchievementService::class)->evaluateQuietly($user, 'backfill');
     }
 
     private function seedProgress(User $user, int $count): void

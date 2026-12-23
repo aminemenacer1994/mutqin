@@ -33,8 +33,10 @@ async function smokePage(name, contextOptions) {
 
   page.on('pageerror', error => issues.push(`pageerror: ${error.message}`))
   page.on('console', message => {
+    const text = message.text()
+    if (/PostHog\.js\].*user agent looks like a bot/i.test(text)) return
     if (message.type() === 'error' || message.type() === 'warning') {
-      issues.push(`${message.type()}: ${message.text()}`)
+      issues.push(`${message.type()}: ${text}`)
     }
   })
 
@@ -43,7 +45,8 @@ async function smokePage(name, contextOptions) {
 
     const result = await page.evaluate(() => ({
       ready: !!document.querySelector('.main'),
-      hasSetup: !!document.querySelector('.setup-start-card, .session-rail, .workspace-shell-idle, .workspace-shell-idle-cta, .top-card-session-actions, .action-btn.primary, [data-tour="welcome-start"]'),
+      hasSetup: !!document.querySelector('.setup-start-card, .setup-plan, [data-tour="setup-passage"], .session-rail, .workspace-shell-idle, .workspace-shell-idle-cta, .top-card-session-actions, .action-btn.primary, [data-tour="welcome-start"]')
+        || /step 1 of 2/i.test(document.body.innerText || ''),
       hasWorkspaceShell: !!document.querySelector('.workspace-shell, .session-progress-rail'),
       horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth + 2,
       bodyText: document.body.innerText.slice(0, 300)

@@ -11,6 +11,9 @@ import { attachNetworkFailureEmitter } from '../../utils/networkStatus'
  * helpers so the UI never blocks on the network and autosaves are not spammy.
  */
 
+/** Dedupes overlapping POSTs for the same attempt + blob (e.g. upload retry timer). */
+const inFlightAiReciteAudioUploads = new Map()
+
 function readCsrfToken() {
   const meta = typeof document !== 'undefined'
     ? document.head?.querySelector('meta[name="csrf-token"]')
@@ -586,18 +589,28 @@ export const learningApi = {
   async uploadAiReciteAttemptAudio(attemptId, blob, durationMs = null) {
     const id = Number(attemptId || 0)
     if (id <= 0 || !blob) return null
-    const type = String(blob.type || 'audio/webm')
-    const extension = type.includes('mp4') || type.includes('m4a')
-      ? 'm4a'
-      : (type.includes('ogg') ? 'ogg' : (type.includes('wav') ? 'wav' : (type.includes('mpeg') || type.includes('mp3') ? 'mp3' : 'webm')))
-    const form = new FormData()
-    form.append('audio', blob, `recitation.${extension}`)
-    const elapsed = Number(durationMs)
-    if (Number.isFinite(elapsed) && elapsed > 0) {
-      form.append('duration_ms', String(Math.round(elapsed)))
+    const inflightKey = `${id}:${blob.size || 0}:${String(blob.type || '')}:${Math.round(Number(durationMs) || 0)}`
+    if (inFlightAiReciteAudioUploads.has(inflightKey)) {
+      return inFlightAiReciteAudioUploads.get(inflightKey)
     }
-    const { data } = await http.post(`/ai-recite-attempts/${id}/audio`, form)
-    return data?.audio && typeof data.audio === 'object' ? data.audio : null
+    const uploadPromise = (async () => {
+      const type = String(blob.type || 'audio/webm')
+      const extension = type.includes('mp4') || type.includes('m4a')
+        ? 'm4a'
+        : (type.includes('ogg') ? 'ogg' : (type.includes('wav') ? 'wav' : (type.includes('mpeg') || type.includes('mp3') ? 'mp3' : 'webm')))
+      const form = new FormData()
+      form.append('audio', blob, `recitation.${extension}`)
+      const elapsed = Number(durationMs)
+      if (Number.isFinite(elapsed) && elapsed > 0) {
+        form.append('duration_ms', String(Math.round(elapsed)))
+      }
+      const { data } = await http.post(`/ai-recite-attempts/${id}/audio`, form)
+      return data?.audio && typeof data.audio === 'object' ? data.audio : null
+    })().finally(() => {
+      inFlightAiReciteAudioUploads.delete(inflightKey)
+    })
+    inFlightAiReciteAudioUploads.set(inflightKey, uploadPromise)
+    return uploadPromise
   },
   async saveSession(payload) {
     const { data } = await http.post('/session', payload)

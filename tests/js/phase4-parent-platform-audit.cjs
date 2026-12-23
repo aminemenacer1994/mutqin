@@ -68,7 +68,7 @@ async function auditParent(page, viewport, theme) {
   }, theme)
   await page.waitForTimeout(150)
   const issues = []
-  const shell = page.locator('[data-platform-shell="parent"]')
+  const shell = page.locator('.user-dashboard[data-platform-shell="parent"]')
   if (!(await shell.count())) issues.push('missing parent shell')
   const overflow = await page.evaluate(() => {
     const doc = document.documentElement
@@ -106,7 +106,7 @@ async function main() {
     const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } })
   await login(page, parentEmail)
     await page.goto(`${base}/parent`, { waitUntil: 'domcontentloaded' })
-    await page.locator('[data-platform-shell="parent"]').waitFor({ timeout: 30000 })
+    await page.locator('.user-dashboard[data-platform-shell="parent"]').waitFor({ timeout: 30000 })
     for (const theme of ['light', 'dark', 'ar']) {
       report.parent.push({
         viewport: viewport.name,

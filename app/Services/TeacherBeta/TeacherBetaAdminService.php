@@ -25,10 +25,17 @@ class TeacherBetaAdminService
     public function overview(): array
     {
         $teachers = User::query()
-            ->where('account_role', AccountRole::Teacher->value)
+            ->where(function ($query) {
+                $query->where('account_role', AccountRole::Teacher->value)
+                    ->orWhereHas('accountRoles', function ($roles) {
+                        $roles->where('role', AccountRole::Teacher->value);
+                    });
+            })
             ->orderBy('name')
             ->limit(500)
-            ->get();
+            ->get()
+            ->filter(static fn (User $teacher): bool => TeacherBeta::countsAsProgramTeacher($teacher))
+            ->values();
 
         $rows = $teachers->map(fn (User $teacher) => $this->presentTeacher($teacher))->values();
         $teacherIds = $rows->pluck('id')->map(fn ($id) => (int) $id)->all();

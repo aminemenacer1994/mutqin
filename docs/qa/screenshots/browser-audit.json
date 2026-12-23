@@ -6,12 +6,82 @@
       "page": "csrf-logout",
       "actual": "status 419",
       "expected": "419"
+    },
+    {
+      "browser": "webkit",
+      "page": "http://127.0.0.1:8126/teacher?view=overview&mutqin_chunk_reload=1",
+      "actual": "page.goto: Navigation to \"http://127.0.0.1:8126/teacher?view=assignments\" is interrupted by another navigation to \"http://127.0.0.1:8126/teacher?view=overview&mutqin_chunk_reload=1\"\nCall log:\n  - navigating to \"http://127.0.0.1:8126/teacher?view=assignments\", waiting until \"domcontentloaded\"\n",
+      "screenshot": "docs/qa/screenshots/webkit-failure.png"
     }
   ],
   "consoleErrors": [
     {
       "browser": "chromium",
       "message": "Failed to load resource: the server responded with a status of 419 (unknown status)"
+    },
+    {
+      "browser": "firefox",
+      "message": "[mutqin] api_network JSHandle@object"
+    },
+    {
+      "browser": "firefox",
+      "message": "[mutqin] api_network JSHandle@object"
+    },
+    {
+      "browser": "firefox",
+      "message": "[mutqin] api_network JSHandle@object"
+    },
+    {
+      "browser": "firefox",
+      "message": "[mutqin] api_network JSHandle@object"
+    },
+    {
+      "browser": "firefox",
+      "message": "[mutqin] api_network JSHandle@object"
+    },
+    {
+      "browser": "firefox",
+      "message": "[mutqin] api_network JSHandle@object"
+    },
+    {
+      "browser": "firefox",
+      "message": "[mutqin] api_network JSHandle@object"
+    },
+    {
+      "browser": "firefox",
+      "message": "[mutqin] api_network JSHandle@object"
+    },
+    {
+      "browser": "webkit",
+      "message": "Viewport argument key \"interactive-widget\" not recognized and ignored."
+    },
+    {
+      "browser": "webkit",
+      "message": "/eu-assets.i.posthog.com/array/phc_Cm7udULuWYzxSNvN8CUrJWSWrziXVxSoT79Ax3GbdyFr/config due to access control checks."
+    },
+    {
+      "browser": "webkit",
+      "message": "Viewport argument key \"interactive-widget\" not recognized and ignored."
+    },
+    {
+      "browser": "webkit",
+      "message": "Viewport argument key \"interactive-widget\" not recognized and ignored."
+    },
+    {
+      "browser": "webkit",
+      "message": "Viewport argument key \"interactive-widget\" not recognized and ignored."
+    },
+    {
+      "browser": "webkit",
+      "message": "[mutqin] api_network {name: AxiosError, message: Network Error, stack: @http://127.0.0.1:8126/js/app.js:2:586921, kind: api_network, feature: app}"
+    },
+    {
+      "browser": "webkit",
+      "message": "/127.0.0.1:8126/api/client-errors due to access control checks."
+    },
+    {
+      "browser": "webkit",
+      "message": "Viewport argument key \"interactive-widget\" not recognized and ignored."
     }
   ]
 }

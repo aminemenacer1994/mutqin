@@ -15,21 +15,21 @@ import {
 } from '../../resources/js/scripts/dashboard/studentDashboardNavigation.js'
 import { buildCheckAgainHref, buildReviewHref } from '../../resources/js/scripts/dashboard/progressView.js'
 
-assert.deepEqual(STUDENT_DASHBOARD_PANES, ['home', 'learning', 'messages', 'settings'])
+assert.deepEqual(STUDENT_DASHBOARD_PANES, ['home', 'learning', 'progress', 'messages', 'settings'])
 const nav = studentNavItems({ learning: true, messaging: true })
-assert.deepEqual(nav.map((item) => item.id), ['home', 'learning', 'messages'])
+assert.deepEqual(nav.map((item) => item.id), ['home', 'learning', 'progress', 'messages'])
 assert.deepEqual(
   studentNavItems({ learning: false, messaging: false }).map((item) => item.id),
-  ['home', 'learning'],
+  ['home', 'learning', 'progress'],
 )
-assert.deepEqual(studentNavItems({ messaging: false }).map((item) => item.id), ['home', 'learning'])
+assert.deepEqual(studentNavItems({ messaging: false }).map((item) => item.id), ['home', 'learning', 'progress'])
 assert.ok(nav.every((item) => item.label.startsWith('dashboard.jump_') && item.icon.startsWith('bi ')))
 assert.equal(nav.find((item) => item.id === 'practice'), undefined)
 assert.equal(nav.find((item) => item.id === 'activity'), undefined)
 
 const mobilePrimary = studentMobilePrimaryNav({ learning: true, messaging: true })
-assert.deepEqual(mobilePrimary.map((item) => item.id), ['home', 'learning', 'messages'])
-assert.deepEqual(studentMobilePrimaryNav({ messaging: false }).map((item) => item.id), ['home', 'learning'])
+assert.deepEqual(mobilePrimary.map((item) => item.id), ['home', 'learning', 'progress', 'messages'])
+assert.deepEqual(studentMobilePrimaryNav({ messaging: false }).map((item) => item.id), ['home', 'learning', 'progress'])
 
 const mobileMore = studentMobileMoreNav({ messaging: true, teacherSection: true, savedSessionsHref: '/memorisation?panel=saved' })
 assert.deepEqual(mobileMore.map((item) => item.id), ['teachers', 'saved', 'settings', 'help'])
@@ -42,14 +42,14 @@ assert.equal(normalizeStudentDashboardPane('unknown'), 'home')
 assert.equal(normalizeStudentDashboardPane('practice'), 'home')
 assert.equal(normalizeStudentDashboardPane('activity'), 'learning')
 assert.equal(normalizeStudentDashboardPane('profile'), 'settings')
-assert.equal(normalizeStudentDashboardPane('progress'), 'home')
+assert.equal(normalizeStudentDashboardPane('progress'), 'progress')
 assert.equal(normalizeStudentDashboardPane('messages'), 'messages')
 assert.equal(normalizeStudentDashboardPane('settings'), 'settings')
 assert.equal(studentDashboardPaneFromLocation({ search: '?source=teacher&tab=activity', hash: '' }), 'learning')
 assert.equal(studentDashboardPaneFromLocation({ search: '', hash: '#ai-recite-results' }), 'home')
 assert.equal(studentDashboardPaneFromLocation({ search: '?tab=activity', hash: '#achievements' }), 'home')
 assert.equal(studentDashboardPaneFromLocation({ search: '', hash: '#achievements' }), 'home')
-assert.equal(studentDashboardPaneFromLocation({ search: '?tab=progress', hash: '' }), 'home')
+assert.equal(studentDashboardPaneFromLocation({ search: '?tab=progress', hash: '' }), 'progress')
 assert.equal(studentDashboardPaneFromHistory({ studentDashboardPane: 'learning' }, { search: '?tab=home' }), 'learning')
 
 const nextUrl = studentDashboardUrlForPane({ href: 'https://mutqin.test/progress?source=teacher&group=8#ai-recite-results' }, 'home', { clearContextHash: true })
@@ -59,7 +59,7 @@ assert.equal(historyUrl, '/dashboard?tab=learning')
 assert.equal(studentDashboardReturnHref('/dashboard?source=assignment', 'learning'), '/dashboard?source=assignment&tab=learning')
 assert.deepEqual(studentDashboardHistoryState({ existing: 1 }, 'progress', 320), {
   existing: 1,
-  studentDashboardPane: 'home',
+  studentDashboardPane: 'progress',
   studentDashboardScrollY: 320,
 })
 

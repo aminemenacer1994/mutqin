@@ -32,7 +32,7 @@ async function main() {
     await page.locator('.teacher-hero').waitFor()
     await dismissUpgradeModal(page)
     const roster = await page.evaluate(async () => (await (await fetch('/api/teacher/students?per_page=50')).json()).data)
-    const student = roster.find(row => /org\.demo\./.test(row.email) && row.ai_attempts > 0)
+    const student = roster.find(row => row.ai_attempts > 0 && /(?:org|platform)\.demo\./.test(row.email))
     assert.ok(student, 'A persisted demo student with recitation history is required')
     const routes = [
       ['overview', '/teacher', '.teacher-metric'],

@@ -55,11 +55,22 @@ class ProgressOverviewService
         $memorised = $this->memorisedCount($user);
         $revised = $this->revisedAyahs($user, $from, $to);
         $attempts = $this->validAttempts($user);
-        // Query the selected period independently: an older custom window may
-        // sit entirely behind the newest attempts used for revisit evidence.
-        $periodAttempts = $this->validAttempts($user, $from, $to);
+        $customPeriod = $periodFrom !== null && $periodTo !== null;
+        $periodAttempts = $customPeriod
+            ? $this->validAttempts($user, $from, $to)
+            : $attempts->filter(function (AiReciteAttempt $attempt) use ($from, $to) {
+                $at = $attempt->created_at;
+                if (! $at) {
+                    return false;
+                }
+                $moment = $at instanceof Carbon ? $at : Carbon::parse($at);
+
+                return $moment->betweenIncluded($from, $to);
+            })->values();
         $recited = $this->recitedAyahs($periodAttempts->take(self::ATTEMPT_SCAN_LIMIT), $periodAttempts->count() > self::ATTEMPT_SCAN_LIMIT);
-        $aiChecks = $this->aiCheckCounts($user, $from, $to);
+        $aiChecks = $customPeriod
+            ? $this->aiCheckCounts($user, $from, $to)
+            : $this->aiCheckCountsFromAttempts($attempts, $periodAttempts);
         $evidence = $this->ayahEvidence($attempts);
         $revisit = $this->revisitItems($user, $weaknesses, $dailyRevision, $evidence);
 
@@ -280,6 +291,19 @@ class ProgressOverviewService
             'repeats' => max(0, $occurrences - count($distinct)),
             'capped' => $capped,
             'skipped_only' => count($skippedOnly),
+        ];
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, AiReciteAttempt>  $attempts
+     * @param  \Illuminate\Support\Collection<int, AiReciteAttempt>  $periodAttempts
+     * @return array{total: int, period: int}
+     */
+    private function aiCheckCountsFromAttempts($attempts, $periodAttempts): array
+    {
+        return [
+            'total' => $attempts->count(),
+            'period' => $periodAttempts->count(),
         ];
     }
 

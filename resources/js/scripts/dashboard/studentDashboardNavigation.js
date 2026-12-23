@@ -1,4 +1,4 @@
-export const STUDENT_DASHBOARD_PANES = Object.freeze(['home', 'learning', 'messages', 'settings'])
+export const STUDENT_DASHBOARD_PANES = Object.freeze(['home', 'learning', 'progress', 'messages', 'settings'])
 
 /** Individual accounts use the student shell with these destinations only. */
 export const INDIVIDUAL_DASHBOARD_PANES = Object.freeze(['progress', 'profile'])
@@ -50,7 +50,6 @@ const PANE_ALIASES = Object.freeze({
   my_learning: 'learning',
   activity: 'learning',
   practice: 'home',
-  progress: 'home',
   profile: 'settings',
 })
 
@@ -59,6 +58,7 @@ export function studentNavItems({ messaging = false } = {}) {
   const items = [
     { id: 'home', label: 'dashboard.jump_home', icon: 'bi bi-house' },
     { id: 'learning', label: 'dashboard.jump_learning', mobileLabel: 'dashboard.jump_learning_mobile', icon: 'bi bi-journal-check' },
+    { id: 'progress', label: 'dashboard.jump_progress', mobileLabel: 'dashboard.jump_progress', icon: 'bi bi-graph-up' },
   ]
   if (messaging) {
     items.push({ id: 'messages', label: 'dashboard.jump_messages', icon: 'bi bi-chat-left-text', mobile: false })
@@ -108,6 +108,12 @@ export function studentMobilePrimaryNav({ messaging = false } = {}) {
       label: 'dashboard.jump_learning',
       mobileLabel: 'dashboard.jump_learning_mobile',
       icon: 'bi bi-journal-check',
+    },
+    {
+      id: 'progress',
+      label: 'dashboard.jump_progress',
+      mobileLabel: 'dashboard.jump_progress',
+      icon: 'bi bi-graph-up',
     },
   ]
   if (messaging) {

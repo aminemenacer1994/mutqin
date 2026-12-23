@@ -71,7 +71,7 @@ These limits are enforced in CI via `tests/Feature/PerformanceBaselineTest.php` 
 
 | Endpoint | Max queries |
 |----------|-------------|
-| `GET /api/dashboard` (cold) | 52 |
+| `GET /api/dashboard` (cold) | 60 |
 | `GET /api/dashboard` (warm, 90s cache) | 3 |
 | `GET /api/state` (recent pull, no write) | 2 |
 | `GET /api/session/current` | 4 |

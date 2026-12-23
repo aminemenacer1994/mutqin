@@ -76,10 +76,21 @@ describe('audio playback guards', () => {
     )
   })
 
-  it('does not cache CDN audio in the service worker', () => {
+  it('serves offline audio cache-first then network without stale API interception', () => {
     assert.match(
       swSource,
-      /if \(isAudio \|\| url\.host === 'cdn\.islamic\.network'\) \{\s*[\s\S]*event\.respondWith\(fetch\(request\)\);/
+      /OFFLINE_AUDIO_CACHE/,
+      'dedicated offline-audio cache bucket exists'
+    )
+    assert.match(
+      swSource,
+      /if \(isAudio \|\| url\.host === 'cdn\.islamic\.network' \|\| url\.pathname\.startsWith\('\/offline-audio\/'\)\)/,
+      'CDN and learner offline packs bypass runtime HTML/JS caching'
+    )
+    assert.match(
+      swSource,
+      /const cached = await cache\.match\(request\)[\s\S]*return fetch\(request\)/,
+      'cache hit returns stored audio; miss falls through to network'
     )
     assert.doesNotMatch(swSource, /cacheFirst\(request, AUDIO_CACHE\)/)
   })
@@ -120,7 +131,8 @@ describe('audio playback guards', () => {
     assert.match(memorisationSource, /ensureVerseAudioUrl\(verse/)
     assert.match(memorisationSource, /pickAyahAudioDownloadUrl\(/)
     assert.match(memorisationSource, /buildAyahAudioDownloadAttempts\(/)
-    assert.match(memorisationSource, /downloadVerseAudio\(verse\)[\s\S]*fetchAyahAudioBlob/)
+    assert.match(memorisationSource, /async fetchAyahAudioBlob\(sourceUrl\)/)
+    assert.match(memorisationSource, /async downloadVerseAudio\(verse\)[\s\S]*startOfflineAudioDownload/)
     assert.match(memorisationSource, /ensureLiveSessionAudioAttached\(\)/)
     assert.match(memorisationSource, /toPlayableAudioUrl\(/)
     assert.match(memorisationSource, /listAyahAudioCandidates\(/)

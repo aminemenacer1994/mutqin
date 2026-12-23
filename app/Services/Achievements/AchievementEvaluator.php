@@ -2,6 +2,7 @@
 
 namespace App\Services\Achievements;
 
+use App\Models\AiReciteAttempt;
 use App\Models\User;
 use App\Models\UserAchievement;
 use App\Models\UserSession;
@@ -25,14 +26,25 @@ final class AchievementEvaluator
     ) {}
 
     /**
+     * @return Collection<int, UserSession>
+     */
+    public function qualifyingSessions(User $user): Collection
+    {
+        return $this->evidence->qualifyingSessions($user);
+    }
+
+    /**
      * Evaluate and persist newly earned achievements.
      *
      * @return list<UserAchievement> newly inserted rows (not previously unlocked)
      */
-    public function evaluate(User $user, string $unlockSource = 'evaluation'): array
+    /**
+     * @param  array<string, array<string, mixed>>|null  $progressMap
+     */
+    public function evaluate(User $user, string $unlockSource = 'evaluation', ?Collection $sessions = null, ?array $progressMap = null): array
     {
-        $sessions = $this->evidence->qualifyingSessions($user);
-        $progressMap = $this->computeProgress($user, $sessions);
+        $sessions = $sessions ?? $this->evidence->qualifyingSessions($user);
+        $progressMap = $progressMap ?? $this->computeProgress($user, $sessions);
         $newly = [];
 
         $earned = UserAchievement::query()
@@ -108,11 +120,13 @@ final class AchievementEvaluator
             static fn (string $date) => $date >= $week['from'] && $date <= $week['to']
         ));
 
+        $comparableAttempts = $this->evidence->comparableAttempts($user);
+
         // Focused: unlock when a configured weekly goal was met in any past week
         // that we can verify from history (not only the current week).
         $focused = $this->focusedProgress($user, $dates, $weeklyGoal);
 
-        $growing = $this->growingProgress($user);
+        $growing = $this->growingProgress($comparableAttempts);
 
         $memorisationSessions = $sessions
             ->filter(fn (UserSession $s) => $this->evidence->isMemorisationSession($s))
@@ -126,7 +140,15 @@ final class AchievementEvaluator
 
         $steadfastTarget = (int) ($thresholds['steadfast_distinct_days'] ?? 14);
 
-        $aiMoments = $this->evidence->validAiReciteMoments($user);
+        $aiMoments = $comparableAttempts
+            ->map(function (AiReciteAttempt $attempt) {
+                $at = $attempt->created_at;
+
+                return $at instanceof Carbon ? $at : ($at ? Carbon::parse($at) : null);
+            })
+            ->filter()
+            ->values()
+            ->all();
         $aiReciteCount = count($aiMoments);
         $firstAiReciteAt = $aiMoments[0] ?? null;
 
@@ -363,14 +385,16 @@ final class AchievementEvaluator
      *
      * @return array<string, mixed>
      */
-    private function growingProgress(User $user): array
+    /**
+     * @param  Collection<int, AiReciteAttempt>  $attempts
+     */
+    private function growingProgress(Collection $attempts): array
     {
         $minAttempts = (int) ($this->catalog->thresholds()['growing_min_comparable_attempts'] ?? 3);
         $minDelta = (int) ($this->catalog->thresholds()['growing_min_accuracy_delta'] ?? 8);
         $minBaseline = (int) ($this->catalog->thresholds()['growing_min_baseline_score'] ?? 20);
         $maxCeiling = (int) ($this->catalog->thresholds()['growing_max_score_for_ceiling'] ?? 98);
 
-        $attempts = $this->evidence->comparableAttempts($user);
         $groups = [];
 
         foreach ($attempts as $attempt) {

@@ -129,11 +129,7 @@ final class ComparableWordingAttemptQuery
      */
     private function teacherIdsForStudent(User $student): Collection
     {
-        return collect($this->circle->present($student)['teachers'] ?? [])
-            ->pluck('id')
-            ->map(fn ($id) => (int) $id)
-            ->filter(fn (int $id) => $id > 0)
-            ->values();
+        return $this->circle->approvedTeacherIds($student);
     }
 
     /**

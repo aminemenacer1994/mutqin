@@ -1,7 +1,7 @@
 {
   "base_url": "http://127.0.0.1:8000",
-  "connections": 20,
-  "duration_sec": 5,
+  "connections": 10,
+  "duration_sec": 10,
   "endpoints": {
     "/up": {
       "p50": 0,

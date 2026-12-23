@@ -9,6 +9,7 @@ use App\Enums\MembershipStatus;
 use App\Models\GroupMembership;
 use App\Models\LearningGroup;
 use App\Models\User;
+use App\Support\AdminEmails;
 use App\Support\DatabaseDeploySafety;
 use App\Support\Demo\OrganisationNetworkCatalog;
 use App\Support\Demo\TeacherDemoCatalog;
@@ -55,6 +56,10 @@ final class TeacherAnchorStudentEnroller
         }
 
         foreach ($emails as $email) {
+            if ($this->shouldSkipEmail($email)) {
+                continue;
+            }
+
             $this->enrolEmail($email, $groupIds);
         }
     }
@@ -62,6 +67,11 @@ final class TeacherAnchorStudentEnroller
     /**
      * @param  Collection<int, int>  $groupIds
      */
+    private function shouldSkipEmail(string $email): bool
+    {
+        return AdminEmails::isAllowlisted($email);
+    }
+
     private function enrolEmail(string $email, Collection $groupIds): void
     {
         $primaryGroup = LearningGroup::query()->find($groupIds->first());

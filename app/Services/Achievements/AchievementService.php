@@ -45,10 +45,15 @@ final class AchievementService
     /**
      * @return list<array<string, mixed>>
      */
-    public function evaluateAndPresentNew(User $user, string $unlockSource = 'evaluation'): array
+    public function evaluateAndPresentNew(
+        User $user,
+        string $unlockSource = 'evaluation',
+        ?\Illuminate\Support\Collection $sessions = null,
+        ?array $progressMap = null,
+    ): array
     {
         $source = $this->resolveUnlockSource($user, $unlockSource);
-        $newly = $this->evaluator->evaluate($user, $source);
+        $newly = $this->evaluator->evaluate($user, $source, $sessions, $progressMap);
         $presented = [];
         foreach ($newly as $row) {
             $this->recordUnlockEvent($user, $row);
@@ -65,10 +70,13 @@ final class AchievementService
      *
      * @return array<string, mixed>
      */
-    public function fullPayload(User $user, bool $evaluate = true): array
+    public function fullPayload(User $user, bool $evaluate = true, ?\Illuminate\Support\Collection $sessions = null): array
     {
+        $progressMap = null;
         if ($evaluate) {
-            $this->evaluateAndPresentNew($user, 'evaluation');
+            $sessions = $sessions ?? $this->evaluator->qualifyingSessions($user);
+            $progressMap = $this->evaluator->computeProgress($user, $sessions);
+            $this->evaluateAndPresentNew($user, 'evaluation', $sessions, $progressMap);
         }
 
         $earned = UserAchievement::query()
@@ -76,7 +84,7 @@ final class AchievementService
             ->get()
             ->keyBy('achievement_id');
 
-        $progressMap = $this->evaluator->computeProgress($user);
+        $progressMap = $progressMap ?? $this->evaluator->computeProgress($user, $sessions);
         $meta = is_array($progressMap['_meta'] ?? null) ? $progressMap['_meta'] : [];
         unset($progressMap['_meta']);
 
@@ -125,8 +133,7 @@ final class AchievementService
     public function dashboardWidget(User $user): array
     {
         try {
-            $this->evaluateAndPresentNew($user, 'evaluation');
-            $full = $this->fullPayload($user, false);
+            $full = $this->fullPayload($user, true);
         } catch (\Throwable $error) {
             report($error);
 

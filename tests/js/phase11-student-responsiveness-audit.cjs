@@ -12,11 +12,10 @@ const viewports = [320, 360, 375, 390, 430, 768, 1024, 1280, 1440]
 const themes = ['light', 'dark']
 const paneSpecs = [
   { id: 'home', labels: ['Home'] },
-  { id: 'learning', labels: ['My learning', 'Learning'] },
+  { id: 'learning', labels: ['My learning', 'Learning', 'Homework'] },
   { id: 'progress', labels: ['Progress'] },
-  { id: 'activity', labels: ['Activity'] },
   { id: 'messages', labels: ['Messages', 'Inbox'] },
-  { id: 'settings', labels: ['Settings', 'Account'] },
+  { id: 'settings', labels: ['Settings', 'Account', 'Profile'] },
 ]
 
 async function selectPane(page, spec) {
@@ -41,7 +40,7 @@ async function login(page) {
   await page.locator('input[type=password]').fill(password)
   await page.getByRole('button', { name: /login/i }).click()
   await page.waitForURL((url) => url.pathname !== '/login')
-  await page.goto(`${base}/progress`, { waitUntil: 'domcontentloaded' })
+  await page.goto(`${base}/dashboard`, { waitUntil: 'domcontentloaded' })
   await page.locator('.learner-home__header, #dash-welcome-heading').first().waitFor({ timeout: 45000 })
 }
 
@@ -65,7 +64,7 @@ async function auditPane(page, spec, width, theme, shots) {
 
   const metrics = await page.evaluate((vpWidth) => {
     const visible = (el) => el && el.getClientRects().length && getComputedStyle(el).display !== 'none'
-    const navEl = [...document.querySelectorAll('.dash-jump')].find(visible)
+    const navEl = [...document.querySelectorAll('.teacher-nav-shell--mobile, .dash-jump')].find(visible)
     const header = document.querySelector('.app-navbar')
     const navTop = navEl?.getBoundingClientRect().top ?? 0
     const headerBottom = header?.getBoundingClientRect().bottom ?? 0
@@ -148,10 +147,11 @@ async function main() {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.evaluate(() => { document.documentElement.dataset.theme = 'dark' })
     const filter = page.locator('#learner-filter-all')
-    if (await filter.count()) {
+    const todoFilter = page.locator('#learner-filter-todo')
+    if (await filter.count() && await todoFilter.count()) {
       await filter.focus()
       await filter.press('ArrowRight')
-      assert.equal(await page.locator('#learner-filter-todo').getAttribute('aria-selected'), 'true', 'Arrow key moves filter tabs')
+      assert.equal(await todoFilter.getAttribute('aria-selected'), 'true', 'Arrow key moves filter tabs')
     }
 
     await page.setViewportSize({ width: 1440, height: 1000 })

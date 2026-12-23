@@ -33,9 +33,11 @@ class EnsureTeacherBetaAccess
         }
 
         $user = $request->user();
-        if ($user instanceof User && $user->isTeacher()) {
-            $user = $this->accounts->syncAfterAuthentication($user);
-            Auth::setUser($user);
+        if ($user instanceof User) {
+            if (TeacherBeta::isBetaAdministrator($user) || $user->isTeacher()) {
+                $user = $this->accounts->syncAfterAuthentication($user);
+                Auth::setUser($user);
+            }
         }
 
         if ($user instanceof User && ! TeacherBeta::allows($user)) {

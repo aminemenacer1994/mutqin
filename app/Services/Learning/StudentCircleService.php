@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Services\Organisations\StudentAccessAuthorizer;
 use App\Services\Teacher\LearningPlanService;
 use App\Support\QuranMetadata;
+use Illuminate\Support\Collection;
 
 /**
  * The student's current teachers, learning areas, guardians, plans and
@@ -52,6 +53,21 @@ final class StudentCircleService
                 'direct_allowed' => collect($teachers)->contains(fn (array $teacher) => (bool) $teacher['can_message']),
             ],
         ];
+    }
+
+    /**
+     * Consented class teachers only — used when loading the full circle payload
+     * (including learning plans) would incorrectly require teacher features.
+     *
+     * @return Collection<int, int>
+     */
+    public function approvedTeacherIds(User $student): Collection
+    {
+        return collect($this->teachers($student))
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn (int $id) => $id > 0)
+            ->values();
     }
 
     /**

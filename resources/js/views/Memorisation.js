@@ -425,6 +425,13 @@ import {
   buildRecitationProviderLogMetadata,
 } from '../scripts/audio/recordingResilience'
 import {
+  computeWorkspaceReciteRetryDelayMs,
+  evaluateAiReciteAudioUploadResult,
+  isWorkspaceReciteHttpRetryable,
+  shouldRepostAssessmentOnWorkspaceRetry,
+  WORKSPACE_RECITE_RETRY_MAX_ATTEMPTS,
+} from '../scripts/audio/workspaceReciteSaveRetry.js'
+import {
   RECITATION_MIC_LOW_INPUT_GRACE_MS,
   RECITATION_MIC_LOW_INPUT_RMS,
   inlineMicStatusFromHelpKind,
@@ -13413,8 +13420,7 @@ export default {
       this._workspaceReciteRetryAudioUrl = String(audioUrl || this._workspaceReciteRetryAudioUrl || '')
       this._workspaceReciteRetryAudioBlob = audioBlob || this._workspaceReciteRetryAudioBlob || null
       if (this._workspaceReciteRetryTimer) return
-      const attempt = Math.max(0, Number(this._workspaceReciteRetryCount || 0))
-      const delay = Math.min(30000, 1000 * (2 ** Math.min(attempt, 5)))
+      const delay = computeWorkspaceReciteRetryDelayMs(this._workspaceReciteRetryCount)
       this._workspaceReciteRetryTimer = window.setTimeout(() => {
         this._workspaceReciteRetryTimer = null
         void this.retryWorkspaceReciteSaveInBackground()
@@ -13424,7 +13430,13 @@ export default {
       const payload = this._workspaceReciteRetryPayload
       if (!payload || !this.isLoggedIn) return
       try {
-        const data = await memorisationDetectionApi.createAssessment(payload)
+        const needsAssessment = shouldRepostAssessmentOnWorkspaceRetry({
+          pinnedAttemptId: this._workspaceReciteRetryAttemptId,
+          lastSubmitData: this._lastAmdSubmitData,
+        })
+        const data = needsAssessment
+          ? await memorisationDetectionApi.createAssessment(payload)
+          : (this._lastAmdSubmitData || null)
         if (!data?.assessment && !data?.ai_attempt) throw new Error('assessment_not_saved')
 
         this._workspaceReciteRetryCount = 0
@@ -13437,7 +13449,12 @@ export default {
         this.recitationCheckResult = canonicalResult
 
         let audioUrl = String(this._workspaceReciteRetryAudioUrl || '')
-        const attemptId = Number(data?.ai_attempt?.id || data?.ai_attempt?.attempt_id || 0)
+        const attemptId = Number(
+          this._workspaceReciteRetryAttemptId
+          || data?.ai_attempt?.id
+          || data?.ai_attempt?.attempt_id
+          || 0,
+        )
         const audioBlob = this._workspaceReciteRetryAudioBlob
         if (audioBlob?.size > 0) {
           if (attemptId <= 0) throw new Error('attempt_id_missing_for_audio_retry')
@@ -13446,11 +13463,13 @@ export default {
             audioBlob,
             Math.round(Number(canonicalResult?.durationSeconds || 0) * 1000),
           )
-          if (savedAudio?.reason !== 'privacy_never' && !savedAudio?.url) throw new Error('audio_reference_not_saved')
-          if (savedAudio?.url) audioUrl = String(savedAudio.url)
+          const audioOutcome = evaluateAiReciteAudioUploadResult(savedAudio)
+          if (!audioOutcome.ok) throw new Error('audio_reference_not_saved')
+          if (audioOutcome.url) audioUrl = audioOutcome.url
         }
 
         this._workspaceReciteRetryPayload = null
+        this._workspaceReciteRetryAttemptId = 0
         this._workspaceReciteRetryResult = null
         this._workspaceReciteRetryAudioUrl = ''
         this._workspaceReciteRetryAudioBlob = null
@@ -13463,13 +13482,16 @@ export default {
         await this.refreshRecitationProgressAfterSave(data)
       } catch (error) {
         const status = Number(error?.response?.status || 0)
-        if (status >= 400 && status < 500 && status !== 419 && status !== 429) {
+        if (!isWorkspaceReciteHttpRetryable(error)) {
           console.warn('AI Recite background save stopped after a non-retryable response', { status })
           this.workspaceReciteSaveState = 'failed'
           this.postSessionSaveFailed = true
           return
         }
-        this._workspaceReciteRetryCount = Math.min(8, Number(this._workspaceReciteRetryCount || 0) + 1)
+        this._workspaceReciteRetryCount = Math.min(
+          WORKSPACE_RECITE_RETRY_MAX_ATTEMPTS,
+          Number(this._workspaceReciteRetryCount || 0) + 1,
+        )
         this.scheduleWorkspaceReciteSaveRetry()
       }
     },
@@ -29690,8 +29712,9 @@ export default {
                 capturedBlob,
                 Math.round(Number(result?.durationSeconds || 0) * 1000),
               )
-              if (savedAudio?.reason !== 'privacy_never' && !savedAudio?.url) throw new Error('audio_reference_not_saved')
-              if (savedAudio?.url) capturedAudioUrl = String(savedAudio.url)
+              const audioOutcome = evaluateAiReciteAudioUploadResult(savedAudio)
+              if (!audioOutcome.ok) throw new Error('audio_reference_not_saved')
+              if (audioOutcome.url) capturedAudioUrl = audioOutcome.url
             } catch (error) {
               persistenceComplete = false
               console.warn('AI Recite audio upload will retry', {
@@ -29700,7 +29723,13 @@ export default {
             }
           }
         }
-        if (persistenceComplete) this._workspaceReciteRetryPayload = null
+        if (assessmentPersisted && attemptId > 0) {
+          this._workspaceReciteRetryAttemptId = attemptId
+        }
+        if (persistenceComplete) {
+          this._workspaceReciteRetryPayload = null
+          this._workspaceReciteRetryAttemptId = 0
+        }
 
         const resultSaveState = persistenceComplete
           ? 'saved'

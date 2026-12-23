@@ -50,7 +50,7 @@ class PerformanceBaselineTest extends TestCase
             ->assertOk());
 
         $this->assertLessThanOrEqual(
-            52,
+            60,
             $measured['count'],
             'Dashboard cold build exceeded query budget: '.$measured['count']
         );

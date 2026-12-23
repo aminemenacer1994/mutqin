@@ -13,7 +13,39 @@ const accounts = {
   teacher: ['platform.demo.teacher.01@mutqin.test', demoPassword, '/teacher'],
   parent: ['platform.demo.parent.01@mutqin.test', demoPassword, '/parent'],
 }
-const panes = ['home', 'learning', 'practice', 'progress', 'activity', 'messages', 'settings']
+const panes = ['home', 'learning', 'progress', 'messages', 'settings']
+
+async function openStudentPane(page, pane) {
+  const labels = {
+    home: 'Home',
+    learning: /^(Homework|My learning|Learning)/,
+    progress: 'Progress',
+    messages: /^(Messages|Inbox|Notes)/,
+  }
+  if (pane === 'settings') {
+    const more = page.locator('.teacher-nav-shell:visible button').filter({ hasText: /^More$/i })
+    if (await more.count()) {
+      await more.first().click()
+      const profile = page.locator('.teacher-nav__admin-sheet').getByRole('button', { name: /profile|settings/i })
+      if (await profile.count()) {
+        await profile.first().click()
+        await page.waitForTimeout(300)
+        return true
+      }
+    }
+    const desktopSettings = page.locator('.teacher-nav-shell--desktop').getByRole('button', { name: /settings|profile/i })
+    if (await desktopSettings.count()) {
+      await desktopSettings.first().click()
+      return true
+    }
+    return false
+  }
+  const nav = page.locator('.teacher-nav-shell:visible')
+  const button = nav.locator('button').filter({ hasText: labels[pane] })
+  if (!(await button.count())) return false
+  await button.first().click()
+  return true
+}
 function measure() {
   const visible = el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden'
   const style = selector => {
@@ -61,11 +93,10 @@ async function main() {
           await page.evaluate(t => {document.documentElement.dataset.theme=t},theme)
           for (const pane of role === 'student' ? panes : ['home']) {
             if (role === 'student') {
-              const labels = {home:'Home',learning:/^(Homework|My learning|Learning)/,practice:'Practice',progress:'Progress',activity:'Activity',messages:/^(Messages|Inbox|Notes)/,settings:'Settings'}
-              const nav = page.locator('.teacher-nav-shell:visible')
-              const button = nav.locator('button').filter({hasText:labels[pane]})
-              if (await button.count()) await button.first().click()
-              else { report.blockers.push(`${role}/${width}/${pane}: navigation unavailable`); continue }
+              if (!(await openStudentPane(page, pane))) {
+                report.blockers.push(`${role}/${width}/${pane}: navigation unavailable`)
+                continue
+              }
             }
             await page.evaluate(() => {window.scrollTo(0,0); document.activeElement?.blur()})
             await page.waitForTimeout(400)
@@ -93,24 +124,34 @@ async function main() {
           }
           report.breakpoints.push({width,desktop})
         }
-        await page.setViewportSize({width:390,height:844})
-        await page.goto(`${base}/dashboard?tab=progress`)
-        await page.waitForLoadState('networkidle')
-        await page.waitForFunction(() => {
+        await context.close()
+        const navContext = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+        const navPage = await navContext.newPage()
+        navPage.on('pageerror', e => report.errors.push({ role: 'student', error: e.message }))
+        await navPage.goto(`${base}/login`)
+        await navPage.locator('input[type=email]').fill(accounts.student[0])
+        await navPage.locator('input[type=password]').fill(accounts.student[1])
+        await navPage.getByRole('button', { name: /login/i }).click()
+        await navPage.waitForURL(u => u.pathname !== '/login', { timeout: 20000, waitUntil: 'domcontentloaded' })
+        await navPage.goto(`${base}/dashboard?tab=progress`, { waitUntil: 'domcontentloaded' })
+        await navPage.waitForFunction(() => {
           const el = document.getElementById('dash-progress')
           return el && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0
         }, null, { timeout: 45000 })
-        const activityNav = page.locator('.teacher-nav-shell:visible button').filter({ hasText: /activity/i })
-        if (await activityNav.count()) await activityNav.first().click()
-        await page.goBack()
-        await page.waitForFunction(() => {
+        const learningNav = navPage.locator('.teacher-nav-shell:visible button').filter({ hasText: /^(Homework|My learning|Learning)/i })
+        assert.ok(await learningNav.count(), 'My Learning navigation is available for history checks')
+        await learningNav.first().click()
+        await navPage.goBack()
+        await navPage.waitForFunction(() => {
           const el = document.getElementById('dash-progress')
           return el && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0
         }, null, { timeout: 45000 })
-        report.navigation = {deepLink:true,back:true}
-        await page.evaluate(() => {document.documentElement.dir='rtl';document.documentElement.lang='ar'})
-        await page.screenshot({path:path.join(out,'student-progress-390-rtl.png'),fullPage:true})
-        report.rtlOverflow = await page.evaluate(() => document.documentElement.scrollWidth-innerWidth)
+        assert.ok(navPage.url().includes('tab=progress'), 'Browser back restores the Progress deep link')
+        report.navigation = { deepLink: true, back: true }
+        await navPage.evaluate(() => { document.documentElement.dir = 'rtl'; document.documentElement.lang = 'ar' })
+        await navPage.screenshot({ path: path.join(out, 'student-progress-390-rtl.png'), fullPage: true })
+        report.rtlOverflow = await navPage.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+        await navContext.close()
       }
       await context.close()
     }

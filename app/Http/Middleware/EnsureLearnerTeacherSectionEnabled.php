@@ -19,7 +19,8 @@ class EnsureLearnerTeacherSectionEnabled
         TeacherFeatures::abortUnlessLearnerSectionEnabled();
 
         $user = $request->user();
-        abort_unless($user instanceof User && $user->isStudent(), 404);
+        abort_unless($user instanceof User, 401);
+        abort_unless($user->isStudent(), 404);
 
         return $next($request);
     }

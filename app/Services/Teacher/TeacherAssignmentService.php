@@ -790,6 +790,25 @@ class TeacherAssignmentService
         return $fresh;
     }
 
+    /**
+     * Homework review routes must reject unknown recipients before validation,
+     * so unauthorised callers do not receive field-level 422 responses.
+     */
+    public function abortUnlessTeacherManagesRecipient(User $teacher, TeacherAssignmentRecipient $recipient): void
+    {
+        TeacherFeatures::abortUnlessEnabled();
+        $recipient->loadMissing(['assignment', 'student']);
+        $assignment = $recipient->assignment;
+        $student = $recipient->student;
+        if ($assignment === null
+            || ! $student instanceof User
+            || (int) $assignment->teacher_id !== (int) $teacher->id
+            || ! $teacher->isTeacher()
+            || ! $this->access->allows($teacher, $student)) {
+            abort(404);
+        }
+    }
+
     public function approveByTeacher(
         User $teacher,
         TeacherAssignmentRecipient $recipient,

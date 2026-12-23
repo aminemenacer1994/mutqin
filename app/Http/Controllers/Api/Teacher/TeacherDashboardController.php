@@ -726,6 +726,7 @@ class TeacherDashboardController extends Controller
     public function recordAssignmentSubmission(Request $request, TeacherAssignmentRecipient $recipient, TeacherAssignmentService $assignments): JsonResponse
     {
         $teacher = $this->teacher($request);
+        $assignments->abortUnlessTeacherManagesRecipient($teacher, $recipient);
         $request->validate([
             'audio' => ['nullable', 'file', 'max:8192'],
         ]);
@@ -739,6 +740,7 @@ class TeacherDashboardController extends Controller
     public function approveAssignmentRecipient(Request $request, TeacherAssignmentRecipient $recipient, TeacherAssignmentService $assignments): JsonResponse
     {
         $teacher = $this->teacher($request);
+        $assignments->abortUnlessTeacherManagesRecipient($teacher, $recipient);
         $data = $request->validate([
             'student_progress' => ['nullable', 'string', Rule::in(TeacherHomeworkProgressStatus::values())],
         ]);
@@ -756,6 +758,7 @@ class TeacherDashboardController extends Controller
     public function requestAssignmentCorrection(Request $request, TeacherAssignmentRecipient $recipient, TeacherAssignmentService $assignments): JsonResponse
     {
         $teacher = $this->teacher($request);
+        $assignments->abortUnlessTeacherManagesRecipient($teacher, $recipient);
         $data = $request->validate([
             'note' => ['nullable', 'string', 'max:2000'],
             'student_progress' => ['nullable', 'string', Rule::in(TeacherHomeworkProgressStatus::values())],
@@ -775,6 +778,7 @@ class TeacherDashboardController extends Controller
     public function reopenAssignmentRecipient(Request $request, TeacherAssignmentRecipient $recipient, TeacherAssignmentService $assignments): JsonResponse
     {
         $teacher = $this->teacher($request);
+        $assignments->abortUnlessTeacherManagesRecipient($teacher, $recipient);
         $data = $request->validate([
             'note' => ['nullable', 'string', 'max:2000'],
             'review_version' => ['required', 'integer', 'min:0'],
@@ -790,6 +794,7 @@ class TeacherDashboardController extends Controller
     public function cancelAssignmentRecipient(Request $request, TeacherAssignmentRecipient $recipient, TeacherAssignmentService $assignments): JsonResponse
     {
         $teacher = $this->teacher($request);
+        $assignments->abortUnlessTeacherManagesRecipient($teacher, $recipient);
         $data = $request->validate([
             'note' => ['nullable', 'string', 'max:500'],
         ]);
@@ -803,6 +808,7 @@ class TeacherDashboardController extends Controller
     public function reassignAssignmentRecipient(Request $request, TeacherAssignmentRecipient $recipient, TeacherAssignmentService $assignments): JsonResponse
     {
         $teacher = $this->teacher($request);
+        $assignments->abortUnlessTeacherManagesRecipient($teacher, $recipient);
         $data = $request->validate([
             'due_at' => ['nullable', 'date'],
             'priority' => ['nullable', Rule::in(['low', 'normal', 'high'])],

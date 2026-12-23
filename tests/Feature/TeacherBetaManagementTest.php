@@ -53,13 +53,16 @@ class TeacherBetaManagementTest extends TestCase
         $admin = User::factory()->admin()->create(['email' => 'ops@mutqin.ai']);
         $this->betaTeacher('teacher@school.test', 'Teacher');
 
-        $this->actingAs($admin)
+        $response = $this->actingAs($admin)
             ->getJson('/api/admin/teacher-beta')
             ->assertOk()
             ->assertJsonPath('limits.ai_recite_daily_limit', 5)
-            ->assertJsonPath('metrics.teachers', 1)
-            ->assertJsonPath('teachers.0.email', 'teacher@school.test')
+            ->assertJsonPath('metrics.teachers', 2)
             ->assertJsonMissingPath('invitations');
+
+        $emails = collect($response->json('teachers'))->pluck('email')->all();
+        $this->assertContains('teacher@school.test', $emails);
+        $this->assertContains('ops@mutqin.ai', $emails);
     }
 
     public function test_expired_program_blocks_teacher_access(): void

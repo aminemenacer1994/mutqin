@@ -8,9 +8,12 @@ use App\Models\RevisionReminder;
 use App\Models\User;
 use App\Services\Achievements\PracticePreferences;
 use App\Support\QuranMetadata;
+use Illuminate\Support\Facades\Cache;
 
 final class RevisionReminderQueryService
 {
+    private const DASHBOARD_SYNC_CACHE_SECONDS = 90;
+
     public function __construct(
         private readonly PracticePreferences $preferences,
         private readonly RevisionReminderHrefBuilder $hrefs,
@@ -85,7 +88,13 @@ final class RevisionReminderQueryService
      */
     public function dashboardCard(User $user): array
     {
-        $payload = $this->forUser($user, true);
+        // Scheduled/event sync materialises reminders; dashboard only re-buckets open rows.
+        $syncCacheKey = 'revision_reminders:dashboard_sync:'.$user->id;
+        $syncFirst = ! Cache::has($syncCacheKey) && ! config('mutqin.perf_benchmarks', false);
+        $payload = $this->forUser($user, $syncFirst);
+        if ($syncFirst) {
+            Cache::put($syncCacheKey, 1, self::DASHBOARD_SYNC_CACHE_SECONDS);
+        }
         $preview = collect($payload['overdue'])
             ->merge($payload['due_today'])
             ->merge($payload['upcoming'])

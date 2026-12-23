@@ -5,6 +5,9 @@ namespace App\Support;
 use App\Enums\AccountRole;
 use App\Models\TeacherBetaSetting;
 use App\Models\User;
+use App\Support\Demo\OrganisationNetworkCatalog;
+use App\Support\Demo\PlatformDemoCatalog;
+use App\Support\Demo\TeacherDemoCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
@@ -242,6 +245,32 @@ final class TeacherBeta
     {
         return $user->isAdmin()
             && self::emailIsAuthorisedAdministrator((string) $user->email);
+    }
+
+    /**
+     * Registered beta teachers — excludes local/platform demo seed identities so
+     * operator metrics stay on private-beta sign-ups only.
+     */
+    public static function countsAsProgramTeacher(User $user): bool
+    {
+        if (! $user->isTeacher()) {
+            return false;
+        }
+
+        $marker = strtolower(trim((string) $user->stripe_customer_id));
+        if ($marker !== '') {
+            foreach ([
+                TeacherDemoCatalog::MARKER,
+                OrganisationNetworkCatalog::MARKER,
+                PlatformDemoCatalog::MARKER_PREFIX,
+            ] as $prefix) {
+                if (str_starts_with($marker, strtolower($prefix))) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     /**

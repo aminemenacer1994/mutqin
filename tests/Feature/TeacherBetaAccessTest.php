@@ -8,6 +8,7 @@ use App\Models\LearningGroup;
 use App\Models\Organisation;
 use App\Models\User;
 use App\Services\Organisations\GroupMembershipService;
+use App\Services\Auth\TeacherBetaAccountService;
 use App\Support\TeacherBeta;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -262,6 +263,31 @@ class TeacherBetaAccessTest extends TestCase
         $this->actingAs($otherAdmin)
             ->get('/admin/dashboard')
             ->assertRedirect(route('login'));
+    }
+
+    public function test_beta_administrator_gets_isolated_teacher_workspace_without_changing_primary_role(): void
+    {
+        $this->useBeta();
+        config(['mutqin.admin_emails' => ['menacer72@gmail.com']]);
+
+        $admin = User::factory()->admin()->create([
+            'email' => 'menacer72@gmail.com',
+            'name' => 'Amine Menacer',
+            'account_role' => AccountRole::Individual->value,
+            'email_verified_at' => now(),
+        ]);
+
+        $this->assertTrue(TeacherBeta::isBetaAdministrator($admin));
+        $this->assertFalse($admin->isTeacher());
+
+        $synced = app(TeacherBetaAccountService::class)->syncBetaAdministrator($admin);
+
+        $this->assertSame(AccountRole::Individual->value, $synced->account_role->value);
+        $this->assertTrue($synced->isTeacher());
+        $this->assertNotNull($synced->organisation_id);
+        $this->assertTrue(TeacherBeta::countsAsProgramTeacher($synced));
+
+        $this->actingAs($synced)->get('/teacher')->assertOk();
     }
 
     public function test_beta_teachers_cannot_issue_class_invite_codes(): void

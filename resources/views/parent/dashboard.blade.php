@@ -7,5 +7,5 @@
             Parent workspace styles are missing. Run <code>npx mix</code>, then hard-refresh this page.
         </div>
     @endif
-    <parent-dashboard data-platform-shell="parent" :auth='@json($auth)'></parent-dashboard>
+    <parent-dashboard :auth='@json($auth)'></parent-dashboard>
 @endsection

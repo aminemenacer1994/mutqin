@@ -18,7 +18,10 @@
     {
       "viewport": "tablet",
       "theme": "light",
-      "issues": []
+      "issues": [
+        "nav missing: children",
+        "nav missing: learning"
+      ]
     },
     {
       "viewport": "tablet",
@@ -51,14 +54,14 @@
       "theme": "light",
       "tokens": {
         "fontFamily": "\"Plus Jakarta Sans\", \"Source Sans 3\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
-        "background": "rgb(246, 243, 238)"
+        "background": "rgb(246, 247, 246)"
       }
     },
     {
       "theme": "dark",
       "tokens": {
         "fontFamily": "\"Plus Jakarta Sans\", \"Source Sans 3\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
-        "background": "rgb(20, 17, 15)"
+        "background": "rgb(16, 36, 31)"
       }
     }
   ],

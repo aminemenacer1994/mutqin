@@ -12,6 +12,7 @@ use App\Models\Organisation;
 use App\Models\OrganisationMembership;
 use App\Models\User;
 use App\Services\Organisations\GroupMembershipService;
+use App\Jobs\EnsureBetaDemoClassroomJob;
 use App\Support\AdminEmails;
 use App\Support\Registration\OrganisationName;
 use App\Support\BetaTeacherOnboarding;
@@ -31,7 +32,15 @@ class TeacherBetaAccountService
 
     public function syncAfterAuthentication(User $user): User
     {
-        if (! TeacherBeta::enforced() || ! $user->isTeacher()) {
+        if (! $this->betaAccountsActive()) {
+            return $user;
+        }
+
+        if (TeacherBeta::isBetaAdministrator($user)) {
+            return $this->syncBetaAdministrator($user);
+        }
+
+        if (! $user->isTeacher()) {
             return $user;
         }
 
@@ -46,6 +55,26 @@ class TeacherBetaAccountService
         }
 
         return $this->ensureTeacherRole($user);
+    }
+
+    /**
+     * Super admins keep their personal account role but get an isolated beta classroom.
+     */
+    public function syncBetaAdministrator(User $user): User
+    {
+        if (! $this->betaAccountsActive() || ! TeacherBeta::isBetaAdministrator($user)) {
+            return $user;
+        }
+
+        $this->roles->grant($user, AccountRole::Teacher);
+        $user = $user->fresh() ?? $user;
+
+        TeacherOnboarding::offer($user);
+        $user = $this->ensurePersonalClassroom($user);
+        BetaTeacherOnboarding::primeSpotlightTour($user->fresh() ?? $user);
+        EnsureBetaDemoClassroomJob::dispatch((int) $user->id)->afterResponse();
+
+        return $user->fresh() ?? $user;
     }
 
     /**
@@ -146,5 +175,10 @@ class TeacherBetaAccountService
         $this->roles->revoke($user->refresh(), AccountRole::Student);
 
         return $user->fresh();
+    }
+
+    private function betaAccountsActive(): bool
+    {
+        return TeacherBeta::enforced() || TeacherBeta::provisioningEnabled();
     }
 }
