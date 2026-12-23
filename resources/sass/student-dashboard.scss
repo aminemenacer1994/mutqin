@@ -5,3 +5,5 @@
 @import '../js/views/Dashboard.progress.css';
 @import '../js/views/Dashboard.student.css';
 @import '../js/styles/mutqin-mobile-system.css';
+/* Progress workspace loads after teacher-dashboard.css in the layout so these rules win the cascade. */
+@import '../js/views/progress-workspace.css';

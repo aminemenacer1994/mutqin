@@ -2698,7 +2698,7 @@
   html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused .teacher-pane__body,
   html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused .teacher-direct-thread,
   html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused .teacher-direct-thread__list {
-    background: #fff !important;
+    background: var(--teacher-surface, #fff) !important;
     border: 0 !important;
     box-shadow: none !important;
   }
@@ -2711,7 +2711,7 @@
     gap: 10px !important;
     padding: 4px 0 10px !important;
     border: 0 !important;
-    background: #fff !important;
+    background: var(--teacher-surface, #fff) !important;
   }
 
   html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk__thread-title {
@@ -2736,7 +2736,7 @@
     padding: 0 !important;
     border: 0 !important;
     border-radius: 12px !important;
-    background: color-mix(in srgb, var(--teacher-text, #14332c) 6%, #fff) !important;
+    background: color-mix(in srgb, var(--teacher-text, #14332c) 6%, var(--teacher-surface, #fff)) !important;
     color: var(--teacher-text, #14332c) !important;
     display: inline-flex !important;
     align-items: center !important;
@@ -2750,7 +2750,7 @@
   }
 
   html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused .teacher-direct-thread__bubble {
-    background: color-mix(in srgb, var(--teacher-accent, #1f6b4a) 6%, #fff) !important;
+    background: color-mix(in srgb, var(--teacher-accent, #1f6b4a) 6%, var(--teacher-surface, #fff)) !important;
     border: 0 !important;
   }
 
@@ -2767,7 +2767,7 @@
     padding: 4px !important;
     border: 0 !important;
     border-radius: 16px !important;
-    background: color-mix(in srgb, var(--teacher-text, #14332c) 5%, #fff) !important;
+    background: color-mix(in srgb, var(--teacher-text, #14332c) 5%, var(--teacher-surface, #fff)) !important;
   }
 
   html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-account-tabs--mobile .teacher-tabs__tab {
@@ -2811,7 +2811,7 @@
     gap: 4px !important;
     padding: 4px !important;
     border-radius: 14px !important;
-    background: color-mix(in srgb, var(--teacher-text, #14332c) 5%, #fff) !important;
+    background: color-mix(in srgb, var(--teacher-text, #14332c) 5%, var(--teacher-surface, #fff)) !important;
   }
 
   html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile:not(.teacher-account-page) > .teacher-tabs .teacher-tabs__tab.nav-link,
@@ -3075,7 +3075,7 @@
     border-radius: 999px !important;
     background: transparent !important;
     box-shadow: none !important;
-    color: color-mix(in srgb, var(--teacher-text, #14332c) 72%, #fff) !important;
+    color: color-mix(in srgb, var(--teacher-text, #14332c) 72%, var(--teacher-surface, #fff)) !important;
     font-weight: 650 !important;
   }
 
@@ -3179,7 +3179,7 @@
   html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-dialog .modal-header,
   html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-dialog .modal-body,
   html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-dialog .modal-footer {
-    background: #fff !important;
+    background: var(--teacher-surface, #fff) !important;
   }
 
   html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-task-breakdown {
@@ -3209,7 +3209,7 @@
     padding: 12px 14px !important;
     border: 1px solid color-mix(in srgb, var(--teacher-text, #14332c) 12%, transparent) !important;
     border-radius: 12px !important;
-    background: color-mix(in srgb, var(--teacher-text, #14332c) 4%, #fff) !important;
+    background: color-mix(in srgb, var(--teacher-text, #14332c) 4%, var(--teacher-surface, #fff)) !important;
   }
 
   html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) .teacher-task-breakdown__progress.is-checks-complete .teacher-task-breakdown__checks-mark {
@@ -3229,7 +3229,7 @@
   }
 
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-nav-shell--mobile .teacher-nav__badge {
-    background: color-mix(in srgb, var(--teacher-text, #14332c) 12%, #fff) !important;
+    background: color-mix(in srgb, var(--teacher-text, #14332c) 12%, var(--teacher-surface, #fff)) !important;
     color: var(--teacher-text, #14332c) !important;
   }
 }
@@ -4253,7 +4253,7 @@
     height: 40px !important;
     min-height: 40px !important;
     border-radius: 12px !important;
-    background: color-mix(in srgb, var(--teacher-text, #14332c) 6%, #fff) !important;
+    background: color-mix(in srgb, var(--teacher-text, #14332c) 6%, var(--teacher-surface, #fff)) !important;
     color: var(--teacher-text, #14332c) !important;
   }
 
@@ -4287,7 +4287,7 @@
     flex-direction: column !important;
     gap: 8px !important;
     padding: 12px 14px 8px !important;
-    background: color-mix(in srgb, var(--teacher-text, #14332c) 3%, #fff) !important;
+    background: color-mix(in srgb, var(--teacher-text, #14332c) 3%, var(--teacher-surface, #fff)) !important;
   }
 
   html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused .teacher-direct-thread__day,
@@ -4318,7 +4318,7 @@
   html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused .teacher-direct-thread__bubble:is(.is-teacher, .is-own),
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused .teacher-direct-thread__bubble:is(.is-teacher, .is-own) {
     align-self: flex-end !important;
-    background: color-mix(in srgb, var(--teacher-accent, #1f6b4a) 12%, #fff) !important;
+    background: color-mix(in srgb, var(--teacher-accent, #1f6b4a) 12%, var(--teacher-surface, #fff)) !important;
     border-bottom-right-radius: 6px !important;
   }
 
@@ -4336,7 +4336,7 @@
     padding: 10px 14px !important;
     border: 0 !important;
     border-radius: 22px !important;
-    background: color-mix(in srgb, var(--teacher-text, #14332c) 6%, #fff) !important;
+    background: color-mix(in srgb, var(--teacher-text, #14332c) 6%, var(--teacher-surface, #fff)) !important;
     box-shadow: none !important;
   }
 
@@ -4439,7 +4439,7 @@
     width: 32px !important;
     height: 32px !important;
     border-radius: 10px !important;
-    background: color-mix(in srgb, var(--teacher-text, #14332c) 6%, #fff) !important;
+    background: color-mix(in srgb, var(--teacher-text, #14332c) 6%, var(--teacher-surface, #fff)) !important;
     color: var(--teacher-text, #14332c) !important;
     font-size: 1rem !important;
   }
@@ -4454,7 +4454,7 @@
   html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-account-page .teacher-account-tabs--mobile .teacher-tabs__tab.nav-link.active,
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-account-page .teacher-account-tabs--mobile .teacher-tabs__tab.nav-link.is-active,
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-account-page .teacher-account-tabs--mobile .teacher-tabs__tab.nav-link.active {
-    background: color-mix(in srgb, var(--teacher-text, #14332c) 4%, #fff) !important;
+    background: color-mix(in srgb, var(--teacher-text, #14332c) 4%, var(--teacher-surface, #fff)) !important;
     color: var(--teacher-text, #14332c) !important;
     box-shadow: none !important;
   }

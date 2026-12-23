@@ -909,6 +909,22 @@
 html[data-theme="dark"] {
   --m-hairline: color-mix(in srgb, var(--border) 80%, transparent);
   --m-sheet-shadow: 0 -18px 48px rgba(0, 0, 0, 0.42);
+  --m-card-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme="dark"] .progress-workspace .pw-panel {
+  background: var(--pw-surface, var(--surface)) !important;
+  border-color: var(--pw-border, var(--m-hairline)) !important;
+  box-shadow: var(--pw-shadow, var(--m-card-shadow)) !important;
+}
+
+html[data-theme="dark"] .progress-workspace .pw-search {
+  background: var(--pw-soft, var(--surface)) !important;
+  color: var(--pw-text, var(--text)) !important;
+}
+
+html[data-theme="dark"] .progress-workspace .pw-search input {
+  color: var(--pw-text, var(--text)) !important;
 }
 
 /* Cascade-winning mobile patterns. These beat older compact teacher-mobile rules. */

@@ -64,7 +64,9 @@
             <header class="pw-panel-heading">
               <div>
                 <h2>
-                  <i class="bi bi-journal-bookmark" aria-hidden="true"></i>{{ w('your_surahs') }}</h2>
+                  <i class="bi bi-journal-bookmark" aria-hidden="true"></i>
+                  <span>{{ w('your_surahs') }}</span>
+                </h2>
                 <p>{{ w('library_count', { n: formatNumber(surahs.length) }) }}</p>
               </div>
               <a class="pw-icon-button" :href="memorisation.start_href" :aria-label="w('choose_passage')">
@@ -77,7 +79,16 @@
                 <input v-model="surahQuery" type="search" :placeholder="w('search_surahs')" :aria-label="w('search_surahs')" />
               </label>
               <div class="pw-filters" role="group" :aria-label="w('filter_surahs')">
-                <button v-for="filter in libraryFilters" :key="filter.id" type="button" :class="{ 'is-selected': libraryFilter === filter.id }" :aria-pressed="libraryFilter === filter.id" @click="libraryFilter = filter.id">{{ filter.label }}<span>{{ formatNumber(filter.count) }}</span>
+                <button
+                  v-for="filter in libraryFilters"
+                  :key="filter.id"
+                  type="button"
+                  :class="{ 'is-selected': libraryFilter === filter.id }"
+                  :aria-pressed="libraryFilter === filter.id"
+                  @click="libraryFilter = filter.id"
+                >
+                  {{ filter.label }}
+                  <span>{{ formatNumber(filter.count) }}</span>
                 </button>
               </div>
             </div>
@@ -112,7 +123,9 @@
               <header class="pw-panel-heading">
                 <div>
                   <h2>
-                    <i class="bi bi-arrow-repeat" aria-hidden="true"></i>{{ p('recommendations') }}</h2>
+                    <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                    <span>{{ p('recommendations') }}</span>
+                  </h2>
                   <p>{{ w('revision_hint') }}</p>
                 </div>
                 <span class="pw-count">{{ formatNumber(revisionQueue.length) }}</span>
@@ -140,7 +153,9 @@
             <section class="pw-panel pw-recent">
               <header class="pw-panel-heading">
                 <h2>
-                  <i class="bi bi-clock-history" aria-hidden="true"></i>{{ p('recent_title') }}</h2>
+                  <i class="bi bi-clock-history" aria-hidden="true"></i>
+                  <span>{{ p('recent_title') }}</span>
+                </h2>
               </header>
               <ul v-if="history.length" class="pw-timeline">
                 <li v-for="(item, index) in history.slice(0, showAllHistory ? history.length : 3)" :key="`${item.kind}-${item.at}-${index}`">
