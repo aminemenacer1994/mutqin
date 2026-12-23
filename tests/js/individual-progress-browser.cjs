@@ -70,6 +70,8 @@ async function main() {
     const workspace = page.locator('.progress-workspace')
     const tabs = workspace.locator('.pw-navigation button')
     await workspace.locator('.pw-surah').first().waitFor()
+    assert.ok(await workspace.locator('[data-testid="progress-back-memorisation"]').isVisible(), 'Back to Memorisation is visible on Learning')
+    assert.match(await workspace.locator('[data-testid="progress-back-memorisation"]').getAttribute('href'), /^\/memorisation/)
     assert.deepEqual(await workspace.locator('.pw-total strong').allTextContents(), ['12', '1', '9'], 'Learning shows all-time totals and completed surahs')
     await workspace.getByRole('searchbox').fill('baqarah')
     assert.equal(await workspace.locator('.pw-surah').count(), 1)

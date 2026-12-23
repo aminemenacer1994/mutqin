@@ -7504,7 +7504,8 @@
         "insights_title": "Your practice over time",
         "insights_hint": "Explore your learning and recitation for this period.",
         "insights_note": "Memorised ayahs are those you confirmed. AI scores check wording, not Tajweed.",
-        "checks_hint": "Open a check to see your feedback."
+        "checks_hint": "Open a check to see your feedback.",
+        "back_to_memorisation": "Back to Memorisation"
       },
       "progress_subtitle": "See what you’ve learned and what to practise next.",
       "learning_history": "Learning history",

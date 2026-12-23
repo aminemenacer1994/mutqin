@@ -1,5 +1,17 @@
 <template>
-  <section class="progress-workspace" data-testid="individual-progress-page" :aria-busy="loading">
+  <section
+    class="progress-workspace"
+    :class="{ 'is-section-view': tab !== 'learning' }"
+    data-testid="individual-progress-page"
+    :aria-busy="loading"
+  >
+    <nav class="pw-exit" :aria-label="w('back_to_memorisation')">
+      <a class="pw-back" :href="memorisationHomeHref" data-testid="progress-back-memorisation">
+        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+        <span>{{ w('back_to_memorisation') }}</span>
+      </a>
+      <p v-if="tab !== 'learning'" class="pw-exit__title">{{ activeTabLabel }}</p>
+    </nav>
     <header class="pw-heading">
       <div>
         <span class="pw-kicker">{{ w('your_space') }}</span>
@@ -351,6 +363,12 @@ export default {
     },
     resumePassage() { return this.memorisation.unfinished?.[0] || this.memorisation.recent?.[0] || null },
     tabs() { return [{ id: 'learning', icon: 'bi-journal-bookmark', label: this.p('tab_learning') }, { id: 'recitation', icon: 'bi-crosshair', label: this.p('tab_recitation') }, { id: 'insights', icon: 'bi-bar-chart-line', label: this.p('tab_insights') }] },
+    activeTabLabel() { return this.tabs.find(item => item.id === this.tab)?.label || this.p('tab_learning') },
+    memorisationHomeHref() {
+      const resume = String(this.memorisation.continue_href || '').trim()
+      if (resume && !/[?&]setup=1(?:&|$)/.test(resume)) return resume
+      return String(this.memorisation.start_href || '/memorisation').split('?')[0]
+    },
     periods() { return ['week', 'month', 'all'].map(id => ({ id, label: this.p(`window_${id}`) })) },
     libraryFilters() { return [{ id: 'all', label: this.p('weak_filter_all'), count: this.surahs.length }, { id: 'progress', label: this.w('in_progress'), count: this.surahs.length - this.completedSurahs }, { id: 'complete', label: this.w('complete'), count: this.completedSurahs }] },
     filteredSurahs() {

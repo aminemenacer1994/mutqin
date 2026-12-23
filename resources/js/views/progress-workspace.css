@@ -73,6 +73,35 @@
 .progress-workspace button { cursor: pointer; }
 .progress-workspace button:disabled { cursor: wait; opacity: .6; }
 .progress-workspace a { text-decoration: none; }
+.progress-workspace .pw-exit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.progress-workspace .pw-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  min-height: 44px;
+  padding: 4px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--pw-green);
+  font-size: .9rem;
+  font-weight: 650;
+  letter-spacing: -.01em;
+}
+.progress-workspace .pw-back:hover { text-decoration: underline; text-underline-offset: 4px; }
+.progress-workspace .pw-exit__title {
+  margin: 0;
+  color: var(--pw-text);
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -.03em;
+}
 .progress-workspace h2 { color: var(--pw-text); font-size: 1.125rem; font-weight: 700; line-height: 1.35; letter-spacing: -.015em; }
 .progress-workspace h3 { color: var(--pw-text); font-size: 1rem; font-weight: 650; line-height: 1.4; }
 .progress-workspace .pw-heading { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
@@ -257,6 +286,7 @@ section.progress-workspace .pw-search input[type="search"] { min-width: 0; width
   .progress-workspace .pw-hero { flex-direction: column; align-items: stretch; gap: 16px; padding: 20px; }
   .progress-workspace .pw-hero__actions { justify-content: flex-start; max-width: none; gap: 8px 16px; }
   .progress-workspace .pw-hero__main h2 { font-size: 1.25rem; }
+  .progress-workspace.is-section-view .pw-heading { display: none; }
   .progress-workspace .pw-heading { margin-bottom: 14px; align-items: flex-start; }
   .progress-workspace .pw-heading .pw-kicker { display: none; }
   .progress-workspace .pw-heading h1 { font-size: 1.65rem; margin-top: 0; }
