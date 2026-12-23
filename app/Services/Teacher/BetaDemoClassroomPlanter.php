@@ -41,8 +41,33 @@ final class BetaDemoClassroomPlanter
 
     public const MIN_MEMORISATION_PROGRESS = 5;
 
-    /** Five desk states per sample student (50 rows for the default roster of ten). */
-    public const MIN_HOMEWORK = 5;
+    /** Six desk states per sample student (includes two submitted showcases per student). */
+    public const MIN_HOMEWORK = 6;
+
+    /** Bump when demo homework slot ids or counts change (triggers rebuild on next dashboard seed). */
+    public const HOMEWORK_SCHEMA_VERSION = 2;
+
+    /**
+     * @var list<string>
+     */
+    private const LEGACY_HOMEWORK_SLOT_MARKERS = [
+        ' · todo-',
+        ' · done-',
+        ' · progress-',
+    ];
+
+    /**
+     * Recognisable submitted rows for the assignments review filter.
+     *
+     * @var list<array{surah: int, from: int, to: int}>
+     */
+    private const SUBMITTED_SHOWCASE = [
+        ['surah' => 1, 'from' => 1, 'to' => 7],
+        ['surah' => 108, 'from' => 1, 'to' => 3],
+        ['surah' => 112, 'from' => 1, 'to' => 4],
+        ['surah' => 113, 'from' => 1, 'to' => 5],
+        ['surah' => 114, 'from' => 1, 'to' => 6],
+    ];
 
     /**
      * @var list<array{surah: int, from: int, to: int}>
@@ -84,7 +109,7 @@ final class BetaDemoClassroomPlanter
                 continue;
             }
 
-            $range = $this->range($studentIndex, $offset);
+            $range = $this->rangeForHomeworkSlot($studentIndex, $offset, $slot);
             $activity = self::ACTIVITIES[$offset % count(self::ACTIVITIES)];
             $target = max(1, (int) ($slot['target'] ?? 1));
             $kind = ($slot['kind'] ?? 'ai_recite') === 'ai_recite' ? AssignmentKind::AiRecite : AssignmentKind::Practice;
@@ -207,6 +232,15 @@ final class BetaDemoClassroomPlanter
                 'submitted' => true,
             ],
             [
+                'id' => 'submitted-1',
+                'status' => AssignmentStatus::AwaitingConfirmation,
+                'due_days' => 5,
+                'kind' => 'ai_recite',
+                'target' => 3,
+                'checks_done' => 3,
+                'submitted' => true,
+            ],
+            [
                 'id' => 'completed-0',
                 'status' => AssignmentStatus::Completed,
                 'due_days' => 10,
@@ -243,34 +277,43 @@ final class BetaDemoClassroomPlanter
 
     private function demoHomeworkNeedsRebuild(User $teacher, int $studentIndex): bool
     {
+        $slots = $this->homeworkSlots($studentIndex);
+        $expectedIds = array_map(static fn (array $slot): string => (string) $slot['id'], $slots);
+
         $feedbacks = TeacherAssignment::query()
             ->where('teacher_id', $teacher->id)
             ->where('feedback', 'like', self::MARKER.' · homework · '.$studentIndex.' ·%')
             ->pluck('feedback');
 
-        $slots = $this->homeworkSlots($studentIndex);
-        if ($feedbacks->count() > count($slots)) {
+        if ($feedbacks->isEmpty()) {
+            return false;
+        }
+
+        if ($feedbacks->count() !== count($slots)) {
             return true;
         }
 
+        $foundIds = [];
         foreach ($feedbacks as $feedback) {
             $text = (string) $feedback;
-            if (str_contains($text, ' · progress-') || str_contains($text, ' · submitted-0 ·')) {
+            foreach (self::LEGACY_HOMEWORK_SLOT_MARKERS as $marker) {
+                if (str_contains($text, $marker)) {
+                    return true;
+                }
+            }
+            if (preg_match('/· homework · '.preg_quote((string) $studentIndex, '/').' · (\d+) · /', $text, $match) === 1) {
                 return true;
             }
-            if (preg_match('/· homework · '.preg_quote((string) $studentIndex, '/').' · \d+ · /', $text) === 1) {
-                return true;
+            if (preg_match('/· homework · '.preg_quote((string) $studentIndex, '/').' · ([a-z0-9-]+) · /', $text, $match) === 1) {
+                $foundIds[] = $match[1];
             }
         }
 
-        $present = 0;
-        foreach ($slots as $slot) {
-            if ($this->demoHomeworkSlotExists($teacher, $studentIndex, $slot['id'])) {
-                $present++;
-            }
-        }
+        sort($expectedIds);
+        $foundIds = array_values(array_unique($foundIds));
+        sort($foundIds);
 
-        return $present < count($slots);
+        return $foundIds !== $expectedIds;
     }
 
     private function pruneDuplicateDemoHomework(User $teacher, User $student, int $studentIndex): void
@@ -688,6 +731,22 @@ final class BetaDemoClassroomPlanter
             ],
             $statuses,
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $slot
+     * @return array{surah: int, from: int, to: int}
+     */
+    private function rangeForHomeworkSlot(int $studentIndex, int $offset, array $slot): array
+    {
+        $slotId = (string) ($slot['id'] ?? '');
+        if (str_starts_with($slotId, 'submitted-')) {
+            $shift = str_ends_with($slotId, '-1') ? 1 : 0;
+
+            return self::SUBMITTED_SHOWCASE[($studentIndex + $shift) % count(self::SUBMITTED_SHOWCASE)];
+        }
+
+        return $this->range($studentIndex, $offset);
     }
 
     /**

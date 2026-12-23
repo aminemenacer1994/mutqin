@@ -45,7 +45,7 @@ class BetaDemoClassroomPlanterTest extends TestCase
         $this->assertCount(BetaDemoClassroomPlanter::MIN_HOMEWORK, $feedbacks);
         $this->assertSame(1, $feedbacks->filter(fn (string $row) => str_contains($row, ' · pending-'))->count());
         $this->assertSame(1, $feedbacks->filter(fn (string $row) => str_contains($row, ' · inprogress-'))->count());
-        $this->assertSame(1, $feedbacks->filter(fn (string $row) => str_contains($row, ' · submitted-'))->count());
+        $this->assertSame(2, $feedbacks->filter(fn (string $row) => str_contains($row, ' · submitted-'))->count());
         $this->assertSame(1, $feedbacks->filter(fn (string $row) => str_contains($row, ' · completed-'))->count());
         $this->assertSame(1, $feedbacks->filter(fn (string $row) => str_contains($row, ' · overdue-'))->count());
 
@@ -70,5 +70,57 @@ class BetaDemoClassroomPlanterTest extends TestCase
             $this->assertIsArray($attempt->word_statuses);
             $this->assertNotEmpty($attempt->word_statuses);
         }
+    }
+
+    public function test_legacy_demo_homework_is_rebuilt_on_next_plant(): void
+    {
+        ['user' => $teacher] = $this->betaTeacher(Str::uuid().'@school.test', 'Legacy Demo');
+        $student = User::factory()->create([
+            'organisation_id' => $teacher->organisation_id,
+        ]);
+        $group = LearningGroup::where('organisation_id', $teacher->organisation_id)->firstOrFail();
+        $planter = app(BetaDemoClassroomPlanter::class);
+        $marker = TeacherOnboardingMigration::DEMO_MARKER;
+        $studentIndex = 4;
+
+        $legacy = new TeacherAssignment;
+        $legacy->forceFill([
+            'teacher_id' => $teacher->id,
+            'organisation_id' => $teacher->organisation_id,
+            'learning_group_id' => $group->id,
+            'kind' => 'ai_recite',
+            'surah_number' => 1,
+            'ayah_start' => 1,
+            'ayah_end' => 7,
+            'repetition_target' => 3,
+            'due_at' => now()->addWeek(),
+            'feedback' => $marker.' · homework · '.$studentIndex.' · todo-0 · nazra',
+        ])->save();
+        $recipient = new TeacherAssignmentRecipient;
+        $recipient->forceFill([
+            'teacher_assignment_id' => $legacy->id,
+            'student_id' => $student->id,
+            'status' => 'in_progress',
+        ])->save();
+
+        $planter->plant($teacher, $student, $group, $studentIndex);
+
+        $feedbacks = TeacherAssignment::query()
+            ->where('teacher_id', $teacher->id)
+            ->where('feedback', 'like', $marker.' · homework · '.$studentIndex.' ·%')
+            ->pluck('feedback');
+
+        $this->assertCount(BetaDemoClassroomPlanter::MIN_HOMEWORK, $feedbacks);
+        $this->assertSame(0, $feedbacks->filter(fn (string $row) => str_contains($row, ' · todo-'))->count());
+        $this->assertSame(2, $feedbacks->filter(fn (string $row) => str_contains($row, ' · submitted-'))->count());
+
+        $planter->plant($teacher, $student, $group, $studentIndex);
+        $this->assertCount(
+            BetaDemoClassroomPlanter::MIN_HOMEWORK,
+            TeacherAssignment::query()
+                ->where('teacher_id', $teacher->id)
+                ->where('feedback', 'like', $marker.' · homework · '.$studentIndex.' ·%')
+                ->pluck('feedback')
+        );
     }
 }

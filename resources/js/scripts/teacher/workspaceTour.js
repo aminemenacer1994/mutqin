@@ -1,4 +1,4 @@
-export const TEACHER_TOUR_VERSION = 4
+export const TEACHER_TOUR_VERSION = 5
 
 /** Spotlight steps for the private beta teacher workspace (no getting-started checklist). */
 export const TEACHER_TOUR_STEPS = [
@@ -41,14 +41,6 @@ export const TEACHER_TOUR_STEPS = [
     selectors: ['[data-tour="teacher-messages"]'],
     titleKey: 'teacher.beta_tour_messages_title',
     bodyKey: 'teacher.beta_tour_messages_body',
-  },
-  {
-    id: 'attendance',
-    view: 'attendance',
-    sheet: false,
-    selectors: ['[data-tour="teacher-attendance"]'],
-    titleKey: 'teacher.beta_tour_attendance_title',
-    bodyKey: 'teacher.beta_tour_attendance_body',
   },
   {
     id: 'settings',

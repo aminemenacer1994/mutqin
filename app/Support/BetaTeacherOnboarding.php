@@ -7,7 +7,7 @@ use App\Models\User;
 /** Private beta state lives alongside the existing teacher setup record. */
 final class BetaTeacherOnboarding
 {
-    public const TOUR_VERSION = 4;
+    public const TOUR_VERSION = 5;
 
     public const SECTIONS = ['overview', 'students', 'assignments', 'plans', 'attendance', 'progress', 'messages'];
 
