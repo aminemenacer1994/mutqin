@@ -27,6 +27,16 @@ assert.match(studentDash, /useTeacherViewport/, 'Student dashboard binds viewpor
 assert.match(studentDash, /data-teacher-viewport/, 'Student shell exposes viewport attribute')
 assert.match(studentDash, /teacher-dashboard--mobile/, 'Student mobile shell class')
 assert.match(mobilePolish, /\[data-platform-shell="student"\]\[data-teacher-viewport="mobile"\]/, 'Mobile polish applies to student shell')
+assert.match(
+  mobilePolish,
+  /:is\(\[data-platform-shell="teacher"\]\[data-teacher-viewport="mobile"\], \[data-platform-shell="student"\]\[data-teacher-viewport="mobile"\]\)/,
+  'Teacher and student mobile shells are grouped',
+)
+assert.doesNotMatch(
+  mobilePolish,
+  /(?<!:is\()\[data-platform-shell="teacher"\]\[data-teacher-viewport="mobile"\],\s*\[data-platform-shell="student"\]\[data-teacher-viewport="mobile"\]/,
+  'Teacher and student shells must be grouped so descendant rules do not restyle the teacher root',
+)
 assert.match(mixin, /teacherIsMobileShell/, 'Shared inject mixin')
 
 assert.match(css, /\[data-teacher-viewport="mobile"\].*teacher-hero--mobile/s, 'Mobile hero scoped to mobile viewport')

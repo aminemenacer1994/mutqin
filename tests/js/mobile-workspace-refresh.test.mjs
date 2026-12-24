@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import {
   isMobileRefreshBlocked,
   mobileRefreshGuardIds,
@@ -47,5 +50,13 @@ await runMobileRefreshHandler('teacher-attendance')
 assert.equal(calls, 1)
 
 assert.equal(typeof nativeDocumentRefreshReliable(), 'boolean')
+
+const pullRefreshSrc = fs.readFileSync(
+  path.join(path.dirname(fileURLToPath(import.meta.url)), '../../resources/js/scripts/mobile/mobilePullRefresh.js'),
+  'utf8',
+)
+assert.doesNotMatch(pullRefreshSrc, /useNative = nativeDocumentRefreshReliable\(\)/)
+assert.match(pullRefreshSrc, /useNative = nativeDocumentRefreshReliable,/)
+assert.doesNotMatch(pullRefreshSrc, /shouldPreferCustomPtr\([^)]*useNative\(\)/)
 
 console.log('mobile workspace refresh passed')

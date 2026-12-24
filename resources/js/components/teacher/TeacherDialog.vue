@@ -230,7 +230,7 @@ export default {
       const narrow = window.matchMedia?.('(max-width: 991.98px)').matches
       const viewport = window.visualViewport
       this.syncSafeArea()
-      if (!narrow || !viewport || window.innerHeight - viewport.height < 120) {
+      if (!narrow || !viewport) {
         this.keyboardFrame = null
         return
       }

@@ -21,7 +21,7 @@
               @change="onFileChange"
             >
             <i class="bi bi-camera" aria-hidden="true"></i>
-            {{ t('profile.avatar_upload') }}
+            <span>{{ t('profile.avatar_upload') }}</span>
           </label>
           <button type="button" class="btn btn-outline-secondary btn-sm mutqin-avatar-editor__remove" :disabled="busy || !canRemove" :aria-label="t('profile.avatar_remove')" @click="removeAvatar">
             <i class="bi bi-trash3 mutqin-avatar-editor__remove-icon" aria-hidden="true"></i>

@@ -68,6 +68,16 @@
       :aria-labelledby="selectedSection ? tabId(selectedSection) : undefined"
       tabindex="0"
     >
+      <button
+        v-if="mobileShell"
+        type="button"
+        class="teacher-account__sheet-close"
+        :aria-label="t('teacher.close')"
+        :title="t('teacher.close')"
+        @click="closeMobilePanel"
+      >
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
       <section
         v-if="selectedSection === 'profile' && !mobileShell"
         class="card teacher-account teacher-account__profile"
@@ -322,6 +332,9 @@ export default {
       const nextTab = this.accountTabs[next]
       if (!nextTab) return
       this.selectSection(nextTab.id, true)
+    },
+    closeMobilePanel() {
+      this.selectedSection = null
     },
     selectSection(id, focus = false) {
       if (!this.accountTabs.some((tab) => tab.id === id)) return

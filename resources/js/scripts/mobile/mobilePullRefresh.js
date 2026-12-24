@@ -76,8 +76,13 @@ function paintRefreshing(active) {
   }
 }
 
-function shouldPreferCustomPtr(root, useNative = nativeDocumentRefreshReliable()) {
-  if (!useNative) return true
+function nativeRefreshEnabled(useNative = nativeDocumentRefreshReliable) {
+  if (typeof useNative === 'function') return !!useNative()
+  return !!useNative
+}
+
+function shouldPreferCustomPtr(root, useNative = nativeDocumentRefreshReliable) {
+  if (!nativeRefreshEnabled(useNative)) return true
   return root !== window && root !== document.documentElement && root !== document.body
 }
 
@@ -89,7 +94,7 @@ export function attachMobilePullRefresh({
   enabled = () => true,
   isBlocked = () => isMobileRefreshBlocked(),
   onRefresh,
-  useNative = nativeDocumentRefreshReliable(),
+  useNative = nativeDocumentRefreshReliable,
 }) {
   if (typeof window === 'undefined' || typeof document === 'undefined') return () => {}
 
@@ -127,7 +132,7 @@ export function attachMobilePullRefresh({
 
     activeRoot = root
     tracking = true
-    pulling = shouldPreferCustomPtr(root, useNative())
+    pulling = shouldPreferCustomPtr(root, useNative)
     startY = event.touches[0].clientY
     pull = 0
   }
@@ -154,7 +159,7 @@ export function attachMobilePullRefresh({
     }
 
     if (!pulling) {
-      if (shouldPreferCustomPtr(activeRoot, useNative())) {
+      if (shouldPreferCustomPtr(activeRoot, useNative)) {
         pulling = true
       } else {
         return

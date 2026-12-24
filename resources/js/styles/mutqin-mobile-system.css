@@ -384,12 +384,31 @@
     line-height: 18px;
   }
 
-  .teacher-badge,
-  .app-status {
+  .teacher-badge {
     border-radius: 999px;
     padding: 0.2rem 0.55rem;
     font-size: 0.75rem;
     font-weight: 650;
+  }
+
+  .app-status,
+  .teacher-empty {
+    border-radius: var(--m-card-radius);
+  }
+
+  .app-status__actions {
+    align-items: center;
+    justify-content: center;
+  }
+
+  .app-status__btn {
+    flex: 0 0 auto;
+    align-self: center;
+    width: auto;
+    height: auto;
+    min-height: 44px;
+    max-height: none;
+    border-radius: var(--m-btn-radius);
   }
 
   /* ---------- Dividers: OpenTable hairlines ---------- */

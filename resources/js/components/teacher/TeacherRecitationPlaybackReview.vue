@@ -64,7 +64,7 @@
                   </div>
                 </div>
                 <div v-if="hasAudio && !audioError && audioReady" class="teacher-playback__controls-row">
-                  <div class="teacher-playback__segment-mark" role="group" :aria-label="t('teacher.playback_segment_mark')">
+                  <div v-if="!mobileShell" class="teacher-playback__segment-mark" role="group" :aria-label="t('teacher.playback_segment_mark')">
                     <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="Boolean(saving)" @click="markSegmentStart">{{ t('teacher.playback_segment_mark_start') }}</button>
                     <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="Boolean(saving)" @click="markSegmentEnd">{{ t('teacher.playback_segment_mark_end') }}</button>
                     <button v-if="segmentDraftReady" type="button" class="btn btn-outline-secondary btn-sm" :disabled="Boolean(saving)" @click="playSegmentDraft">
@@ -76,11 +76,13 @@
                   <div class="teacher-playback__tools">
                     <button
                       type="button"
+                      class="teacher-playback__speed"
                       :disabled="Boolean(saving)"
-                      :aria-label="t('teacher.learner_playback_speed')"
+                      :aria-label="`${t('teacher.learner_playback_speed')} ${playbackRate}×`"
                       @click="cyclePlaybackSpeed"
                     >
-                      {{ t('teacher.learner_playback_speed') }} <strong>{{ playbackRate }}×</strong>
+                      <span>{{ t('teacher.learner_playback_speed') }}</span>
+                      <strong>{{ playbackRate }}×</strong>
                     </button>
                   </div>
                 </div>
@@ -280,7 +282,6 @@
                 :aria-label="t('teacher.playback_wording_summary')"
               >
                 <p v-if="checkerScore" class="teacher-playback__score">{{ checkerScore }}</p>
-                <p v-if="wordingFormula && !scoreMethodNote" class="teacher-playback__hint">{{ wordingFormula }}</p>
                 <p v-if="scoreMethodNote" class="teacher-playback__hint" role="note">{{ scoreMethodNote }}</p>
                 <p v-if="!mobileShell" class="teacher-playback__hint">{{ t('teacher.playback_ai_wording_only') }}</p>
                 <p v-if="!mobileShell && hasAudio && !audioError" class="teacher-playback__hint">{{ t('teacher.playback_listen_first') }}</p>
@@ -868,15 +869,6 @@ export default {
     checkerScore() {
       const percent = this.wordingScore?.percent
       return typeof percent === 'number' && Number.isFinite(percent) ? `${percent}%` : ''
-    },
-    wordingFormula() {
-      const score = this.wordingScore
-      if (!score || !score.evaluated) return ''
-      return this.t('teacher.playback_wording_formula', {
-        percent: score.percent,
-        matched: score.matched,
-        evaluated: score.evaluated,
-      })
     },
     scoreMethodNote() {
       if (!wordingPercentNeedsMethodNote(this.wordingScore)) return ''

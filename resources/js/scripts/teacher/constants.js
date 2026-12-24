@@ -5,7 +5,7 @@ export const TEACHER_VIEWS = ['overview', 'students', 'student', 'plans', 'assig
 
 export const TEACHER_CHART_DAY_OPTIONS = [7, 30, 90]
 
-export const TEACHER_MOBILE_PRIMARY_NAV_IDS = Object.freeze(['overview', 'students', 'assignments', 'messages', 'plans', 'settings'])
+export const TEACHER_MOBILE_PRIMARY_NAV_IDS = Object.freeze(['overview', 'students', 'assignments', 'messages', 'settings'])
 
 export const TEACHER_NAV = [
   { id: 'overview', label: 'teacher.nav_overview', mobileLabel: 'teacher.nav_home', icon: 'bi bi-house' },
@@ -46,7 +46,7 @@ export function teacherMobilePrimaryNav() {
   ]
 }
 
-/** Plans live in the bottom bar on mobile; attendance stays hidden on phone. */
+/** Learning plans stay on desktop and student profiles; attendance stays hidden on phone. */
 export function teacherMobileMoreNav() {
   return []
 }
