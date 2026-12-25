@@ -96,12 +96,6 @@ class TeacherBetaAccountService
             return $user;
         }
 
-        if (! $user->isTeacher() && ! TeacherBeta::hasRegistrationCapacity()) {
-            throw ValidationException::withMessages([
-                'email' => __('ui.teacher_beta_full'),
-            ]);
-        }
-
         $email = AdminEmails::normalize((string) $user->email);
         if ($email === '') {
             throw ValidationException::withMessages([

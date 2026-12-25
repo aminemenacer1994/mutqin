@@ -25,7 +25,6 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class RegisterController extends Controller
@@ -108,12 +107,6 @@ class RegisterController extends Controller
             ...RegistrationProfile::messages(),
         ]);
 
-        $validator->after(function ($validator): void {
-            if (TeacherBeta::enforced() && ! TeacherBeta::hasRegistrationCapacity()) {
-                $validator->errors()->add('email', __('ui.teacher_beta_full'));
-            }
-        });
-
         return $validator;
     }
 
@@ -131,12 +124,6 @@ class RegisterController extends Controller
         }
 
         return DB::transaction(function () use ($data) {
-            if (TeacherBeta::enforced() && ! TeacherBeta::hasRegistrationCapacity()) {
-                throw ValidationException::withMessages([
-                    'email' => __('ui.teacher_beta_full'),
-                ]);
-            }
-
             $user = User::create([
                 'name' => $data['name'],
                 'email' => $data['email'],

@@ -123,7 +123,6 @@ return [
     'auth_or' => 'or',
     'auth_new_to_mutqin' => 'New to Mutqin?',
     'teacher_beta_denied' => 'This private beta is limited to teacher accounts.',
-    'teacher_beta_full' => 'This private beta has reached its teacher limit.',
     'teacher_beta_ended' => 'The private teacher beta has ended. Contact support if you still need access.',
     'teacher_beta_badge' => 'Private Beta',
     'teacher_beta_login_subtitle' => 'Sign in with the email and password for your teacher account.',

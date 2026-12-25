@@ -150,13 +150,6 @@ class GoogleAuthController extends Controller
         if (TeacherBeta::enforced()) {
             $accounts = app(TeacherBetaAccountService::class);
             if ($created) {
-                if (! TeacherBeta::hasRegistrationCapacity()) {
-                    $user->delete();
-
-                    return redirect()
-                        ->route('login')
-                        ->withErrors(['google' => __('ui.teacher_beta_full')]);
-                }
                 try {
                     $user = $accounts->provisionSelfRegisteredTeacher($user);
                 } catch (ValidationException $exception) {

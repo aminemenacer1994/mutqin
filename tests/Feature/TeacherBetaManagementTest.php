@@ -17,10 +17,9 @@ class TeacherBetaManagementTest extends TestCase
     use CreatesBetaTeachers;
     use RefreshDatabase;
 
-    public function test_registration_closes_when_a_stored_cap_is_reached(): void
+    public function test_registration_stays_open_without_a_teacher_cap(): void
     {
         $this->useBeta();
-        config(['mutqin.teacher_beta.max_teachers' => 1]);
         TeacherBetaSetting::query()->create(['max_teachers' => 1, 'active' => true]);
 
         $first = $this->betaTeacher('first@school.test', 'First');
@@ -31,10 +30,9 @@ class TeacherBetaManagementTest extends TestCase
             'email' => 'second@school.test',
             'password' => 'Secret-pass-123',
             'password_confirmation' => 'Secret-pass-123',
-        ])->assertSessionHasErrors('email');
+        ])->assertRedirect();
 
-        $this->assertDatabaseMissing('users', ['email' => 'second@school.test']);
-        $this->assertSame(1, TeacherBeta::teacherCount());
+        $this->assertDatabaseHas('users', ['email' => 'second@school.test']);
     }
 
     public function test_beta_teacher_daily_ai_limit_defaults_to_five(): void
@@ -58,6 +56,7 @@ class TeacherBetaManagementTest extends TestCase
             ->assertOk()
             ->assertJsonPath('limits.ai_recite_daily_limit', 5)
             ->assertJsonPath('metrics.teachers', 2)
+            ->assertJsonMissingPath('limits.max_teachers')
             ->assertJsonMissingPath('invitations');
 
         $emails = collect($response->json('teachers'))->pluck('email')->all();

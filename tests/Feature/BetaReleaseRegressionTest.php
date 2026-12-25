@@ -490,7 +490,7 @@ class BetaReleaseRegressionTest extends TestCase
             ->assertJsonPath('recipient.status', AssignmentStatus::Completed->value);
     }
 
-    public function test_feedback_validation_rate_limit_and_teacher_cap_behaviour(): void
+    public function test_feedback_validation_rate_limit_and_open_teacher_registration(): void
     {
         $teacher = $this->betaTeacher('feedback.teacher@school.test')['user'];
 
@@ -527,15 +527,14 @@ class BetaReleaseRegressionTest extends TestCase
 
         auth()->shouldUse('web');
         $this->post(route('logout'));
-        config(['mutqin.teacher_beta.max_teachers' => 1]);
         TeacherBetaSetting::query()->create(['max_teachers' => 1, 'active' => true]);
         $this->post('/register', [
             'name' => 'Second Open Teacher',
             'email' => 'second.open@school.test',
             'password' => 'Secret-pass-123',
             'password_confirmation' => 'Secret-pass-123',
-        ])->assertSessionHasErrors('email');
-        $this->assertDatabaseMissing('users', ['email' => 'second.open@school.test']);
+        ])->assertRedirect();
+        $this->assertDatabaseHas('users', ['email' => 'second.open@school.test']);
     }
 
     private function useBeta(): void
