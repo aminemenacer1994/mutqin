@@ -19,6 +19,10 @@
     padding-inline: max(var(--tm-page), env(safe-area-inset-left)) max(var(--tm-page), env(safe-area-inset-right)) !important;
   }
 
+  :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]).user-dashboard.teacher-dashboard {
+    padding-bottom: calc(var(--teacher-mobile-nav-offset, 4.15rem) + 24px) !important;
+  }
+
   :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) :is(.teacher-page-header__title, .teacher-hero__title) {
     font-size: 1.28rem !important;
     font-weight: 720;

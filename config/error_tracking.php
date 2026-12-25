@@ -7,7 +7,7 @@ return [
     */
     'release' => env('SENTRY_RELEASE', env('MUTQIN_RELEASE')),
 
-    'asset_build' => env('MUTQIN_ASSET_BUILD', 'v208'),
+    'asset_build' => env('MUTQIN_ASSET_BUILD', 'v209'),
 
     /*
     | Authorized probe at GET /internal/error-test.
