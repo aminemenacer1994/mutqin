@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\LearningAnalytic;
 use App\Models\MemorisationProgress;
 use App\Models\User;
+use App\Support\Analytics\AnalyticsEnvironment;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -288,10 +289,10 @@ class LearningStateDeriver
             'ayahs_memorised' => (int) ($stats['ayahs_memorised'] ?? 0),
             'ayahs_reviewed' => $reviewedToday,
             'streak_day' => (int) ($stats['streak'] ?? 0),
-            'metadata' => [
+            'metadata' => AnalyticsEnvironment::stamp([
                 'overdue_reviews' => $stats['overdue_reviews'] ?? null,
                 'zone_distribution' => $stats['zone_distribution'] ?? null,
-            ],
+            ]),
         ];
 
         try {

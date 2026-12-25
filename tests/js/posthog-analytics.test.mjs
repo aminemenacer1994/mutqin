@@ -24,7 +24,7 @@ import {
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
 
-function installBrowser({ consent, search = '', path = '/', gpc = false, userId = null } = {}) {
+function installBrowser({ consent, search = '', path = '/', gpc = false, userId = null, posthog = null } = {}) {
   const values = new Map()
   const listeners = {}
   resetProductAnalyticsForTests()
@@ -36,6 +36,7 @@ function installBrowser({ consent, search = '', path = '/', gpc = false, userId 
   globalThis.window = {
     mutqinMarketingConsent: consent,
     mutqinUserId: userId,
+    mutqinPosthog: posthog,
     location: {
       origin: 'https://mutqin.ai',
       pathname: path,
@@ -303,6 +304,22 @@ function captured(calls, name) {
   assert.equal(captured(admin.calls, '$pageview').length, 0)
   window.history.pushState({}, '', '/memorisation')
   assert.equal(captured(admin.calls, '$pageview').some((entry) => entry[2].page_path === '/memorisation'), true)
+}
+
+{
+  process.env.VITE_POSTHOG_KEY = 'phc_testtoken12345678'
+  const env = installBrowser({
+    consent: undefined,
+    userId: 42,
+    posthog: {
+      key: 'phc_testtoken12345678',
+      host: 'https://eu.i.posthog.com',
+      environment: 'teacher_beta',
+    },
+  })
+  assert.equal(await initPostHog(), true)
+  assert.equal(env.calls.find((entry) => entry[0] === 'identify').slice(1)[0], 'beta:42')
+  assert.equal(env.calls.find((entry) => entry[0] === 'register')[1].environment, 'teacher_beta')
 }
 
 {

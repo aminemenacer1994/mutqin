@@ -27,9 +27,7 @@
         $mutqinPosthogHost = 'https://eu.i.posthog.com';
     }
     $mutqinPosthogEnabled = preg_match('/\Aphc_[A-Za-z0-9]{8,180}\z/', $mutqinPosthogKey) === 1;
-    $mutqinPosthogEnvironment = app()->environment('production')
-        ? 'production'
-        : (app()->environment('testing') ? 'testing' : (app()->environment('local') ? 'local' : 'other'));
+    $mutqinPosthogEnvironment = \App\Support\Analytics\AnalyticsEnvironment::label();
     // Vue component CSS is emitted outside Mix's manifest. Version it directly
     // so an already-open workspace cannot keep a stale modal/reader stylesheet
     // after a frontend build.

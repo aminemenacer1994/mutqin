@@ -228,7 +228,7 @@ function internalUserId() {
     if (typeof window === 'undefined' || window.mutqinUserId == null) return ''
     const id = String(window.mutqinUserId).trim()
     if (!/^[1-9]\d{0,17}$/.test(id)) return ''
-    return id
+    return isTeacherBetaEnvironment() ? `beta:${id}` : id
   } catch {
     return ''
   }
@@ -410,11 +410,21 @@ export function sanitisePostHogPayload(event) {
 function analyticsEnvironment() {
   try {
     const value = String(runtimeConfig().environment || '').trim()
-    if (value === 'production' || value === 'local' || value === 'testing' || value === 'other') return value
+    if (
+      value === 'production'
+      || value === 'local'
+      || value === 'testing'
+      || value === 'other'
+      || value === 'teacher_beta'
+    ) return value
   } catch {
     /* the page did not receive a coarse environment label */
   }
   return 'other'
+}
+
+function isTeacherBetaEnvironment() {
+  return analyticsEnvironment() === 'teacher_beta'
 }
 
 function isAdminAnalyticsPath(path) {

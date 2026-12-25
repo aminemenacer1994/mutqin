@@ -5,6 +5,7 @@ namespace App\Services\Analytics;
 use App\Models\ProductEvent;
 use App\Models\User;
 use App\Support\Analytics\Acquisition;
+use App\Support\Analytics\AnalyticsEnvironment;
 use App\Support\Analytics\ProductEventName;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
@@ -34,7 +35,7 @@ final class ProductEventRecorder
         }
 
         $anonymousId = Acquisition::uuid($anonymousId);
-        $properties = $this->properties($properties);
+        $properties = AnalyticsEnvironment::stamp($this->properties($properties)) ?? [];
         $occurredAt ??= now();
 
         try {

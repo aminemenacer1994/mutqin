@@ -9,6 +9,7 @@ use App\Models\MemorisationProgress;
 use App\Models\TeacherRecitationAssessment;
 use App\Models\User;
 use App\Models\UserSession;
+use App\Support\Analytics\BetaOperatorAnalytics;
 use App\Support\QuranMetadata;
 use App\Support\RecitationAlignmentStatus;
 use App\Support\CalendarDaySpan;
@@ -154,11 +155,17 @@ class AdvancedAnalyticsService
             $from = Carbon::parse((string) $params['from'])->startOfDay();
             $to = Carbon::parse((string) $params['to'])->endOfDay();
         } elseif ($preset === 'all') {
-            $maxLookback = now()->subYears(2)->startOfDay();
             $earliest = $this->earliestActivityAt($user);
-            $from = $earliest !== null && $earliest->greaterThan($maxLookback)
-                ? $earliest->copy()->startOfDay()
-                : $maxLookback;
+            if (BetaOperatorAnalytics::retainsFullHistory($user)) {
+                $from = $earliest !== null
+                    ? $earliest->copy()->startOfDay()
+                    : now()->startOfDay();
+            } else {
+                $maxLookback = now()->subYears(2)->startOfDay();
+                $from = $earliest !== null && $earliest->greaterThan($maxLookback)
+                    ? $earliest->copy()->startOfDay()
+                    : $maxLookback;
+            }
         } else {
             $days = (int) $preset;
             $from = now()->subDays($days - 1)->startOfDay();
@@ -209,6 +216,20 @@ class AdvancedAnalyticsService
         return $candidates[0];
     }
 
+    private function sessionScanLimit(User $user): int
+    {
+        return BetaOperatorAnalytics::retainsFullHistory($user)
+            ? 50000
+            : self::SESSION_SCAN_LIMIT;
+    }
+
+    private function attemptScanLimit(User $user): int
+    {
+        return BetaOperatorAnalytics::retainsFullHistory($user)
+            ? 50000
+            : self::ATTEMPT_SCAN_LIMIT;
+    }
+
     /**
      * @return Collection<int, UserSession>
      */
@@ -229,7 +250,7 @@ class AdvancedAnalyticsService
                 });
             })
             ->orderByDesc('id')
-            ->limit(self::SESSION_SCAN_LIMIT)
+            ->limit($this->sessionScanLimit($user))
             ->get([
                 'id',
                 'surah_number',
@@ -257,7 +278,7 @@ class AdvancedAnalyticsService
             ->whereHas('assessment', fn ($query) => $query->validScored())
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->limit(self::ATTEMPT_SCAN_LIMIT)
+            ->limit($this->attemptScanLimit($user))
             ->get([
                 'id',
                 'user_id',

@@ -8,6 +8,8 @@ use App\Models\LearningAnalytic;
 use App\Services\DashboardService;
 use App\Services\Learning\AdvancedAnalyticsService;
 use App\Support\AdvancedAnalyticsAccess;
+use App\Support\Analytics\AnalyticsEnvironment;
+use App\Support\Analytics\BetaOperatorAnalytics;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -26,14 +28,16 @@ class AnalyticsController extends Controller
             $query->whereDate('session_date', '>=', Carbon::parse($request->query('from'))->toDateString());
         }
 
+        $fullHistory = BetaOperatorAnalytics::retainsFullHistory($request->user());
+
         if ($request->filled('to')) {
             $query->whereDate('session_date', '<=', Carbon::parse($request->query('to'))->toDateString());
-        } elseif (! $request->filled('from')) {
+        } elseif (! $request->filled('from') && ! $fullHistory) {
             // Default bound: last 90 days — avoids unbounded history dumps.
             $query->whereDate('session_date', '>=', now()->subDays(90)->toDateString());
         }
 
-        return response()->json(['analytics' => $query->limit(366)->get()]);
+        return response()->json(['analytics' => $query->limit($fullHistory ? 5000 : 366)->get()]);
     }
 
     public function store(SaveAnalyticsRequest $request): JsonResponse
@@ -51,7 +55,7 @@ class AnalyticsController extends Controller
                 'ayahs_memorised' => $data['ayahs_memorised'] ?? 0,
                 'ayahs_reviewed' => $data['ayahs_reviewed'] ?? 0,
                 'streak_day' => $data['streak_day'] ?? 0,
-                'metadata' => $data['metadata'] ?? null,
+                'metadata' => AnalyticsEnvironment::stamp($data['metadata'] ?? null),
             ]
         );
 

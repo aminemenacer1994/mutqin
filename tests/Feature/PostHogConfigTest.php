@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class PostHogConfigTest extends TestCase
@@ -59,5 +60,24 @@ class PostHogConfigTest extends TestCase
             ->assertOk()
             ->assertDontSee('phx_personal_secret_should_not_leak', false)
             ->assertDontSee('POSTHOG_PERSONAL_API_KEY', false);
+    }
+
+    public function test_teacher_beta_host_is_labelled_separately_from_production(): void
+    {
+        $this->enableTeacherFeatures();
+        config([
+            'services.posthog.key' => 'phc_testtoken12345678',
+            'services.posthog.host' => 'https://eu.i.posthog.com',
+            'app.url' => 'https://beta.mutqin.ai',
+            'mutqin.teacher_beta.enabled' => true,
+            'mutqin.teacher_beta.host' => 'beta.mutqin.ai',
+        ]);
+        URL::forceRootUrl('https://beta.mutqin.ai');
+        $this->withServerVariables(['HTTP_HOST' => 'beta.mutqin.ai', 'HTTPS' => 'on']);
+
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('"environment":"teacher_beta"', false)
+            ->assertDontSee('"environment":"production"', false);
     }
 }
