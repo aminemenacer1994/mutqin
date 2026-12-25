@@ -411,15 +411,17 @@
                     </select>
                   </label>
                 </div>
-                <label class="teacher-playback__field">
-                  <span>{{ t('teacher.playback_general_feedback') }}</span>
-                  <textarea v-model="assessmentGeneral" class="form-control" rows="2" maxlength="2000" :disabled="Boolean(saving)" :placeholder="t('teacher.playback_feedback_placeholder')" @input="assessmentDirty = true"></textarea>
-                </label>
-                <button type="button" class="btn btn-primary btn-sm" :disabled="Boolean(saving) || !assessmentReady" :aria-label="t('teacher.playback_save_assessment')" :title="t('teacher.playback_save_assessment')" @click="saveAssessment">
-                  <i v-if="mobileShell" class="bi bi-check2" aria-hidden="true"></i>
-                  <span v-if="!mobileShell">{{ saving === 'assessment' ? t('teacher.saving') : t('teacher.playback_save_assessment') }}</span>
-                  <span v-else-if="saving === 'assessment'" class="visually-hidden">{{ t('teacher.saving') }}</span>
-                </button>
+                <div class="teacher-playback__field-actions">
+                  <label class="teacher-playback__field">
+                    <span>{{ t('teacher.playback_general_feedback') }}</span>
+                    <textarea v-model="assessmentGeneral" class="form-control" rows="2" maxlength="2000" :disabled="Boolean(saving)" :placeholder="t('teacher.playback_feedback_placeholder')" @input="assessmentDirty = true"></textarea>
+                  </label>
+                  <button type="button" class="btn btn-primary btn-sm" :disabled="Boolean(saving) || !assessmentReady" :aria-label="t('teacher.playback_save_assessment')" :title="t('teacher.playback_save_assessment')" @click="saveAssessment">
+                    <i v-if="mobileShell" class="bi bi-check2" aria-hidden="true"></i>
+                    <span v-if="!mobileShell">{{ saving === 'assessment' ? t('teacher.saving') : t('teacher.playback_save_assessment') }}</span>
+                    <span v-else-if="saving === 'assessment'" class="visually-hidden">{{ t('teacher.saving') }}</span>
+                  </button>
+                </div>
               </TeacherPlaybackSideSection>
 
               <TeacherPlaybackSideSection

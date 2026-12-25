@@ -3232,8 +3232,10 @@ html[data-theme="dark"] .teacher-progress__meter > span { background: #3dbe86; }
 .teacher-playback__rating > span { color: var(--teacher-text-soft); font-size: 12px; font-weight: 600; }
 .teacher-playback__rating select { width: 100%; min-width: 0; max-width: 100%; }
 .teacher-side-panel--assessment .teacher-playback__field textarea { min-height: 72px; }
-.teacher-side-panel--assessment .teacher-playback__field:has(textarea) { padding-bottom: 12px; }
-.teacher-side-panel--assessment .teacher-playback__field + .btn { margin-top: 0; }
+.teacher-playback__field-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; width: 100%; min-width: 0; }
+.teacher-playback__field-actions .teacher-playback__field { width: 100%; }
+.teacher-side-panel--wording .teacher-playback__score { margin-bottom: 12px; }
+.teacher-side-panel--response .teacher-playback__field:has(textarea) { padding-bottom: 12px; }
 .teacher-playback__panel { min-width: 0; border-bottom: 1px solid var(--teacher-line); }
 .teacher-playback__panel:not([open]) { display: block; }
 .teacher-playback__panel:not([open]) > :not(summary) { display: none; }

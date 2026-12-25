@@ -2511,16 +2511,20 @@
   }
 
   html[data-mutqin-viewport="mobile"] :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-playback-studio .teacher-playback__field + .teacher-playback__action-row,
-  html[data-mutqin-viewport="mobile"] :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-playback-studio .teacher-side-panel__body > .btn {
+  html[data-mutqin-viewport="mobile"] :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-playback-studio .teacher-side-panel__body > .btn:not(.teacher-playback__field-actions .btn) {
     margin-top: 4px !important;
   }
 
-  html[data-mutqin-viewport="mobile"] :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-playback-studio .teacher-side-panel--assessment .teacher-playback__field:has(textarea) {
-    padding-bottom: 12px !important;
+  html[data-mutqin-viewport="mobile"] :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-playback-studio .teacher-playback__field-actions {
+    gap: 12px !important;
   }
 
-  html[data-mutqin-viewport="mobile"] :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-playback-studio .teacher-playback__field + .btn {
-    margin-top: 0 !important;
+  html[data-mutqin-viewport="mobile"] :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-playback-studio .teacher-side-panel--wording .teacher-playback__score {
+    margin-bottom: 12px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-playback-studio .teacher-side-panel--response .teacher-playback__field:has(textarea) {
+    padding-bottom: 12px !important;
   }
 
   html[data-mutqin-viewport="mobile"] :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-playback-studio .teacher-playback__action-row {
@@ -5165,6 +5169,14 @@
   html:has(:is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"])) .teacher-playback-studio .teacher-playback__field,
   html:has(:is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"])) .teacher-playback-studio .teacher-playback__rating {
     padding-inline: 2px !important;
+  }
+
+  html:has(:is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"])) .teacher-playback-studio .teacher-playback__field-actions {
+    gap: 12px !important;
+  }
+
+  html:has(:is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"])) .teacher-playback-studio .teacher-side-panel--wording .teacher-playback__score {
+    margin-bottom: 12px !important;
   }
 
   html:has(:is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"])) .teacher-audio-feedback-player__play {
