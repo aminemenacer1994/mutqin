@@ -58,7 +58,7 @@ export function useTeacherDashboard(authRef) {
   const { t, locale } = useI18n()
   const formatterLocale = computed(() => unwrapLocale(locale.value ?? locale))
 
-  const view = ref(authRef?.teacher_beta ? 'assignments' : 'overview')
+  const view = ref('overview')
   const loading = ref(view.value === 'overview')
   const error = ref(false)
   const failureKind = ref('failure')
@@ -362,12 +362,17 @@ export function useTeacherDashboard(authRef) {
   }
 
   function openView(nextView, options = {}) {
-    noteNavigation()
     if (sessionExpired.value) return
-    if (authRef?.teacher_beta && nextView === 'overview') nextView = 'assignments'
     const forceRefresh = options.force === true
     const fromReviews = nextView === 'reviews'
     if (fromReviews) nextView = 'assignments'
+    if (
+      !forceRefresh
+      && !fromReviews
+      && !options.assignmentStatus
+      && view.value === nextView
+    ) return
+    noteNavigation()
     if (nextView !== 'assignments') {
       assignmentEntryFilter.value = 'all'
     } else if (fromReviews) {
@@ -387,24 +392,15 @@ export function useTeacherDashboard(authRef) {
     if (nextView === 'students') {
       maybeLoadStudents(1, forceRefresh)
       maybeLoadTeacherGroups(forceRefresh)
-      maybeLoadAssignmentRoster(forceRefresh)
     }
     if (nextView === 'assignments') {
-      maybeLoadStudents(1, forceRefresh)
-      maybeLoadAssignmentRoster(forceRefresh)
-      maybeLoadTeacherGroups(forceRefresh)
       maybeLoadAssignments(forceRefresh)
+      maybeLoadAssignmentRoster(forceRefresh)
     }
     if (nextView === 'overview' && (forceRefresh || !navCache.fresh(`overview:${chartDays.value}`))) loadOverview()
     if (nextView === 'attendance') maybeLoadTeacherGroups(forceRefresh)
-    if (nextView === 'messages') {
-      maybeLoadStudents(1, forceRefresh)
-      maybeLoadAssignmentRoster(forceRefresh)
-    }
-    if (nextView === 'plans') {
-      maybeLoadStudents(1, forceRefresh)
-      maybeLoadAssignmentRoster(forceRefresh)
-    }
+    if (nextView === 'messages') maybeLoadAssignmentRoster(forceRefresh)
+    if (nextView === 'plans') maybeLoadAssignmentRoster(forceRefresh)
     if (nextView === 'settings') maybeLoadTeacherGroups(forceRefresh)
   }
 
@@ -626,6 +622,11 @@ export function useTeacherDashboard(authRef) {
       const roster = []
       const first = await learningApi.getTeacherStudents({ page: 1, per_page: 50 })
       roster.push(...(first.data || []))
+      assignmentRoster.value = roster
+      reconcileRecentStudents()
+      if (!studentsLoaded.value && roster.length && (view.value === 'messages' || view.value === 'assignments')) {
+        studentsLoaded.value = true
+      }
       const lastPage = Number(first.meta?.last_page || 1)
       if (lastPage > 1) {
         const pages = await Promise.all(
@@ -634,13 +635,10 @@ export function useTeacherDashboard(authRef) {
           )),
         )
         pages.forEach((payload) => roster.push(...(payload.data || [])))
+        assignmentRoster.value = roster
+        reconcileRecentStudents()
       }
-      assignmentRoster.value = roster
-      reconcileRecentStudents()
       navCache.touch('roster')
-      if (!studentsLoaded.value && roster.length && (view.value === 'messages' || view.value === 'assignments')) {
-        studentsLoaded.value = true
-      }
     } catch (err) {
       if (!sessionExpired.value) pushAppToast({ kind: 'info', message: teacherErrorMessage(err, t, { purpose: 'load' }) })
       // The currently loaded student list remains available if the roster refresh fails.
@@ -1274,7 +1272,7 @@ export function useTeacherDashboard(authRef) {
 
   function bootstrapFromUrl() {
     const params = new URLSearchParams(window.location.search)
-    const urlView = params.get('view') || (authRef?.teacher_beta ? 'assignments' : 'overview')
+    const urlView = params.get('view') || 'overview'
     const urlSection = params.get('section') || ''
     if (urlView === 'reviews') {
       view.value = 'assignments'
@@ -1283,9 +1281,7 @@ export function useTeacherDashboard(authRef) {
       view.value = 'plans'
       plansStudentId.value = params.get('student') || ''
     } else {
-      view.value = authRef?.teacher_beta && urlView === 'overview'
-        ? 'assignments'
-        : (TEACHER_VIEWS.includes(urlView) ? urlView : (authRef?.teacher_beta ? 'assignments' : 'overview'))
+      view.value = TEACHER_VIEWS.includes(urlView) ? urlView : 'overview'
       if (view.value === 'plans') plansStudentId.value = params.get('student') || ''
       if (view.value === 'assignments') {
         const status = params.get('assignment_status') || ''

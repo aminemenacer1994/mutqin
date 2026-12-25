@@ -39,8 +39,9 @@
             />
 
               <div class="teacher-view-stage">
+            <div v-if="paneMounted('overview')" v-show="paneVisible('overview')">
             <NetworkFallback
-              v-if="view === 'overview' && error && !overview"
+              v-if="error && !overview"
               class="teacher-overview-error"
               :kind="failureKind"
               :description="overviewError"
@@ -53,7 +54,6 @@
             />
 
             <TeacherHero
-              v-if="view === 'overview'"
               :first-name="firstName"
               :teacher-beta="teacherBeta"
               :ai-usage="auth?.ai_recite_usage || null"
@@ -67,13 +67,13 @@
             />
 
             <TeacherWorkspaceSkeleton
-              v-if="view === 'overview' && loading && !overview && !error && !sessionExpired"
+              v-if="loading && !overview && !error && !sessionExpired"
               variant="overview"
               label-key="teacher.loading"
             />
 
             <TeacherOverviewSection
-              v-if="view === 'overview' && overview"
+              v-if="overview"
               :overview="teacherBeta ? { ...overview, guidance: null } : overview"
               :kpi-cards="kpiCards"
               :attention-preview="attentionPreview"
@@ -93,9 +93,11 @@
               @dismiss-guidance="dismissGuidance"
               @filter-progress="openStudentsByProgressJudgement"
             />
+            </div>
 
             <TeacherStudentsSection
-              v-else-if="view === 'students'"
+              v-if="paneMounted('students')"
+              v-show="paneVisible('students')"
               :filters="filters"
               :groups="teacherGroups"
               :students="students"
@@ -119,12 +121,13 @@
               @restore-student="onRestoreStudent"
             />
 
-            <TeacherPlansView v-else-if="view === 'plans'" :initial-student-id="plansStudentId" />
+            <TeacherPlansView v-if="view === 'plans'" :initial-student-id="plansStudentId" />
 
-            <TeacherAttendanceSection v-else-if="view === 'attendance' && isMobileShell" :refresh-key="rosterRefreshKey" />
+            <TeacherAttendanceSection v-if="view === 'attendance' && isMobileShell" :refresh-key="rosterRefreshKey" />
 
             <TeacherMessagesSection
-              v-else-if="view === 'messages'"
+              v-if="paneMounted('messages')"
+              v-show="paneVisible('messages')"
               :students="assignmentRoster.length ? assignmentRoster : students"
               :loading="studentsLoading || !studentsLoaded"
               :format-when="formatWhen"
@@ -134,7 +137,7 @@
             />
 
             <TeacherStudentProfileSection
-              v-else-if="view === 'student'"
+              v-if="view === 'student'"
               :teacher-beta="teacherBeta"
               :viewer-time-zone="overview?.teacher?.viewer_timezone || ''"
               :profile="profile"
@@ -170,7 +173,8 @@
             />
 
             <TeacherAssignmentsSection
-              v-else-if="view === 'assignments'"
+              v-if="paneMounted('assignments')"
+              v-show="paneVisible('assignments')"
               :viewer-timezone="overview?.teacher?.viewer_timezone || ''"
               :form="assignment"
               :form-open="assignmentFormOpen"
@@ -195,7 +199,7 @@
               @import-students="teacherBeta ? openStudentAdd() : openStudentImport()"
             />
 
-            <template v-else-if="view === 'settings'">
+            <div v-if="paneMounted('settings')" v-show="paneVisible('settings')">
             <TeacherSettingsSection
               :teacher="overview?.teacher"
               :teacher-beta="teacherBeta"
@@ -207,7 +211,7 @@
               @refresh-classes="loadTeacherGroups"
               @navigate="openView"
             />
-            </template>
+            </div>
               </div>
           </div>
         </div>
@@ -505,14 +509,13 @@ export default {
         const current = dashboard.view.value
         if (current === 'assignments') {
           dashboard.loadAssignments({ quiet: true })
-          dashboard.loadOverview({ quiet: true })
         } else if (current === 'overview') {
           dashboard.loadOverview({ quiet: true })
         } else if (current === 'student') {
           const studentId = dashboard.profile.value?.student?.id
           if (studentId) dashboard.loadProfile(studentId, dashboard.profileSection.value || 'tasks', false, { quiet: true })
         }
-      }, 15000)
+      }, 30000)
     })
 
     onUnmounted(() => {
@@ -578,15 +581,24 @@ export default {
         /* formError is set in the composable. */
       }
     }
-    const teacherNavItems = computed(() => teacherBeta.value
-      ? TEACHER_NAV.filter((item) => item.id !== 'overview')
-      : TEACHER_NAV)
+    const teacherNavItems = computed(() => TEACHER_NAV)
     const teacherMobilePrimary = computed(() => teacherMobilePrimaryNav())
     const teacherMobileMore = teacherMobileMoreNav()
     const teacherProfileTabs = computed(() => teacherProfileTabsForViewport())
+    const keptViews = new Set(['overview', 'students', 'assignments', 'messages', 'settings'])
+    const visitedViews = ref(new Set([dashboard.view.value]))
+    function paneMounted(id) {
+      return dashboard.view.value === id || visitedViews.value.has(id)
+    }
+    function paneVisible(id) {
+      return dashboard.view.value === id
+    }
     watch(
       () => dashboard.view.value,
       (currentView) => {
+        if (keptViews.has(currentView)) {
+          visitedViews.value = new Set([...visitedViews.value, currentView])
+        }
         if (!isMobileShell.value && currentView === 'attendance') {
           dashboard.openView('overview')
         }
@@ -617,6 +629,8 @@ export default {
       teacherMobileMore,
       teacherProfileTabs,
       teacherVisibleAdminNav,
+      paneMounted,
+      paneVisible,
       updateFilters,
       onProfileSection,
       openAssignments,
