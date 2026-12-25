@@ -13787,6 +13787,8 @@ html[data-theme="dark"] .teacher-progress__meter > span { background: #3dbe86; }
 .teacher-playback__rating > span { color: var(--teacher-text-soft); font-size: 12px; font-weight: 600; }
 .teacher-playback__rating select { width: 100%; min-width: 0; max-width: 100%; }
 .teacher-side-panel--assessment .teacher-playback__field textarea { min-height: 72px; }
+.teacher-side-panel--assessment .teacher-playback__field:has(textarea) { padding-bottom: 12px; }
+.teacher-side-panel--assessment .teacher-playback__field + .btn { margin-top: 0; }
 .teacher-playback__panel { min-width: 0; border-bottom: 1px solid var(--teacher-line); }
 .teacher-playback__panel:not([open]) { display: block; }
 .teacher-playback__panel:not([open]) > :not(summary) { display: none; }
@@ -31528,9 +31530,16 @@ html[data-theme="dark"] .progress-workspace .pw-search input {
   }
 
   html[data-mutqin-viewport="mobile"] :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-playback-studio .teacher-playback__field + .teacher-playback__action-row,
-  html[data-mutqin-viewport="mobile"] :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-playback-studio .teacher-playback__field + .btn,
   html[data-mutqin-viewport="mobile"] :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-playback-studio .teacher-side-panel__body > .btn {
     margin-top: 4px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-playback-studio .teacher-side-panel--assessment .teacher-playback__field:has(textarea) {
+    padding-bottom: 12px !important;
+  }
+
+  html[data-mutqin-viewport="mobile"] :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-playback-studio .teacher-playback__field + .btn {
+    margin-top: 0 !important;
   }
 
   html[data-mutqin-viewport="mobile"] :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-playback-studio .teacher-playback__action-row {
