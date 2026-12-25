@@ -62,11 +62,10 @@ async function main() {
     await page.unroute('**/api/teacher/overview**')
     console.log('PASS loading state')
 
-    await page.locator('.teacher-mobile-account').click()
-    await page.waitForURL('**/profile')
-    await page.waitForLoadState('networkidle')
-    assert.ok(await contained())
-    console.log('PASS avatar profile')
+    await page.locator('.navbar-toggler[data-bs-target="#primaryNavbar"]').click()
+    await page.locator('#primaryNavbar.show, #primaryNavbar.showing').waitFor()
+    assert.ok(await page.locator('.mobile-nav-account').isVisible())
+    console.log('PASS mobile nav drawer')
   } catch (error) {
     await page.screenshot({ path: '/tmp/mutqin-mobile-states-failure.png' })
     throw error

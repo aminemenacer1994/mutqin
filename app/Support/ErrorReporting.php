@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Str;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\ValidationException;
 use Sentry\Event as SentryEvent;
 use Sentry\EventHint;
@@ -88,7 +89,8 @@ class ErrorReporting
             return false;
         }
 
-        if ($e instanceof ValidationException
+        if ($e instanceof HttpResponseException
+            || $e instanceof ValidationException
             || $e instanceof AuthenticationException
             || $e instanceof AuthorizationException
             || $e instanceof TokenMismatchException

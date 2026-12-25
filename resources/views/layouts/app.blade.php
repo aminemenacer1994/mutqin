@@ -8913,13 +8913,6 @@
                     @endunless
                 @endauth
 
-                @if ($navUser && request()->is('teacher', 'teacher/*'))
-                <a class="teacher-mobile-account d-lg-none" href="{{ route('profile.show') }}" aria-label="{{ __('ui.profile') }}">
-                    <span class="app-user-avatar app-user-avatar--{{ $navAvatarUrl ? 'media' : 'initials' }}" aria-hidden="true">
-                        @if ($navAvatarUrl)<img class="app-user-avatar__img" src="{{ $navAvatarUrl }}" alt="" width="32" height="32">@else<span class="app-user-avatar__initials">{{ $navAvatarInitials }}</span>@endif
-                    </span>
-                </a>
-                @endif
                 <button
                     class="navbar-toggler d-lg-none"
                     type="button"

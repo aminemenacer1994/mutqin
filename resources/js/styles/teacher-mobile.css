@@ -319,8 +319,7 @@
   [data-platform-shell="teacher"] .teacher-direct-thread :is(button, .btn) { min-height: 44px; min-width: 44px; }
 }
 @media (max-width: 991.98px) {
-  .teacher-mobile-account { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; }
-  body:has([data-platform-shell="teacher"]) .app-navbar .navbar-toggler,
+  /* Account links live in the offcanvas menu; the bar keeps the standard hamburger. */
   body:has([data-platform-shell="teacher"]) #userDropdown { display: none !important; }
   body:has([data-platform-shell="teacher"]) .teacher-dialog--full-mobile.is-keyboard { top: var(--teacher-dialog-vvt) !important; height: var(--teacher-dialog-vvh) !important; bottom: auto; }
   [data-platform-shell="teacher"] .teacher-hero__actions .btn { box-shadow: none; }

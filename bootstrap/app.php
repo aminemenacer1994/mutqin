@@ -39,6 +39,7 @@ use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Exceptions\InvalidSignatureException;
 use Illuminate\Session\TokenMismatchException;
@@ -188,6 +189,10 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         $exceptions->render(static function (Throwable $e, Request $request) {
+            if ($e instanceof HttpResponseException) {
+                return $e->getResponse();
+            }
+
             if ($e instanceof InvalidSignatureException
                 && $request->routeIs('verification.verify')
                 && ! $request->expectsJson()
