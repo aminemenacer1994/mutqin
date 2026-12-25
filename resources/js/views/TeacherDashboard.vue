@@ -581,9 +581,7 @@ export default {
     const teacherNavItems = computed(() => teacherBeta.value
       ? TEACHER_NAV.filter((item) => item.id !== 'overview')
       : TEACHER_NAV)
-    const teacherMobilePrimary = computed(() => teacherBeta.value
-      ? teacherMobilePrimaryNav().filter((item) => item.id !== 'overview')
-      : teacherMobilePrimaryNav())
+    const teacherMobilePrimary = computed(() => teacherMobilePrimaryNav())
     const teacherMobileMore = teacherMobileMoreNav()
     const teacherProfileTabs = computed(() => teacherProfileTabsForViewport())
     watch(
