@@ -64,7 +64,7 @@ class DashboardController extends Controller
                     'subscription_tier' => $user->effectiveSubscriptionTier(),
                     'subscription_status' => $user->subscription_status ?? 'free',
                     'is_admin' => $user->isAdmin(),
-                    'can_view_private_beta' => TeacherBeta::enforced() && TeacherBeta::isBetaAdministrator($user),
+                    'can_view_private_beta' => TeacherBeta::enforced() && $user->can('access-admin'),
                     'private_beta_url' => route('admin.teacher-beta.index'),
                     'advanced_analytics_enabled' => AdvancedAnalyticsAccess::visible($user),
                     'session_voice_enabled' => SessionVoiceAccess::visible($user),

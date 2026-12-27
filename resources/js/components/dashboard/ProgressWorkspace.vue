@@ -30,7 +30,7 @@
         <span>{{ item.label }}</span>
         <span v-if="item.id === 'recitation' && weakItems.length" class="pw-nav-count">{{ formatNumber(weakItems.length) }}</span>
       </button>
-      <a v-if="canViewPrivateBeta" class="pw-navigation-link" :href="privateBetaUrl">Private Beta</a>
+      <a v-if="canViewPrivateBeta" class="pw-navigation-link" :href="privateBetaUrl">Beta Analytics</a>
     </nav>
     <div v-if="loading && !payload" class="pw-loading" role="status">
       <span></span>

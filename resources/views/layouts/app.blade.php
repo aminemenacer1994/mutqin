@@ -8778,6 +8778,14 @@
 
             <div class="d-flex align-items-center gap-2 navbar-quick-actions">
                 <div class="navbar-inline-tools">
+                @auth
+                    @if (! $authAwaitingVerification && Auth::user()->can('access-admin'))
+                    <a class="nav-link nav-link-admin" href="{{ route('admin.dashboard') }}" aria-label="Admin">
+                        <i class="bi bi-shield-check nav-link-icon" aria-hidden="true"></i>
+                        <span class="nav-link-copy"><strong>Admin</strong></span>
+                    </a>
+                    @endif
+                @endauth
                 <div class="global-lang-switcher dropdown" aria-label="{{ __('ui.language_switcher') }}">
                     <button class="btn app-lang-toggle lang-btn-group" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ $activeLocaleOption['label'] }}">
                         <span class="app-lang-flag" aria-hidden="true">{{ $activeLocaleOption['flag'] }}</span>
