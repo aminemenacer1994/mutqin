@@ -39,7 +39,9 @@ class TeacherBetaController extends Controller
     {
         $user = $request->user();
         abort_unless($user !== null && $user->can('access-admin'), 403);
-        abort_unless(! TeacherBeta::enforced() || TeacherBeta::isBetaAdministrator($user), 404);
+        // The API route is already inside the access-admin middleware group.
+        // Do not hide beta analytics behind a second, optional email list.
+        abort_unless(! TeacherBeta::enforced() || $user->can('access-admin'), 404);
 
         return $user;
     }

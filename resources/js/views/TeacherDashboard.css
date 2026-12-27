@@ -73,7 +73,7 @@ html[data-theme="dark"] :is(.teacher-dashboard, .teacher-dialog, .teacher-audio-
   overflow-wrap: anywhere;
 }
 .user-dashboard.teacher-dashboard { padding: 28px 0 48px !important; }
-.teacher-dashboard .teacher-dashboard__shell.container { width: 100%; max-width: var(--content-max); padding-inline: var(--space-7); }
+.teacher-dashboard .teacher-dashboard__shell.container { width: 100%; max-width: var(--content-max); padding: 24px var(--space-7); }
 .teacher-dashboard__layout { display: grid; grid-template-columns: var(--teacher-nav-width) minmax(0, 1fr); gap: 32px; align-items: start; }
 .is-individual-experience.teacher-dashboard { --teacher-nav-width: 220px; }
 .is-individual-experience .teacher-nav-shell--desktop .teacher-nav__label { white-space: normal; line-height: 1.25; }

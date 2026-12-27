@@ -46,7 +46,7 @@
           <div class="admin-console__top-actions">
             <nav class="admin-console__analytics-tabs" aria-label="Admin analytics">
               <a class="admin-btn admin-btn--ghost admin-btn--sm" :href="growthUrl">Growth</a>
-              <a v-if="privateBetaUrl" class="admin-btn admin-btn--ghost admin-btn--sm" :href="privateBetaUrl">Private Beta</a>
+              <a v-if="privateBetaUrl" class="admin-btn admin-btn--ghost admin-btn--sm" :href="privateBetaUrl">Beta Analytics</a>
             </nav>
             <div class="admin-range" role="group" :aria-label="t('admin.days_range')">
               <button

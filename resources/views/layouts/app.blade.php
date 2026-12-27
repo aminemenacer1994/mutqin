@@ -8717,7 +8717,7 @@
                         <div class="navbar-nav nav-links-desktop gap-2 gap-lg-3 justify-content-lg-center">
                             @auth
                             @unless ($authAwaitingVerification)
-                            @if (Auth::user()->showsAdminNavigation() && (! $teacherBetaEnforced || \App\Support\TeacherBeta::isBetaAdministrator(Auth::user())))
+                            @if (Auth::user()->showsAdminNavigation() && (! $teacherBetaEnforced || Auth::user()->can('access-admin')))
                             <a class="nav-link nav-link-dashboard nav-link-admin {{ request()->routeIs('admin.*') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}" data-tour="nav-admin-dashboard">
                                 <i class="bi bi-shield-check nav-link-icon" aria-hidden="true"></i>
                                 <span class="nav-link-copy"><strong>{{ __('ui.admin_dashboard') }}</strong><small class="d-lg-none">{{ __('ui.nav_admin_dashboard_sub') }}</small></span>

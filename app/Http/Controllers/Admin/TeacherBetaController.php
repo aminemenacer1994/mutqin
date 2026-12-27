@@ -13,7 +13,10 @@ class TeacherBetaController extends Controller
     {
         $user = $request->user();
         abort_unless($user !== null && $user->can('access-admin'), 403);
-        abort_unless(TeacherBeta::enforced() && TeacherBeta::isBetaAdministrator($user), 404);
+        // The route is already protected by `can:access-admin`. Allow the
+        // signed-in super admin to inspect beta analytics even when the
+        // optional beta-specific email subset is not configured.
+        abort_unless(TeacherBeta::enforced(), 404);
 
         return response()
             ->view('admin.teacher-beta.index', [
