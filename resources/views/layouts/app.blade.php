@@ -8717,8 +8717,8 @@
                         <div class="navbar-nav nav-links-desktop gap-2 gap-lg-3 justify-content-lg-center">
                             @auth
                             @unless ($authAwaitingVerification)
-                            @if (Auth::user()->showsAdminNavigation() && (! $teacherBetaEnforced || Auth::user()->can('access-admin')))
-                            <a class="nav-link nav-link-dashboard nav-link-admin {{ request()->routeIs('admin.*') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}" data-tour="nav-admin-dashboard">
+                            @if ($teacherBetaEnforced ? \App\Support\TeacherBeta::isBetaAdministrator(Auth::user()) : Auth::user()->showsAdminNavigation())
+                            <a class="nav-link nav-link-dashboard nav-link-admin {{ request()->routeIs('admin.*') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}" data-tour="nav-admin-dashboard" @if(request()->routeIs('admin.*')) aria-current="page" @endif>
                                 <i class="bi bi-shield-check nav-link-icon" aria-hidden="true"></i>
                                 <span class="nav-link-copy"><strong>{{ __('ui.admin_dashboard') }}</strong><small class="d-lg-none">{{ __('ui.nav_admin_dashboard_sub') }}</small></span>
                                 <i class="bi bi-chevron-right nav-link-chevron d-lg-none" aria-hidden="true"></i>
@@ -8778,14 +8778,6 @@
 
             <div class="d-flex align-items-center gap-2 navbar-quick-actions">
                 <div class="navbar-inline-tools">
-                @auth
-                    @if (! $authAwaitingVerification && Auth::user()->can('access-admin'))
-                    <a class="nav-link nav-link-admin" href="{{ route('admin.dashboard') }}" aria-label="Admin">
-                        <i class="bi bi-shield-check nav-link-icon" aria-hidden="true"></i>
-                        <span class="nav-link-copy"><strong>Admin</strong></span>
-                    </a>
-                    @endif
-                @endauth
                 <div class="global-lang-switcher dropdown" aria-label="{{ __('ui.language_switcher') }}">
                     <button class="btn app-lang-toggle lang-btn-group" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ $activeLocaleOption['label'] }}">
                         <span class="app-lang-flag" aria-hidden="true">{{ $activeLocaleOption['flag'] }}</span>

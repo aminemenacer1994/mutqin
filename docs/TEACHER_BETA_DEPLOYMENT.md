@@ -111,3 +111,23 @@ direct section URL, and inspect one successful `/api/teacher/overview?days=30`
 request. Repeat without a Referer. A revoked account must remain denied and student
 and parent routes must remain unavailable. Check the served build ID and manifest
 against the release; no-store HTML alone cannot update an old deployed application.
+
+## Missing Admin link or beta analytics 404
+
+Beta uses its own database. A production admin account does not prove that the
+same mailbox has admin access in beta. Both the navbar and `/admin/teacher-beta`
+require the beta account's persisted admin flag, verified email, and membership
+in `MUTQIN_ADMIN_EMAILS` and the optional `MUTQIN_TEACHER_BETA_ADMIN_EMAILS` subset.
+The beta middleware checks these before the page controller runs.
+
+Existing sessions for the primary operator (`menacer72@gmail.com`) can predate
+owner provisioning at login. On beta, account synchronization now restores that
+operator's missing admin flag only when the stored mailbox is already verified
+and still authorized by both lists. It does not change passwords or grant other
+teachers admin access. The navbar uses the same beta authorization policy.
+
+Until that PHP change is deployed, signing out and signing back in runs the
+existing owner provisioning step. If access remains blocked, inspect the beta
+runtime's cached allowlists and account record through Laravel Cloud. A public
+asset containing “Beta Analytics” confirms the label was deployed, but cannot
+confirm the authenticated account's permissions or the deployed PHP revision.

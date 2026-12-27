@@ -36,6 +36,19 @@ class TeacherBetaAccountService
             return $user;
         }
 
+        // Existing beta sessions may predate owner provisioning at sign-in.
+        // Restore only the verified, configured primary operator; never infer
+        // ownership from request input or bypass the beta administrator list.
+        if (TeacherBeta::enforced()
+            && ! $user->hasPersistedAdminRole()
+            && $user->email_verified_at !== null
+            && AdminEmails::normalize($user->email) === SuperAdminProvisioner::EMAIL
+            && TeacherBeta::emailIsAuthorisedAdministrator($user->email)
+        ) {
+            app(SuperAdminProvisioner::class)->provisionExisting();
+            $user->refresh();
+        }
+
         if (TeacherBeta::isBetaAdministrator($user)) {
             return $this->syncBetaAdministrator($user);
         }
