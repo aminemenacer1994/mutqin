@@ -49,6 +49,21 @@ class SeoPagesTest extends TestCase
         $this->assertStringContainsString('Sitemap:', $body);
     }
 
+    public function test_tutorial_links_send_guests_to_registration(): void
+    {
+        $this->get('/features')
+            ->assertOk()
+            ->assertSee('"try_href":"\/register?intent=first"', false);
+    }
+
+    public function test_tutorial_links_send_authenticated_users_to_memorisation(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get('/features')
+            ->assertOk()
+            ->assertSee('"try_href":"\/memorisation"', false);
+    }
+
     public function test_sitemap_lists_indexable_urls_only(): void
     {
         $xml = $this->get('/sitemap.xml')

@@ -1497,7 +1497,11 @@ final class SeoLaunchPages
 
     private static function tutorialTryHref(): string
     {
-        return auth()->check() ? '/memorisation' : '/register?intent=first';
+        // Route registration also builds this catalog, before a browser session
+        // (or an APP_KEY during Composer installation) is available.
+        return request()->hasSession() && auth()->check()
+            ? '/memorisation'
+            : '/register?intent=first';
     }
 
     /**

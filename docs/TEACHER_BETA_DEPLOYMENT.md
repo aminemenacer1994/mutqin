@@ -131,3 +131,38 @@ existing owner provisioning step. If access remains blocked, inspect the beta
 runtime's cached allowlists and account record through Laravel Cloud. A public
 asset containing “Beta Analytics” confirms the label was deployed, but cannot
 confirm the authenticated account's permissions or the deployed PHP revision.
+
+### Read-only live account check
+
+Run this in **Laravel Cloud → beta environment → Commands**, not a local terminal.
+It reports only deployment and authorization booleans for the primary operator;
+it does not update accounts, reset passwords, or print keys or session cookies.
+
+```bash
+php artisan tinker --execute='
+$email = "menacer72@gmail.com";
+$user = App\Models\User::query()->whereRaw("LOWER(email) = ?", [$email])->first();
+dump([
+    "app_url" => config("app.url"),
+    "beta_enabled" => App\Support\TeacherBeta::enabled(),
+    "owner_session_fix_present" => str_contains(file_get_contents(app_path("Services/Auth/TeacherBetaAccountService.php")), "SuperAdminProvisioner::EMAIL"),
+    "account_exists" => $user !== null,
+    "persisted_admin" => $user?->hasPersistedAdminRole() ?? false,
+    "email_verified" => $user?->email_verified_at !== null,
+    "global_allowlist_matches" => App\Support\AdminEmails::isAllowlisted($email),
+    "beta_allowlists_match" => App\Support\TeacherBeta::emailIsAuthorisedAdministrator($email),
+    "can_access_beta_admin" => $user !== null && App\Support\TeacherBeta::isBetaAdministrator($user),
+]);'
+```
+
+Confirm `app_url` identifies beta before interpreting the result. A false
+`owner_session_fix_present` means the session-repair change is absent from that
+runtime; it is not a general commit identifier. If a list does not match, check
+the beta environment's effective configuration. If the account or its verified
+status is missing, investigate that account before granting access. Do not make
+the Admin link public or bypass the server authorization checks.
+
+If Composer fails with `MissingAppKeyException` at
+`SeoLaunchPages::tutorialTryHref`, deploy the startup fix that avoids resolving
+authentication before a request has a session. Do **not** regenerate an existing
+runtime's `APP_KEY` to work around this build-time failure.
