@@ -137,6 +137,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'teacher.features' => EnsureTeacherFeaturesEnabled::class,
             'parent.features' => EnsureParentFeaturesEnabled::class,
             'parent.platform' => EnsureParentPlatformHeader::class,
+            'teacher-beta.analytics-token' => \App\Http\Middleware\EnsureTeacherBetaAnalyticsToken::class,
             'learner.teacher.section' => EnsureLearnerTeacherSectionEnabled::class,
             'learner.learning.network' => EnsureLearnerLearningNetworkConnected::class,
             'landing.preview' => EnsureLandingPreviewAccess::class,

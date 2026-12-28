@@ -4271,6 +4271,28 @@
             direction: ltr;
         }
 
+        .app-navbar .nav-link-admin--bar {
+            align-items: center;
+            gap: 0.35rem;
+            padding: 8px 12px;
+            white-space: nowrap;
+            font-weight: 600;
+            font-size: var(--text-sm);
+            color: var(--text-muted);
+            border-radius: 10px;
+        }
+
+        .app-navbar .nav-link-admin--bar .nav-link-icon {
+            font-size: 1rem;
+        }
+
+        .app-navbar .nav-link-admin--bar:hover,
+        .app-navbar .nav-link-admin--bar:focus-visible,
+        .app-navbar .nav-link-admin--bar.active {
+            color: var(--accent-strong);
+            background: color-mix(in srgb, var(--accent-strong) 10%, transparent);
+        }
+
         .app-auth-links--bar {
             display: inline-flex;
             align-items: center;
@@ -8717,7 +8739,7 @@
                         <div class="navbar-nav nav-links-desktop gap-2 gap-lg-3 justify-content-lg-center">
                             @auth
                             @unless ($authAwaitingVerification)
-                            @if ($teacherBetaEnforced ? \App\Support\TeacherBeta::isBetaAdministrator(Auth::user()) : Auth::user()->showsAdminNavigation())
+                            @if (\App\Support\TeacherBeta::canViewAdminAnalytics(Auth::user()))
                             <a class="nav-link nav-link-dashboard nav-link-admin {{ request()->routeIs('admin.*') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}" data-tour="nav-admin-dashboard" @if(request()->routeIs('admin.*')) aria-current="page" @endif>
                                 <i class="bi bi-shield-check nav-link-icon" aria-hidden="true"></i>
                                 <span class="nav-link-copy"><strong>{{ __('ui.admin_dashboard') }}</strong><small class="d-lg-none">{{ __('ui.nav_admin_dashboard_sub') }}</small></span>
@@ -8778,6 +8800,16 @@
 
             <div class="d-flex align-items-center gap-2 navbar-quick-actions">
                 <div class="navbar-inline-tools">
+                @auth
+                    @unless ($authAwaitingVerification)
+                    @if (\App\Support\TeacherBeta::canViewAdminAnalytics(Auth::user()))
+                    <a class="nav-link nav-link-admin nav-link-admin--bar d-none d-lg-inline-flex {{ request()->routeIs('admin.*') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}" data-tour="nav-admin-bar" aria-label="{{ __('ui.admin_dashboard') }}" @if(request()->routeIs('admin.*')) aria-current="page" @endif>
+                        <i class="bi bi-shield-check nav-link-icon" aria-hidden="true"></i>
+                        <span class="nav-link-copy"><strong>{{ __('ui.admin_dashboard') }}</strong></span>
+                    </a>
+                    @endif
+                    @endunless
+                @endauth
                 <div class="global-lang-switcher dropdown" aria-label="{{ __('ui.language_switcher') }}">
                     <button class="btn app-lang-toggle lang-btn-group" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ $activeLocaleOption['label'] }}">
                         <span class="app-lang-flag" aria-hidden="true">{{ $activeLocaleOption['flag'] }}</span>

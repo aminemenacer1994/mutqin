@@ -7,6 +7,7 @@ use App\Jobs\EnsureBetaDemoClassroomJob;
 use App\Models\User;
 use App\Support\TeacherBeta;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\URL;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -44,7 +45,8 @@ class TeacherBetaAdminNavigationTest extends TestCase
 
         $this->actingAs($owner)->get('/teacher')
             ->assertOk()
-            ->assertSee('data-tour="nav-admin-dashboard"', false);
+            ->assertSee('data-tour="nav-admin-dashboard"', false)
+            ->assertSee('data-tour="nav-admin-bar"', false);
 
         $this->assertTrue(TeacherBeta::isBetaAdministrator($owner->fresh()));
         $this->assertSame($password, $owner->fresh()->password);
@@ -95,10 +97,100 @@ class TeacherBetaAdminNavigationTest extends TestCase
             'is_admin' => false,
         ]);
 
-        $this->actingAs($teacher)->get('/teacher')->assertOk()->assertDontSee('data-tour="nav-admin-dashboard"', false);
+        $this->actingAs($teacher)->get('/teacher')->assertOk()
+            ->assertDontSee('data-tour="nav-admin-dashboard"', false)
+            ->assertDontSee('data-tour="nav-admin-bar"', false);
         $this->assertFalse($teacher->fresh()->hasPersistedAdminRole());
         $this->get('/admin/teacher-beta')->assertNotFound();
         $this->getJson('/api/admin/teacher-beta')->assertNotFound();
+    }
+
+    public function test_production_owner_sees_admin_and_is_sent_to_beta_analytics_until_the_proxy_is_configured(): void
+    {
+        $this->app['env'] = 'production';
+        config([
+            'app.url' => 'https://mutqin.ai',
+            'mutqin.teacher_beta.enabled' => false,
+            'mutqin.teacher_beta.host' => 'beta.mutqin.ai',
+            'mutqin.teacher_beta.analytics_token' => '',
+            'mutqin.admin_emails' => ['menacer72@gmail.com'],
+            'mutqin.admin_navigation_emails' => ['menacer72@gmail.com'],
+        ]);
+        URL::forceRootUrl('https://mutqin.ai');
+        $this->withServerVariables(['HTTP_HOST' => 'mutqin.ai', 'HTTPS' => 'on']);
+
+        $owner = User::factory()->admin()->create([
+            'email' => 'menacer72@gmail.com',
+            'email_verified_at' => now(),
+        ]);
+
+        $this->actingAs($owner)
+            ->get('/')
+            ->assertOk()
+            ->assertSee('data-tour="nav-admin-bar"', false)
+            ->assertSee('>Admin</strong>', false);
+
+        $this->get('/admin/dashboard')
+            ->assertOk()
+            ->assertSee('beta.mutqin.ai\\/admin\\/teacher-beta', false);
+
+        $this->get('/admin/teacher-beta')
+            ->assertRedirect('https://beta.mutqin.ai/admin/teacher-beta');
+    }
+
+    public function test_production_owner_loads_beta_analytics_on_mutqin_when_the_proxy_token_is_set(): void
+    {
+        $this->app['env'] = 'production';
+        Http::fake([
+            'https://beta.mutqin.ai/api/internal/teacher-beta' => Http::response([
+                'metrics' => ['teachers' => 4],
+                'teachers' => [],
+            ]),
+        ]);
+        config([
+            'app.url' => 'https://mutqin.ai',
+            'mutqin.teacher_beta.enabled' => false,
+            'mutqin.teacher_beta.host' => 'beta.mutqin.ai',
+            'mutqin.teacher_beta.analytics_token' => 'beta-analytics-secret',
+            'mutqin.admin_emails' => ['menacer72@gmail.com'],
+            'mutqin.admin_navigation_emails' => ['menacer72@gmail.com'],
+        ]);
+        URL::forceRootUrl('https://mutqin.ai');
+        $this->withServerVariables(['HTTP_HOST' => 'mutqin.ai', 'HTTPS' => 'on']);
+
+        $owner = User::factory()->admin()->create([
+            'email' => 'menacer72@gmail.com',
+            'email_verified_at' => now(),
+        ]);
+
+        $this->actingAs($owner)
+            ->get('/admin/teacher-beta')
+            ->assertOk()
+            ->assertSee('admin-teacher-beta', false);
+
+        $this->getJson('/api/admin/teacher-beta')
+            ->assertOk()
+            ->assertJsonPath('metrics.teachers', 4);
+
+        Http::assertSent(function ($request): bool {
+            return $request->url() === 'https://beta.mutqin.ai/api/internal/teacher-beta'
+                && $request->hasHeader('X-Mutqin-Teacher-Beta-Analytics', 'beta-analytics-secret');
+        });
+    }
+
+    public function test_internal_beta_analytics_requires_the_shared_token_on_the_beta_host(): void
+    {
+        config(['mutqin.teacher_beta.analytics_token' => 'beta-analytics-secret']);
+
+        $this->getJson('/api/internal/teacher-beta')->assertNotFound();
+        $this->withHeader('X-Mutqin-Teacher-Beta-Analytics', 'wrong')
+            ->getJson('/api/internal/teacher-beta')
+            ->assertNotFound();
+
+        $this->withHeader('X-Mutqin-Teacher-Beta-Analytics', 'beta-analytics-secret')
+            ->getJson('/api/internal/teacher-beta')
+            ->assertOk()
+            ->assertJsonStructure(['metrics', 'teachers']);
     }
 
     public static function ineligibleAccounts(): array

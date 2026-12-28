@@ -2,7 +2,7 @@
     /** @var \App\Models\User $menuUser */
     $menuUser = $menuUser ?? Auth::user();
 @endphp
-@if ($menuUser->showsAdminNavigation() && (! $teacherBetaEnforced || \App\Support\TeacherBeta::isBetaAdministrator($menuUser)))
+@if (\App\Support\TeacherBeta::canViewAdminAnalytics($menuUser))
     <a class="nav-link {{ request()->routeIs('admin.*') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}">
         <i class="bi bi-shield-check nav-link-icon" aria-hidden="true"></i>
         <span class="nav-link-copy">

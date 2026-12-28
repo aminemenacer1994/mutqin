@@ -33,9 +33,7 @@ class DashboardController extends Controller
                     'waiting_list_url' => route('admin.waiting-list.index'),
                     'feedback_inbox_url' => route('admin.feedback.index'),
                     'growth_url' => route('admin.growth'),
-                    'private_beta_url' => TeacherBeta::enforced() && TeacherBeta::isBetaAdministrator($user)
-                        ? route('admin.teacher-beta.index')
-                        : null,
+                    'private_beta_url' => TeacherBeta::adminAnalyticsUrl($user),
                     'login_url' => route('login'),
                 ],
             ])

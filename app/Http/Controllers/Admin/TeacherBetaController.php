@@ -4,16 +4,27 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Support\TeacherBeta;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 class TeacherBetaController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request): Response|RedirectResponse
     {
         $user = $request->user();
         abort_unless($user !== null && $user->can('access-admin'), 403);
-        abort_unless(TeacherBeta::enforced() && TeacherBeta::isBetaAdministrator($user), 404);
+        abort_unless(TeacherBeta::canViewAdminAnalytics($user), 404);
+
+        if (! TeacherBeta::enforced()
+            && ! app()->environment('local', 'testing')
+            && ! TeacherBeta::shouldProxyAdminAnalytics()
+        ) {
+            $host = TeacherBeta::host();
+            abort_unless($host !== '', 404);
+
+            return redirect()->away('https://'.$host.'/admin/teacher-beta');
+        }
 
         return response()
             ->view('admin.teacher-beta.index', [

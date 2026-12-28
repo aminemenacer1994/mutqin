@@ -6,6 +6,8 @@ use App\Http\Controllers\Api\Admin\GrowthController as AdminGrowthController;
 use App\Http\Controllers\Api\Admin\RegisteredUserBroadcastController as AdminRegisteredUserBroadcastController;
 use App\Http\Controllers\Api\Admin\SubscriptionController as AdminSubscriptionController;
 use App\Http\Controllers\Api\Admin\TeacherBetaController as AdminTeacherBetaController;
+use App\Http\Controllers\Api\Internal\TeacherBetaAnalyticsController as InternalTeacherBetaAnalyticsController;
+use App\Http\Middleware\EnsureTeacherBetaAnalyticsToken;
 use App\Http\Controllers\Api\Admin\WaitingListController as AdminWaitingListController;
 use App\Http\Controllers\Api\Billing\CheckoutStatusController;
 use App\Http\Controllers\Api\Billing\EntitlementController;
@@ -79,6 +81,13 @@ Route::post('/product-events', [ProductEventController::class, 'store'])
 Route::post('/client-errors', [ClientErrorController::class, 'store'])
     ->middleware([ForwardMarketingClientErrors::class, 'throttle:20,1,api-client-errors'])
     ->name('api.client-errors.store');
+
+Route::middleware([EnsureTeacherBetaAnalyticsToken::class, 'throttle:30,1,api-internal-teacher-beta'])->group(function () {
+    Route::get('/internal/teacher-beta', [InternalTeacherBetaAnalyticsController::class, 'show'])
+        ->name('api.internal.teacher-beta.show');
+    Route::put('/internal/teacher-beta/settings', [InternalTeacherBetaAnalyticsController::class, 'updateSettings'])
+        ->name('api.internal.teacher-beta.settings.update');
+});
 
 Route::post('/stripe/webhook', [BillingController::class, 'webhook'])->name('stripe.webhook');
 Route::post('/contact', [ContactSubmissionController::class, 'store'])

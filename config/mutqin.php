@@ -67,6 +67,11 @@ return [
          | allowlisted operators are created; existing rows get password + workspace refresh.
          */
         'operator_password' => env('MUTQIN_TEACHER_BETA_OPERATOR_PASSWORD'),
+        /*
+         | Shared secret so mutqin.ai can read private-beta analytics from
+         | beta.mutqin.ai. Set the same value on both Laravel Cloud apps.
+         */
+        'analytics_token' => env('MUTQIN_TEACHER_BETA_ANALYTICS_TOKEN'),
     ],
 
     /*

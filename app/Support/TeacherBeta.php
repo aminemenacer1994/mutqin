@@ -218,6 +218,66 @@ final class TeacherBeta
     }
 
     /**
+     * Owner navigation on mutqin.ai, or a beta administrator on the beta host.
+     */
+    public static function canViewAdminAnalytics(?User $user): bool
+    {
+        if (! $user instanceof User) {
+            return false;
+        }
+
+        if (self::enforced()) {
+            return self::isBetaAdministrator($user);
+        }
+
+        return $user->showsAdminNavigation();
+    }
+
+    public static function analyticsProxyToken(): string
+    {
+        return trim((string) config('mutqin.teacher_beta.analytics_token', ''));
+    }
+
+    /**
+     * Production mutqin.ai reads beta analytics from the beta app. Local and
+     * testing keep using the current database so the page can be exercised
+     * without a second deployment.
+     */
+    public static function shouldProxyAdminAnalytics(): bool
+    {
+        if (self::enforced() || self::analyticsProxyToken() === '' || self::host() === '') {
+            return false;
+        }
+
+        return ! app()->environment('local', 'testing');
+    }
+
+    public static function adminAnalyticsUrl(?User $user = null): ?string
+    {
+        if ($user instanceof User && ! self::canViewAdminAnalytics($user)) {
+            return null;
+        }
+
+        if (self::enforced()
+            || app()->environment('local', 'testing')
+            || self::shouldProxyAdminAnalytics()
+        ) {
+            return route('admin.teacher-beta.index');
+        }
+
+        $host = self::host();
+
+        return $host !== ''
+            ? 'https://'.$host.'/admin/teacher-beta'
+            : route('admin.teacher-beta.index');
+    }
+
+    public static function analyticsProxyBaseUrl(): string
+    {
+        return 'https://'.self::host();
+    }
+
+    /**
      * Registered beta teachers — excludes local/platform demo seed identities so
      * operator metrics stay on private-beta sign-ups only.
      */
@@ -336,6 +396,8 @@ final class TeacherBeta
             'sanctum/csrf-cookie',
             'api/product-events',
             'api/client-errors',
+            'api/internal/teacher-beta',
+            'api/internal/teacher-beta/*',
             'stripe/webhook',
             'api/stripe/webhook',
             'robots.txt',

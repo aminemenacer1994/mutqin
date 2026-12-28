@@ -2,7 +2,7 @@
     /** @var \App\Models\User $menuUser */
     $menuUser = $menuUser ?? Auth::user();
 @endphp
-@if ($menuUser->showsAdminNavigation() && (! $teacherBetaEnforced || \App\Support\TeacherBeta::isBetaAdministrator($menuUser)))
+@if (\App\Support\TeacherBeta::canViewAdminAnalytics($menuUser))
 <li>
     <a
         class="dropdown-item"

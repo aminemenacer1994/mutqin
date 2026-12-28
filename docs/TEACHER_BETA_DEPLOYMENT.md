@@ -132,6 +132,12 @@ runtime's cached allowlists and account record through Laravel Cloud. A public
 asset containing “Beta Analytics” confirms the label was deployed, but cannot
 confirm the authenticated account's permissions or the deployed PHP revision.
 
+The owner navbar on both hosts includes **Admin**. On `mutqin.ai`, that opens
+the production admin console. **Beta Analytics** stays on `mutqin.ai` when both
+apps share `MUTQIN_TEACHER_BETA_ANALYTICS_TOKEN`. Without that token, the
+production link opens `https://beta.mutqin.ai/admin/teacher-beta`, because the
+beta teacher data lives in the beta database.
+
 ### Read-only live account check
 
 Run this in **Laravel Cloud → beta environment → Commands**, not a local terminal.
