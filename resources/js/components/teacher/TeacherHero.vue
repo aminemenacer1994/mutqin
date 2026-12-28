@@ -56,3 +56,10 @@ export default {
   emits: ['open-students', 'open-attention', 'create-assignment', 'open-attendance'],
 }
 </script>
+
+<style scoped>
+.teacher-hero {
+  box-sizing: border-box;
+  padding: 18px !important;
+}
+</style>

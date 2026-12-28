@@ -59,6 +59,11 @@ class LoginController extends Controller
 
     protected function authenticated(Request $request, $user): RedirectResponse
     {
+        if ($user instanceof User) {
+            app(SuperAdminProvisioner::class)->provisionExisting();
+            $user->refresh();
+        }
+
         if ($user instanceof User && TeacherBeta::enforced($request)) {
             $user = app(TeacherBetaAccountService::class)->syncAfterAuthentication($user);
             if (! TeacherBeta::allows($user)) {
@@ -73,8 +78,6 @@ class LoginController extends Controller
         }
 
         if ($user instanceof User) {
-            app(SuperAdminProvisioner::class)->provisionExisting();
-            $user->refresh();
             $user->touchLastLogin();
             \App\Services\AdminDashboardService::invalidateCaches();
 

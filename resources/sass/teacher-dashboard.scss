@@ -6,6 +6,12 @@
 @import '../js/styles/parent-workspace.css';
 @import '../js/styles/status-semantic.css';
 
+/* Overview greeting: match KPI tile inset (after workspace-modern; beats mobile flush rules). */
+[data-platform-shell='teacher'] .teacher-hero {
+  box-sizing: border-box;
+  padding: 18px !important;
+}
+
 /* Private beta stays still and compact while teachers learn the workspace. */
 .mutqin-teacher-beta .teacher-dashboard {
   background: var(--workspace-bg);

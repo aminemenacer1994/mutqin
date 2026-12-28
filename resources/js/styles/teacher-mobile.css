@@ -206,7 +206,7 @@
   }
   [data-platform-shell="teacher"] :is(.teacher-kicker, .teacher-hero__eyebrow, .teacher-hero__mark, .teacher-hero__copy > .teacher-meta, .teacher-page-count, .teacher-assignments .teacher-page-header__hint) { display: none; }
   [data-platform-shell="teacher"] :is(.teacher-page-header__title, .teacher-hero__title) { font-size: 1.35rem; line-height: 1.4; }
-  [data-platform-shell="teacher"] .teacher-hero { padding: 0; border: 0; background: transparent; box-shadow: none; }
+  [data-platform-shell="teacher"] .teacher-hero { border: 0; background: transparent; box-shadow: none; }
   [data-platform-shell="teacher"] .teacher-hero__actions { width: 100%; }
   [data-platform-shell="teacher"] .teacher-hero__actions > .btn { width: 100%; min-height: 44px; }
   [data-platform-shell="teacher"] :is(.teacher-student-cards, .teacher-plan-cards) { display: flex !important; flex-direction: column; gap: 0; }

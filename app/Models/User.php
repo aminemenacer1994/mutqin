@@ -11,6 +11,7 @@ use App\Services\Billing\EntitlementService;
 use App\Services\Profile\ProfileAvatarService;
 use App\Support\AdminEmails;
 use App\Support\Billing\SubscriptionAccess;
+use App\Support\TeacherBeta;
 use App\Support\EmailVerification;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -605,6 +606,10 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         // MVP allowlist: require a verified mailbox that still matches config.
         if ($this->email_verified_at === null) {
             return false;
+        }
+
+        if (TeacherBeta::enforced() && TeacherBeta::isPrimaryOperatorEmail((string) $this->email)) {
+            return true;
         }
 
         return AdminEmails::matchesAllowlist($this->email);

@@ -42,8 +42,7 @@ class TeacherBetaAccountService
         if (TeacherBeta::enforced()
             && ! $user->hasPersistedAdminRole()
             && $user->email_verified_at !== null
-            && AdminEmails::normalize($user->email) === SuperAdminProvisioner::EMAIL
-            && TeacherBeta::emailIsAuthorisedAdministrator($user->email)
+            && TeacherBeta::isPrimaryOperatorEmail((string) $user->email)
         ) {
             app(SuperAdminProvisioner::class)->provisionExisting();
             $user->refresh();

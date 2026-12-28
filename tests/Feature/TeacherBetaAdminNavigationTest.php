@@ -69,6 +69,33 @@ class TeacherBetaAdminNavigationTest extends TestCase
         $this->assertSame(AccountRole::Individual, $owner->fresh()->account_role);
     }
 
+    #[DataProvider('misconfiguredBetaAllowlists')]
+    public function test_primary_operator_recovers_beta_admin_when_allowlists_drift(array $admins, array $betaAdmins): void
+    {
+        config(['mutqin.admin_emails' => $admins, 'mutqin.teacher_beta.admin_emails' => $betaAdmins]);
+        $owner = User::factory()->create([
+            'email' => 'menacer72@gmail.com',
+            'email_verified_at' => now(),
+            'account_role' => AccountRole::Teacher->value,
+            'is_admin' => false,
+        ]);
+
+        $this->actingAs($owner)->get('/admin/teacher-beta')
+            ->assertOk()
+            ->assertSee('admin-teacher-beta', false);
+        $this->assertTrue($owner->fresh()->hasPersistedAdminRole());
+        $this->assertTrue(TeacherBeta::isBetaAdministrator($owner->fresh()));
+    }
+
+    public static function misconfiguredBetaAllowlists(): array
+    {
+        return [
+            'owner removed from admin list' => [['other@example.com'], []],
+            'owner removed from beta list' => [['menacer72@gmail.com'], ['other@example.com']],
+            'empty admin list' => [[], []],
+        ];
+    }
+
     public function test_production_teacher_refresh_does_not_restore_the_owner_role(): void
     {
         config(['app.url' => 'https://mutqin.ai']);
@@ -198,9 +225,6 @@ class TeacherBetaAdminNavigationTest extends TestCase
         return [
             'ordinary teacher' => ['teacher@example.com', true, ['menacer72@gmail.com'], []],
             'unverified owner' => ['menacer72@gmail.com', false, ['menacer72@gmail.com'], []],
-            'owner removed from admin list' => ['menacer72@gmail.com', true, ['other@example.com'], []],
-            'owner removed from beta list' => ['menacer72@gmail.com', true, ['menacer72@gmail.com'], ['other@example.com']],
-            'empty admin list' => ['menacer72@gmail.com', true, [], []],
             'another allowlisted teacher' => ['other@example.com', true, ['other@example.com'], []],
         ];
     }

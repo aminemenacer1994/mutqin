@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\TeacherBetaSetting;
 use App\Models\User;
+use App\Services\Auth\SuperAdminProvisioner;
 use App\Support\Demo\OrganisationNetworkCatalog;
 use App\Support\Demo\PlatformDemoCatalog;
 use App\Support\Demo\TeacherDemoCatalog;
@@ -211,8 +212,29 @@ final class TeacherBeta
         return AdminEmails::normalize($email) !== '' && self::isWithinProgramWindow();
     }
 
+    public static function isPrimaryOperatorEmail(string $email): bool
+    {
+        return AdminEmails::normalize($email) === AdminEmails::normalize(SuperAdminProvisioner::EMAIL);
+    }
+
+    /**
+     * Primary operator on the beta host: verified mailbox with persisted admin,
+     * even when Cloud allowlists drift from MUTQIN_ADMIN_EMAILS.
+     */
+    public static function primaryOperatorHasBetaAdminAccess(User $user): bool
+    {
+        return self::enforced()
+            && self::isPrimaryOperatorEmail((string) $user->email)
+            && $user->email_verified_at !== null
+            && $user->hasPersistedAdminRole();
+    }
+
     public static function isBetaAdministrator(User $user): bool
     {
+        if (self::primaryOperatorHasBetaAdminAccess($user)) {
+            return true;
+        }
+
         return $user->isAdmin()
             && self::emailIsAuthorisedAdministrator((string) $user->email);
     }
