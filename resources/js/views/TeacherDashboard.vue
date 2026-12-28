@@ -39,7 +39,7 @@
             />
 
               <div class="teacher-view-stage">
-            <div v-if="paneMounted('overview')" v-show="paneVisible('overview')">
+            <div v-if="paneMounted('overview')" v-show="paneVisible('overview')" class="teacher-overview-pane">
             <NetworkFallback
               v-if="error && !overview"
               class="teacher-overview-error"

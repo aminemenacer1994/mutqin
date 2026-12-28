@@ -424,6 +424,12 @@ html[data-theme] [data-platform-shell="teacher"].teacher-dashboard .teacher-nav_
 .teacher-dashboard .teacher-nav .nav-link.is-active .teacher-nav__badge { background: color-mix(in srgb, var(--teacher-on-accent, #fff) 24%, transparent); color: inherit; }
 .teacher-nav-shell--mobile { display: none; }
 /* Overview: one welcome, four metrics, a primary attention queue. */
+[data-platform-shell="teacher"] .teacher-overview-pane {
+  display: grid;
+  gap: var(--teacher-gap);
+  align-content: start;
+  min-width: 0;
+}
 .teacher-hero__row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .teacher-hero__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .teacher-hero__actions .btn { min-height: 44px; }

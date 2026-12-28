@@ -12,6 +12,13 @@
   padding: 18px !important;
 }
 
+[data-platform-shell='teacher'] .teacher-overview-pane {
+  display: grid;
+  gap: var(--teacher-gap);
+  align-content: start;
+  min-width: 0;
+}
+
 /* Private beta stays still and compact while teachers learn the workspace. */
 .mutqin-teacher-beta .teacher-dashboard {
   background: var(--workspace-bg);
