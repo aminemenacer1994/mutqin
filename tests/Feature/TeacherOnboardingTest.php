@@ -43,11 +43,15 @@ class TeacherOnboardingTest extends TestCase
     public function test_new_teacher_registration_opens_classroom_setup_and_keeps_other_roles(): void
     {
         $this->post(route('register'), $this->registration('New Teacher', 'new-teacher@example.com', 'teacher'))
-            ->assertRedirect(route('teacher.onboarding'));
+            ->assertRedirect(route('teacher.dashboard'));
 
         $teacher = User::where('email', 'new-teacher@example.com')->firstOrFail();
         $this->assertSame('pending', $teacher->teacher_onboarding['status']);
         $this->assertSame('environment', $teacher->teacher_onboarding['step']);
+
+        $this->get(route('teacher.dashboard'))
+            ->assertOk()
+            ->assertSee('teacher-dashboard', false);
 
         $this->get(route('teacher.onboarding'))
             ->assertOk()
@@ -287,7 +291,7 @@ class TeacherOnboardingTest extends TestCase
 
         $this->actingAs($teacher->fresh())
             ->get(route('login'))
-            ->assertRedirect(route('teacher.onboarding'));
+            ->assertRedirect(route('teacher.dashboard'));
 
         config(['mutqin.teacher_features_enabled' => false]);
 
@@ -313,7 +317,7 @@ class TeacherOnboardingTest extends TestCase
 
         $this->actingAs($user)
             ->post(route('platform.switch'), ['platform' => 'teacher'])
-            ->assertRedirect(route('teacher.onboarding'));
+            ->assertRedirect(route('teacher.dashboard'));
 
         $this->post(route('teacher.onboarding.update'), ['action' => 'dismiss']);
 
@@ -866,7 +870,7 @@ class TeacherOnboardingTest extends TestCase
     private function registerTeacher(): User
     {
         $this->post(route('register'), $this->registration('Classroom Teacher', 'classroom-setup@example.com', 'teacher'))
-            ->assertRedirect(route('teacher.onboarding'));
+            ->assertRedirect(route('teacher.dashboard'));
 
         return User::where('email', 'classroom-setup@example.com')->firstOrFail();
     }

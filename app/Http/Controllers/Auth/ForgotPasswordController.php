@@ -66,6 +66,8 @@ class ForgotPasswordController extends Controller
 
         return $request->wantsJson()
             ? new JsonResponse(['message' => $message], 200)
-            : back()->with('status', $message);
+            : back()
+                ->with('status', $message)
+                ->with('reset_email', (string) $request->input('email'));
     }
 }

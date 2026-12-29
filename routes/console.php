@@ -24,6 +24,10 @@ Schedule::command('mutqin:sync-revision-reminders')
     ->hourly()
     ->withoutOverlapping(10);
 
+Schedule::command('mutqin:generate-recurring-assignments')
+    ->hourly()
+    ->withoutOverlapping(10);
+
 Schedule::command('mutqin:dispatch-revision-reminders')
     ->everyFifteenMinutes()
     ->withoutOverlapping(5);

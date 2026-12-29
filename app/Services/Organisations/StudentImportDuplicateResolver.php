@@ -16,6 +16,8 @@ final class StudentImportDuplicateResolver
 {
     public const DUPLICATE_ERROR = 'Duplicate email in this import. Keep one row and skip or edit the others.';
 
+    public const ALREADY_IN_CLASS_ERROR = 'This student is already in your class.';
+
     public function resolve(StudentImportBatch $batch): void
     {
         $rows = $this->editableRows($batch);
@@ -38,11 +40,15 @@ final class StudentImportDuplicateResolver
 
             if (! isset($seen[$email])) {
                 $seen[$email] = true;
+            } else {
+                $this->markDuplicate($row, self::DUPLICATE_ERROR);
 
                 continue;
             }
 
-            $this->markDuplicate($row);
+            if (! empty($row->normalized['already_enrolled'])) {
+                $this->markDuplicate($row, self::ALREADY_IN_CLASS_ERROR);
+            }
         }
     }
 
@@ -62,13 +68,13 @@ final class StudentImportDuplicateResolver
             ->get();
     }
 
-    private function markDuplicate(StudentImportRow $row): void
+    private function markDuplicate(StudentImportRow $row, string $message): void
     {
         $errors = array_values(array_filter(
             is_array($row->errors) ? $row->errors : [],
-            static fn ($error) => $error !== self::DUPLICATE_ERROR,
+            static fn ($error) => $error !== self::DUPLICATE_ERROR && $error !== self::ALREADY_IN_CLASS_ERROR,
         ));
-        $errors[] = self::DUPLICATE_ERROR;
+        $errors[] = $message;
 
         $row->forceFill([
             'status' => StudentImportRowStatus::Invalid,
@@ -81,7 +87,7 @@ final class StudentImportDuplicateResolver
         $errors = is_array($row->errors) ? $row->errors : [];
         $filtered = array_values(array_filter(
             $errors,
-            static fn ($error) => $error !== self::DUPLICATE_ERROR,
+            static fn ($error) => $error !== self::DUPLICATE_ERROR && $error !== self::ALREADY_IN_CLASS_ERROR,
         ));
 
         if ($filtered === $errors) {

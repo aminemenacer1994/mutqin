@@ -29,7 +29,7 @@ function detectBrowserSummary() {
  */
 export function collectFeedbackContext(overrides = {}) {
   const route = typeof window !== 'undefined'
-    ? `${window.location.pathname || ''}${window.location.search || ''}`
+    ? `${window.location.pathname || ''}`
     : '';
 
   return {

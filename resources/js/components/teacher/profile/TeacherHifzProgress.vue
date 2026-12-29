@@ -1,32 +1,31 @@
 <template>
   <section
-    class="teacher-progress"
+    class="teacher-progress teacher-progress--minimal"
     :class="{ 'teacher-progress--profile': profileLayout }"
     :aria-label="t('teacher.hifz_progress_title')"
+    :aria-busy="periodLoading ? 'true' : 'false'"
   >
-    <header
-      v-if="showPeriodHead"
-      class="teacher-progress__toolbar"
-      :class="{ 'teacher-progress__period-head': model.cards.length && !profileLayout }"
-      :aria-label="model.cards.length ? t('teacher.progress_period_heading') : t('teacher.hifz_period')"
-    >
-      <h3 v-if="model.cards.length && !profileLayout" class="teacher-progress__period-title">{{ t('teacher.progress_period_heading') }}</h3>
-      <p v-else-if="profileLayout && model.cards.length" class="teacher-progress__period-kicker">
-        {{ t('teacher.progress_period_heading') }}<slot name="beta-tip" />
-      </p>
-      <div v-if="loadPeriodEvidence || passageOptions.length" class="teacher-progress__controls">
-        <label v-if="passageOptions.length" class="teacher-progress__passage-filter">
-          <span class="visually-hidden">{{ t('teacher.review_filter_label') }}</span>
-          <select
-            v-model="selectedPassageKey"
-            class="teacher-progress__select"
-            :aria-label="t('teacher.review_filter_label')"
-          >
-            <option value="">{{ t('teacher.learning_all_passages') }}</option>
-            <option v-for="option in passageOptions" :key="option.key" :value="option.key">{{ option.label }}</option>
-          </select>
-        </label>
-        <div v-if="loadPeriodEvidence" class="teacher-progress__window" role="group" :aria-label="t('teacher.hifz_period')">
+    <header class="teacher-progress__identity" :class="{ 'is-compact': profileLayout }">
+      <div v-if="!profileLayout" class="teacher-progress__who">
+        <ProfileAvatar
+          v-if="studentName"
+          class="teacher-progress__avatar"
+          :name="studentName"
+          :avatar-url="avatarUrl"
+          :initials="avatarInitials"
+          size="md"
+        />
+        <div class="teacher-progress__identity-copy">
+          <h3 v-if="studentName">{{ studentName }}</h3>
+          <p v-if="groupLabel">{{ groupLabel }}</p>
+          <slot name="beta-tip" />
+        </div>
+      </div>
+      <p v-else-if="groupLabel && !profileLayout" class="teacher-progress__group">{{ groupLabel }}</p>
+      <div v-if="profileLayout" class="teacher-progress__beta"><slot name="beta-tip" /></div>
+      <div v-if="loadPeriodEvidence" class="teacher-progress__controls">
+        <div class="teacher-progress__window-scroll">
+        <div class="teacher-progress__window" role="group" :aria-label="t('teacher.hifz_period')">
           <button
             v-for="option in windowOptions"
             :key="option.id"
@@ -36,128 +35,226 @@
             @click="setProgressWindow(option.id)"
           >{{ option.label }}</button>
         </div>
+        </div>
       </div>
       <p v-if="periodError" class="teacher-inline-feedback teacher-progress__alert" role="alert">
         {{ periodError }}
         <button type="button" class="btn btn-link" @click="loadPeriod">{{ t('teacher.progress_retry') }}</button>
       </p>
-      <p v-else-if="periodLoading && !periodPayload" class="teacher-progress__now">{{ t('teacher.loading') }}</p>
     </header>
 
-    <TeacherRecitationComparison
-      v-if="periodPayload"
-      :passages="comparisonPassages"
-      :time-zone="timeZone"
-      :learner-name="learnerName"
-    />
-
-    <section v-if="model.cards.length" class="teacher-progress__period" :aria-label="t('teacher.progress_period_heading')">
-      <ul class="teacher-progress__metrics">
-        <li v-for="card in model.cards" :key="card.key">
+    <section class="teacher-progress__period" :aria-label="t('teacher.progress_period_heading')">
+      <ul class="teacher-progress__metrics teacher-progress__metrics--summary">
+        <li
+          v-for="card in rateCards"
+          :key="card.key"
+        >
           <span>{{ card.label }}</span>
-          <strong :class="card.tone">{{ card.value }}</strong>
-          <small v-if="card.hint" :class="card.tone">{{ card.hint }}</small>
+          <strong :class="{ 'is-quiet': !card.available }">{{ card.value }}</strong>
+          <small v-if="card.hint">{{ card.hint }}</small>
+          <i
+            v-if="card.bar != null"
+            class="teacher-progress__bar"
+            aria-hidden="true"
+          ><b :style="{ width: `${card.bar}%` }"></b></i>
         </li>
       </ul>
+      <component
+        :is="latestCard?.attempt_id ? 'button' : 'article'"
+        v-if="latestCard"
+        class="teacher-progress__latest teacher-progress__panel"
+        :class="{ 'is-empty': !latestCard.available, 'is-openable': Boolean(latestCard.attempt_id) }"
+        :type="latestCard.attempt_id ? 'button' : undefined"
+        :aria-label="latestCard.attempt_id ? `${latestCard.label}: ${latestCard.value}` : undefined"
+        @click="latestCard.attempt_id ? openEvidence(latestCard) : undefined"
+      >
+        <span class="teacher-progress__latest-label">{{ latestCard.label }}</span>
+        <template v-if="latestCard.available">
+          <strong class="teacher-progress__latest-score">{{ latestCard.value }}</strong>
+          <small v-if="latestCard.hint" class="teacher-progress__latest-hint">{{ latestCard.hint }}</small>
+        </template>
+        <div v-else class="teacher-progress__quiet">
+          <i class="bi bi-mic" aria-hidden="true"></i>
+          <div>
+            <strong>{{ t('teacher.progress_latest_empty_title') }}</strong>
+            <p>{{ t('teacher.progress_latest_empty_desc') }}</p>
+          </div>
+        </div>
+        <i v-if="latestCard.attempt_id" class="bi bi-chevron-right teacher-progress__latest-go" aria-hidden="true"></i>
+      </component>
     </section>
 
-    <section v-if="model.chart.coords.length > 1" class="teacher-progress__chart" :aria-label="t('teacher.progress_chart_title')">
-      <div class="teacher-progress__chart-head">
-        <h3>{{ t('teacher.progress_chart_title') }}</h3>
-        <p v-if="model.chart.label" class="teacher-progress__chart-passage">{{ model.chart.label }}</p>
-        <p>{{ t('teacher.progress_chart_help') }}</p>
-      </div>
-      <div class="teacher-progress__plot">
-        <div class="teacher-progress__yaxis" aria-hidden="true" :style="{ height: `${model.chart.height}px` }">
-          <span v-for="tick in model.chart.ticks" :key="tick.value" :style="{ top: `${(tick.y / model.chart.height) * 100}%` }">{{ tick.label }}</span>
+    <div class="teacher-progress__evidence">
+      <section class="teacher-progress__chart teacher-progress__panel" :aria-label="t('teacher.progress_chart_title')">
+        <div class="teacher-progress__chart-head">
+          <div>
+            <h3>{{ t('teacher.progress_chart_title') }}</h3>
+            <p v-if="model.chart.label" class="teacher-progress__chart-passage">{{ passageHeading(model.chart.label) }}</p>
+            <p v-if="model.chartMeta.sampleLabel" class="teacher-progress__chart-samples">{{ model.chartMeta.sampleLabel }}</p>
+          </div>
+          <p
+            v-if="model.chartMeta.changeLabel"
+            class="teacher-progress__chart-change"
+            :class="model.chartMeta.changeTone"
+          >{{ model.chartMeta.changeLabel }}</p>
         </div>
-        <div class="teacher-progress__canvas">
-          <div class="teacher-progress__stage" :style="{ height: `${model.chart.height}px` }">
-            <svg
-              class="teacher-progress__svg"
-              :viewBox="`0 0 ${model.chart.width} ${model.chart.height}`"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <defs>
-                <linearGradient :id="areaGradientId" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="currentColor" stop-opacity="0.07" />
-                  <stop offset="100%" stop-color="currentColor" stop-opacity="0" />
-                </linearGradient>
-              </defs>
-              <g class="teacher-progress__grid">
-                <line
-                  v-for="tick in model.chart.ticks"
-                  :key="tick.value"
-                  :x1="model.chart.padX"
-                  :x2="model.chart.width - model.chart.padX"
-                  :y1="tick.y"
-                  :y2="tick.y"
-                />
-              </g>
-              <path class="teacher-progress__area" :d="model.chart.area" :fill="`url(#${areaGradientId})`" />
-              <path ref="chartLine" class="teacher-progress__line" :d="model.chart.line" />
-            </svg>
-            <span v-if="activeChartPoint" class="teacher-progress__guide" :style="guideStyle(activeChartPoint)" aria-hidden="true"></span>
-            <button
-              v-for="(point, index) in model.chart.coords"
-              :key="`${point.x}-${index}`"
-              type="button"
-              class="teacher-progress__point"
-              :class="{ 'is-active': index === activeChartIndex }"
-              :style="pointStyle(point, index)"
-              :aria-label="pointLabel(point, index)"
-              :aria-pressed="index === activeChartIndex ? 'true' : 'false'"
-              :tabindex="index === activeChartIndex ? 0 : -1"
-              @mouseenter="selectChartPoint(index)"
-              @focus="selectChartPoint(index)"
-              @click="selectChartPoint(index)"
-              @keydown="onChartKey"
-            >
-              <span class="teacher-progress__point-dot"></span>
-            </button>
-            <div
-              v-if="activeChartPoint"
-              class="teacher-progress__tip"
-              :class="tipClass(activeChartPoint)"
-              :style="tipStyle(activeChartPoint)"
-              aria-hidden="true"
-            >
-              <strong>{{ activeChartPoint.value }}%</strong>
-              <span>{{ axisLabel(activeChartPoint, activeChartIndex) }}</span>
-              <em>{{ pointChange(activeChartIndex) }}</em>
+        <div v-if="model.chart.coords.length < 2" class="teacher-progress__chart-empty">
+          <p v-if="model.chartMeta.oneScore != null" class="teacher-progress__now">
+            <strong>{{ model.chartMeta.oneScore }}%</strong>
+            {{ model.chartMeta.empty }}
+          </p>
+          <div v-else class="teacher-progress__quiet">
+            <i class="bi bi-graph-up" aria-hidden="true"></i>
+            <div>
+              <strong>{{ model.chartEmptyTitle }}</strong>
+              <p>{{ model.chartMeta.empty }}</p>
             </div>
           </div>
-          <ol class="teacher-progress__axis">
-            <li
-              v-for="(point, index) in model.chart.coords"
-              v-show="showAxisLabel(index)"
-              :key="`label-${index}`"
-              :style="axisStyle(point, index)"
-            >{{ axisLabel(point, index) }}</li>
-          </ol>
         </div>
-      </div>
-    </section>
+        <div v-else class="teacher-progress__plot">
+          <div class="teacher-progress__yaxis" aria-hidden="true" :style="{ height: `${model.chart.height}px` }">
+            <span v-for="tick in model.chart.ticks" :key="tick.value" :style="{ top: `${(tick.y / model.chart.height) * 100}%` }">{{ tick.label }}</span>
+          </div>
+          <div class="teacher-progress__canvas">
+            <div class="teacher-progress__stage" :style="{ height: `${model.chart.height}px` }">
+              <svg
+                class="teacher-progress__svg"
+                :viewBox="`0 0 ${model.chart.width} ${model.chart.height}`"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <defs>
+                  <linearGradient :id="areaGradientId" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="currentColor" stop-opacity="0.12" />
+                    <stop offset="100%" stop-color="currentColor" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
+                <g class="teacher-progress__grid">
+                  <line
+                    v-for="tick in model.chart.ticks"
+                    :key="tick.value"
+                    :x1="model.chart.padX"
+                    :x2="model.chart.width - model.chart.padX"
+                    :y1="tick.y"
+                    :y2="tick.y"
+                  />
+                </g>
+                <path class="teacher-progress__area" :d="model.chart.area" :fill="`url(#${areaGradientId})`" />
+                <path ref="chartLine" class="teacher-progress__line" :d="model.chart.line" />
+              </svg>
+              <span v-if="showChartTip && activeChartPoint" class="teacher-progress__guide" :style="guideStyle(activeChartPoint)" aria-hidden="true"></span>
+              <button
+                v-for="(point, index) in model.chart.coords"
+                :key="`${point.x}-${index}`"
+                type="button"
+                class="teacher-progress__point"
+                :class="{ 'is-active': chartPoint != null && index === activeChartIndex }"
+                :style="pointStyle(point, index)"
+                :aria-label="pointLabel(point, index)"
+                :aria-pressed="chartPoint != null && index === activeChartIndex ? 'true' : 'false'"
+                :tabindex="index === (chartPoint == null ? 0 : activeChartIndex) ? 0 : -1"
+                @mouseenter="selectChartPoint(index)"
+                @focus="selectChartPoint(index)"
+                @click="selectChartPoint(index)"
+                @keydown="onChartKey"
+              >
+                <span class="teacher-progress__point-value">{{ point.value }}%</span>
+                <span class="teacher-progress__point-dot"></span>
+              </button>
+              <div
+                v-if="showChartTip && activeChartPoint"
+                class="teacher-progress__tip"
+                :class="tipClass(activeChartPoint)"
+                :style="tipStyle(activeChartPoint)"
+                aria-hidden="true"
+              >
+                <strong>{{ activeChartPoint.value }}%</strong>
+                <span>{{ axisLabel(activeChartPoint, activeChartIndex) }}</span>
+                <em>{{ pointChange(activeChartIndex) }}</em>
+              </div>
+            </div>
+            <ol class="teacher-progress__axis">
+              <li
+                v-for="(point, index) in model.chart.coords"
+                v-show="showAxisLabel(index)"
+                :key="`label-${index}`"
+                :style="axisStyle(point, index)"
+              >{{ axisLabel(point, index) }}</li>
+            </ol>
+          </div>
+        </div>
+      </section>
 
-    <section v-if="model.attention.length" class="teacher-progress__attention" :aria-label="t('teacher.progress_attention')">
-      <h3>{{ t('teacher.progress_attention') }}</h3>
-      <ul>
-        <li v-for="item in model.attention" :key="item.key">
-          <strong>{{ item.title }}</strong>
-          <span v-if="item.detail">{{ item.detail }}</span>
-        </li>
-      </ul>
-    </section>
+      <section
+        class="teacher-progress__attention teacher-progress__revision-block teacher-progress__panel"
+        :aria-label="t('teacher.progress_needs_revision')"
+      >
+        <h3>{{ t('teacher.progress_needs_revision') }}</h3>
+        <div v-if="!model.revisionRows.length" class="teacher-progress__quiet">
+          <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+          <div>
+            <strong>{{ model.revisionEmptyTitle }}</strong>
+            <p>{{ model.revisionEmpty }}</p>
+          </div>
+        </div>
+        <ul v-else class="teacher-progress__revision">
+          <li v-for="item in model.revisionRows" :key="item.key">
+            <button
+              type="button"
+              class="teacher-progress__revision-copy"
+              :disabled="!item.attempt_id"
+              @click="openEvidence(item)"
+            >
+              <strong>{{ item.label }}</strong>
+              <span>{{ item.meta }}</span>
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline-secondary btn-sm teacher-progress__assign"
+              @click="$emit('assign', item)"
+            >{{ t('teacher.progress_assign') }}</button>
+          </li>
+        </ul>
+      </section>
+
+      <section
+        class="teacher-progress__assessments teacher-progress__panel"
+        :aria-label="t('teacher.progress_recent_assessments')"
+      >
+        <header class="teacher-progress__assessments-head">
+          <h3>{{ t('teacher.progress_recent_assessments') }}</h3>
+        </header>
+        <div v-if="!model.assessmentGroups.length" class="teacher-progress__quiet">
+          <i class="bi bi-journal-text" aria-hidden="true"></i>
+          <div>
+            <strong>{{ model.assessmentsEmptyTitle }}</strong>
+            <p>{{ model.assessmentsEmpty }}</p>
+          </div>
+        </div>
+        <div v-for="group in model.assessmentGroups" :key="group.key" class="teacher-progress__assessment-group">
+          <p v-if="group.passage" class="teacher-progress__assessment-meta"><span>{{ group.passage }}</span></p>
+          <ul class="teacher-progress__assessment-rows">
+            <li v-for="row in group.rows" :key="row.key">
+              <button type="button" class="teacher-progress__assessment-row" @click="openAssessment(row)">
+                <span>{{ row.dateLabel }}</span>
+                <strong>{{ row.percent != null ? `${row.percent}%` : t('teacher.progress_no_data') }}</strong>
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+              </button>
+            </li>
+          </ul>
+        </div>
+      </section>
+    </div>
   </section>
 </template>
 
 <script>
 import { i18nMixin } from '../../../mixins/i18nMixin'
-import TeacherRecitationComparison from './TeacherRecitationComparison.vue'
+import ProfileAvatar from '../../shared/ProfileAvatar.vue'
 import { learningApi } from '../../../scripts/api/learning'
 import { startVisiblePoll } from '../../../scripts/teacher/pollWhenVisible'
 import { teacherErrorMessage } from '../../../scripts/teacher/errors'
+import { formatUnambiguousDate } from '../../../utils/appDateTime.js'
 import {
   TEACHER_PROGRESS_DEFAULT_WINDOW,
   composeTeacherProgressView,
@@ -168,11 +265,15 @@ import {
 
 export default {
   name: 'TeacherHifzProgress',
-  components: { TeacherRecitationComparison },
+  components: { ProfileAvatar },
   mixins: [i18nMixin],
   props: {
     studentId: { type: [Number, String], required: true },
     learnerName: { type: String, default: '' },
+    studentName: { type: String, default: '' },
+    groupName: { type: String, default: '' },
+    avatarUrl: { type: String, default: '' },
+    avatarInitials: { type: String, default: '' },
     timeZone: { type: String, default: '' },
     hifz: { type: Object, default: null },
     learningStatus: { type: Object, default: null },
@@ -182,12 +283,13 @@ export default {
     loadPeriodEvidence: { type: Boolean, default: true },
     profileLayout: { type: Boolean, default: false },
   },
-  emits: ['assign'],
+  emits: ['assign', 'review'],
   data() {
     return {
       progressWindow: TEACHER_PROGRESS_DEFAULT_WINDOW,
       selectedPassageKey: '',
       periodPayload: null,
+      reportPayload: null,
       periodLoading: false,
       periodError: '',
       periodRequestId: 0,
@@ -197,6 +299,15 @@ export default {
     }
   },
   computed: {
+    summaryCards() {
+      return this.model.summary || []
+    },
+    rateCards() {
+      return this.summaryCards.filter((card) => card.key !== 'wording')
+    },
+    latestCard() {
+      return this.summaryCards.find((card) => card.key === 'wording') || null
+    },
     activeChartIndex() {
       const count = this.model.chart.coords.length
       if (!count) return -1
@@ -207,11 +318,19 @@ export default {
     activeChartPoint() {
       return this.model.chart.coords[this.activeChartIndex] || null
     },
+    showChartTip() {
+      return this.chartPoint != null && Boolean(this.activeChartPoint)
+    },
     windowOptions() {
       return [
-        { id: 'month', label: this.t('teacher.hifz_period_month_label') },
+        { id: 'day', label: this.t('teacher.hifz_period_day_label') },
         { id: 'week', label: this.t('teacher.hifz_period_week_label') },
+        { id: 'month', label: this.t('teacher.hifz_period_month_label') },
+        { id: 'quarter', label: this.t('teacher.hifz_period_quarter_label') },
       ]
+    },
+    groupLabel() {
+      return String(this.groupName || '').trim()
     },
     periodKey() {
       return this.loadPeriodEvidence ? `${this.studentId}:${this.progressWindow}` : ''
@@ -231,34 +350,26 @@ export default {
     passageOptions() {
       return listWordingPassageOptions(this.t.bind(this), this.wordingPassages)
     },
-    showProgressToolbar() {
-      return Boolean(
-        this.loadPeriodEvidence
-        || this.passageOptions.length
-        || this.periodError
-        || (this.periodLoading && !this.periodPayload),
-      )
-    },
-    showPeriodHead() {
-      return Boolean(this.model.cards.length || this.showProgressToolbar)
-    },
     model() {
       return composeTeacherProgressView({
         hifz: this.hifz || {},
-        period: this.loadPeriodEvidence ? this.periodPayload : null,
+        period: this.loadPeriodEvidence ? (this.periodPayload || (this.periodLoading && !this.periodPayload ? {} : null)) : null,
+        report: this.loadPeriodEvidence ? this.reportPayload : null,
         learningStatus: this.learningStatus,
         lastAssessment: this.lastTeacherAssessment,
         recommendations: this.recommendations,
         selectedPassageKey: this.selectedPassageKey,
         improvementPassages: this.comparisonPassages,
         t: this.t.bind(this),
-        formatWhen: this.formatWhen,
+        formatWhen: this.shortWhen,
       })
     },
   },
   watch: {
     studentId() {
       this.selectedPassageKey = ''
+      this.periodPayload = null
+      this.reportPayload = null
     },
     periodKey: {
       immediate: true,
@@ -292,8 +403,23 @@ export default {
     this.stopPeriodPoll = null
   },
   methods: {
+    shortWhen(value) {
+      if (!value) return ''
+      return formatUnambiguousDate(value, this.formatterLocale || 'en', this.timeZone, { withYear: false }) || this.formatWhen(value)
+    },
+    passageHeading(label) {
+      return String(label || '').replace(' · ', ' · ')
+    },
+    openEvidence(item) {
+      if (!item?.attempt_id) return
+      this.$emit('review', item)
+    },
+    openAssessment(row) {
+      if (!row?.attempt_id) return
+      this.$emit('review', { attempt_id: row.attempt_id })
+    },
     axisLabel(point, index) {
-      if (point?.at) return this.formatWhen(point.at)
+      if (point?.at) return this.shortWhen(point.at)
       return String(index + 1)
     },
     pointChange(index) {
@@ -307,8 +433,13 @@ export default {
       return [`${point.value}%`, this.axisLabel(point, index), this.pointChange(index)].filter(Boolean).join(', ')
     },
     showAxisLabel(index) {
-      const count = this.model.chart.coords.length
+      const coords = this.model.chart.coords
+      const count = coords.length
+      if (!count) return false
+      const labels = coords.map((point, pointIndex) => this.axisLabel(point, pointIndex))
       if (count <= 4) return true
+      if (labels.every((label) => label === labels[0])) return index === 0 || index === count - 1
+      if (index > 0 && labels[index] === labels[index - 1] && index !== count - 1) return false
       return index === 0 || index === count - 1 || index === this.activeChartIndex
     },
     pointStyle(point, index) {
@@ -341,7 +472,7 @@ export default {
     },
     guideStyle(point) {
       const chart = this.model.chart
-      const baseline = chart.ticks.find((tick) => tick.value === 0)?.y ?? chart.height
+      const baseline = chart.ticks.find((tick) => tick.value === chart.ticks[chart.ticks.length - 1]?.value)?.y ?? chart.height
       return {
         left: `${(point.x / chart.width) * 100}%`,
         top: `${(point.y / chart.height) * 100}%`,
@@ -401,6 +532,7 @@ export default {
           to: range.to,
         })
         if (requestId !== this.periodRequestId) return
+        this.reportPayload = summary || null
         this.periodPayload = summary?.hifz || null
         if (quiet) this.periodError = ''
       } catch (error) {

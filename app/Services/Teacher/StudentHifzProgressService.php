@@ -21,8 +21,10 @@ use App\Services\Learning\StudentWeeklyLearningSummaryService;
 use App\Services\Performance\StudentLearnerPerformanceService;
 use App\Support\ComparableWordingAttemptQuery;
 use App\Support\QuranMetadata;
+use App\Support\RecitationAlignmentStatus;
 use App\Support\ScoredAttemptIdentity;
 use App\Support\SmartRevisionSettings;
+use App\Support\TeacherTajweedFocus;
 use Illuminate\Support\Carbon;
 
 /**
@@ -49,7 +51,7 @@ class StudentHifzProgressService
         return [
             'coverage' => $this->publicCoverage($coverage),
             'validated_memorisation' => $validated,
-            'wording_match' => $this->wordingTrend($student, null, null),
+            'wording_match' => $this->wordingTrend($student, null, null, $teacher, true),
             'lessons' => $lessons,
             'weak_passages' => $weak,
             'next' => $this->nextActivity($coverage, $weak),
@@ -74,20 +76,31 @@ class StudentHifzProgressService
     }
 
     /**
-     * Week and month use the same inclusive window as the student progress chart.
+     * Week, month and quarter use the same inclusive window as the student progress chart.
      *
      * @return array{window: string, days: int, from: Carbon, to: Carbon}
      */
-    public function periodBounds(string $window): array
+    public function periodBounds(string $window, ?string $timezone = null): array
     {
-        $window = $window === 'week' ? 'week' : 'month';
-        $days = $window === 'week' ? 7 : 30;
+        $window = match ($window) {
+            'day' => 'day',
+            'week' => 'week',
+            'quarter' => 'quarter',
+            default => 'month',
+        };
+        $days = match ($window) {
+            'day' => 1,
+            'week' => 7,
+            'quarter' => 90,
+            default => 30,
+        };
+        $now = $timezone ? now($timezone) : now();
 
         return [
             'window' => $window,
             'days' => $days,
-            'from' => now()->subDays($days - 1)->startOfDay(),
-            'to' => now()->endOfDay(),
+            'from' => $now->copy()->subDays($days - 1)->startOfDay(),
+            'to' => $now->copy()->endOfDay(),
         ];
     }
 
@@ -316,25 +329,10 @@ class StudentHifzProgressService
 
         $newlyMemorised = $this->countNewlyMemorised($coverage['rows'], $from, $to);
 
-        $mistakes = app(TeacherWordCoachingService::class)->recurringTeacherMistakes($teacher, $student);
-        $recurring = array_values(array_filter($mistakes, function (array $row) use ($from, $to) {
-            if ((int) ($row['count'] ?? 0) < 2) {
-                return false;
-            }
-            $last = $row['last_at'] ?? null;
-            if ($last === null) {
-                return $from === null && $to === null;
-            }
-            $at = Carbon::parse($last);
-            if ($from && $at->lt($from)) {
-                return false;
-            }
-            if ($to && $at->gt($to)) {
-                return false;
-            }
-
-            return true;
-        }));
+        $wording = $this->wordingTrend($student, $from, $to, $teacher, true);
+        $reviewedAttempts = $this->teacherApprovedAttempts($teacher, $student, $from, $to);
+        $recurring = $this->progressDifficulties($teacher, $student, $from, $to, $reviewedAttempts);
+        $latestReviewed = $this->latestReviewedWording($reviewedAttempts);
 
         return [
             'from' => $from?->toDateString(),
@@ -351,13 +349,24 @@ class StudentHifzProgressService
             ],
             'newly_memorised_ayahs' => $newlyMemorised,
             'newly_validated_ayahs' => $this->countNewlyValidatedAyahs($teacher, $student, $from, $to),
-            'wording' => $this->wordingTrend($student, $from, $to),
+            'wording' => $wording,
+            'latest_reviewed_wording' => $latestReviewed,
+            'recent_assessments' => $this->recentAssessments($reviewedAttempts),
             'improvement' => app(StudentRecitationImprovementService::class)->build($student, $from, $to),
             'recurring_mistakes' => array_slice($recurring, 0, 8),
             'recurring_mistake_count' => count($recurring),
             'corrected_mistakes' => $this->correctedMistakesInPeriod($student, $from, $to),
             'submissions' => $this->submissions($teacher, $student, $from, $to),
             'reviews' => $this->reviews($teacher, $student, $from, $to),
+            'summary' => [
+                'completed' => (int) ($tasks['completed'] ?? 0),
+                'assigned' => (int) ($tasks['due'] ?? 0),
+                'assigned_available' => ((int) ($tasks['due'] ?? 0)) > 0,
+                'latest_reviewed_wording_percent' => $latestReviewed['percent'],
+                'wording_available' => $latestReviewed['percent'] !== null,
+                'comparable' => ((int) ($wording['comparable_passages'] ?? 0)) > 0,
+                'sample_count' => (int) ($wording['sample_count'] ?? 0),
+            ],
         ];
     }
 
@@ -764,17 +773,28 @@ class StudentHifzProgressService
     /**
      * @return array<string, mixed>
      */
-    private function wordingTrend(User $student, ?Carbon $from, ?Carbon $to): array
-    {
+    private function wordingTrend(
+        User $student,
+        ?Carbon $from,
+        ?Carbon $to,
+        ?User $teacher = null,
+        bool $reviewedOnly = false,
+    ): array {
         $attempts = app(ComparableWordingAttemptQuery::class)->eligibleAttempts($student, $from, $to);
+        if ($reviewedOnly && $teacher instanceof User) {
+            $approved = $this->teacherApprovedAttemptIds($teacher, $student, $attempts);
+            $attempts = $attempts->filter(fn (AiReciteAttempt $attempt) => $approved->contains((int) $attempt->id))->values();
+        }
 
         $groups = [];
+        $sampleCount = 0;
         foreach ($attempts as $attempt) {
             $range = ComparableWordingAttemptQuery::attemptRange($attempt);
             $key = ComparableWordingAttemptQuery::groupKey($attempt);
             if ($key === null || $attempt->accuracy_percent === null) {
                 continue;
             }
+            $sampleCount++;
             $groups[$key] ??= [
                 'key' => $key,
                 'surah_number' => $range['surah'],
@@ -846,10 +866,302 @@ class StudentHifzProgressService
         return [
             'source' => 'ai_word_match',
             'is_tajweed' => false,
+            'teacher_reviewed_only' => $reviewedOnly,
             'direction' => $direction,
             'comparable_passages' => count($passages),
+            'sample_count' => $sampleCount,
+            'insufficient' => $passages === [],
             'passages' => array_slice($passages, 0, 6),
         ];
+    }
+
+    /**
+     * Teacher-approved recitations: reviewed, assessed, or assignment completed.
+     *
+     * @param  \Illuminate\Support\Collection<int, AiReciteAttempt>  $attempts
+     * @return \Illuminate\Support\Collection<int, int>
+     */
+    private function teacherApprovedAttemptIds(User $teacher, User $student, $attempts)
+    {
+        $ids = $attempts->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if ($ids === []) {
+            return collect();
+        }
+
+        $fromReviews = TeacherRecitationReview::query()
+            ->where('teacher_id', $teacher->id)
+            ->where('student_id', $student->id)
+            ->where('status', TeacherRecitationReview::REVIEWED)
+            ->whereIn('ai_recite_attempt_id', $ids)
+            ->pluck('ai_recite_attempt_id');
+
+        $fromAssessments = TeacherRecitationAssessment::query()
+            ->where('teacher_id', $teacher->id)
+            ->where('student_id', $student->id)
+            ->whereIn('ai_recite_attempt_id', $ids)
+            ->pluck('ai_recite_attempt_id');
+
+        $fromApprovals = $attempts
+            ->filter(function (AiReciteAttempt $attempt) use ($teacher) {
+                $recipient = $attempt->assignmentRecipient;
+                if ($recipient === null) {
+                    return false;
+                }
+                if ((int) ($recipient->assignment?->teacher_id ?? 0) !== (int) $teacher->id) {
+                    return false;
+                }
+                $status = $recipient->status instanceof AssignmentStatus
+                    ? $recipient->status->value
+                    : (string) $recipient->status;
+
+                return $status === AssignmentStatus::Completed->value;
+            })
+            ->pluck('id');
+
+        return $fromReviews->merge($fromAssessments)->merge($fromApprovals)
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values();
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<int, AiReciteAttempt>
+     */
+    private function teacherApprovedAttempts(User $teacher, User $student, ?Carbon $from, ?Carbon $to)
+    {
+        $attempts = app(ComparableWordingAttemptQuery::class)->eligibleAttempts($student, $from, $to);
+        $approved = $this->teacherApprovedAttemptIds($teacher, $student, $attempts);
+
+        return $attempts->filter(fn (AiReciteAttempt $attempt) => $approved->contains((int) $attempt->id))->values();
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, AiReciteAttempt>  $attempts
+     * @return array{percent: int|null, at: string|null, attempt_id: int|null, source: string, is_tajweed: bool, teacher_reviewed: bool, label: string|null, surah_number: int|null, ayah_start: int|null, ayah_end: int|null}
+     */
+    private function latestReviewedWording($attempts): array
+    {
+        $latest = $attempts
+            ->filter(fn (AiReciteAttempt $attempt) => $attempt->accuracy_percent !== null)
+            ->sortBy(fn (AiReciteAttempt $attempt) => [
+                $attempt->created_at?->getTimestamp() ?? 0,
+                $attempt->id,
+            ])
+            ->last();
+
+        if (! $latest instanceof AiReciteAttempt) {
+            return [
+                'percent' => null,
+                'at' => null,
+                'attempt_id' => null,
+                'source' => 'ai_word_match',
+                'is_tajweed' => false,
+                'teacher_reviewed' => true,
+                'label' => null,
+                'surah_number' => null,
+                'ayah_start' => null,
+                'ayah_end' => null,
+            ];
+        }
+
+        $range = $this->attemptPassage($latest);
+
+        return [
+            'percent' => (int) round((float) $latest->accuracy_percent),
+            'at' => $latest->created_at?->toIso8601String(),
+            'attempt_id' => (int) $latest->id,
+            'source' => 'ai_word_match',
+            'is_tajweed' => false,
+            'teacher_reviewed' => true,
+            'label' => $range['label'],
+            'surah_number' => $range['surah_number'],
+            'ayah_start' => $range['ayah_start'],
+            'ayah_end' => $range['ayah_end'],
+        ];
+    }
+
+    /**
+     * Newest reviewed wording checks in the selected window.
+     *
+     * @param  \Illuminate\Support\Collection<int, AiReciteAttempt>  $attempts
+     * @return list<array<string, mixed>>
+     */
+    private function recentAssessments($attempts): array
+    {
+        return $attempts
+            ->filter(fn (AiReciteAttempt $attempt) => $attempt->accuracy_percent !== null)
+            ->sortByDesc(fn (AiReciteAttempt $attempt) => [
+                $attempt->created_at?->getTimestamp() ?? 0,
+                $attempt->id,
+            ])
+            ->take(12)
+            ->map(function (AiReciteAttempt $attempt) {
+                $range = $this->attemptPassage($attempt);
+
+                return [
+                    'attempt_id' => (int) $attempt->id,
+                    'percent' => (int) round((float) $attempt->accuracy_percent),
+                    'at' => $attempt->created_at?->toIso8601String(),
+                    'label' => $range['label'],
+                    'surah_number' => $range['surah_number'],
+                    'ayah_start' => $range['ayah_start'],
+                    'ayah_end' => $range['ayah_end'],
+                    'status' => 'reviewed',
+                    'source' => 'ai_word_match',
+                    'is_tajweed' => false,
+                    'teacher_reviewed' => true,
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array{label: string|null, surah_number: int|null, ayah_start: int|null, ayah_end: int|null}
+     */
+    private function attemptPassage(AiReciteAttempt $attempt): array
+    {
+        $range = ComparableWordingAttemptQuery::attemptRange($attempt);
+        $surah = (int) ($range['surah'] ?? 0);
+        $from = (int) ($range['from'] ?? 0);
+        $to = (int) ($range['to'] ?? $from);
+        if ($surah < 1 || $from < 1) {
+            return [
+                'label' => null,
+                'surah_number' => null,
+                'ayah_start' => null,
+                'ayah_end' => null,
+            ];
+        }
+
+        $name = QuranMetadata::name($surah);
+        $span = $to > $from ? $from.'–'.$to : (string) $from;
+
+        return [
+            'label' => trim($name.' · '.$span),
+            'surah_number' => $surah,
+            'ayah_start' => $from,
+            'ayah_end' => max($from, $to),
+        ];
+    }
+
+    /**
+     * Recurring difficulties from teacher-approved evidence in the selected window.
+     *
+     * @param  \Illuminate\Support\Collection<int, AiReciteAttempt>  $reviewedAttempts
+     * @return list<array<string, mixed>>
+     */
+    private function progressDifficulties(
+        User $teacher,
+        User $student,
+        ?Carbon $from,
+        ?Carbon $to,
+        $reviewedAttempts,
+    ): array {
+        $groups = [];
+
+        foreach (app(TeacherWordCoachingService::class)->recurringTeacherMistakes($teacher, $student, $from, $to) as $row) {
+            if ((int) ($row['count'] ?? 0) < 2) {
+                continue;
+            }
+            $ayah = (int) ($row['ayah'] ?? 0);
+            $ayahStart = (int) ($row['ayah_start'] ?? $ayah);
+            $ayahEnd = (int) ($row['ayah_end'] ?? $ayahStart);
+            $groups[(string) $row['id']] = $row + [
+                'ayah_start' => $ayahStart > 0 ? $ayahStart : $ayah,
+                'ayah_end' => max($ayahStart > 0 ? $ayahStart : $ayah, $ayahEnd),
+            ];
+        }
+
+        foreach ($reviewedAttempts as $attempt) {
+            $words = is_array($attempt->word_statuses) ? $attempt->word_statuses : [];
+            if ($words === []) {
+                continue;
+            }
+            $range = ComparableWordingAttemptQuery::attemptRange($attempt);
+            if ($range['surah'] < 1) {
+                continue;
+            }
+            foreach ($words as $word) {
+                if (! is_array($word)) {
+                    continue;
+                }
+                $state = RecitationAlignmentStatus::classify($word);
+                if ($state === RecitationAlignmentStatus::UNCERTAIN || $state === RecitationAlignmentStatus::UNASSESSED) {
+                    continue;
+                }
+                if (! in_array($state, [RecitationAlignmentStatus::MISMATCH, RecitationAlignmentStatus::SKIPPED], true)) {
+                    continue;
+                }
+                $ayah = (int) ($word['ayah_number'] ?? $word['ayah'] ?? 0);
+                $wordIndex = $word['ayah_word_index'] ?? $word['word_index'] ?? null;
+                if ($ayah < 1 || $wordIndex === null || $wordIndex === '') {
+                    continue;
+                }
+                $key = implode(':', ['wording', $range['surah'], $ayah, (int) $wordIndex, $state]);
+                if (! isset($groups[$key])) {
+                    $groups[$key] = [
+                        'id' => $key,
+                        'kind' => 'reviewed_wording',
+                        'source' => 'teacher_reviewed_wording',
+                        'category' => $state,
+                        'label' => QuranMetadata::name($range['surah']).' · '.$ayah,
+                        'surah_number' => $range['surah'],
+                        'ayah' => $ayah,
+                        'ayah_start' => $ayah,
+                        'ayah_end' => $ayah,
+                        'word_index' => (int) $wordIndex,
+                        'note' => null,
+                        'ai_wording_flag' => true,
+                        'is_tajweed_assessment' => false,
+                        'attempt_ids' => [],
+                        'count' => 0,
+                        'first_at' => null,
+                        'last_at' => null,
+                        'last_attempt_id' => null,
+                    ];
+                }
+                $attemptId = (int) $attempt->id;
+                if (! in_array($attemptId, $groups[$key]['attempt_ids'], true)) {
+                    $groups[$key]['attempt_ids'][] = $attemptId;
+                }
+                $groups[$key]['count'] = count($groups[$key]['attempt_ids']);
+                $stamp = $attempt->created_at?->toIso8601String();
+                if ($stamp !== null && ($groups[$key]['first_at'] === null || $stamp < $groups[$key]['first_at'])) {
+                    $groups[$key]['first_at'] = $stamp;
+                }
+                if ($stamp !== null && ($groups[$key]['last_at'] === null || $stamp > $groups[$key]['last_at'])) {
+                    $groups[$key]['last_at'] = $stamp;
+                    $groups[$key]['last_attempt_id'] = $attemptId;
+                }
+            }
+        }
+
+        $rows = array_values(array_filter($groups, function (array $row) {
+            if ((int) ($row['count'] ?? 0) < 2) {
+                return false;
+            }
+            if (($row['ai_wording_flag'] ?? false) && TeacherTajweedFocus::isTajweedFocus($row['category'] ?? null)) {
+                return false;
+            }
+
+            return true;
+        }));
+
+        usort($rows, function (array $left, array $right) {
+            $byCount = ((int) ($right['count'] ?? 0)) <=> ((int) ($left['count'] ?? 0));
+            if ($byCount !== 0) {
+                return $byCount;
+            }
+
+            return strcmp((string) ($right['last_at'] ?? ''), (string) ($left['last_at'] ?? ''));
+        });
+
+        return array_map(function (array $row) {
+            unset($row['attempt_ids']);
+
+            return $row;
+        }, $rows);
     }
 
     /**

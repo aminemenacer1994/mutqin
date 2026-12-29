@@ -27,7 +27,8 @@ function reviewFooterSlice(source) {
 for (const [name, source] of [['assignments', assignments], ['profile', profile]]) {
   assert.doesNotMatch(source, /TeacherTaskDetailBreakdown[\s\S]{0,120}\bexpanded\b/, `${name}: timeline stays in collapsible details`)
   assert.match(source, /TeacherHomeworkSubmissionWordingAudio[\s\S]*TeacherTaskDetailBreakdown/, `${name}: recording appears before breakdown`)
-  assert.match(source, /TeacherPreviousPassageFeedback[\s\S]*\bcollapsed\b/, `${name}: previous feedback is collapsed`)
+  assert.match(source, /detailPhase !== 'submitted'[\s\S]*TeacherPreviousPassageFeedback[\s\S]*:collapsed="false"/, `${name}: todo previous feedback is visible`)
+  assert.match(source, /detailPhase === 'submitted'[\s\S]*TeacherPreviousPassageFeedback[\s\S]*\n\s+collapsed\n/, `${name}: review previous feedback stays collapsed`)
   assert.match(source, /TeacherHomeworkStudentProgressField[\s\S]*\bcompact\b/, `${name}: assessment field uses compact layout`)
   const footer = reviewFooterSlice(source)
   assert.ok(footer.length > 0, `${name}: review footer present`)

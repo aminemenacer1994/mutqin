@@ -1,5 +1,10 @@
 @extends('layouts.app')
 
+@php
+    $resetSent = session('status');
+    $resetEmail = session('reset_email', old('email'));
+@endphp
+
 @section('content')
 <div class="auth-page">
     <div class="auth-panel auth-panel--reset">
@@ -10,16 +15,19 @@
 
         <header class="auth-greeting">
             <p class="auth-greeting__kicker" lang="{{ app()->getLocale() }}" dir="auto">{{ __('ui.reset_kicker') }}</p>
-            <h1 class="auth-heading auth-heading--solo">{{ __('ui.reset_title') }}</h1>
-            <p class="auth-lede">{{ __('ui.reset_subtitle') }}</p>
+            <h1 class="auth-heading auth-heading--solo">{{ $resetSent ? __('ui.reset_inbox_title') : __('ui.reset_title') }}</h1>
+            <p class="auth-lede">{{ $resetSent ? __('ui.reset_inbox_lede') : __('ui.reset_subtitle') }}</p>
         </header>
 
-        @if (session('status'))
-            <div class="alert alert-success auth-alert" role="alert">{{ session('status') }}</div>
-        @endif
-
-        @if ($errors->has('email'))
-            <div class="alert alert-danger auth-alert" role="alert">{{ $errors->first('email') }}</div>
+        @if ($resetSent)
+            <div class="auth-inbox" role="status">
+                @if (filled($resetEmail))
+                    <p class="auth-inbox__email">{{ __('ui.reset_sent_to', ['email' => $resetEmail]) }}</p>
+                @else
+                    <p class="auth-inbox__status">{{ $resetSent }}</p>
+                @endif
+                <p class="auth-inbox__hint">{{ __('ui.verify_spam') }}</p>
+            </div>
         @endif
 
         <form method="POST" action="{{ route('password.email') }}" class="auth-form">
@@ -27,13 +35,13 @@
 
             <div class="auth-field">
                 <label for="email" class="form-label">{{ __('ui.email_address') }}</label>
-                <input id="email" type="email" class="form-control @error('email') is-invalid @enderror" name="email" value="{{ old('email') }}" placeholder="{{ __('ui.placeholder_email') }}" required autocomplete="email" autofocus @if($errors->has('email')) aria-invalid="true" aria-describedby="resetEmailError" @endif>
+                <input id="email" type="email" class="form-control @error('email') is-invalid @enderror" name="email" value="{{ old('email', $resetEmail) }}" placeholder="{{ __('ui.placeholder_email') }}" required autocomplete="email" @unless($resetSent) autofocus @endunless @if($errors->has('email')) aria-invalid="true" aria-describedby="resetEmailError" @endif>
                 @error('email')
                     <span id="resetEmailError" class="invalid-feedback d-block" role="alert">{{ $message }}</span>
                 @enderror
             </div>
 
-            <button type="submit" class="btn auth-submit">{{ __('ui.send_reset_link') }}</button>
+            <button type="submit" class="btn auth-submit">{{ $resetSent ? __('ui.reset_resend_link') : __('ui.send_reset_link') }}</button>
         </form>
 
         <div class="auth-actions">
@@ -42,7 +50,7 @@
             @endif
 
             <p class="auth-footer">
-                <a href="{{ route('login') }}">{{ __('ui.auth_sign_in') }}</a>
+                <a class="auth-back" href="{{ route('login') }}">{{ __('ui.reset_back_to_sign_in') }}</a>
             </p>
         </div>
     </div>

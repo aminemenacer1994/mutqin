@@ -60,9 +60,9 @@ export const TEACHER_PROFILE_TABS = [
   { id: 'attendance', label: 'teacher.nav_attendance', icon: 'bi bi-calendar-check' },
 ]
 
-/** Progress and attendance are hidden in the profile tab strip (desktop and mobile). */
+/** Attendance stays hidden in the profile tab strip. Progress is shown on desktop and mobile. */
 export function teacherProfileTabsForViewport() {
-  return TEACHER_PROFILE_TABS.filter((tab) => tab.id !== 'memorisation' && tab.id !== 'attendance')
+  return TEACHER_PROFILE_TABS.filter((tab) => tab.id !== 'attendance')
 }
 
 export { canonicalTeacherProfileSection, teacherProfileFetchSection } from './profileSections.js'
@@ -97,6 +97,9 @@ export function defaultAssignmentForm(surahs = []) {
     ayah_end: range.ayah_end,
     repetition_target: 3,
     due_at: defaultTeacherDueDate(),
+    repeat: 'never',
+    repeat_weekdays: [],
+    repeat_ends_on: '',
     priority: 'normal',
     feedback: '',
     session_settings: defaultAssignmentSessionSettings(),

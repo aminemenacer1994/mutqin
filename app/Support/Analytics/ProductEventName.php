@@ -71,6 +71,22 @@ final class ProductEventName
 
     public const TEACHER_BETA_INVITATION_ACCEPTED = 'teacher_beta_invitation_accepted';
 
+    public const TEACHER_BETA_REGISTERED = 'teacher_beta_registered';
+
+    public const TEACHER_FIRST_STUDENT_ADDED = 'teacher_first_student_added';
+
+    public const TEACHER_ASSIGNMENT_CREATED = 'teacher_assignment_created';
+
+    public const TEACHER_ASSIGNMENT_SUBMITTED = 'teacher_assignment_submitted';
+
+    public const TEACHER_ASSIGNMENT_REVIEWED = 'teacher_assignment_reviewed';
+
+    public const TEACHER_ATTENDANCE_SAVED = 'teacher_attendance_saved';
+
+    public const TEACHER_STUDENT_IMPORT = 'teacher_student_import';
+
+    public const AI_RECITE_FAILED = 'ai_recite_failed';
+
     /**
      * Events the browser may submit. Completion of accounts, sessions,
      * assessments, recommendations, and feedback is recorded on the server.
@@ -140,6 +156,14 @@ final class ProductEventName
             self::ACHIEVEMENT_PROGRESS_VIEWED,
             self::TEACHER_BETA_INVITATION_SENT,
             self::TEACHER_BETA_INVITATION_ACCEPTED,
+            self::TEACHER_BETA_REGISTERED,
+            self::TEACHER_FIRST_STUDENT_ADDED,
+            self::TEACHER_ASSIGNMENT_CREATED,
+            self::TEACHER_ASSIGNMENT_SUBMITTED,
+            self::TEACHER_ASSIGNMENT_REVIEWED,
+            self::TEACHER_ATTENDANCE_SAVED,
+            self::TEACHER_STUDENT_IMPORT,
+            self::AI_RECITE_FAILED,
         ];
     }
 

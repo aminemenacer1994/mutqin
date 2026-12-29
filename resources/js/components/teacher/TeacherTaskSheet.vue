@@ -117,6 +117,47 @@
           >
           <p v-if="showDueError" :id="`${formId}-due-error`" class="text-danger small mb-0 mt-1" role="alert">{{ dueError }}</p>
         </div>
+        <div v-if="!editing" class="teacher-form-field teacher-form-field--due">
+          <label class="form-label" :for="`${formId}-repeat`">{{ t('teacher.repeat_label') }}</label>
+          <select :id="`${formId}-repeat`" class="form-select" :value="form.repeat || 'never'" :disabled="saving" @change="onRepeatChange($event.target.value)">
+            <option value="never">{{ t('teacher.repeat_never') }}</option>
+            <option value="daily">{{ t('teacher.repeat_daily') }}</option>
+            <option value="weekly">{{ t('teacher.repeat_weekly') }}</option>
+          </select>
+        </div>
+        </div>
+        <div v-if="!editing && form.repeat && form.repeat !== 'never'" class="teacher-form-field teacher-form-field--full teacher-repeat-fields">
+          <div v-if="form.repeat === 'weekly'" class="teacher-repeat-fields__days">
+            <p class="form-label" :id="`${formId}-repeat-days`">{{ t('teacher.repeat_weekdays') }}</p>
+            <div class="teacher-weekday-chips" role="group" :aria-labelledby="`${formId}-repeat-days`">
+              <button
+                v-for="day in weekdayOptions"
+                :key="day.id"
+                type="button"
+                class="teacher-weekday-chip"
+                :class="{ 'is-selected': selectedWeekdays.includes(day.id) }"
+                :aria-pressed="selectedWeekdays.includes(day.id) ? 'true' : 'false'"
+                :disabled="saving"
+                @click="toggleWeekday(day.id)"
+              >{{ t(day.labelKey) }}</button>
+            </div>
+          </div>
+          <div class="teacher-repeat-fields__end">
+            <label class="form-label" :for="`${formId}-repeat-end`">{{ t('teacher.repeat_end_date') }} <span class="text-body-secondary fw-normal">{{ t('teacher.optional_short') }}</span></label>
+            <input
+              :id="`${formId}-repeat-end`"
+              class="form-control"
+              :class="{ 'is-invalid': showRepeatError }"
+              :value="form.repeat_ends_on || ''"
+              type="date"
+              :min="form.due_at || minDueDate"
+              :disabled="saving"
+              @input="patch('repeat_ends_on', $event.target.value)"
+            >
+            <p class="text-body-secondary small mb-0 mt-1">{{ t('teacher.repeat_end_help') }}</p>
+          </div>
+          <p v-if="repeatPreview" class="teacher-homework-form__preview mb-0">{{ repeatPreview }}</p>
+          <p v-if="showRepeatError" class="text-danger small mb-0" role="alert">{{ repeatError }}</p>
         </div>
         <component :is="mobileShell ? 'details' : 'div'" class="teacher-form-field teacher-form-field--full teacher-task-form__optional" @toggle="keepRecordingVisible">
           <summary v-if="mobileShell">{{ t('teacher.feedback') }} <span class="text-body-secondary fw-normal">{{ t('teacher.optional_short') }}</span><i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
@@ -186,6 +227,14 @@ import {
   filterStudentDirectory,
   normalizeStudentSearchQuery,
 } from '../../scripts/teacher/studentDirectory'
+import {
+  REPEAT_NEVER,
+  WEEKDAY_OPTIONS,
+  previewOccurrences,
+  recurrenceError,
+  weekdayFromDueDate,
+} from '../../scripts/teacher/assignmentRecurrence'
+import { formatTeacherWhen } from '../../scripts/teacher/formatters'
 
 let sheetUid = 0
 
@@ -209,6 +258,7 @@ export default {
     memorisationUrl: { type: String, default: '/memorisation' },
     entryFocus: { type: String, default: 'default' },
     suggestionNote: { type: String, default: '' },
+    viewerTimezone: { type: String, default: '' },
   },
   emits: ['close', 'submit', 'update:form'],
   data() {
@@ -337,7 +387,35 @@ export default {
       if (!this.form.due_at) {
         return this.editing ? this.t('teacher.due_date_required_edit') : this.t('teacher.due_date_required')
       }
+      if (!this.editing && this.repeatIssue === 'due_weekday') return this.t('teacher.repeat_due_weekday')
       return ''
+    },
+    weekdayOptions() {
+      return WEEKDAY_OPTIONS
+    },
+    selectedWeekdays() {
+      return Array.isArray(this.form.repeat_weekdays) ? this.form.repeat_weekdays.map(Number) : []
+    },
+    repeatIssue() {
+      if (this.editing) return ''
+      return recurrenceError(this.form)
+    },
+    repeatError() {
+      if (this.repeatIssue === 'weekdays') return this.t('teacher.repeat_weekdays_required')
+      if (this.repeatIssue === 'end' || this.repeatIssue === 'end_before') return this.t('teacher.repeat_end_invalid')
+      if (this.repeatIssue === 'due_weekday') return this.t('teacher.repeat_due_weekday')
+      return ''
+    },
+    showRepeatError() {
+      return this.submitAttempted && Boolean(this.repeatError)
+    },
+    repeatPreview() {
+      const dates = previewOccurrences(this.form, 2)
+      if (!dates.length) return ''
+      const first = formatTeacherWhen(dates[0], this.$i18n?.locale, this.viewerTimezone)
+      if (dates.length === 1) return this.t('teacher.repeat_preview_one', { date: first })
+      const second = formatTeacherWhen(dates[1], this.$i18n?.locale, this.viewerTimezone)
+      return this.t('teacher.repeat_preview_two', { first, second })
     },
     targetError() {
       const target = Number(this.form.repetition_target)
@@ -360,6 +438,7 @@ export default {
       if (!this.form.surah_number || !this.form.ayah_start || !this.form.ayah_end || this.rangeError) return this.t('teacher.task_submit_choose_passage')
       if (!this.isExaminationTask && this.targetError) return this.t('teacher.task_submit_choose_target')
       if (this.dueError) return ''
+      if (this.repeatError) return this.repeatError
       return this.t('teacher.complete_required_fields')
     },
     canSubmit() {
@@ -376,6 +455,7 @@ export default {
         && this.form.due_at
         && !this.rangeError
         && !this.dueError
+        && !this.repeatIssue
         && targetOk
         && !this.voiceRecordingActive,
       )
@@ -438,7 +518,25 @@ export default {
     onStudentEscape(event) { if (this.studentOptionsOpen) { event.stopPropagation(); this.studentOptionsOpen = false } },
     onDueInput(value) {
       this.dueTouched = true
-      this.patch('due_at', value)
+      const next = { ...this.form, due_at: value }
+      if ((this.form.repeat || REPEAT_NEVER) === 'weekly' && !(this.form.repeat_weekdays || []).length) {
+        next.repeat_weekdays = weekdayFromDueDate(value)
+      }
+      this.$emit('update:form', next)
+    },
+    onRepeatChange(value) {
+      const repeat = value || REPEAT_NEVER
+      this.$emit('update:form', {
+        ...this.form,
+        repeat,
+        repeat_weekdays: repeat === 'weekly' ? weekdayFromDueDate(this.form.due_at) : [],
+        repeat_ends_on: repeat === REPEAT_NEVER ? '' : (this.form.repeat_ends_on || ''),
+      })
+    },
+    toggleWeekday(day) {
+      const current = this.selectedWeekdays
+      const next = current.includes(day) ? current.filter((value) => value !== day) : [...current, day]
+      this.patch('repeat_weekdays', next.sort((a, b) => a - b))
     },
     patch(key, value) {
       const lessonField = ['hifz_category', 'surah_number', 'ayah_start', 'ayah_end', 'task_type', 'activity', 'kind'].includes(key)

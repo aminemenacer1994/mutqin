@@ -324,6 +324,7 @@ function buildTeacherAssignmentRequestBody(payload = {}, recordings = {}) {
   const scalarKeys = [
     'kind', 'hifz_category', 'activity', 'recording_required', 'surah_number', 'ayah_start', 'ayah_end',
     'repetition_target', 'due_at', 'priority', 'feedback', 'student_id', 'learning_group_id',
+    'repeat', 'repeat_ends_on',
   ]
   scalarKeys.forEach((key) => {
     const value = payload[key]
@@ -336,6 +337,12 @@ function buildTeacherAssignmentRequestBody(payload = {}, recordings = {}) {
   })
   if (payload.session_settings && typeof payload.session_settings === 'object') {
     form.append('session_settings', JSON.stringify(payload.session_settings))
+  }
+  if (Array.isArray(payload.repeat_weekdays)) {
+    payload.repeat_weekdays.forEach((day) => form.append('repeat_weekdays[]', String(day)))
+  }
+  if (Array.isArray(payload.student_ids)) {
+    payload.student_ids.forEach((id) => form.append('student_ids[]', String(id)))
   }
   if (recordings.instruction?.blob) {
     form.append('instruction_audio', recordings.instruction.blob, recordings.instruction.filename || 'instruction.webm')
@@ -1524,6 +1531,22 @@ export const learningApi = {
   async createTeacherAssignment(payload, recordings = {}) {
     const body = buildTeacherAssignmentRequestBody(payload, recordings)
     const { data } = await http.post('/teacher/assignments', body)
+    return data
+  },
+  async getTeacherAssignmentSchedule(id) {
+    const { data } = await teacherRead(`/teacher/assignment-schedules/${id}`)
+    return data
+  },
+  async updateTeacherAssignmentSchedule(id, payload) {
+    const { data } = await http.put(`/teacher/assignment-schedules/${id}`, payload)
+    return data
+  },
+  async pauseTeacherAssignmentSchedule(id) {
+    const { data } = await http.post(`/teacher/assignment-schedules/${id}/pause`)
+    return data
+  },
+  async resumeTeacherAssignmentSchedule(id) {
+    const { data } = await http.post(`/teacher/assignment-schedules/${id}/resume`)
     return data
   },
   async updateTeacherAssignment(id, payload, recordings = {}) {

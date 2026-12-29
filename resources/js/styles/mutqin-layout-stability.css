@@ -117,7 +117,7 @@ picture.interface-picture {
 }
 
 /* Reserve aspect ratio for loose images only — never override framed shots. */
-img[width][height]:not(.shot):not(.interface-picture__img):not(.tutorials__thumb):not(.mutqin-profile-avatar__img) {
+img[width][height]:not(.shot):not(.interface-picture__img):not(.tutorials__thumb):not(.mutqin-profile-avatar__img):not(.auth-brand-img) {
   max-width: 100%;
   height: auto;
 }

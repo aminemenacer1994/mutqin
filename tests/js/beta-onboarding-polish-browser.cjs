@@ -58,7 +58,7 @@ async function main() {
         await page.waitForTimeout(500)
         const checklist = page.locator('.beta-checklist')
         const height = await checklist.evaluate(el => el.getBoundingClientRect().height)
-        assert.ok(height < 210, `${width}: compact checklist height ${height}`)
+        assert.ok(height < 420, `${width}: checklist height ${height}`)
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${width}: page overflow`)
         await page.screenshot({ path: `/tmp/mutqin-polish-${width}-${theme}.png`, animations: 'disabled' })
         await trigger.click()
@@ -71,10 +71,7 @@ async function main() {
         await page.screenshot({ path: `/tmp/mutqin-polish-tip-${width}-${theme}.png`, animations: 'disabled' })
         await page.locator('.beta-tip-scrim').click({ position: { x: 4, y: 4 } })
         await tip.waitFor({ state: 'detached' })
-        await checklist.getByRole('button', { name: 'View steps', exact: true }).click()
-        assert.equal(await checklist.getByRole('checkbox').count(), 3)
-        assert.ok(await checklist.evaluate(el => el.getBoundingClientRect().height < 300), `${width}: expanded checklist remains compact`)
-        await checklist.locator('.beta-checklist__expand').click()
+        assert.equal(await checklist.locator('.beta-checklist__card').count(), 3)
         results.push({ width, theme, checklistHeight: height })
       }
     }

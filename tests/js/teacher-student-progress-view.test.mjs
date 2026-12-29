@@ -12,6 +12,10 @@ import {
   teacherProgressStatusTone,
   teacherProgressVerdictFacts,
   teacherProgressWindowRange,
+  teacherProgressSummaryStrip,
+  teacherProgressRevisionRows,
+  teacherProgressAssessmentGroups,
+  teacherProgressChartMeta,
   weakPassagesForDisplay,
 } from '../../resources/js/scripts/teacher/teacherStudentProgressView.js'
 import { primaryRecitationImprovementPassage } from '../../resources/js/scripts/dashboard/studentProgressView.js'
@@ -23,6 +27,11 @@ const t = (key, params = {}) => {
   if (key === 'teacher.progress_passage_ayah' && params.surah) {
     return `${params.surah} · ${params.n}`
   }
+  if (key === 'teacher.progress_ayah' && params.n) return `Ayah ${params.n}`
+  if (key === 'teacher.progress_ayahs' && params.start) return `Ayahs ${params.start}–${params.end}`
+  if (key === 'teacher.progress_revision_readings' && params.n) return `${params.n} times`
+  if (key === 'teacher.progress_revision_last' && params.when) return `Last ${params.when}`
+  if (key === 'teacher.progress_reviewed_count' && params.n) return `${params.n} reviewed`
   return key
 }
 
@@ -32,6 +41,118 @@ test('default progress window is 30-day month', () => {
   assert.equal(range.days, 30)
   assert.match(range.from, /^\d{4}-\d{2}-\d{2}$/)
   assert.match(range.to, /^\d{4}-\d{2}-\d{2}$/)
+})
+
+test('progress window supports 1, 7, 30 and 90 days', () => {
+  assert.equal(teacherProgressWindowRange('day').days, 1)
+  assert.equal(teacherProgressWindowRange('week').days, 7)
+  assert.equal(teacherProgressWindowRange('month').days, 30)
+  assert.equal(teacherProgressWindowRange('quarter').days, 90)
+})
+
+test('summary strip shows no-data text instead of zero progress', () => {
+  const rows = teacherProgressSummaryStrip(t, { period: { tasks: { due: 0, completed: 0 } }, report: { attendance: { total: 0 } } })
+  assert.deepEqual(rows.map((row) => row.value), ['teacher.progress_no_data', 'teacher.progress_no_data', 'teacher.progress_no_data'])
+})
+
+test('summary wording hint keeps passage and date without repeating reviewed', () => {
+  const rows = teacherProgressSummaryStrip(t, {
+    period: {
+      tasks: { due: 4, completed: 4 },
+      latest_reviewed_wording: {
+        percent: 94,
+        at: '26 Dec',
+        label: 'Al-Fatihah · 1–7',
+        ayah_start: 1,
+        ayah_end: 7,
+      },
+    },
+    report: { attendance: { total: 21, present: 21 } },
+    formatWhen: (value) => value,
+  })
+  assert.equal(rows[2].value, '94%')
+  assert.equal(rows[2].hint, 'Al-Fatihah · Ayahs 1–7 · 26 Dec')
+  assert.equal(rows[2].reviewed, true)
+})
+
+test('revision rows keep evidence count and linked assessment', () => {
+  const rows = teacherProgressRevisionRows(t, [{
+    id: 'word:112:1:0:mismatch',
+    label: 'Al-Ikhlas · 1',
+    count: 2,
+    last_at: '2026-12-02',
+    last_attempt_id: 44,
+    surah_number: 112,
+    ayah: 1,
+    source: 'teacher_reviewed_wording',
+  }], (value) => value)
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].attempt_id, 44)
+  assert.equal(rows[0].count, 2)
+  assert.equal(rows[0].ayah_end, 1)
+  assert.equal(teacherProgressRevisionRows(t, [{ id: 'once', count: 1 }]).length, 0)
+  const passage = teacherProgressRevisionRows(t, [{
+    id: 'passage:1:1:7:memorisation',
+    label: 'Al-Fatihah 1–7',
+    count: 2,
+    last_attempt_id: 960,
+    surah_number: 1,
+    ayah: 1,
+    ayah_start: 1,
+    ayah_end: 7,
+    category: 'memorisation',
+    source: 'teacher',
+  }])
+  assert.equal(passage[0].ayah_start, 1)
+  assert.equal(passage[0].ayah_end, 7)
+  assert.equal(passage[0].evidence, 'teacher.assessment_memorisation')
+  assert.equal(passage[0].label, 'Al-Fatihah · Ayahs 1–7')
+  assert.match(passage[0].meta, /teacher.assessment_memorisation/)
+  assert.equal(rows[0].label, 'Al-Ikhlas · Ayah 1')
+  assert.match(rows[0].meta, /2 times/)
+})
+
+test('recent assessments keep a shared passage once and stay newest first', () => {
+  const groups = teacherProgressAssessmentGroups(t, [
+    { attempt_id: 1, percent: 76, at: '2026-12-05', label: 'Al-Fatiha · 1–7', ayah_start: 1, ayah_end: 7, status: 'reviewed' },
+    { attempt_id: 4, percent: 94, at: '2026-12-26', label: 'Al-Fatiha · 1–7', ayah_start: 1, ayah_end: 7, status: 'reviewed' },
+    { attempt_id: 3, percent: 90, at: '2026-12-19', label: 'Al-Fatiha · 1–7', ayah_start: 1, ayah_end: 7, status: 'reviewed' },
+  ], (value) => value)
+  assert.equal(groups.length, 1)
+  assert.equal(groups[0].shared, true)
+  assert.equal(groups[0].passage, 'Al-Fatiha · Ayahs 1–7')
+  assert.deepEqual(groups[0].rows.map((row) => row.percent), [94, 90, 76])
+})
+
+test('mixed assessment passages stay explicit per group', () => {
+  const groups = teacherProgressAssessmentGroups(t, [
+    { attempt_id: 2, percent: 88, at: '2026-12-20', label: 'Al-Ikhlas · 1–4', ayah_start: 1, ayah_end: 4, status: 'reviewed' },
+    { attempt_id: 1, percent: 80, at: '2026-12-10', label: 'Al-Fatiha · 1–7', ayah_start: 1, ayah_end: 7, status: 'reviewed' },
+  ], (value) => value)
+  assert.equal(groups.length, 2)
+  assert.equal(groups[0].shared, false)
+  assert.match(groups[0].passage, /Ikhlas/)
+  assert.match(groups[1].passage, /Fatiha/)
+})
+
+test('chart empty states distinguish none, one reading, and incomparable passages', () => {
+  assert.equal(teacherProgressChartMeta(t, { sample_count: 0 }, { coords: [] }, null).empty, 'teacher.progress_chart_not_assessed')
+  const emptyView = composeTeacherProgressView({
+    hifz: { wording_match: { sample_count: 0, passages: [] } },
+    period: { wording: { sample_count: 0, passages: [] } },
+    t,
+    formatWhen: (value) => value,
+  })
+  assert.equal(emptyView.chartEmptyTitle, 'teacher.progress_chart_empty_title')
+  assert.equal(emptyView.revisionEmptyTitle, 'teacher.progress_revision_insufficient_title')
+  assert.equal(emptyView.assessmentsEmptyTitle, 'teacher.progress_assessments_empty_title')
+  const one = teacherProgressChartMeta(t, { sample_count: 1 }, { coords: [] }, { percent: 81 })
+  assert.equal(one.oneScore, 81)
+  assert.equal(one.empty, 'teacher.progress_chart_one_reading')
+  assert.equal(
+    teacherProgressChartMeta(t, { sample_count: 3, comparable_passages: 0 }, { coords: [] }, { percent: 81 }).empty,
+    'teacher.progress_chart_insufficient',
+  )
 })
 
 test('progress status maps on_track to consistent label key', () => {
@@ -84,6 +205,25 @@ test('progress view omits empty metrics and keeps wording separate', () => {
   assert.equal(view.windowQuiet, 'teacher.progress_window_quiet')
   assert.equal(view.weakRows.length, 0)
   assert.equal(view.wordingQuiet, 'teacher.progress_evidence_wording_empty')
+})
+
+test('empty period payload does not fall back to all-time wording', () => {
+  const view = composeTeacherProgressView({
+    hifz: {
+      wording_match: {
+        sample_count: 3,
+        comparable_passages: 1,
+        passages: [{ key: '1|1|7', label: 'Al-Fatihah', checks: 3, first: 65, latest: 65, scores: [{ value: 65 }, { value: 92 }, { value: 65 }] }],
+      },
+      weak_passages: [{ id: 'old', count: 4, label: 'Old' }],
+    },
+    period: {},
+    t,
+    formatWhen: (value) => value,
+  })
+  assert.equal(view.chart.coords.length, 0)
+  assert.equal(view.revisionRows.length, 0)
+  assert.equal(view.chartMeta.sampleCount, 0)
 })
 
 test('progress view shows teacher-confirmed window evidence only', () => {

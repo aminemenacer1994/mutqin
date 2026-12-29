@@ -77,6 +77,8 @@ Enable the **Laravel Cloud scheduler** on the environment or heartbeats stay mis
 | `monitoring.alert_test` | Staging verification only | Confirm routing into Sentry / log drain |
 | Sentry exceptions / `provider.request.failed` | Engineering (existing Sentry project) | See [ERROR_TRACKING.md](./ERROR_TRACKING.md) |
 | Speechmatics capacity / rate limits | Engineering | See [speechmatics-capacity.md](./speechmatics-capacity.md) — AI soft-fail, not whole-app downtime |
+| Critical AI assessment processing failures | Engineering (Sentry `provider.request.failed`, correlation `X-Request-Id`) | Inspect failed assessment id; learners still see generic copy |
+| Backup archive missing/stale or restore-verify failure | Engineering | Run `mutqin:backup-health` and `mutqin:backup-restore-verify`; Cloud snapshots remain primary DB recovery |
 | Deploy failed / resource CPU·RAM·disk | Platform owner | **Laravel Cloud** email + Slack “Resource Alerts” |
 | SSL certificate | **Laravel Cloud** | Auto-issued and auto-renewed for custom domains — no in-app SSL monitor |
 | Domain **registration** expiry | Platform owner | Registrar / DNS provider calendar reminder (Cloud does not own domain registration) |

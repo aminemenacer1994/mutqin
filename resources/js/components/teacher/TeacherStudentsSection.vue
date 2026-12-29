@@ -103,7 +103,7 @@
         :variant="hasFilters ? 'no-results' : 'empty'"
         :title="t(emptyTitleKey)"
         :description="t(emptyDescriptionKey)"
-        :action-label="hasFilters ? t('teacher.clear_filters') : t('beta_setup.add')"
+        :action-label="hasFilters ? t('teacher.clear_filters') : t('teacher.students_empty_action')"
         @action="hasFilters ? resetFilters() : $emit('add-student')"
       />
     </div>

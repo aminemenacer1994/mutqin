@@ -26,6 +26,7 @@
             />
             <div class="teacher-profile-hero__copy">
               <h2>{{ profile.student.name }}</h2>
+              <p v-if="profileGroupName" class="teacher-profile-hero__line">{{ profileGroupName }}</p>
             </div>
           </div>
           <div class="teacher-profile-hero__actions">
@@ -121,27 +122,29 @@
             </div>
           </div>
           <div
-            v-if="section === 'memorisation' && !sectionRefreshing && !mobileShell"
+            v-if="section === 'memorisation' && !sectionRefreshing"
             class="teacher-profile-progress teacher-profile-progress--tab"
           >
             <TeacherHifzProgress
               profile-layout
               :student-id="profile.student.id"
               :learner-name="profileLearnerFirstName"
+              :student-name="profile.student.name"
+              :group-name="profileGroupName"
+              :avatar-url="profile.student.avatar_url || ''"
+              :avatar-initials="profile.student.avatar_initials || ''"
               :time-zone="viewerTimeZone"
               :hifz="profileHifz"
               :learning-status="profileLearningStatus"
               :last-teacher-assessment="profileLastTeacherAssessment"
               :format-when="formatWhen"
               @assign="$emit('prefill-recommendation', $event)"
+              @review="$emit('review-attempt', $event)"
             >
               <template #beta-tip><BetaTeacherTip section="progress" /></template>
             </TeacherHifzProgress>
           </div>
           <div v-if="section === 'plans' && !sectionRefreshing" class="teacher-stack teacher-profile-plans">
-            <header class="teacher-profile-progress__head">
-              <h2 class="teacher-profile-progress__title">{{ t('teacher.nav_plans') }}</h2>
-            </header>
             <TeacherStudentProfilePlan
               :student-id="profile.student.id"
               :student-name="profile.student.name"
@@ -233,7 +236,7 @@ export default {
     runArchiveStudent: { type: Function, default: null },
     runRestoreStudent: { type: Function, default: null },
   },
-  emits: ['message-student','back', 'change-section', 'assign-revision', 'mark-reviewed', 'refresh', 'retry', 'edit-task', 'remove', 'clear-focus', 'set-monitor-period', 'open-plans', 'archive-student', 'restore-student', 'prefill-recommendation'],
+  emits: ['message-student','back', 'change-section', 'assign-revision', 'mark-reviewed', 'refresh', 'retry', 'edit-task', 'remove', 'clear-focus', 'set-monitor-period', 'open-plans', 'archive-student', 'restore-student', 'prefill-recommendation', 'review-attempt'],
   data() {
     const uid = Math.random().toString(36).slice(2, 9)
     return {
@@ -266,6 +269,10 @@ export default {
     profileLearnerFirstName() {
       const name = String(this.profile?.student?.name || '').trim()
       return name.split(/\s+/)[0] || ''
+    },
+    profileGroupName() {
+      const groups = Array.isArray(this.profile?.student?.groups) ? this.profile.student.groups : []
+      return groups.map((group) => String(group?.name || '').trim()).filter(Boolean).join(', ')
     },
     profileHifz() {
       return this.profile?.meta?.hifz || null

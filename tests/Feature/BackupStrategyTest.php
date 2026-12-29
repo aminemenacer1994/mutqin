@@ -29,6 +29,7 @@ class BackupStrategyTest extends TestCase
     protected function tearDown(): void
     {
         File::deleteDirectory(storage_path('app/private/backups-test'));
+        File::deleteDirectory(storage_path('app/private/backup-restore-verify'));
         File::deleteDirectory(storage_path('app/backup-temp'));
 
         parent::tearDown();
@@ -76,6 +77,12 @@ class BackupStrategyTest extends TestCase
 
         $files = File::allFiles(storage_path('app/private/backups-test'));
         $this->assertNotEmpty($files, 'Expected at least one archive under the private backups disk.');
+
+        $archive = collect($files)->first(fn ($file) => strtolower($file->getExtension()) === 'zip');
+        $this->assertNotNull($archive);
+        $this->artisan('mutqin:backup-restore-verify', ['--archive' => $archive->getPathname()])
+            ->assertSuccessful();
+        $this->assertDirectoryExists(storage_path('app/private/backup-restore-verify'));
     }
 
     public function test_backup_config_excludes_learner_audio_and_includes_feedback_screenshots(): void

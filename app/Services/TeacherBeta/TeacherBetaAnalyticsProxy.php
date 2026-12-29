@@ -10,9 +10,22 @@ use Illuminate\Support\Facades\Log;
 
 class TeacherBetaAnalyticsProxy
 {
-    public function show(): JsonResponse
+    public function show(?\Illuminate\Http\Request $request = null): JsonResponse
     {
-        return $this->forward('get', '/api/internal/teacher-beta');
+        $query = [];
+        if ($request !== null) {
+            $query = array_filter([
+                'from' => $request->query('from'),
+                'to' => $request->query('to'),
+            ], static fn ($value) => is_string($value) && $value !== '');
+        }
+
+        $path = '/api/internal/teacher-beta';
+        if ($query !== []) {
+            $path .= '?'.http_build_query($query);
+        }
+
+        return $this->forward('get', $path);
     }
 
     /**

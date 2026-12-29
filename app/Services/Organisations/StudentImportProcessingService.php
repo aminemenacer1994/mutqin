@@ -97,7 +97,7 @@ class StudentImportProcessingService
 
             DB::transaction(function () use ($batch, $teacher, $file, $result) {
                 foreach ($result->rows as $payload) {
-                    $finalized = $this->finalizer->finalize($teacher, $batch, $payload['fields']);
+                    $finalized = $this->finalizer->finalize($teacher, $batch, $payload['fields'], (int) $payload['row_index']);
 
                     StudentImportRow::query()->create([
                         'student_import_batch_id' => $batch->id,

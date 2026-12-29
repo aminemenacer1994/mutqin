@@ -16,11 +16,16 @@ class TeacherBetaController extends Controller
         $this->assertBetaAdmin($request);
 
         if (TeacherBeta::shouldProxyAdminAnalytics()) {
-            return $proxy->show();
+            return $proxy->show($request);
+        }
+
+        [$from, $to, $error] = $this->dateRange($request);
+        if ($error !== null) {
+            return response()->json(['message' => $error], 422);
         }
 
         return response()
-            ->json($beta->overview())
+            ->json($beta->overview($from, $to))
             ->header('Cache-Control', 'private, no-store, no-cache, must-revalidate');
     }
 
@@ -51,5 +56,37 @@ class TeacherBetaController extends Controller
         abort_unless(TeacherBeta::canViewAdminAnalytics($user), 404);
 
         return $user;
+    }
+
+    /**
+     * @return array{0: ?\Illuminate\Support\Carbon, 1: ?\Illuminate\Support\Carbon, 2: ?string}
+     */
+    private function dateRange(Request $request): array
+    {
+        $validated = $request->validate([
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date'],
+        ]);
+
+        $timezone = \App\Services\TeacherBeta\TeacherBetaAnalyticsService::TIMEZONE;
+        $today = now($timezone)->startOfDay();
+        $to = isset($validated['to'])
+            ? \Illuminate\Support\Carbon::parse($validated['to'], $timezone)->startOfDay()
+            : $today->copy();
+        $from = isset($validated['from'])
+            ? \Illuminate\Support\Carbon::parse($validated['from'], $timezone)->startOfDay()
+            : $to->copy()->subDays(29)->startOfDay();
+
+        if ($from->gt($to)) {
+            return [null, null, 'The start date must be on or before the end date.'];
+        }
+        if ($to->gt($today)) {
+            return [null, null, 'The end date cannot be after today.'];
+        }
+        if ($from->diffInDays($to) > 120) {
+            return [null, null, 'Choose a range of 120 days or fewer.'];
+        }
+
+        return [$from, $to, null];
     }
 }

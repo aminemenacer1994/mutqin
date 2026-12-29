@@ -102,9 +102,9 @@ class TeacherWordCoachingService
      *
      * @return list<array<string, mixed>>
      */
-    public function recurringTeacherMistakes(User $teacher, User $student): array
+    public function recurringTeacherMistakes(User $teacher, User $student, ?Carbon $from = null, ?Carbon $to = null): array
     {
-        return array_slice($this->collectRecurringMistakes($teacher, $student), 0, 12);
+        return array_slice($this->collectRecurringMistakes($teacher, $student, $from, $to), 0, 12);
     }
 
     /**
@@ -115,7 +115,7 @@ class TeacherWordCoachingService
     public function recurringForLearner(User $student, ?Carbon $from, ?Carbon $to): array
     {
         $rows = array_values(array_filter(
-            $this->collectRecurringMistakes(null, $student),
+            $this->collectRecurringMistakes(null, $student, $from, $to),
             function (array $row) use ($from, $to) {
                 if ((int) ($row['count'] ?? 0) < SmartRevisionSettings::minRecurringMistakeCount()) {
                     return false;
@@ -142,12 +142,14 @@ class TeacherWordCoachingService
     /**
      * @return list<array<string, mixed>>
      */
-    private function collectRecurringMistakes(?User $teacher, User $student): array
+    private function collectRecurringMistakes(?User $teacher, User $student, ?Carbon $from = null, ?Carbon $to = null): array
     {
         $groups = [];
         $corrections = TeacherWordCoachingCorrection::query()
             ->when($teacher, fn ($query) => $query->where('teacher_id', $teacher->id))
             ->where('finding', 'difficulty')
+            ->when($from, fn ($query) => $query->where('created_at', '>=', $from))
+            ->when($to, fn ($query) => $query->where('created_at', '<=', $to))
             ->whereHas('coaching', function ($query) use ($teacher, $student) {
                 $query->where('student_id', $student->id);
                 if ($teacher) {
@@ -184,6 +186,8 @@ class TeacherWordCoachingService
             ->when($teacher, fn ($query) => $query->where('teacher_id', $teacher->id))
             ->where('student_id', $student->id)
             ->whereNotNull('observations')
+            ->when($from, fn ($query) => $query->where('updated_at', '>=', $from))
+            ->when($to, fn ($query) => $query->where('updated_at', '<=', $to))
             ->with('attempt:id,user_id,ayah_range,created_at')
             ->orderBy('id')
             ->get();
@@ -195,26 +199,29 @@ class TeacherWordCoachingService
             $attempt = $assessment->relationLoaded('attempt') ? $assessment->attempt : null;
             $range = $attempt instanceof AiReciteAttempt && is_array($attempt->ayah_range) ? $attempt->ayah_range : [];
             $surah = (int) ($range['surah'] ?? $range['surah_number'] ?? 0);
-            $from = (int) ($range['from'] ?? $range['start'] ?? 0);
-            $to = (int) ($range['to'] ?? $range['end'] ?? $from);
-            if ($surah < 1 || $from < 1) {
+            $ayahFrom = (int) ($range['from'] ?? $range['start'] ?? 0);
+            $ayahTo = (int) ($range['to'] ?? $range['end'] ?? $ayahFrom);
+            if ($surah < 1 || $ayahFrom < 1) {
                 continue;
             }
+            $ayahTo = max($ayahFrom, $ayahTo);
             foreach (TeacherRecitationAssessment::AREAS as $area) {
                 $entry = is_array($observations[$area] ?? null) ? $observations[$area] : [];
                 if (($entry['rating'] ?? null) !== 'needs_work') {
                     continue;
                 }
-                $key = implode(':', ['passage', $surah, $from, max($from, $to), $area]);
+                $key = implode(':', ['passage', $surah, $ayahFrom, $ayahTo, $area]);
                 $note = trim((string) ($entry['note'] ?? ''));
                 $this->accumulateMistake($groups, $key, [
                     'id' => $key,
                     'kind' => 'teacher_observation',
                     'source' => 'teacher',
                     'category' => $area,
-                    'label' => trim(QuranMetadata::name($surah).' '.$from.($to > $from ? '–'.$to : '')),
+                    'label' => trim(QuranMetadata::name($surah).' '.$ayahFrom.($ayahTo > $ayahFrom ? '–'.$ayahTo : '')),
                     'surah_number' => $surah,
-                    'ayah' => $from,
+                    'ayah' => $ayahFrom,
+                    'ayah_start' => $ayahFrom,
+                    'ayah_end' => $ayahTo,
                     'word_index' => null,
                     'note' => $note !== '' ? $note : null,
                     'ai_wording_flag' => false,
@@ -227,6 +234,8 @@ class TeacherWordCoachingService
         usort($rows, fn (array $left, array $right) => strcmp((string) ($right['last_at'] ?? ''), (string) ($left['last_at'] ?? '')));
 
         return array_map(function (array $row) {
+            $ids = is_array($row['attempt_ids'] ?? null) ? $row['attempt_ids'] : [];
+            $row['last_attempt_id'] = $ids !== [] ? (int) $ids[count($ids) - 1] : null;
             unset($row['attempt_ids']);
 
             return $row;

@@ -58,5 +58,9 @@ final class SignupAnalytics
                 $acquisition,
             );
         }
+
+        if ($user->isTeacher()) {
+            app(\App\Services\TeacherBeta\TeacherBetaEventRecorder::class)->registered($user, $safeMethod);
+        }
     }
 }

@@ -180,6 +180,10 @@ class TeacherAssignmentService
                 'feedback' => $this->nullableText($input['feedback'] ?? null),
                 'session_settings' => $sessionSettings,
                 'source_ai_recite_attempt_id' => $sourceAttemptId,
+                'teacher_assignment_schedule_id' => isset($input['teacher_assignment_schedule_id'])
+                    ? (int) $input['teacher_assignment_schedule_id']
+                    : null,
+                'occurrence_on' => $input['occurrence_on'] ?? null,
             ])->save();
 
             $this->applyAssignmentInstructionAudio($teacher, $assignment, $input);
@@ -202,7 +206,10 @@ class TeacherAssignmentService
         app(LearningPlanHomeworkSync::class)->linkOpenAssignment($teacher, $created);
         TeacherOverviewCache::forget((int) $teacher->id);
 
-        return $created->fresh('recipients') ?? $created;
+        $fresh = $created->fresh('recipients') ?? $created;
+        $this->recordBetaAssignmentEvent($teacher, $fresh, 'created');
+
+        return $fresh;
     }
 
     public function canManage(TeacherAssignment $assignment, bool $forUpdate = false): bool
@@ -687,6 +694,10 @@ class TeacherAssignmentService
 
         if ($changed) {
             $this->notifyLearningEvent(fn () => app(LearningTaskNotifier::class)->studentSubmitted($student, $fresh));
+            $fresh->loadMissing(['assignment.teacher', 'student']);
+            if ($fresh->assignment?->teacher instanceof User) {
+                $this->recordBetaRecipientEvent($fresh->assignment->teacher, $fresh, 'submitted');
+            }
         }
 
         return $fresh;
@@ -785,6 +796,7 @@ class TeacherAssignmentService
                 $student = $fresh->student;
                 $this->notifyLearningEvent(fn () => app(LearningTaskNotifier::class)->studentSubmitted($student, $fresh));
             }
+            $this->recordBetaRecipientEvent($teacher, $fresh, 'submitted');
         }
 
         return $fresh;
@@ -888,6 +900,7 @@ class TeacherAssignmentService
                 $this->notifyLearningEvent(fn () => app(LearningTaskNotifier::class)->assignmentReviewed($fresh->student, $fresh, 'approved'));
             }
             $this->recordAssignmentSuggestion($teacher, $fresh);
+            $this->recordBetaRecipientEvent($teacher, $fresh, 'reviewed', 'approved');
         }
 
         return $fresh;
@@ -1040,6 +1053,7 @@ class TeacherAssignmentService
             if ($fresh->student instanceof User) {
                 $this->notifyLearningEvent(fn () => app(LearningTaskNotifier::class)->assignmentReviewed($fresh->student, $fresh, 'correction'));
             }
+            $this->recordBetaRecipientEvent($teacher, $fresh, 'reviewed', 'correction');
         }
 
         return $fresh;
@@ -1813,6 +1827,12 @@ class TeacherAssignmentService
             'source_attempt_id' => $assignment->source_ai_recite_attempt_id ? (int) $assignment->source_ai_recite_attempt_id : null,
             'learning_group_id' => $assignment->learning_group_id ? (int) $assignment->learning_group_id : null,
             'created_at' => $assignment->created_at?->toIso8601String(),
+            'schedule' => $assignment->teacher_assignment_schedule_id
+                ? app(TeacherAssignmentScheduleService::class)->presentSummary(
+                    $assignment->relationLoaded('schedule') ? $assignment->schedule : $assignment->schedule()->first()
+                )
+                : null,
+            'occurrence_on' => $assignment->occurrence_on?->toDateString(),
         ];
     }
 
@@ -2804,5 +2824,42 @@ class TeacherAssignmentService
             ->values();
 
         return $heard->isEmpty() ? null : mb_substr($heard->implode(' '), 0, 5000);
+    }
+
+    private function recordBetaAssignmentEvent(User $teacher, TeacherAssignment $assignment, string $kind): void
+    {
+        try {
+            if ($kind === 'created') {
+                app(\App\Services\TeacherBeta\TeacherBetaEventRecorder::class)->assignmentCreated($teacher, $assignment);
+            }
+        } catch (\Throwable $error) {
+            report($error);
+        }
+    }
+
+    private function recordBetaRecipientEvent(
+        User $teacher,
+        TeacherAssignmentRecipient $recipient,
+        string $kind,
+        string $outcome = 'approved',
+    ): void {
+        try {
+            $recipient->loadMissing(['assignment', 'student']);
+            if (\App\Services\TeacherBeta\TeacherBetaEventRecorder::isDemoStudent($recipient->student)
+                || \App\Services\TeacherBeta\TeacherBetaEventRecorder::isDemoAssignment($recipient->assignment)) {
+                return;
+            }
+            $events = app(\App\Services\TeacherBeta\TeacherBetaEventRecorder::class);
+            $assignmentId = (int) ($recipient->teacher_assignment_id ?? $recipient->assignment?->id ?? 0);
+            if ($kind === 'submitted') {
+                $evidence = is_array($recipient->completion_evidence) ? $recipient->completion_evidence : [];
+                $index = is_array($evidence['submissions'] ?? null) ? count($evidence['submissions']) : 1;
+                $events->assignmentSubmitted($teacher, (int) $recipient->id, $assignmentId, $index);
+            } elseif ($kind === 'reviewed') {
+                $events->assignmentReviewed($teacher, (int) $recipient->id, $assignmentId, $outcome);
+            }
+        } catch (\Throwable $error) {
+            report($error);
+        }
     }
 }

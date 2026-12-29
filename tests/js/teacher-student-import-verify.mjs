@@ -19,6 +19,8 @@ assert.match(wizard, /reviewSummary\.create \+ this\.reviewSummary\.update > 50/
 assert.match(wizard, /importSucceeded/, 'UI only treats persisted imports as success')
 assert.match(wizard, /import_templates_toggle/, 'Sample template download is wired in the upload step')
 assert.match(dashboard, /TeacherStudentImportWizard/, 'Teacher dashboard mounts the import wizard')
+assert.match(dashboard, /BetaTeacherChecklist/, 'Teacher dashboard mounts the getting-started checklist')
+assert.match(dashboard, /openStudentImport\(\)/, 'Import is available from the teacher workspace')
 assert.match(learning, /createTeacherStudentImport/, 'Learning API can create import batches')
 assert.match(learning, /getTeacherStudentImportFormats/, 'Learning API loads supported formats')
 assert.match(controller, /downloadSample/, 'Sample download endpoint exists')

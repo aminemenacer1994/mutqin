@@ -3,7 +3,7 @@ import { canonicalTeacherProfileSection, teacherProfileFetchSection } from '../.
 
 assert.equal(canonicalTeacherProfileSection(''), 'tasks')
 assert.equal(canonicalTeacherProfileSection('ai'), 'recitations')
-assert.equal(canonicalTeacherProfileSection('progress'), 'recitations')
+assert.equal(canonicalTeacherProfileSection('progress'), 'memorisation')
 assert.equal(canonicalTeacherProfileSection('recitation'), 'recitations')
 assert.equal(canonicalTeacherProfileSection('reports'), 'memorisation')
 assert.equal(canonicalTeacherProfileSection('memorisation'), 'memorisation')

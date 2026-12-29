@@ -1120,6 +1120,9 @@ export function useTeacherDashboard(authRef) {
       priority: assignment.value.priority || 'normal',
       feedback: assignment.value.feedback || null,
       session_settings: sanitizeTeacherAssignmentSessionSettings(assignment.value.session_settings),
+      repeat: assignment.value.repeat || 'never',
+      repeat_weekdays: Array.isArray(assignment.value.repeat_weekdays) ? assignment.value.repeat_weekdays : [],
+      repeat_ends_on: assignment.value.repeat_ends_on || null,
     }
     const studentIds = !editingAssignmentId.value && Array.isArray(assignment.value.student_ids) && assignment.value.student_ids.length
       ? [...new Set(assignment.value.student_ids.map((id) => Number(id)).filter((id) => id > 0))]
@@ -1133,6 +1136,14 @@ export function useTeacherDashboard(authRef) {
       }
       if (editingAssignmentId.value) {
         await learningApi.updateTeacherAssignment(editingAssignmentId.value, payload, recordings)
+      } else if (payload.repeat && payload.repeat !== 'never') {
+        await learningApi.createTeacherAssignment({
+          ...payload,
+          student_id: studentIds[0],
+          student_ids: studentIds,
+        }, recordings)
+        if (acceptedSuggestionId > 0) await releaseAcceptedSuggestion(acceptedSuggestionId)
+        formSuccess.value = studentIds.length > 1 ? t('teacher.task_bulk_done', { n: studentIds.length }) : t('teacher.assign_success')
       } else {
         const failures = []
         let created = 0

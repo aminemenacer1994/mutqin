@@ -140,7 +140,16 @@ final class ProductEventRecorder
             }
         }
 
-        foreach (['session_id', 'recommendation_id', 'feedback_id', 'attempt_id', 'assessment_id'] as $idKey) {
+        foreach (['rows_imported', 'rows_failed'] as $countKey) {
+            if (isset($properties[$countKey]) && is_numeric($properties[$countKey])) {
+                $count = (int) $properties[$countKey];
+                if ($count >= 0 && $count <= 10000) {
+                    $safe[$countKey] = $count;
+                }
+            }
+        }
+
+        foreach (['session_id', 'recommendation_id', 'feedback_id', 'attempt_id', 'assessment_id', 'assignment_id', 'recipient_id'] as $idKey) {
             $id = (int) ($properties[$idKey] ?? 0);
             if ($id > 0 && $id <= 2000000000) {
                 $safe[$idKey] = $id;

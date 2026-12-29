@@ -402,7 +402,8 @@ class StudentImportTest extends TestCase
         $second = $this->importPaste($teacher, $group, $paste);
         $show = $this->actingAs($teacher)->getJson(route('api.teacher.imports.show', $second))->assertOk();
         $this->assertTrue((bool) $show->json('rows.0.normalized.already_enrolled'));
-        $this->actingAs($teacher)->postJson(route('api.teacher.imports.commit', $second))->assertOk();
+        $this->assertSame('invalid', $show->json('rows.0.status'));
+        $this->actingAs($teacher)->postJson(route('api.teacher.imports.commit', $second))->assertStatus(422);
 
         $studentId = (int) User::query()->where('email', 'repeat@example.test')->value('id');
         $this->assertSame(1, User::query()->whereRaw('LOWER(email) = ?', ['repeat@example.test'])->count());
@@ -417,7 +418,7 @@ class StudentImportTest extends TestCase
         $batchId = $this->importPaste($teacher, $group, "email,name\nonce@example.test,Once Student\n");
 
         $this->actingAs($teacher)->postJson(route('api.teacher.imports.commit', $batchId))->assertOk();
-        $this->actingAs($teacher)->postJson(route('api.teacher.imports.commit', $batchId))->assertUnprocessable();
+        $this->actingAs($teacher)->postJson(route('api.teacher.imports.commit', $batchId))->assertOk();
 
         $this->assertSame(1, User::query()->where('email', 'once@example.test')->count());
         $this->assertSame(StudentImportBatchStatus::Completed, StudentImportBatch::query()->findOrFail($batchId)->status);

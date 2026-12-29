@@ -10,7 +10,11 @@
     class="teacher-add-student is-flow"
     @close="$emit('close')"
   >
-    <form id="teacher-add-student-form" class="teacher-add-student__form" @submit.prevent="save">
+    <div class="teacher-add-student__tabs" role="tablist" :aria-label="t('teacher.add_student_title')">
+      <button type="button" role="tab" :aria-selected="mode === 'individual' ? 'true' : 'false'" :class="{ 'is-active': mode === 'individual' }" @click="mode = 'individual'">{{ t('teacher.add_student_individual') }}</button>
+      <button type="button" role="tab" :aria-selected="mode === 'import' ? 'true' : 'false'" :class="{ 'is-active': mode === 'import' }" @click="mode = 'import'">{{ t('teacher.add_student_import') }}</button>
+    </div>
+    <form v-if="mode === 'individual'" id="teacher-add-student-form" class="teacher-add-student__form" @submit.prevent="save">
       <label class="teacher-field">
         <span>{{ t('beta_setup.student_name') }}</span>
         <input
@@ -27,6 +31,8 @@
       </label>
       <p v-if="error" :id="nameErrorId" class="teacher-inline-feedback" role="alert">{{ error }}</p>
       <template v-if="!practiceEmails">
+        <button type="button" class="btn btn-link btn-sm teacher-add-student__suggest" :aria-expanded="showOptional ? 'true' : 'false'" @click="showOptional = !showOptional">{{ t('teacher.add_student_optional') }}</button>
+        <template v-if="showOptional">
         <label class="teacher-field">
           <span>{{ t('teacher.import_col_email') }}</span>
           <input
@@ -50,6 +56,7 @@
         >
           {{ t('teacher.add_student_suggest_email') }}
         </button>
+        </template>
       </template>
       <p v-else class="teacher-add-student__hint">{{ t('beta_setup.add_help') }}</p>
       <label v-if="groups.length > 1" class="teacher-field">
@@ -59,9 +66,14 @@
         </select>
       </label>
     </form>
+    <div v-else class="teacher-add-student__import">
+      <p class="teacher-add-student__hint">{{ t('beta_setup.import_help') }}</p>
+      <a class="btn btn-outline-secondary" href="/api/teacher/imports/samples/csv">{{ t('teacher.import_templates_toggle') }}</a>
+      <button type="button" class="btn btn-primary" @click="$emit('import')">{{ t('teacher.add_student_import') }}</button>
+    </div>
     <template #footer>
       <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="$refs.dialog.requestClose()">{{ t('teacher.cancel') }}</button>
-      <button type="submit" form="teacher-add-student-form" class="btn btn-primary" :disabled="busy || !resolvedGroupId || !name.trim()">
+      <button v-if="mode === 'individual'" type="submit" form="teacher-add-student-form" class="btn btn-primary" :disabled="busy || !resolvedGroupId || !name.trim()">
         {{ t(busy ? 'teacher.saving_pending' : 'beta_setup.add') }}
       </button>
     </template>
@@ -86,12 +98,14 @@ export default {
     teacherId: { type: Number, default: null },
     practiceEmails: { type: Boolean, default: false },
   },
-  emits: ['close', 'created'],
+  emits: ['close', 'created', 'import'],
   data() {
     addStudentUid += 1
     return {
       name: '',
       email: '',
+      mode: 'individual',
+      showOptional: false,
       groupId: null,
       busy: false,
       error: '',
@@ -106,6 +120,8 @@ export default {
       if (value) {
         this.name = ''
         this.email = ''
+        this.mode = 'individual'
+        this.showOptional = false
         this.error = ''
         this.batch = null
         this.requestId = ''
@@ -174,6 +190,10 @@ export default {
 }
 </script>
 <style scoped>
+.teacher-add-student__tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+.teacher-add-student__tabs button { min-height: 44px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text-muted); padding: 6px 12px; }
+.teacher-add-student__tabs button.is-active { background: var(--accent-light); color: var(--accent-strong); border-color: transparent; }
+.teacher-add-student__import { display: grid; gap: 12px; }
 .teacher-add-student__form { display: grid; gap: 14px; }
 .teacher-add-student__hint { margin: -6px 0 0; color: var(--text-subtle); font-size: .76rem; line-height: 1.6; }
 .teacher-add-student__suggest { justify-self: start; padding-inline: 0; margin-top: -8px; }

@@ -27,9 +27,21 @@ class PasswordResetFlowTest extends TestCase
 
         $response->assertRedirect(route('password.request'));
         $response->assertSessionHas('status', __('passwords.sent'));
+        $response->assertSessionHas('reset_email', $user->email);
         $response->assertSessionMissing('errors');
 
         Notification::assertSentTo($user, ResetPassword::class);
+
+        $this->withSession([
+            'status' => __('passwords.sent'),
+            'reset_email' => $user->email,
+        ])
+            ->get(route('password.request'))
+            ->assertOk()
+            ->assertSee(__('ui.reset_inbox_title'))
+            ->assertSee(__('ui.verify_spam'))
+            ->assertSee($user->email)
+            ->assertSee(__('ui.reset_resend_link'));
     }
 
     public function test_forgot_password_keeps_generic_status_when_mail_transport_fails(): void
@@ -274,7 +286,10 @@ class PasswordResetFlowTest extends TestCase
         $this->get(route('password.reset', ['token' => $token, 'email' => $user->email]))
             ->assertOk()
             ->assertSee(__('passwords.token'))
-            ->assertSee(__('ui.new_password_title'));
+            ->assertSee(__('ui.new_password_title'))
+            ->assertSee(__('ui.reset_request_new_link'))
+            ->assertDontSee('name="password"', false)
+            ->assertDontSee('password_confirmation', false);
 
         $this->get(route('password.reset', ['token' => 'not-a-real-token', 'email' => 'nobody@example.com']))
             ->assertOk()

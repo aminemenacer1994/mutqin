@@ -5,18 +5,26 @@
     class="teacher-previous-feedback"
     :class="{ 'is-collapsed': collapsed, 'is-student': studentFacing }"
   >
-    <summary v-if="collapsed">{{ heading }}</summary>
-    <h3 v-else>{{ heading }}</h3>
-    <p v-if="metaLine" class="teacher-previous-feedback__meta">{{ metaLine }}</p>
-    <p v-if="body">{{ body }}</p>
-    <TeacherAudioFeedbackPlayer
-      v-if="audio"
-      :src="audio.url"
-      :duration-ms="audio.duration_ms"
-      compact
-      :play-label="studentFacing ? t('teacher.voice_note') : ''"
-      :pause-label="studentFacing ? t('teacher.pause_recording') : ''"
-    />
+    <summary v-if="collapsed">
+      <span class="teacher-previous-feedback__heading">{{ heading }}</span>
+      <span v-if="preview" class="teacher-previous-feedback__preview">{{ preview }}</span>
+    </summary>
+    <header v-else class="teacher-previous-feedback__head">
+      <h3>{{ heading }}</h3>
+      <p v-if="metaLine" class="teacher-previous-feedback__meta">{{ metaLine }}</p>
+    </header>
+    <div class="teacher-previous-feedback__body">
+      <p v-if="collapsed && metaLine" class="teacher-previous-feedback__meta">{{ metaLine }}</p>
+      <p v-if="body" class="teacher-previous-feedback__note">{{ body }}</p>
+      <TeacherAudioFeedbackPlayer
+        v-if="audio"
+        :src="audio.url"
+        :duration-ms="audio.duration_ms"
+        compact
+        :play-label="studentFacing ? t('teacher.voice_note') : ''"
+        :pause-label="studentFacing ? t('teacher.pause_recording') : ''"
+      />
+    </div>
   </component>
 </template>
 
@@ -50,6 +58,10 @@ export default {
       const teacher = String(this.feedback?.teacher_name || '').trim()
       return [teacher, this.when].filter(Boolean).join(' · ')
     },
+    preview() {
+      if (this.body) return this.body
+      return this.audio ? this.t('teacher.voice_note') : ''
+    },
   },
 }
 </script>
@@ -57,18 +69,28 @@ export default {
 <style scoped>
 .teacher-previous-feedback {
   display: grid;
-  gap: 8px;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--teacher-line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--teacher-surface-soft) 72%, var(--teacher-surface));
 }
 .teacher-previous-feedback.is-collapsed {
+  padding: 12px 16px;
+}
+.teacher-previous-feedback.is-student {
   padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 .teacher-previous-feedback > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: start;
   cursor: pointer;
-  color: var(--teacher-text-soft, #8a7563);
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   list-style: none;
 }
 .teacher-previous-feedback > summary::-webkit-details-marker {
@@ -76,34 +98,82 @@ export default {
 }
 .teacher-previous-feedback > summary::after {
   content: '';
-  display: inline-block;
-  width: 0.4em;
-  height: 0.4em;
-  margin-inline-start: 0.45em;
+  grid-column: 2;
+  grid-row: 1;
+  width: 0.45em;
+  height: 0.45em;
+  margin-top: 0.4em;
   border-inline-end: 1.5px solid currentColor;
   border-bottom: 1.5px solid currentColor;
-  transform: rotate(45deg) translateY(-1px);
-  vertical-align: middle;
+  color: var(--teacher-text-soft, var(--text-muted, currentColor));
+  transform: rotate(45deg);
 }
 .teacher-previous-feedback.is-collapsed[open] > summary::after {
-  transform: rotate(225deg) translateY(-1px);
+  margin-top: 0.55em;
+  transform: rotate(225deg);
 }
+.teacher-previous-feedback.is-collapsed[open] .teacher-previous-feedback__preview {
+  display: none;
+}
+.teacher-previous-feedback__heading,
+.teacher-previous-feedback > header h3,
 .teacher-previous-feedback > h3 {
   margin: 0;
+  color: var(--teacher-text);
+  font-size: 0.9375rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
 }
+.teacher-previous-feedback.is-student > header h3,
 .teacher-previous-feedback.is-student > h3 {
   font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--teacher-text-soft, #8a7563);
+  color: var(--teacher-text-soft, var(--text-muted, currentColor));
+}
+.teacher-previous-feedback__preview {
+  grid-column: 1;
+  overflow: hidden;
+  color: var(--teacher-text-soft, var(--text-muted, currentColor));
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.teacher-previous-feedback__head,
+.teacher-previous-feedback__body {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
 }
 .teacher-previous-feedback__meta {
   margin: 0;
-  color: var(--teacher-text-soft, #8a7563);
+  color: var(--teacher-text-soft, var(--text-muted, currentColor));
   font-size: 0.8125rem;
 }
-.teacher-previous-feedback > p {
+html[data-theme="dark"] .teacher-previous-feedback:not(.is-student) {
+  border-color: var(--teacher-line, color-mix(in srgb, var(--text, #e7f2ec) 18%, transparent));
+  background: color-mix(in srgb, var(--teacher-surface-soft, var(--surface, #1c4538)) 78%, var(--teacher-surface, var(--surface-2, #1c4538)));
+}
+html[data-theme="dark"] .teacher-previous-feedback__heading,
+html[data-theme="dark"] .teacher-previous-feedback > header h3,
+html[data-theme="dark"] .teacher-previous-feedback > h3,
+html[data-theme="dark"] .teacher-previous-feedback__note {
+  color: var(--teacher-text, var(--text, #e7f2ec));
+}
+html[data-theme="dark"] .teacher-previous-feedback__preview,
+html[data-theme="dark"] .teacher-previous-feedback__meta,
+html[data-theme="dark"] .teacher-previous-feedback > summary::after {
+  color: var(--teacher-text-soft, var(--text-muted, #b7c9c0));
+}
+.teacher-previous-feedback__note {
   margin: 0;
+  color: var(--teacher-text);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.teacher-previous-feedback.is-student .teacher-previous-feedback__note {
+  font-size: 0.9375rem;
 }
 </style>

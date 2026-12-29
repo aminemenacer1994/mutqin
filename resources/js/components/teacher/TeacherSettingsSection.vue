@@ -200,6 +200,17 @@
         </section>
       </template>
     </TeacherDialog>
+
+    <p v-if="teacherBeta" class="teacher-account__feedback">
+      <button
+        type="button"
+        class="teacher-account__feedback-btn"
+        data-feedback-trigger="teacher-settings"
+        @click="openFeedback"
+      >
+        {{ t('ui.share_feedback') }}
+      </button>
+    </p>
   </section>
 </template>
 
@@ -419,6 +430,11 @@ export default {
         this.classError = this.errorMessage(error)
       } finally {
         this.inviteBusy = false
+      }
+    },
+    openFeedback() {
+      if (typeof window !== 'undefined' && typeof window.mutqinRequestFeedback === 'function') {
+        window.mutqinRequestFeedback({ source: 'teacher-settings' })
       }
     },
     async switchOrganisation(organisationId) {

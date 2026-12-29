@@ -76,6 +76,8 @@ class AuthPageRenderTest extends TestCase
             ->assertSee(__('ui.login'))
             ->assertSee(__('ui.continue_google'))
             ->assertSee(__('ui.email_address'))
+            ->assertSee(__('ui.forgot_password'))
+            ->assertSee(route('password.request'), false)
             ->assertDontSee('auth-tester-notice', false)
             ->assertDontSee(route('login.demo'), false);
     }
@@ -208,9 +210,11 @@ class AuthPageRenderTest extends TestCase
             ->assertOk()
             ->assertSee(__('ui.reset_kicker'))
             ->assertSee(__('ui.reset_title'))
+            ->assertSee(__('ui.reset_subtitle'))
             ->assertSee(__('ui.send_reset_link'))
             ->assertSee(__('ui.reset_oauth_hint'))
             ->assertSee(__('ui.continue_google'))
+            ->assertSee(__('ui.reset_back_to_sign_in'))
             ->assertSee(route('auth.google.redirect'), false);
 
         $this->get(route('password.reset', ['token' => 'preview-token']))
@@ -219,6 +223,7 @@ class AuthPageRenderTest extends TestCase
             ->assertSee(__('ui.reset_password'))
             ->assertSee(__('ui.reset_step_choose'))
             ->assertSee(__('ui.reset_link_help'))
+            ->assertSee(__('ui.reset_back_to_sign_in'))
             ->assertDontSee(__('passwords.token'));
 
         $resetSource = file_get_contents(resource_path('views/auth/passwords/reset.blade.php'));
@@ -228,6 +233,13 @@ class AuthPageRenderTest extends TestCase
         $forgotSource = file_get_contents(resource_path('views/auth/passwords/email.blade.php'));
         $this->assertStringContainsString('auth-greeting__kicker', $forgotSource);
         $this->assertStringContainsString('dir="auto"', $forgotSource);
+        $this->assertStringContainsString('auth-brand-img', $forgotSource);
+
+        $scss = file_get_contents(resource_path('sass/app.scss'));
+        $this->assertStringContainsString('img.auth-brand-img', $scss);
+
+        $stability = file_get_contents(resource_path('js/styles/mutqin-layout-stability.css'));
+        $this->assertStringContainsString(':not(.auth-brand-img)', $stability);
     }
 
     public function test_verify_page_uses_ui_locale_keys(): void
@@ -291,6 +303,14 @@ class AuthPageRenderTest extends TestCase
             'reset_title',
             'reset_password',
             'forgot_password',
+            'reset_inbox_title',
+            'reset_inbox_lede',
+            'reset_sent_to',
+            'reset_resend_link',
+            'reset_request_new_link',
+            'reset_back_to_sign_in',
+            'reset_link_expired_lede',
+            'reset_password_hint',
             'new_password_title',
             'auth_role_prompt',
             'auth_role_individual',

@@ -72,6 +72,12 @@ return [
          | beta.mutqin.ai. Set the same value on both Laravel Cloud apps.
          */
         'analytics_token' => env('MUTQIN_TEACHER_BETA_ANALYTICS_TOKEN'),
+        /*
+         | Optional USD rate used only for internal beta cost estimates.
+         | Leave empty when the contract rate is unknown — the admin view
+         | then reports missing pricing instead of treating cost as zero.
+         */
+        'ai_cost_per_assessment_usd' => env('MUTQIN_TEACHER_BETA_AI_COST_PER_ASSESSMENT_USD'),
     ],
 
     /*
@@ -278,6 +284,13 @@ return [
         ],
         'min_weak_spot_attempts' => max(1, (int) env('MUTQIN_REVISION_MIN_WEAK_SPOT_ATTEMPTS', 2)),
         'min_recurring_mistake_count' => max(2, (int) env('MUTQIN_REVISION_MIN_RECURRING_MISTAKE_COUNT', 2)),
+    ],
+
+    'assignment_schedules' => [
+        'max_open_per_teacher' => max(1, (int) env('MUTQIN_ASSIGNMENT_SCHEDULE_MAX_OPEN', 40)),
+        'max_students' => max(1, (int) env('MUTQIN_ASSIGNMENT_SCHEDULE_MAX_STUDENTS', 80)),
+        'max_catchup_per_run' => max(1, (int) env('MUTQIN_ASSIGNMENT_SCHEDULE_MAX_CATCHUP', 31)),
+        'generate_limit' => max(1, (int) env('MUTQIN_ASSIGNMENT_SCHEDULE_GENERATE_LIMIT', 200)),
     ],
 
     'revision_reminders' => [

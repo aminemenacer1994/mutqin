@@ -166,7 +166,7 @@ class TeacherStudentImportController extends Controller
         $existing = is_array($row->normalized) ? $row->normalized : [];
         unset($existing['warnings'], $existing['learning_group_id'], $existing['already_enrolled']);
         $fields = array_merge($existing, array_filter($data, fn ($value) => $value !== null));
-        $finalized = $finalizer->finalize($user, $import, $fields);
+        $finalized = $finalizer->finalize($user, $import, $fields, (int) $row->row_index);
 
         $row->forceFill([
             'normalized' => $finalized['normalized'],
@@ -223,6 +223,12 @@ class TeacherStudentImportController extends Controller
         $data = $request->validate([
             'async' => ['sometimes', 'boolean'],
         ]);
+
+        if ($import->status === \App\Enums\StudentImportBatchStatus::Completed && (int) $import->rows_imported > 0) {
+            $import->load(['files', 'rows' => fn ($q) => $q->orderBy('row_index')->limit(500)]);
+
+            return response()->json($this->serializeBatch($import, includeRows: true));
+        }
 
         $validRowCount = $import->rows()->where('status', 'valid')->count();
         if ($validRowCount === 0) {

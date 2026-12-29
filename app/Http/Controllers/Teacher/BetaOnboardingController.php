@@ -10,6 +10,7 @@ use App\Services\Organisations\StudentImportCommitService;
 use App\Services\Teacher\TeacherOnboardingMigration;
 use App\Support\BetaTeacherOnboarding;
 use App\Support\TeacherBeta;
+use App\Support\TeacherGettingStarted;
 use App\Support\TeacherOnboarding;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -53,6 +54,19 @@ class BetaOnboardingController extends Controller
 
     public function update(Request $request): JsonResponse
     {
+        $user = $request->user();
+        abort_unless($user instanceof User && $user->isTeacher(), 403);
+
+        if (! TeacherBeta::enforced($request)) {
+            abort_unless(in_array($request->input('action'), ['hide_checklist', 'show_checklist'], true), 403);
+            $data = $request->validate([
+                'action' => ['required', Rule::in(['hide_checklist', 'show_checklist'])],
+            ]);
+            $state = TeacherGettingStarted::setHidden($user, $data['action'] === 'hide_checklist');
+
+            return response()->json(['state' => $state, 'redirect' => route('teacher.dashboard')]);
+        }
+
         $user = $this->teacher($request);
         $data = $request->validate([
             'action' => ['required', Rule::in(['continue', 'back', 'complete', 'dismiss', 'restart', 'check', 'hide_checklist', 'show_checklist', 'tour'])],
@@ -88,6 +102,10 @@ class BetaOnboardingController extends Controller
             } elseif ($data['action'] === 'restart') {
                 $beta['dismissed'] = [];
                 $beta['checklist_hidden'] = false;
+                $stored['getting_started'] = array_merge(
+                    is_array($stored['getting_started'] ?? null) ? $stored['getting_started'] : [],
+                    ['hidden' => false],
+                );
                 $beta['tour'] = ['status' => 'pending', 'step' => 0, 'version' => BetaTeacherOnboarding::TOUR_VERSION];
             } elseif ($data['action'] === 'tour') {
                 $beta['tour'] = [
@@ -99,7 +117,12 @@ class BetaOnboardingController extends Controller
                 $items = array_values(array_diff($beta['checklist'] ?? [], [$data['item']]));
                 $beta['checklist'] = $data['checked'] ? [...$items, $data['item']] : $items;
             } elseif (in_array($data['action'], ['hide_checklist', 'show_checklist'], true)) {
-                $beta['checklist_hidden'] = $data['action'] === 'hide_checklist';
+                $hidden = $data['action'] === 'hide_checklist';
+                $beta['checklist_hidden'] = $hidden;
+                $stored['getting_started'] = array_merge(
+                    is_array($stored['getting_started'] ?? null) ? $stored['getting_started'] : [],
+                    ['hidden' => $hidden],
+                );
             } elseif (! $state['completed'] && $data['action'] === 'back') {
                 $beta['step'] = match ($state['step']) {
                     'students' => 'focus',
@@ -155,6 +178,7 @@ class BetaOnboardingController extends Controller
                 if ($request->hasSession()) {
                     $request->session()->flash('beta_onboarding_completed', true);
                 }
+                app(\App\Services\TeacherBeta\TeacherBetaEventRecorder::class)->onboardingCompleted($user);
             }
             $stored['beta'] = $beta;
             $user->storeTeacherOnboarding($stored);

@@ -10,8 +10,10 @@ export { mapWordingPassageRows, wordingTrendSummary }
 export const TEACHER_PROGRESS_DEFAULT_WINDOW = 'month'
 
 export const TEACHER_PROGRESS_WINDOW_DAYS = Object.freeze({
+  day: 1,
   week: 7,
   month: 30,
+  quarter: 90,
 })
 
 const PROGRESS_STATUS_LABEL_KEYS = Object.freeze({
@@ -23,8 +25,14 @@ const PROGRESS_STATUS_LABEL_KEYS = Object.freeze({
 })
 
 /** Inclusive calendar window ending today (local date). */
+export function normalizeTeacherProgressWindow(window = TEACHER_PROGRESS_DEFAULT_WINDOW) {
+  if (window === 'day' || window === 'week' || window === 'quarter') return window
+  return 'month'
+}
+
 export function teacherProgressWindowRange(window = TEACHER_PROGRESS_DEFAULT_WINDOW) {
-  const days = TEACHER_PROGRESS_WINDOW_DAYS[window === 'week' ? 'week' : 'month'] ?? 30
+  const resolved = normalizeTeacherProgressWindow(window)
+  const days = TEACHER_PROGRESS_WINDOW_DAYS[resolved] ?? 30
   const end = new Date()
   const start = new Date(end)
   start.setDate(start.getDate() - (days - 1))
@@ -34,11 +42,11 @@ export function teacherProgressWindowRange(window = TEACHER_PROGRESS_DEFAULT_WIN
     const d = String(date.getDate()).padStart(2, '0')
     return `${y}-${m}-${d}`
   }
-  return { window: window === 'week' ? 'week' : 'month', days, from: iso(start), to: iso(end) }
+  return { window: resolved, days, from: iso(start), to: iso(end) }
 }
 
 export function teacherProgressScopeLabel(t, window) {
-  const days = TEACHER_PROGRESS_WINDOW_DAYS[window === 'week' ? 'week' : 'month'] ?? 30
+  const days = TEACHER_PROGRESS_WINDOW_DAYS[normalizeTeacherProgressWindow(window)] ?? 30
   return t('teacher.metric_scope_days', { days })
 }
 
@@ -334,10 +342,19 @@ const CHART_PAD_X = 28
 const CHART_PAD_TOP = 24
 const CHART_PAD_BOTTOM = 18
 
-function chartY(value) {
+function chartScale(points) {
+  const values = (Array.isArray(points) ? points : []).map((point) => Number(point?.value)).filter((value) => Number.isFinite(value))
+  const min = values.length ? Math.min(...values) : 0
+  if (min >= 60) return { min: 60, max: 100, ticks: [100, 80, 60] }
+  if (min >= 40) return { min: 40, max: 100, ticks: [100, 80, 60, 40] }
+  return { min: 0, max: 100, ticks: [100, 75, 50, 25, 0] }
+}
+
+function chartY(value, scale = { min: 0, max: 100 }) {
   const plotHeight = CHART_HEIGHT - CHART_PAD_TOP - CHART_PAD_BOTTOM
-  const clamped = Math.max(0, Math.min(100, Number(value) || 0))
-  return Math.round((CHART_PAD_TOP + (1 - clamped / 100) * plotHeight) * 10) / 10
+  const span = Math.max(1, Number(scale.max) - Number(scale.min))
+  const clamped = Math.max(scale.min, Math.min(scale.max, Number(value) || 0))
+  return Math.round((CHART_PAD_TOP + (1 - (clamped - scale.min) / span) * plotHeight) * 10) / 10
 }
 
 export function listWordingPassageOptions(t, passages) {
@@ -383,14 +400,15 @@ export function recitationChart(passages) {
     ? rows[0]
     : rows.sort((a, b) => b.points.length - a.points.length)[0]
   const plotWidth = CHART_WIDTH - CHART_PAD_X * 2
+  const scale = chartScale(best.points)
   const coords = best.points.map((point, index) => {
     const x = best.points.length === 1
       ? CHART_WIDTH / 2
       : CHART_PAD_X + (index / (best.points.length - 1)) * plotWidth
-    return { ...point, x: Math.round(x * 10) / 10, y: chartY(point.value) }
+    return { ...point, x: Math.round(x * 10) / 10, y: chartY(point.value, scale) }
   })
   const line = coords.map((point, index) => `${index ? 'L' : 'M'}${point.x},${point.y}`).join(' ')
-  const baseline = chartY(0)
+  const baseline = chartY(scale.min, scale)
   const area = `${line} L${coords[coords.length - 1].x},${baseline} L${coords[0].x},${baseline} Z`
   return {
     label: best.label,
@@ -400,10 +418,10 @@ export function recitationChart(passages) {
     points: best.points,
     line,
     area,
-    ticks: [100, 75, 50, 25, 0].map((value) => ({
+    ticks: scale.ticks.map((value) => ({
       value,
       label: `${value}%`,
-      y: chartY(value),
+      y: chartY(value, scale),
     })),
     coords,
   }
@@ -413,9 +431,231 @@ export function recitationChart(passages) {
  * One view model for the teacher Progress tab.
  * Empty metrics are omitted. AI wording stays separate from teacher status.
  */
+function noDataLabel(t) {
+  return t('teacher.progress_no_data')
+}
+
+function ratioPercent(part, whole) {
+  if (!Number.isFinite(part) || !Number.isFinite(whole) || whole <= 0) return null
+  return Math.max(0, Math.min(100, Math.round((part / whole) * 100)))
+}
+
+export function teacherProgressSummaryStrip(t, { period = null, report = null, formatWhen = (value) => value } = {}) {
+  const tasks = period?.tasks || {}
+  const assigned = Number(tasks.due)
+  const completed = Number(tasks.completed)
+  const assignedAvailable = Number.isFinite(assigned) && assigned > 0
+  const attendance = report?.attendance || period?.attendance || {}
+  const attendanceTotal = Number(attendance.total)
+  const attended = Number(attendance.present || 0) + Number(attendance.late || 0)
+  const attendanceAvailable = Number.isFinite(attendanceTotal) && attendanceTotal > 0
+  const latest = period?.latest_reviewed_wording || {}
+  const wordingPercent = latest.percent
+  const wordingAvailable = wordingPercent != null && Number.isFinite(Number(wordingPercent))
+  const wordingWhen = latest.at ? formatWhen(latest.at) : ''
+  const wordingMeta = [passageDisplayLabel(t, latest) || latest.label, wordingWhen]
+    .filter(Boolean)
+    .join(' · ')
+
+  return [
+    {
+      key: 'assignments',
+      label: t('teacher.progress_summary_assignments'),
+      value: assignedAvailable ? t('teacher.progress_summary_completed_assigned', {
+        completed: Number.isFinite(completed) ? completed : 0,
+        assigned,
+      }) : noDataLabel(t),
+      hint: assignedAvailable ? t('teacher.progress_summary_completed') : '',
+      bar: assignedAvailable ? ratioPercent(Number.isFinite(completed) ? completed : 0, assigned) : null,
+      available: assignedAvailable,
+    },
+    {
+      key: 'attendance',
+      label: t('teacher.progress_summary_attendance'),
+      value: attendanceAvailable ? t('teacher.progress_summary_attended_total', {
+        attended,
+        total: attendanceTotal,
+      }) : noDataLabel(t),
+      hint: attendanceAvailable ? t('teacher.progress_summary_lessons_attended') : '',
+      bar: attendanceAvailable ? ratioPercent(attended, attendanceTotal) : null,
+      available: attendanceAvailable,
+    },
+    {
+      key: 'wording',
+      label: t('teacher.progress_summary_wording'),
+      value: wordingAvailable ? `${Math.round(Number(wordingPercent))}%` : noDataLabel(t),
+      hint: wordingAvailable ? wordingMeta : '',
+      reviewed: wordingAvailable,
+      bar: null,
+      available: wordingAvailable,
+      attempt_id: latest.attempt_id ? Number(latest.attempt_id) : null,
+    },
+  ]
+}
+
+const TEACHER_ASSESSMENT_AREA_KEYS = {
+  memorisation: 'teacher.assessment_memorisation',
+  tajweed: 'teacher.assessment_tajweed',
+  pronunciation: 'teacher.assessment_pronunciation',
+  fluency: 'teacher.assessment_fluency',
+}
+
+function revisionEvidenceLabel(t, row) {
+  if (row?.note) return row.note
+  const areaKey = TEACHER_ASSESSMENT_AREA_KEYS[row?.category]
+  if (areaKey) return t(areaKey)
+  if (row?.is_tajweed_assessment) return t('teacher.progress_revision_teacher_tajweed')
+  return row?.source === 'teacher'
+    ? t('teacher.progress_revision_teacher_note')
+    : t('teacher.progress_revision_reviewed_wording')
+}
+
+function passageSurahName(row) {
+  const named = String(row?.surah_name || '').trim()
+  if (named) return named
+  const raw = String(row?.label || '').trim()
+  if (!raw) return ''
+  const beforeDot = raw.split('·')[0]?.trim() || raw
+  return beforeDot
+    .replace(/\s+\d+\s*[–-]\s*\d+\s*$/u, '')
+    .replace(/\s+\d+\s*$/u, '')
+    .trim() || beforeDot
+}
+
+function passageDisplayLabel(t, row) {
+  const raw = String(row?.label || '').trim()
+  const surah = passageSurahName(row)
+  const start = Number(row?.ayah_start || row?.ayah || 0)
+  const end = Number(row?.ayah_end || start)
+  if (surah && start > 0) {
+    if (end > start) return `${surah} · ${t('teacher.progress_ayahs', { start, end })}`
+    return `${surah} · ${t('teacher.progress_ayah', { n: start })}`
+  }
+  return raw
+}
+
+export function teacherProgressRevisionRows(t, mistakes, formatWhen = (value) => value) {
+  return (Array.isArray(mistakes) ? mistakes : [])
+    .filter((row) => Number(row?.count || 0) >= 2)
+    .map((row) => {
+      const ayahStart = Number(row.ayah_start || row.ayah || 0)
+      const ayahEnd = Number(row.ayah_end || ayahStart)
+      const count = Number(row.count || 0)
+      const recent = row.last_at ? formatWhen(row.last_at) : ''
+      const countLabel = t(count === 1 ? 'teacher.progress_revision_readings_one' : 'teacher.progress_revision_readings', { n: count })
+      const evidence = revisionEvidenceLabel(t, row)
+      const showEvidence = Boolean(row?.category || row?.source === 'teacher' || row?.is_tajweed_assessment)
+      return {
+        key: String(row.id || `${row.surah_number}-${ayahStart}-${row.word_index || 0}`),
+        label: passageDisplayLabel(t, { ...row, ayah_start: ayahStart, ayah_end: ayahEnd }),
+        count,
+        countLabel,
+        recent,
+        meta: [showEvidence ? evidence : '', countLabel, recent ? t('teacher.progress_revision_last', { when: recent }) : ''].filter(Boolean).join(' · '),
+        evidence: revisionEvidenceLabel(t, row),
+        surah_number: Number(row.surah_number || 0),
+        ayah_start: ayahStart,
+        ayah_end: ayahEnd || ayahStart,
+        attempt_id: row.last_attempt_id ? Number(row.last_attempt_id) : null,
+        is_tajweed_assessment: Boolean(row.is_tajweed_assessment),
+      }
+    })
+}
+
+export function teacherProgressAssessmentGroups(t, assessments, formatWhen = (value) => value) {
+  const rows = (Array.isArray(assessments) ? assessments : [])
+    .filter((row) => row && (row.attempt_id || row.percent != null))
+    .map((row) => ({
+      key: String(row.attempt_id || `${row.at}-${row.percent}`),
+      attempt_id: row.attempt_id ? Number(row.attempt_id) : null,
+      percent: row.percent != null && Number.isFinite(Number(row.percent)) ? Math.round(Number(row.percent)) : null,
+      at: row.at || '',
+      dateLabel: row.at ? formatWhen(row.at) : '',
+      passage: passageDisplayLabel(t, row) || String(row.label || ''),
+      status: row.status === 'reviewed' || row.teacher_reviewed ? 'reviewed' : String(row.status || 'reviewed'),
+      statusLabel: t('teacher.progress_reviewed'),
+      sourceLabel: t('teacher.ai_word_match'),
+    }))
+    .sort((a, b) => String(b.at).localeCompare(String(a.at)) || Number(b.attempt_id || 0) - Number(a.attempt_id || 0))
+
+  if (!rows.length) return []
+
+  const passageKeys = new Set(rows.map((row) => row.passage).filter(Boolean))
+  const statusKeys = new Set(rows.map((row) => row.status).filter(Boolean))
+  const shared = passageKeys.size <= 1 && statusKeys.size <= 1
+  if (shared) {
+    return [{
+      key: 'shared',
+      passage: rows[0].passage,
+      statusLabel: rows[0].statusLabel,
+      sourceLabel: rows[0].sourceLabel,
+      countLabel: t(rows.length === 1 ? 'teacher.progress_reviewed_count_one' : 'teacher.progress_reviewed_count', { n: rows.length }),
+      shared: true,
+      rows,
+    }]
+  }
+
+  const groups = []
+  for (const row of rows) {
+    const groupKey = `${row.passage}|${row.status}`
+    let group = groups.find((item) => item.key === groupKey)
+    if (!group) {
+      group = {
+        key: groupKey,
+        passage: row.passage,
+        statusLabel: row.statusLabel,
+        sourceLabel: row.sourceLabel,
+        countLabel: '',
+        shared: false,
+        rows: [],
+      }
+      groups.push(group)
+    }
+    group.rows.push(row)
+  }
+  return groups.map((group) => ({
+    ...group,
+    countLabel: t(group.rows.length === 1 ? 'teacher.progress_reviewed_count_one' : 'teacher.progress_reviewed_count', { n: group.rows.length }),
+  }))
+}
+
+export function teacherProgressChartMeta(t, wording, chart, latest = null) {
+  const sampleCount = Number(wording?.sample_count || 0)
+  const comparable = Number(wording?.comparable_passages || 0) > 0 && (chart?.coords || []).length > 1
+  const first = chart?.points?.[0]?.value
+  const latestScore = chart?.points?.[chart.points.length - 1]?.value
+  const delta = comparable && Number.isFinite(Number(first)) && Number.isFinite(Number(latestScore))
+    ? Math.round(Number(latestScore) - Number(first))
+    : null
+  const oneReading = !comparable && (sampleCount === 1 || (latest?.percent != null && sampleCount < 2))
+  let empty = ''
+  if (!comparable) {
+    if (sampleCount <= 0 && latest?.percent == null) empty = t('teacher.progress_chart_not_assessed')
+    else if (oneReading) empty = t('teacher.progress_chart_one_reading')
+    else empty = t('teacher.progress_chart_insufficient')
+  }
+  return {
+    comparable,
+    sampleCount,
+    sampleLabel: comparable && sampleCount > 0
+      ? t(sampleCount === 1 ? 'teacher.progress_chart_samples_one' : 'teacher.progress_chart_samples', { n: sampleCount })
+      : '',
+    oneReading,
+    oneScore: oneReading && latest?.percent != null ? Math.round(Number(latest.percent)) : null,
+    changeTone: delta == null ? '' : (delta > 0 ? 'is-up' : delta < 0 ? 'is-down' : 'is-same'),
+    changeLabel: delta == null
+      ? ''
+      : (delta === 0
+        ? t('teacher.progress_score_same')
+        : t(delta > 0 ? 'teacher.progress_chart_change_up' : 'teacher.progress_chart_change_down', { n: Math.abs(delta) })),
+    empty,
+  }
+}
+
 export function composeTeacherProgressView({
   hifz = {},
   period = null,
+  report = null,
   learningStatus = null,
   lastAssessment = null,
   recommendations = [],
@@ -531,7 +771,7 @@ export function composeTeacherProgressView({
     })
   }
 
-  const wording = period?.wording || hifz?.wording_match || {}
+  const wording = period ? (period.wording || {}) : (hifz?.wording_match || {})
   const allPassages = wording.passages || []
   const trendPassages = selectedPassageKey
     ? filterWordingPassagesByKey(allPassages, selectedPassageKey, t)
@@ -558,8 +798,42 @@ export function composeTeacherProgressView({
   const learning = recordRows.find((row) => row.key === 'learning')
   const windowQuiet = period && !windowRows.length
   const chart = recitationChart(chartPassageList)
+  const summary = teacherProgressSummaryStrip(t, { period, report, formatWhen })
+  const revisionSource = period ? (period.recurring_mistakes || []) : hifz?.weak_passages
+  const revisionRows = teacherProgressRevisionRows(t, revisionSource, formatWhen)
+  const sampleCount = Number(wording?.sample_count || 0)
+  const revisionInsufficient = !revisionRows.length && sampleCount < 2
+  const revisionEmpty = revisionRows.length
+    ? ''
+    : (revisionInsufficient
+      ? t('teacher.progress_revision_insufficient')
+      : t('teacher.progress_revision_empty'))
+  const assessmentGroups = teacherProgressAssessmentGroups(
+    t,
+    period?.recent_assessments || [],
+    formatWhen,
+  )
+  const chartMeta = teacherProgressChartMeta(t, wording, chart, period?.latest_reviewed_wording || null)
+  const chartEmptyTitle = chartMeta.comparable || chartMeta.oneReading
+    ? ''
+    : (chartMeta.sampleCount <= 0
+      ? t('teacher.progress_chart_empty_title')
+      : t('teacher.progress_chart_insufficient_title'))
 
   return {
+    summary,
+    revisionRows,
+    revisionEmpty,
+    revisionEmptyTitle: revisionRows.length
+      ? ''
+      : (revisionInsufficient
+        ? t('teacher.progress_revision_insufficient_title')
+        : t('teacher.progress_revision_empty_title')),
+    assessmentGroups,
+    assessmentsEmpty: assessmentGroups.length ? '' : t('teacher.progress_assessments_empty_desc'),
+    assessmentsEmptyTitle: assessmentGroups.length ? '' : t('teacher.progress_assessments_empty_title'),
+    chartMeta,
+    chartEmptyTitle,
     statusLabel: teacherProgressStatusLabel(t, learningStatus),
     statusTone: teacherProgressStatusTone(learningStatus),
     statusDetail: teacherProgressStatusDetail(t, learningStatus, formatWhen, lastAssessment),
@@ -602,7 +876,7 @@ export function composeTeacherProgressView({
     wordingSummary: teacherWordingSummary(t, wording, ''),
     wordingRows,
     wordingQuiet: wordingRows.length ? '' : t('teacher.progress_evidence_wording_empty'),
-    wordingNote: t('teacher.hifz_wording_not_validation'),
+    wordingNote: '',
   }
 }
 

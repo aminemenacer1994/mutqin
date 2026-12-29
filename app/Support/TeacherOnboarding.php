@@ -118,7 +118,10 @@ final class TeacherOnboarding
             return 'teacher.dashboard';
         }
 
-        return self::isActive($user) ? 'teacher.onboarding' : 'teacher.dashboard';
+        // Classroom setup is a dismissible dashboard checklist. The previous
+        // multi-step wizard stays reachable at /teacher/onboarding, but login
+        // and registration never block the workspace.
+        return 'teacher.dashboard';
     }
 
     private static function privateBetaSkipsClassroomSetup(): bool

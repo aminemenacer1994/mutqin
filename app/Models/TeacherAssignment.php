@@ -31,6 +31,7 @@ class TeacherAssignment extends Model
             'priority' => 'string',
             'source_ai_recite_attempt_id' => 'integer',
             'session_settings' => 'array',
+            'occurrence_on' => 'date',
         ];
     }
 
@@ -57,6 +58,11 @@ class TeacherAssignment extends Model
     public function learningPlanItem(): BelongsTo
     {
         return $this->belongsTo(LearningPlanItem::class);
+    }
+
+    public function schedule(): BelongsTo
+    {
+        return $this->belongsTo(TeacherAssignmentSchedule::class, 'teacher_assignment_schedule_id');
     }
 
     public function recipients(): HasMany

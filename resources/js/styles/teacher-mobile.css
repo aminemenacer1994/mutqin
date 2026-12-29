@@ -225,7 +225,19 @@
   [data-platform-shell="teacher"] .teacher-homework-card .teacher-task-row__student { font-size: 1rem; }
   [data-platform-shell="teacher"] .teacher-homework-card .teacher-task-row__meta-extra { display: none; }
   [data-platform-shell="teacher"] .teacher-homework-card .teacher-task-row__meta .badge { border: 0 !important; padding: 0; background: transparent !important; font-size: .875rem; line-height: 1.5; }
-  [data-platform-shell="teacher"] .teacher-homework-card .teacher-task-row__meta { gap: 8px; }
+  [data-platform-shell="teacher"] .teacher-homework-card .teacher-task-row__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  [data-platform-shell="teacher"] .teacher-homework-card .teacher-task-row__schedule {
+    flex: 0 0 auto;
+    min-height: 0 !important;
+    padding: 0 !important;
+    white-space: nowrap !important;
+  }
   [data-platform-shell="teacher"] .teacher-homework-stats { border: 0; background: transparent; }
   [data-platform-shell="teacher"] :is(.teacher-student-toolbar, .teacher-homework-toolbar, .teacher-plan-toolbar) { padding: 0 !important; border: 0; background: transparent; }
   [data-platform-shell="teacher"] .teacher-empty {
@@ -945,7 +957,7 @@
     overflow-x: auto !important;
     overflow-y: hidden !important;
   }
-  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile > .teacher-tabs .teacher-tabs__count { display: none; }
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile > .teacher-tabs .teacher-tabs__count { display: inline-grid; }
 
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-student-tasks__intro { display: none; }
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-messages-desk--focused > :is(.teacher-page-header, .teacher-toolbar, .teacher-messages-desk__hint) { display: none !important; }
@@ -957,6 +969,12 @@
   }
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-plan-toolbar > .teacher-student-toolbar__field select { width: 100% !important; }
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-hear-difference .teacher-progress__metrics { grid-template-columns: minmax(0, 1fr); }
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-progress__identity { align-items: flex-start; }
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-progress__metrics--summary,
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-progress__period .teacher-progress__metrics { grid-template-columns: minmax(0, 1fr) !important; }
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-progress__revision li { align-items: stretch; }
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-progress__revision-actions { width: 100%; }
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-progress__revision-actions .btn { flex: 1 1 8rem; }
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .audio-clip__scrub { background-size: 100% 4px; background-position: center; background-repeat: no-repeat; }
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__metric-row { display: none !important; }
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__metrics { display: block !important; }
@@ -1626,6 +1644,17 @@
 
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-card .teacher-task-row__copy {
     grid-area: copy;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-card.teacher-task-row:has(.teacher-task-row__schedule) {
+    grid-template-areas: "copy aside" "schedule schedule" !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-card .teacher-task-row__schedule {
+    grid-area: schedule;
+    justify-self: start;
   }
 
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-card .teacher-task-row__aside {
@@ -1635,7 +1664,7 @@
     align-items: flex-end !important;
     justify-content: center !important;
     width: auto !important;
-    gap: 6px !important;
+    gap: 4px !important;
   }
 
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-card .teacher-task-row__student {
@@ -1652,7 +1681,17 @@
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-card .teacher-task-row__meta {
     display: flex !important;
     flex-wrap: wrap !important;
+    align-items: center !important;
     gap: 6px !important;
+    min-width: 0 !important;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-card .teacher-task-row__schedule {
+    flex: 0 0 auto !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    font-size: 13px !important;
+    white-space: nowrap !important;
   }
 
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-homework-card .teacher-task-row__meta .badge {
@@ -1797,29 +1836,40 @@
   }
 
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile:not(.teacher-account-page) > .teacher-tabs {
-    display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    overflow: visible !important;
-    gap: 4px !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    grid-template-columns: none !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    gap: 6px !important;
     padding: 4px !important;
     border: 0 !important;
     border-radius: 14px;
     background: color-mix(in srgb, var(--teacher-text) 5%, transparent);
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile:not(.teacher-account-page) > .teacher-tabs::-webkit-scrollbar {
+    display: none;
   }
 
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile:not(.teacher-account-page) > .teacher-tabs .teacher-tabs__tab.nav-link {
-    flex: none !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    min-height: 40px !important;
-    padding: 8px 4px !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: max-content !important;
+    min-height: 44px !important;
+    padding: 8px 14px !important;
     border: 0 !important;
     border-radius: 10px !important;
-    font-size: 12px !important;
+    font-size: 13px !important;
     justify-content: center !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
+    overflow: visible !important;
+    text-overflow: unset !important;
     white-space: nowrap !important;
+    scroll-snap-align: start;
   }
 
   [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-profile:not(.teacher-account-page) > .teacher-tabs .teacher-tabs__tab.nav-link i {

@@ -55,7 +55,7 @@
         @click="openFeedback"
       >
         <i class="bi bi-chat-left-text" aria-hidden="true"></i>
-        <span class="teacher-nav__label">{{ t('ui.send_feedback') }}</span>
+        <span class="teacher-nav__label">{{ t('ui.share_feedback') }}</span>
       </button>
       <form
         v-if="showLogout && !hasAdminFooter && variant !== 'mobile'"
@@ -107,7 +107,7 @@
             @click="openFeedback"
           >
             <i class="bi bi-chat-left-text" aria-hidden="true"></i>
-            <span class="teacher-nav__label">{{ t('ui.send_feedback') }}</span>
+            <span class="teacher-nav__label">{{ t('ui.share_feedback') }}</span>
           </button>
           <form
             v-if="showLogout"
@@ -193,7 +193,7 @@
               @click="openFeedback"
             >
               <i class="bi bi-chat-left-text" aria-hidden="true"></i>
-              <span class="teacher-nav__label">{{ t('ui.send_feedback') }}</span>
+              <span class="teacher-nav__label">{{ t('ui.share_feedback') }}</span>
             </button>
             <form
               v-if="showLogout && variant !== 'mobile'"

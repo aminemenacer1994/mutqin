@@ -37,6 +37,7 @@ class FeedbackController extends Controller
             'context.display_name' => ['nullable', 'string', 'max:40'],
             'context.role' => ['nullable', 'string', 'max:48'],
             'context.publication_consent' => ['nullable', 'boolean'],
+            'context.diagnostic_consent' => ['nullable', 'boolean'],
             'context.moderation_status' => ['prohibited'],
             'context.published' => ['prohibited'],
             'screenshot' => ['nullable', 'file', 'max:5120', 'mimes:jpg,jpeg,png,webp,gif'],

@@ -193,4 +193,17 @@ class StudentImportBatchService
 
         return $batch->refresh();
     }
+
+    public function discardStoredFiles(StudentImportBatch $batch): void
+    {
+        $disk = (string) config('mutqin.student_import.disk', 'student_imports');
+        $batch->loadMissing('files');
+
+        foreach ($batch->files as $file) {
+            $path = (string) $file->stored_path;
+            if ($path !== '' && Storage::disk($disk)->exists($path)) {
+                Storage::disk($disk)->delete($path);
+            }
+        }
+    }
 }

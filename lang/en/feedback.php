@@ -17,6 +17,8 @@ return [
     'screenshotInvalid' => 'Please upload a PNG, JPG, WebP, or GIF image.',
     'screenshotTooLarge' => 'Screenshot must be 5 MB or smaller.',
     'submit' => 'Submit feedback',
+    'sendFeedback' => 'Send feedback',
+    'diagnosticConsent' => 'Include diagnostic details such as page, device, and browser. Student names, recordings, and recitation text are never attached.',
     'submitting' => 'Sending…',
     'submitError' => 'We could not send your feedback. Please try again.',
     'success' => 'Thanks, your feedback has been sent.',

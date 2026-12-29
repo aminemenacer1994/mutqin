@@ -36,7 +36,7 @@ export function classifyImportIssue(message) {
 
   return {
     field,
-    duplicate: /duplicate|already exists|repeats an earlier/.test(lower),
+    duplicate: /duplicate|already exists|already in your class|repeats an earlier/.test(lower),
     message: text,
   }
 }

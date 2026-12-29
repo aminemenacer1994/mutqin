@@ -38,6 +38,7 @@ use App\Services\Teacher\LearningPlanService;
 use App\Services\Teacher\RecitationDifficultyService;
 use App\Services\Teacher\RevisionRecommendationService;
 use App\Services\Teacher\TeacherAssignmentMessageAudioService;
+use App\Services\Teacher\TeacherAssignmentScheduleService;
 use App\Services\Teacher\TeacherAssignmentService;
 use App\Services\Teacher\TeacherAttendanceService;
 use App\Services\Teacher\TeacherDashboardService;
@@ -540,7 +541,7 @@ class TeacherDashboardController extends Controller
             })
             ->with(['recipients' => function ($query) use ($ids) {
                 $query->whereIn('student_id', $ids === [] ? [0] : $ids)->with(['student:id,name', 'latestSelfAssessment']);
-            }, 'learningGroup:id,name', 'notes.teacher:id,name'])
+            }, 'learningGroup:id,name', 'notes.teacher:id,name', 'schedule'])
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->get()
@@ -561,7 +562,7 @@ class TeacherDashboardController extends Controller
         return $this->json(['data' => $rows]);
     }
 
-    public function storeAssignment(Request $request, TeacherAssignmentService $assignments): JsonResponse
+    public function storeAssignment(Request $request, TeacherAssignmentService $assignments, TeacherAssignmentScheduleService $schedules): JsonResponse
     {
         $teacher = $this->teacher($request);
         $this->mergeAssignmentSessionSettings($request);
@@ -577,6 +578,12 @@ class TeacherDashboardController extends Controller
             'due_at' => ['required', 'date'],
             'priority' => ['nullable', Rule::in(['low', 'normal', 'high'])],
             'feedback' => ['nullable', 'string', 'max:2000'],
+            'repeat' => ['nullable', Rule::in(['never', 'daily', 'weekly'])],
+            'repeat_weekdays' => ['nullable', 'array'],
+            'repeat_weekdays.*' => ['integer', 'between:1,7'],
+            'repeat_ends_on' => ['nullable', 'date'],
+            'student_ids' => ['nullable', 'array'],
+            'student_ids.*' => ['integer'],
             'instruction_audio' => ['nullable', 'file', 'max:8192'],
             'instruction_audio_duration_ms' => ['nullable', 'integer', 'between:1,120000'],
             'instruction_audio_asset_id' => ['nullable', 'integer', 'min:1'],
@@ -614,14 +621,27 @@ class TeacherDashboardController extends Controller
             'session_settings.examination.delivery' => ['nullable', 'string', 'in:live,async'],
             'session_settings.examination.ai_wording_assessment' => ['nullable', 'boolean'],
             'session_settings.examination.manual_questions' => ['nullable', 'array'],
-            'student_id' => ['nullable', 'integer', 'required_without:learning_group_id'],
-            'learning_group_id' => ['nullable', 'integer', 'required_without:student_id'],
+            'student_id' => ['nullable', 'integer', 'required_without_all:learning_group_id,student_ids'],
+            'learning_group_id' => ['nullable', 'integer', 'required_without_all:student_id,student_ids'],
         ]);
 
         $data = array_merge($data, [
             'instruction_audio' => $request->file('instruction_audio'),
             'recitation_demo_audio' => $request->file('recitation_demo_audio'),
         ]);
+        $repeat = (string) ($data['repeat'] ?? 'never');
+        if (in_array($repeat, ['daily', 'weekly'], true)) {
+            $created = $schedules->createFromAssignmentInput($teacher, $data);
+            $assignment = $created['assignment']->loadMissing(['recipients', 'schedule']);
+
+            return $this->json([
+                'assignment' => $assignments->presentAssignment($assignment),
+                'recipients' => $assignment->recipients->map(fn ($recipient) => $assignments->presentRecipient($recipient->setRelation('assignment', $assignment)))->values()->all(),
+                'schedule' => $schedules->present($created['schedule']),
+                'assignments' => collect($created['assignments'])->map(fn ($row) => $assignments->presentAssignment($row->loadMissing('schedule')))->values()->all(),
+            ], 201);
+        }
+
         $assignment = $assignments->create($teacher, $data);
 
         return $this->json([

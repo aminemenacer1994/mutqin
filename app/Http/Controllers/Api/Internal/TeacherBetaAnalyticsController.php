@@ -9,10 +9,19 @@ use Illuminate\Http\Request;
 
 class TeacherBetaAnalyticsController extends Controller
 {
-    public function show(TeacherBetaAdminService $beta): JsonResponse
+    public function show(Request $request, TeacherBetaAdminService $beta): JsonResponse
     {
+        $timezone = \App\Services\TeacherBeta\TeacherBetaAnalyticsService::TIMEZONE;
+        $today = now($timezone)->startOfDay();
+        $to = $request->filled('to')
+            ? \Illuminate\Support\Carbon::parse((string) $request->query('to'), $timezone)->startOfDay()
+            : $today->copy();
+        $from = $request->filled('from')
+            ? \Illuminate\Support\Carbon::parse((string) $request->query('from'), $timezone)->startOfDay()
+            : $to->copy()->subDays(29)->startOfDay();
+
         return response()
-            ->json($beta->overview())
+            ->json($beta->overview($from, $to))
             ->header('Cache-Control', 'private, no-store, no-cache, must-revalidate');
     }
 

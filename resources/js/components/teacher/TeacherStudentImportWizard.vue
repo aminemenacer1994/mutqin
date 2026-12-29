@@ -32,7 +32,7 @@
     :can-restore="false"
     :primary-label="stepOnePrimaryLabel"
     :primary-disabled="stepOnePrimaryDisabled"
-    :confirm-label="t('teacher.import_confirm')"
+    :confirm-label="confirmLabel"
     :confirm-disabled="!canCommit || confirmLock"
     :complete="completeState"
     :download-rows="downloadRows"
@@ -161,7 +161,7 @@ export default {
         return decorateImportRow({
           key: row.id,
           kind,
-          badge: this.rowKindLabel(row),
+          badge: '',
           hint: this.arabicName(row),
           values,
           errors: row.errors || [],
@@ -196,6 +196,10 @@ export default {
     },
     canCommit() {
       return this.reviewSummary.create + this.reviewSummary.update > 0
+    },
+    confirmLabel() {
+      const n = this.reviewSummary.create + this.reviewSummary.update
+      return n === 1 ? this.t('teacher.import_confirm_one') : this.t('teacher.import_confirm', { n })
     },
     reviewSummary() {
       const summary = { total: 0, create: 0, update: 0, needsAttention: 0 }
@@ -540,7 +544,7 @@ export default {
       if (kind === 'skipped') return 'excluded'
       if (kind === 'failed') return 'failed'
       if (kind === 'duplicate') return 'duplicate'
-      if (kind === 'invalid') return 'invalid'
+      if (kind === 'invalid') return 'fix'
       return 'ready'
     },
     rowKind(row) {
@@ -548,7 +552,9 @@ export default {
       if (row.status === 'failed') return 'failed'
       if (row.status === 'invalid') {
         const email = String(row.normalized?.email || '').trim().toLowerCase()
-        if (email && this.duplicateEmails.has(email)) return 'duplicate'
+        if (row.normalized?.already_enrolled || (email && this.duplicateEmails.has(email))) return 'duplicate'
+        const errors = (row.errors || []).join(' ').toLowerCase()
+        if (/duplicate|already in your class|already exists/.test(errors)) return 'duplicate'
         return 'invalid'
       }
       if (row.matched_user_id) return 'existing'

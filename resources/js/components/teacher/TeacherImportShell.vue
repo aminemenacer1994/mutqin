@@ -366,7 +366,7 @@ export default {
       this.rows.forEach((row) => {
         if (row.kind === 'excluded') counts.excluded += 1
         else if (row.kind === 'duplicate') counts.duplicate += 1
-        else if (row.kind === 'invalid' || row.kind === 'failed') counts.invalid += 1
+        else if (row.kind === 'invalid' || row.kind === 'failed' || row.kind === 'fix') counts.invalid += 1
         else {
           counts.ready += 1
           counts.final += 1
@@ -412,7 +412,7 @@ export default {
     },
     rowClass(row) {
       return {
-        'is-invalid-row': row.kind === 'invalid' || row.kind === 'failed',
+        'is-invalid-row': row.kind === 'invalid' || row.kind === 'failed' || row.kind === 'fix',
         'is-duplicate-row': row.kind === 'duplicate',
       }
     },
@@ -429,7 +429,8 @@ export default {
       const keys = {
         ready: 'teacher.import_row_ready',
         warning: 'teacher.import_row_warning',
-        invalid: 'teacher.import_row_invalid',
+        invalid: 'teacher.import_row_fix',
+        fix: 'teacher.import_row_fix',
         duplicate: 'teacher.import_row_duplicate',
         excluded: 'teacher.import_row_excluded',
         failed: 'teacher.import_count_failed',

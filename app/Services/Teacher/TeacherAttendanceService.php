@@ -242,6 +242,14 @@ class TeacherAttendanceService
         $fresh = $record->fresh();
         if ($fresh instanceof TeacherAttendanceRecord) {
             app(\App\Services\Parent\ParentNoticeService::class)->attendanceException($student, $fresh);
+            if (! \App\Services\TeacherBeta\TeacherBetaEventRecorder::isDemoStudent($student)) {
+                try {
+                    app(\App\Services\TeacherBeta\TeacherBetaEventRecorder::class)
+                        ->attendanceSaved($teacher, (int) $group->id, $date);
+                } catch (\Throwable $error) {
+                    report($error);
+                }
+            }
         }
 
         return $fresh;

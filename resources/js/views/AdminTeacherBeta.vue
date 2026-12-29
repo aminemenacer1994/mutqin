@@ -11,13 +11,13 @@
             {{ t('admin.teacher_beta.days_left', { n: metrics.days_remaining }) }}
           </span>
         </div>
-        <h1>{{ t('admin.teacher_beta.title') }}</h1>
+        <h1>{{ t('admin.teacher_beta.analytics_title') }}</h1>
         <p>{{ t('admin.teacher_beta.description') }}</p>
       </div>
       <div class="atb-hero__actions">
         <nav class="atb-tabs" :aria-label="t('admin.teacher_beta.nav_label')">
           <a class="atb-tab" :href="auth.growth_url">{{ t('admin.teacher_beta.growth') }}</a>
-          <a class="atb-tab is-active" :href="auth.page_url" aria-current="page">Beta Analytics</a>
+          <a class="atb-tab is-active" :href="auth.page_url" aria-current="page">{{ t('admin.teacher_beta.analytics_title') }}</a>
         </nav>
         <button type="button" class="atb-btn atb-btn--ghost" :disabled="loading || busy" @click="load({ quiet: Boolean(metrics) })">
           {{ refreshing ? t('admin.teacher_beta.refreshing') : t('admin.teacher_beta.refresh') }}
@@ -30,7 +30,7 @@
 
     <div v-if="loading && !metrics" class="atb-skeleton" aria-hidden="true">
       <div class="atb-metrics">
-        <span v-for="index in 8" :key="index"></span>
+        <span v-for="index in 4" :key="index"></span>
       </div>
       <span class="atb-skeleton__panel"></span>
       <span class="atb-skeleton__panel atb-skeleton__panel--tall"></span>
@@ -41,12 +41,65 @@
     </div>
 
     <template v-else>
-      <section v-if="metrics" class="atb-metrics" :aria-label="t('admin.teacher_beta.analytics')">
+      <section class="atb-range" aria-labelledby="atb-range-title">
+        <h2 id="atb-range-title" class="visually-hidden">{{ t('admin.teacher_beta.analytics_title') }}</h2>
+        <label class="atb-field">
+          <span>{{ t('admin.teacher_beta.date_from') }}</span>
+          <input v-model="rangeFrom" type="date" class="atb-input" />
+        </label>
+        <label class="atb-field">
+          <span>{{ t('admin.teacher_beta.date_to') }}</span>
+          <input v-model="rangeTo" type="date" class="atb-input" />
+        </label>
+        <button type="button" class="atb-btn" :disabled="loading || busy" @click="load()">
+          {{ t('admin.teacher_beta.apply_range') }}
+        </button>
+        <p class="atb-range__note">{{ t('admin.teacher_beta.timezone_note') }}</p>
+      </section>
+
+      <section v-if="analyticsMetrics" class="atb-metrics" :aria-label="t('admin.teacher_beta.analytics')">
         <article v-for="card in metricCards" :key="card.key" class="atb-metric">
           <span>{{ card.label }}</span>
           <strong>{{ card.value }}</strong>
           <small v-if="card.hint">{{ card.hint }}</small>
         </article>
+      </section>
+
+      <section v-if="funnelSteps.length" class="atb-panel" aria-labelledby="atb-funnel-title">
+        <header class="atb-panel__head">
+          <h2 id="atb-funnel-title">{{ t('admin.teacher_beta.funnel_title') }}</h2>
+        </header>
+        <ol class="atb-funnel">
+          <li v-for="step in funnelSteps" :key="step.key">
+            <span>{{ step.label }}</span>
+            <strong>{{ step.value }}</strong>
+          </li>
+        </ol>
+      </section>
+
+      <section v-if="retentionCohorts.length" class="atb-panel" aria-labelledby="atb-retention-title">
+        <header class="atb-panel__head">
+          <h2 id="atb-retention-title">{{ t('admin.teacher_beta.retention_title') }}</h2>
+        </header>
+        <ul class="atb-rows">
+          <li v-for="cohort in retentionCohorts" :key="cohort.week_start">
+            <span>{{ t('admin.teacher_beta.retention_week', { date: cohort.week_start }) }}</span>
+            <span>{{ t('admin.teacher_beta.retention_day7') }}: {{ retentionLabel(cohort.day7) }}</span>
+            <span>{{ t('admin.teacher_beta.retention_day14') }}: {{ retentionLabel(cohort.day14) }}</span>
+          </li>
+        </ul>
+      </section>
+
+      <section v-if="healthRows.length" class="atb-panel" aria-labelledby="atb-health-title">
+        <header class="atb-panel__head">
+          <h2 id="atb-health-title">{{ t('admin.teacher_beta.health_title') }}</h2>
+        </header>
+        <ul class="atb-rows">
+          <li v-for="row in healthRows" :key="row.key">
+            <span>{{ row.label }}</span>
+            <strong>{{ row.value }}</strong>
+          </li>
+        </ul>
       </section>
 
       <section v-if="limits" class="atb-panel" aria-labelledby="atb-settings-title">
@@ -223,6 +276,9 @@ export default {
       limits: null,
       metrics: null,
       windowState: null,
+      analytics: null,
+      rangeFrom: '',
+      rangeTo: '',
       settings: {
         ai_daily_limit: 5,
         active: true,
@@ -239,32 +295,41 @@ export default {
     onboardingStatuses() {
       return ONBOARDING_STATUSES;
     },
+    analyticsMetrics() {
+      return this.analytics?.metrics || null;
+    },
     metricCards() {
-      const metrics = this.metrics || {};
-      const teachers = Number(metrics.teachers || 0);
+      const metrics = this.analyticsMetrics || {};
+      const cost = metrics.estimated_ai_cost || {};
+      const costValue = cost.pricing_status === 'missing' || cost.amount == null
+        ? this.t('admin.teacher_beta.cost_missing')
+        : `$${Number(cost.amount).toFixed(2)}`;
       return [
-        { key: 'teachers', label: this.t('admin.teacher_beta.metric_teachers'), value: teachers },
-        {
-          key: 'setup',
-          label: this.t('admin.teacher_beta.metric_setup'),
-          value: metrics.onboarding_completed ?? 0,
-          hint: this.t('admin.teacher_beta.metric_setup_hint', { percent: this.percent(metrics.onboarding_completed, teachers) }),
-        },
-        { key: 'active', label: this.t('admin.teacher_beta.metric_active'), value: metrics.active_teachers_7d ?? 0 },
-        { key: 'students', label: this.t('admin.teacher_beta.metric_students'), value: metrics.students ?? 0 },
-        { key: 'assignments', label: this.t('admin.teacher_beta.metric_assignments'), value: metrics.assignments ?? 0 },
-        { key: 'messages', label: this.t('admin.teacher_beta.metric_messages'), value: metrics.messages ?? 0 },
-        {
-          key: 'ai',
-          label: this.t('admin.teacher_beta.metric_ai'),
-          value: metrics.ai_used_today ?? 0,
-          hint: this.t('admin.teacher_beta.metric_ai_hint', { limit: this.limits?.ai_recite_daily_limit ?? '—' }),
-        },
-        {
-          key: 'days',
-          label: this.t('admin.teacher_beta.days_remaining'),
-          value: metrics.days_remaining ?? '—',
-        },
+        { key: 'invited', label: this.t('admin.teacher_beta.metric_invited'), value: metrics.invited ?? 0 },
+        { key: 'activated', label: this.t('admin.teacher_beta.metric_activated'), value: metrics.activated ?? 0 },
+        { key: 'active', label: this.t('admin.teacher_beta.metric_active_week'), value: metrics.active_this_week ?? 0 },
+        { key: 'cost', label: this.t('admin.teacher_beta.metric_ai_cost'), value: costValue },
+      ];
+    },
+    funnelSteps() {
+      const funnel = this.analytics?.funnel || {};
+      return [
+        { key: 'invited', label: this.t('admin.teacher_beta.funnel_invited'), value: funnel.invited ?? 0 },
+        { key: 'registered', label: this.t('admin.teacher_beta.funnel_registered'), value: funnel.registered ?? 0 },
+        { key: 'student', label: this.t('admin.teacher_beta.funnel_student'), value: funnel.student_added ?? 0 },
+        { key: 'reviewed', label: this.t('admin.teacher_beta.funnel_reviewed'), value: funnel.work_reviewed ?? 0 },
+      ];
+    },
+    retentionCohorts() {
+      return this.analytics?.retention?.cohorts || [];
+    },
+    healthRows() {
+      const health = this.analytics?.health || {};
+      return [
+        { key: 'reviews', label: this.t('admin.teacher_beta.health_reviews'), value: health.reviews ?? 0 },
+        { key: 'ai', label: this.t('admin.teacher_beta.health_ai_failures'), value: health.ai_failures ?? 0 },
+        { key: 'feedback', label: this.t('admin.teacher_beta.health_open_feedback'), value: health.open_feedback ?? 0 },
+        { key: 'backup', label: this.t('admin.teacher_beta.health_backup'), value: this.backupStatusLabel(health.backup?.status) },
       ];
     },
     filteredTeachers() {
@@ -336,6 +401,21 @@ export default {
       if (!limit) return '0%';
       return `${Math.min(100, Math.round((used / limit) * 100))}%`;
     },
+    retentionLabel(window) {
+      if (!window) return '—';
+      const count = `${window.retained ?? 0}/${window.denominator ?? 0}`;
+      return window.complete ? count : `${count} · ${this.t('admin.teacher_beta.retention_incomplete')}`;
+    },
+    backupStatusLabel(status) {
+      const key = {
+        ok: 'admin.teacher_beta.backup_ok',
+        stale: 'admin.teacher_beta.backup_stale',
+        missing: 'admin.teacher_beta.backup_missing',
+        not_configured: 'admin.teacher_beta.backup_not_configured',
+        archive_present: 'admin.teacher_beta.backup_archive_present',
+      }[status];
+      return key ? this.t(key) : (status || '—');
+    },
     lastActiveLabel(row) {
       if (!row.last_active_at) return this.t('admin.teacher_beta.never_active');
       return formatRelativeTime(row.last_active_at, this.t, unwrapLocale(this.$i18n?.locale))
@@ -346,6 +426,9 @@ export default {
       this.limits = data.limits || null;
       this.metrics = data.metrics || null;
       this.windowState = data.window || null;
+      this.analytics = data.analytics || null;
+      if (data.analytics?.from) this.rangeFrom = data.analytics.from;
+      if (data.analytics?.to) this.rangeTo = data.analytics.to;
       if (data.limits) {
         this.settings.ai_daily_limit = data.limits.ai_recite_daily_limit;
         this.settings.real_student_imports = Boolean(data.limits.real_student_imports);
@@ -359,7 +442,12 @@ export default {
       else this.loading = true;
       this.error = '';
       try {
-        const { data } = await window.axios.get(this.apiBase());
+        const { data } = await window.axios.get(this.apiBase(), {
+          params: {
+            from: this.rangeFrom || undefined,
+            to: this.rangeTo || undefined,
+          },
+        });
         this.applyPayload(data);
       } catch {
         this.error = this.t('admin.teacher_beta.load_error');
@@ -490,10 +578,58 @@ export default {
   color: var(--text-muted);
 }
 
+.atb-range {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  align-items: end;
+}
+
+.atb-range__note {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
 .atb-metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.7rem;
+}
+
+.atb-funnel {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin: 0;
+  padding: 1rem 1.15rem 1.15rem;
+  list-style: none;
+}
+
+.atb-funnel li,
+.atb-rows li {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.atb-funnel span,
+.atb-rows span {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.atb-funnel strong,
+.atb-rows strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.atb-rows {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 1rem 1.15rem 1.15rem;
+  list-style: none;
 }
 
 .atb-metric,
@@ -843,7 +979,8 @@ export default {
 }
 
 @media (max-width: 980px) {
-  .atb-metrics {
+  .atb-metrics,
+  .atb-funnel {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -858,7 +995,10 @@ export default {
   .atb-panel__head--split,
   .atb-filters,
   .atb-settings,
-  .atb-settings__toggles {
+  .atb-settings__toggles,
+  .atb-range,
+  .atb-funnel,
+  .atb-rows {
     display: grid;
     grid-template-columns: 1fr;
     justify-items: stretch;

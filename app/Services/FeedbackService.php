@@ -452,17 +452,29 @@ class FeedbackService
      */
     private function buildSafeContext(User $user, array $clientContext): array
     {
+        $consent = filter_var($clientContext['diagnostic_consent'] ?? false, FILTER_VALIDATE_BOOL);
         $blockedKeys = [
             'password', 'token', 'csrf', 'authorization', 'cookie', 'secret',
             'transcript', 'recording', 'audio', 'microphone', 'word_results',
             'recognition_data', 'word_statuses', 'weak_words',
+            'student_id', 'student_name', 'student_email', 'recitation',
+        ];
+        $diagnosticKeys = [
+            'route', 'page', 'device', 'browser', 'language', 'theme',
+            'mushaf_layout', 'app_build',
         ];
 
-        $safeClient = [];
+        $safeClient = ['diagnostic_consent' => $consent];
         foreach ($clientContext as $key => $value) {
             $normalized = strtolower((string) $key);
-            if (in_array($normalized, $blockedKeys, true)) {
+            if (in_array($normalized, $blockedKeys, true) || $normalized === 'diagnostic_consent') {
                 continue;
+            }
+            if (! $consent && in_array($normalized, $diagnosticKeys, true)) {
+                continue;
+            }
+            if (in_array($normalized, ['route', 'page'], true) && is_string($value)) {
+                $value = explode('?', $value, 2)[0];
             }
             if (is_scalar($value) || $value === null) {
                 $safeClient[$key] = $value;
@@ -474,13 +486,17 @@ class FeedbackService
             }
         }
 
-        return array_merge($safeClient, [
+        $safe = array_merge($safeClient, [
             'user_id' => (int) $user->id,
-            'locale' => $user->locale,
-            'theme' => $user->theme,
             'submitted_at' => now()->toIso8601String(),
             'app_build' => (string) config('error_tracking.asset_build', 'unknown'),
         ]);
+        if ($consent) {
+            $safe['locale'] = $user->locale;
+            $safe['theme'] = $user->theme;
+        }
+
+        return $safe;
     }
 
     private function assertOwnedAiCheck(User $user, int $aiCheckId, ?string $source): void

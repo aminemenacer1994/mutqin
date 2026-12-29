@@ -11,6 +11,7 @@ use App\Support\BetaTeacherOnboarding;
 use App\Support\ParentFeatures;
 use App\Support\TeacherBeta;
 use App\Support\TeacherFeatures;
+use App\Support\TeacherGettingStarted;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -52,6 +53,7 @@ class DashboardController extends Controller
                 'teacher_beta' => $teacherBeta,
                 'is_super_admin' => $user->isSuperAdmin(),
                 'beta_onboarding' => $teacherBeta ? BetaTeacherOnboarding::state($user) : null,
+                'getting_started' => TeacherGettingStarted::state($user),
                 'onboarding_completed' => (bool) $request->session()->pull('beta_onboarding_completed', false),
                 'beta_real_student_imports' => $teacherBeta ? TeacherBeta::realStudentImportsEnabled() : true,
                 'ai_recite_usage' => $aiUsage === null ? null : [

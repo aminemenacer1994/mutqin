@@ -45,6 +45,7 @@ use App\Support\QuranMetadata;
 use App\Support\Registration\OrganisationName;
 use App\Support\TeacherDashboardGuidance;
 use App\Support\TeacherFeatures;
+use App\Support\TeacherGettingStarted;
 use App\Support\TeacherRecitationWordEvidence;
 use App\Support\TeacherStudentLessonContext;
 use App\Support\TeacherTaskState;
@@ -446,6 +447,7 @@ class TeacherDashboardService
 
         $snapshot = is_array($payload['snapshot'] ?? null) ? $payload['snapshot'] : [];
         $assignmentTotals = is_array($payload['assignments'] ?? null) ? $payload['assignments'] : [];
+        $payload['getting_started'] = TeacherGettingStarted::state($teacher);
         $payload['guidance'] = TeacherDashboardGuidance::present(
             $teacher,
             $this->access->authorizedStudentIds($teacher)->all(),

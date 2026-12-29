@@ -86,7 +86,7 @@
     />
     <p v-else-if="!needsReview.length && !historyRows.length" class="teacher-recite__empty">{{ t('teacher.plan_no_matches') }}</p>
     <TeacherRecitationPlaybackReview
-      :open="Boolean(activeFocusId)"
+      :open="Boolean(activeFocusId) && Boolean(profile.student && profile.student.id)"
       :student-id="profile.student && profile.student.id"
       :attempt-id="activeFocusId"
       :queue="reviewQueue"
@@ -216,7 +216,9 @@ export default {
       return [...rows].sort(compareTeacherRecitationNewest)
     },
     activeFocusId() {
-      return this.queuedAttemptId
+      if (this.queuedAttemptId) return this.queuedAttemptId
+      const focused = Number(this.focusAttemptId || 0)
+      return focused > 0 ? focused : null
     },
     reviewQueue() {
       return [...this.needsReview, ...this.historyRows]

@@ -474,7 +474,7 @@ class RecitationAssessmentService
         }
 
         try {
-            return MemorisationAssessment::query()->create([
+            $assessment = MemorisationAssessment::query()->create([
             'user_id' => $user->id,
             'user_session_id' => $payload['user_session_id'] ?? null,
             'session_recommendation_id' => $payload['session_recommendation_id'] ?? null,
@@ -539,6 +539,21 @@ class RecitationAssessmentService
 
             throw $exception;
         }
+
+        $failedId = (int) ($assessment->id ?? 0);
+        if ($failedId > 0) {
+            app(\App\Services\TeacherBeta\TeacherBetaEventRecorder::class)->aiFailed($user, $failedId, $failureReason);
+            if (in_array($failureReason, ['processing_failed', 'provider_failed', 'provider_unavailable'], true)) {
+                \App\Support\ErrorReporting::reportProviderFailure('ai_assessment', [
+                    'feature' => 'ai_assessment',
+                    'reason' => mb_substr($failureReason, 0, 80),
+                    'assessment_id' => $failedId,
+                    'request_id' => \App\Support\ErrorReporting::requestId(),
+                ]);
+            }
+        }
+
+        return $assessment;
     }
 
     /**

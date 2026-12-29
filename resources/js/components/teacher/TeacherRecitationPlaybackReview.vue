@@ -1035,16 +1035,22 @@ export default {
     },
   },
   watch: {
-    open(value) {
-      if (value) {
-        this.captureQueue()
-        this.load()
-        window.addEventListener('keydown', this.onShortcut)
-      } else {
-        this.loadToken += 1
-        window.removeEventListener('keydown', this.onShortcut)
-        this.$refs.player?.pause()
-      }
+    open: {
+      immediate: true,
+      handler(value) {
+        if (value) {
+          this.captureQueue()
+          this.load()
+          window.addEventListener('keydown', this.onShortcut)
+        } else {
+          this.loadToken += 1
+          window.removeEventListener('keydown', this.onShortcut)
+          this.$refs.player?.pause()
+        }
+      },
+    },
+    studentId() {
+      if (this.open) this.load()
     },
     actionMessage(message) {
       window.clearTimeout(this.actionTimer)

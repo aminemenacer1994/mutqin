@@ -77,6 +77,12 @@ Schedule (UTC, when enabled):
 - `App\Listeners\LogBackupEvents` → structured logs (`backup.run.failed`, `backup.monitor.unhealthy`, …) and `report()` → Sentry when configured.
 - Scheduler `onFailure` hooks log `backup.schedule.*_failed`.
 
+## Isolated restore verification
+
+Run `php artisan mutqin:backup-restore-verify` after a successful `mutqin:backup`. The command extracts the latest archive into `storage/app/private/backup-restore-verify` and checks that a database dump is present. It never writes to the live application database or production object storage.
+
+Alert ownership: backup failures (`backup.run.failed`, `backup.monitor.unhealthy`, schedule failures) go to engineering via MutqinLog and Sentry when a DSN is set. `BACKUP_NOTIFICATION_MAIL` receives Spatie mail when configured. Laravel Cloud MySQL snapshot restore remains a platform-owner action in the Cloud dashboard.
+
 ## Restore procedure
 
 ### A. Database via Laravel Cloud snapshot
@@ -115,6 +121,7 @@ On a staging environment that is **not** serving real users:
 
 ```bash
 php artisan mutqin:backup-health          # config readiness (does not prove Cloud snapshots exist)
+php artisan mutqin:backup-restore-verify  # extract latest archive into isolated storage; does not touch production
 php artisan mutqin:backup                 # encrypted archive (requires MUTQIN_BACKUP_ENABLED=true)
 php artisan mutqin:backup --only-db
 php artisan mutqin:backup --only-files

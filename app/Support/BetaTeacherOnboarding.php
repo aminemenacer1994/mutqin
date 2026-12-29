@@ -58,7 +58,7 @@ final class BetaTeacherOnboarding
             'classroom_size' => $size,
             'focus' => $focus,
             'checklist' => array_values(array_intersect(self::CHECKLIST, $beta['checklist'] ?? [])),
-            'checklist_hidden' => (bool) ($beta['checklist_hidden'] ?? false),
+            'checklist_hidden' => TeacherGettingStarted::hidden($user),
             'tour' => self::tourState(is_array($beta['tour'] ?? null) ? $beta['tour'] : []),
         ];
     }

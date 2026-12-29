@@ -129,18 +129,21 @@
           <span class="teacher-task-row__icon" :class="`is-${item.statusTone}`" aria-hidden="true">
             <i :class="item.kind === 'ai_recite' ? 'bi bi-mic' : 'bi bi-journal-text'"></i>
           </span>
-          <button type="button" class="teacher-task-row__copy teacher-task-row__open" @click="openDetail(item)">
-            <span class="teacher-task-row__student">{{ item.studentName }}</span>
-            <span class="teacher-task-row__range">{{ item.title }}</span>
+          <div class="teacher-task-row__copy">
+            <button type="button" class="teacher-task-row__open" @click="openDetail(item)">
+              <span class="teacher-task-row__student">{{ item.studentName }}</span>
+              <span class="teacher-task-row__range">{{ item.title }}</span>
+            </button>
             <span class="teacher-task-row__meta">
               <span class="badge rounded-pill text-bg-light border">{{ item.categoryLabel }}</span>
               <span v-if="item.recordingRequired" class="badge rounded-pill text-bg-light border teacher-task-row__meta-extra">{{ t('teacher.recording_required') }}</span>
               <span v-if="item.assignedOn" class="badge rounded-pill text-bg-light border teacher-task-row__meta-extra">{{ item.assignedOn }}</span>
               <span v-if="item.samePassageCount > 1" class="badge rounded-pill text-bg-light border teacher-task-row__meta-extra">{{ t('teacher.task_same_passage', { n: item.samePassageCount - 1 }) }}</span>
               <span v-if="item.due" class="badge rounded-pill text-bg-light border" :class="`is-${item.dueTone}`">{{ item.due }}</span>
+              <span v-if="item.scheduleLabel" class="badge rounded-pill text-bg-light border teacher-task-row__repeat">{{ item.scheduleLabel }}</span>
               <span v-if="item.progress" class="badge rounded-pill text-bg-light border teacher-task-row__meta-extra">{{ item.progress }}</span>
             </span>
-          </button>
+          </div>
           <div class="teacher-task-row__aside">
             <span v-if="!mobileShell" class="teacher-task-row__status" :class="`is-${item.statusTone}`">
               <i :class="item.statusIcon" aria-hidden="true"></i>
@@ -211,14 +214,20 @@
                   </span>
                 </td>
                 <td class="teacher-table__cell teacher-homework-desc-cell">
-                  <button type="button" class="teacher-homework-desc teacher-task-row__open" @click="openDetail(item)">
-                    <span class="teacher-homework-desc__line">
-                      <span class="teacher-homework-desc__title">{{ item.title }}</span>
-                      <span class="teacher-homework-desc__dot" aria-hidden="true">·</span>
-                      <span class="teacher-homework-desc__type">{{ item.categoryLabel }}</span>
-                    </span>
-                    <span class="visually-hidden">{{ item.studentName }}</span>
-                  </button>
+                  <div class="teacher-homework-desc-row">
+                    <button type="button" class="teacher-homework-desc teacher-task-row__open" @click="openDetail(item)">
+                      <span class="teacher-homework-desc__line">
+                        <span class="teacher-homework-desc__title">{{ item.title }}</span>
+                        <span class="teacher-homework-desc__dot" aria-hidden="true">·</span>
+                        <span class="teacher-homework-desc__type">{{ item.categoryLabel }}</span>
+                        <template v-if="item.scheduleLabel">
+                          <span class="teacher-homework-desc__dot" aria-hidden="true">·</span>
+                          <span class="teacher-homework-desc__repeat">{{ item.scheduleLabel }}</span>
+                        </template>
+                      </span>
+                      <span class="visually-hidden">{{ item.studentName }}</span>
+                    </button>
+                  </div>
                 </td>
                 <td class="teacher-table__cell teacher-table__cell--meta">
                   <span class="teacher-homework-due" :class="item.due ? `is-${item.dueTone}` : ''">{{ item.due || '—' }}</span>
@@ -310,7 +319,7 @@
             :feedback="previousPassageFeedback(detailItem)"
             :heading="t('teacher.playback_previous_passage_feedback')"
             :when="formatAssignmentWhen(previousPassageFeedback(detailItem).created_at)"
-            collapsed
+            :collapsed="false"
           />
           <ul v-if="previousAttempts(detailItem).length" class="teacher-homework-detail__attempts list-unstyled">
             <li v-for="attempt in previousAttempts(detailItem)" :key="attempt.attempt_id || attempt.n">
@@ -528,6 +537,7 @@
 
 <script>
 import TeacherMobileFilters from './TeacherMobileFilters.vue'
+import { learningApi } from '../../scripts/api/learning'
 import { teacherErrorMessage } from '../../scripts/teacher/errors'
 import { teacherHomeworkOperationKey } from '../../scripts/teacher/feedbackResultMessages'
 import { pushAppToast } from '../../utils/appToast'
@@ -564,7 +574,6 @@ import TeacherReviewActionBar from './TeacherReviewActionBar.vue'
 import TeacherHomeworkSubmissionWordingAudio from './TeacherHomeworkSubmissionWordingAudio.vue'
 import TeacherPreviousPassageFeedback from './TeacherPreviousPassageFeedback.vue'
 import TeacherHomeworkStudentProgressField from './TeacherHomeworkStudentProgressField.vue'
-import { learningApi } from '../../scripts/api/learning'
 import { hasAnotherWaitingReview, nextWaitingReview, reviewQueuePosition } from '../../scripts/teacher/homeworkReviewQueue'
 import { applyHomeworkBoardRecipient } from '../../scripts/teacher/assignmentRecipientStateSync'
 import { teacherViewportMixin } from '../../mixins/teacherViewportMixin'
@@ -862,6 +871,7 @@ export default {
             occurredAt: recipient.updated_at || assignment.created_at || '',
             createdAt: assignment.created_at || recipient.created_at || '',
             assignedOn: assignment.created_at ? formatTeacherWhen(assignment.created_at) : '',
+            scheduleLabel: this.scheduleLabel(assignment.schedule),
             passageKey: assignmentPassageKey({ studentId: recipient.student_id, assignment }),
           }
         })
@@ -962,6 +972,14 @@ export default {
           icon: 'bi-send',
           label: this.t('teacher.task_detail_assigned'),
           value: formatTeacherWhen(item.createdAt, this.localeCode, this.viewerTimezone),
+        })
+      }
+      if (item.scheduleLabel) {
+        facts.push({
+          id: 'repeat',
+          icon: 'bi-arrow-repeat',
+          label: this.t('teacher.repeat_label'),
+          value: item.scheduleLabel,
         })
       }
       if (item.taskStateBase === TASK_STATE.DONE && item.recipientPayload?.completed_at) {
@@ -1146,6 +1164,13 @@ export default {
       if (!item || !this.taskMenuCanChange(item)) return
       this.closeTaskMenu()
       this.$emit('edit', item.sourceRow)
+    },
+    scheduleLabel(schedule) {
+      if (!schedule?.id) return ''
+      if (schedule.status === 'paused') return this.t('teacher.schedule_paused_label')
+      if (schedule.frequency === 'weekly') return this.t('teacher.repeat_weekly_label')
+      if (schedule.frequency === 'daily') return this.t('teacher.repeat_daily_label')
+      return this.t('teacher.repeat_label')
     },
     reviewFromDetail(item) {
       this.detailItem = null

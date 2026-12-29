@@ -52,6 +52,7 @@ use App\Http\Controllers\Api\ProfileAvatarController;
 use App\Http\Controllers\Api\ReferralController;
 use App\Http\Controllers\Api\Teacher\StudentProgressReportController;
 use App\Http\Controllers\Api\Teacher\TeacherAssignmentImportController;
+use App\Http\Controllers\Api\Teacher\TeacherAssignmentScheduleController;
 use App\Http\Controllers\Api\Teacher\TeacherClassInviteController;
 use App\Http\Controllers\Api\Teacher\TeacherDashboardController;
 use App\Http\Controllers\Api\Teacher\TeacherGuardianController;
@@ -436,6 +437,10 @@ Route::middleware('auth:sanctum')->group(function () {
                 Route::post('/assignment-recipients/{recipient}/cancel', [TeacherDashboardController::class, 'cancelAssignmentRecipient'])->name('api.teacher.assignment-recipients.cancel');
                 Route::post('/assignment-recipients/{recipient}/reassign', [TeacherDashboardController::class, 'reassignAssignmentRecipient'])->name('api.teacher.assignment-recipients.reassign');
                 Route::post('/assignments/{assignment}/duplicate', [TeacherDashboardController::class, 'duplicateAssignment'])->name('api.teacher.assignments.duplicate');
+                Route::get('/assignment-schedules/{schedule}', [TeacherAssignmentScheduleController::class, 'show'])->whereNumber('schedule')->name('api.teacher.assignment-schedules.show');
+                Route::put('/assignment-schedules/{schedule}', [TeacherAssignmentScheduleController::class, 'update'])->whereNumber('schedule')->name('api.teacher.assignment-schedules.update');
+                Route::post('/assignment-schedules/{schedule}/pause', [TeacherAssignmentScheduleController::class, 'pause'])->whereNumber('schedule')->name('api.teacher.assignment-schedules.pause');
+                Route::post('/assignment-schedules/{schedule}/resume', [TeacherAssignmentScheduleController::class, 'resume'])->whereNumber('schedule')->name('api.teacher.assignment-schedules.resume');
                 Route::get('/recitation-difficulties', [TeacherDashboardController::class, 'recitationDifficultyQueue'])->name('api.teacher.recitation-difficulties.queue');
                 Route::get('/students/{student}/recitation-difficulties', [TeacherDashboardController::class, 'studentRecitationDifficulties'])->name('api.teacher.students.recitation-difficulties.index');
                 Route::get('/students/{student}/recitation-difficulties/{spot}', [TeacherDashboardController::class, 'showStudentRecitationDifficulty'])->name('api.teacher.students.recitation-difficulties.show');

@@ -3,9 +3,9 @@
 <TeacherFeedback :message="!composerOpen && !detailPlan ? error : ''" retry :busy="loading" @retry="reload" />
 <TeacherFeedback :message="success" kind="success" />
 
-    <div v-if="!embedded" class="teacher-plan-workspace__toolbar">
+    <div v-if="!embedded && !studentId" class="teacher-plan-workspace__toolbar">
       <button type="button" class="btn btn-primary btn-sm" :disabled="busy" :aria-label="t('teacher.plan_create')" :title="t('teacher.plan_create')" @click="openComposer()">
-        <i class="bi bi-plus-lg" aria-hidden="true"></i><span v-if="!mobileShell">{{ t('teacher.plan_create') }}</span>
+        <i class="bi bi-plus-lg" aria-hidden="true"></i><span>{{ t('teacher.plan_create') }}</span>
       </button>
     </div>
 
@@ -43,49 +43,74 @@
 
     <p v-if="loading && !loaded" class="teacher-loading-inline" role="status">{{ t('teacher.loading') }}</p>
     <div v-else class="teacher-plan-board" :class="{ 'teacher-plan-board--student': Boolean(studentId) }">
+      <section
+        v-if="studentId && (openRecommendations.length || historyRecommendations.length)"
+        class="teacher-profile-sheet teacher-plan-revisions"
+        role="region"
+        :aria-label="t('teacher.plan_revision_heading')"
+      >
+        <header class="teacher-profile-sheet__head teacher-plan-board__head">
+          <div>
+            <h3 class="teacher-plan-workspace__heading">{{ t('teacher.plan_revision_heading') }}</h3>
+            <p class="teacher-plan-revisions__help">{{ t('teacher.plan_revision_help') }}</p>
+          </div>
+        </header>
+        <article v-for="row in openRecommendations" :key="row.id" class="teacher-plan-revisions__row">
+          <div>
+            <p class="teacher-hifz__lead">{{ row.label }}</p>
+          </div>
+          <div class="teacher-plan-revisions__actions">
+            <button type="button" class="btn btn-primary btn-sm" :disabled="busy" :aria-label="t('teacher.plan_send_revision')" :title="t('teacher.plan_send_revision')" @click="assignRecommendation(row)">
+              <i class="bi bi-send" aria-hidden="true"></i>
+              <span>{{ t('teacher.plan_send_revision') }}</span>
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline-secondary btn-sm"
+              :disabled="busy"
+              :aria-label="t('teacher.plan_dismiss')"
+              :title="t('teacher.plan_dismiss')"
+              @click="dismissRecommendation(row)"
+            >
+              <i class="bi bi-x-lg" aria-hidden="true"></i>
+              <span>{{ t('teacher.plan_dismiss') }}</span>
+            </button>
+          </div>
+        </article>
+        <details v-if="historyRecommendations.length" class="teacher-plan-revisions__history">
+          <summary>{{ t('teacher.plan_revision_history') }}</summary>
+          <p v-for="row in historyRecommendations" :key="row.id">
+            {{ row.label }} · {{ recommendationStatusLabel(row.status) }}
+            <button v-if="row.teacher_assignment_id" type="button" class="btn btn-outline-secondary btn-sm" @click="$emit('open-task', { studentId: studentId || row.student_id, assignmentId: row.teacher_assignment_id })">{{ t('teacher.reviews_open') }}</button>
+          </p>
+        </details>
+      </section>
       <div
         class="teacher-plan-board__group"
-        :class="{ 'teacher-profile-sheet teacher-plan-revisions': studentId }"
+        :class="{ 'teacher-profile-sheet teacher-plan-schedule': studentId }"
         :role="studentId ? 'region' : undefined"
         :aria-label="studentId ? t('teacher.plan_following') : undefined"
       >
-        <header v-if="studentId" class="teacher-profile-sheet__head teacher-plan-board__head">
+        <header v-if="studentId" class="teacher-profile-sheet__head teacher-plan-board__head teacher-plan-board__head--actions">
           <h3 class="teacher-plan-workspace__heading">{{ t('teacher.plan_following') }}</h3>
+          <button
+            v-if="!embedded"
+            type="button"
+            class="btn btn-primary btn-sm"
+            :disabled="busy"
+            :aria-label="t('teacher.plan_create')"
+            :title="t('teacher.plan_create')"
+            @click="openComposer()"
+          >
+            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            <span>{{ t('teacher.plan_create') }}</span>
+          </button>
         </header>
-        <template v-if="studentId">
-          <article v-for="row in openRecommendations" :key="row.id" class="teacher-plan-revisions__row">
-            <div>
-              <p class="teacher-hifz__lead">{{ row.label }}</p>
-            </div>
-            <div class="teacher-plan-revisions__actions">
-              <button type="button" class="btn btn-primary btn-sm" :disabled="busy" :aria-label="t('teacher.plan_send_revision')" :title="t('teacher.plan_send_revision')" @click="assignRecommendation(row)">
-                <i class="bi bi-send" aria-hidden="true"></i>
-                <span v-if="!mobileShell">{{ t('teacher.plan_send_revision') }}</span>
-              </button>
-              <button
-                v-if="!mobileShell"
-                type="button"
-                class="btn btn-outline-secondary btn-sm"
-                :disabled="busy"
-                :aria-label="t('teacher.plan_dismiss')"
-                :title="t('teacher.plan_dismiss')"
-                @click="dismissRecommendation(row)"
-              >
-                <i class="bi bi-x-lg" aria-hidden="true"></i>
-                <span>{{ t('teacher.plan_dismiss') }}</span>
-              </button>
-            </div>
-          </article>
-          <details v-if="historyRecommendations.length" class="teacher-plan-revisions__history" :open="mobileShell">
-            <summary>{{ t('teacher.plan_revision_history') }}</summary>
-            <p v-for="row in historyRecommendations" :key="row.id">
-              {{ row.label }}<br>{{ recommendationStatusLabel(row.status) }}
-              <button v-if="row.teacher_assignment_id" type="button" class="btn btn-outline-secondary btn-sm" @click="$emit('open-task', { studentId: studentId || row.student_id, assignmentId: row.teacher_assignment_id })">{{ t('teacher.reviews_open') }}</button>
-            </p>
-          </details>
-        </template>
-      <div v-if="!visiblePlans.length" class="teacher-empty-panel" :class="{ 'is-quiet': openRecommendations.length }">
-        <TeacherEmpty icon="bi bi-calendar-week" :message="plans.length ? t('teacher.plan_no_matches') : (studentId ? (openRecommendations.length ? t('teacher.plan_empty_with_revision') : t('teacher.plan_empty')) : t('teacher.plans_global_empty'))" />
+      <div v-if="!visiblePlans.length" class="teacher-empty-panel">
+        <TeacherEmpty
+          icon="bi bi-calendar-week"
+          :message="plans.length ? t('teacher.plan_no_matches') : (studentId ? t('teacher.plan_empty') : t('teacher.plans_global_empty'))"
+        />
       </div>
       <div v-if="visiblePlans.length" class="teacher-table-shell teacher-plan-table-shell is-compact" :class="{ 'has-student-col': !studentId }">
         <div class="teacher-plan-cards" role="list" :aria-label="t('teacher.nav_plans')">
@@ -93,9 +118,9 @@
             <button type="button" class="teacher-mobile-plan-row" @click="openDetail(plan)">
               <span>
                 <strong dir="auto">{{ plan.title }}</strong>
-                <small v-if="!studentId && !mobileShell" dir="auto">{{ plan.student?.name || studentLabel }}</small>
-                <small v-if="!mobileShell">{{ [learningTarget(plan), planKindLabel(plan), cadenceLabel(plan.cadence)].filter(Boolean).join(' · ') }}</small>
-                <small>{{ mobileShell ? planProgressText(plan) : `${planProgressText(plan)} · ${badge(plan).label}${planHasWaitingRevision(plan) ? ` · ${t('teacher.plan_revision_waiting')}` : ''}` }}</small>
+                <small v-if="!studentId" dir="auto">{{ plan.student?.name || studentLabel }}</small>
+                <small>{{ [learningTarget(plan), planKindLabel(plan), cadenceLabel(plan.cadence)].filter(Boolean).join(' · ') }}</small>
+                <small>{{ `${planProgressText(plan)} · ${badge(plan).label}${planHasWaitingRevision(plan) ? ` · ${t('teacher.plan_revision_waiting')}` : ''}` }}</small>
               </span>
               <i class="bi bi-chevron-right" aria-hidden="true"></i>
             </button>

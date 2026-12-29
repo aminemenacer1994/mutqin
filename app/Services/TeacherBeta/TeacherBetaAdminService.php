@@ -17,12 +17,13 @@ class TeacherBetaAdminService
 {
     public function __construct(
         private readonly UserAiReciteUsageService $aiUsage,
+        private readonly TeacherBetaAnalyticsService $analytics,
     ) {}
 
     /**
      * @return array<string, mixed>
      */
-    public function overview(): array
+    public function overview(?\Illuminate\Support\Carbon $from = null, ?\Illuminate\Support\Carbon $to = null): array
     {
         $teachers = User::query()
             ->where(function ($query) {
@@ -65,6 +66,7 @@ class TeacherBetaAdminService
                 'days_remaining' => $ends === null ? null : max(0, now()->startOfDay()->diffInDays($ends->copy()->startOfDay(), false)),
             ],
             'teachers' => $rows,
+            'analytics' => $this->analytics->report($from, $to),
         ];
     }
 

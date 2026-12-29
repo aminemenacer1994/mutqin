@@ -65,6 +65,11 @@
               @create-assignment="startAssignment"
               @open-attendance="openView('attendance')"
             />
+            <BetaTeacherChecklist
+              v-if="overview && showGettingStarted"
+              :initial="gettingStarted"
+              @navigate="openChecklistStep"
+            />
 
             <TeacherWorkspaceSkeleton
               v-if="loading && !overview && !error && !sessionExpired"
@@ -86,7 +91,7 @@
               @open-attendance="openView('attendance')"
               @open-messages="openView('messages')"
               @create-assignment="startAssignment"
-              @import-students="teacherBeta ? openStudentAdd() : openStudentImport()"
+              @import-students="openStudentImport()"
               @open-settings="openView('settings')"
               @review-recitation="reviewRecitation"
               @review-homework="openHomeworkReview"
@@ -107,7 +112,7 @@
               :loading-more="studentsLoadingMore"
               :format-when="formatWhen"
               :directory-students="directoryStudents"
-              :hide-import="teacherBeta || isMobileShell"
+              :hide-import="false"
               @update:filters="updateFilters"
               @search="loadStudents(1, false, { soft: true })"
               @queue-search="queueStudentSearch"
@@ -170,6 +175,7 @@
               :run-archive-student="onArchiveStudent"
               :run-restore-student="onRestoreStudent"
               @prefill-recommendation="prefillRevisionRecommendation"
+              @review-attempt="reviewProgressAttempt"
             />
 
             <TeacherAssignmentsSection
@@ -196,7 +202,7 @@
               @remove="removeAssignment"
               @refresh="refreshAssignments"
               @open-student="openStudent"
-              @import-students="teacherBeta ? openStudentAdd() : openStudentImport()"
+              @import-students="openStudentImport()"
             />
 
             <div v-if="paneMounted('settings')" v-show="paneVisible('settings')">
@@ -241,6 +247,7 @@
           :groups="teacherGroups.filter(group => group.teaches !== false)"
           @close="studentAddOpen = false"
           @created="onStudentImportFinished"
+          @import="openStudentImport"
         />
         <TeacherStudentImportWizard
           :open="studentImportOpen"
@@ -263,6 +270,7 @@
           :memorisation-url="memorisationUrl"
           :entry-focus="assignmentEntryFocus"
           :suggestion-note="assignmentSuggestionNote"
+          :viewer-timezone="overview?.teacher?.viewer_timezone || ''"
           @close="closeAssignmentForm"
           @submit="saveAssignment"
           @update:form="assignment = $event"
@@ -306,6 +314,7 @@ import TeacherAssignmentSuggestion from '../components/teacher/TeacherAssignment
 import TeacherAssignmentsSection from '../components/teacher/TeacherAssignmentsSection.vue'
 import TeacherPlansView from '../components/teacher/TeacherPlansView.vue'
 import TeacherAddStudent from '../components/teacher/TeacherAddStudent.vue'
+import BetaTeacherChecklist from '../components/teacher/BetaTeacherChecklist.vue'
 import TeacherHero from '../components/teacher/TeacherHero.vue'
 import TeacherNav from '../components/teacher/TeacherNav.vue'
 import TeacherOverviewSection from '../components/teacher/TeacherOverviewSection.vue'
@@ -338,6 +347,7 @@ export default {
     TeacherAssignmentsSection,
     TeacherPlansView,
     TeacherAddStudent,
+    BetaTeacherChecklist,
     TeacherHero,
     TeacherNav,
     TeacherOverviewSection,
@@ -409,10 +419,19 @@ export default {
       tourSpotlight.value = ''
     }
     function maybeAutoStartBetaTour() {
-      if (!teacherBeta.value || tourAutoStarted.value || tourOpen.value || dashboard.sessionExpired.value) return
-      if ((tourState.value?.status || 'pending') !== 'pending') return
-      tourAutoStarted.value = true
-      beginTour(0)
+      // Getting started is a dismissible checklist. The spotlight tour stays
+      // available from the checklist restore path, but it does not block the workspace.
+    }
+    const gettingStarted = computed(() => dashboard.overview.value?.getting_started || props.auth?.getting_started || props.auth?.beta_onboarding || {})
+    const showGettingStarted = computed(() => {
+      if (typeof window === 'undefined') return true
+      const host = String(window.location.hostname || '').toLowerCase()
+      return host !== 'localhost' && host !== '127.0.0.1' && host !== '::1'
+    })
+    function openChecklistStep(item) {
+      if (item === 'students') openStudentAdd()
+      else if (item === 'assignments') dashboard.startAssignment()
+      else if (item === 'reviews') dashboard.openView('assignments')
     }
     const studentAddOpen = ref(false)
     const focusedConversation = ref(false)
@@ -430,10 +449,7 @@ export default {
       if (!dashboard.teacherGroups.value?.length) dashboard.loadTeacherGroups()
     }
     function openStudentImport() {
-      if (teacherBeta.value) {
-        openStudentAdd()
-        return
-      }
+      studentAddOpen.value = false
       studentImportOpen.value = true
       if (!dashboard.teacherGroups.value?.length) dashboard.loadTeacherGroups()
     }
@@ -484,7 +500,7 @@ export default {
     onMounted(() => {
       window.addEventListener('mutqin:teacher-session-expired', onSessionExpired)
       const params = new URLSearchParams(window.location.search)
-      if (params.get('import') === '1' && !teacherBeta.value) {
+      if (params.get('import') === '1') {
         openStudentImport()
         dashboard.openView('students')
       }
@@ -541,10 +557,16 @@ export default {
     }
     function onProfileSection(tab) {
       if (!dashboard.profile.value?.student?.id) return
-      if (tab === 'memorisation' || tab === 'attendance') return
+      if (tab === 'attendance') return
       dashboard.noteNavigation()
       dashboard.profileFocus.value = null
       dashboard.loadProfile(dashboard.profile.value.student.id, tab, true)
+    }
+    function reviewProgressAttempt(row) {
+      const studentId = dashboard.profile.value?.student?.id
+      const attemptId = Number(row?.attempt_id || 0)
+      if (!studentId || !attemptId) return
+      dashboard.openStudent(studentId, 'recitations', { attemptId })
     }
     function openAssignments(filter = 'all') {
       dashboard.assignmentEntryFilter.value = typeof filter === 'string' && filter ? filter : 'all'
@@ -607,7 +629,7 @@ export default {
     watch(
       () => dashboard.profileSection.value,
       (section) => {
-        if (section !== 'memorisation' && section !== 'attendance') return
+        if (section !== 'attendance') return
         if (!dashboard.profile.value?.student?.id) return
         dashboard.loadProfile(dashboard.profile.value.student.id, 'tasks', true)
       },
@@ -633,6 +655,7 @@ export default {
       paneVisible,
       updateFilters,
       onProfileSection,
+      reviewProgressAttempt,
       openAssignments,
       refreshAssignments,
       startAssignment,
@@ -644,6 +667,9 @@ export default {
       rosterRefreshKey,
       defaultImportGroupId,
       studentAddOpen, focusedConversation, messageStudentId,
+      gettingStarted,
+      showGettingStarted,
+      openChecklistStep,
       openStudentAdd,
       openStudentImport,
       closeStudentImport,

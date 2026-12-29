@@ -73,7 +73,7 @@
                     <span>{{ __('ui.remember_me') }}</span>
                 </label>
                 @if (Route::has('password.request'))
-                    <a class="auth-link" href="{{ route('password.request') }}">{{ __('ui.forgot_password') }}</a>
+                    <a class="auth-link auth-link--emphasis" href="{{ route('password.request') }}">{{ __('ui.forgot_password') }}</a>
                 @endif
             </div>
 

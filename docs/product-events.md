@@ -59,6 +59,14 @@ Never stored: microphone audio, transcripts, ayah text, names, emails, passwords
 | `achievement_unlocked` | A stable achievement id is earned from genuine history | `achievement:{userId}:{achievementId}` |
 | `teacher_beta_invitation_sent` | An operator invites a teacher on the private beta | `teacher-beta:invite:{invitationId}:{updatedAt}` |
 | `teacher_beta_invitation_accepted` | That teacher opens the invite and sets a password | `teacher-beta:accepted:{userId}` |
+| `teacher_beta_registered` | A teacher account is created | `user:{id}:teacher-beta-registered` |
+| `teacher_first_student_added` | The teacher adds the first real (non-sample) student | `user:{id}:first-student` |
+| `teacher_assignment_created` | A non-demo assignment is saved | `assignment:{id}:created` |
+| `teacher_assignment_submitted` | A recipient submission is stored | `recipient:{id}:submitted:{n}` |
+| `teacher_assignment_reviewed` | The teacher approves or returns submitted work | `recipient:{id}:reviewed:{approved\|correction}` |
+| `teacher_attendance_saved` | Attendance is saved for a real student | `attendance:{teacherId}:{groupId}:{date}` |
+| `teacher_student_import` | A student import finishes. Properties are row counts and `feature_id` (`import-complete`, `import-partial`, `import-failed`). Names, emails, and file contents are not stored | `import:{batchId}:{feature}` |
+| `ai_recite_failed` | A failed assessment row is stored | `assessment:{id}:ai-recite-failed` |
 
 Teacher beta setup also records the existing onboarding events with `feature_id` `beta-profile`, `beta-focus`, `beta-classroom`, or `beta-start`. Those properties stay free of names, emails, and student records.
 

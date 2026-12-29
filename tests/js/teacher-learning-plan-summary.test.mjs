@@ -11,7 +11,7 @@ const teacherStyles = readFileSync(new URL('../../resources/js/views/TeacherDash
 assert.match(view, /hifz_summary_validated/, 'Teacher sees teacher-validated memorisation first')
 assert.match(view, /validated_memorisation/, 'Validated memorisation uses its own persisted summary')
 assert.match(hifz, /wording_match/, 'AI wording evidence is displayed separately')
-assert.match(view, /hifz_wording_not_validation/, 'AI wording evidence is not presented as memorisation validation')
+assert.doesNotMatch(view, /hifz_wording_not_validation/, 'Progress no longer shows the wording-score methodology sentence')
 assert.match(view, /hifz_summary_learning/, 'Teacher sees current Sabaq and lessons')
 assert.match(view, /hifz_summary_revision/, 'Teacher sees revision due')
 assert.match(view, /validated\.validated_ayahs/, 'A zero teacher-validated count is not shown as a total')

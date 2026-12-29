@@ -134,7 +134,7 @@
           :feedback="previousPassageFeedback(selectedAssignment)"
           :heading="t('teacher.playback_previous_passage_feedback')"
           :when="formatWhen(previousPassageFeedback(selectedAssignment).created_at)"
-          collapsed
+          :collapsed="false"
         />
         <ul v-if="submissions.length" class="list-unstyled mb-0">
           <li v-for="submission in submissions" :key="submission.id">

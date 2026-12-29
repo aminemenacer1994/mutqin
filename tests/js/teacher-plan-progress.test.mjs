@@ -23,7 +23,11 @@ assert.match(view, /newly_validated_ayahs/, 'Teacher-validated memorisation in w
 assert.match(view, /plainScoreChange/, 'Accuracy change is explained in plain language')
 assert.doesNotMatch(view, /progress_card_delta_down/, 'Point deltas are not shown on the accuracy card')
 assert.match(hifz, /teacher-progress__point/, 'Recitation chart points can be hovered and focused')
-assert.match(hifz, /progress_chart_help/, 'The chart explains that each dot is a check of the same passage')
+assert.match(hifz, /progress_chart_title/, 'The chart keeps a plain heading for reading change')
+assert.match(hifz, /progress_recent_assessments/, 'Progress lists recent reviewed assessments')
+assert.match(hifz, /progress_assign/, 'Revision rows keep one compact assign action')
+assert.doesNotMatch(hifz, /teacher\.progress_review'/, 'Revision rows open evidence from the passage, without a separate review button')
+assert.doesNotMatch(hifz, /progress_chart_help/, 'The chart no longer stacks methodology copy under the heading')
 
 assert.match(plan, /assignRecommendation\(row\)/, 'A recommendation has one direct primary assignment action')
 assert.match(plan, /dismissRecommendation\(row\)/, 'A recommendation can be dismissed without a hidden menu')

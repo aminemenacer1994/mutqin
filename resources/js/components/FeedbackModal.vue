@@ -103,6 +103,15 @@
                   </p>
                 </label>
 
+                <label class="feedback-modal__consent">
+                  <input
+                    v-model="form.diagnosticConsent"
+                    type="checkbox"
+                    :disabled="submitting"
+                  />
+                  <span>{{ t('feedback.diagnosticConsent') }}</span>
+                </label>
+
                 <label class="feedback-modal__field">
                   <span class="feedback-modal__label">{{ t('feedback.messageLabel') }}</span>
                   <textarea
@@ -144,7 +153,7 @@
                   :aria-busy="submitting ? 'true' : 'false'"
                 >
                   <span v-if="submitting">{{ t('feedback.submitting') }}</span>
-                  <span v-else>{{ t('feedback.submit') }}</span>
+                  <span v-else>{{ t('feedback.sendFeedback') }}</span>
                 </button>
               </footer>
             </form>
@@ -194,6 +203,7 @@ export default {
         aiCheckSource: '',
         mushafLayout: '',
         extraContext: {},
+        diagnosticConsent: false,
       },
     };
   },
@@ -304,6 +314,7 @@ export default {
           aiCheckSource: '',
           mushafLayout: '',
           extraContext: {},
+          diagnosticConsent: false,
         };
       }
     },
@@ -361,10 +372,13 @@ export default {
       const payload = {
         type: this.form.type,
         message: String(this.form.message || '').trim(),
-        context: collectFeedbackContext({
-          mushaf_layout: this.form.mushafLayout || undefined,
-          ...this.form.extraContext,
-        }),
+        context: this.form.diagnosticConsent
+          ? collectFeedbackContext({
+            mushaf_layout: this.form.mushafLayout || undefined,
+            diagnostic_consent: true,
+            ...this.form.extraContext,
+          })
+          : { diagnostic_consent: false },
       };
 
       if (this.form.type === 'ai_recitation') {
@@ -511,6 +525,20 @@ export default {
   gap: 1.15rem;
   padding: 1.35rem 1.5rem;
   overflow: auto;
+}
+
+.feedback-modal__consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-size: 0.875rem;
+  color: var(--feedback-text);
+}
+
+.feedback-modal__consent input {
+  margin-top: 0.2rem;
+  width: 1.1rem;
+  height: 1.1rem;
 }
 
 .feedback-modal__field {

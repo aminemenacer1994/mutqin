@@ -41,8 +41,15 @@ class StudentImportCommitService
             ]);
         }
 
-        $batch = DB::transaction(function () use ($batch): StudentImportBatch {
+        $alreadyCompleted = false;
+        $batch = DB::transaction(function () use ($batch, &$alreadyCompleted): StudentImportBatch {
             $locked = StudentImportBatch::query()->lockForUpdate()->findOrFail($batch->id);
+            if ($locked->status === StudentImportBatchStatus::Completed && (int) $locked->rows_imported > 0) {
+                $alreadyCompleted = true;
+
+                return $locked;
+            }
+
             if (! in_array($locked->status, [StudentImportBatchStatus::Ready, StudentImportBatchStatus::ReviewRequired], true)) {
                 throw ValidationException::withMessages([
                     'batch' => 'This import batch is not ready to commit.',
@@ -58,6 +65,10 @@ class StudentImportCommitService
 
             return $locked;
         });
+
+        if ($alreadyCompleted) {
+            return $batch->refresh();
+        }
 
         $rows = StudentImportRow::query()
             ->where('student_import_batch_id', $batch->id)
@@ -172,7 +183,45 @@ class StudentImportCommitService
             ])->save();
         }
 
-        return $batch->refresh();
+        $batch = $batch->refresh();
+        if ((int) $batch->rows_imported > 0) {
+            $this->recordFirstRealStudent($teacher);
+        }
+        $this->recordImportOutcome($teacher, $batch, $failed);
+        app(StudentImportBatchService::class)->discardStoredFiles($batch);
+
+        return $batch;
+    }
+
+    private function recordImportOutcome(User $teacher, StudentImportBatch $batch, int $failed): void
+    {
+        try {
+            $imported = (int) $batch->rows_imported;
+            $feature = $imported > 0 && $failed === 0
+                ? 'import-complete'
+                : ($imported > 0 ? 'import-partial' : 'import-failed');
+            app(\App\Services\TeacherBeta\TeacherBetaEventRecorder::class)
+                ->studentImportOutcome($teacher, (int) $batch->id, $feature, $imported, $failed);
+        } catch (\Throwable $error) {
+            report($error);
+        }
+    }
+
+    private function recordFirstRealStudent(User $teacher): void
+    {
+        try {
+            $events = app(\App\Services\TeacherBeta\TeacherBetaEventRecorder::class);
+            $hasReal = User::query()
+                ->where('organisation_id', $teacher->organisation_id)
+                ->where('account_role', \App\Enums\AccountRole::Student->value)
+                ->where('email', 'not like', '%'.\App\Services\TeacherBeta\TeacherBetaEventRecorder::DEMO_STUDENT_EMAIL_SUFFIX)
+                ->exists();
+            if ($hasReal) {
+                $events->firstRealStudentAdded($teacher);
+            }
+        } catch (\Throwable $error) {
+            report($error);
+        }
     }
 
     private function findOrCreateStudent(string $email, string $name, int $organisationId): User

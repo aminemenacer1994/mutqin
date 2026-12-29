@@ -11,7 +11,7 @@ export function canonicalTeacherProfileSection(section) {
   if (PROFILE_DETAILS.has(value)) return 'details'
   if (value === 'messages') return 'tasks'
   if (value === 'plan' || value === 'plans') return 'plans'
-  if (value === 'progress') return 'recitations'
+  if (value === 'progress') return 'memorisation'
   if (PROFILE_RECITATIONS.has(value)) return 'recitations'
   if (PROFILE_MEMORISATION.has(value)) return 'memorisation'
   return 'tasks'
