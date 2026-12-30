@@ -4,7 +4,7 @@
       <div
         v-if="open"
         class="post-session-simple post-session-simple--calm-v2 workspace-recite-result workspace-recite-result--refresh"
-        :data-theme="theme"
+        :data-theme="resolvedTheme"
         :data-plan="planAccess"
         data-testid="workspace-recite-result"
       >
@@ -468,6 +468,14 @@ export default {
     }
   },
   computed: {
+    resolvedTheme() {
+      const fromProp = String(this.theme || '').trim().toLowerCase()
+      if (fromProp === 'dark' || fromProp === 'light' || fromProp === 'sepia') return fromProp
+      if (typeof document !== 'undefined') {
+        return document.documentElement.getAttribute('data-theme') || 'light'
+      }
+      return 'light'
+    },
     accuracyPercent() {
       if (this.view?.presentationMode === 'insufficient_audio') return null
       const raw = this.view?.reviewDetails?.accuracy

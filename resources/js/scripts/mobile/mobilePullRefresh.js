@@ -26,7 +26,12 @@ export function resolveMobilePtrRoot(fromTarget = null) {
   if (!(fromTarget instanceof Element)) return window
 
   const marked = fromTarget.closest(`[${MOBILE_PTR_ROOT_ATTR}]`)
-  if (marked) return marked
+  if (marked) {
+    // Document scrolls on student progress/home; only treat the marked root as PTR
+    // when it is actually the vertical scroller (otherwise window.scrollY is ignored).
+    if (marked.scrollHeight > marked.clientHeight + 4) return marked
+    return window
+  }
 
   const nested = fromTarget.closest('[data-mobile-scroll-pane], .teacher-attendance__scroll, .teacher-messages-desk__workspace')
   if (nested && nested.scrollHeight > nested.clientHeight + 4) return nested

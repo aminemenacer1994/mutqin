@@ -7217,19 +7217,19 @@ html[data-theme="dark"] [data-platform-shell="parent"] .parent-report-feedback b
   [data-platform-shell="parent"] .parent-pills button { transition: none; }
 }
 html[data-theme="dark"] [data-platform-shell="parent"].teacher-dashboard {
-  --teacher-bg: #1b1613;
-  --teacher-surface: #261f1b;
-  --teacher-surface-soft: #2e261f;
-  --teacher-surface-hover: #342b24;
-  --teacher-text: #f6efe6;
-  --teacher-text-soft: #cbbbaa;
-  --teacher-line: #4a3d33;
-  --teacher-accent-soft: #3d3128;
-  --parent-pill: #3d3128;
-  --parent-paper: #261f1b;
-  --parent-ink: #f6efe6;
-  --parent-muted: #cbbbaa;
-  --parent-line: #4a3d33;
+  --teacher-bg: var(--bg, #10241f);
+  --teacher-surface: var(--surface-strong, #1c4538);
+  --teacher-surface-soft: var(--surface, #14332c);
+  --teacher-surface-hover: color-mix(in srgb, var(--accent) 10%, var(--surface-strong, #1c4538));
+  --teacher-text: var(--text, #e7f2ec);
+  --teacher-text-soft: var(--text-muted, rgba(231, 242, 236, 0.84));
+  --teacher-line: var(--border, rgba(231, 242, 236, 0.16));
+  --teacher-accent-soft: color-mix(in srgb, var(--accent) 14%, var(--surface-strong, #1c4538));
+  --parent-pill: color-mix(in srgb, var(--accent) 14%, var(--surface-strong, #1c4538));
+  --parent-paper: var(--surface-strong, #1c4538);
+  --parent-ink: var(--text, #e7f2ec);
+  --parent-muted: var(--text-muted, rgba(231, 242, 236, 0.84));
+  --parent-line: var(--border, rgba(231, 242, 236, 0.16));
   background: var(--teacher-bg);
 }
 html[data-theme="dark"] [data-platform-shell="parent"] .parent-child-card__actions button,
@@ -7246,9 +7246,9 @@ html[data-theme="dark"] [data-platform-shell="parent"] .parent-pills button {
 html[data-theme="dark"] [data-platform-shell="parent"] .parent-pills button .bi { color: var(--teacher-text-soft); }
 html[data-theme="dark"] [data-platform-shell="parent"] .parent-pills button:hover { background: var(--teacher-surface-hover); }
 html[data-theme="dark"] [data-platform-shell="parent"] .parent-pills button.is-active,
-html[data-theme="dark"] [data-platform-shell="parent"].teacher-dashboard .teacher-nav__link.is-active { color: #21180f; background: var(--accent); }
-html[data-theme="dark"] [data-platform-shell="parent"] .parent-pills button.is-active .bi { color: #6b4a30; }
-html[data-theme="dark"] [data-platform-shell="parent"] .parent-status.is-quiet { background: #342b24; color: #e6d3bc; }
+html[data-theme="dark"] [data-platform-shell="parent"].teacher-dashboard .teacher-nav__link.is-active { color: var(--text-on-accent, #10211c); background: var(--accent); }
+html[data-theme="dark"] [data-platform-shell="parent"] .parent-pills button.is-active .bi { color: var(--text-on-accent, #10211c); }
+html[data-theme="dark"] [data-platform-shell="parent"] .parent-status.is-quiet { background: var(--surface-strong, #1c4538); color: var(--text-muted, rgba(231, 242, 236, 0.84)); }
 html[data-theme="dark"] [data-platform-shell="parent"].teacher-dashboard {
   background: var(--teacher-bg);
 }
@@ -7807,16 +7807,16 @@ html[data-theme="dark"] .parent-homework-note {
 }
 .parent-modal__ghost { border: 1px solid #eadfce; background: #fff; color: #3c2f26; }
 .parent-modal__primary { border: 0; background: #3c2f26; color: #fff; }
-html[data-theme="dark"] .parent-modal-root.dash-modal-root.user-dashboard .parent-modal.dash-modal { background: #261f1b; color: #f6efe6; }
+html[data-theme="dark"] .parent-modal-root.dash-modal-root.user-dashboard .parent-modal.dash-modal { background: var(--surface-strong, #1c4538); color: var(--text, #e7f2ec); }
 html[data-theme="dark"] .parent-modal__head p,
 html[data-theme="dark"] .parent-modal__quiet,
-html[data-theme="dark"] .parent-modal__field span { color: #cbbbaa; }
+html[data-theme="dark"] .parent-modal__field span { color: var(--text-muted, rgba(231, 242, 236, 0.84)); }
 html[data-theme="dark"] .parent-modal__body > p,
-html[data-theme="dark"] .parent-modal__head h2 { color: #f6efe6; }
-html[data-theme="dark"] .parent-modal__field input { background: #1b1613; color: #f6efe6; border-color: #4a3d33; }
+html[data-theme="dark"] .parent-modal__head h2 { color: var(--text, #e7f2ec); }
+html[data-theme="dark"] .parent-modal__field input { background: var(--bg, #10241f); color: var(--text, #e7f2ec); border-color: var(--border, rgba(231, 242, 236, 0.16)); }
 html[data-theme="dark"] .parent-modal__close,
-html[data-theme="dark"] .parent-modal__ghost { background: #342b24; color: #f6efe6; border-color: #4a3d33; }
-html[data-theme="dark"] .parent-modal__primary { background: #e6d3bc; color: #1b1613; }
+html[data-theme="dark"] .parent-modal__ghost { background: var(--surface, #14332c); color: var(--text, #e7f2ec); border-color: var(--border, rgba(231, 242, 236, 0.16)); }
+html[data-theme="dark"] .parent-modal__primary { background: var(--btn-bg, #e7f2ec); color: var(--btn-ink, #10211c); }
 
 /* Student shell uses the same TeacherNav column as teacher and parent.
    The old jump bar stays as class hooks only; it must not become a second grid. */

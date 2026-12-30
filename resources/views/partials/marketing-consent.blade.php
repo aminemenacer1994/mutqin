@@ -1,5 +1,5 @@
 @if (request()->boolean('mutqin_embed') || request()->headers->get('Sec-Fetch-Dest') === 'iframe')
-{{-- Skip the marketing consent banner in embedded previews. --}}
+{{-- Skip marketing consent in embedded previews. --}}
 @else
 <script>
 (function () {
@@ -20,31 +20,18 @@
         window.dispatchEvent(new CustomEvent('mutqin:marketing-consent', {
             detail: { granted: granted === true }
         }));
-        var banner = document.getElementById('mutqin-marketing-consent');
-        if (banner) banner.hidden = true;
     }
     window.mutqinSetMarketingConsent = apply;
     var stored = readStored();
+    if (stored === null) {
+        // Banner removed: default to essential-only (denied) without prompting.
+        apply(false);
+        return;
+    }
     window.mutqinMarketingConsent = stored;
-    function mountBanner() {
-        if (stored !== null) return;
-        if (typeof navigator !== 'undefined' && navigator.globalPrivacyControl === true) {
-            apply(false);
-            return;
-        }
-        var banner = document.getElementById('mutqin-marketing-consent');
-        if (!banner) return;
-        banner.hidden = false;
-        var accept = document.getElementById('mutqin-marketing-consent-accept');
-        var decline = document.getElementById('mutqin-marketing-consent-decline');
-        if (accept) accept.addEventListener('click', function () { apply(true); });
-        if (decline) decline.addEventListener('click', function () { apply(false); });
-    }
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', mountBanner);
-    } else {
-        mountBanner();
-    }
+    window.dispatchEvent(new CustomEvent('mutqin:marketing-consent', {
+        detail: { granted: stored === true }
+    }));
 })();
 </script>
 @endif

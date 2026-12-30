@@ -16575,8 +16575,15 @@ export default {
       const html = document.documentElement
       return body.classList.contains('tools-panel-open')
         || body.classList.contains('modal-open')
+        || body.classList.contains('ask-mutqin-open')
+        || body.classList.contains('session-analysis-modal-open')
+        || body.classList.contains('feedback-modal-open')
+        || html.classList.contains('ask-mutqin-open')
+        || html.classList.contains('session-analysis-modal-open')
         || body.style.overflow === 'hidden'
         || html.style.overflow === 'hidden'
+        || body.style.overflowY === 'hidden'
+        || html.style.overflowY === 'hidden'
         || !!document.querySelector('.offcanvas-backdrop, .modal-backdrop')
     },
 
@@ -16588,10 +16595,13 @@ export default {
 
       document.querySelectorAll('.offcanvas-backdrop, .modal-backdrop').forEach((el) => el.remove())
       this.forceReleaseBodyScrollLock()
-      document.body.classList.remove('modal-open')
+      document.body.classList.remove('modal-open', 'feedback-modal-open')
+      document.documentElement.classList.remove('feedback-modal-open')
       document.body.style.removeProperty('padding-right')
       document.documentElement.style.removeProperty('overflow-y')
       document.body.style.removeProperty('overflow-y')
+      document.documentElement.style.removeProperty('overflow')
+      document.body.style.removeProperty('overflow')
     },
 
     bindStaleScrollLockRelease() {

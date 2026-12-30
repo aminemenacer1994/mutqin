@@ -2967,3 +2967,18 @@ html[data-theme="sepia"] .individual-progress__stat,
 @media (prefers-reduced-motion: reduce) {
   .individual-progress .ip-history__count i { transition: none; }
 }
+
+@media (max-width: 991.98px) {
+  #individual-progress-page,
+  .individual-progress,
+  .individual-mobile,
+  .individual-mobile__hub,
+  .individual-mobile__detail,
+  .individual-mobile__stack {
+    overflow-x: clip !important;
+    overflow-y: visible !important;
+    height: auto !important;
+    max-height: none !important;
+    touch-action: pan-y pinch-zoom;
+  }
+}

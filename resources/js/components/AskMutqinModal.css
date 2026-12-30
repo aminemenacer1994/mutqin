@@ -266,7 +266,7 @@ body.ask-mutqin-open .workspace-shell-progress-pills {
 }
 
 .ask-mutqin-overlay[data-theme="dark"] .ask-mutqin-ayah {
-  background: #26201b;
+  background: linear-gradient(180deg, var(--surface-strong, #1c4538) 0%, var(--surface, #14332c) 100%);
 }
 
 .ask-mutqin-overlay[data-theme="dark"] .ask-mutqin-ayah.is-live {
@@ -1203,6 +1203,7 @@ html body .ask-mutqin-overlay .ask-mutqin-body {
   scrollbar-width: none !important;
   -ms-overflow-style: none !important;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   padding-block: 0.2rem 0.4rem !important;
 }
 
@@ -1544,8 +1545,8 @@ html body .ask-mutqin-overlay .ask-mutqin-footer {
 }
 
 .ask-mutqin-overlay[data-theme="dark"] .ask-mutqin-similar__item {
-  background: color-mix(in srgb, var(--ask-chip, #26201b) 70%, transparent);
-  border-color: color-mix(in srgb, var(--ask-line, #f7eadb) 35%, transparent);
+  background: color-mix(in srgb, var(--surface-strong, #1c4538) 70%, transparent);
+  border-color: color-mix(in srgb, var(--border, rgba(231, 242, 236, 0.16)) 80%, transparent);
 }
 
 .ask-mutqin-ayah__mark {
@@ -1802,12 +1803,12 @@ html body .ask-mutqin-overlay .ask-mutqin-footer {
 }
 
 .ask-mutqin-overlay[data-theme="dark"] .ask-mutqin-multiple__card {
-  background: #26201b;
+  background: var(--surface-strong, #1c4538);
 }
 
 .ask-mutqin-overlay[data-theme="dark"] .ask-mutqin-multiple__card.is-best {
-  background: color-mix(in srgb, var(--ask-accent) 12%, #26201b);
-  border-color: color-mix(in srgb, var(--ask-accent) 78%, #c89a58);
+  background: color-mix(in srgb, var(--ask-accent) 12%, var(--surface-strong, #1c4538));
+  border-color: color-mix(in srgb, var(--ask-accent) 55%, var(--border, rgba(231, 242, 236, 0.16)));
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--ask-accent) 35%, transparent),
     0 8px 18px rgba(0, 0, 0, 0.28);
@@ -1815,8 +1816,8 @@ html body .ask-mutqin-overlay .ask-mutqin-footer {
 
 .ask-mutqin-overlay[data-theme="dark"] .ask-mutqin-multiple__pill {
   background: var(--ask-accent);
-  border-color: color-mix(in srgb, var(--ask-accent) 80%, #fff);
-  color: #1c1814;
+  border-color: transparent;
+  color: var(--text-on-accent, #10211c);
 }
 
 .ask-mutqin-overlay[data-theme="dark"] .ask-mutqin-ayah__bar {
@@ -1936,6 +1937,8 @@ html body .ask-mutqin-overlay .ask-mutqin-footer {
     min-height: 0 !important;
     overflow-x: hidden !important;
     overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
     padding-block: 0.15rem 0.25rem !important;
   }
 

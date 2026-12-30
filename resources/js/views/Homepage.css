@@ -1410,7 +1410,7 @@ html[dir="rtl"] .how__flow-arrow .bi {
 }
 
 .homepage[data-theme="dark"] .how {
-  background: #161310;
+  background: var(--bg, #10241f);
 }
 
 .homepage[data-theme="dark"] .how__path {
@@ -1439,12 +1439,12 @@ html[dir="rtl"] .how__flow-arrow .bi {
 }
 
 .homepage[data-theme="dark"] .features {
-  background: #161310;
+  background: var(--bg, #10241f);
 }
 
 .homepage[data-theme="dark"] .features__item {
-  background: #241f1b;
-  border-color: rgba(255, 255, 255, 0.1);
+  background: var(--surface, #14332c);
+  border-color: var(--border, rgba(231, 242, 236, 0.16));
   box-shadow: none;
 }
 
@@ -2018,7 +2018,7 @@ html[dir="rtl"] .how__flow-arrow .bi {
 }
 
 .homepage[data-theme="dark"] .footer {
-  background: #100e0c;
+  background: var(--bg, #10241f);
 }
 
 .footer__inner {

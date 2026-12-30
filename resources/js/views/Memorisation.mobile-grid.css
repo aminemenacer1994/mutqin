@@ -1422,9 +1422,11 @@
     inline-size: 100%;
     min-block-size: 0;
     padding: 10px var(--mq-mobile-gutter) 14px !important;
-    overflow-x: visible !important;
+    overflow-x: hidden !important;
     overflow-y: auto !important;
     overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
   }
 
   .tools-body > .sheet,
@@ -8731,17 +8733,19 @@ html[data-theme="dark"] body .app .top-card-icon-controls :is(
    explicit overflow-y: visible makes WebKit treat overflow-y as auto and
    creates nested scroll areas in the Mushaf reader. */
 @media (max-width: 767.98px) {
-  html body.memorisation-page:not(.tools-panel-open) {
+  html body.memorisation-page:not(.tools-panel-open):not(.ask-mutqin-open):not(.modal-open):not(.session-analysis-modal-open) {
     overflow-x: clip !important;
     overflow-y: visible !important;
     height: auto !important;
     max-height: none !important;
+    touch-action: pan-y pinch-zoom;
   }
 
-  html:has(body.memorisation-page:not(.tools-panel-open)) {
+  html:has(body.memorisation-page:not(.tools-panel-open):not(.ask-mutqin-open):not(.modal-open):not(.session-analysis-modal-open)) {
     overflow-x: clip !important;
     overflow-y: auto !important;
     -webkit-overflow-scrolling: touch;
+    touch-action: pan-y pinch-zoom;
   }
 
   html body.memorisation-page:not(.tools-panel-open) .app,
@@ -10030,5 +10034,19 @@ html body .app .workspace-recite-dock__button:hover {
 
   .plan-choice-grid {
     grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* Dark mode: mobile ayah pills keep accent fill with on-accent ink. */
+@media (max-width: 767.98px) {
+  html[data-theme="dark"] .app .verses-grid .verse-number,
+  html[data-theme="dark"] .app .verses-grid .verse-number.verse-ayah-pill,
+  html[data-theme="dark"] .verses-grid .verse-number.verse-ayah-pill,
+  [data-theme="dark"] .app .verses-grid .verse-number,
+  [data-theme="dark"] .app .verses-grid .verse-number.verse-ayah-pill {
+    background: #16382f !important;
+    border: 1px solid color-mix(in srgb, var(--accent, #d7ebe0) 28%, transparent) !important;
+    color: var(--text, #e7f2ec) !important;
+    -webkit-text-fill-color: var(--text, #e7f2ec) !important;
   }
 }

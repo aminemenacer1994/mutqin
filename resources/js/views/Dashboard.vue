@@ -3785,6 +3785,7 @@ export default {
     },
   },
   async mounted() {
+    this.releaseDashboardScrollLock()
     this._onEntitlementsRefreshed = () => { this.entitlementTick += 1 }
     window.addEventListener('mutqin:entitlements-refreshed', this._onEntitlementsRefreshed)
     this.initialiseDashboardNavigation()
@@ -4013,6 +4014,7 @@ export default {
       if (pane === 'messages' && !this.messagingEnabled) pane = 'home'
       this.learningSection = studentLearningSectionFromLocation(window.location)
       this.studentPane = pane
+      if (pane === 'progress') this.releaseDashboardScrollLock()
       this.syncProgressSectionFromLocation()
       if (pane === 'progress' || (this.studentPlatform && pane === 'home')) {
         if (this.progressPeriodWindow === 'custom') {
@@ -4822,6 +4824,28 @@ export default {
         return
       }
       this.darkTheme = document.documentElement.getAttribute('data-theme') === 'dark'
+    },
+    releaseDashboardScrollLock() {
+      if (typeof document === 'undefined') return
+      const lockClasses = [
+        'tools-panel-open',
+        'ask-mutqin-open',
+        'session-analysis-modal-open',
+        'dash-drawer-open',
+        'dash-ai-recite-open',
+        'modal-open',
+        'feedback-modal-open',
+      ]
+      for (const cls of lockClasses) {
+        document.body.classList.remove(cls)
+        document.documentElement.classList.remove(cls)
+      }
+      document.body.style.removeProperty('overflow')
+      document.body.style.removeProperty('overflow-y')
+      document.body.style.removeProperty('padding-right')
+      document.documentElement.style.removeProperty('overflow')
+      document.documentElement.style.removeProperty('overflow-y')
+      document.querySelectorAll('.offcanvas-backdrop, .modal-backdrop').forEach((el) => el.remove())
     },
     murajaahStrengthRank(item) {
       const key = String(item?.strength || '').toLowerCase()

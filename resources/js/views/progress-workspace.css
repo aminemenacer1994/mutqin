@@ -26,28 +26,28 @@
   line-height: 1.55;
 }
 [data-theme="dark"] .progress-workspace {
-  --pw-surface: #242823;
-  --pw-soft: #2d322c;
-  --pw-border: #41483f;
-  --pw-text: #f0f3ed;
-  --pw-muted: #b1bcaf;
-  --pw-green: #a2d3b6;
-  --pw-green-soft: #303e33;
-  --pw-amber: #e5bc7c;
-  --pw-amber-soft: #423827;
+  --pw-surface: var(--surface-strong, #1c4538);
+  --pw-soft: var(--surface, #14332c);
+  --pw-border: var(--border-strong, rgba(231, 242, 236, 0.28));
+  --pw-text: var(--text, #e7f2ec);
+  --pw-muted: var(--text-muted, rgba(231, 242, 236, 0.84));
+  --pw-green: var(--accent, #d7ebe0);
+  --pw-green-soft: color-mix(in srgb, var(--accent) 16%, var(--surface-strong, #1c4538));
+  --pw-amber: var(--warning, #f0a06a);
+  --pw-amber-soft: var(--warning-soft, rgba(239, 106, 44, 0.2));
   --pw-blue: #a0bfd8;
-  --pw-blue-soft: #2d3a44;
-  --pw-rose: #e4aaa2;
-  --pw-rose-soft: #43322f;
-  --pw-shadow: 0 2px 10px rgb(0 0 0 / 32%);
+  --pw-blue-soft: color-mix(in srgb, #a0bfd8 16%, var(--surface-strong, #1c4538));
+  --pw-rose: var(--danger, #e08a7c);
+  --pw-rose-soft: var(--danger-soft, rgba(224, 138, 124, 0.18));
+  --pw-shadow: var(--shadow-sm, 0 10px 22px rgba(0, 0, 0, 0.35));
 }
 
 [data-theme="dark"] .progress-workspace .pw-hero {
   border-color: color-mix(in srgb, var(--pw-green) 42%, var(--pw-border));
   background: linear-gradient(
     115deg,
-    color-mix(in srgb, var(--pw-green) 24%, #171c18) 0%,
-    color-mix(in srgb, var(--pw-green) 14%, #1f2621) 100%
+    color-mix(in srgb, var(--accent) 18%, var(--bg, #10241f)) 0%,
+    color-mix(in srgb, var(--surface-strong) 88%, var(--bg, #10241f)) 100%
   );
   box-shadow: 0 8px 28px rgb(0 0 0 / 28%);
 }
@@ -712,4 +712,19 @@ section.progress-workspace .pw-search input[type="search"] { min-width: 0; width
 @media (max-width: 359px) {
   .progress-workspace .pw-heading h1 { font-size: 1.5rem; }
   .progress-workspace .pw-heading p { font-size: .8rem; }
+}
+
+/* Mobile: never trap vertical scroll inside progress panels. */
+@media (max-width: 991.98px) {
+  .progress-workspace,
+  .progress-workspace .pw-page {
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
+    touch-action: pan-y pinch-zoom;
+  }
+
+  .progress-workspace .pw-panel {
+    overflow: visible !important;
+  }
 }

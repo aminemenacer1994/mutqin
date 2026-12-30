@@ -466,3 +466,40 @@
     display: inline-flex;
   }
 }
+
+/* Progress page: keep document scroll unlocked on mobile. */
+@media (max-width: 991.98px) {
+  html:has([data-platform-shell="student"]),
+  html:has(#individual-progress-page),
+  body:has([data-platform-shell="student"]),
+  body:has(#individual-progress-page) {
+    overflow-x: clip !important;
+    overflow-y: auto !important;
+    height: auto !important;
+    max-height: none !important;
+    overscroll-behavior-y: auto;
+    touch-action: pan-y pinch-zoom;
+  }
+
+  [data-platform-shell="student"].learner-workspace.teacher-dashboard,
+  [data-platform-shell="student"] .teacher-dashboard__shell,
+  [data-platform-shell="student"] .teacher-dashboard__main,
+  [data-platform-shell="student"] .teacher-view-stage,
+  [data-platform-shell="student"] .dash-pane,
+  [data-platform-shell="student"] #dash-progress,
+  #individual-progress-page,
+  [data-platform-shell="student"] .progress-workspace,
+  [data-platform-shell="student"] .individual-progress,
+  [data-platform-shell="student"] .individual-mobile {
+    overflow-x: clip !important;
+    overflow-y: visible !important;
+    height: auto !important;
+    max-height: none !important;
+    touch-action: pan-y pinch-zoom;
+  }
+
+  [data-platform-shell="student"] .progress-workspace .pw-page,
+  [data-platform-shell="student"] .progress-workspace .pw-panel {
+    overflow: visible !important;
+  }
+}

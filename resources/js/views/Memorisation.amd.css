@@ -1324,23 +1324,23 @@
 
 [data-theme="dark"] .amd-modal--premium,
 .app[data-theme="dark"] .amd-modal--premium {
-  background: #161310;
-  border-color: rgba(244, 220, 190, 0.14);
+  background: var(--surface-strong, #1c4538);
+  border-color: var(--border, rgba(231, 242, 236, 0.16));
   box-shadow: 0 22px 56px rgba(0, 0, 0, 0.5);
-  color: #f7eee3;
+  color: var(--text, #e7f2ec);
 }
 
 [data-theme="dark"] .amd-header--premium {
-  background: color-mix(in srgb, #1d1915 88%, #000);
-  border-bottom-color: rgba(244, 220, 190, 0.12);
+  background: color-mix(in srgb, var(--surface, #14332c) 88%, #000);
+  border-bottom-color: var(--border, rgba(231, 242, 236, 0.16));
 }
 
 [data-theme="dark"] .amd-title--premium {
-  color: #fafaf9;
+  color: var(--text, #e7f2ec);
 }
 
 [data-theme="dark"] .amd-range--premium {
-  color: #a8a29e;
+  color: var(--text-muted, rgba(231, 242, 236, 0.84));
 }
 
 [data-theme="dark"] .amd-mushaf-shell--premium {
@@ -7367,8 +7367,8 @@ html[data-theme="dark"] body .amd-overlay .amd-footer,
 html[data-theme="dark"] body .amd-overlay .amd-footer.amd-footer--sticky,
 .amd-overlay[data-theme="dark"] .amd-footer,
 .amd-overlay[data-theme="dark"] .amd-footer.amd-footer--sticky {
-  background: #141210 !important;
-  border-color: rgba(244, 220, 190, 0.12) !important;
+  background: var(--bg, #10241f) !important;
+  border-color: var(--border, rgba(231, 242, 236, 0.16)) !important;
 }
 
 html body .amd-overlay .amd-record-btn,
@@ -10537,4 +10537,86 @@ html body .app .workspace-shell-head:not(.is-idle) .workspace-shell-overview-tog
     max-inline-size: 100% !important;
     white-space: normal !important;
   }
+}
+
+/* Dark mode: use the dark ayah-end marker even if overlay theme lags html. */
+html[data-theme="dark"] .amd-overlay .verse-ayah-end-number__img--light,
+.amd-overlay[data-theme="dark"] .verse-ayah-end-number__img--light {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+html[data-theme="dark"] .amd-overlay .verse-ayah-end-number__img--dark,
+.amd-overlay[data-theme="dark"] .verse-ayah-end-number__img--dark {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+  object-position: center center !important;
+  position: absolute !important;
+  inset: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  filter: none !important;
+}
+
+html[data-theme="dark"] body .amd-overlay .amd-footer,
+html[data-theme="dark"] body .amd-overlay .amd-footer.amd-footer--sticky,
+.amd-overlay[data-theme="dark"] .amd-footer,
+.amd-overlay[data-theme="dark"] .amd-footer.amd-footer--sticky {
+  background: var(--bg, #10241f) !important;
+  border-color: var(--border, rgba(231, 242, 236, 0.16)) !important;
+  color: var(--text, #e7f2ec) !important;
+}
+
+/* Dark mode: keep the recitation modal on the forest-green palette. */
+html[data-theme="dark"] .amd-overlay .amd-modal,
+html[data-theme="dark"] .amd-overlay .amd-modal--premium,
+.amd-overlay[data-theme="dark"] .amd-modal,
+.amd-overlay[data-theme="dark"] .amd-modal--premium {
+  background: var(--surface-strong, #1c4538) !important;
+  border-color: var(--border, rgba(231, 242, 236, 0.16)) !important;
+  color: var(--text, #e7f2ec) !important;
+}
+
+html[data-theme="dark"] .amd-overlay .amd-header,
+html[data-theme="dark"] .amd-overlay .amd-header--premium,
+html[data-theme="dark"] .amd-overlay .amd-header--sticky,
+.amd-overlay[data-theme="dark"] .amd-header,
+.amd-overlay[data-theme="dark"] .amd-header--premium,
+.amd-overlay[data-theme="dark"] .amd-header--sticky {
+  background: var(--surface, #14332c) !important;
+  border-bottom-color: var(--border, rgba(231, 242, 236, 0.16)) !important;
+  color: var(--text, #e7f2ec) !important;
+}
+
+html[data-theme="dark"] .amd-overlay .amd-body,
+html[data-theme="dark"] .amd-overlay .amd-body--scroll,
+.amd-overlay[data-theme="dark"] .amd-body,
+.amd-overlay[data-theme="dark"] .amd-body--scroll {
+  background: var(--surface-strong, #1c4538) !important;
+  color: var(--text, #e7f2ec) !important;
+}
+
+html[data-theme="dark"] .amd-overlay .amd-mushaf-shell,
+html[data-theme="dark"] .amd-overlay .amd-mushaf-shell--premium,
+html[data-theme="dark"] .amd-overlay .amd-mushaf-shell--primary,
+.amd-overlay[data-theme="dark"] .amd-mushaf-shell,
+.amd-overlay[data-theme="dark"] .amd-mushaf-shell--premium,
+.amd-overlay[data-theme="dark"] .amd-mushaf-shell--primary {
+  background: var(--bg, #10241f) !important;
+  border-color: var(--border, rgba(231, 242, 236, 0.16)) !important;
+}
+
+html[data-theme="dark"] .amd-overlay .amd-title--premium,
+html[data-theme="dark"] .amd-overlay .amd-range--premium,
+.amd-overlay[data-theme="dark"] .amd-title--premium,
+.amd-overlay[data-theme="dark"] .amd-range--premium {
+  color: var(--text, #e7f2ec) !important;
 }

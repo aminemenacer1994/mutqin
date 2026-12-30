@@ -26,12 +26,21 @@ export default {
     initialTab(value) { this.tab = this.normalizeTab(value) },
   },
   mounted() {
+    this.releaseDocumentScroll()
     this.readLocation()
     this.load()
     window.addEventListener('popstate', this.onHistoryChange)
   },
   beforeUnmount() { this.requestId++; window.removeEventListener('popstate', this.onHistoryChange) },
   methods: {
+    releaseDocumentScroll() {
+      if (typeof document === 'undefined') return
+      document.body.style.removeProperty('overflow')
+      document.body.style.removeProperty('overflow-y')
+      document.documentElement.style.removeProperty('overflow')
+      document.documentElement.style.removeProperty('overflow-y')
+      document.body.classList.remove('modal-open', 'tools-panel-open', 'ask-mutqin-open')
+    },
     normalizeTab(value) {
       const map = { overview: 'learning', memorisation: 'learning', revision: 'learning', learning: 'learning', ai: 'recitation', 'ai-recite': 'recitation', weak: 'recitation', 'weak-areas': 'recitation', recitation: 'recitation', analytics: 'insights', achievements: 'insights', insights: 'insights' }
       return map[value] || 'learning'
