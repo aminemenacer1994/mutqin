@@ -2428,7 +2428,7 @@ body.dash-drawer-open {
   --dash-ink: var(--text, #1f1a17);
   --dash-muted: color-mix(in srgb, var(--text-muted, #6b5c4f) 92%, var(--text, #1f1a17));
   --dash-accent: var(--accent);
-  --dash-accent-strong: var(--accent-strong, #7a5228);
+  --dash-accent-strong: var(--accent-strong, #10241f);
   --dash-accent-light: var(--accent-light, #f3e4d4);
   --dash-border: rgba(78, 58, 38, 0.14);
   --dash-border-strong: rgba(78, 58, 38, 0.22);

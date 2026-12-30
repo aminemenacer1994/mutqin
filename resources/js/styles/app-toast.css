@@ -53,7 +53,7 @@ body:has(.user-dashboard:not(.teacher-dashboard)) {
 
 .app-toast--info {
   border-color: color-mix(in srgb, var(--accent, #16382f) 42%, var(--border));
-  background: color-mix(in srgb, var(--accent-light, rgba(139, 94, 60, 0.12)) 72%, var(--surface-strong, #f6f7f6));
+  background: color-mix(in srgb, var(--accent-light, rgba(22, 56, 47, 0.12)) 72%, var(--surface-strong, #f6f7f6));
 }
 
 .app-toast--warning {
@@ -80,7 +80,7 @@ body:has(.user-dashboard:not(.teacher-dashboard)) {
 }
 
 .app-toast--info .app-toast__icon {
-  color: var(--accent-strong, #765035);
+  color: var(--accent-strong, #10241f);
 }
 
 .app-toast--warning .app-toast__icon {

@@ -14,7 +14,7 @@ const PAGE = {
 const COLORS = {
   ink: [28, 25, 23],
   muted: [107, 99, 90],
-  accent: [139, 94, 60],
+  accent: [22, 56, 47],
   line: [210, 200, 185],
   soft: [247, 243, 236],
 }
@@ -129,7 +129,7 @@ function heatmapToImage(points) {
   if (!context) return null
   context.scale(scale, scale)
   const maximum = Math.max(1, ...points.map((row) => Number(row.activity) || 0))
-  const colors = ['#e8e2d7', '#d8c6ad', '#bd9b73', '#9b704d', '#765035']
+  const colors = ['#e7f0ea', '#c5d9cd', '#8fbfa4', '#3d6b56', '#16382f']
   points.forEach((row, index) => {
     const x = Math.floor(index / 7) * (cell + gap)
     const y = (index % 7) * (cell + gap)

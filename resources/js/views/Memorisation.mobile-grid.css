@@ -3502,7 +3502,7 @@
     min-block-size: 0;
     padding: 0.55rem 0.75rem !important;
     border: 0;
-    border-bottom: 1px solid color-mix(in srgb, var(--border, rgba(120, 78, 40, 0.2)) 70%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--border, rgba(20, 51, 44, 0.2)) 70%, transparent);
     background: transparent;
     color: var(--text);
     text-align: start;
@@ -4368,7 +4368,7 @@ html[data-theme="dark"] .workspace-shell-actions .action-buttons-group .post-ses
     justify-content: center !important;
     font-size: 0.95rem !important;
     line-height: 1 !important;
-    color: var(--ai-recite-icon, #8a5a32) !important;
+    color: var(--ai-recite-icon, var(--accent)) !important;
   }
 
   .app .workspace-shell .workspace-ai-cta-pair .workspace-ai-recite-cta {
@@ -6177,7 +6177,7 @@ html[data-theme="dark"] .workspace-shell-actions .action-buttons-group .post-ses
   .app .main.mushaf-mode-active .mushaf-shell,
 .main.mushaf-mode-active .mushaf-shell {
     border-radius: 18px !important;
-    border-inline: 1px solid var(--border, rgba(120, 78, 40, 0.18)) !important;
+    border-inline: 1px solid var(--border, rgba(20, 51, 44, 0.18)) !important;
   }
 
   .app .main.mushaf-mode-active .madani-page-sheet,
@@ -7877,8 +7877,8 @@ html[data-theme="dark"] .app .tools-body .sheet--setup > .sheet-section,
 
   html body .app .workspace-shell .top-card-session-cluster .workspace-ai-recite-cta {
     border-radius: 50% !important;
-    border-color: var(--ai-recite-border, #b8894f) !important;
-    color: var(--ai-recite-icon, #6b4a2e) !important;
+    border-color: var(--ai-recite-border, var(--accent)) !important;
+    color: var(--ai-recite-icon, var(--accent-strong)) !important;
   }
 }
 
@@ -8170,9 +8170,9 @@ html body .app .top-card-icon-controls :is(
   max-height: 40px !important;
   padding: 0 !important;
   border-radius: 999px !important;
-  border: 1px solid color-mix(in srgb, #8a5a32 32%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent) !important;
   background: #fff !important;
-  color: #8a5a32 !important;
+  color: var(--accent) !important;
   box-shadow: none !important;
   outline: none !important;
   transform: none !important;
@@ -8193,8 +8193,8 @@ html body .app .top-card-icon-controls :is(
 ).active,
 html body .app .top-card-icon-controls .view-mode-btn.active {
   background: #fff !important;
-  color: #8a5a32 !important;
-  border-color: color-mix(in srgb, #8a5a32 48%, transparent) !important;
+  color: var(--accent) !important;
+  border-color: color-mix(in srgb, var(--accent) 48%, transparent) !important;
   box-shadow: none !important;
   transform: none !important;
 }
@@ -8486,8 +8486,8 @@ html[data-theme="dark"] body .app .top-card-icon-controls :is(
     margin: 0 !important;
     overflow: hidden !important;
     border-radius: 50% !important;
-    border: 1.5px solid var(--ai-recite-border, #b8894f) !important;
-    color: var(--ai-recite-icon, #6b4a2e) !important;
+    border: 1.5px solid var(--ai-recite-border, var(--accent)) !important;
+    color: var(--ai-recite-icon, var(--accent-strong)) !important;
   }
 
   html body .app .workspace-shell .top-card-session-cluster :is(

@@ -41,7 +41,7 @@ class ArticlesPageTest extends TestCase
         $this->assertStringContainsString(SeoCatalog::absoluteUrl('/articles', 'marketing'), $html);
         $this->assertStringContainsString('BreadcrumbList', $html);
         $this->assertStringNotContainsString('<a class="nav-link nav-link-guides', $html);
-        $this->assertStringNotContainsString('<a class="nav-link nav-link-features', $html);
+        $this->assertStringContainsString('<a class="nav-link nav-link-features', $html);
         $this->assertStringNotContainsString('data-tour="nav-dashboard"', $html);
     }
 
@@ -102,7 +102,7 @@ class ArticlesPageTest extends TestCase
         $this->get('/articles/not-a-real-article')->assertNotFound();
     }
 
-    public function test_donate_articles_and_how_it_works_stay_out_of_navbar_when_enabled(): void
+    public function test_donate_and_articles_stay_out_of_navbar_while_how_it_works_stays_visible(): void
     {
         $this->enableDonation();
 
@@ -112,9 +112,9 @@ class ArticlesPageTest extends TestCase
 
         $this->assertStringNotContainsString('<a class="nav-link nav-link-guides', $html);
         $this->assertStringNotContainsString('<a class="nav-link nav-link-donate', $html);
-        $this->assertStringNotContainsString('<a class="nav-link nav-link-features', $html);
+        $this->assertStringContainsString('<a class="nav-link nav-link-features', $html);
         $this->assertStringNotContainsString('>Articles</strong>', $html);
-        $this->assertStringNotContainsString('>How it works</strong>', $html);
+        $this->assertStringContainsString('>How it works</strong>', $html);
     }
 
     public function test_articles_are_hidden_from_nav_sitemap_and_routes_when_disabled(): void
@@ -136,6 +136,6 @@ class ArticlesPageTest extends TestCase
         $html = $this->get('/')->assertOk()->getContent();
         $this->assertStringNotContainsString('<a class="nav-link nav-link-guides', $html);
         $this->assertStringNotContainsString('>Articles</strong>', $html);
-        $this->assertStringNotContainsString('>How it works</strong>', $html);
+        $this->assertStringContainsString('>How it works</strong>', $html);
     }
 }

@@ -67,7 +67,7 @@
   font-weight: 700;
   line-height: 1;
   background: color-mix(in srgb, var(--accent, #16382f) 16%, #eae7e1);
-  color: var(--accent-strong, #765035);
+  color: var(--accent-strong, #10241f);
 }
 
 .mutqin-profile-avatar--sm {

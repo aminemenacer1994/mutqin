@@ -239,12 +239,12 @@ export default {
   padding: 0.95rem 1rem;
   border-radius: 0.75rem;
   border: 1px solid color-mix(in srgb, var(--accent, #16382f) 28%, var(--referral-line));
-  background: color-mix(in srgb, var(--accent-light, rgba(139, 94, 60, 0.12)) 65%, var(--referral-panel));
+  background: color-mix(in srgb, var(--accent-light, rgba(22, 56, 47, 0.12)) 65%, var(--referral-panel));
 }
 
 .referral__reward-kicker {
   margin: 0;
-  color: var(--accent-strong, #765035);
+  color: var(--accent-strong, #10241f);
   font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -315,7 +315,7 @@ export default {
   display: grid;
   place-items: center;
   background: color-mix(in srgb, var(--accent, #16382f) 14%, var(--referral-panel));
-  color: var(--accent-strong, #765035);
+  color: var(--accent-strong, #10241f);
   font-size: 0.72rem;
   font-weight: 700;
 }
@@ -363,7 +363,7 @@ export default {
   min-width: 5.5rem;
   border-radius: 0.6rem;
   border: 1px solid color-mix(in srgb, var(--accent, #16382f) 42%, transparent);
-  background: linear-gradient(135deg, var(--accent, #16382f), var(--accent-strong, #765035));
+  background: linear-gradient(135deg, var(--accent, #16382f), var(--accent-strong, #10241f));
   color: #fff;
   padding: 0.65rem 1rem;
   font-size: 0.9rem;

@@ -277,7 +277,7 @@ const MadaniSpread = lazyPage(
 );
 const Homepage = lazyPage(
     () => import(/* webpackChunkName: "homepage" */ './views/Homepage.vue'),
-    { feature: 'homepage' }
+    { feature: 'homepage', delay: 0 }
 );
 const Mutqin20Landing = lazyPage(
     () => import(/* webpackChunkName: "mutqin20-landing" */ './views/Mutqin20Landing.vue'),

@@ -69,6 +69,7 @@ export default {
     const scrollLinks = computed(() => [
       { id: 'product', href: '#product-explorer', label: t('homepage.preview.nav.product') },
       { id: 'demo', href: '#sandbox', label: t('homepage.preview.nav.demo') },
+      { id: 'how', href: '/features', label: t('homepage.footer.howItWorks') },
       { id: 'pricing', href: '#pricing', label: t('homepage.footer.pricing') },
       { id: 'faq', href: '#faq', label: t('homepage.footer.faq') },
     ]);

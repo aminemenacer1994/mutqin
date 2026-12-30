@@ -1910,7 +1910,7 @@
 .amd-record-btn:focus-visible {
   outline: 3px solid var(--focus-ring-color, var(--accent));
   outline-offset: 3px;
-  box-shadow: var(--ring, 0 0 0 3px rgba(139, 94, 60, 0.48));
+  box-shadow: var(--ring, 0 0 0 3px rgba(22, 56, 47, 0.48));
 }
 
 @media (max-width: 560px) {
@@ -4831,8 +4831,8 @@
 }
 
 @keyframes amd-record-pulse {
-  0%, 100% { box-shadow: 0 3px 10px rgba(139, 94, 60, 0.2); }
-  50% { box-shadow: 0 4px 14px rgba(139, 94, 60, 0.32); }
+  0%, 100% { box-shadow: 0 3px 10px rgba(22, 56, 47, 0.2); }
+  50% { box-shadow: 0 4px 14px rgba(22, 56, 47, 0.32); }
 }
 
 .amd-complete--handoff {
@@ -6654,11 +6654,11 @@ html[data-theme="dark"] .post-session-simple .post-session-simple__backdrop {
     margin: 0 !important;
     overflow: hidden !important;
     border-radius: 50% !important;
-    border: 1.5px solid var(--ai-recite-border, #b8894f) !important;
+    border: 1.5px solid var(--ai-recite-border, var(--accent)) !important;
     background:
       radial-gradient(circle at 32% 28%, var(--ai-recite-highlight, rgba(255, 252, 246, 0.88)), transparent 58%),
       linear-gradient(180deg, var(--ai-recite-bg, #f6efe4), var(--ai-recite-bg-deep, #e8d6ba)) !important;
-    color: var(--ai-recite-icon, #6b4a2e) !important;
+    color: var(--ai-recite-icon, var(--accent-strong)) !important;
   }
 }
 
@@ -7708,7 +7708,7 @@ html body .app .top-card-icon-controls .top-card-fullscreen-trigger.is-featured 
       color-mix(in srgb, var(--accent, #245c40) 12%, #fff8f0)
     ) !important;
   border: 1.5px solid color-mix(in srgb, var(--accent, #245c40) 48%, transparent) !important;
-  color: var(--accent-strong, #8a5a2b) !important;
+  color: var(--accent-strong, #10241f) !important;
   box-shadow:
     0 1px 0 color-mix(in srgb, #ffffff 70%, transparent) inset,
     0 4px 12px color-mix(in srgb, var(--accent, #245c40) 22%, transparent) !important;
@@ -7764,8 +7764,8 @@ html body .app .top-card-icon-controls .top-card-fullscreen-trigger.is-featured:
       color-mix(in srgb, var(--accent, #245c40) 32%, #ffffff),
       color-mix(in srgb, var(--accent, #245c40) 18%, #fff3e6)
     ) !important;
-  border-color: color-mix(in srgb, var(--accent-strong, #8a5a2b) 55%, transparent) !important;
-  color: var(--accent-strong, #6f4520) !important;
+  border-color: color-mix(in srgb, var(--accent-strong, #10241f) 55%, transparent) !important;
+  color: var(--accent-strong, #10241f) !important;
   box-shadow:
     0 1px 0 color-mix(in srgb, #ffffff 75%, transparent) inset,
     0 6px 16px color-mix(in srgb, var(--accent, #245c40) 30%, transparent),
@@ -8590,8 +8590,8 @@ html body .app .workspace-shell .top-card-session-actions.has-paired-actions:not
     max-height: 34px !important;
     flex: 0 0 34px !important;
     background: #fff !important;
-    border: 1px solid color-mix(in srgb, #8a5a32 34%, transparent) !important;
-    color: #6f4520 !important;
+    border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent) !important;
+    color: var(--accent-strong) !important;
     box-shadow: none !important;
   }
 
@@ -9789,24 +9789,39 @@ html body .app .tools-body .sheet--setup .session-range-preset--windows {
 }
 
 html body .app .tools-body .sheet--setup .session-range-preset--windows .session-range-preset__option {
-  min-height: 44px !important;
-  border: 1px solid var(--controls-border, var(--border)) !important;
-  border-radius: var(--controls-inner-radius, 12px) !important;
+  min-height: 40px !important;
+  border: 1px solid color-mix(in srgb, var(--controls-border, var(--border)) 88%, transparent) !important;
+  border-radius: 10px !important;
   background: var(--controls-field, transparent) !important;
   color: var(--controls-text, var(--text)) !important;
-  font-size: 0.82rem !important;
-  font-weight: 650 !important;
-  line-height: 1.2 !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
   text-align: center !important;
   white-space: normal !important;
   box-shadow: none !important;
 }
 
 html body .app .tools-body .sheet--setup .session-range-preset--windows .session-range-preset__option.is-selected {
-  border-color: var(--controls-accent, var(--accent)) !important;
-  background: color-mix(in srgb, var(--controls-accent, var(--accent)) 14%, var(--controls-field, var(--surface, #fff))) !important;
+  border-color: color-mix(in srgb, var(--controls-accent, var(--accent)) 55%, var(--controls-border, var(--border))) !important;
+  background: color-mix(in srgb, var(--controls-accent, var(--accent)) 10%, var(--controls-field, var(--surface, #fff))) !important;
   color: var(--accent-strong, var(--accent)) !important;
-  box-shadow: inset 0 0 0 1px var(--controls-accent, var(--accent)) !important;
+  box-shadow: none !important;
+  font-weight: 650 !important;
+}
+
+html body .app .tools-body .sheet--setup .session-range-block .session-range-inputs {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important;
+  align-items: center !important;
+  gap: 0.45rem !important;
+  width: 100% !important;
+}
+
+html body .app .tools-body .sheet--setup .session-range-block .session-range-sep {
+  font-size: 0.74rem !important;
+  font-weight: 600 !important;
+  color: var(--text-muted, var(--muted)) !important;
 }
 
 /* Memorise / revise / recitation setup: one card and one choice style. */
@@ -10168,11 +10183,11 @@ html body .app .workspace-shell-progress-pill {
   max-width: none !important;
   margin: 0 !important;
   padding: 0.18rem 0.46rem !important;
-  border: 1px solid rgba(90, 68, 48, 0.32) !important;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border)) !important;
   border-radius: 999px !important;
-  background: rgba(120, 90, 60, 0.08) !important;
-  color: #4a3c30 !important;
-  -webkit-text-fill-color: #4a3c30 !important;
+  background: color-mix(in srgb, var(--accent-light) 80%, var(--surface)) !important;
+  color: var(--accent-strong) !important;
+  -webkit-text-fill-color: var(--accent-strong) !important;
   font-size: 0.64rem !important;
   font-weight: 650 !important;
   line-height: 1.1 !important;

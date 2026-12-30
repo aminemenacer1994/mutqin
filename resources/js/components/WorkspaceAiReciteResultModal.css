@@ -572,7 +572,7 @@ html body .workspace-recite-result--refresh .post-session-simple__footer {
   justify-content: space-between;
   gap: 1rem;
   padding: 0.9rem 1rem;
-  border: 1px solid rgba(139, 94, 60, 0.2);
+  border: 1px solid rgba(22, 56, 47, 0.2);
   border-radius: 0.9rem;
   background: linear-gradient(110deg, rgba(246, 238, 225, 0.92), rgba(255, 252, 247, 0.96));
   color: var(--wrr-ink);
@@ -611,7 +611,7 @@ html body .workspace-recite-result--refresh .post-session-simple__footer {
   margin-inline-start: 0.4rem;
   padding: 0.2rem 0.45rem;
   border-radius: 999px;
-  background: rgba(139, 94, 60, 0.1);
+  background: rgba(22, 56, 47, 0.1);
   color: #765033;
   font-size: 0.68rem;
   font-weight: 600;
@@ -1132,9 +1132,9 @@ html body .post-session-simple.workspace-recite-result.workspace-recite-result--
 
 html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .wrr-reference-audio {
   display: block;
-  width: min(100%, 21rem);
-  height: 34px;
-  margin-inline-start: auto;
+  width: 100%;
+  max-width: 100%;
+  margin: 0.35rem 0 0;
 }
 
 @media (max-width: 520px) {
@@ -1261,96 +1261,70 @@ html body .post-session-simple.post-session-simple--premium.workspace-recite-res
   border-inline-end: 0 !important;
 }
 
-/* Rounded, calm result cards with a clear reading scale. */
+/* Final scale — compact header, readable body, no oversized cards. */
 html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__dialog,
-html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__dialog--lg {
-  width: min(78rem, calc(100vw - 4rem)) !important;
-  max-width: min(78rem, calc(100vw - 4rem)) !important;
-  border-radius: 1.5rem !important;
-  overflow: hidden;
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__dialog--lg,
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh.post-session-simple--premium .post-session-simple__dialog,
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh.post-session-simple--premium .post-session-simple__dialog--lg {
+  width: min(48rem, calc(100vw - 2rem)) !important;
+  max-width: min(48rem, calc(100vw - 2rem)) !important;
+  max-height: min(90dvh, 52rem) !important;
+  border-radius: 1.1rem !important;
 }
 
 html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__title {
-  font-size: clamp(1.45rem, 2.2vw, 2rem) !important;
-  line-height: 1.15 !important;
-  font-weight: 750 !important;
-  letter-spacing: -0.035em;
+  font-size: 1.05rem !important;
+  line-height: 1.25 !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.02em !important;
 }
 
 html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__subtitle {
-  margin-top: 0.35rem !important;
-  font-size: 1rem !important;
-  line-height: 1.45 !important;
+  margin-top: 0.2rem !important;
+  font-size: 0.8rem !important;
+  line-height: 1.35 !important;
+}
+
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__outcome-title {
+  font-size: 1.15rem !important;
+  line-height: 1.22 !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.02em !important;
 }
 
 html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .wrr-hero--editorial,
 html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__outcome--hero {
-  padding: 1.35rem 1.5rem !important;
-  border: 1px solid rgba(112, 83, 60, 0.18) !important;
-  border-radius: 1.25rem !important;
-  background: linear-gradient(145deg, #fffdf9 0%, #f8f2e9 100%) !important;
-  box-shadow: 0 8px 24px rgba(67, 47, 30, 0.055) !important;
-}
-
-html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__outcome-title {
-  margin-top: 0.35rem !important;
-  font-size: clamp(1.55rem, 3vw, 2.2rem) !important;
-  line-height: 1.12 !important;
-  font-weight: 750 !important;
-  letter-spacing: -0.04em;
-}
-
-html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__outcome-copy,
-html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__why-block {
-  font-size: 1rem !important;
-  line-height: 1.55 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
 }
 
 html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__outcome-chip {
-  min-height: 5.25rem;
-  padding: 0.85rem 1rem !important;
-  border: 1px solid rgba(112, 83, 60, 0.16) !important;
-  border-radius: 1rem !important;
-  background: rgba(255, 253, 249, 0.9) !important;
+  min-height: 0 !important;
+  padding: 0.55rem 0.45rem !important;
 }
 
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__outcome-chip-value,
 html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__outcome-chip strong {
-  font-size: 1.15rem !important;
-  line-height: 1.25 !important;
+  font-size: 0.82rem !important;
 }
 
-html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__section-kicker,
-html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__outcome-chip-label {
-  font-size: 0.78rem !important;
-  line-height: 1.35 !important;
-  letter-spacing: 0.035em;
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .wrr-reference-audio {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 0.4rem 0 0;
 }
 
-html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__ai-details-toggle {
-  min-height: 3rem;
-  padding: 0.65rem 0.9rem !important;
-  border: 1px solid rgba(112, 83, 60, 0.17) !important;
-  border-radius: 0.9rem !important;
-  background: #fffdf9 !important;
-  font-size: 0.95rem !important;
-  font-weight: 650 !important;
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .wrr-reference-audio .sa-ov__player {
+  width: 100%;
 }
 
-html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__ai-details-body {
-  margin-top: 0.65rem !important;
-  padding: 1rem !important;
-  border: 1px solid rgba(112, 83, 60, 0.14) !important;
-  border-radius: 1rem !important;
-  background: #fffdf9 !important;
-}
-
-html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh[data-theme="dark"] .wrr-hero--editorial,
-html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh[data-theme="dark"] .post-session-simple__outcome--hero,
-html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh[data-theme="dark"] .post-session-simple__outcome-chip,
-html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh[data-theme="dark"] .post-session-simple__ai-details-toggle,
-html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh[data-theme="dark"] .post-session-simple__ai-details-body {
-  border-color: rgba(230, 208, 181, 0.18) !important;
-  background: linear-gradient(145deg, #2a241f 0%, #25201c 100%) !important;
+html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__btn {
+  min-height: 2.35rem !important;
+  font-size: 0.85rem !important;
 }
 
 @media (max-width: 520px) {
@@ -1358,12 +1332,5 @@ html body .post-session-simple.workspace-recite-result.workspace-recite-result--
   html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__dialog--lg {
     width: calc(100vw - 1rem) !important;
     max-width: calc(100vw - 1rem) !important;
-    border-radius: 1.1rem !important;
-  }
-
-  html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .wrr-hero--editorial,
-  html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__outcome--hero {
-    padding: 1rem !important;
-    border-radius: 1rem !important;
   }
 }

@@ -2085,6 +2085,12 @@
           justify-content: center;
         }
 
+        body.memorisation-page > .countdown-overlay {
+          background: rgba(14, 20, 18, 0.9);
+          backdrop-filter: blur(14px);
+          -webkit-backdrop-filter: blur(14px);
+        }
+
         body.memorisation-page > .countdown-overlay[data-theme="dark"],
         html[data-theme="dark"] body.memorisation-page > .countdown-overlay {
           background: rgba(6, 5, 4, 0.94);
@@ -2092,15 +2098,26 @@
           -webkit-backdrop-filter: blur(16px);
         }
 
+        body.memorisation-page > .countdown-overlay .countdown-number,
+        html[data-theme="dark"] body.memorisation-page > .countdown-overlay .countdown-number {
+          color: var(--accent-strong, var(--accent));
+          text-shadow: 0 0 40px color-mix(in srgb, var(--accent) 55%, transparent), 0 4px 24px rgba(0, 0, 0, 0.45);
+        }
+
         body.memorisation-page > .countdown-overlay[data-theme="dark"] .countdown-number,
         html[data-theme="dark"] body.memorisation-page > .countdown-overlay .countdown-number {
           color: var(--accent-strong, #e0b47e);
-          text-shadow: 0 0 40px rgba(208, 160, 107, 0.55), 0 4px 24px rgba(0, 0, 0, 0.45);
         }
 
-        body.memorisation-page > .countdown-overlay[data-theme="dark"] .countdown-text,
+        body.memorisation-page > .countdown-overlay .countdown-text,
         html[data-theme="dark"] body.memorisation-page > .countdown-overlay .countdown-text {
           color: rgba(244, 237, 228, 0.94);
+        }
+
+        body.memorisation-page > .countdown-overlay .countdown-play-now {
+          border: 1px solid color-mix(in srgb, var(--accent) 38%, rgba(255, 255, 255, 0.22));
+          background: color-mix(in srgb, var(--accent) 16%, rgba(255, 255, 255, 0.06));
+          color: rgba(255, 252, 247, 0.96);
         }
 
         [data-theme="dark"] .app .main.mushaf-mode-active .mushaf-shell,
@@ -8782,6 +8799,13 @@
                                 <i class="bi bi-chevron-right nav-link-chevron d-lg-none" aria-hidden="true"></i>
                             </a>
                             @endunless
+                            @if (\App\Support\HowItWorksVisibility::enabled())
+                            <a class="nav-link nav-link-features {{ request()->routeIs('seo.launch.features', 'seo.launch.features.*') ? 'active' : '' }}" href="{{ route('seo.launch.features') }}" @if (request()->routeIs('seo.launch.features', 'seo.launch.features.*')) aria-current="page" @endif>
+                                <i class="bi bi-play-circle nav-link-icon" aria-hidden="true"></i>
+                                <span class="nav-link-copy"><strong data-i18n="features">{{ __('ui.features') }}</strong><small class="d-lg-none">{{ __('ui.nav_features_sub') }}</small></span>
+                                <i class="bi bi-chevron-right nav-link-chevron d-lg-none" aria-hidden="true"></i>
+                            </a>
+                            @endif
                         </div>
                     </div>
 
@@ -9742,7 +9766,7 @@ body.session-analysis-modal-open {
   align-items: center;
   padding: 0.22rem 0.6rem;
   border-radius: 999px;
-  background: rgba(139, 94, 60, 0.1);
+  background: rgba(22, 56, 47, 0.1);
   color: #6d4d33;
   font-size: 0.75rem;
   font-weight: 650;
@@ -13589,9 +13613,9 @@ body.session-analysis-modal-open {
       margin: 0 !important;
       padding: 0 !important;
       border-radius: 999px !important;
-      border: 1px solid color-mix(in srgb, #8a5a32 34%, transparent) !important;
+      border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent) !important;
       background: #fff !important;
-      color: #6f4520 !important;
+      color: var(--accent-strong) !important;
       box-shadow: none !important;
       transform: none !important;
       display: inline-flex !important;

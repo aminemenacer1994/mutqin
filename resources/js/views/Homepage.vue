@@ -69,8 +69,8 @@
                 v-if="showStartMemorisationCta"
                 :href="primaryCta.href"
                 class="btn btn--primary"
-                data-public-register="1"
-                @click="onSeoCta(primaryCta.destination, primaryCta.href, primaryCta.label)"
+                :data-public-register="primaryCta.destination === 'registration' ? '1' : null"
+                @click="onPrimaryCtaClick"
               >
                 <i class="bi bi-play-circle-fill" aria-hidden="true"></i>
                 {{ primaryCta.label }}
@@ -426,6 +426,79 @@
             <p>{{ mode.description }}</p>
             <span class="practice-types__cue">{{ mode.cue }}</span>
           </article>
+        </div>
+      </div>
+    </section>
+
+    <section v-if="!landingPreview" id="how-it-works" class="how" aria-labelledby="how-title">
+      <div class="wrap">
+        <header id="first-session" class="section-head" data-reveal>
+          <p class="section-kicker">{{ t('homepage.how.kicker') }}</p>
+          <h2 id="how-title" class="section-title">{{ t('homepage.how.title') }}</h2>
+          <p class="section-sub">{{ t('homepage.how.subtitle') }}</p>
+        </header>
+
+        <div class="how__access" data-reveal>
+          <figure class="how__visual">
+            <div class="device device--demo">
+              <div class="device__island" aria-hidden="true"></div>
+              <div class="device__screen">
+                <img
+                  class="shot demo__shot"
+                  src="/images/landing/2026-11-session-practice.jpg"
+                  :alt="t('homepage.how.visualAlt')"
+                  width="446"
+                  height="930"
+                  loading="lazy"
+                  decoding="async"
+                >
+              </div>
+            </div>
+          </figure>
+
+          <div class="how__paths">
+            <article
+              v-for="path in howAccessPaths"
+              :key="path.id"
+              class="how__path"
+            >
+              <ol class="how__flow" :aria-label="path.ariaLabel">
+                <li class="how__flow-step how__flow-step--start">{{ path.start }}</li>
+                <li class="how__flow-arrow" aria-hidden="true"><i class="bi bi-arrow-right"></i></li>
+                <li class="how__flow-step how__flow-step--end">{{ path.end }}</li>
+              </ol>
+              <p class="how__path-body">{{ path.body }}</p>
+              <a
+                :href="path.href"
+                class="btn"
+                :class="path.primary ? 'btn--primary' : 'btn--secondary'"
+                :data-public-register="path.register ? '1' : null"
+                @click="path.onClick"
+              >
+                {{ path.cta }}
+              </a>
+            </article>
+          </div>
+        </div>
+
+        <div class="how__cta hero__actions" data-reveal>
+          <a
+            v-if="showStartMemorisationCta"
+            :href="primaryCta.href"
+            class="btn btn--primary"
+            :data-public-register="primaryCta.destination === 'registration' ? '1' : null"
+            @click="onPrimaryCtaClick"
+          >
+            <i class="bi bi-play-circle-fill" aria-hidden="true"></i>
+            {{ primaryCta.label }}
+          </a>
+          <a
+            class="btn btn--secondary"
+            href="/features"
+          >
+            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            {{ t('homepage.hero.seeFirstSession') }}
+          </a>
         </div>
       </div>
     </section>
@@ -816,80 +889,6 @@ export default {
     let featuresCarousel = null;
     let featuresMobileMq = null;
     let featuresCarouselSlideHandler = null;
-    const demoPlaying = ref(false);
-    const demoActiveIndex = ref(0);
-    const demoProgress = ref(0);
-    const DEMO_STEP_MS = 3800;
-    let demoTimer = null;
-
-    const demoSteps = computed(() => {
-      void locale.value;
-      return [
-        {
-          id: 'setup',
-          image: '/images/landing/2026-11-session-setup.jpg',
-          label: t('homepage.pipelineDemo.steps.setup.label'),
-          text: t('homepage.pipelineDemo.steps.setup.text'),
-        },
-        {
-          id: 'practise',
-          image: '/images/landing/2026-11-session-practice.jpg',
-          label: t('homepage.pipelineDemo.steps.practise.label'),
-          text: t('homepage.pipelineDemo.steps.practise.text'),
-        },
-        {
-          id: 'check',
-          image: '/images/landing/2026-11-recite-active.jpg',
-          label: t('homepage.pipelineDemo.steps.check.label'),
-          text: t('homepage.pipelineDemo.steps.check.text'),
-        },
-      ];
-    });
-
-    const syncDemoProgress = () => {
-      const total = demoSteps.value.length || 1;
-      demoProgress.value = ((demoActiveIndex.value + 1) / total) * 100;
-    };
-    syncDemoProgress();
-
-    const clearDemoTimer = () => {
-      if (demoTimer) {
-        window.clearInterval(demoTimer);
-        demoTimer = null;
-      }
-    };
-
-    const tickDemo = () => {
-      demoActiveIndex.value = (demoActiveIndex.value + 1) % demoSteps.value.length;
-      syncDemoProgress();
-    };
-
-    const startDemoPlayback = () => {
-      clearDemoTimer();
-      demoPlaying.value = true;
-      syncDemoProgress();
-      demoTimer = window.setInterval(tickDemo, DEMO_STEP_MS);
-    };
-
-    const stopDemoPlayback = () => {
-      clearDemoTimer();
-      demoPlaying.value = false;
-    };
-
-    const toggleDemoPlayback = () => {
-      if (demoPlaying.value) stopDemoPlayback();
-      else startDemoPlayback();
-    };
-
-    const seekDemoStep = (idx) => {
-      demoActiveIndex.value = idx;
-      syncDemoProgress();
-      if (demoPlaying.value) {
-        clearDemoTimer();
-        demoTimer = window.setInterval(tickDemo, DEMO_STEP_MS);
-      }
-    };
-
     let disconnectReveals = () => {};
     let cleanupPageEnter = () => {};
     let cleanupHero = () => {};
@@ -1330,6 +1329,47 @@ export default {
       });
     };
 
+    const onPrimaryCtaClick = () => {
+      const { destination, href, label } = primaryCta.value;
+      const run = () => onSeoCta(destination, href, label);
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(run, { timeout: 800 });
+      } else {
+        window.setTimeout(run, 0);
+      }
+    };
+
+    const howAccessPaths = computed(() => {
+      void locale.value;
+      const platform = t('homepage.how.platformLabel');
+      return [
+        {
+          id: 'register',
+          start: t('homepage.how.paths.register.start'),
+          end: platform,
+          body: t('homepage.how.paths.register.body'),
+          cta: t('homepage.how.paths.register.cta'),
+          href: publicRegisterHref({ intent: 'first' }),
+          primary: true,
+          register: true,
+          ariaLabel: `${t('homepage.how.paths.register.start')} → ${platform}`,
+          onClick: onPrimaryCtaClick,
+        },
+        {
+          id: 'login',
+          start: t('homepage.how.paths.login.start'),
+          end: platform,
+          body: t('homepage.how.paths.login.body'),
+          cta: t('homepage.how.paths.login.cta'),
+          href: '/login',
+          primary: false,
+          register: false,
+          ariaLabel: `${t('homepage.how.paths.login.start')} → ${platform}`,
+          onClick: undefined,
+        },
+      ];
+    });
+
     onMounted(() => {
       trackSeoLandingView({
         kind: landingPreview.value ? 'preview_home' : 'home',
@@ -1364,7 +1404,6 @@ export default {
       cleanupHero();
       featuresMobileMq?.removeEventListener('change', onFeaturesMobileChange);
       disposeFeaturesCarousel();
-      clearDemoTimer();
     });
 
     return {
@@ -1404,18 +1443,14 @@ export default {
       practiceModes,
       features,
       faqItems,
-      demoPlaying,
-      demoActiveIndex,
-      demoProgress,
-      demoSteps,
-      toggleDemoPlayback,
-      seekDemoStep,
+      howAccessPaths,
       contactForm,
       contactErrors,
       contactStatus,
       contactSubmitting,
       submitContact,
       onSeoCta,
+      onPrimaryCtaClick,
     };
   },
 };

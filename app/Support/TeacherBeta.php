@@ -240,7 +240,7 @@ final class TeacherBeta
     }
 
     /**
-     * Owner navigation on mutqin.ai, or a beta administrator on the beta host.
+     * Private beta analytics navigation — primary operator only.
      */
     public static function canViewAdminAnalytics(?User $user): bool
     {
@@ -248,11 +248,8 @@ final class TeacherBeta
             return false;
         }
 
-        if (self::enforced()) {
-            return self::isBetaAdministrator($user);
-        }
-
-        return $user->showsAdminNavigation();
+        return self::isPrimaryOperatorEmail((string) $user->email)
+            && $user->email_verified_at !== null;
     }
 
     public static function analyticsProxyToken(): string

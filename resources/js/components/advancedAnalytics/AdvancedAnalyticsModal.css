@@ -30,7 +30,7 @@
   --aa-ink: var(--text, #1f1a17);
   --aa-muted: var(--text-muted, #554c45);
   --aa-accent: var(--accent, #16382f);
-  --aa-accent-strong: var(--accent-strong, #765035);
+  --aa-accent-strong: var(--accent-strong, #10241f);
   --aa-surface: var(--surface-strong, #fff);
   --aa-surface-soft: var(--surface, #fbfaf7);
   --aa-border: color-mix(in srgb, var(--aa-ink) 13%, transparent);

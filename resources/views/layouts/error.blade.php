@@ -99,7 +99,7 @@
             color: var(--warning, #9a6207);
         }
         .mutqin-error-card__icon.is-info {
-            background: var(--accent-light, rgba(139, 94, 60, 0.12));
+            background: var(--accent-light, rgba(22, 56, 47, 0.12));
             color: var(--accent, #16382f);
         }
         .mutqin-error-card__copy {

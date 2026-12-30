@@ -25,13 +25,13 @@ html body .session-voice-overlay .session-voice-dialog.mutqin-modal-dialog {
 }
 
 .session-voice-modal {
-  --sv-ink: #2f261f;
-  --sv-muted: #6b5c4e;
-  --sv-line: rgba(120, 88, 48, 0.16);
-  --sv-accent: #8a5a32;
-  --sv-accent-strong: #6d4524;
-  --sv-on-accent: #fffdf8;
-  --sv-surface: #fbf6ec;
+  --sv-ink: var(--text);
+  --sv-muted: var(--text-muted);
+  --sv-line: var(--border);
+  --sv-accent: var(--accent);
+  --sv-accent-strong: var(--accent-strong);
+  --sv-on-accent: var(--text-on-accent);
+  --sv-surface: var(--surface);
   --sv-soft: color-mix(in srgb, var(--sv-accent) 8%, var(--sv-surface));
   width: 100%;
   max-height: min(88dvh, 42rem);
@@ -47,10 +47,10 @@ html body .session-voice-overlay .session-voice-dialog.mutqin-modal-dialog {
 }
 
 .session-voice-overlay[data-theme="sepia"] .session-voice-modal {
-  --sv-ink: #4a3828;
-  --sv-muted: #7a6248;
-  --sv-accent: #8a5a32;
-  --sv-surface: #f6ead4;
+  --sv-ink: var(--text);
+  --sv-muted: var(--text-muted);
+  --sv-accent: var(--accent);
+  --sv-surface: var(--surface);
 }
 
 .session-voice-overlay[data-theme="dark"] .session-voice-modal {
@@ -91,8 +91,8 @@ html body .session-voice-overlay .session-voice-dialog.mutqin-modal-dialog {
   align-items: center;
   padding: 0.05rem 0.4rem;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--sv-accent, #8a5a32) 12%, transparent);
-  color: var(--sv-accent-strong, #6d4524);
+  background: color-mix(in srgb, var(--sv-accent, var(--accent)) 12%, transparent);
+  color: var(--sv-accent-strong, var(--accent-strong));
   font-size: 0.68rem;
   font-weight: 650;
   letter-spacing: 0.04em;

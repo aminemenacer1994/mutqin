@@ -42,8 +42,8 @@ function themeColors({ forPrint = false } = {}) {
   const color = (token, fallback) => forPrint ? fallback : cssThemeColor(token, fallback)
   return {
     accent: color('--accent', '#16382f'),
-    accentStrong: color('--accent-strong', '#765035'),
-    accentFill: color('--accent-light', 'rgba(139, 94, 60, 0.12)'),
+    accentStrong: color('--accent-strong', '#10241f'),
+    accentFill: color('--accent-light', 'rgba(22, 56, 47, 0.12)'),
     text: color('--text', '#1f1a17'),
     muted: color('--text-muted', '#554c45'),
     border: color('--border', 'rgba(120, 100, 70, 0.18)'),

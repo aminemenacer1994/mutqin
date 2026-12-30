@@ -1231,7 +1231,7 @@ html[data-theme="dark"] .article-highlight {
 @media (hover: hover) and (pointer: fine) {
   .walkthrough-card:hover {
     transform: translateY(-6px);
-    border-color: rgba(139, 94, 60, 0.38);
+    border-color: rgba(22, 56, 47, 0.38);
     box-shadow: 0 22px 40px -24px rgba(45, 32, 20, 0.42);
   }
 

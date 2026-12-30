@@ -1553,6 +1553,7 @@
       :play-label="t('dashboard.ai_recite.play')"
       :pause-label="t('dashboard.ai_recite.pause')"
       :restart-label="t('dashboard.ai_recite.restart')"
+      :reference-audio-label-template="t('memorisation.player.play_reference_audio_for_ayah', { ayah: '{ayah}' })"
       :error-title="t('memorisation.analyticsEmpty.modalErrorTitle')"
       :error-desc="t('memorisation.analyticsEmpty.modalErrorDesc')"
       :empty-title="t('memorisation.analyticsEmpty.modalEmptyTitle')"
@@ -3470,7 +3471,7 @@ export default {
         return value || fallback
       }
       const accent = read('--accent', '#16382f')
-      const accentStrong = read('--accent-strong', '#765035')
+      const accentStrong = read('--accent-strong', '#10241f')
       const text = read('--text', '#1f1a17')
       const textMuted = read('--text-muted', '#554c45')
       const surfaceStrong = read('--surface-strong', '#ffffff')

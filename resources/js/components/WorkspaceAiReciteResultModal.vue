@@ -225,14 +225,19 @@
                         </template>
                         <span v-else-if="row.wordsLabel" class="wrr-weak__word" data-tone="incorrect">{{ row.wordsLabel }}</span>
                       </p>
-                      <audio
+                      <div
                         v-if="referenceAudioUrl(row)"
                         class="wrr-reference-audio"
-                        controls
-                        preload="none"
-                        :src="referenceAudioUrl(row)"
-                        :aria-label="referenceAudioLabel(row)"
-                      ></audio>
+                      >
+                        <RecitationAudioPlayer
+                          :src="referenceAudioUrl(row)"
+                          :active="open"
+                          :title="referenceAudioLabel(row)"
+                          :play-label="playLabel"
+                          :pause-label="pauseLabel"
+                          :restart-label="restartLabel"
+                        />
+                      </div>
                     </li>
                   </ol>
                 </section>
@@ -410,6 +415,7 @@ export default {
     playLabel: { type: String, default: 'Play' },
     pauseLabel: { type: String, default: 'Pause' },
     restartLabel: { type: String, default: 'Restart' },
+    referenceAudioLabelTemplate: { type: String, default: 'Reference recitation for ayah {ayah}' },
     errorTitle: { type: String, default: 'Could not load results' },
     errorDesc: { type: String, default: 'Please close and try again.' },
     emptyTitle: { type: String, default: 'No results yet' },
@@ -573,7 +579,9 @@ export default {
       return global > 0 ? `/audio/ayah/ar.alafasy/${global}.mp3` : ''
     },
     referenceAudioLabel(row) {
-      return this.t('memorisation.play_reference_audio_for_ayah', { ayah: row?.ayah || '' })
+      const ayah = String(row?.ayah || '').trim()
+      const template = String(this.referenceAudioLabelTemplate || 'Reference recitation for ayah {ayah}')
+      return template.includes('{ayah}') ? template.replace('{ayah}', ayah) : `${template} ${ayah}`.trim()
     },
     analysisTokenClass(part) {
       const tone = String(part?.tone || '')
