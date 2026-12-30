@@ -176,7 +176,6 @@ return [
     'manage_saved_sessions' => 'Manage saved sessions',
     'quota_resets_at' => 'Resets :when',
     'plan_billing' => 'Plan & billing',
-    'compare_plans' => 'Compare plans',
     'refund_preview_title' => 'Refund this payment',
     'refund_preview_body' => 'You can refund the latest paid subscription payment within :days days. This ends paid access straight away.',
     'refund_preview_access' => 'After the refund, this account returns to the Free plan. Saved sessions and practice history stay on the account.',
@@ -210,10 +209,6 @@ return [
             'title' => 'Advanced analytics',
             'body' => 'Advanced analytics needs a higher plan. Basic progress stays available.',
         ],
-        'achievements' => [
-            'title' => 'Achievements',
-            'body' => 'This achievement level needs Premium Plus.',
-        ],
         'offline_downloads' => [
             'title' => 'Included in Premium Plus',
             'body' => 'Offline reciter downloads are included in Premium Plus. Own recording playback stays available on this plan.',
@@ -228,7 +223,7 @@ return [
         ],
         'plan_required' => [
             'title' => 'Upgrade your plan',
-            'body' => 'This is included with a higher plan. Compare plans on the pricing page and continue in Stripe.',
+            'body' => 'This is included with a higher plan. View pricing and continue in Stripe.',
         ],
     ],
 ];

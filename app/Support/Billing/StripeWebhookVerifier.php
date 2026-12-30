@@ -51,7 +51,10 @@ final class StripeWebhookVerifier
     public function assertAccountAndMode(array $event): void
     {
         if (array_key_exists('livemode', $event)) {
-            $expectedLive = (bool) config('services.stripe.livemode');
+            $expectedLive = (bool) config(
+                'services.stripe.webhook_expects_livemode',
+                BillingStripeEnvironment::webhookExpectsLivemode()
+            );
             if ((bool) $event['livemode'] !== $expectedLive) {
                 abort(400, 'Wrong Stripe mode');
             }

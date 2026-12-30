@@ -62,19 +62,8 @@
       </p>
 
       <p v-else-if="requirement && !hidePlanLock" class="ach-card__req">
-        <button
-          v-if="planLocked"
-          type="button"
-          class="ach-card__req-action"
-          @click="requestPlanUpgrade"
-        >
-          <i class="bi bi-lock" aria-hidden="true"></i>
-          {{ requirement }}
-        </button>
-        <template v-else>
-          <i class="bi bi-lock" aria-hidden="true"></i>
-          {{ requirement }}
-        </template>
+        <i class="bi bi-lock" aria-hidden="true"></i>
+        {{ requirement }}
       </p>
     </div>
   </article>
@@ -196,14 +185,6 @@ export default {
       if (this.state === 'unlocked' && this.unlockLabel) parts.push(this.unlockLabel)
       if (this.state === 'locked' && this.requirement) parts.push(this.requirement)
       return parts.filter(Boolean).join('. ')
-    },
-  },
-  methods: {
-    requestPlanUpgrade() {
-      if (typeof window === 'undefined') return
-      window.dispatchEvent(new CustomEvent('mutqin:upgrade-required', {
-        detail: { feature: 'achievements', minTier: 'premium_plus' },
-      }))
     },
   },
 }

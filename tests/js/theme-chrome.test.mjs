@@ -130,6 +130,14 @@ assert.match(
   memorisationCss,
   /html\[data-theme="dark"\] body\.memorisation-page[\s\S]*?--zone-chrome:\s*var\(--bg\)/,
 )
+assert.match(
+  memorisationCss,
+  /html\[data-theme="light"\] body\.memorisation-page,\s*html\[data-theme="sepia"\] body\.memorisation-page[\s\S]*?--text-secondary:\s*#5a5048/,
+)
+assert.match(
+  memorisationCss,
+  /html\[data-theme="dark"\] body\.memorisation-page[\s\S]*?--text-secondary:\s*var\(--text-muted\)/,
+)
 assert.doesNotMatch(appBlade, /background-color:\s*#171411/)
 assert.doesNotMatch(appBlade, /html\[data-theme="dark"\] body nav\.navbar\.app-navbar[\s\S]*?#e7b77e/)
 assert.match(appBlade, /\.app-navbar \.navbar-toggler \{[\s\S]*?appearance:\s*none/)

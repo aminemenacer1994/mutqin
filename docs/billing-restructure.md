@@ -151,7 +151,7 @@ Source of truth for intended allowances: `config/plans.php`. Runtime meters also
 | Weak-ayah insights (progress) | locked | advanced analytics | advanced | — | follows Premium+ | `IndividualProgressService` |
 | Weak-spots history API | no | **no (`plan:pro`)** | yes | — | Plus | `GET /api/memorisation/weak-spots` |
 | Offline audio download | no | no | yes | 7-day playback grace after Plus ends | Plus trial | `plan:pro` download route |
-| Achievements | basic | basic | all | — | Plus trial | catalog; earn/present services |
+| Achievements | all | all | all | — | — | catalog; earn/present services (not a plan differentiator) |
 | Reports basic PDF | yes | yes | yes | — | — | `IndividualReportService` |
 | Reports advanced PDF / CSV / complete progress | no | yes | yes | — | follows Premium+ | export API |
 | Reports all achievements | no | no | yes | — | Plus trial | content filter |

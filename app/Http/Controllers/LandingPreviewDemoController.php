@@ -268,7 +268,7 @@ class LandingPreviewDemoController extends Controller
 
             $message = match ($destination) {
                 'landing' => 'Demo ended. You are back on the preview landing page.',
-                'pricing' => 'Demo ended. Compare plans on your preview session.',
+                'pricing' => 'Demo ended. View pricing on your preview session.',
                 default => 'Demo ended. You are back on your preview allowlist session.',
             };
 

@@ -19,10 +19,37 @@ This record satisfies the Phase 8 *missing approval* item once a **release SHA**
 
 ## Approved production steps
 
+### One orchestrated path (recommended)
+
+```bash
+# Laravel Cloud shell (assets already built in deploy pipeline):
+MUTQIN_DEPLOY_STAGE=production MUTQIN_SKIP_ASSET_BUILD=1 \
+  bash scripts/billing/controlled-rollout.sh
+
+# After MySQL snapshot + count review:
+MUTQIN_BACKUP_CONFIRMED=1 MUTQIN_BILLING_BACKFILL_APPLY=1 \
+  MUTQIN_DEPLOY_STAGE=production MUTQIN_SKIP_ASSET_BUILD=1 \
+  bash scripts/billing/controlled-rollout.sh
+
+# Live Stripe webhook events + portal URLs + resend pending deliveries:
+MUTQIN_STRIPE_LIVE_SYNC=1 MUTQIN_STRIPE_RESEND_EVENT_IDS=evt_…,evt_… \
+  MUTQIN_DEPLOY_STAGE=production MUTQIN_SKIP_ASSET_BUILD=1 \
+  bash scripts/billing/controlled-rollout.sh
+```
+
+### Verify only (no migrate / no Stripe writes)
+
+```bash
+bash scripts/billing/billing-post-deploy-verify.sh
+```
+
+### Manual substeps
+
 1. `scripts/deploy/production-release.sh` with `MUTQIN_DEPLOY_STAGE=production`
 2. `php artisan mutqin:billing-backfill --dry-run` then apply after count review
 3. `php artisan mutqin:stripe-billing-rollout --target=live --apply` **only after** deploy + webhook secret verified (B1)
-4. `php artisan billing:qa --mode=live-readonly …` and sandbox E2E when isolated env exists
+4. `bash scripts/billing/stripe-resend-pending-webhook-deliveries.sh --apply` (or Dashboard resend)
+5. `php artisan billing:qa --mode=live-readonly …` and sandbox E2E when isolated env exists
 
 ## Live Stripe objects (no URL / api_version change)
 

@@ -338,6 +338,39 @@ class BillingLifecyclePhase3Test extends TestCase
         Http::assertNotSent(fn ($request) => $request->method() === 'POST' && str_contains($request->url(), '/subscriptions/sub_preview'));
     }
 
+    public function test_plan_change_without_confirmation_does_not_update_stripe(): void
+    {
+        config([
+            'services.stripe.secret_key' => 'sk_test',
+            'billing.verify_price_on_checkout' => false,
+            'billing.plans.premium_plus_monthly.price_id' => 'price_plus',
+            'billing.plans.premium_monthly.price_id' => 'price_premium',
+        ]);
+
+        $user = User::factory()->premium()->create([
+            'stripe_customer_id' => 'cus_unconfirmed',
+            'stripe_subscription_id' => 'sub_unconfirmed',
+            'subscription_plan' => 'premium_monthly',
+            'subscription_status' => 'active',
+        ]);
+
+        Http::fake([
+            'https://api.stripe.com/v1/subscriptions/sub_unconfirmed' => Http::response([
+                'id' => 'sub_unconfirmed',
+                'status' => 'active',
+                'items' => ['data' => [['id' => 'si_unconfirmed', 'price' => ['id' => 'price_premium']]]],
+            ], 200),
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('checkout'), ['plan' => 'premium_plus_monthly'])
+            ->assertRedirect(route('pricing', ['plan' => 'premium_plus_monthly']));
+
+        $this->assertSame('premium', $user->fresh()->subscription_tier);
+        $this->assertSame('premium_monthly', $user->fresh()->subscription_plan);
+        Http::assertNotSent(fn ($request) => $request->method() === 'POST' && str_contains($request->url(), '/subscriptions/sub_unconfirmed'));
+    }
+
     public function test_downgrade_preview_uses_period_end_and_retains_progress(): void
     {
         config([

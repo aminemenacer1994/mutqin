@@ -81,7 +81,6 @@
       <div class="wrap">
         <p v-if="showPremiumCallout" class="preview-audience__premium">
           {{ audienceT('premium.note') }}
-          <a class="preview-audience__premium-link" href="/preview/pricing">{{ audienceT('premium.cta') }}</a>
         </p>
         <p>{{ audienceT('footnote') }}</p>
       </div>

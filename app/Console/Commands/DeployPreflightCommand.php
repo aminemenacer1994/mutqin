@@ -158,6 +158,78 @@ class DeployPreflightCommand extends Command
             $failed = true;
         }
 
+        $sandboxMisconfigured = (bool) config('services.stripe.billing_sandbox_checkout_misconfigured', false);
+        $checks[] = $this->check(
+            'billing_sandbox_checkout',
+            ! $protected || ! $sandboxMisconfigured,
+            $sandboxMisconfigured
+                ? 'BILLING_SANDBOX_CHECKOUT=true without STRIPE_SANDBOX_SECRET_KEY (or enabled in production).'
+                : 'Billing sandbox checkout is off or correctly configured.',
+            $sandboxMisconfigured
+                ? 'Refusing deploy: unset BILLING_SANDBOX_CHECKOUT on production or set STRIPE_SANDBOX_SECRET_KEY=sk_test_… for isolated local QA only.'
+                : null
+        );
+        if ($sandboxMisconfigured && $protected) {
+            $failed = true;
+        }
+
+        $lifetimeEnabled = (bool) config('billing.lifetime_billing_enabled');
+        $checks[] = $this->check(
+            'billing_lifetime_checkout',
+            true,
+            $lifetimeEnabled
+                ? 'BILLING_LIFETIME_ENABLED=true (lifetime checkout visible).'
+                : 'BILLING_LIFETIME_ENABLED=false (lifetime hidden on /pricing).',
+            $lifetimeEnabled && $protected
+                ? 'Production rollout keeps lifetime checkout off until product reopens it (see docs/billing-commercial-decisions.md B5).'
+                : null
+        );
+
+        $unrestricted = (bool) config('mutqin.unrestricted_subscription');
+        $unrestrictedOk = ! $protected || ! $unrestricted;
+        $checks[] = $this->check(
+            'unrestricted_subscription',
+            $unrestrictedOk,
+            $unrestricted
+                ? 'MUTQIN_UNRESTRICTED_SUBSCRIPTION=true'
+                : 'MUTQIN_UNRESTRICTED_SUBSCRIPTION=false',
+            $unrestrictedOk
+                ? null
+                : 'Refusing deploy: unrestricted subscription bypasses paid gates — set MUTQIN_UNRESTRICTED_SUBSCRIPTION=false on Laravel Cloud.'
+        );
+        if (! $unrestrictedOk) {
+            $failed = true;
+        }
+
+        $adminEmails = (array) config('mutqin.admin_emails', []);
+        $adminOk = ! $protected || $adminEmails !== [];
+        $checks[] = $this->check(
+            'admin_emails',
+            $adminOk,
+            $adminEmails !== []
+                ? 'MUTQIN_ADMIN_EMAILS has '.count($adminEmails).' allowlisted mailbox(es).'
+                : 'MUTQIN_ADMIN_EMAILS is empty.',
+            $adminOk
+                ? null
+                : 'Refusing deploy: set MUTQIN_ADMIN_EMAILS to comma-separated operator addresses.'
+        );
+        if (! $adminOk) {
+            $failed = true;
+        }
+
+        $demoFailProduction = $protected && $demoEnabled;
+        if ($demoFailProduction) {
+            $failed = true;
+        }
+        if ($protected && $demoEnabled) {
+            foreach ($checks as $index => $check) {
+                if (($check['name'] ?? '') === 'demo_accounts') {
+                    $checks[$index]['ok'] = false;
+                    $checks[$index]['advice'] = 'Refusing deploy: set SHOW_DEMO_ACCOUNTS=false on production.';
+                }
+            }
+        }
+
         $mailer = strtolower(trim((string) config('mail.default', 'log')));
         $resendKey = trim((string) config('services.resend.key', ''));
         $fromAddress = strtolower(trim((string) config('mail.from.address', '')));

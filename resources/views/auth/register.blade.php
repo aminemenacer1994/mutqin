@@ -1,20 +1,7 @@
 @extends('layouts.app')
 
 @php
-    $allowedRoles = \App\Support\Registration\RegistrationProfile::allowedAccountRoles();
     $teacherBeta = \App\Support\TeacherBeta::enforced();
-    $defaultRole = $teacherBeta ? 'teacher' : 'individual';
-    $accountRole = old('account_role', $defaultRole);
-    if (! in_array($accountRole, $allowedRoles, true)) {
-        $accountRole = $defaultRole;
-    }
-    $roleCards = [
-        'individual' => ['icon' => 'bi-person', 'title' => __('ui.auth_role_individual_title'), 'lede' => __('ui.auth_role_individual_lede')],
-        'student' => ['icon' => 'bi-mortarboard', 'title' => __('ui.auth_role_student_title'), 'lede' => __('ui.auth_role_student_lede')],
-        'teacher' => ['icon' => 'bi-easel2', 'title' => __('ui.auth_role_teacher_title'), 'lede' => __('ui.auth_role_teacher_lede')],
-        'parent' => ['icon' => 'bi-people', 'title' => __('ui.auth_role_parent_title'), 'lede' => __('ui.auth_role_parent_lede')],
-    ];
-    $showRolePicker = \App\Support\Registration\RegistrationProfile::showsPurposeStepOnRegister();
 @endphp
 
 @section('content')
@@ -57,42 +44,12 @@
             <input type="hidden" name="utm_campaign" value="{{ old('utm_campaign') }}">
             <input type="hidden" name="ref" value="{{ old('ref') }}">
             <input type="hidden" name="analytics_anonymous_id" value="{{ old('analytics_anonymous_id') }}">
-            <button type="submit" class="auth-implicit-submit" hidden tabindex="-1" aria-hidden="true"></button>
-
             @if ($teacherBeta)
                 <input type="hidden" name="account_role" value="teacher">
-            @elseif ($showRolePicker)
-                <fieldset class="auth-role auth-role--inline">
-                    <legend class="auth-role__legend" id="account-role-label">{{ __('ui.auth_role_prompt') }}</legend>
-                    <p class="auth-lede">{{ __('ui.auth_purpose_subtitle') }}</p>
-                    <div class="auth-role__options" role="radiogroup" aria-labelledby="account-role-label" @if($errors->has('account_role')) aria-invalid="true" aria-describedby="registerRoleError" @endif>
-                        @foreach ($allowedRoles as $roleValue)
-                            @continue(! isset($roleCards[$roleValue]))
-                            <label class="auth-role__option" for="account-role-{{ $roleValue }}">
-                                <input
-                                    id="account-role-{{ $roleValue }}"
-                                    type="radio"
-                                    name="account_role"
-                                    value="{{ $roleValue }}"
-                                    @checked($accountRole === $roleValue)
-                                    required
-                                >
-                                <span class="auth-role__icon" aria-hidden="true"><i class="bi {{ $roleCards[$roleValue]['icon'] }}"></i></span>
-                                <span class="auth-role__copy">
-                                    <span class="auth-role__title">{{ $roleCards[$roleValue]['title'] }}</span>
-                                    <span class="auth-role__lede">{{ $roleCards[$roleValue]['lede'] }}</span>
-                                </span>
-                                <span class="auth-role__mark" aria-hidden="true"></span>
-                            </label>
-                        @endforeach
-                    </div>
-                    @error('account_role')
-                        <span id="registerRoleError" class="invalid-feedback" role="alert">{{ $message }}</span>
-                    @enderror
-                </fieldset>
             @else
                 <input type="hidden" name="account_role" value="individual">
             @endif
+            <button type="submit" class="auth-implicit-submit" hidden tabindex="-1" aria-hidden="true"></button>
 
             @unless ($teacherBeta)
                 <button type="submit" class="auth-google" formaction="{{ route('auth.google.prepare') }}" formnovalidate data-register-google aria-label="{{ __('ui.continue_google') }}">

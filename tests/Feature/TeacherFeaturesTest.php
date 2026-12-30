@@ -92,8 +92,9 @@ class TeacherFeaturesTest extends TestCase
                 'account_role' => 'teacher',
                 'organisation_type' => 'school',
                 'organisation_name' => 'Hidden School',
-            ])->assertRedirect(route('register'))
-            ->assertSessionHasErrors('account_role');
+            ])->assertRedirect(route('memorisation'));
+
+        $this->post(route('logout'));
 
         $this->from(route('register'))
             ->post(route('register'), [
@@ -104,11 +105,10 @@ class TeacherFeaturesTest extends TestCase
                 'account_role' => 'student',
                 'organisation_type' => 'halaqa',
                 'organisation_name' => 'Hidden Halaqa',
-            ])->assertRedirect(route('register'))
-            ->assertSessionHasErrors('account_role');
+            ])->assertRedirect(route('memorisation'));
 
-        $this->assertNull(User::where('email', 'hidden-teacher@example.com')->first());
-        $this->assertNull(User::where('email', 'hidden-student@example.com')->first());
+        $this->assertNotNull(User::where('email', 'hidden-teacher@example.com')->first());
+        $this->assertNotNull(User::where('email', 'hidden-student@example.com')->first());
         $this->assertSame(0, Organisation::count());
     }
 

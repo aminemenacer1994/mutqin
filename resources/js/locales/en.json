@@ -5201,7 +5201,6 @@
       "unlimitedChecks": "Unlimited AI checks",
       "sessionCapacity": "{used} of {max} saved sessions",
       "loadingSessions": "Loading saved-session allowance…",
-      "loadingSessions": "Loading saved-session allowance…",
       "upgrade": "Upgrade",
       "viewPremium": "View Premium",
       "viewPremiumPlus": "View Premium Plus",
@@ -5648,7 +5647,6 @@
       "accountNote": "Premium unlocks extra personal learning tools on the same account. Teacher-led student and parent access stay free.",
       "viewPlans": "View plans",
       "continueExploring": "Keep exploring the demo",
-      "planCompareTitle": "Compare plans (optional)",
       "headline": {
         "teacher": "You have seen the classroom workflow",
         "student": "You have seen the learner experience",
@@ -5666,28 +5664,6 @@
         "student": "Start learning or join your teacher",
         "parent": "Connect with your child’s teacher",
         "personal": "Start learning for free"
-      },
-      "planCompare": {
-        "teacher": [
-          "Free: your class, assignments, reviews, and parent invites.",
-          "Premium / Premium Plus: mainly personal memorisation tools on your account — not a separate teacher product.",
-          "Student and parent access for your class stays free."
-        ],
-        "student": [
-          "Free: connected learning with your teacher’s assignments.",
-          "Premium: optional personal memorisation extras on the same login.",
-          "No paywall to join a teacher-led class."
-        ],
-        "parent": [
-          "Free: guardian view after you accept a teacher invite.",
-          "Premium: personal learning add-ons for parents who also memorise on their own.",
-          "Child progress with their teacher is not a paid feature."
-        ],
-        "personal": [
-          "Free: core memorisation workspace with sensible limits.",
-          "Premium: more AI checks and personal analytics on one account.",
-          "Classroom teacher/student features stay separate and free where connected."
-        ]
       }
     },
     "exit": {
@@ -6013,8 +5989,7 @@
       }
     },
     "premium": {
-      "note": "Individual Premium is optional. It stays on this login and raises your daily AI check allowance and saved-session limit.",
-      "cta": "Compare plans"
+      "note": "Individual Premium is optional. It stays on this login and raises your daily AI check allowance and saved-session limit."
     },
     "footnote": "Core memorisation and any teacher-linked learning you use stay free. Premium is an entitlement, not a new role.",
     "authenticCaption": "Product shots from the public Mutqin memorisation workspace, also used on the live homepage."
@@ -6077,7 +6052,7 @@
     "planBlurbs": {
       "free": "Begin memorising with the essential tools.",
       "premium": "More daily checks, advanced practice, and analytics.",
-      "premiumPlus": "Unlimited practice, offline audio, and every achievement."
+      "premiumPlus": "Unlimited practice and offline audio."
     },
     "preview": {
       "title": "Start free. Add more when you want it.",
@@ -6113,7 +6088,6 @@
       "findAyah": "Find an Ayah",
       "translation": "Translation",
       "transliteration": "Transliteration",
-      "achievements": "Achievements",
       "analytics": "Analytics",
       "wordByWord": "Word-by-word translation",
       "identifyWeakAyahs": "Identify weak ayahs",
@@ -6127,7 +6101,6 @@
       "included": "Included",
       "beginner": "Beginner",
       "basic": "Basic",
-      "allLevels": "All levels",
       "beginnerIntermediate": "Beginner + intermediate",
       "none": "None",
       "unlimited": "Unlimited",

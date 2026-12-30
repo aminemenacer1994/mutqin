@@ -15433,7 +15433,6 @@ body.session-analysis-modal-open {
                 'memorisation_tools' => 'premium',
                 'word_by_word' => 'premium',
                 'advanced_analytics' => 'premium',
-                'achievements' => 'premium_plus',
                 'offline_downloads' => 'premium_plus',
                 'report_export' => 'premium',
                 'weak_ayah_insights' => 'premium',
@@ -15446,7 +15445,6 @@ body.session-analysis-modal-open {
                 'memorisation_tools' => 'bi-layers',
                 'word_by_word' => 'bi-grid-3x2-gap',
                 'advanced_analytics' => 'bi-bar-chart-line',
-                'achievements' => 'bi-award',
                 'offline_downloads' => 'bi-cloud-arrow-down',
                 'report_export' => 'bi-file-earmark-lock',
                 'weak_ayah_insights' => 'bi-flag',
@@ -15488,7 +15486,6 @@ body.session-analysis-modal-open {
                         <input type="hidden" name="confirm" value="1">
                         <button type="submit" class="btn btn-primary" id="mutqin-upgrade-cta">{{ __('billing.upgrade_cta_premium') }}</button>
                     </form>
-                    <a class="btn btn-outline-secondary" id="mutqin-upgrade-plans" href="{{ route('pricing') }}">{{ __('billing.compare_plans') }}</a>
                     <button type="button" class="btn btn-outline-secondary" id="mutqin-upgrade-later">{{ __('billing.upgrade_dismiss') }}</button>
                 </div>
             </div>
@@ -15663,7 +15660,6 @@ body.session-analysis-modal-open {
                     offline_audio: 'offline_downloads',
                     report_export: 'report_export',
                     reports: 'report_export',
-                    'achievements.all': 'achievements',
                     analytics: 'advanced_analytics',
                     weak_ayah: 'weak_ayah_insights',
                     weak_ayahs: 'weak_ayah_insights'

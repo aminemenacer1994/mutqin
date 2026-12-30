@@ -21,4 +21,5 @@ class BillingSandboxCheckoutConfigTest extends TestCase
         $this->assertSame('price_1UsBibKHwZ9fhmRp6VtMLyKK', $billing['plans']['premium_monthly']['price_id'] ?? null);
         $this->assertSame('price_1UsBicKHwZ9fhmRpNuEKvimW', $billing['plans']['premium_plus_monthly']['price_id'] ?? null);
     }
+
 }

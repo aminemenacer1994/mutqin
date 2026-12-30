@@ -68,7 +68,7 @@ class PlanFeatureGateAlignmentTest extends TestCase
         $this->assertTrue($entitlements->can($user, 'adaptive_assessment'));
         $this->assertFalse($entitlements->can($user, 'offline_audio'));
         $this->assertFalse($entitlements->can($user, 'practice_plan_retest'));
-        $this->assertFalse($entitlements->can($user, 'achievements.all'));
+        $this->assertTrue($entitlements->can($user, 'achievements.all'));
 
         $this->actingAs($user)
             ->getJson('/api/entitlements')

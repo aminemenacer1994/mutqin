@@ -17,11 +17,11 @@ $premiumPlusYearlyPence = (int) $catalog['plans']['premium_plus']['prices']['yea
 $premiumPlusLifetimePence = (int) $catalog['plans']['premium_plus']['prices']['lifetime'];
 // Premium Plus trial length is the catalog value (exactly 7 days), not an env override.
 $premiumPlusTrialDays = max(0, (int) $catalog['plans']['premium_plus']['trial_days']);
-$billingSandboxCheckout = filter_var(env('BILLING_SANDBOX_CHECKOUT', false), FILTER_VALIDATE_BOOL);
+$billingSandboxCheckout = \App\Support\Billing\BillingStripeEnvironment::sandboxCheckoutActive();
 $stripeSecretForCheckout = $billingSandboxCheckout
     ? trim((string) env('STRIPE_SANDBOX_SECRET_KEY', ''))
     : trim((string) env('STRIPE_SECRET_KEY', ''));
-$stripeLive = str_starts_with($stripeSecretForCheckout, 'sk_live_');
+$stripeLive = $stripeSecretForCheckout !== '' && str_starts_with($stripeSecretForCheckout, 'sk_live_');
 $testCheckoutPrices = [
     'premium_monthly' => 'price_1UsBibKHwZ9fhmRp6VtMLyKK',
     'premium_yearly' => 'price_1UsBibKHwZ9fhmRpfRtd6Fbw',

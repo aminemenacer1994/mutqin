@@ -387,7 +387,7 @@ final class SeoCatalog
                 'priority' => '0.7',
                 'changefreq' => 'weekly',
                 'title' => 'Mutqin Pricing | Free, Premium and Premium Plus',
-                'description' => 'Start Quran memorization on Mutqin’s Free plan, then upgrade to Pro for more recitation checks, saved sessions, and practice tools when you need them.',
+                'description' => 'Start Quran memorization on Mutqin’s Free plan, then upgrade to Premium or Premium Plus for more AI recitation checks, saved sessions, and practice tools when you need them.',
                 'json_ld' => ['organization', 'website', 'software'],
                 'breadcrumbs' => [
                     ['name' => 'Home', 'path' => '/', 'host' => 'marketing'],

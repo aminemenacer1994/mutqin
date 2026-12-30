@@ -22,7 +22,6 @@ return [
     'all_features_unlocked' => 'All subscription features unlocked',
     'feature_memorisation_all' => 'All memorisation tools',
     'feature_analytics_all' => 'All analytics',
-    'feature_achievements_all' => 'All achievements',
     'feature_word_by_word' => 'Word-by-word translation',
     'feature_offline_audio' => 'Offline audio downloads',
     'usage_per_day' => ':used of :limit today',

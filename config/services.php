@@ -144,30 +144,20 @@ return [
     ],
 
     'stripe' => (static function (): array {
-        $billingSandboxCheckout = filter_var(env('BILLING_SANDBOX_CHECKOUT', false), FILTER_VALIDATE_BOOL);
-        $secret = $billingSandboxCheckout
-            ? trim((string) env('STRIPE_SANDBOX_SECRET_KEY', ''))
-            : trim((string) env('STRIPE_SECRET_KEY', ''));
-        $publishable = $billingSandboxCheckout
-            ? trim((string) (env('STRIPE_SANDBOX_PUBLISHABLE_KEY') ?: env('STRIPE_PUBLISHABLE_KEY')))
-            : trim((string) env('STRIPE_PUBLISHABLE_KEY'));
-        $webhookSecret = $billingSandboxCheckout
-            ? trim((string) (env('STRIPE_SANDBOX_WEBHOOK_SECRET') ?: env('STRIPE_WEBHOOK_SECRET')))
-            : trim((string) env('STRIPE_WEBHOOK_SECRET'));
+        $sandboxActive = \App\Support\Billing\BillingStripeEnvironment::sandboxCheckoutActive();
 
         return [
-            'publishable_key' => $publishable !== '' ? $publishable : env('STRIPE_PUBLISHABLE_KEY'),
-            'secret_key' => $secret !== '' ? $secret : env('STRIPE_SECRET_KEY'),
-            'webhook_secret' => $webhookSecret,
-            // Optional Customer Portal configuration that only offers the public Pro price.
-            'portal_configuration' => $billingSandboxCheckout
+            'publishable_key' => \App\Support\Billing\BillingStripeEnvironment::resolvePublishableKey(),
+            'secret_key' => \App\Support\Billing\BillingStripeEnvironment::resolveSecretKey(),
+            'webhook_secret' => \App\Support\Billing\BillingStripeEnvironment::resolveWebhookSecret(),
+            'portal_configuration' => $sandboxActive
                 ? (env('STRIPE_SANDBOX_PORTAL_CONFIGURATION_ID') ?: env('STRIPE_PORTAL_CONFIGURATION_ID'))
                 : env('STRIPE_PORTAL_CONFIGURATION_ID'),
-            // Optional. When set, Connect-style event.account values must match.
             'account_id' => env('STRIPE_ACCOUNT_ID'),
-            'billing_sandbox_checkout' => $billingSandboxCheckout,
-            // Derived from the active secret key prefix for this process.
-            'livemode' => str_starts_with($secret, 'sk_live_'),
+            'billing_sandbox_checkout' => $sandboxActive,
+            'billing_sandbox_checkout_misconfigured' => \App\Support\Billing\BillingStripeEnvironment::sandboxCheckoutMisconfigured(),
+            'livemode' => \App\Support\Billing\BillingStripeEnvironment::livemode(),
+            'webhook_expects_livemode' => \App\Support\Billing\BillingStripeEnvironment::webhookExpectsLivemode(),
         ];
     })(),
 

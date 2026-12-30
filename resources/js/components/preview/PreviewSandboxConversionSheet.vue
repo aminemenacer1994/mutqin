@@ -22,12 +22,6 @@
           {{ t('previewDemo.conversion.continueExploring') }}
         </button>
       </div>
-      <details class="sandbox-conversion__plans">
-        <summary>{{ t('previewDemo.conversion.planCompareTitle') }}</summary>
-        <ul>
-          <li v-for="(line, index) in planLines" :key="index">{{ line }}</li>
-        </ul>
-      </details>
     </div>
   </section>
 </template>
@@ -47,7 +41,7 @@ export default {
     },
   },
   setup(props) {
-    const { t, tm } = useI18n();
+    const { t } = useI18n();
     const open = ref(false);
 
     const experience = computed(() => {
@@ -61,11 +55,6 @@ export default {
     const headline = computed(() => t(`previewDemo.conversion.headline.${experience.value}`));
     const body = computed(() => t(`previewDemo.conversion.body.${experience.value}`));
     const primaryCta = computed(() => t(`previewDemo.conversion.cta.${experience.value}`));
-
-    const planLines = computed(() => {
-      const raw = tm(`previewDemo.conversion.planCompare.${experience.value}`);
-      return Array.isArray(raw) ? raw : [];
-    });
 
     const show = () => {
       const dismissedId = window.sessionStorage.getItem(STORAGE_KEY);
@@ -103,7 +92,6 @@ export default {
       headline,
       body,
       primaryCta,
-      planLines,
       dismiss,
     };
   },

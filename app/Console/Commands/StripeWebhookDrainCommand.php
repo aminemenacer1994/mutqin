@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\StripeWebhookEvent;
 use App\Services\Billing\StripeWebhookInbox;
+use App\Support\Monitoring\HealthHeartbeat;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Schema;
 
@@ -35,6 +36,10 @@ class StripeWebhookDrainCommand extends Command
         foreach ($pending as $event) {
             $inbox->process($event);
             $processed++;
+        }
+
+        if ($processed > 0) {
+            app(HealthHeartbeat::class)->touch(HealthHeartbeat::KIND_WORKER);
         }
 
         $this->info('processed='.$processed);

@@ -180,7 +180,30 @@ class DatabaseDeploySafetyTest extends TestCase
         $this->assertFalse(DatabaseDeploySafety::allowsForcedMigrate('local'));
     }
 
-    public function test_deploy_preflight_allows_explicit_demo_login_in_production(): void
+    public function test_deploy_preflight_fails_when_billing_sandbox_checkout_misconfigured_in_production(): void
+    {
+        $this->app->detectEnvironment(fn () => 'production');
+        $this->runWithDbConnectionEnv('mysql', function (): void {
+            config([
+                'app.debug' => false,
+                'app.show_demo_accounts' => false,
+                'services.google.client_id' => '',
+                ...$this->productionStripePreflightConfig(),
+                'mail.default' => 'resend',
+                'services.resend.key' => 're_test',
+                'mail.from.address' => 'noreply@mutqin.ai',
+                'mutqin.unrestricted_subscription' => false,
+                'mutqin.admin_emails' => ['ops@mutqin.ai'],
+                'services.stripe.billing_sandbox_checkout_misconfigured' => true,
+            ]);
+
+            $this->artisan('mutqin:deploy-preflight')
+                ->expectsOutputToContain('BILLING_SANDBOX_CHECKOUT=true')
+                ->assertFailed();
+        });
+    }
+
+    public function test_deploy_preflight_fails_when_demo_login_enabled_in_production(): void
     {
         $this->app->detectEnvironment(fn () => 'production');
         $this->runWithDbConnectionEnv('mysql', function (): void {
@@ -195,11 +218,15 @@ class DatabaseDeploySafetyTest extends TestCase
                 'mail.default' => 'resend',
                 'services.resend.key' => 're_test',
                 'mail.from.address' => 'noreply@mutqin.ai',
+                'mutqin.unrestricted_subscription' => false,
+                'mutqin.admin_emails' => ['ops@mutqin.ai'],
+                'services.stripe.billing_sandbox_checkout_misconfigured' => false,
             ]);
 
             $this->artisan('mutqin:deploy-preflight')
                 ->expectsOutputToContain('SHOW_DEMO_ACCOUNTS is enabled.')
-                ->assertSuccessful();
+                ->expectsOutputToContain('SHOW_DEMO_ACCOUNTS=false on production.')
+                ->assertFailed();
         });
     }
 

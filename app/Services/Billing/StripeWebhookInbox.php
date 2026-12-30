@@ -43,7 +43,7 @@ final class StripeWebhookInbox
                 'livemode' => array_key_exists('livemode', $event) ? (bool) $event['livemode'] : null,
                 'payload' => $event,
                 'attempts' => 0,
-                'processed_at' => now(),
+                'processed_at' => null,
                 'available_at' => now(),
             ]);
         } catch (UniqueConstraintViolationException) {
@@ -51,10 +51,21 @@ final class StripeWebhookInbox
             if ($row && (string) $row->status === 'processed') {
                 return 'duplicate';
             }
+        } catch (\Throwable $e) {
+            MutqinLog::error('billing.webhook.inbox_failed', [
+                'event_id' => $eventId,
+                'event_type' => $eventType,
+                'message' => $e->getMessage(),
+            ]);
+            ProcessStripeWebhookEventJob::dispatchSyncPayload($event);
+
+            return 'processed_inline';
         }
 
         if (! $row instanceof StripeWebhookEvent) {
-            return 'duplicate';
+            ProcessStripeWebhookEventJob::dispatchSyncPayload($event);
+
+            return 'processed_inline';
         }
 
         if ($row->payload === null) {

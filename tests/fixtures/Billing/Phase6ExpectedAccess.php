@@ -58,7 +58,7 @@ return [
         'word_by_word' => ['free' => false, 'premium' => true, 'premium_plus' => true],
         'offline_audio' => ['free' => false, 'premium' => false, 'premium_plus' => true],
         'reports.basic_pdf' => ['free' => true, 'premium' => true, 'premium_plus' => true],
-        'achievements.all' => ['free' => false, 'premium' => false, 'premium_plus' => true],
+        'achievements.all' => ['free' => true, 'premium' => true, 'premium_plus' => true],
         'practice_plan_retest' => ['free' => false, 'premium' => false, 'premium_plus' => true],
     ],
     'not_implemented' => [

@@ -165,30 +165,7 @@
           </article>
         </div>
 
-        <details v-if="!embedded" class="pricing-compare" data-reveal>
-          <summary>{{ t('pricingPage.compareFeatures') }}</summary>
-          <div class="pricing-compare__groups">
-            <section v-for="group in compareGroups" :key="group.id" class="pricing-compare__group">
-              <h2>{{ group.title }}</h2>
-              <ul>
-                <li v-for="item in group.items" :key="item">{{ item }}</li>
-              </ul>
-            </section>
-          </div>
-        </details>
-
-        <p v-if="!publicCheckoutEnabled" class="pricing-assurance" data-reveal>{{ t('pricingPage.checkoutPaused') }}</p>
-        <p class="pricing-assurance" data-reveal>
-          <span class="pricing-assurance__item">
-            <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
-            {{ t('pricingPage.trustCancel') }}
-          </span>
-          <span class="pricing-assurance__sep" aria-hidden="true">·</span>
-          <span class="pricing-assurance__item">
-            <i class="bi bi-shield-check" aria-hidden="true"></i>
-            {{ t('pricingPage.trustSecure') }}
-          </span>
-        </p>
+        <p v-if="!publicCheckoutEnabled" class="pricing-assurance pricing-assurance--notice" data-reveal>{{ t('pricingPage.checkoutPaused') }}</p>
 
         <div v-if="landingPreview && !embedded" class="pricing-preview-notes wrap" data-reveal>
           <p class="pricing-preview-notes__lead">{{ pricingT('disclaimer') }}</p>
@@ -548,61 +525,6 @@ export default {
       ];
     });
 
-    const compareGroups = computed(() => [
-      {
-        id: 'essential',
-        title: t('pricingPage.compare.essentialTitle'),
-        items: [
-          t('pricingPage.compare.essentialReading'),
-          t('pricingPage.compare.essentialPlayback'),
-          t('pricingPage.compare.essentialHide'),
-        ],
-      },
-      {
-        id: 'advanced-practice',
-        title: t('pricingPage.compare.advancedPracticeTitle'),
-        items: [
-          t('pricingPage.compare.advancedHiding'),
-          t('pricingPage.compare.advancedCues'),
-          t('pricingPage.compare.advancedJoin'),
-        ],
-      },
-      {
-        id: 'results',
-        title: t('pricingPage.compare.resultsTitle'),
-        items: [
-          t('pricingPage.compare.resultsPlayback'),
-          t('pricingPage.compare.resultsScore'),
-          t('pricingPage.compare.resultsHighlights'),
-        ],
-      },
-      {
-        id: 'basic-analytics',
-        title: t('pricingPage.compare.basicAnalyticsTitle'),
-        items: [
-          t('pricingPage.compare.basicTotals'),
-          t('pricingPage.compare.basicHistory'),
-        ],
-      },
-      {
-        id: 'advanced-analytics',
-        title: t('pricingPage.compare.advancedAnalyticsTitle'),
-        items: [
-          t('pricingPage.compare.advancedCharts'),
-          t('pricingPage.compare.advancedWeak'),
-          t('pricingPage.compare.advancedExports'),
-        ],
-      },
-      {
-        id: 'plus',
-        title: t('pricingPage.compare.plusTitle'),
-        items: [
-          t('pricingPage.compare.plusUnlimited'),
-          t('pricingPage.compare.plusOffline'),
-        ],
-      },
-    ]);
-
     const plans = computed(() => {
       const included = t('pricingPage.comparisonValues.included');
       const unlimited = t('pricingPage.comparisonValues.unlimited');
@@ -631,7 +553,6 @@ export default {
         featureRow(t('pricingPage.comparisonRows.analytics'), t('pricingPage.comparisonValues.advanced'), true),
         featureRow(t('pricingPage.comparisonRows.identifyWeakAyahs'), included, true),
         featureRow(t('pricingPage.comparisonRows.offlineAudio'), locked, false),
-        featureRow(t('pricingPage.comparisonRows.achievements'), t('pricingPage.comparisonValues.basic'), true),
       ];
 
       const plusFeatures = [
@@ -640,7 +561,6 @@ export default {
         featureRow(t('pricingPage.comparisonRows.savedSessions'), unlimited, true),
         featureRow(t('pricingPage.comparisonRows.findAyah'), unlimited, true),
         featureRow(t('pricingPage.comparisonRows.offlineAudio'), included, billingDisplay.plusOffline),
-        featureRow(t('pricingPage.comparisonRows.achievements'), t('pricingPage.comparisonValues.allLevels'), true),
       ];
 
       const premiumCheckout = checkoutPlan('premium');
@@ -738,7 +658,6 @@ export default {
       currencySymbol,
       audiencePlans,
       plans,
-      compareGroups,
       onBillingSubmit,
       onUpgradeClick,
     };

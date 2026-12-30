@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\StripeWebhookEvent;
 use App\Services\Billing\StripeWebhookInbox;
 use App\Services\Billing\StripeWebhookProcessor;
+use App\Support\Monitoring\HealthHeartbeat;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -42,5 +43,6 @@ final class ProcessStripeWebhookEventJob implements ShouldQueue
         }
 
         $inbox->process($event);
+        app(HealthHeartbeat::class)->touch(HealthHeartbeat::KIND_WORKER);
     }
 }

@@ -2770,11 +2770,11 @@ html[data-theme="sepia"] .individual-progress__stat,
   --ip-group-shadow: 0 3px 14px rgb(58 42 25 / 4%);
 }
 [data-theme="dark"] .individual-progress {
-  --ip-group-bg: #24211d;
-  --ip-group-line: #4b443b;
-  --ip-group-tint: #2d2822;
-  --ip-group-accent: #deb68e;
-  --ip-group-shadow: 0 3px 14px rgb(0 0 0 / 12%);
+  --ip-group-bg: var(--workspace-surface, var(--dash-card-bg, var(--surface)));
+  --ip-group-line: var(--workspace-line, var(--dash-border, var(--border)));
+  --ip-group-tint: var(--workspace-surface-soft, var(--dash-accent-light, var(--surface-soft)));
+  --ip-group-accent: var(--workspace-accent, var(--dash-accent, var(--accent)));
+  --ip-group-shadow: var(--dash-shadow-sm, 0 3px 14px rgb(0 0 0 / 18%));
 }
 [data-theme="sepia"] .individual-progress {
   --ip-group-bg: #fff9ed;

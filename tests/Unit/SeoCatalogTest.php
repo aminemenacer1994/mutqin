@@ -46,7 +46,7 @@ class SeoCatalogTest extends TestCase
         $this->assertContains('SoftwareApplication', $types);
         $this->assertNotContains('Article', $types);
         $this->assertSame('summary_large_image', $seo->twitterCard);
-        $this->assertStringContainsString('hero-center.jpg', $seo->ogImage);
+        $this->assertStringContainsString('2026-11-hero-mushaf.jpg', $seo->ogImage);
 
         foreach ($seo->jsonLd as $block) {
             $this->assertArrayNotHasKey('aggregateRating', $block);

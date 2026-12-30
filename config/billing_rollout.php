@@ -49,5 +49,13 @@ return [
         'privacy_policy_url' => 'https://'.$marketingHost.'/privacy',
         // Terms page is not routed yet; leave unset until /terms ships.
         'terms_of_service_url' => env('BILLING_PORTAL_TERMS_URL'),
+        /*
+         | Customer pause (`status=paused`) ends paid access in Mutqin handlers.
+         | Collection pause alone does not. See BillingLifecyclePhase3Test.
+         */
+        'subscription_pause' => [
+            'enabled' => filter_var(env('BILLING_PORTAL_PAUSE_ENABLED', true), FILTER_VALIDATE_BOOL),
+            'mode' => 'void',
+        ],
     ],
 ];

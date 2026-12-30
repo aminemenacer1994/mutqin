@@ -22,6 +22,10 @@ final class RegistrationProfile
         // Organisation is collected later via Connect — strip any leftover register fields.
         unset($data['organisation_type'], $data['organisation_name'], $data['organisation_name_custom']);
 
+        if (! TeacherBeta::enforced()) {
+            $data['account_role'] = AccountRole::Individual->value;
+        }
+
         return $data;
     }
 

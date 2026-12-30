@@ -27,14 +27,15 @@ class EcosystemRegistrationFlowTest extends TestCase
         $this->enableParentFeatures();
     }
 
-    public function test_register_page_offers_ecosystem_role_picker_when_features_enabled(): void
+    public function test_register_page_defaults_to_individual_without_role_picker(): void
     {
         $this->get(route('register'))
             ->assertOk()
-            ->assertSee('id="account-role-student"', false)
-            ->assertSee('id="account-role-teacher"', false)
-            ->assertSee('id="account-role-parent"', false)
-            ->assertDontSee('data-register-step="purpose"', false);
+            ->assertSee('name="account_role" value="individual"', false)
+            ->assertDontSee('id="account-role-student"', false)
+            ->assertDontSee('id="account-role-teacher"', false)
+            ->assertDontSee('id="account-role-parent"', false)
+            ->assertDontSee('auth-role__options', false);
     }
 
     public function test_new_student_can_join_class_and_link_parent_from_connect(): void
@@ -92,11 +93,10 @@ class EcosystemRegistrationFlowTest extends TestCase
             'password' => 'secret12',
             'password_confirmation' => 'secret12',
             'account_role' => 'parent',
-        ])->assertRedirect(route('onboarding.connections'));
+        ])->assertRedirect(route('memorisation'));
 
         $parent = User::where('email', 'parent-new-flow@example.com')->firstOrFail();
-        $this->assertTrue($parent->isParent());
-        $this->assertSame('parent', $parent->connectionOnboardingState()['role']);
+        $this->assertSame(AccountRole::Individual, $parent->account_role);
     }
 
     /**
@@ -129,8 +129,7 @@ class EcosystemRegistrationFlowTest extends TestCase
         ])->assertRedirect(route('memorisation'));
 
         $student = User::where('email', 'student-new-flow@example.com')->firstOrFail();
-        $this->assertTrue($student->isStudent());
-        $this->assertSame('student', $student->connectionOnboardingState()['role']);
+        $this->assertSame(AccountRole::Individual, $student->account_role);
 
         return [$issued['code'], $student];
     }

@@ -79,6 +79,10 @@ class BillingController extends Controller
 
         if ($this->hasOpenPaidPlan($user) || $this->stripeCustomerHasOpenSubscription($user)) {
             if ($this->shouldChangeExistingPlan($user, $planKey)) {
+                if (! $request->boolean('confirm')) {
+                    return redirect()->route('pricing', ['plan' => $planKey]);
+                }
+
                 return $this->changeExistingPlan($user, $planKey);
             }
 

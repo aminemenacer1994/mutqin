@@ -1226,6 +1226,15 @@ html[data-theme="dark"] body.memorisation-page {
   --zone-elevated: var(--surface-strong);
   --zone-action: color-mix(in srgb, var(--bg) 92%, var(--accent) 8%);
   --zone-divider: var(--border);
+  --bg-body: var(--bg);
+  --surface-elevated: var(--zone-elevated);
+  --text-primary: var(--text);
+  --text-secondary: var(--text-muted);
+  --text-muted: var(--text-subtle);
+  --muted: var(--text-muted);
+  --accent-deep: var(--accent-strong);
+  --border-light: var(--border);
+  --border-medium: var(--border-strong);
   --workspace-card-surface-dark:
     radial-gradient(circle at top right, color-mix(in srgb, var(--accent) 10%, transparent), transparent 36%),
     linear-gradient(180deg, var(--zone-chrome), color-mix(in srgb, var(--zone-chrome) 88%, var(--zone-reading) 12%));
@@ -11530,18 +11539,32 @@ html[data-theme="sepia"] body.memorisation-page nav.navbar.app-navbar {
 
 [data-theme="dark"] .tools {
   color: var(--text);
-  background: linear-gradient(180deg, rgba(18, 15, 13, 0.98), rgba(12, 11, 10, 0.96));
+  background: var(--zone-chrome, var(--bg));
   border-left-color: var(--border);
+  --controls-canvas: var(--zone-reading, var(--surface));
+  --controls-chrome: var(--zone-panel, var(--bg));
+  --controls-card: var(--zone-elevated, var(--surface-strong));
+  --controls-field: var(--zone-action, var(--surface-soft));
+  --controls-border: color-mix(in srgb, var(--border) 68%, var(--accent) 32%);
+  --controls-text: var(--text);
+  --controls-muted: var(--text-muted);
+  --controls-accent: var(--accent);
+  --controls-accent-ink: var(--text-on-accent);
 }
 
 [data-theme="dark"] .tools-top,
 [data-theme="dark"] .tools-footer {
   border-color: var(--border);
-  background: linear-gradient(180deg, rgba(18, 15, 13, 0.98), rgba(18, 15, 13, 0.92));
+  background: var(--zone-chrome, var(--bg));
 }
 
 [data-theme="dark"] .tools-footer {
-  background: linear-gradient(to top, rgba(18, 15, 13, 0.98), rgba(18, 15, 13, 0.86), rgba(18, 15, 13, 0));
+  background: linear-gradient(
+    to top,
+    var(--zone-chrome, var(--bg)),
+    color-mix(in srgb, var(--zone-chrome, var(--bg)) 88%, transparent),
+    transparent
+  );
 }
 
 [data-theme="dark"] .tools-tabs {
@@ -11581,9 +11604,9 @@ html[data-theme="sepia"] body.memorisation-page nav.navbar.app-navbar {
 }
 
 [data-theme="dark"] .tools-x {
-  color: #f5e8d8;
-  border-color: rgba(229, 197, 160, 0.32);
-  background: rgba(26, 22, 18, 0.96);
+  color: var(--toolbar-control-fg, var(--text));
+  border-color: var(--toolbar-control-border, var(--border));
+  background: var(--toolbar-control-bg, var(--zone-elevated, var(--surface-strong)));
 }
 
 [data-theme="dark"] .sheet-toggle {
@@ -20006,7 +20029,8 @@ html[data-theme="sepia"] .player-dock-card .player-bar {
   border-radius: 10px !important;
 }
 
-body.memorisation-page {
+html[data-theme="light"] body.memorisation-page,
+html[data-theme="sepia"] body.memorisation-page {
   --bg-body: #f7f3ef;
   --surface-elevated: #fffbf7;
 
@@ -37388,9 +37412,9 @@ html[dir="rtl"] .mushaf-frame-toolbar-collapsed .mushaf-toolbar-menu {
 [data-theme="dark"] .range-value-pill,
 [data-theme="dark"] .tools-body .pill,
 [data-theme="dark"] .sheet-content .value-pill {
-  background: rgba(54, 46, 40, 0.95) !important;
-  border-color: rgba(239, 193, 141, 0.22) !important;
-  color: #f3e7d8 !important;
+  background: var(--zone-elevated, var(--surface-strong)) !important;
+  border-color: var(--border) !important;
+  color: var(--text) !important;
 }
 
 .workspace-shell-bottom-pills .workspace-shell-metadata {
@@ -72909,16 +72933,20 @@ html body .post-session-simple.workspace-recite-result.post-session-simple--prem
 
 [data-theme="dark"] .workspace-empty-card--plans.workspace-empty-card--first-run,
 [data-theme="dark"] .workspace-empty-card--plans.workspace-empty-card--next {
-  background: color-mix(in srgb, #1d1814 90%, #16382f);
-  border-color: color-mix(in srgb, #16382f 35%, transparent);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--surface) 96%, transparent),
+    color-mix(in srgb, var(--surface-soft) 88%, transparent)
+  );
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm, 0 12px 28px rgba(0, 0, 0, 0.28));
 }
 
 [data-theme="dark"] .workspace-empty-card--plans.workspace-empty-card--first-run .first-run-more--action,
 [data-theme="dark"] .workspace-empty-card--plans.workspace-empty-card--next .first-run-more--action {
-  color: #f3ebe1;
-  background: color-mix(in srgb, #2a221c 80%, transparent);
-  border-color: color-mix(in srgb, #e4c7a8 28%, transparent);
+  color: var(--text);
+  background: color-mix(in srgb, var(--surface-strong) 82%, transparent);
+  border-color: var(--border);
 }
 
 [data-theme="dark"] .daily-mutqin-guide__aside {

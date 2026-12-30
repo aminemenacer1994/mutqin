@@ -18,8 +18,7 @@ final class EcosystemRegistration
 {
     public static function showsRolePickerOnRegister(): bool
     {
-        return count(RegistrationProfile::allowedAccountRoles()) > 1
-            && ! TeacherBeta::enforced();
+        return false;
     }
 
     public static function isEcosystemRole(AccountRole $role): bool

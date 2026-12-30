@@ -101,6 +101,13 @@ class StripeBillingRolloutCommand extends Command
                     'terms_of_service_url' => $portal['terms_of_service_url'] ?? null,
                 ], fn ($v) => is_string($v) && $v !== ''),
             ];
+            $pause = $portal['subscription_pause'] ?? [];
+            if (is_array($pause)) {
+                $body['features']['subscription_pause'] = array_filter([
+                    'enabled' => array_key_exists('enabled', $pause) ? (bool) $pause['enabled'] : null,
+                    'mode' => is_string($pause['mode'] ?? null) ? $pause['mode'] : null,
+                ], fn ($v) => $v !== null);
+            }
             $this->stripePost($secret, 'billing_portal/configurations/'.$portalId, $this->formPayload(array_filter($body)));
             $this->info('Portal '.$portalId.' updated.');
         }
@@ -176,6 +183,21 @@ class StripeBillingRolloutCommand extends Command
                 $this->line("  {$label}: ".($have ?: '(null)').' → '.$want);
             }
         }
+
+        $pause = $desired['subscription_pause'] ?? [];
+        if (is_array($pause) && $pause !== []) {
+            $havePause = (array) ($current['features']['subscription_pause'] ?? []);
+            foreach (['enabled', 'mode'] as $key) {
+                if (! array_key_exists($key, $pause)) {
+                    continue;
+                }
+                $want = $pause[$key];
+                $have = $havePause[$key] ?? null;
+                if ($have !== $want) {
+                    $this->line("  subscription_pause.{$key}: ".json_encode($have).' → '.json_encode($want));
+                }
+            }
+        }
     }
 
     /**
@@ -235,6 +257,22 @@ class StripeBillingRolloutCommand extends Command
                 foreach ($value as $subKey => $subValue) {
                     if (is_string($subValue) && $subValue !== '') {
                         $flat["business_profile[{$subKey}]"] = $subValue;
+                    }
+                }
+
+                continue;
+            }
+            if ($key === 'features' && is_array($value)) {
+                foreach ($value as $feature => $settings) {
+                    if (! is_array($settings)) {
+                        continue;
+                    }
+                    foreach ($settings as $subKey => $subValue) {
+                        if (is_bool($subValue)) {
+                            $flat["features[{$feature}][{$subKey}]"] = $subValue ? 'true' : 'false';
+                        } elseif (is_string($subValue) && $subValue !== '') {
+                            $flat["features[{$feature}][{$subKey}]"] = $subValue;
+                        }
                     }
                 }
 

@@ -44,7 +44,7 @@ class RegistrationOrganisationTest extends TestCase
         $this->assertSame(0, Organisation::count());
     }
 
-    public function test_student_and_teacher_registration_does_not_require_organisation_details(): void
+    public function test_registration_always_starts_as_individual_even_when_ecosystem_role_submitted(): void
     {
         $this->post(route('register'), [
             'name' => 'Org Free Student',
@@ -52,10 +52,10 @@ class RegistrationOrganisationTest extends TestCase
             'password' => 'secret12',
             'password_confirmation' => 'secret12',
             'account_role' => 'student',
-        ])->assertRedirect(route('onboarding.connections'));
+        ])->assertRedirect(route('memorisation'));
 
         $student = User::where('email', 'student-free@example.com')->firstOrFail();
-        $this->assertSame(AccountRole::Student, $student->account_role);
+        $this->assertSame(AccountRole::Individual, $student->account_role);
         $this->assertNull($student->organisation_id);
 
         $this->post(route('logout'));
@@ -66,10 +66,10 @@ class RegistrationOrganisationTest extends TestCase
             'password' => 'secret12',
             'password_confirmation' => 'secret12',
             'account_role' => 'teacher',
-        ])->assertRedirect(route('teacher.dashboard'));
+        ])->assertRedirect(route('memorisation'));
 
         $teacher = User::where('email', 'teacher-free@example.com')->firstOrFail();
-        $this->assertSame(AccountRole::Teacher, $teacher->account_role);
+        $this->assertSame(AccountRole::Individual, $teacher->account_role);
         $this->assertNull($teacher->organisation_id);
         $this->assertSame(0, Organisation::count());
     }
@@ -84,9 +84,10 @@ class RegistrationOrganisationTest extends TestCase
             'account_role' => 'teacher',
             'organisation_type' => 'school',
             'organisation_name' => 'Should Not Join',
-        ])->assertRedirect(route('teacher.dashboard'));
+        ])->assertRedirect(route('memorisation'));
 
         $teacher = User::where('email', 'ignored-org@example.com')->firstOrFail();
+        $this->assertSame(AccountRole::Individual, $teacher->account_role);
         $this->assertNull($teacher->organisation_id);
         $this->assertSame(0, Organisation::count());
     }
@@ -280,12 +281,15 @@ class RegistrationOrganisationTest extends TestCase
             'password' => 'secret12',
             'password_confirmation' => 'secret12',
             'account_role' => 'teacher',
-        ])->assertRedirect(route('teacher.dashboard'));
+        ])->assertRedirect(route('memorisation'));
 
         $teacher = User::where('email', 'connect-later@example.com')->firstOrFail();
+        $this->assertSame(AccountRole::Individual, $teacher->account_role);
         $this->assertNull($teacher->organisation_id);
 
-        $this->actingAs($teacher)
+        app(\App\Services\Auth\UserRoleService::class)->grant($teacher->refresh(), AccountRole::Teacher);
+
+        $this->actingAs($teacher->fresh())
             ->patchJson(route('api.onboarding.connections.update'), [
                 'step' => 'institution',
                 'organisation_type' => OrganisationType::School->value,
@@ -319,6 +323,7 @@ class RegistrationOrganisationTest extends TestCase
             ->assertDontSee('data-organisation-catalog', false)
             ->assertDontSee('name="organisation_type"', false)
             ->assertDontSee('organisation-type-madrassa', false)
-            ->assertSee('id="account-role-label"', false);
+            ->assertDontSee('id="account-role-label"', false)
+            ->assertSee('name="account_role" value="individual"', false);
     }
 }

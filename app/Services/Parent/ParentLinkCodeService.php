@@ -2,7 +2,6 @@
 
 namespace App\Services\Parent;
 
-use App\Enums\AccountRole;
 use App\Models\ParentLinkCode;
 use App\Models\User;
 use App\Support\ParentFeatures;
@@ -110,7 +109,7 @@ class ParentLinkCodeService
             return false;
         }
 
-        if ($student->account_role === AccountRole::Student) {
+        if ($student->isStudent()) {
             return true;
         }
 

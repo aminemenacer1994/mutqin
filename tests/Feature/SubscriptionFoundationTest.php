@@ -58,13 +58,13 @@ class SubscriptionFoundationTest extends TestCase
         $this->assertTrue($free['transliteration']);
         $this->assertFalse($free['word_by_word']);
         $this->assertSame('basic', $free['analytics']);
-        $this->assertSame('basic', $free['achievements']);
+        $this->assertSame('all', $free['achievements']);
         $this->assertFalse($free['offline_audio']);
 
         $this->assertTrue($premium['translation']);
         $this->assertTrue($premium['transliteration']);
         $this->assertSame('advanced', $premium['memorisation']);
-        $this->assertSame('basic', $premium['achievements']);
+        $this->assertSame('all', $premium['achievements']);
         $this->assertTrue($premium['word_by_word']);
         $this->assertSame(20, $premium['ai_checks_per_day']);
         $this->assertSame(10, $premium['ayah_searches_per_day']);
@@ -92,14 +92,14 @@ class SubscriptionFoundationTest extends TestCase
         $this->assertFalse($entitlements->can($free, 'word_by_word'));
         $this->assertFalse($entitlements->can($free, 'analytics.advanced'));
         $this->assertTrue($entitlements->can($free, 'achievements.basic'));
-        $this->assertFalse($entitlements->can($free, 'achievements.all'));
+        $this->assertTrue($entitlements->can($free, 'achievements.all'));
         $this->assertFalse($entitlements->can($free, 'offline_audio'));
         $this->assertSame(5, $entitlements->decision($free, 'find_ayah')['limit']);
 
         $this->assertTrue($entitlements->can($premium, 'word_by_word'));
         $this->assertTrue($entitlements->can($premium, 'memorisation.advanced'));
         $this->assertTrue($entitlements->can($premium, 'analytics.advanced'));
-        $this->assertFalse($entitlements->can($premium, 'achievements.all'));
+        $this->assertTrue($entitlements->can($premium, 'achievements.all'));
         $this->assertFalse($entitlements->can($premium, 'offline_audio'));
         $this->assertSame(10, $entitlements->decision($premium, 'find_ayah')['limit']);
 
