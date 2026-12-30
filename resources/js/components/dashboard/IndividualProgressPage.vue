@@ -5,6 +5,7 @@
     :private-beta-url="privateBetaUrl" :can-view-private-beta="canViewPrivateBeta"
     @set-tab="setTab" @set-window="setWindow" @retry="load" @download="openDownloadReport"
     @open-attempt="$emit('open-attempt', $event)"
+    @open-assessment="$emit('open-assessment', $event)"
   />
 </template>
 <script>
@@ -17,7 +18,7 @@ export default {
   components: { ProgressWorkspace },
   mixins: [i18nMixin],
   props: { pricingUrl: { type: String, default: '' }, privateBetaUrl: { type: String, default: '/admin/teacher-beta' }, canViewPrivateBeta: Boolean, refreshToken: { type: Number, default: 0 }, initialTab: { type: String, default: 'learning' } },
-  emits: ['open-attempt', 'download-report'],
+  emits: ['open-attempt', 'open-assessment', 'download-report'],
   data() { return { tab: 'learning', windowId: 'month', payload: null, loading: false, error: false, requestId: 0, downloadBusy: false, downloadError: '', downloadDraft: { type: 'advanced_analytics', range: 'all', format: 'pdf' } } },
   watch: {
     refreshToken() { this.load() },

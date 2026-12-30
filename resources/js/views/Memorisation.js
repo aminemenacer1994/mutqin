@@ -25,6 +25,7 @@ import {
 import { migrateLegacyWorkspaceLocalStorage } from '../utils/mutqinLocalStorageMigration'
 import { isBrowserOffline, isBrowserOnline, isNetworkError } from '../utils/networkStatus'
 import {
+  entitlementsReady,
   hasPremiumAccess,
   hasProAccess,
   maxSavedSessionsForTier,
@@ -2980,8 +2981,20 @@ export default {
     aiTestModalsEnabled() {
       return AI_TEST_MODALS_ENABLED === true
     },
+    entitlementsPending() {
+      void this.entitlementTick
+      return !entitlementsReady()
+    },
+    billingUpgradeLabel() {
+      void this.entitlementTick
+      const plan = String(window.mutqinEntitlements?.access?.effective_plan || window.mutqinEntitlements?.plan || '')
+      return plan === 'premium'
+        ? this.t('toasts.billingAllowance.viewPremiumPlus')
+        : this.t('toasts.billingAllowance.viewPremium')
+    },
     canUsePremiumTechniques() {
       void this.entitlementTick
+      if (!entitlementsReady()) return false
       const features = typeof window !== 'undefined' ? window.mutqinEntitlements?.features : null
       if (features && Object.prototype.hasOwnProperty.call(features, 'memorisation')) {
         return features.memorisation === 'advanced'
@@ -2994,21 +3007,38 @@ export default {
       if (features && Object.prototype.hasOwnProperty.call(features, 'word_by_word')) {
         return features.word_by_word === true
       }
-      return hasPremiumAccess(this.auth)
+      return entitlementsReady() && hasPremiumAccess(this.auth)
     },
     canUseProFeatures() {
-      return hasProAccess(this.auth)
+      void this.entitlementTick
+      const features = typeof window !== 'undefined' ? window.mutqinEntitlements?.features : null
+      if (features && Object.prototype.hasOwnProperty.call(features, 'offline_audio')) {
+        return features.offline_audio === true
+      }
+      return entitlementsReady() && hasProAccess(this.auth)
     },
     personalSavedSessionCount() {
       return (this.savedSessions || []).filter((row) => !this.isTeacherAssignmentSession(row)).length
     },
     savedSessionsAtCapacity() {
       const max = this.maxSavedSessionsAllowed
+      if (max == null) return false
       return Number.isFinite(max) && this.personalSavedSessionCount >= max
     },
     savedSessionAllowance() {
       const max = this.maxSavedSessionsAllowed
       const used = this.personalSavedSessionCount
+      if (max == null) {
+        return {
+          limit: null,
+          used,
+          remaining: null,
+          unlimited: false,
+          allowed: false,
+          loading: true,
+          resets_at: null,
+        }
+      }
       const unlimited = !Number.isFinite(max)
       return {
         limit: unlimited ? null : max,
@@ -3022,6 +3052,7 @@ export default {
     savedSessionCapacityLabel() {
       const max = this.maxSavedSessionsAllowed
       const used = this.personalSavedSessionCount
+      if (max == null) return this.t('toasts.billingAllowance.loadingSessions')
       if (!Number.isFinite(max)) return this.t('toasts.billingAllowance.unlimitedSessions')
       return this.t('toasts.billingAllowance.sessionCapacity', { used, max })
     },

@@ -14,6 +14,14 @@ export function cardIdFromTier(tier) {
   return value === 'premium' ? 'premium' : 'free'
 }
 
+export function intervalFromPlanKey(plan) {
+  const key = String(plan || '').toLowerCase()
+  if (key.includes('year')) return 'annual'
+  if (key.includes('lifetime')) return 'lifetime'
+  if (key.includes('month')) return 'monthly'
+  return ''
+}
+
 export function canOfferPremiumPlusTrial({
   publicCheckoutEnabled = true,
   billingCycle = 'monthly',
@@ -21,11 +29,16 @@ export function canOfferPremiumPlusTrial({
   authenticated = false,
   currentCard = '',
   trialUsed = false,
+  trialEligible = false,
+  trialOperational = false,
 } = {}) {
   return publicCheckoutEnabled
+    && trialOperational
+    && trialEligible
     && billingCycle !== 'lifetime'
     && !superAdmin
-    && (!authenticated || currentCard === 'free')
+    && authenticated
+    && currentCard === 'free'
     && !trialUsed
 }
 
@@ -44,7 +57,10 @@ export function resolvePricingCta({
   scheduledPlan = '',
   trialEligible = false,
   trialUsed = false,
+  trialOperational = false,
   checkoutPlanKey = '',
+  currentPlanKey = '',
+  billingCycle = 'monthly',
   labels = {},
   checkoutFormId = '',
   btnClass = '',
@@ -53,6 +69,9 @@ export function resolvePricingCta({
   const scheduledCard = scheduledPlan ? cardIdFromPlanKey(scheduledPlan) : ''
   const isCurrent = Boolean(currentCard) && cardId === currentCard
   const isScheduled = Boolean(scheduledCard) && scheduledCard === cardId && !isCurrent
+  const currentInterval = intervalFromPlanKey(currentPlanKey)
+  const selectedInterval = billingCycle === 'annual' ? 'annual' : (billingCycle === 'lifetime' ? 'lifetime' : 'monthly')
+  const cadenceChange = isCurrent && currentCard !== 'free' && currentInterval && currentInterval !== selectedInterval
 
   if (superAdmin) {
     if (cardId === 'premium_plus') {
@@ -75,6 +94,17 @@ export function resolvePricingCta({
     }
   }
 
+  if (cadenceChange && checkoutPlanKey && publicCheckoutEnabled) {
+    return {
+      ctaType: 'link',
+      ctaHref: `/billing/checkout-preview?plan=${encodeURIComponent(checkoutPlanKey)}`,
+      ctaLabel: labels.changeInterval || labels.manage || '',
+      ctaClass: btnClass,
+      isCurrent: true,
+      isScheduled: false,
+    }
+  }
+
   if (isCurrent) {
     if (canManageBilling && currentCard !== 'free') {
       return {
@@ -93,19 +123,15 @@ export function resolvePricingCta({
     }
   }
 
-  // Free is not a Stripe product. For an existing paid subscriber, route to
-  // billing management (where cancellation is handled) instead of posting the
-  // Free card's placeholder checkout key as a Premium purchase.
   if (cardId === 'free' && authenticated && currentCard && currentCard !== 'free') {
-    return canManageBilling
-      ? {
-          ctaType: 'portal',
-          ctaLabel: labels.manage || '',
-          ctaClass: btnClass,
-          isCurrent: false,
-          isScheduled: false,
-        }
-      : { ctaType: 'none', isCurrent: false, isScheduled: false }
+    return {
+      ctaType: 'link',
+      ctaHref: '/progress?tab=profile&section=subscription',
+      ctaLabel: labels.managePlan || labels.manage || '',
+      ctaClass: btnClass,
+      isCurrent: false,
+      isScheduled: false,
+    }
   }
 
   if (!publicCheckoutEnabled) {
@@ -113,15 +139,24 @@ export function resolvePricingCta({
   }
 
   const rankDelta = (RANK[cardId] ?? 0) - (RANK[currentCard || 'free'] ?? 0)
-  const plusLabel = trialEligible && !trialUsed && (!authenticated || currentCard === 'free')
+  const plusTrial = canOfferPremiumPlusTrial({
+    publicCheckoutEnabled,
+    billingCycle,
+    superAdmin,
+    authenticated,
+    currentCard,
+    trialUsed,
+    trialEligible,
+    trialOperational,
+  })
+  const plusLabel = plusTrial
     ? (labels.startTrial || '')
-    : (authenticated && currentCard !== 'free' ? (labels.upgradePlus || '') : (labels.unlockPlus || ''))
+    : (authenticated && currentCard !== 'free' ? (labels.upgradePlus || '') : (labels.unlockPlus || labels.choose || ''))
 
-  let label = labels.manage || ''
   if (!authenticated) {
-    label = cardId === 'free'
+    const label = cardId === 'free'
       ? (labels.getStartedFree || '')
-      : (cardId === 'premium' ? (labels.unlockPremium || '') : plusLabel)
+      : (cardId === 'premium' ? (labels.unlockPremium || labels.choose || '') : plusLabel)
     return {
       ctaType: 'link',
       ctaHref: cardId === 'free' ? '/register' : `/register?plan=${checkoutPlanKey}`,
@@ -132,15 +167,17 @@ export function resolvePricingCta({
     }
   }
 
+  let label = labels.choose || labels.manage || ''
   if (rankDelta > 0) {
-    label = cardId === 'premium' ? (labels.unlockPremium || '') : plusLabel
+    label = cardId === 'premium' ? (labels.unlockPremium || labels.upgrade || '') : plusLabel
   } else if (rankDelta < 0) {
     label = labels.downgrade || ''
   }
 
   if (rankDelta !== 0 && checkoutPlanKey) {
     return {
-      ctaType: 'checkout',
+      ctaType: 'link',
+      ctaHref: `/billing/checkout-preview?plan=${encodeURIComponent(checkoutPlanKey)}`,
       checkoutPlan: checkoutPlanKey,
       checkoutFormId,
       ctaLabel: label,
@@ -153,24 +190,12 @@ export function resolvePricingCta({
   if (hasPaidAccess && canManageBilling) {
     return {
       ctaType: 'portal',
-      ctaLabel: label,
+      ctaLabel: labels.manage || '',
       ctaClass: btnClass,
       isCurrent: false,
       isScheduled: false,
     }
   }
 
-  if (hasPaidAccess) {
-    return { ctaType: 'none', isCurrent: false, isScheduled: false }
-  }
-
-  return {
-    ctaType: 'checkout',
-    checkoutPlan: checkoutPlanKey,
-    checkoutFormId,
-    ctaLabel: label,
-    ctaClass: btnClass,
-    isCurrent: false,
-    isScheduled: false,
-  }
+  return { ctaType: 'none', isCurrent: false, isScheduled: false }
 }

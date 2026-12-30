@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\AccountRole;
 use App\Models\MemorisationProgress;
 use App\Models\User;
+use App\Services\Billing\SubscriptionService;
 use App\Support\Billing\SubscriptionAccess;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -175,8 +176,8 @@ class BillingLifecyclePhase4Test extends TestCase
 
         $this->assertTrue($admin->hasProAccess());
         $this->assertSame('free', $admin->billingSubscriptionTier());
-        $this->assertFalse(app(\App\Services\Billing\SubscriptionService::class)->onTrial($admin));
-        $this->assertFalse(app(\App\Services\Billing\SubscriptionService::class)->expired($admin));
+        $this->assertFalse(app(SubscriptionService::class)->onTrial($admin));
+        $this->assertFalse(app(SubscriptionService::class)->expired($admin));
 
         $this->actingAs($admin)
             ->post(route('checkout'), ['plan' => 'premium_plus_monthly'])
@@ -272,6 +273,10 @@ class BillingLifecyclePhase4Test extends TestCase
 
         $this->actingAs($user)
             ->post(route('checkout'), ['plan' => 'premium_plus_monthly'])
+            ->assertRedirect(route('billing.plan-change', ['plan' => 'premium_plus_monthly']));
+
+        $this->actingAs($user)
+            ->post(route('billing.plan-change.confirm'), ['plan' => 'premium_plus_monthly', 'confirm' => '1'])
             ->assertRedirect(route('profile.show').'#subscription')
             ->assertSessionHas('billing_status', __('billing.upgrade_applied'));
 
@@ -338,6 +343,10 @@ class BillingLifecyclePhase4Test extends TestCase
 
         $this->actingAs($user)
             ->post(route('checkout'), ['plan' => 'premium_monthly'])
+            ->assertRedirect(route('billing.plan-change', ['plan' => 'premium_monthly']));
+
+        $this->actingAs($user)
+            ->post(route('billing.plan-change.confirm'), ['plan' => 'premium_monthly', 'confirm' => '1'])
             ->assertRedirect(route('profile.show').'#subscription')
             ->assertSessionHas('billing_status', __('billing.downgrade_scheduled'));
 

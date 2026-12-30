@@ -593,6 +593,28 @@ export const learningApi = {
     const { data } = await http.get(`/ai-recite-attempts/${id}`)
     return data
   },
+  async getAssessmentHistory(options = {}) {
+    const params = {}
+    Object.entries(options && typeof options === 'object' ? options : {}).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') params[key] = value
+    })
+    const { data } = await withRetry(() =>
+      http.get('/memorisation/assessments', {
+        params,
+        headers: {
+          'Cache-Control': 'no-cache',
+          Pragma: 'no-cache',
+        },
+      })
+    )
+    return data && typeof data === 'object' ? data : { data: [], total: 0, current_page: 1, last_page: 1 }
+  },
+  async getAssessmentDetail(assessmentId) {
+    const id = Number(assessmentId || 0)
+    if (id <= 0) throw new Error('assessment_id required')
+    const { data } = await http.get(`/memorisation/assessments/${id}`)
+    return data
+  },
   async uploadAiReciteAttemptAudio(attemptId, blob, durationMs = null) {
     const id = Number(attemptId || 0)
     if (id <= 0 || !blob) return null
@@ -871,6 +893,10 @@ export const learningApi = {
   },
   async fetchFeatureAllowances() {
     const { data } = await http.get('/billing/allowances')
+    return data
+  },
+  async fetchBillingSummary() {
+    const { data } = await http.get('/billing/summary')
     return data
   },
   async fetchBillingInvoices() {

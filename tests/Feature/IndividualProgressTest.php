@@ -94,6 +94,11 @@ class IndividualProgressTest extends TestCase
         $this->assertSame('locked', $payload['weak']['mode']);
         $this->assertSame([], $payload['weak']['items']);
         $this->assertSame([], $payload['weak']['resolved']);
+        $this->assertNull($payload['ai']['average']);
+        $this->assertNull($payload['ai']['best']);
+        $this->assertSame(55, $payload['ai']['latest']);
+        $this->assertSame('latest', $payload['overview']['wording_match_kind']);
+        $this->assertTrue($payload['overview']['chart']['locked']);
     }
 
     public function test_super_admin_is_not_locked_to_the_free_plan(): void

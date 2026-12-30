@@ -2614,14 +2614,14 @@
               <summary class="practice-group__summary">
                 <span class="practice-group__copy">
                   <strong>{{ t('memorisation.practiceTools.advanced') }}</strong>
-                  <small>{{ canUsePremiumTechniques ? t('memorisation.practiceTools.advancedDesc') : t('memorisation.practiceTools.locked') }}</small>
+                  <small>{{ entitlementsPending ? t('memorisation.practiceTools.loading') : (canUsePremiumTechniques ? t('memorisation.practiceTools.advancedDesc') : t('memorisation.practiceTools.locked')) }}</small>
                 </span>
                 <i class="bi" :class="canUsePremiumTechniques ? 'bi-chevron-down practice-group__chev' : 'bi-lock-fill'" aria-hidden="true"></i>
               </summary>
               <div v-if="!canUsePremiumTechniques" class="practice-group__lock">
                 <i class="bi bi-lock-fill" aria-hidden="true"></i>
-                <span>{{ t('memorisation.practiceTools.locked') }}</span>
-                <button type="button" class="practice-group__unlock" @click="openUpgradePricing('memorisation_tools')">{{ t('memorisation.practiceTools.unlock') }}</button>
+                <span>{{ entitlementsPending ? t('memorisation.practiceTools.loading') : t('memorisation.practiceTools.locked') }}</span>
+                <button v-if="!entitlementsPending" type="button" class="practice-group__unlock" @click="openUpgradePricing('memorisation_tools')">{{ t('memorisation.practiceTools.unlock') }}</button>
               </div>
             <div class="practice-tool-stack" :class="{ 'is-locked-stack': !canUsePremiumTechniques }">
             <section class="sheet-section sheet-section--practice">
@@ -2962,9 +2962,9 @@
                 <feature-allowance
                   :usage="savedSessionAllowance"
                   :theme="theme"
-                  count-style="saves"
+                  count-style="capacity"
                   :unlimited-label="t('toasts.billingAllowance.unlimitedSessions')"
-                  :upgrade-label="t('toasts.billingAllowance.upgrade')"
+                  :upgrade-label="billingUpgradeLabel"
                   :manage-label="t('toasts.billingAllowance.manageSessions')"
                   :upgrade="savedSessionsAtCapacity"
                   :manage="savedSessionsAtCapacity"
@@ -5366,7 +5366,7 @@
             :usage="featureAllowances && featureAllowances.find_ayah"
             :theme="theme"
             :unlimited-label="t('toasts.billingAllowance.unlimitedSearches')"
-            :upgrade-label="t('toasts.billingAllowance.upgrade')"
+            :upgrade-label="billingUpgradeLabel"
             :upgrade="featureAllowances && featureAllowances.find_ayah && featureAllowances.find_ayah.allowed === false"
             :prompt-body="t('toasts.billingAllowance.searchPrompt')"
             :later-label="t('toasts.billingAllowance.later')"

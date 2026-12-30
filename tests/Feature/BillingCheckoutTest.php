@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Support\Billing\TrialEligibility;
+use App\Support\BillingIntent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -15,7 +17,7 @@ class BillingCheckoutTest extends TestCase
     {
         $this->post(route('billing.checkout'), ['plan' => 'premium_plus_monthly'])
             ->assertRedirect(route('login', ['plan' => 'premium_plus_monthly']))
-            ->assertSessionHas(\App\Support\BillingIntent::SESSION_KEY, 'premium_plus_monthly');
+            ->assertSessionHas(BillingIntent::SESSION_KEY, 'premium_plus_monthly');
     }
 
     public function test_guest_is_redirected_to_login_from_checkout_alias_route(): void
@@ -104,7 +106,8 @@ class BillingCheckoutTest extends TestCase
                 && str_contains((string) $request['cancel_url'], '/pricing');
         });
 
-        $this->assertNotNull($user->fresh()->premium_plus_trial_used_at);
+        $this->assertNull($user->fresh()->premium_plus_trial_used_at);
+        $this->assertTrue(TrialEligibility::eligible($user->fresh()));
     }
 
     public function test_premium_plus_yearly_checkout_stays_closed_when_annual_billing_is_disabled(): void
@@ -246,7 +249,7 @@ class BillingCheckoutTest extends TestCase
     {
         $this->get(route('register', ['plan' => 'premium_plus_monthly']))
             ->assertOk()
-            ->assertSessionHas(\App\Support\BillingIntent::SESSION_KEY, 'premium_plus_monthly');
+            ->assertSessionHas(BillingIntent::SESSION_KEY, 'premium_plus_monthly');
 
         $this->post(route('register'), [
             'name' => 'New Student',
@@ -268,7 +271,7 @@ class BillingCheckoutTest extends TestCase
 
         $this->get(route('login', ['plan' => 'premium_plus_monthly']))
             ->assertOk()
-            ->assertSessionHas(\App\Support\BillingIntent::SESSION_KEY, 'premium_plus_monthly');
+            ->assertSessionHas(BillingIntent::SESSION_KEY, 'premium_plus_monthly');
 
         $this->post(route('login'), [
             'email' => 'returning-pro@example.com',
@@ -297,7 +300,7 @@ class BillingCheckoutTest extends TestCase
 
         $this->actingAs($user)
             ->post(route('billing.portal'))
-            ->assertRedirect(route('profile.show') . '#subscription')
+            ->assertRedirect(route('profile.show').'#subscription')
             ->assertSessionHas('billing_error', __('billing.no_stripe_customer'));
     }
 

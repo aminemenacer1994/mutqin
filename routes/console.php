@@ -12,6 +12,14 @@ Artisan::command('inspire', function () {
 // Scheduler + queue-worker freshness heartbeats (see docs/monitoring.md).
 Schedule::command('mutqin:health-heartbeat')->everyMinute();
 
+Schedule::command('mutqin:stripe-webhook-drain')
+    ->everyMinute()
+    ->withoutOverlapping(2);
+
+Schedule::command('mutqin:stripe-reconcile')
+    ->hourly()
+    ->withoutOverlapping(15);
+
 Schedule::command('mutqin:preview-sandbox-cleanup')
     ->hourly()
     ->withoutOverlapping(5);

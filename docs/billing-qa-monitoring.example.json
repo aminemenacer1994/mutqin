@@ -1,0 +1,6 @@
+{
+  "enabled": false,
+  "schedule": false,
+  "alerts": false,
+  "notes": "Opt-in only. Do not activate recurring production tasks or alerts from this file. Copy to host config after an owner names thresholds."
+}

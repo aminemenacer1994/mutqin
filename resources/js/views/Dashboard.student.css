@@ -2267,6 +2267,14 @@ html[data-theme="dark"] .dash-progress-modal__close:focus-visible {
   min-height: 44px;
 }
 
+.learner-workspace.user-dashboard #dash-activity .student-activity__filter-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 10px 12px;
+  flex: 1 1 100%;
+  width: 100%;
+}
+
 .learner-workspace.user-dashboard #dash-activity .student-activity__meta {
   margin: 0;
   padding: 8px 22px 0;

@@ -2,6 +2,7 @@
 
 namespace App\Services\Memorisation;
 
+use App\Models\AiReciteAttempt;
 use App\Models\MemorisationAssessment;
 use App\Models\MemorisationAttemptComparison;
 use App\Models\MemorisationPracticePlan;
@@ -9,6 +10,7 @@ use App\Models\MemorisationWeakSpot;
 use App\Models\User;
 use App\Models\UserSession;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Carbon;
 
 class MemorisationHistoryQueryService
 {
@@ -51,32 +53,65 @@ class MemorisationHistoryQueryService
         ];
     }
 
-    public function attemptHistory(User $user, int $perPage = 20): LengthAwarePaginator
+    /**
+     * @param  array{surah_number?: int|null, from?: string|null, to?: string|null}  $filters
+     */
+    public function attemptHistory(User $user, int $perPage = 20, array $filters = []): LengthAwarePaginator
     {
-        return MemorisationAssessment::query()
+        $query = MemorisationAssessment::query()
             ->where('user_id', $user->id)
             ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->paginate(max(1, min(100, $perPage)))
-            ->through(function (MemorisationAssessment $assessment) {
-                return [
-                    'id' => $assessment->id,
-                    'surah_number' => $assessment->surah_number,
-                    'surah_name' => $assessment->surah_name,
-                    'start_ayah' => $assessment->start_ayah,
-                    'end_ayah' => $assessment->end_ayah,
-                    'status' => $assessment->status,
-                    'match_result' => $assessment->match_result,
-                    'accuracy' => $assessment->overall_accuracy,
-                    'practice_mode' => $assessment->practice_mode,
-                    'model_version' => $assessment->model_version,
-                    'algorithm_version' => $assessment->algorithm_version,
-                    'user_session_id' => $assessment->user_session_id,
-                    'started_at' => optional($assessment->started_at)?->toIso8601String(),
-                    'completed_at' => optional($assessment->completed_at)?->toIso8601String(),
-                    'created_at' => optional($assessment->created_at)?->toIso8601String(),
-                ];
-            });
+            ->orderByDesc('id');
+
+        $surah = (int) ($filters['surah_number'] ?? 0);
+        if ($surah >= 1 && $surah <= 114) {
+            $query->where('surah_number', $surah);
+        }
+
+        $from = $this->historyDate($filters['from'] ?? null);
+        if ($from !== null) {
+            $query->where('created_at', '>=', $from->copy()->startOfDay());
+        }
+
+        $to = $this->historyDate($filters['to'] ?? null);
+        if ($to !== null) {
+            $query->where('created_at', '<=', $to->copy()->endOfDay());
+        }
+
+        $paginator = $query->paginate(max(1, min(100, $perPage)));
+        $assessmentIds = $paginator->getCollection()->pluck('id')->filter()->values();
+        $attemptIds = $assessmentIds->isEmpty()
+            ? collect()
+            : AiReciteAttempt::query()
+                ->where('user_id', $user->id)
+                ->whereIn('memorisation_assessment_id', $assessmentIds)
+                ->orderByDesc('id')
+                ->get(['id', 'memorisation_assessment_id'])
+                ->unique('memorisation_assessment_id')
+                ->pluck('id', 'memorisation_assessment_id');
+
+        return $paginator->through(function (MemorisationAssessment $assessment) use ($attemptIds) {
+            $attemptId = $attemptIds[$assessment->id] ?? null;
+
+            return [
+                'id' => $assessment->id,
+                'attempt_id' => $attemptId !== null ? (int) $attemptId : null,
+                'surah_number' => $assessment->surah_number,
+                'surah_name' => $assessment->surah_name,
+                'start_ayah' => $assessment->start_ayah,
+                'end_ayah' => $assessment->end_ayah,
+                'status' => $assessment->status,
+                'match_result' => $assessment->match_result,
+                'accuracy' => $assessment->overall_accuracy,
+                'practice_mode' => $assessment->practice_mode,
+                'model_version' => $assessment->model_version,
+                'algorithm_version' => $assessment->algorithm_version,
+                'user_session_id' => $assessment->user_session_id,
+                'started_at' => optional($assessment->started_at)?->toIso8601String(),
+                'completed_at' => optional($assessment->completed_at)?->toIso8601String(),
+                'created_at' => optional($assessment->created_at)?->toIso8601String(),
+            ];
+        });
     }
 
     public function sessionAttemptHistory(User $user, int $perPage = 20): LengthAwarePaginator
@@ -237,5 +272,21 @@ class MemorisationHistoryQueryService
         if ((int) $user->id !== $ownerId) {
             abort(404);
         }
+    }
+
+    private function historyDate(mixed $value): ?Carbon
+    {
+        $value = trim((string) $value);
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return null;
+        }
+
+        try {
+            $date = Carbon::createFromFormat('!Y-m-d', $value);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return $date instanceof Carbon && $date->format('Y-m-d') === $value ? $date : null;
     }
 }

@@ -103,12 +103,13 @@ class IndividualProgressService
         $analytics = (string) ($snapshot['features']['analytics'] ?? 'basic');
         $achievements = (string) ($snapshot['features']['achievements'] ?? 'basic');
         $advanced = $analytics === 'advanced';
+        $weakAyahs = ($snapshot['features']['weak_ayahs'] ?? $advanced) === true;
 
         return [
             'analytics' => $advanced ? 'advanced' : 'basic',
             'achievements' => $achievements === 'all' ? 'all' : 'basic',
             'trends' => $advanced,
-            'weak_area_analysis' => $advanced,
+            'weak_area_analysis' => $weakAyahs,
             'smart_revision' => $advanced,
             'upgrade_prompt' => (bool) ($snapshot['upgrade_prompt'] ?? false),
         ];
@@ -644,6 +645,15 @@ class IndividualProgressService
      */
     private function ai(array $attempts, bool $trends): array
     {
+        $latest = null;
+        foreach ($attempts['valid'] as $attempt) {
+            if ($attempt->accuracy_percent === null) {
+                continue;
+            }
+            $latest = (int) $attempt->accuracy_percent;
+            break;
+        }
+
         $results = [];
         foreach ($attempts['recent'] as $attempt) {
             $row = $this->attemptRow($attempt);
@@ -665,8 +675,9 @@ class IndividualProgressService
 
         return [
             'completed' => (int) $attempts['valid_count'] + $failed,
-            'average' => $attempts['average'],
-            'best' => $attempts['best'],
+            'latest' => $latest,
+            'average' => $trends ? $attempts['average'] : null,
+            'best' => $trends ? $attempts['best'] : null,
             'attempts_capped' => (bool) $attempts['capped'],
             'trends' => $trends ? $this->trends($attempts['valid']) : null,
             'results' => $results,
@@ -1158,8 +1169,9 @@ class IndividualProgressService
         return [
             'memorised' => $window === 'all' ? (int) $memorisation['confirmed'] : $memorised,
             'revised' => count($revised),
-            'wording_match' => $periodAverage,
-            'chart' => $this->chart($events, $window),
+            'wording_match' => ($access['trends'] ?? false) ? $periodAverage : ($ai['latest'] ?? null),
+            'wording_match_kind' => ($access['trends'] ?? false) ? 'average' : 'latest',
+            'chart' => ($access['trends'] ?? false) ? $this->chart($events, $window) : ['sufficient' => false, 'buckets' => [], 'locked' => true],
             'next' => $this->nextAction($user, $memorisation, $revision, $ai, $sessions),
             'recent' => array_slice($events, 0, 3),
             'achievements' => $this->achievementSummary($user, $access['achievements'] === 'all'),
@@ -1482,10 +1494,12 @@ class IndividualProgressService
         foreach ($ayahs as $ayah) {
             if ($start === null) {
                 $start = $prev = $ayah;
+
                 continue;
             }
             if ($ayah === $prev + 1) {
                 $prev = $ayah;
+
                 continue;
             }
             $ranges[] = $this->passage($surah, $start, $prev);

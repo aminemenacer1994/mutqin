@@ -48,8 +48,8 @@ use App\Services\SpeechmaticsRateLimit;
 use App\Services\SpeechmaticsUsageCap;
 use App\Services\UserAiReciteUsageService;
 use App\Support\ErrorReporting;
-use App\Support\TeacherBeta;
 use App\Support\Seo\SeoLaunchPages;
+use App\Support\TeacherBeta;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -179,8 +179,17 @@ Route::get('/onboarding', function () {
 
 Route::get('/billing', [BillingController::class, 'index'])->name('billing.index');
 Route::get('/billing/success', [BillingController::class, 'success'])->name('billing.success');
+Route::get('/billing/checkout-preview', [BillingController::class, 'checkoutPreview'])
+    ->middleware('auth')
+    ->name('billing.checkout-preview');
 Route::post('/checkout', [BillingController::class, 'checkout'])->name('checkout');
 Route::post('/billing/checkout', [BillingController::class, 'checkout'])->name('billing.checkout');
+Route::get('/billing/plan-change', [BillingController::class, 'planChangePreview'])
+    ->middleware('auth')
+    ->name('billing.plan-change');
+Route::post('/billing/plan-change', [BillingController::class, 'confirmPlanChange'])
+    ->middleware('auth')
+    ->name('billing.plan-change.confirm');
 
 Route::get('/memorisation', function (Request $request) {
     $justRegistered = (bool) $request->session()->pull('mutqin_just_registered', false);
@@ -431,7 +440,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             'Content-Type' => 'audio/mpeg',
         ]);
     })
-        ->middleware('plan:pro')
+        ->middleware('feature:offline_audio')
         ->name('memorisation.audio-download');
 
     Route::post('/memorisation/transcription-token', function (

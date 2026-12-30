@@ -13,11 +13,13 @@ $yearlyDiscountPercent = 25;
 $lifetimeDiscountPercent = 50;
 $lifetimeComparedToMonths = 36;
 
-$premiumMonthlyPence = 299;
-$premiumPlusMonthlyPence = 499;
+$catalogue = require __DIR__.'/catalogue.php';
+$matrix = $catalogue['access_matrix'];
 
-$premiumYearlyPence = (int) round($premiumMonthlyPence * 12 * (100 - $yearlyDiscountPercent) / 100);
-$premiumPlusYearlyPence = (int) round($premiumPlusMonthlyPence * 12 * (100 - $yearlyDiscountPercent) / 100);
+$premiumMonthlyPence = (int) $matrix['premium']['prices']['month'];
+$premiumPlusMonthlyPence = (int) $matrix['premium_plus']['prices']['month'];
+$premiumYearlyPence = (int) $matrix['premium']['prices']['year'];
+$premiumPlusYearlyPence = (int) $matrix['premium_plus']['prices']['year'];
 $premiumLifetimePence = (int) round($premiumMonthlyPence * $lifetimeComparedToMonths * (100 - $lifetimeDiscountPercent) / 100);
 $premiumPlusLifetimePence = (int) round($premiumPlusMonthlyPence * $lifetimeComparedToMonths * (100 - $lifetimeDiscountPercent) / 100);
 
@@ -70,72 +72,36 @@ return [
 
     'plans' => [
         'free' => [
-            'name' => 'Free',
+            'name' => $matrix['free']['name'],
             'tier' => 'free',
-            'inherits' => null,
-            'prices' => [
-                'month' => 0,
-                'year' => 0,
-            ],
-            'trial_days' => 0,
-            'features' => [
-                'ai_checks_per_day' => 5,
-                'saved_sessions' => 5,
-                'ayah_searches_per_day' => 5,
-                'memorisation' => 'essential',
-                'translation' => true,
-                'transliteration' => true,
-                'word_by_word' => false,
-                'analytics' => 'basic',
-                'achievements' => 'basic',
-                'offline_audio' => false,
-                'reports_basic_pdf' => true,
-                'reports_advanced_pdf' => false,
-                'reports_csv' => false,
-                'reports_complete_progress' => false,
-                'reports_achievements_all' => false,
-            ],
+            'inherits' => $matrix['free']['inherits'],
+            'prices' => $matrix['free']['prices'],
+            'trial_days' => $matrix['free']['trial_days'],
+            'features' => $matrix['free']['features'],
         ],
         'premium' => [
-            'name' => 'Premium',
+            'name' => $matrix['premium']['name'],
             'tier' => 'premium',
-            'inherits' => 'free',
+            'inherits' => $matrix['premium']['inherits'],
             'prices' => [
                 'month' => $premiumMonthlyPence,
                 'year' => $premiumYearlyPence,
                 'lifetime' => $premiumLifetimePence,
             ],
-            'trial_days' => 0,
-            'features' => [
-                'ai_checks_per_day' => 20,
-                'saved_sessions' => 10,
-                'ayah_searches_per_day' => 10,
-                'memorisation' => 'advanced',
-                'word_by_word' => true,
-                'analytics' => 'advanced',
-                'reports_advanced_pdf' => true,
-                'reports_csv' => true,
-                'reports_complete_progress' => true,
-            ],
+            'trial_days' => $matrix['premium']['trial_days'],
+            'features' => $matrix['premium']['features'],
         ],
         'premium_plus' => [
-            'name' => 'Premium Plus',
+            'name' => $matrix['premium_plus']['name'],
             'tier' => 'pro',
-            'inherits' => 'premium',
+            'inherits' => $matrix['premium_plus']['inherits'],
             'prices' => [
                 'month' => $premiumPlusMonthlyPence,
                 'year' => $premiumPlusYearlyPence,
                 'lifetime' => $premiumPlusLifetimePence,
             ],
-            'trial_days' => 7,
-            'features' => [
-                'ai_checks_per_day' => null,
-                'saved_sessions' => null,
-                'ayah_searches_per_day' => null,
-                'achievements' => 'all',
-                'offline_audio' => true,
-                'reports_achievements_all' => true,
-            ],
+            'trial_days' => $matrix['premium_plus']['trial_days'],
+            'features' => $matrix['premium_plus']['features'],
         ],
     ],
 ];

@@ -6,21 +6,24 @@
     :data-theme="theme || null"
     role="status"
   >
-    <span v-if="stateLabel" class="feature-allowance__state">{{ stateLabel }}</span>
-    <span v-if="showCount" class="feature-allowance__label">{{ countLabel }}</span>
-    <span v-if="showReset" class="feature-allowance__reset">{{ resetLabel }}</span>
-    <button
-      v-if="blocked && manage"
-      type="button"
-      class="feature-allowance__action"
-      @click="$emit('manage')"
-    >{{ manageLabel }}</button>
-    <button
-      v-if="blocked && upgrade && promptsVisible"
-      type="button"
-      class="feature-allowance__action"
-      @click="$emit('upgrade')"
-    >{{ upgradeLabel }}</button>
+    <span v-if="pending" class="feature-allowance__label">{{ t('toasts.billingAllowance.loadingSessions') }}</span>
+    <template v-else>
+      <span v-if="stateLabel" class="feature-allowance__state">{{ stateLabel }}</span>
+      <span v-if="showCount" class="feature-allowance__label">{{ countLabel }}</span>
+      <span v-if="showReset" class="feature-allowance__reset">{{ resetLabel }}</span>
+      <button
+        v-if="blocked && manage"
+        type="button"
+        class="feature-allowance__action"
+        @click="$emit('manage')"
+      >{{ manageLabel }}</button>
+      <button
+        v-if="blocked && upgrade && promptsVisible"
+        type="button"
+        class="feature-allowance__action"
+        @click="$emit('upgrade')"
+      >{{ upgradeLabel }}</button>
+    </template>
   </div>
 </template>
 
@@ -48,8 +51,13 @@ export default {
       return window.mutqinEntitlements?.upgrade_prompt !== false
         && window.mutqinEntitlements?.override !== 'super_admin'
     },
+    pending() {
+      if (this.usage?.loading === true) return true
+      if (this.usage?.unlimited === true) return false
+      return this.usage?.used == null && this.usage?.limit == null && this.usage?.remaining == null
+    },
     unlimited() {
-      return this.usage?.unlimited === true || this.usage?.limit == null
+      return !this.pending && this.usage?.unlimited === true
     },
     warning() {
       const remaining = Number(this.usage?.remaining)
@@ -58,7 +66,7 @@ export default {
       return remaining > 0 && remaining <= Math.max(1, Math.ceil(limit * 0.2))
     },
     blocked() {
-      return !this.unlimited && this.usage?.allowed === false
+      return !this.pending && !this.unlimited && this.usage?.allowed === false
     },
     stateClass() {
       return {
@@ -70,17 +78,20 @@ export default {
       }
     },
     stateLabel() {
-      if (this.countStyle === 'tries' || this.countStyle === 'saves') return ''
-      if (this.unlimited) return this.unlimitedLabel || this.t('toasts.billingAllowance.stateUnlimited')
+      if (this.pending) return ''
+      if (this.countStyle === 'tries' || this.countStyle === 'saves' || this.countStyle === 'capacity') return ''
+      if (this.unlimited) return ''
       if (this.blocked) return this.t('toasts.billingAllowance.stateReached')
       if (this.warning) return this.t('toasts.billingAllowance.stateApproaching')
       return this.t('toasts.billingAllowance.stateRemaining')
     },
     showCount() {
-      if (this.unlimited) return false
+      if (this.pending) return false
+      if (this.unlimited) return true
       return this.countLabel !== ''
     },
     countLabel() {
+      if (this.unlimited) return this.unlimitedLabel || this.t('toasts.billingAllowance.stateUnlimited')
       const remaining = Number(this.usage?.remaining)
       const limit = Number(this.usage?.limit)
       if (!Number.isFinite(remaining) || !Number.isFinite(limit)) return ''
@@ -91,15 +102,18 @@ export default {
       if (this.countStyle === 'saves') {
         return this.t('toasts.billingAllowance.savesLeft', { remaining, limit })
       }
+      if (this.countStyle === 'capacity') {
+        return this.t('toasts.billingAllowance.sessionCapacity', { used: Math.max(0, limit - remaining), max: limit })
+      }
       return `${remaining} / ${limit}`
     },
     showReset() {
-      return (this.warning || this.blocked) && !!this.usage?.resets_at
+      return !this.pending && (this.warning || this.blocked) && !!this.usage?.resets_at && this.countStyle !== 'saves' && this.countStyle !== 'capacity'
     },
     resetLabel() {
       const when = new Date(this.usage?.resets_at)
       if (Number.isNaN(when.getTime())) return ''
-      return when.toLocaleString()
+      return this.t('toasts.billingAllowance.resetsAt', { when: when.toLocaleString() })
     },
   },
 }

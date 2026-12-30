@@ -170,6 +170,18 @@
           </article>
         </div>
 
+        <details v-if="!embedded" class="pricing-compare" data-reveal>
+          <summary>{{ t('pricingPage.compareFeatures') }}</summary>
+          <div class="pricing-compare__groups">
+            <section v-for="group in compareGroups" :key="group.id" class="pricing-compare__group">
+              <h2>{{ group.title }}</h2>
+              <ul>
+                <li v-for="item in group.items" :key="item">{{ item }}</li>
+              </ul>
+            </section>
+          </div>
+        </details>
+
         <p v-if="!publicCheckoutEnabled" class="pricing-assurance" data-reveal>{{ t('pricingPage.checkoutPaused') }}</p>
         <p class="pricing-assurance" data-reveal>
           <span class="pricing-assurance__item">
@@ -205,29 +217,41 @@ import { trackEvent as trackAckeeEvent, ACKEE_EVENTS } from '../scripts/analytic
 import { bindRevealObserver, mountPreviewPageEnter } from '../composables/usePreviewMotion.js';
 import { canOfferPremiumPlusTrial, cardIdFromTier, resolvePricingCta } from '../utils/subscriptionCta.js';
 import { publicRegisterHref } from '../scripts/analytics/registerLinks.js';
+import {
+  catalogueAllowance,
+  catalogueAmount,
+  catalogueFeature,
+  catalogueReady,
+  catalogueSavingsPercent,
+  catalogueYearlyEquivalent,
+} from '../utils/catalogueDisplay.js';
 
 function readBillingDisplay() {
   const billing = window.mutqinBilling || {};
+  const ready = catalogueReady();
   return {
-    currencySymbol: billing.currencySymbol || '£',
-    premiumMonthly: String(billing.premiumMonthly || billing.proMonthly || '2.99'),
-    premiumYearlyTotal: String(billing.premiumYearlyTotal || billing.proYearlyTotal || '26.91'),
-    premiumYearlyMonthly: String(billing.premiumYearlyMonthly || billing.proYearlyMonthly || '2.24'),
-    premiumLifetime: String(billing.premiumLifetime || billing.proLifetime || '53.82'),
-    premiumPlusMonthly: String(billing.premiumPlusMonthly || '4.99'),
-    premiumPlusYearlyTotal: String(billing.premiumPlusYearlyTotal || '44.91'),
-    premiumPlusYearlyMonthly: String(billing.premiumPlusYearlyMonthly || '3.74'),
-    premiumPlusLifetime: String(billing.premiumPlusLifetime || '89.82'),
-    annualEnabled: billing.annualEnabled !== false,
+    ready,
+    currencySymbol: billing.currencySymbol || billing.catalogue?.currency_symbol || '',
+    premiumMonthly: catalogueAmount('premium', 'monthly'),
+    premiumYearlyTotal: catalogueAmount('premium', 'annual'),
+    premiumYearlyMonthly: catalogueYearlyEquivalent('premium'),
+    premiumLifetime: String(billing.premiumLifetime || ''),
+    premiumPlusMonthly: catalogueAmount('premium_plus', 'monthly'),
+    premiumPlusYearlyTotal: catalogueAmount('premium_plus', 'annual'),
+    premiumPlusYearlyMonthly: catalogueYearlyEquivalent('premium_plus'),
+    premiumPlusLifetime: String(billing.premiumPlusLifetime || ''),
+    annualEnabled: billing.annualEnabled !== false && billing.catalogue?.annual_enabled !== false,
     lifetimeEnabled: billing.lifetimeEnabled === true,
     publicCheckoutEnabled: billing.publicCheckoutEnabled !== false,
-    freeChecks: Number(billing.freeAiAssessmentsPerDay || 5),
-    premiumChecks: Number(billing.premiumAiAssessmentsPerDay || 20),
-    freeSaved: Number(billing.freeSavedSessions || 5),
-    premiumSaved: Number(billing.premiumSavedSessions || 10),
-    freeFindAyah: Number(billing.freeFindAyahPerDay ?? 5),
-    premiumFindAyah: Number(billing.premiumFindAyahPerDay || 10),
-    annualDiscountPercent: Number(billing.annualDiscountPercent || 25),
+    trialOperational: billing.trialOperational === true,
+    freeChecks: catalogueAllowance('free', 'ai_checks_per_day'),
+    premiumChecks: catalogueAllowance('premium', 'ai_checks_per_day'),
+    freeSaved: catalogueAllowance('free', 'saved_sessions'),
+    premiumSaved: catalogueAllowance('premium', 'saved_sessions'),
+    freeFindAyah: catalogueAllowance('free', 'ayah_searches_per_day'),
+    premiumFindAyah: catalogueAllowance('premium', 'ayah_searches_per_day'),
+    annualDiscountPercent: catalogueSavingsPercent(),
+    plusOffline: catalogueFeature('premium_plus', 'offline_audio') === true,
   };
 }
 
@@ -345,7 +369,7 @@ export default {
       const plan = new URLSearchParams(window.location.search).get('plan');
       if (plan?.includes('yearly') && billingDisplay.annualEnabled) return 'annual';
       if (plan?.includes('lifetime') && billingDisplay.lifetimeEnabled) return 'lifetime';
-      return 'monthly';
+      return billingDisplay.annualEnabled ? 'annual' : 'monthly';
     }
 
     function checkoutPlan(prefix) {
@@ -366,11 +390,9 @@ export default {
       const next = `${window.location.pathname}${params.toString() ? `?${params}` : ''}${window.location.hash}`;
       window.history.replaceState({}, '', next);
       window.setTimeout(() => {
-        const form = document.getElementById('pricing-checkout-form-premium');
-        if (!form || billingBusy.value) return;
-        billingBusy.value = true;
+        const plan = checkoutPlan('premium');
         trackAckeeEvent(ACKEE_EVENTS.UPGRADE_CLICKED);
-        form.submit();
+        window.location.assign(`/billing/checkout-preview?plan=${encodeURIComponent(plan)}`);
       }, 0);
     }
 
@@ -378,11 +400,13 @@ export default {
       if (billingCycle.value === 'annual' && annualEnabled) {
         return {
           amount: amounts.yearlyTotal,
-          period: t('homepage.pricing.perYear'),
-          priceHint: t('pricingPage.yearlyEquivalent', {
-            symbol: currencySymbol,
-            amount: amounts.yearlyMonthly,
-          }),
+          period: t('pricingPage.billedYearlyPeriod'),
+          priceHint: amounts.yearlyMonthly
+            ? t('pricingPage.yearlyEquivalent', {
+              symbol: currencySymbol,
+              amount: amounts.yearlyMonthly,
+            })
+            : '',
         };
       }
       if (billingCycle.value === 'lifetime' && lifetimeEnabled) {
@@ -414,11 +438,15 @@ export default {
     function ctaLabels() {
       return {
         current: t('pricingPage.currentPlan'),
-        unlockPremium: t('pricingPage.simple.unlockPremium'),
-        unlockPlus: t('pricingPage.simple.unlockPremiumPlus'),
-        upgradePlus: t('pricingPage.upgradeToPremiumPlus'),
+        unlockPremium: t('pricingPage.choosePlan'),
+        unlockPlus: t('pricingPage.choosePlan'),
+        upgradePlus: t('pricingPage.upgradePlan'),
         startTrial: t('pricingPage.startFreeTrial'),
-        manage: t('pricingPage.manageSubscription'),
+        manage: t('pricingPage.manageBilling'),
+        managePlan: t('pricingPage.manageBilling'),
+        changeInterval: t('pricingPage.changeInterval'),
+        choose: t('pricingPage.choosePlan'),
+        upgrade: t('pricingPage.upgradePlan'),
         downgrade: t('pricingPage.downgrade'),
         scheduled: t('pricingPage.scheduledChange'),
         fullAccess: t('pricingPage.fullAccess'),
@@ -437,8 +465,11 @@ export default {
         publicCheckoutEnabled,
         superAdmin: showSuperAdminPricingCta.value,
         scheduledPlan: subscription.scheduled_plan || '',
-        trialEligible: publicCheckoutEnabled && billingCycle.value !== 'lifetime',
+        trialEligible: subscription.trial_eligible === true,
         trialUsed: subscription.trial_used === true,
+        trialOperational: billingDisplay.trialOperational,
+        currentPlanKey: subscription.plan || '',
+        billingCycle: billingCycle.value,
         checkoutPlanKey,
         labels: ctaLabels(),
         checkoutFormId,
@@ -446,9 +477,11 @@ export default {
       });
     }
 
-    const annualSavingsLabel = computed(() => t('pricingPage.annualSavings', {
-      percent: annualDiscountPercent,
-    }));
+    const annualSavingsLabel = computed(() => (
+      annualDiscountPercent == null
+        ? ''
+        : t('pricingPage.annualSavings', { percent: annualDiscountPercent })
+    ));
 
     const audienceFeatureList = (id) => ['a', 'b', 'c'].map((key) => t(`homepage.preview.m20.plans.${id}.features.${key}`));
 
@@ -483,8 +516,8 @@ export default {
           id: 'individual',
           name: t('homepage.preview.m20.plans.individual.name'),
           audience: t('homepage.preview.m20.plans.individual.audience'),
-          amount: billingDisplay.premiumMonthly,
-          period: t('homepage.pricing.perMonth'),
+          amount: billingDisplay.premiumYearlyTotal || billingDisplay.premiumMonthly,
+          period: billingDisplay.annualEnabled ? t('homepage.pricing.perYear') : t('homepage.pricing.perMonth'),
           blurb: t('homepage.preview.m20.plans.individual.blurb'),
           summary: t('homepage.preview.m20.plans.individual.summary'),
           cta: t('homepage.preview.m20.plans.individual.cta'),
@@ -499,26 +532,81 @@ export default {
       ];
     });
 
+    const compareGroups = computed(() => [
+      {
+        id: 'essential',
+        title: t('pricingPage.compare.essentialTitle'),
+        items: [
+          t('pricingPage.compare.essentialReading'),
+          t('pricingPage.compare.essentialPlayback'),
+          t('pricingPage.compare.essentialHide'),
+        ],
+      },
+      {
+        id: 'advanced-practice',
+        title: t('pricingPage.compare.advancedPracticeTitle'),
+        items: [
+          t('pricingPage.compare.advancedHiding'),
+          t('pricingPage.compare.advancedCues'),
+          t('pricingPage.compare.advancedJoin'),
+        ],
+      },
+      {
+        id: 'results',
+        title: t('pricingPage.compare.resultsTitle'),
+        items: [
+          t('pricingPage.compare.resultsPlayback'),
+          t('pricingPage.compare.resultsScore'),
+          t('pricingPage.compare.resultsHighlights'),
+        ],
+      },
+      {
+        id: 'basic-analytics',
+        title: t('pricingPage.compare.basicAnalyticsTitle'),
+        items: [
+          t('pricingPage.compare.basicTotals'),
+          t('pricingPage.compare.basicHistory'),
+        ],
+      },
+      {
+        id: 'advanced-analytics',
+        title: t('pricingPage.compare.advancedAnalyticsTitle'),
+        items: [
+          t('pricingPage.compare.advancedCharts'),
+          t('pricingPage.compare.advancedWeak'),
+          t('pricingPage.compare.advancedExports'),
+        ],
+      },
+      {
+        id: 'plus',
+        title: t('pricingPage.compare.plusTitle'),
+        items: [
+          t('pricingPage.compare.plusUnlimited'),
+          t('pricingPage.compare.plusOffline'),
+        ],
+      },
+    ]);
+
     const plans = computed(() => {
       const included = t('pricingPage.comparisonValues.included');
       const unlimited = t('pricingPage.comparisonValues.unlimited');
+      const perDay = (count) => (count == null ? '' : t('pricingPage.comparisonValues.perDay', { count }));
 
       const freeFeatures = [
-        featureRow(t('pricingPage.comparisonRows.aiChecks'), t('pricingPage.comparisonValues.perDay', { count: billingDisplay.freeChecks }), true),
+        featureRow(t('pricingPage.comparisonRows.aiChecks'), perDay(billingDisplay.freeChecks), true),
         featureRow(t('pricingPage.comparisonRows.memorisationTools'), t('pricingPage.comparisonValues.essential'), true),
-        featureRow(t('pricingPage.comparisonRows.savedSessions'), String(billingDisplay.freeSaved), true),
-        featureRow(t('pricingPage.comparisonRows.findAyah'), t('pricingPage.comparisonValues.perDay', { count: billingDisplay.freeFindAyah }), true),
+        featureRow(t('pricingPage.comparisonRows.savedSessions'), billingDisplay.freeSaved == null ? '' : String(billingDisplay.freeSaved), true),
+        featureRow(t('pricingPage.comparisonRows.findAyah'), perDay(billingDisplay.freeFindAyah), true),
         featureRow(t('pricingPage.comparisonRows.translation'), included, true),
-        featureRow(t('pricingPage.comparisonRows.transliteration'), included, true),
         featureRow(t('pricingPage.comparisonRows.analytics'), t('pricingPage.comparisonValues.basic'), true),
       ];
 
       const premiumFeatures = [
         featureRow(t('pricingPage.everythingInFree'), '', true, false, true),
-        featureRow(t('pricingPage.comparisonRows.aiChecks'), t('pricingPage.comparisonValues.perDay', { count: billingDisplay.premiumChecks }), true),
+        featureRow(t('pricingPage.comparisonRows.aiChecks'), perDay(billingDisplay.premiumChecks), true),
         featureRow(t('pricingPage.comparisonRows.memorisationTools'), t('pricingPage.comparisonValues.advanced'), true),
-        featureRow(t('pricingPage.comparisonRows.savedSessions'), String(billingDisplay.premiumSaved), true),
-        featureRow(t('pricingPage.comparisonRows.findAyah'), t('pricingPage.comparisonValues.perDay', { count: billingDisplay.premiumFindAyah }), true),
+        featureRow(t('pricingPage.comparisonRows.savedSessions'), billingDisplay.premiumSaved == null ? '' : String(billingDisplay.premiumSaved), true),
+        featureRow(t('pricingPage.comparisonRows.findAyah'), perDay(billingDisplay.premiumFindAyah), true),
         featureRow(t('pricingPage.comparisonRows.analytics'), t('pricingPage.comparisonValues.advanced'), true),
         featureRow(t('pricingPage.comparisonRows.identifyWeakAyahs'), included, true),
       ];
@@ -528,7 +616,7 @@ export default {
         featureRow(t('pricingPage.comparisonRows.aiChecks'), unlimited, true),
         featureRow(t('pricingPage.comparisonRows.savedSessions'), unlimited, true),
         featureRow(t('pricingPage.comparisonRows.findAyah'), unlimited, true),
-        featureRow(t('pricingPage.comparisonRows.offlineAudio'), included, true),
+        featureRow(t('pricingPage.comparisonRows.offlineAudio'), included, billingDisplay.plusOffline),
       ];
 
       const premiumCheckout = checkoutPlan('premium');
@@ -542,6 +630,8 @@ export default {
         authenticated: isAuthenticated.value,
         currentCard: currentPricingCard,
         trialUsed: subscription.trial_used === true,
+        trialEligible: subscription.trial_eligible === true,
+        trialOperational: billingDisplay.trialOperational,
       });
 
       return [
@@ -551,6 +641,7 @@ export default {
           cardClass: 'pricing-card--neutral',
           amount: '0',
           period: t('pricingPage.freeForever'),
+          priceHint: '',
           features: freeFeatures,
           ...buildCta({
             cardId: 'free',
@@ -620,6 +711,7 @@ export default {
       currencySymbol,
       audiencePlans,
       plans,
+      compareGroups,
       onBillingSubmit,
       onUpgradeClick,
     };

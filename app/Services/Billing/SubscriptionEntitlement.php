@@ -4,20 +4,24 @@ namespace App\Services\Billing;
 
 use App\Enums\AssignmentKind;
 use App\Models\FeatureAllowanceReservation;
+use App\Models\FeatureUsageIdempotency;
 use App\Models\MemorisationSyncState;
 use App\Models\TeacherAssignmentRecipient;
 use App\Models\User;
 use App\Services\Preview\PreviewSandboxService;
 use App\Services\Teacher\TeacherAssignmentService;
 use App\Services\UserAiReciteUsageService;
+use App\Support\Billing\Catalogue;
 use App\Support\Billing\PlanCatalog;
 use App\Support\MemorisationEngineState;
 use App\Support\PreviewSandbox;
 use App\Support\PreviewSandboxEntitlement;
 use App\Support\TeacherBeta;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Single place for Free / Premium / Premium Plus access and daily quotas.
@@ -267,6 +271,11 @@ class SubscriptionEntitlement
                 && ! $this->userHasProAccess($user)
                 && ! $this->entitlements->overridesSubscription($user)
                 && ! TeacherBeta::grantsComplimentaryEntitlements($user),
+            'upgrade_plans' => app(Catalogue::class)->upgradeTargets(
+                'ai_checks_per_day',
+                app(AccessResolver::class)->effectivePlan($user),
+            ),
+            'denial' => 'quota_exhausted',
             'remaining' => $usage['remaining'],
             'limit' => $usage['limit'],
             'resets_at' => $usage['resets_at'],
@@ -430,17 +439,44 @@ class SubscriptionEntitlement
             return ['allowed' => false, 'duplicate' => false, 'usage' => $usage];
         }
 
-        $cacheKey = 'find_ayah_submit:'.$user->id.':'.$idempotencyKey;
-        if (! Cache::add($cacheKey, 1, $this->resetsAt())) {
-            return [
-                'allowed' => true,
-                'duplicate' => true,
-                'usage' => $this->getRemainingUsage($user, self::FIND_AYAH),
-            ];
+        $period = Carbon::now('UTC')->toDateString();
+        $durable = Schema::hasTable('feature_usage_idempotency');
+        if ($durable) {
+            try {
+                FeatureUsageIdempotency::query()->create([
+                    'user_id' => $user->id,
+                    'feature' => self::FIND_AYAH,
+                    'idempotency_key' => $idempotencyKey,
+                    'period_on' => $period,
+                ]);
+            } catch (UniqueConstraintViolationException) {
+                return [
+                    'allowed' => true,
+                    'duplicate' => true,
+                    'usage' => $this->getRemainingUsage($user, self::FIND_AYAH),
+                ];
+            }
+        } else {
+            $cacheKey = 'find_ayah_submit:'.$user->id.':'.$idempotencyKey;
+            if (! Cache::add($cacheKey, 1, $this->resetsAt())) {
+                return [
+                    'allowed' => true,
+                    'duplicate' => true,
+                    'usage' => $this->getRemainingUsage($user, self::FIND_AYAH),
+                ];
+            }
         }
 
         if (! $this->consumeFindAyah($user)) {
-            Cache::forget($cacheKey);
+            if ($durable) {
+                FeatureUsageIdempotency::query()
+                    ->where('user_id', $user->id)
+                    ->where('feature', self::FIND_AYAH)
+                    ->where('idempotency_key', $idempotencyKey)
+                    ->delete();
+            } else {
+                Cache::forget('find_ayah_submit:'.$user->id.':'.$idempotencyKey);
+            }
 
             return [
                 'allowed' => false,

@@ -3,20 +3,26 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
-use App\Models\StripeWebhookEvent;
 use App\Services\Billing\CheckoutConfirmationPresenter;
+use App\Services\Billing\PlanChangePreview;
 use App\Services\Billing\StripeSubscriptionSync;
+use App\Services\Billing\StripeWebhookInbox;
+use App\Services\Billing\SubscriptionPlanChange;
+use App\Support\Billing\Catalogue;
+use App\Support\Billing\StripeWebhookVerifier;
+use App\Support\Billing\TrialEligibility;
 use App\Support\BillingIntent;
 use App\Support\MutqinDomains;
 use App\Support\MutqinLog;
 use App\Support\TeacherBeta;
-use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class BillingController extends Controller
@@ -24,6 +30,58 @@ class BillingController extends Controller
     public function index(Request $request)
     {
         return redirect()->route('pricing');
+    }
+
+    public function checkoutPreview(Request $request)
+    {
+        $user = $request->user();
+        if (! $user) {
+            return redirect()->route('login', ['plan' => $request->query('plan')]);
+        }
+
+        $planKey = $request->validate([
+            'plan' => ['required', 'string', Rule::in(array_keys($this->purchasablePlans()))],
+        ])['plan'];
+
+        if ($this->hasOpenPaidPlan($user) || $this->stripeCustomerHasOpenSubscription($user)) {
+            if ($this->shouldChangeExistingPlan($user, $planKey)) {
+                return redirect()->route('billing.plan-change', ['plan' => $planKey]);
+            }
+
+            return redirect()->route('pricing');
+        }
+
+        $plan = config("billing.plans.$planKey");
+        $catalogue = app(Catalogue::class);
+        $canonical = str_starts_with($planKey, 'premium_plus') || str_starts_with($planKey, 'pro_') ? 'premium_plus' : 'premium';
+        $interval = (string) ($plan['interval'] ?? 'month');
+        $lifetime = $interval === 'lifetime' || str_contains($planKey, 'lifetime');
+        $display = $lifetime
+            ? null
+            : ($catalogue->uiPayload()['plans'][$canonical]['prices'][$interval === 'year' ? 'year' : 'month'] ?? null);
+        $amount = $lifetime
+            ? (config('billing.currency_symbol', '£').($plan['display_amount'] ?? ''))
+            : (is_array($display) ? $display['formatted'] : (config('billing.currency_symbol', '£').($plan['display_amount'] ?? '')));
+        $trialDays = (int) ($plan['trial_days'] ?? 0);
+        $offerTrial = ! $lifetime && $trialDays > 0 && TrialEligibility::eligible($user) && app(\App\Services\Billing\BillingSummaryPresenter::class)->trialOperational();
+        $chargeAt = $offerTrial ? now()->addDays($trialDays) : now();
+
+        return view('billing.checkout-preview', [
+            'planKey' => $planKey,
+            'planLabel' => $canonical === 'premium_plus' ? __('billing.premium_plus') : __('billing.premium'),
+            'interval' => $lifetime ? 'lifetime' : $interval,
+            'intervalLabel' => $lifetime
+                ? __('billing.confirmation_frequency_once')
+                : ($interval === 'year' ? __('billing.confirmation_frequency_yearly') : __('billing.confirmation_frequency_monthly')),
+            'amount' => $amount,
+            'offerTrial' => $offerTrial,
+            'trialDays' => $offerTrial ? $trialDays : 0,
+            'chargeAt' => $chargeAt,
+            'paymentMethodRequired' => true,
+            'amountDueNow' => $offerTrial
+                ? (config('billing.currency_symbol', '£').'0.00')
+                : $amount,
+        ]);
     }
 
     public function checkout(Request $request)
@@ -43,6 +101,8 @@ class BillingController extends Controller
             return redirect()->route('login', $planKey ? ['plan' => $planKey] : []);
         }
 
+        $this->rejectClientBillingOverrides($request);
+
         $planKey = $request->validate([
             'plan' => ['required', 'string', Rule::in(array_keys($this->purchasablePlans()))],
         ])['plan'];
@@ -53,8 +113,12 @@ class BillingController extends Controller
             return redirect()->route('verification.notice');
         }
 
-        if ($this->hasOpenPaidPlan($user)) {
+        if ($this->hasOpenPaidPlan($user) || $this->stripeCustomerHasOpenSubscription($user)) {
             if ($this->shouldChangeExistingPlan($user, $planKey)) {
+                if (! $request->boolean('confirm')) {
+                    return redirect()->route('billing.plan-change', ['plan' => $planKey]);
+                }
+
                 return $this->changeExistingPlan($user, $planKey);
             }
 
@@ -78,7 +142,7 @@ class BillingController extends Controller
         $trialDays = (int) ($plan['trial_days'] ?? 0);
         $offerTrial = ! $isLifetime
             && $trialDays > 0
-            && $this->userEligibleForPlanTrial($user);
+            && TrialEligibility::eligible($user);
 
         $checkoutData = [
             'mode' => $isLifetime ? 'payment' : 'subscription',
@@ -102,7 +166,13 @@ class BillingController extends Controller
             $checkoutData['subscription_data[trial_period_days]'] = $trialDays;
         }
 
+        $lock = Cache::lock('billing-checkout-'.$user->id, 20);
+        if (! $lock->get()) {
+            return redirect()->route('pricing')->with('billing_error', __('billing.checkout_in_progress'));
+        }
+
         try {
+            $this->assertAllowlistedCheckoutPrice($planKey, (string) $priceId);
             $this->assertConfiguredPrice($planKey, (string) $priceId);
             $checkoutData['customer'] = $this->ensureStripeCustomer($user);
             $checkoutData['client_reference_id'] = (string) $user->id;
@@ -135,15 +205,54 @@ class BillingController extends Controller
             }
 
             return $this->redirectStripeFailure();
+        } finally {
+            $lock->release();
         }
 
         BillingIntent::forget();
 
-        if ($offerTrial && $user->premium_plus_trial_used_at === null) {
-            $user->forceFill(['premium_plus_trial_used_at' => now()])->save();
+        return redirect()->away($session['url']);
+    }
+
+    public function planChangePreview(Request $request)
+    {
+        $user = $request->user();
+        if (! $user) {
+            return redirect()->route('login');
         }
 
-        return redirect()->away($session['url']);
+        $planKey = $request->validate([
+            'plan' => ['required', 'string', Rule::in(array_keys($this->purchasablePlans()))],
+        ])['plan'];
+
+        if (! $this->shouldChangeExistingPlan($user, $planKey)) {
+            return redirect()->route('pricing');
+        }
+
+        try {
+            $preview = app(PlanChangePreview::class)->preview($user, $planKey);
+        } catch (\Throwable $e) {
+            MutqinLog::warning('billing.plan_change.preview_failed', [
+                'user_id' => $user->id,
+                'plan' => $planKey,
+                'message' => $e->getMessage(),
+            ]);
+
+            return redirect()->to(route('profile.show').'#subscription')
+                ->with('billing_error', __('billing.stripe_unavailable'));
+        }
+
+        return view('billing.plan-change', [
+            'preview' => $preview,
+            'planKey' => $planKey,
+        ]);
+    }
+
+    public function confirmPlanChange(Request $request)
+    {
+        $request->merge(['confirm' => true]);
+
+        return $this->checkout($request);
     }
 
     public function success(Request $request)
@@ -207,7 +316,7 @@ class BillingController extends Controller
         $amountPence = (int) round(((float) $validated['amount']) * 100);
         if ($amountPence < 500) {
             if ($wantsJson) {
-                throw \Illuminate\Validation\ValidationException::withMessages([
+                throw ValidationException::withMessages([
                     'amount' => [__('donation.amount_min', ['amount' => '5'])],
                 ]);
             }
@@ -273,7 +382,7 @@ class BillingController extends Controller
         return redirect()->away($session['url']);
     }
 
-    private function donationCheckoutFailure(bool $wantsJson, string $message): \Illuminate\Http\RedirectResponse|\Illuminate\Http\JsonResponse
+    private function donationCheckoutFailure(bool $wantsJson, string $message): RedirectResponse|JsonResponse
     {
         if ($wantsJson) {
             return response()->json(['message' => $message], 503);
@@ -306,6 +415,10 @@ class BillingController extends Controller
     public function portal(Request $request)
     {
         $user = $request->user();
+
+        if (TeacherBeta::blocksBillingFor($user)) {
+            abort(404);
+        }
 
         if (! $user->hasBillableStripeCustomer()) {
             return redirect()->to(route('profile.show').'#subscription')
@@ -345,109 +458,25 @@ class BillingController extends Controller
     {
         $payload = $request->getContent();
         $signature = (string) $request->header('Stripe-Signature', '');
-        $webhookSecret = config('services.stripe.webhook_secret');
-
-        // Unsigned acceptance is testing-only. Local and every deployed env need a secret.
-        if (! app()->environment('testing')) {
-            if (! $webhookSecret) {
-                return response('Webhook secret not configured', 503);
-            }
-
-            if (! $this->hasValidSignature($payload, $signature, $webhookSecret)) {
-                return response('Invalid signature', 400);
-            }
-        } elseif ($webhookSecret && ! $this->hasValidSignature($payload, $signature, $webhookSecret)) {
-            return response('Invalid signature', 400);
-        }
-
-        $event = json_decode($payload, true);
-
-        if (!is_array($event)) {
-            return response('Invalid payload', 400);
+        try {
+            $event = app(StripeWebhookVerifier::class)->parse(
+                $payload,
+                $signature,
+                config('services.stripe.webhook_secret'),
+            );
+            app(StripeWebhookVerifier::class)->assertAccountAndMode($event);
+        } catch (HttpException $e) {
+            return response($e->getMessage(), $e->getStatusCode());
         }
 
         $object = $event['data']['object'] ?? [];
-        $eventId = (string) ($event['id'] ?? '');
-        $eventType = (string) ($event['type'] ?? 'unknown');
+        MutqinLog::info('billing.webhook.received', [
+            'event_type' => $event['type'] ?? 'unknown',
+            'stripe_object_id' => is_array($object) ? ($object['id'] ?? null) : null,
+            'stripe_event_id' => $event['id'] ?? null,
+        ]);
 
-        try {
-            if ($eventId !== '' && StripeWebhookEvent::query()->where('stripe_event_id', $eventId)->exists()) {
-                MutqinLog::info('billing.webhook.duplicate', [
-                    'event_id' => $eventId,
-                    'event_type' => $eventType,
-                ]);
-
-                return response('OK');
-            }
-
-            MutqinLog::info('billing.webhook.received', [
-                'event_type' => $eventType,
-                'stripe_object_id' => $object['id'] ?? null,
-                'stripe_event_id' => $eventId !== '' ? $eventId : null,
-            ]);
-
-            // Perform any Stripe HTTP outside the DB transaction so locks are not held
-            // across network I/O. Persist idempotency + local user updates together.
-            $subscriptionPayload = null;
-            $lifetimeSession = null;
-            $authoritative = false;
-            $donation = ($object['metadata']['type'] ?? '') === 'donation';
-            $lifetimeCheckout = ! $donation
-                && in_array($eventType, ['checkout.session.completed', 'checkout.session.async_payment_succeeded'], true)
-                && app(StripeSubscriptionSync::class)->isLifetimeCheckout($object);
-
-            if ($donation) {
-                $subscriptionPayload = null;
-            } elseif ($lifetimeCheckout && ($object['payment_status'] ?? '') === 'paid') {
-                $lifetimeSession = $object;
-            } elseif ($eventType === 'checkout.session.completed') {
-                $subscriptionId = (string) ($object['subscription'] ?? '');
-                if ($subscriptionId !== '') {
-                    $subscriptionPayload = $this->stripeGet("subscriptions/$subscriptionId");
-                    $authoritative = true;
-                }
-            } elseif (in_array($eventType, [
-                'customer.subscription.created',
-                'customer.subscription.updated',
-                'customer.subscription.deleted',
-            ], true)) {
-                $subscriptionPayload = $object;
-            } elseif (in_array($eventType, ['invoice.paid', 'invoice.payment_failed'], true)) {
-                $subscriptionId = (string) ($object['subscription'] ?? '');
-                if ($subscriptionId !== '') {
-                    $subscriptionPayload = $this->stripeGet("subscriptions/$subscriptionId");
-                    $authoritative = true;
-                }
-            }
-
-            $eventCreated = isset($event['created']) ? (int) $event['created'] : null;
-            $user = is_array($lifetimeSession)
-                ? $this->resolveUserForCheckoutSession($lifetimeSession)
-                : (is_array($subscriptionPayload)
-                    ? $this->resolveUserForSubscription($subscriptionPayload)
-                    : null);
-
-            DB::transaction(function () use ($eventId, $eventType, $subscriptionPayload, $lifetimeSession, $user, $eventCreated, $authoritative): void {
-                if ($eventId !== '') {
-                    StripeWebhookEvent::create([
-                        'stripe_event_id' => $eventId,
-                        'event_type' => $eventType,
-                        'processed_at' => now(),
-                    ]);
-                }
-
-                if ($user && is_array($lifetimeSession)) {
-                    app(StripeSubscriptionSync::class)->applyLifetime($user, $lifetimeSession, $eventCreated);
-                } elseif ($user && is_array($subscriptionPayload)) {
-                    $this->applySubscriptionToUser($user, $subscriptionPayload, $eventCreated, $authoritative);
-                }
-            });
-        } catch (UniqueConstraintViolationException) {
-            MutqinLog::info('billing.webhook.duplicate', [
-                'event_id' => $eventId,
-                'event_type' => $eventType,
-            ]);
-        }
+        app(StripeWebhookInbox::class)->accept($event);
 
         return response('OK');
     }
@@ -487,25 +516,33 @@ class BillingController extends Controller
             && $user->hasPaidAccess();
     }
 
-    private function userEligibleForPlanTrial(User $user): bool
+    private function stripeCustomerHasOpenSubscription(User $user): bool
     {
-        if ($user->isSuperAdmin()) {
+        if (! $user->hasBillableStripeCustomer() || ! config('services.stripe.secret_key')) {
             return false;
         }
 
-        if ($user->premium_plus_trial_used_at !== null || $user->subscription_trial_started_at !== null) {
-            return false;
+        try {
+            $listed = $this->stripeGet('subscriptions?customer='.rawurlencode((string) $user->stripe_customer_id).'&status=all&limit=10');
+        } catch (\Throwable) {
+            return filled($user->stripe_subscription_id) && $this->hasOpenPaidPlan($user);
         }
 
-        if ($user->subscription_trial_ends_at !== null) {
-            return false;
+        foreach ($listed['data'] ?? [] as $subscription) {
+            if (! is_array($subscription)) {
+                continue;
+            }
+            $status = strtolower((string) ($subscription['status'] ?? ''));
+            if (in_array($status, ['active', 'trialing', 'past_due', 'unpaid', 'incomplete', 'paused'], true)) {
+                if (blank($user->stripe_subscription_id) && ! empty($subscription['id'])) {
+                    $user->forceFill(['stripe_subscription_id' => $subscription['id']])->save();
+                }
+
+                return true;
+            }
         }
 
-        if (filled($user->stripe_subscription_id)) {
-            return false;
-        }
-
-        return true;
+        return false;
     }
 
     /**
@@ -558,15 +595,42 @@ class BillingController extends Controller
         return ($target['checkout_mode'] ?? 'subscription') === 'subscription';
     }
 
-    private function changeExistingPlan(User $user, string $planKey): \Illuminate\Http\RedirectResponse
+    private function changeExistingPlan(User $user, string $planKey): RedirectResponse
     {
-        $result = app(\App\Services\Billing\SubscriptionPlanChange::class)->change($user, $planKey);
+        $result = app(SubscriptionPlanChange::class)->change($user, $planKey);
         $target = route('profile.show').'#subscription';
 
         return redirect()->to($target)->with(
             $result['ok'] ? 'billing_status' : 'billing_error',
             __($result['message'])
         );
+    }
+
+    private function rejectClientBillingOverrides(Request $request): void
+    {
+        $errors = [];
+        foreach (['price_id', 'price', 'amount', 'tier', 'trial_days', 'allowance', 'customer', 'success_url', 'cancel_url'] as $field) {
+            if ($request->exists($field)) {
+                $errors[$field] = [__('billing.checkout_override_rejected')];
+            }
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    private function assertAllowlistedCheckoutPrice(string $planKey, string $priceId): void
+    {
+        $configured = (string) (config("billing.plans.$planKey.price_id") ?? '');
+        if ($configured === '' || $configured !== $priceId) {
+            abort(409, 'Stripe price does not match the public plan.');
+        }
+
+        $row = app(Catalogue::class)->price($priceId);
+        $expectedMode = (bool) config('services.stripe.livemode') ? 'live' : 'test';
+        if (! is_array($row) || (! in_array(($row['mode'] ?? ''), [$expectedMode, 'configured'], true))) {
+            abort(409, 'Stripe price does not match the public plan.');
+        }
     }
 
     private function assertConfiguredPrice(string $planKey, string $priceId): void
@@ -822,10 +886,20 @@ class BillingController extends Controller
             $origin = rtrim((string) config('app.url'), '/');
         }
 
-        return $origin.$path;
+        $url = $origin.$path;
+        $host = parse_url($url, PHP_URL_HOST);
+        $allowed = array_filter([
+            parse_url((string) config('app.url'), PHP_URL_HOST),
+            $request?->getHost(),
+        ]);
+        if (! is_string($host) || ($allowed !== [] && ! in_array($host, $allowed, true))) {
+            abort(400, 'Untrusted billing return URL.');
+        }
+
+        return $url;
     }
 
-    private function redirectStripeFailure(): \Illuminate\Http\RedirectResponse
+    private function redirectStripeFailure(): RedirectResponse
     {
         return redirect()->route('pricing')->with('billing_error', __('billing.stripe_unavailable'));
     }
@@ -839,27 +913,5 @@ class BillingController extends Controller
     private function timestamp(mixed $value): ?Carbon
     {
         return $value ? Carbon::createFromTimestamp((int) $value) : null;
-    }
-
-    private function hasValidSignature(string $payload, string $signature, string $secret): bool
-    {
-        $parts = collect(explode(',', $signature))
-            ->mapWithKeys(function (string $part) {
-                [$key, $value] = array_pad(explode('=', $part, 2), 2, null);
-
-                return $key && $value ? [$key => $value] : [];
-            });
-
-        $timestamp = $parts->get('t');
-        $expected = $parts->get('v1');
-
-        if (!$timestamp || !$expected || abs(time() - (int) $timestamp) > 300) {
-            return false;
-        }
-
-        $signedPayload = $timestamp . '.' . $payload;
-        $computed = hash_hmac('sha256', $signedPayload, $secret);
-
-        return hash_equals($expected, $computed);
     }
 }

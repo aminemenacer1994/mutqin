@@ -46,9 +46,18 @@ class StripeProvisionLiveCommand extends Command
     /** @var list<string> */
     private array $webhookEvents = [
         'checkout.session.completed',
+        'checkout.session.async_payment_succeeded',
+        'checkout.session.async_payment_failed',
         'customer.subscription.created',
         'customer.subscription.updated',
         'customer.subscription.deleted',
+        'customer.subscription.paused',
+        'customer.subscription.resumed',
+        'customer.subscription.trial_will_end',
+        'invoice.paid',
+        'invoice.payment_failed',
+        'invoice.payment_action_required',
+        'charge.refunded',
     ];
 
     public function handle(): int
@@ -77,6 +86,7 @@ class StripeProvisionLiveCommand extends Command
             if ($dryRun) {
                 $interval = $plan['interval'] ?? 'once';
                 $this->line("[dry-run] Would ensure price for {$planKey} ({$plan['amount']} gbp / {$interval})");
+
                 continue;
             }
 

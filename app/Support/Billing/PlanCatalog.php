@@ -15,6 +15,11 @@ final class PlanCatalog
     public function resolvedFeatures(string $planKey): array
     {
         $planKey = strtolower(trim($planKey));
+        $catalogueFeatures = app(Catalogue::class)->resolvedFeatures($planKey);
+        if ($catalogueFeatures !== []) {
+            return $catalogueFeatures;
+        }
+
         $plan = config("plans.plans.$planKey");
         if (! is_array($plan)) {
             return [];
@@ -144,7 +149,32 @@ final class PlanCatalog
             return null;
         }
 
-        $core = ['mushaf', 'revision', 'basic_progress'];
+        $core = [
+            'mushaf',
+            'revision',
+            'basic_progress',
+            'mushaf_reading',
+            'ordinary_playback',
+            'ayah_range_repeat',
+            'complete_hide_reveal',
+            'own_attempt_results',
+            'correction_highlights',
+            'own_recording_playback',
+            'basic_counters',
+            'assessment_history',
+            'surah_ayah_range_selection',
+            'start_pause_resume',
+            'reciter_selection',
+            'playback_speed',
+            'wording_match_score',
+            'passage_date',
+            'immediate_ai_highlights',
+            'practice_time',
+            'distinct_ayahs_practised',
+            'practice_days_streak',
+            'latest_score',
+            'assessment_history_filters',
+        ];
         if (in_array($feature, $core, true)) {
             return ['kind' => 'core', 'key' => $feature, 'level' => null, 'counter' => null];
         }
@@ -162,9 +192,11 @@ final class PlanCatalog
             'premium_tools' => ['kind' => 'boolean', 'key' => 'word_by_word', 'counter' => null],
             'pro_tools' => ['kind' => 'boolean', 'key' => 'offline_audio', 'counter' => null],
             'memorisation' => ['kind' => 'level', 'key' => 'memorisation', 'level' => 'essential', 'counter' => null],
+            'memorisation.essential' => ['kind' => 'level', 'key' => 'memorisation', 'level' => 'essential', 'counter' => null],
             'analytics' => ['kind' => 'level', 'key' => 'analytics', 'level' => 'basic', 'counter' => null],
             'achievements' => ['kind' => 'level', 'key' => 'achievements', 'level' => 'basic', 'counter' => null],
-            'weak_ayah_insights' => ['kind' => 'level', 'key' => 'analytics', 'level' => 'advanced', 'counter' => null],
+            'weak_ayah_insights' => ['kind' => 'boolean', 'key' => 'weak_ayahs', 'counter' => null],
+            'weak_ayahs' => ['kind' => 'boolean', 'key' => 'weak_ayahs', 'counter' => null],
             'memorisation.advanced' => ['kind' => 'level', 'key' => 'memorisation', 'level' => 'advanced', 'counter' => null],
             'analytics.advanced' => ['kind' => 'level', 'key' => 'analytics', 'level' => 'advanced', 'counter' => null],
             'analytics.basic' => ['kind' => 'level', 'key' => 'analytics', 'level' => 'basic', 'counter' => null],
@@ -175,9 +207,36 @@ final class PlanCatalog
             'reports.csv' => ['kind' => 'boolean', 'key' => 'reports_csv', 'counter' => null],
             'reports.complete_progress' => ['kind' => 'boolean', 'key' => 'reports_complete_progress', 'counter' => null],
             'reports.achievements_all' => ['kind' => 'boolean', 'key' => 'reports_achievements_all', 'counter' => null],
+            'hifz_plan_write' => ['kind' => 'boolean', 'key' => 'hifz_plan_write', 'counter' => null],
+            'adaptive_assessment' => ['kind' => 'boolean', 'key' => 'adaptive_assessment', 'counter' => null],
+            'practice_plan_retest' => ['kind' => 'boolean', 'key' => 'practice_plan_retest', 'counter' => null],
+            'focus_mode' => ['kind' => 'level', 'key' => 'memorisation', 'level' => 'essential', 'counter' => null],
+            'talqin_mode' => ['kind' => 'level', 'key' => 'memorisation', 'level' => 'essential', 'counter' => null],
+            'blur_progressive_hiding' => ['kind' => 'level', 'key' => 'memorisation', 'level' => 'advanced', 'counter' => null],
+            'partial_hiding' => ['kind' => 'level', 'key' => 'memorisation', 'level' => 'advanced', 'counter' => null],
+            'word_reveal_masking' => ['kind' => 'level', 'key' => 'memorisation', 'level' => 'advanced', 'counter' => null],
+            'join_ayahs' => ['kind' => 'level', 'key' => 'memorisation', 'level' => 'advanced', 'counter' => null],
+            'memory_word_highlight' => ['kind' => 'level', 'key' => 'memorisation', 'level' => 'advanced', 'counter' => null],
+            'memory_word_cues' => ['kind' => 'level', 'key' => 'memorisation', 'level' => 'advanced', 'counter' => null],
+            'attempt_comparisons' => ['kind' => 'level', 'key' => 'analytics', 'level' => 'advanced', 'counter' => null],
+            'analytics_exports' => ['kind' => 'boolean', 'key' => 'reports_advanced_pdf', 'counter' => null],
+            'offline_audio_download' => ['kind' => 'boolean', 'key' => 'offline_audio', 'counter' => null],
+            'adjustable_hidden_proportion' => ['kind' => 'level', 'key' => 'memorisation', 'level' => 'advanced', 'counter' => null],
+            'selective_masking' => ['kind' => 'level', 'key' => 'memorisation', 'level' => 'advanced', 'counter' => null],
+            'score_activity_charts' => ['kind' => 'level', 'key' => 'analytics', 'level' => 'advanced', 'counter' => null],
+            'averages_period_changes' => ['kind' => 'level', 'key' => 'analytics', 'level' => 'advanced', 'counter' => null],
+            'aggregate_surah_ayah_performance' => ['kind' => 'level', 'key' => 'analytics', 'level' => 'advanced', 'counter' => null],
+            'word_deviation_patterns' => ['kind' => 'level', 'key' => 'analytics', 'level' => 'advanced', 'counter' => null],
+            'revision_suggestions' => ['kind' => 'level', 'key' => 'analytics', 'level' => 'advanced', 'counter' => null],
+            'analytics_reports' => ['kind' => 'level', 'key' => 'analytics', 'level' => 'advanced', 'counter' => null],
         ];
 
         if (! isset($aliases[$feature])) {
+            $mapped = config('catalogue.feature_map.'.$feature);
+            if (is_string($mapped) && $mapped !== '' && $mapped !== $feature) {
+                return $this->parse($mapped);
+            }
+
             return null;
         }
 

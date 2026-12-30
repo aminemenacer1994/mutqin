@@ -106,6 +106,7 @@ class DashboardController extends Controller
             'kind' => $request->query('kind'),
             'from' => $request->query('from'),
             'to' => $request->query('to'),
+            'surah_number' => $request->query('surah_number'),
             'offset' => $offset,
             'paged' => true,
         ];

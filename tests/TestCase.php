@@ -6,6 +6,13 @@ use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['mutqin.unrestricted_subscription' => false]);
+    }
+
     protected function requireEmailVerification(): void
     {
         config(['auth.require_email_verification' => true]);

@@ -68,7 +68,7 @@
     ></div>
 
     <div class="profile-tabs" role="tablist" aria-label="{{ __('profile.account_settings') }}">
-        @foreach (['general' => 'tab_general', 'preferences' => 'tab_preferences', 'security' => 'tab_security'] as $tabId => $tabKey)
+        @foreach (['general' => 'tab_general', 'subscription' => 'tab_subscription', 'preferences' => 'tab_preferences', 'security' => 'tab_security'] as $tabId => $tabKey)
             <button
                 type="button"
                 class="profile-tab"
@@ -170,6 +170,11 @@
                             <div class="profile-plan-summary">
                                 <span>{{ __('profile.current_plan') }}</span>
                                 <strong>{{ $subscriptionSummary['plan_label'] }}</strong>
+                                @if (! empty($subscriptionSummary['effective_plan']) && ($subscriptionSummary['effective_plan'] ?? '') !== ($subscriptionSummary['purchased_plan'] ?? ''))
+                                    <p>{{ __('profile.effective_access', ['plan' => $subscriptionSummary['effective_plan_label'], 'source' => $subscriptionSummary['access_source_label']]) }}</p>
+                                @elseif (! empty($subscriptionSummary['access_source_label']))
+                                    <p>{{ $subscriptionSummary['access_source_label'] }}</p>
+                                @endif
                                 @if ($subscriptionSummary['show_price'])
                                     <p>{{ $subscriptionSummary['price_label'] }}@if ($subscriptionSummary['frequency_label'] !== '') · {{ $subscriptionSummary['frequency_label'] }}@endif</p>
                                     <p>{{ $subscriptionSummary['status_label'] }}</p>
@@ -194,7 +199,9 @@
                                     <div class="profile-usage__meta">
                                         <span>{{ $meterLabel }}</span>
                                         <strong>
-                                            @if ($meter['unlimited'])
+                                            @if (! empty($meter['loading']) || $meter['used'] === null)
+                                                {{ __('profile.usage_loading') }}
+                                            @elseif ($meter['unlimited'])
                                                 {{ __('profile.usage_unlimited') }}
                                             @elseif ($meter['daily'])
                                                 {{ __('profile.usage_per_day', ['used' => $meter['used'], 'limit' => $meter['limit']]) }}
@@ -238,6 +245,9 @@
                                 @endforeach
                             @endif
                             <div class="profile-subscription-actions">
+                                @if (($subscriptionSummary['plan_action'] ?? null) === 'view_plans')
+                                    <a class="billing-secondary-btn profile-action-btn" href="{{ route('pricing') }}">{{ __('profile.view_plans') }}</a>
+                                @endif
                                 @if ($subscriptionSummary['can_manage'])
                                     <form method="POST" action="{{ route('billing.portal') }}">
                                         @csrf

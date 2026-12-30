@@ -820,6 +820,7 @@ class DashboardService
      *     kind: string,
      *     from: ?Carbon,
      *     to: ?Carbon,
+     *     surah_number: int,
      *     offset: int,
      *     paged: bool,
      *     active: bool
@@ -848,6 +849,10 @@ class DashboardService
         if ($from && $to && $from->gt($to)) {
             [$from, $to] = [$to->copy()->startOfDay(), $from->copy()->startOfDay()];
         }
+        $surah = (int) ($filters['surah_number'] ?? 0);
+        if ($surah < 1 || $surah > 114) {
+            $surah = 0;
+        }
         $offset = max(0, min(500, (int) ($filters['offset'] ?? 0)));
         $paged = filter_var($filters['paged'] ?? false, FILTER_VALIDATE_BOOLEAN);
 
@@ -858,9 +863,10 @@ class DashboardService
             'kind' => $kind,
             'from' => $from,
             'to' => $to,
+            'surah_number' => $surah,
             'offset' => $offset,
             'paged' => $paged,
-            'active' => $paged || $type !== '' || $area !== '' || $status !== '' || $kind !== '' || $from !== null || $to !== null || $offset > 0,
+            'active' => $paged || $type !== '' || $area !== '' || $status !== '' || $kind !== '' || $from !== null || $to !== null || $surah > 0 || $offset > 0,
         ];
     }
 
@@ -928,6 +934,9 @@ class DashboardService
             return false;
         }
         if ($filters['status'] !== '' && ! $this->activityStatusMatches($event, (string) $filters['status'])) {
+            return false;
+        }
+        if (($filters['surah_number'] ?? 0) > 0 && (int) ($event['surah_number'] ?? 0) !== (int) $filters['surah_number']) {
             return false;
         }
         if ($filters['from'] || $filters['to']) {

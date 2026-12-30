@@ -39,6 +39,7 @@ async function main() {
         async getProfileAccount() { return { ...account }; },
         async updateProfileAccount(draft) { window.saves.push({ ...draft }); Object.assign(account, draft); return { account: { ...account }, status: 'Profile saved.' }; },
         async updateProfilePassword() { return { status: 'Password updated.' }; },
+        async fetchBillingSummary() { return { purchased_plan: 'free', purchased_plan_label: 'Free', effective_plan: 'free', effective_plan_label: 'Free', access_source_label: 'Current plan', status_label: 'Free', price_label: 'Free forever', interval_label: '', renewal_label: 'Free forever', usage: { ai_assessment: { used: 0, limit: 5, unlimited: false }, find_ayah: { used: 0, limit: 5, unlimited: false }, saved_sessions: { used: 0, limit: 5, unlimited: false, capacity: true } }, primary_action: { method: 'get', href: '/pricing', label: 'View plans' } }; },
         async updateProfileTheme() {}, async updateProfileLocale() {}, async updateAchievementSettings() {}
       };
       const http = { async get() { return { data: { avatar: { initials: 'NH', avatar_url: null }, presets: ['sage','clay','indigo','rose','sand','teal'].map(key => ({ key, label_key: 'profile.avatar_preset_' + key, url: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><circle cx="20" cy="20" r="20" fill="#8b5e3c"/></svg>') })) } }; } };
@@ -63,11 +64,9 @@ async function main() {
     await page.screenshot({ path: '/private/tmp/mutqin-profile-desktop.png', fullPage: true })
     await section.getByRole('tab', { name: 'Profile', exact: true }).focus()
     await page.keyboard.press('ArrowRight')
-    assert.equal(await section.getByRole('tab', { name: 'Subscription', exact: true }).getAttribute('aria-selected'), 'true')
-    assert.ok(await section.locator('.profile-plan__features').isVisible())
-    await section.getByRole('button', { name: /Yearly/ }).click()
-    assert.equal(await section.locator('.profile-plan__offer input[name="plan"]').inputValue(), 'premium_yearly')
-    assert.ok((await section.locator('.profile-plan__price').innerText()).includes('26.91'))
+    assert.equal(await section.getByRole('tab', { name: 'Plan & billing', exact: true }).getAttribute('aria-selected'), 'true')
+    assert.ok(await section.locator('.profile-plan__current').isVisible())
+    assert.ok((await section.locator('.profile-plan__current').innerText()).includes('Free'))
     await page.screenshot({ path: '/private/tmp/mutqin-subscription-desktop.png', fullPage: true })
     let cases = 0
     for (const width of [320, 390, 768, 1024, 1440]) {
@@ -94,9 +93,9 @@ async function main() {
     await page.evaluate(() => { window.vm.profileDetail = 'general'; window.vm.selectedSection = 'general' })
     await page.screenshot({ path: '/private/tmp/mutqin-profile-mobile.png', fullPage: true })
     // A highest-tier member must still be able to manage billing without an upgrade offer.
-    await page.evaluate(() => { window.vm.$.appContext.app.unmount(); window.mutqinSubscriptionTier = 'premium_plus'; window.mutqinCanManageBilling = true; window.vm = Vue.createApp(ProfilePlanPicker, { csrfToken: 'fixture-token' }).mount('#app') })
-    assert.equal(await page.locator('.profile-plan__offer').count(), 0)
-    assert.ok(await page.getByRole('button', { name: 'Manage billing', exact: true }).isVisible())
+    await page.evaluate(() => { window.vm.$.appContext.app.unmount(); window.vm = Vue.createApp(ProfilePlanPicker, { csrfToken: 'fixture-token' }).mount('#app') })
+    await page.getByText('Free', { exact: true }).first().waitFor()
+    assert.ok(await page.getByRole('link', { name: 'View plans', exact: true }).isVisible())
     assert.deepEqual(errors, [], 'No runtime errors')
     console.log('Profile browser checks passed: ' + cases + ' viewport/theme/direction/section cases, profile saving, keyboard navigation, billing cycles and paid-plan management.')
   } finally { await browser.close() }

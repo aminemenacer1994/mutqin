@@ -32,24 +32,29 @@ class EnsureFeatureEntitlement
             return $next($request);
         }
 
-        $exhausted = $decision['recognised']
-            && $decision['limit'] !== null
-            && $decision['limit'] > 0;
-        $reason = $decision['recognised']
-            ? ($exhausted ? 'daily_limit' : 'plan_required')
-            : 'denied';
-        $message = $reason === 'denied'
-            ? __('billing.plan_required', ['tier' => 'premium'])
-            : __('billing.plan_required', ['tier' => 'premium']);
+        $reason = (string) ($decision['reason'] ?? ($decision['recognised'] ? 'feature_unavailable' : 'denied'));
+        $legacyReason = match ($reason) {
+            'quota_exhausted' => 'daily_limit',
+            'capacity_exhausted' => 'capacity_exhausted',
+            'denied' => 'denied',
+            default => 'plan_required',
+        };
+        $message = match ($reason) {
+            'quota_exhausted' => __('billing.daily_limit', ['limit' => (int) ($decision['limit'] ?? 0)]),
+            'capacity_exhausted' => __('billing.saved_sessions_limit'),
+            default => __('billing.plan_required', ['tier' => 'premium']),
+        };
 
         if ($request->expectsJson() || $request->ajax() || $request->wantsJson()) {
             return response()->json([
                 'available' => false,
-                'reason' => $reason,
+                'reason' => $legacyReason,
+                'denial' => $reason,
                 'message' => $message,
                 'feature' => $decision['feature'],
                 'upgrade' => $decision['upgrade_prompt'],
-            ], 403);
+                'upgrade_plans' => $decision['upgrade_plans'] ?? [],
+            ], $reason === 'quota_exhausted' ? 429 : 403);
         }
 
         abort(403, $message);

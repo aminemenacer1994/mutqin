@@ -4,6 +4,7 @@ export const ACTIVITY_FILTER_DEFAULTS = Object.freeze({
   status: 'all',
   from: '',
   to: '',
+  surah: '',
   kind: '',
   page: 1,
 })
@@ -58,9 +59,15 @@ export function activityFiltersFromSearch(search) {
     status: normaliseChoice(params.get('activity_status'), STATUS_KEYS, ACTIVITY_FILTER_DEFAULTS.status),
     from: String(params.get('activity_from') || '').trim(),
     to: String(params.get('activity_to') || '').trim(),
+    surah: normaliseSurah(params.get('activity_surah')),
     kind: String(params.get('activity_kind') || '').trim(),
     page,
   }
+}
+
+function normaliseSurah(value) {
+  const surah = Number.parseInt(String(value || ''), 10)
+  return Number.isInteger(surah) && surah >= 1 && surah <= 114 ? String(surah) : ''
 }
 
 export function activityActiveFilterCount(filters) {
@@ -70,6 +77,7 @@ export function activityActiveFilterCount(filters) {
   if (f.status && f.status !== 'all') count += 1
   if (f.from) count += 1
   if (f.to) count += 1
+  if (f.surah) count += 1
   if (f.kind) count += 1
   return count
 }
@@ -79,7 +87,7 @@ export function activityFiltersActive(filters) {
   return f.type !== 'all'
     || f.area !== 'all'
     || f.status !== 'all'
-    || Boolean(f.from || f.to || f.kind)
+    || Boolean(f.from || f.to || f.kind || f.surah)
 }
 
 export function syncActivityFiltersUrl(locationLike, filters, { pane = 'learning' } = {}) {
@@ -101,6 +109,7 @@ export function syncActivityFiltersUrl(locationLike, filters, { pane = 'learning
   setOrDelete('activity_status', filters?.status, 'all')
   setOrDelete('activity_from', filters?.from, '')
   setOrDelete('activity_to', filters?.to, '')
+  setOrDelete('activity_surah', filters?.surah, '')
   setOrDelete('activity_kind', filters?.kind, '')
   setOrDelete('activity_page', filters?.page, 1)
 

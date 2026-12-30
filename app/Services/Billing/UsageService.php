@@ -6,6 +6,7 @@ use App\Models\FeatureAllowanceReservation;
 use App\Models\FeatureUsageCounter;
 use App\Models\User;
 use App\Services\UserAiReciteUsageService;
+use App\Support\Billing\EntitlementCache;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -18,6 +19,7 @@ use Illuminate\Support\Str;
 class UsageService
 {
     public const RESETTABLE_FEATURES = ['ai_assessment', 'find_ayah', 'assigned_ai_assessment'];
+
     public function consumedToday(User $user, string $feature, ?Carbon $day = null): int
     {
         $period = ($day ?? Carbon::now('UTC'))->copy()->utc()->toDateString();
@@ -73,9 +75,13 @@ class UsageService
         ]);
 
         $updated = DB::update(
-            'update feature_usage_counters set consumed = consumed + 1, updated_at = ? where user_id = ? and feature = ? and period_on = ? and consumed < ?',
+            'update feature_usage_counters set consumed = consumed + 1, updated_at = ? where user_id = ? and feature = ? and period_on = ? and consumed + reserved < ?',
             [$now, $user->id, $feature, $period, $limit]
         );
+
+        if ($updated === 1) {
+            app(EntitlementCache::class)->invalidate($user);
+        }
 
         return $updated === 1;
     }
@@ -195,6 +201,8 @@ class UsageService
                 'expires_at' => now()->addSeconds($ttlSeconds),
             ]);
 
+            app(EntitlementCache::class)->invalidate($user);
+
             return $publicId;
         });
     }
@@ -244,6 +252,7 @@ class UsageService
             }
 
             $row->forceFill(['status' => FeatureAllowanceReservation::STATUS_SETTLED])->save();
+            app(EntitlementCache::class)->invalidate($user);
 
             return true;
         });

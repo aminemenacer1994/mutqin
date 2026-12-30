@@ -460,9 +460,11 @@ return [
     ],
 
     /*
-     | All authenticated learners receive the full feature set.
+     | When true, authenticated learners receive the full feature set.
+     | Tests set MUTQIN_UNRESTRICTED_SUBSCRIPTION=false. Production must keep
+     | paid gates on unless this flag is explicitly enabled.
      */
-    'unrestricted_subscription' => true,
+    'unrestricted_subscription' => filter_var(env('MUTQIN_UNRESTRICTED_SUBSCRIPTION', false), FILTER_VALIDATE_BOOL),
 
     'waiting_list' => [
         // Set true only in local/dev if DNS checks block legitimate test signups.

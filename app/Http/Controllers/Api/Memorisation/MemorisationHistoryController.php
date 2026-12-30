@@ -17,9 +17,21 @@ class MemorisationHistoryController extends Controller
 
     public function attemptIndex(Request $request): JsonResponse
     {
+        $filters = $request->validate([
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'surah_number' => ['sometimes', 'integer', 'min:1', 'max:114'],
+            'from' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'to' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+        ]);
+
         $paginator = $this->history->attemptHistory(
             $request->user(),
-            (int) $request->integer('per_page', 20)
+            (int) ($filters['per_page'] ?? 20),
+            [
+                'surah_number' => $filters['surah_number'] ?? null,
+                'from' => $filters['from'] ?? null,
+                'to' => $filters['to'] ?? null,
+            ]
         );
 
         return response()->json($paginator);

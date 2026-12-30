@@ -352,6 +352,7 @@
             :refresh-token="individualProgressTick"
             :initial-tab="individualProgressSection"
             @open-attempt="openSessionAnalysis('attempt', { id: $event })"
+            @open-assessment="openSessionAnalysis('assessment', { id: $event })"
           />
         </div>
 
@@ -915,6 +916,20 @@
               :items="activityPageTypes"
               :model-value="activityType"
               @update:model-value="setActivityType"
+            />
+            <StudentActivityFilters
+              :area="activityArea"
+              :status="activityStatus"
+              :from="activityFrom"
+              :to="activityTo"
+              :surah="activitySurah"
+              :area-options="activityPageAreas"
+              :status-options="activityPageStatuses"
+              @area="setActivityArea"
+              @status="setActivityStatus"
+              @from="setActivityFrom"
+              @to="setActivityTo"
+              @surah="setActivitySurah"
             />
           </div>
           <p v-if="activityKind === 'recitation'" class="student-activity__kind">
@@ -1644,6 +1659,7 @@ import {
   stashPreviousAiCheck,
 } from '../scripts/dashboard/progressView'
 import DashAiReciteAttemptCard from '../components/dashboard/DashAiReciteAttemptCard.vue'
+import StudentActivityFilters from '../components/dashboard/StudentActivityFilters.vue'
 import TeacherPageHeader from '../components/teacher/TeacherPageHeader.vue'
 import TeacherPagination from '../components/teacher/TeacherPagination.vue'
 import TeacherWorkspaceSkeleton from '../components/teacher/TeacherWorkspaceSkeleton.vue'
@@ -1817,6 +1833,7 @@ export default {
     TeacherNav,
     WorkspaceMetricGrid,
     WorkspaceFilterTabs,
+    StudentActivityFilters,
     TeacherKpiGrid,
     StudentContinueCard,
     LearnerDailyChecklist,
@@ -1957,6 +1974,7 @@ export default {
       activityStatus: 'all',
       activityFrom: '',
       activityTo: '',
+      activitySurah: '',
       activityFiltersOpen: false,
       historyDetailExpandedId: '',
       progressRangesOpen: false,
@@ -2132,9 +2150,11 @@ export default {
     },
     canUseAdvancedAnalytics() {
       void this.entitlementTick
-      const level = typeof window !== 'undefined' ? window.mutqinEntitlements?.features?.analytics : null
+      const snapshot = typeof window !== 'undefined' ? window.mutqinEntitlements : null
+      if (!snapshot) return false
+      const level = snapshot.features?.analytics
       if (level) return level === 'advanced'
-      return this.auth?.advanced_analytics_enabled === true
+      return snapshot.features?.weak_ayahs === true
     },
     platformSwitchOptions() {
       const platforms = []
@@ -3356,7 +3376,7 @@ export default {
       return this.activityType !== 'all'
         || this.activityArea !== 'all'
         || this.activityStatus !== 'all'
-        || Boolean(this.activityFrom || this.activityTo || this.activityKind)
+        || Boolean(this.activityFrom || this.activityTo || this.activityKind || this.activitySurah)
     },
     activityMoreFilterCount() {
       return activityActiveFilterCount({
@@ -3366,6 +3386,7 @@ export default {
         from: this.activityFrom,
         to: this.activityTo,
         kind: this.activityKind,
+        surah: this.activitySurah,
       })
     },
     historyEmptyMessage() {
@@ -4903,6 +4924,7 @@ export default {
       this.activityStatus = parsed.status
       this.activityFrom = parsed.from
       this.activityTo = parsed.to
+      this.activitySurah = parsed.surah
       this.activityKind = parsed.kind
       this.historyPage = parsed.page
     },
@@ -4914,6 +4936,7 @@ export default {
         status: this.activityStatus,
         from: this.activityFrom,
         to: this.activityTo,
+        surah: this.activitySurah,
         kind: this.activityKind,
         page: this.historyPage,
       })
@@ -4968,6 +4991,13 @@ export default {
       this.syncActivityFiltersInHistory()
       this.loadLearningHistory()
     },
+    setActivitySurah(value) {
+      const surah = Number.parseInt(String(value || ''), 10)
+      this.activitySurah = Number.isInteger(surah) && surah >= 1 && surah <= 114 ? String(surah) : ''
+      this.historyPage = 1
+      this.syncActivityFiltersInHistory()
+      this.loadLearningHistory()
+    },
     clearActivityKind() {
       this.activityKind = ''
       this.historyPage = 1
@@ -4980,6 +5010,7 @@ export default {
       this.activityStatus = 'all'
       this.activityFrom = ''
       this.activityTo = ''
+      this.activitySurah = ''
       this.activityKind = ''
       this.historyPage = 1
       this.activityFiltersOpen = false
@@ -5276,6 +5307,7 @@ export default {
           kind: this.activityKind || undefined,
           from: this.activityFrom || undefined,
           to: this.activityTo || undefined,
+          surah_number: this.activitySurah || undefined,
         })
         if (requestId !== this.historyRequest) return
         const items = Array.isArray(page?.items) ? page.items : []
@@ -5773,11 +5805,11 @@ export default {
     openSessionAnalysis(kind, item) {
       const id = Number(item?.id || item?.source_id || 0)
       if (id <= 0) return
-      this.analysisSourceKind = kind === 'attempt' ? 'attempt' : 'session'
+      this.analysisSourceKind = kind === 'attempt' ? 'attempt' : (kind === 'assessment' ? 'assessment' : 'session')
       this.analysisSourceId = id
       this.analysisSourceKey = this.analysisSourceKind === 'attempt'
         ? this.attemptAnalysisKey(item)
-        : this.sessionAnalysisKey(item)
+        : (this.analysisSourceKind === 'assessment' ? `assessment:${id}` : this.sessionAnalysisKey(item))
       this.analysisView = null
       if (this.drawerOpen) this.closeDrawer()
       this.analysisError = false
@@ -5833,9 +5865,11 @@ export default {
       try {
         const payload = kind === 'attempt'
           ? await learningApi.getAiReciteAttemptAnalysis(id)
-          : await learningApi.getSessionAnalysis(id)
+          : (kind === 'assessment'
+            ? await learningApi.getAssessmentDetail(id)
+            : await learningApi.getSessionAnalysis(id))
         if (requestId !== this.analysisRequestId) return
-        if (kind === 'attempt') {
+        if (kind === 'attempt' || kind === 'assessment') {
           const session = payload?.session || {}
           const view = buildWorkspaceAiReciteResultView({
             submitData: payload,

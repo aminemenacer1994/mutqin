@@ -72,32 +72,37 @@
         && ! $navUser->hasVerifiedEmail();
     $teacherBetaEnforced = \App\Support\TeacherBeta::enforced(request());
     $lifetimeBillingEnabled = (bool) config('billing.lifetime_billing_enabled');
+    $catalogueDisplay = app(\App\Support\Billing\Catalogue::class)->uiPayload();
+    $cataloguePlans = $catalogueDisplay['plans'];
     $mutqinBillingDisplay = [
         'currency' => config('billing.currency', 'GBP'),
-        'currencySymbol' => config('billing.currency_symbol', '£'),
-        'premiumMonthly' => (string) config('billing.plans.premium_monthly.display_amount', '2.99'),
-        'premiumYearlyMonthly' => (string) config('billing.plans.premium_yearly.display_monthly_equivalent', '2.24'),
-        'premiumYearlyTotal' => (string) config('billing.plans.premium_yearly.display_amount', '26.91'),
-        'premiumLifetime' => $lifetimeBillingEnabled ? (string) config('billing.plans.premium_lifetime.display_amount', '53.82') : '',
-        'premiumPlusMonthly' => (string) config('billing.plans.premium_plus_monthly.display_amount', '4.99'),
-        'premiumPlusYearlyMonthly' => (string) config('billing.plans.premium_plus_yearly.display_monthly_equivalent', '3.74'),
-        'premiumPlusYearlyTotal' => (string) config('billing.plans.premium_plus_yearly.display_amount', '44.91'),
-        'premiumPlusLifetime' => $lifetimeBillingEnabled ? (string) config('billing.plans.premium_plus_lifetime.display_amount', '89.82') : '',
-        'proMonthly' => (string) config('billing.plans.premium_monthly.display_amount', '2.99'),
-        'proYearlyMonthly' => (string) config('billing.plans.premium_yearly.display_monthly_equivalent', '2.24'),
-        'proYearlyTotal' => (string) config('billing.plans.premium_yearly.display_amount', '26.91'),
-        'proLifetime' => $lifetimeBillingEnabled ? (string) config('billing.plans.premium_lifetime.display_amount', '53.82') : '',
-        'annualDiscountPercent' => (int) config('billing.plans.premium_yearly.annual_discount_percent', 25),
+        'currencySymbol' => $catalogueDisplay['currency_symbol'],
+        'catalogue' => $catalogueDisplay,
+        'catalogueVersion' => $catalogueDisplay['version'],
+        'premiumMonthly' => (string) $cataloguePlans['premium']['prices']['month']['display'],
+        'premiumYearlyMonthly' => (string) $cataloguePlans['premium']['yearly_monthly_equivalent']['display'],
+        'premiumYearlyTotal' => (string) $cataloguePlans['premium']['prices']['year']['display'],
+        'premiumLifetime' => $lifetimeBillingEnabled ? (string) config('billing.plans.premium_lifetime.display_amount', '') : '',
+        'premiumPlusMonthly' => (string) $cataloguePlans['premium_plus']['prices']['month']['display'],
+        'premiumPlusYearlyMonthly' => (string) $cataloguePlans['premium_plus']['yearly_monthly_equivalent']['display'],
+        'premiumPlusYearlyTotal' => (string) $cataloguePlans['premium_plus']['prices']['year']['display'],
+        'premiumPlusLifetime' => $lifetimeBillingEnabled ? (string) config('billing.plans.premium_plus_lifetime.display_amount', '') : '',
+        'proMonthly' => (string) $cataloguePlans['premium_plus']['prices']['month']['display'],
+        'proYearlyMonthly' => (string) $cataloguePlans['premium_plus']['yearly_monthly_equivalent']['display'],
+        'proYearlyTotal' => (string) $cataloguePlans['premium_plus']['prices']['year']['display'],
+        'proLifetime' => $lifetimeBillingEnabled ? (string) config('billing.plans.premium_plus_lifetime.display_amount', '') : '',
+        'annualDiscountPercent' => (int) $catalogueDisplay['annual_savings_percent'],
         'lifetimeDiscountPercent' => $lifetimeBillingEnabled ? (int) config('billing.plans.premium_lifetime.lifetime_discount_percent', 50) : 0,
-        'annualEnabled' => (bool) config('billing.annual_billing_enabled'),
+        'annualEnabled' => (bool) $catalogueDisplay['annual_enabled'],
         'lifetimeEnabled' => $lifetimeBillingEnabled,
         'publicCheckoutEnabled' => ! \App\Support\TeacherBeta::blocksBillingFor($navUser),
-        'freeAiAssessmentsPerDay' => (int) config('billing.limits.free.ai_assessments_per_day', 5),
-        'premiumAiAssessmentsPerDay' => (int) config('billing.limits.premium.ai_assessments_per_day', 20),
-        'premiumSavedSessions' => (int) config('billing.limits.premium.saved_sessions', 10),
-        'premiumFindAyahPerDay' => (int) config('billing.limits.premium.find_ayah_per_day', 10),
-        'freeSavedSessions' => (int) config('billing.limits.free.saved_sessions', 5),
-        'freeFindAyahPerDay' => (int) config('billing.limits.free.find_ayah_per_day', 5),
+        'freeAiAssessmentsPerDay' => $cataloguePlans['free']['allowances']['ai_checks_per_day']['limit'],
+        'premiumAiAssessmentsPerDay' => $cataloguePlans['premium']['allowances']['ai_checks_per_day']['limit'],
+        'premiumSavedSessions' => $cataloguePlans['premium']['allowances']['saved_sessions']['limit'],
+        'premiumFindAyahPerDay' => $cataloguePlans['premium']['allowances']['ayah_searches_per_day']['limit'],
+        'freeSavedSessions' => $cataloguePlans['free']['allowances']['saved_sessions']['limit'],
+        'freeFindAyahPerDay' => $cataloguePlans['free']['allowances']['ayah_searches_per_day']['limit'],
+        'trialOperational' => app(\App\Services\Billing\BillingSummaryPresenter::class)->trialOperational(),
     ];
     $mutqinEntitlements = $navUser
         ? app(\App\Services\Billing\EntitlementService::class)->snapshot($navUser)
@@ -15569,12 +15574,20 @@ body.session-analysis-modal-open {
                 return copy.features[feature] ? feature : '';
             }
             function currentTier() {
-                var sub = window.mutqinSubscription || {};
-                return String(sub.tier || window.mutqinSubscriptionTier || 'free');
+                var access = window.mutqinEntitlements || {};
+                var plan = String((access.access && access.access.effective_plan) || access.plan || '');
+                if (plan === 'premium_plus') return 'pro';
+                if (plan === 'premium' || plan === 'free') return plan;
+                if (access.tier) return String(access.tier);
+                return '';
             }
             function minTierFor(feature, detail) {
                 if (detail && detail.minTier) return detail.minTier;
+                var plans = detail && Array.isArray(detail.upgrade_plans) ? detail.upgrade_plans : [];
+                if (plans.indexOf('premium_plus') !== -1 && plans.indexOf('premium') === -1) return 'premium_plus';
+                if (plans.indexOf('premium') !== -1) return 'premium';
                 var tier = currentTier();
+                if (!tier) return copy.minTier[feature] || 'premium';
                 if (copy.metered.indexOf(feature) !== -1 && (tier === 'premium' || tier === 'pro')) return 'premium_plus';
                 return copy.minTier[feature] || 'premium';
             }
@@ -15675,7 +15688,7 @@ body.session-analysis-modal-open {
                 } else {
                     text('mutqin-upgrade-usage', '', true);
                 }
-                if (usage && usage.resets_at) {
+                if (usage && usage.resets_at && feature !== 'saved_sessions') {
                     var when = new Date(usage.resets_at);
                     text('mutqin-upgrade-reset', Number.isNaN(when.getTime()) ? '' : fill(copy.resets, { when: when.toLocaleString() }), Number.isNaN(when.getTime()));
                 } else {
@@ -15683,29 +15696,23 @@ body.session-analysis-modal-open {
                 }
                 text('mutqin-upgrade-plan', fill(copy.included, { plan: planName }), false);
                 text('mutqin-upgrade-price', priceFor(tier), false);
-                var trial = tier === 'premium_plus' && currentTier() === 'free' && !(window.mutqinSubscription && window.mutqinSubscription.trial_used);
+                var subscription = window.mutqinSubscription || {};
+                var billing = window.mutqinBilling || {};
+                var trial = tier === 'premium_plus'
+                    && currentTier() === 'free'
+                    && window.mutqinAuthCheck
+                    && subscription.trial_eligible === true
+                    && subscription.trial_used !== true
+                    && billing.trialOperational === true;
                 cta.textContent = tier === 'premium' ? copy.cta.premium : (trial ? copy.cta.trial : copy.cta.plus);
-                cta.href = copy.pricingUrl + '?plan=' + encodeURIComponent(planKey(tier));
+                cta.href = window.mutqinAuthCheck
+                    ? '/billing/checkout-preview?plan=' + encodeURIComponent(planKey(tier))
+                    : (copy.pricingUrl + '?plan=' + encodeURIComponent(planKey(tier)));
                 cta.onclick = function (event) {
                     if (!window.mutqinAuthCheck) return;
                     event.preventDefault();
                     try { sessionStorage.setItem('mutqin-upgrade-pending', feature); } catch (e) {}
-                    var form = document.createElement('form');
-                    form.method = 'POST';
-                    form.action = '/checkout';
-                    var token = document.querySelector('meta[name="csrf-token"]');
-                    var csrf = document.createElement('input');
-                    csrf.type = 'hidden';
-                    csrf.name = '_token';
-                    csrf.value = token ? token.getAttribute('content') : '';
-                    var plan = document.createElement('input');
-                    plan.type = 'hidden';
-                    plan.name = 'plan';
-                    plan.value = planKey(tier);
-                    form.appendChild(csrf);
-                    form.appendChild(plan);
-                    document.body.appendChild(form);
-                    form.submit();
+                    window.location.assign('/billing/checkout-preview?plan=' + encodeURIComponent(planKey(tier)));
                 };
                 returnFocus = document.activeElement;
                 modal.hidden = false;

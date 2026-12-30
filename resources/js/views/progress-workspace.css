@@ -248,6 +248,10 @@ section.progress-workspace .pw-search input[type="search"] { min-width: 0; width
 .progress-workspace .ip-chart-more > summary::-webkit-details-marker { display: none; }
 .progress-workspace .ip-chart-more[open] > summary > i { transform: rotate(180deg); }
 .progress-workspace .ip-chart-more > .ip-chart-grid { padding: 0 12px 12px; }
+.progress-workspace .pw-history-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0 18px 12px; }
+.progress-workspace .pw-history-filters label { display: grid; gap: 4px; min-width: 0; color: var(--pw-muted); font-size: .75rem; }
+.progress-workspace .pw-history-filters input { min-height: 40px; width: 100%; padding: 6px 10px; border: 1px solid var(--pw-border); border-radius: 8px; background: var(--pw-surface); color: var(--pw-text); }
+.progress-workspace .pw-history-pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px 4px; color: var(--pw-muted); font-size: .8125rem; }
 .progress-workspace .pw-check-list > li { display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-bottom: 1px solid var(--pw-border); }
 .progress-workspace .pw-check-list > li:last-child { border-bottom: 0; }
 .progress-workspace .pw-check-list li > div { min-width: 0; overflow-wrap: anywhere; display: grid; gap: 2px; flex: 1; }
@@ -346,6 +350,7 @@ section.progress-workspace .pw-search input[type="search"] { min-width: 0; width
   .progress-workspace .ip-chart-card > p { min-height: 0; font-size: .8125rem; }
   .progress-workspace .ip-chart { height: 190px; margin-top: 12px; }
   .progress-workspace .ip-chart-more > .ip-chart-grid { padding-inline: 8px; }
+  .progress-workspace .pw-history-filters { grid-template-columns: 1fr; padding: 0 14px 12px; }
   .progress-workspace .pw-check-list > li { gap: 10px; padding: 12px 14px; }
   .progress-workspace .pw-check-list strong { font-size: .86rem; }
   .progress-workspace .pw-check-list .pw-row-action { font-size: .75rem; }

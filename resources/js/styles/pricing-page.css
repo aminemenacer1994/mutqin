@@ -1465,6 +1465,55 @@ html[data-theme='sepia'] .pricing-switch,
   text-underline-offset: 0.16em;
 }
 
+.pricing-compare {
+  margin: 1.5rem auto 0;
+  max-width: 52rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--hp-border);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--surface-strong) 92%, #fff);
+}
+
+.pricing-compare summary {
+  cursor: pointer;
+  font-weight: 650;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.pricing-compare summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.pricing-compare__groups {
+  display: grid;
+  gap: 1rem;
+  margin-top: 0.85rem;
+}
+
+.pricing-compare__group h2 {
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+}
+
+.pricing-compare__group ul {
+  margin: 0;
+  padding-inline-start: 1.1rem;
+}
+
+.pricing-compare__group li {
+  margin: 0.3rem 0;
+  line-height: 1.45;
+}
+
+@media (max-width: 767px) {
+  .pricing-compare__groups {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (min-width: 768px) {
   .pricing-audience__plan--teacher {
     border-color: var(--accent);

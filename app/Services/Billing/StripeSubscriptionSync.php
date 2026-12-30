@@ -4,6 +4,7 @@ namespace App\Services\Billing;
 
 use App\Models\User;
 use App\Services\Referrals\ReferralService;
+use App\Support\Billing\Catalogue;
 use App\Support\Billing\SubscriptionAccess;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -35,16 +36,54 @@ class StripeSubscriptionSync
             ?? $user->subscription_plan;
         $plan = $planKey ? config("billing.plans.$planKey") : null;
         $status = strtolower((string) ($subscription['status'] ?? 'incomplete'));
-        $periodStart = $this->timestamp($subscription['current_period_start'] ?? null);
-        $periodEnd = $this->timestamp($subscription['current_period_end'] ?? null);
+        $periodStart = $this->periodTimestamp($subscription, 'current_period_start');
+        $periodEnd = $this->periodTimestamp($subscription, 'current_period_end');
         $cancelAtPeriodEnd = (bool) ($subscription['cancel_at_period_end'] ?? false);
-        $entitled = SubscriptionAccess::statusGrantsAccess($status, $periodEnd, $cancelAtPeriodEnd);
+        $cancelAt = $this->timestamp($subscription['cancel_at'] ?? null);
+        if ($cancelAt !== null && $periodEnd === null) {
+            $periodEnd = $cancelAt;
+        }
+        if ($cancelAt !== null && $cancelAt->isFuture()) {
+            $cancelAtPeriodEnd = true;
+        }
+        $trialStart = $this->trialTimestamp($subscription, 'trial_start');
+        $trialEnd = $this->trialTimestamp($subscription, 'trial_end');
+        $collectionPaused = $this->collectionPaused($subscription);
+        $hasPaymentMethod = $this->hasPaymentMethod($subscription);
+        $paymentActionRequired = $status === 'incomplete'
+            || (bool) ($subscription['pending_update'] ?? false)
+            || (bool) ($subscription['payment_action_required'] ?? false);
+        $graceEndsAt = $this->graceEndsAt($user, $status, $periodEnd);
+        $establishedPaid = in_array((string) $user->subscription_tier, ['premium', 'pro'], true);
+        $entitled = SubscriptionAccess::statusGrantsAccess(
+            $status,
+            $periodEnd,
+            $cancelAtPeriodEnd,
+            $cancelAt,
+            $trialEnd,
+            $graceEndsAt,
+            $establishedPaid,
+        );
 
+        $mappedPlan = app(Catalogue::class)->canonicalPlanForPrice($priceId);
+        $mapping = app(Catalogue::class)->mappingStatus($priceId);
         $tier = 'free';
         if ($entitled) {
-            if (is_array($plan) && isset($plan['tier'])) {
+            if (is_string($mappedPlan) && $mappedPlan !== '') {
+                $tier = app(Catalogue::class)->tierForCanonicalPlan($mappedPlan);
+            } elseif ($mapping === 'unresolved_tier' && in_array((string) $user->subscription_tier, ['pro', 'premium'], true)) {
+                $tier = (string) $user->subscription_tier;
+            } elseif (is_array($plan) && isset($plan['tier']) && $priceId === null) {
                 $tier = (string) $plan['tier'];
+            } elseif ($mapping === null && $priceId !== null && in_array((string) $user->subscription_tier, ['pro', 'premium'], true)) {
+                // Unknown price: keep the established stored tier. Never fall back to the highest plan.
+                $tier = (string) $user->subscription_tier;
             } elseif (in_array((string) $user->subscription_tier, ['pro', 'premium'], true)) {
+                $tier = (string) $user->subscription_tier;
+            }
+
+            $samePrice = $priceId !== null && $priceId === (string) $user->stripe_price_id;
+            if ($samePrice && SubscriptionAccess::higherTier((string) $user->subscription_tier, $tier) === (string) $user->subscription_tier) {
                 $tier = (string) $user->subscription_tier;
             }
         }
@@ -61,8 +100,6 @@ class StripeSubscriptionSync
             $customerId = $customerId['id'] ?? null;
         }
 
-        $trialStart = $this->timestamp($subscription['trial_start'] ?? null);
-        $trialEnd = $this->timestamp($subscription['trial_end'] ?? null);
         $fill = [
             'stripe_customer_id' => $customerId ?: $user->stripe_customer_id,
             'stripe_subscription_id' => $subscription['id'] ?? $user->stripe_subscription_id,
@@ -71,11 +108,23 @@ class StripeSubscriptionSync
             'subscription_tier' => $tier,
             'subscription_status' => $status,
             'subscription_cancel_at_period_end' => $cancelAtPeriodEnd,
+            'subscription_cancel_at' => $cancelAt,
+            'subscription_collection_paused' => $collectionPaused,
+            'subscription_grace_ends_at' => $graceEndsAt,
+            'subscription_has_payment_method' => $hasPaymentMethod ?? $user->subscription_has_payment_method,
+            'subscription_payment_action_required' => $paymentActionRequired,
             'subscription_trial_ends_at' => $trialEnd ?? $user->subscription_trial_ends_at,
             'subscription_current_period_starts_at' => $periodStart,
             'subscription_current_period_ends_at' => $periodEnd,
             'subscription_state_at' => $stateAt > 0 ? $stateAt : $user->subscription_state_at,
         ];
+
+        if ($status !== 'past_due') {
+            $fill['subscription_grace_ends_at'] = null;
+        }
+        if (! in_array($status, ['incomplete', 'past_due'], true) && ! $paymentActionRequired) {
+            $fill['subscription_payment_action_required'] = false;
+        }
 
         // Grant the first Premium daily allowance from its activation moment.
         // This excludes checks already made as a Free user today. The durable
@@ -105,6 +154,7 @@ class StripeSubscriptionSync
         }
 
         $user->forceFill($fill)->save();
+        app(BillingProjector::class)->project($user->fresh() ?? $user);
 
         if ($tier === 'pro') {
             app(ReferralService::class)->recordProConversionIfEligible($user->fresh() ?? $user);
@@ -130,12 +180,27 @@ class StripeSubscriptionSync
         }
 
         $priceId = $this->lifetimePriceId($session)
-            ?: (string) (config('billing.plans.premium_plus_lifetime.price_id') ?? '');
+            ?: (string) ($user->stripe_price_id ?: '');
+        $mappedPlan = app(Catalogue::class)->canonicalPlanForPrice($priceId !== '' ? $priceId : null);
         $planKey = $this->knownPlanKey($session['metadata']['plan'] ?? null)
             ?? $this->planKeyForPrice($priceId)
-            ?? 'premium_plus_lifetime';
-        $plan = config("billing.plans.$planKey");
-        $tier = is_array($plan) && isset($plan['tier']) ? (string) $plan['tier'] : 'pro';
+            ?? $user->subscription_plan;
+        $plan = $planKey ? config("billing.plans.$planKey") : null;
+        $storedTier = in_array((string) $user->subscription_tier, ['premium', 'pro'], true)
+            ? (string) $user->subscription_tier
+            : null;
+        $tier = $storedTier
+            ?? (is_string($mappedPlan) ? app(Catalogue::class)->tierForCanonicalPlan($mappedPlan) : null)
+            ?? (is_array($plan) && isset($plan['tier']) && app(Catalogue::class)->mappingStatus($priceId) !== 'unresolved_tier'
+                ? (string) $plan['tier']
+                : null)
+            ?? 'free';
+        if (! in_array($tier, ['premium', 'pro'], true)) {
+            $tier = 'free';
+        }
+        if (! is_string($planKey) || $planKey === '') {
+            $planKey = $tier === 'pro' ? 'pro_lifetime' : ($tier === 'premium' ? 'premium_lifetime' : 'pro_lifetime');
+        }
 
         $user->forceFill([
             'stripe_customer_id' => $customerId ?: $user->stripe_customer_id,
@@ -145,12 +210,17 @@ class StripeSubscriptionSync
             'subscription_tier' => $tier,
             'subscription_status' => 'lifetime',
             'subscription_cancel_at_period_end' => false,
+            'subscription_cancel_at' => null,
+            'subscription_collection_paused' => false,
+            'subscription_grace_ends_at' => null,
+            'subscription_payment_action_required' => false,
             'subscription_trial_ends_at' => $user->subscription_trial_ends_at,
             'subscription_current_period_starts_at' => now(),
             'subscription_current_period_ends_at' => null,
             'subscription_state_at' => $stateAt,
         ])->save();
 
+        app(BillingProjector::class)->project($user->fresh() ?? $user);
         app(ReferralService::class)->recordProConversionIfEligible($user->fresh() ?? $user);
 
         return true;
@@ -208,6 +278,12 @@ class StripeSubscriptionSync
             return null;
         }
 
+        $catalogue = app(Catalogue::class);
+        $legacyKey = $catalogue->legacyKeyForPrice($priceId);
+        if (is_string($legacyKey) && $legacyKey !== '') {
+            return $legacyKey;
+        }
+
         foreach (config('billing.plans', []) as $key => $plan) {
             if (! is_array($plan)) {
                 continue;
@@ -250,5 +326,95 @@ class StripeSubscriptionSync
     private function timestamp(mixed $value): ?Carbon
     {
         return $value ? Carbon::createFromTimestamp((int) $value) : null;
+    }
+
+    /**
+     * Basil-style payloads keep period bounds on subscription items.
+     *
+     * @param  array<string, mixed>  $subscription
+     */
+    private function periodTimestamp(array $subscription, string $field): ?Carbon
+    {
+        $direct = $this->timestamp($subscription[$field] ?? null);
+        if ($direct !== null) {
+            return $direct;
+        }
+
+        $item = $subscription['items']['data'][0] ?? null;
+        if (! is_array($item)) {
+            return null;
+        }
+
+        return $this->timestamp($item[$field] ?? null);
+    }
+
+    /**
+     * @param  array<string, mixed>  $subscription
+     */
+    private function trialTimestamp(array $subscription, string $field): ?Carbon
+    {
+        $direct = $this->timestamp($subscription[$field] ?? null);
+        if ($direct !== null) {
+            return $direct;
+        }
+
+        $item = $subscription['items']['data'][0] ?? null;
+        if (! is_array($item)) {
+            return null;
+        }
+
+        $trial = $item['current_trial'] ?? null;
+        if (is_array($trial)) {
+            $key = $field === 'trial_start' ? 'start' : 'end';
+
+            return $this->timestamp($trial[$key] ?? $trial[$field] ?? null);
+        }
+
+        return $this->timestamp($item[$field] ?? null);
+    }
+
+    /**
+     * Collection pause leaves the subscription status unchanged. Subscription
+     * pause uses status=paused and is handled by access policy.
+     *
+     * @param  array<string, mixed>  $subscription
+     */
+    private function collectionPaused(array $subscription): bool
+    {
+        $pause = $subscription['pause_collection'] ?? null;
+
+        return is_array($pause) && $pause !== [];
+    }
+
+    /**
+     * @param  array<string, mixed>  $subscription
+     */
+    private function hasPaymentMethod(array $subscription): ?bool
+    {
+        $method = $subscription['default_payment_method'] ?? null;
+        if (is_string($method) && $method !== '') {
+            return true;
+        }
+        if (is_array($method) && ! empty($method['id'])) {
+            return true;
+        }
+        if (array_key_exists('default_payment_method', $subscription) && $method === null) {
+            return false;
+        }
+
+        return null;
+    }
+
+    private function graceEndsAt(User $user, string $status, ?Carbon $periodEnd): ?Carbon
+    {
+        if ($status !== 'past_due') {
+            return null;
+        }
+
+        if ($user->subscription_grace_ends_at instanceof Carbon) {
+            return $user->subscription_grace_ends_at;
+        }
+
+        return SubscriptionAccess::graceEndsAt($periodEnd, null);
     }
 }

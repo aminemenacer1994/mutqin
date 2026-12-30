@@ -1,11 +1,21 @@
 /**
  * Client-side subscription helpers.
- * Mirrors User::effectiveSubscriptionTier / hasPremiumAccess / hasProAccess.
+ * Access comes from the server entitlement snapshot. Loading is not Free.
  */
+
+function snapshot() {
+  if (typeof window === 'undefined') return null
+  const value = window.mutqinEntitlements
+  return value && typeof value === 'object' ? value : null
+}
+
+export function entitlementsReady() {
+  return snapshot() !== null
+}
 
 function isUnrestricted() {
   if (typeof window === 'undefined') return false
-  return window.mutqinUnrestrictedSubscription !== false
+  return window.mutqinUnrestrictedSubscription === true
 }
 
 function isAdmin(auth = {}) {
@@ -23,6 +33,19 @@ function isPaid(auth = {}) {
 }
 
 export function resolveSubscriptionTier(auth = {}) {
+  const current = snapshot()
+  if (current) {
+    if (current.override === 'super_admin') return 'pro'
+    const plan = String(current.access?.effective_plan || current.plan || '').toLowerCase()
+    if (plan === 'premium_plus' || current.tier === 'pro') return 'pro'
+    if (plan === 'premium' || current.tier === 'premium') return 'premium'
+    if (plan === 'free' || current.tier === 'free') return 'free'
+  }
+
+  if (!entitlementsReady()) {
+    return null
+  }
+
   if (isAdmin(auth)) {
     return 'pro'
   }
@@ -45,6 +68,19 @@ export function hasActiveSubscription(auth = {}) {
 }
 
 export function hasPremiumAccess(auth = {}) {
+  const current = snapshot()
+  if (current) {
+    if (current.override === 'super_admin' || isUnrestricted()) return true
+    const features = current.features || {}
+    if (features.memorisation === 'advanced' || features.analytics === 'advanced') return true
+    const plan = String(current.access?.effective_plan || current.plan || '').toLowerCase()
+    return plan === 'premium' || plan === 'premium_plus' || current.tier === 'premium' || current.tier === 'pro'
+  }
+
+  if (!entitlementsReady()) {
+    return false
+  }
+
   if (isUnrestricted() || auth?.has_premium_access === true || isAdmin(auth)) {
     return true
   }
@@ -55,6 +91,20 @@ export function hasPremiumAccess(auth = {}) {
 }
 
 export function hasProAccess(auth = {}) {
+  const current = snapshot()
+  if (current) {
+    if (current.override === 'super_admin' || isUnrestricted()) return true
+    if (current.features && Object.prototype.hasOwnProperty.call(current.features, 'offline_audio')) {
+      return current.features.offline_audio === true
+    }
+    const plan = String(current.access?.effective_plan || current.plan || '').toLowerCase()
+    return plan === 'premium_plus' || current.tier === 'pro'
+  }
+
+  if (!entitlementsReady()) {
+    return false
+  }
+
   if (isUnrestricted() || auth?.has_pro_access === true || isAdmin(auth)) {
     return true
   }
@@ -82,18 +132,14 @@ export function premiumSavedSessionsLimit() {
   return Number.isFinite(configured) && configured >= 0 ? configured : 10
 }
 
-function serverAllowance(key, auth = {}) {
-  if (typeof window === 'undefined' || !window.mutqinEntitlements) {
+function serverAllowance(key) {
+  const current = snapshot()
+  if (!current) {
     return undefined
   }
 
-  const snapshot = window.mutqinEntitlements
-  const allowances = snapshot.allowances
+  const allowances = current.allowances
   if (!allowances || !Object.prototype.hasOwnProperty.call(allowances, key)) {
-    return undefined
-  }
-
-  if (snapshot.override !== 'super_admin' && resolveSubscriptionTier(auth) !== String(snapshot.tier || 'free')) {
     return undefined
   }
 
@@ -101,9 +147,13 @@ function serverAllowance(key, auth = {}) {
 }
 
 export function maxSavedSessionsForTier(auth = {}) {
-  const allowance = serverAllowance('saved_sessions', auth)
+  const allowance = serverAllowance('saved_sessions')
   if (allowance !== undefined) {
     return allowance === null ? Number.POSITIVE_INFINITY : allowance
+  }
+
+  if (!entitlementsReady()) {
+    return null
   }
 
   if (isUnrestricted()) {
@@ -120,5 +170,9 @@ export function maxSavedSessionsForTier(auth = {}) {
     return premiumSavedSessionsLimit()
   }
 
-  return freeSavedSessionsLimit()
+  if (tier === 'free') {
+    return freeSavedSessionsLimit()
+  }
+
+  return null
 }

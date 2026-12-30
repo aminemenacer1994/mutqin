@@ -16,8 +16,10 @@ use App\Services\Billing\EntitlementService;
 use App\Services\Billing\SubscriptionEntitlement;
 use App\Services\Memorisation\LearningHistoryRetentionService;
 use App\Support\AdminEmails;
+use App\Support\Billing\SubscriptionAccess;
 use App\Support\EmailVerification;
 use App\Support\ParentFeatures;
+use App\Support\TeacherBeta;
 use App\Support\TeacherFeatures;
 use App\Support\Theme;
 use Illuminate\Http\JsonResponse;
@@ -35,7 +37,7 @@ class ProfileController extends Controller
         $user->loadMissing('accountRoles');
 
         // Keep Individual account management inside the workspace shell.
-        if (! $user->isStudent() && ! $request->boolean('legacy') && ! \App\Support\TeacherBeta::enforced($request)) {
+        if (! $user->isStudent() && ! $request->boolean('legacy') && ! TeacherBeta::enforced($request)) {
             $section = strtolower((string) $request->query('section', $request->query('tab', 'general')));
             if ($request->boolean('billing_portal')) {
                 $section = 'subscription';
@@ -524,8 +526,9 @@ class ProfileController extends Controller
                     ? __('billing.per_year_word')
                     : __('billing.per_month_word'),
             ]);
-        } elseif ($user->subscription_cancel_at_period_end && $periodDate) {
-            $cancellationLabel = __('profile.cancels_on', ['date' => $periodDate]);
+        } elseif (SubscriptionAccess::cancellationScheduled($user) && ($user->subscription_cancel_at || $periodEnd)) {
+            $cancelDate = ($user->subscription_cancel_at ?? $periodEnd)?->timezone(config('app.timezone'))->format('j M Y');
+            $cancellationLabel = __('profile.cancels_on', ['date' => $cancelDate]);
             $renewalLabel = $cancellationLabel;
         } elseif ($paid && str_contains($planKey, 'lifetime')) {
             $renewalLabel = __('profile.renewal_lifetime');
@@ -535,7 +538,7 @@ class ProfileController extends Controller
             $renewalLabel = __('profile.renewal_not_scheduled');
         }
 
-        if (! $user->subscription_cancel_at_period_end && $user->subscription_scheduled_plan && $user->subscription_scheduled_at) {
+        if (! SubscriptionAccess::cancellationScheduled($user) && $user->subscription_scheduled_plan && $user->subscription_scheduled_at) {
             $scheduledKey = strtolower((string) $user->subscription_scheduled_plan);
             $renewalLabel = __('profile.downgrades_on', [
                 'plan' => $planLabels[$scheduledKey] ?? $scheduledKey,
@@ -565,9 +568,22 @@ class ProfileController extends Controller
         }
 
         $canManage = $verified && $user->hasBillableStripeCustomer();
+        $billing = app(\App\Services\Billing\BillingSummaryPresenter::class)->present($user);
+        $planLabel = (string) ($billing['purchased_plan_label'] ?? $planLabel);
+        $statusLabel = (string) ($billing['status_label'] ?? $statusLabel);
+        $renewalLabel = (string) ($billing['renewal_label'] ?? $renewalLabel);
+        $priceLabel = (string) ($billing['price_label'] ?? $priceLabel);
+        $frequencyLabel = (string) ($billing['interval_label'] ?? $frequencyLabel);
+        if (! empty($billing['trial']['active']) && ! empty($billing['trial']['ends_at'])) {
+            $trialLabel = (string) $billing['renewal_label'];
+        }
 
         return [
             'plan_label' => $planLabel,
+            'effective_plan_label' => (string) ($billing['effective_plan_label'] ?? $planLabel),
+            'access_source_label' => (string) ($billing['access_source_label'] ?? ''),
+            'purchased_plan' => (string) ($billing['purchased_plan'] ?? 'free'),
+            'effective_plan' => (string) ($billing['effective_plan'] ?? 'free'),
             'status_label' => $statusLabel,
             'tier_label' => $tierLabel,
             'renewal_label' => $renewalLabel,
@@ -580,7 +596,7 @@ class ProfileController extends Controller
             'can_upgrade' => $verified && (! $paid || $tier !== 'pro'),
             'can_cancel' => $canManage
                 && $paid
-                && ! $user->subscription_cancel_at_period_end
+                && ! SubscriptionAccess::cancellationScheduled($user)
                 && ! str_contains($planKey, 'lifetime'),
             'is_super_admin' => false,
             'plan_action' => $verified && ! $paid
@@ -680,10 +696,11 @@ class ProfileController extends Controller
         if ($meter === []) {
             return [
                 'unlimited' => false,
-                'used' => 0,
-                'limit' => 0,
+                'used' => null,
+                'limit' => null,
                 'percent' => 0,
                 'daily' => ! $capacity,
+                'loading' => true,
             ];
         }
 

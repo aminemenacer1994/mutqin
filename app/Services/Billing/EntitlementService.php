@@ -4,8 +4,10 @@ namespace App\Services\Billing;
 
 use App\Models\User;
 use App\Services\UserAiReciteUsageService;
+use App\Support\Billing\Catalogue;
 use App\Support\Billing\EntitlementCache;
 use App\Support\Billing\PlanCatalog;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -41,7 +43,7 @@ class EntitlementService
             return 'pro';
         }
 
-        return $user->billingSubscriptionTier();
+        return app(AccessResolver::class)->effectiveTier($user);
     }
 
     public function hasPremiumAccess(User $user): bool
@@ -50,9 +52,9 @@ class EntitlementService
             return true;
         }
 
-        $tier = $user->billingSubscriptionTier();
+        $tier = app(AccessResolver::class)->resolve($user)['grant_tier'] ?? 'free';
 
-        return in_array($tier, ['premium', 'pro'], true) && $user->hasPaidAccess();
+        return in_array($tier, ['premium', 'pro'], true);
     }
 
     public function hasProAccess(User $user): bool
@@ -61,7 +63,7 @@ class EntitlementService
             return true;
         }
 
-        return $user->billingSubscriptionTier() === 'pro';
+        return (app(AccessResolver::class)->resolve($user)['grant_tier'] ?? 'free') === 'pro';
     }
 
     public function can(User $user, string $feature, ?string $audience = null): bool
@@ -82,20 +84,23 @@ class EntitlementService
      *     source: string,
      *     plan: string,
      *     audience: string,
-     *     version: int
+     *     version: int,
+     *     reason: string|null,
+     *     upgrade_plans: list<string>
      * }
      */
     public function decision(User $user, string $feature, ?string $audience = null): array
     {
         $audience = $this->subscriptions->resolveAudience($user, $audience);
-        $billingPlan = $this->catalog->planKeyForTier($user->billingSubscriptionTier(), $audience);
+        $resolved = app(AccessResolver::class)->resolve($user);
+        $billingPlan = $this->catalog->planKeyForTier((string) ($resolved['grant_tier'] ?? 'free'), $audience);
         $parsed = $this->catalog->parse($feature);
         $version = $this->cache->version($user);
 
         if ($parsed === null) {
             $this->logDenied($user, $feature, $audience);
 
-            return $this->row($feature, false, false, false, null, null, false, false, self::SOURCE_DENIED, $billingPlan, $audience, $version);
+            return $this->row($feature, false, false, false, null, null, false, false, self::SOURCE_DENIED, $billingPlan, $audience, $version, null);
         }
 
         if ($this->overridesSubscription($user)) {
@@ -125,6 +130,7 @@ class EntitlementService
                 $billingPlan,
                 $audience,
                 $version,
+                $parsed,
             );
         }
 
@@ -132,7 +138,7 @@ class EntitlementService
         $limit = $this->meterLimit($user, $parsed, $features, $fromCatalog);
         $unlimited = $parsed['kind'] === 'meter' && $limit === null;
         if ($parsed['kind'] === 'meter' && $limit !== null && ! $this->meterRemaining($user, $parsed, $limit, $fromCatalog)) {
-            return $this->row($feature, true, false, false, $limit, null, true, true, self::SOURCE_PLAN, $billingPlan, $audience, $version);
+            return $this->row($feature, true, false, false, $limit, null, true, true, self::SOURCE_PLAN, $billingPlan, $audience, $version, $parsed);
         }
 
         if ($parsed['kind'] === 'capacity') {
@@ -154,6 +160,7 @@ class EntitlementService
             $billingPlan,
             $audience,
             $version,
+            $parsed,
         );
     }
 
@@ -167,8 +174,9 @@ class EntitlementService
     {
         $audience = $this->subscriptions->resolveAudience($user, $audience);
         $override = $this->overridesSubscription($user);
-        $billingTier = $user->billingSubscriptionTier();
-        $plan = $this->catalog->planKeyForTier($billingTier, $audience);
+        $resolved = app(AccessResolver::class)->resolve($user);
+        $billingTier = (string) ($resolved['grant_tier'] ?? $user->billingSubscriptionTier());
+        $plan = $this->catalog->planKeyForTier($override || $this->hostUnrestricted() ? 'pro' : $billingTier, $audience);
         $features = $override || $this->hostUnrestricted()
             ? $this->catalog->unionOfAllPlans()
             : $this->catalog->resolvedFeatures($plan);
@@ -182,6 +190,7 @@ class EntitlementService
             'plan' => $plan,
             'tier' => $tier,
             'billing_tier' => $billingTier,
+            'access' => $resolved,
             'override' => $override ? self::SOURCE_SUPER_ADMIN : null,
             'upgrade_prompt' => ! $override && ! $this->hostUnrestricted() && $tier !== 'pro',
             'on_trial' => $override ? false : $this->subscriptions->onTrial($user),
@@ -198,8 +207,12 @@ class EntitlementService
                 'transliteration' => ($features['transliteration'] ?? false) === true,
                 'word_by_word' => ($features['word_by_word'] ?? false) === true,
                 'analytics' => $features['analytics'] ?? 'basic',
+                'weak_ayahs' => ($features['weak_ayahs'] ?? false) === true,
                 'achievements' => $features['achievements'] ?? 'basic',
                 'offline_audio' => $offlineAudio,
+                'hifz_plan_write' => ($features['hifz_plan_write'] ?? false) === true,
+                'adaptive_assessment' => ($features['adaptive_assessment'] ?? false) === true,
+                'practice_plan_retest' => ($features['practice_plan_retest'] ?? false) === true,
                 'reports' => [
                     'basic_pdf' => ($features['reports_basic_pdf'] ?? false) === true,
                     'advanced_pdf' => ($features['reports_advanced_pdf'] ?? false) === true,
@@ -223,7 +236,7 @@ class EntitlementService
      * Playback of audio already saved on the device, after Premium Plus ends.
      * New downloads stay closed. Null means there is no grace window.
      */
-    public function offlineAudioGraceUntil(User $user): ?\Illuminate\Support\Carbon
+    public function offlineAudioGraceUntil(User $user): ?Carbon
     {
         if ($this->can($user, 'offline_audio')) {
             return null;
@@ -239,7 +252,7 @@ class EntitlementService
             return null;
         }
 
-        $until = \Illuminate\Support\Carbon::parse($ended)->addDays($this->offlineAudioGraceDays());
+        $until = Carbon::parse($ended)->addDays($this->offlineAudioGraceDays());
 
         return $until->isFuture() ? $until : null;
     }
@@ -252,7 +265,7 @@ class EntitlementService
     private function grantedRow(string $feature, array $parsed, array $features, string $source, string $plan, string $audience, int $version, bool $consumes): array
     {
         if (! $this->catalog->grants($features, $feature)) {
-            return $this->row($feature, true, false, false, null, null, false, false, self::SOURCE_DENIED, $plan, $audience, $version);
+            return $this->row($feature, true, false, false, null, null, false, false, self::SOURCE_DENIED, $plan, $audience, $version, $parsed);
         }
 
         $limit = $parsed['kind'] === 'meter' ? null : $this->limitFromFeatures($features, $parsed);
@@ -270,6 +283,7 @@ class EntitlementService
             $plan,
             $audience,
             $version,
+            $parsed,
         );
     }
 
@@ -419,6 +433,7 @@ class EntitlementService
         string $plan,
         string $audience,
         int $version,
+        ?array $parsed = null,
     ): array {
         return [
             'allowed' => $allowed,
@@ -433,7 +448,44 @@ class EntitlementService
             'plan' => $plan,
             'audience' => $audience,
             'version' => $version,
+            'reason' => $allowed ? null : $this->denialReason($parsed, $recognised, $limit, $unlimited),
+            'upgrade_plans' => $allowed ? [] : app(Catalogue::class)->upgradeTargets(
+                $this->upgradeCapability($feature, $parsed),
+                $plan === 'pro' ? 'premium_plus' : $plan,
+            ),
         ];
+    }
+
+    /**
+     * @param  array{kind: string, key: string, level: string|null, counter: string|null}|null  $parsed
+     */
+    private function denialReason(?array $parsed, bool $recognised, ?int $limit, bool $unlimited): string
+    {
+        if (! $recognised) {
+            return 'denied';
+        }
+
+        if ($parsed !== null && in_array($parsed['kind'], ['meter', 'capacity'], true) && ! $unlimited && $limit !== null && $limit > 0) {
+            return $parsed['kind'] === 'capacity' ? 'capacity_exhausted' : 'quota_exhausted';
+        }
+
+        return 'feature_unavailable';
+    }
+
+    /**
+     * @param  array{kind: string, key: string, level: string|null, counter: string|null}|null  $parsed
+     */
+    private function upgradeCapability(string $feature, ?array $parsed): string
+    {
+        if ($parsed === null) {
+            return $feature;
+        }
+
+        if ($parsed['kind'] === 'level' && is_string($parsed['level'])) {
+            return $parsed['key'].'.'.$parsed['level'];
+        }
+
+        return (string) $parsed['key'];
     }
 
     private function hostUnrestricted(): bool

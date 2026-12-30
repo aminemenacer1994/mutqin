@@ -34,7 +34,7 @@ final class SubscriptionPlanChange
         try {
             $this->assertPrice($targetPlanKey, $priceId);
             $subscription = $this->stripe->get('subscriptions/'.$subscriptionId);
-            $direction = $this->direction((string) $user->subscription_plan, $targetPlanKey);
+            $direction = $this->directionFor((string) $user->subscription_plan, $targetPlanKey);
 
             if ($direction === 'downgrade') {
                 $this->scheduleAtPeriodEnd($user, $subscription, $targetPlanKey, $priceId);
@@ -101,8 +101,8 @@ final class SubscriptionPlanChange
 
         $phase = is_array($schedule['phases'][0] ?? null) ? $schedule['phases'][0] : [];
         $currentPrice = $this->phasePriceId($phase) ?: $this->itemPriceId($subscription);
-        $start = $phase['start_date'] ?? ($subscription['current_period_start'] ?? null);
-        $end = $phase['end_date'] ?? ($subscription['current_period_end'] ?? null);
+        $start = $phase['start_date'] ?? ($subscription['current_period_start'] ?? ($subscription['items']['data'][0]['current_period_start'] ?? null));
+        $end = $phase['end_date'] ?? ($subscription['current_period_end'] ?? ($subscription['items']['data'][0]['current_period_end'] ?? ($subscription['cancel_at'] ?? null)));
         abort_if($currentPrice === null || $start === null || $end === null, 502, 'Stripe schedule is missing a phase.');
 
         $scheduleId = (string) ($schedule['id'] ?? '');
@@ -126,7 +126,7 @@ final class SubscriptionPlanChange
         ])->save();
     }
 
-    private function direction(string $currentKey, string $targetKey): string
+    public function directionFor(string $currentKey, string $targetKey): string
     {
         $currentTier = $this->tierRank($currentKey);
         $targetTier = $this->tierRank($targetKey);

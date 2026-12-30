@@ -15,7 +15,11 @@ final class StripeApi
      */
     public function get(string $path, array $query = []): array
     {
-        return $this->request('get', $path, $query);
+        if ($query !== []) {
+            $path .= (str_contains($path, '?') ? '&' : '?').http_build_query($query);
+        }
+
+        return $this->request('get', $path, []);
     }
 
     /**

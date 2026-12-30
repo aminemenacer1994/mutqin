@@ -17,6 +17,20 @@ $premiumPlusYearlyPence = (int) $catalog['plans']['premium_plus']['prices']['yea
 $premiumPlusLifetimePence = (int) $catalog['plans']['premium_plus']['prices']['lifetime'];
 // Premium Plus trial length is the catalog value (exactly 7 days), not an env override.
 $premiumPlusTrialDays = max(0, (int) $catalog['plans']['premium_plus']['trial_days']);
+$stripeLive = str_starts_with(trim((string) env('STRIPE_SECRET_KEY', '')), 'sk_live_');
+$testCheckoutPrices = [
+    'premium_monthly' => 'price_1UsBibKHwZ9fhmRp6VtMLyKK',
+    'premium_yearly' => 'price_1UsBibKHwZ9fhmRpfRtd6Fbw',
+    'premium_plus_monthly' => 'price_1UsBicKHwZ9fhmRpNuEKvimW',
+    'premium_plus_yearly' => 'price_1UsBicKHwZ9fhmRpZMO8yN9a',
+];
+$checkoutPriceId = static function (string $planKey, mixed $livePriceId) use ($stripeLive, $testCheckoutPrices): mixed {
+    if ($stripeLive) {
+        return $livePriceId;
+    }
+
+    return env('STRIPE_TEST_PRICE_'.strtoupper($planKey), $testCheckoutPrices[$planKey] ?? $livePriceId);
+};
 
 return [
     'currency' => env('BILLING_CURRENCY', 'GBP'),
@@ -68,7 +82,7 @@ return [
             'interval' => 'month',
             'checkout_mode' => 'subscription',
             'price_type' => 'recurring',
-            'price_id' => env('STRIPE_PRICE_LEGACY_PREMIUM_MONTHLY', env('STRIPE_PRICE_PREMIUM_MONTHLY')),
+            'price_id' => env('STRIPE_PRICE_LEGACY_PREMIUM_MONTHLY', 'price_1UY4m2GnjnR8GCMXwdZmzBoU'),
             'trial_days' => 0,
             'expected_unit_amount' => 999,
             'audited_unit_amount' => 999,
@@ -81,7 +95,7 @@ return [
             'interval' => 'year',
             'checkout_mode' => 'subscription',
             'price_type' => 'recurring',
-            'price_id' => env('STRIPE_PRICE_LEGACY_PREMIUM_YEARLY', env('STRIPE_PRICE_PREMIUM_YEARLY')),
+            'price_id' => env('STRIPE_PRICE_LEGACY_PREMIUM_YEARLY', 'price_1UY4m3GnjnR8GCMXVLwuQOx4'),
             'trial_days' => 0,
             'expected_unit_amount' => 1799,
             'audited_unit_amount' => 1799,
@@ -94,10 +108,8 @@ return [
             'interval' => 'month',
             'checkout_mode' => 'subscription',
             'price_type' => 'recurring',
-            'price_id' => env('STRIPE_PRICE_PREMIUM_MONTHLY', env('STRIPE_PRICE_PRO_MONTHLY', 'price_1UZsO6GnjnR8GCMXSV6BF8Ql')),
-            'legacy_price_ids' => array_values(array_filter([
-                env('STRIPE_PRICE_PRO_MONTHLY_FALLBACK', 'price_1UY4m0GnjnR8GCMXlzedCo7N'),
-            ])),
+            'price_id' => $checkoutPriceId('premium_monthly', env('STRIPE_PRICE_PREMIUM_MONTHLY', env('STRIPE_PRICE_PRO_MONTHLY', 'price_1UZsO6GnjnR8GCMXSV6BF8Ql'))),
+            'legacy_price_ids' => [],
             'trial_days' => 0,
             'display_amount' => number_format($premiumMonthlyPence / 100, 2, '.', ''),
             'expected_unit_amount' => $premiumMonthlyPence,
@@ -112,10 +124,8 @@ return [
             'interval' => 'year',
             'checkout_mode' => 'subscription',
             'price_type' => 'recurring',
-            'price_id' => env('STRIPE_PRICE_PREMIUM_YEARLY', env('STRIPE_PRICE_PRO_YEARLY', 'price_1UZslNGnjnR8GCMX8laCHfmS')),
-            'legacy_price_ids' => array_values(array_filter([
-                env('STRIPE_PRICE_PRO_YEARLY_FALLBACK', 'price_1UY4m1GnjnR8GCMXeNk1veNH'),
-            ])),
+            'price_id' => $checkoutPriceId('premium_yearly', env('STRIPE_PRICE_PREMIUM_YEARLY', env('STRIPE_PRICE_PRO_YEARLY', 'price_1UZslNGnjnR8GCMX8laCHfmS'))),
+            'legacy_price_ids' => [],
             'trial_days' => 0,
             'display_amount' => number_format($premiumYearlyPence / 100, 2, '.', ''),
             'display_monthly_equivalent' => number_format($premiumYearlyPence / 12 / 100, 2, '.', ''),
@@ -132,7 +142,7 @@ return [
             'interval' => 'lifetime',
             'checkout_mode' => 'payment',
             'price_type' => 'one_time',
-            'price_id' => env('STRIPE_PRICE_PREMIUM_LIFETIME', env('STRIPE_PRICE_PRO_LIFETIME')),
+            'price_id' => env('STRIPE_PRICE_PREMIUM_LIFETIME'),
             'trial_days' => 0,
             'display_amount' => number_format($premiumLifetimePence / 100, 2, '.', ''),
             'lifetime_discount_percent' => $lifetimeDiscountPercent,
@@ -148,7 +158,7 @@ return [
             'interval' => 'month',
             'checkout_mode' => 'subscription',
             'price_type' => 'recurring',
-            'price_id' => env('STRIPE_PRICE_PREMIUM_PLUS_MONTHLY', 'price_1UkS0BGnjnR8GCMXaOcWCS45'),
+            'price_id' => $checkoutPriceId('premium_plus_monthly', env('STRIPE_PRICE_PREMIUM_PLUS_MONTHLY', 'price_1UkS0BGnjnR8GCMXaOcWCS45')),
             'trial_days' => $premiumPlusTrialDays,
             'display_amount' => number_format($premiumPlusMonthlyPence / 100, 2, '.', ''),
             'expected_unit_amount' => $premiumPlusMonthlyPence,
@@ -163,7 +173,7 @@ return [
             'interval' => 'year',
             'checkout_mode' => 'subscription',
             'price_type' => 'recurring',
-            'price_id' => env('STRIPE_PRICE_PREMIUM_PLUS_YEARLY', 'price_1UkS0CGnjnR8GCMXpTTT8jqy'),
+            'price_id' => $checkoutPriceId('premium_plus_yearly', env('STRIPE_PRICE_PREMIUM_PLUS_YEARLY', 'price_1UkS0CGnjnR8GCMXpTTT8jqy')),
             'trial_days' => $premiumPlusTrialDays,
             'display_amount' => number_format($premiumPlusYearlyPence / 100, 2, '.', ''),
             'display_monthly_equivalent' => number_format($premiumPlusYearlyPence / 12 / 100, 2, '.', ''),
@@ -199,7 +209,7 @@ return [
             'interval' => 'month',
             'checkout_mode' => 'subscription',
             'price_type' => 'recurring',
-            'price_id' => env('STRIPE_PRICE_PRO_MONTHLY'),
+            'price_id' => env('STRIPE_PRICE_PRO_MONTHLY', 'price_1UY4m0GnjnR8GCMXlzedCo7N'),
             'legacy_price_ids' => array_values(array_filter([
                 'price_1UY4m0GnjnR8GCMXlzedCo7N',
             ])),
@@ -217,7 +227,7 @@ return [
             'interval' => 'year',
             'checkout_mode' => 'subscription',
             'price_type' => 'recurring',
-            'price_id' => env('STRIPE_PRICE_PRO_YEARLY'),
+            'price_id' => env('STRIPE_PRICE_PRO_YEARLY', 'price_1UY4m1GnjnR8GCMXeNk1veNH'),
             'legacy_price_ids' => array_values(array_filter([
                 'price_1UY4m1GnjnR8GCMXeNk1veNH',
             ])),
@@ -234,7 +244,7 @@ return [
             'interval' => 'lifetime',
             'checkout_mode' => 'payment',
             'price_type' => 'one_time',
-            'price_id' => env('STRIPE_PRICE_PRO_LIFETIME'),
+            'price_id' => env('STRIPE_PRICE_PRO_LIFETIME', env('STRIPE_PRICE_PREMIUM_LIFETIME', 'price_1UZslOGnjnR8GCMXZhXOb4X6')),
             'trial_days' => 0,
             'display_amount' => number_format($premiumLifetimePence / 100, 2, '.', ''),
             'expected_unit_amount' => $premiumLifetimePence,

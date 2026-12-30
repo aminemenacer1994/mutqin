@@ -1,0 +1,60 @@
+name: Billing QA
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: billing-qa-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sandbox-mocked:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APP_ENV: testing
+      STRIPE_SECRET_KEY: sk_test_phpunit
+      STRIPE_PUBLISHABLE_KEY: pk_test_phpunit
+      MUTQIN_UNRESTRICTED_SUBSCRIPTION: "false"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: dom, curl, gd, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite
+          coverage: none
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Prepare application
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Isolated billing QA sandbox suite
+        run: >
+          php artisan billing:qa
+          --mode=sandbox
+          --account=acct_phpunit
+          --host=localhost
+          --run-id=ci-${{ github.run_id }}
+
+      - name: Capability JS coverage
+        run: node tests/js/phase9-capability-coverage.test.mjs
+
+      - name: Guard tests
+        run: php artisan test --filter=BillingQaModeGuardTest
+
+      - name: Upload redacted evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: billing-qa-evidence
+          path: storage/app/billing-qa
+          if-no-files-found: ignore

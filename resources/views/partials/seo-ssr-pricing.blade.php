@@ -1,28 +1,39 @@
+@php
+    $catalogue = app(\App\Support\Billing\Catalogue::class)->uiPayload();
+    $free = $catalogue['plans']['free'];
+    $premium = $catalogue['plans']['premium'];
+    $plus = $catalogue['plans']['premium_plus'];
+    $symbol = $catalogue['currency_symbol'];
+@endphp
 <article class="seo-ssr">
     <h1>Choose your plan</h1>
-    <p>Mutqin Free is £0 forever. Premium is £2.99 a month or £26.91 a year, 25% off. Premium Plus is £4.99 a month or £44.91 a year, 25% off. Premium Plus includes one 7-day trial with full Premium Plus access. Unless you cancel before it ends, you are charged that Premium Plus price, and it renews until you cancel. One trial per account.</p>
-    <h2>Free — £0 forever</h2>
+    <p>Mutqin Free is {{ $symbol }}0 forever. Premium is {{ $premium['prices']['year']['formatted'] }} billed yearly, or {{ $premium['prices']['month']['formatted'] }} a month. Premium Plus is {{ $plus['prices']['year']['formatted'] }} billed yearly, or {{ $plus['prices']['month']['formatted'] }} a month. Yearly billing is {{ $catalogue['annual_savings_percent'] }}% less than twelve monthly payments. A 7-day Premium Plus trial is offered only to eligible signed-in accounts.</p>
+    <h2>Free — {{ $symbol }}0 forever</h2>
     <ul>
-        <li>AI recitation checks — 5/day</li>
+        <li>AI recitation checks — {{ $free['allowances']['ai_checks_per_day']['limit'] }}/day</li>
         <li>Memorisation tools — Essential</li>
-        <li>Saved sessions — 5</li>
-        <li>Find an Ayah — None</li>
+        <li>Saved sessions — {{ $free['allowances']['saved_sessions']['limit'] }}</li>
+        <li>Find an Ayah — {{ $free['allowances']['ayah_searches_per_day']['limit'] }}/day</li>
+        <li>Translation — Included</li>
+        <li>Transliteration — Included</li>
+        <li>Analytics — Basic</li>
     </ul>
-    <h2>Premium — £2.99/month</h2>
+    <h2>Premium — {{ $premium['prices']['year']['formatted'] }} billed yearly</h2>
     <ul>
-        <li>Everything in the Free plan</li>
-        <li>AI recitation checks — 20/day</li>
-        <li>Saved sessions — 10</li>
-        <li>Find an Ayah — 10/day</li>
+        <li>Everything in Free</li>
+        <li>AI recitation checks — {{ $premium['allowances']['ai_checks_per_day']['limit'] }}/day</li>
+        <li>Memorisation tools — Advanced</li>
+        <li>Saved sessions — {{ $premium['allowances']['saved_sessions']['limit'] }}</li>
+        <li>Find an Ayah — {{ $premium['allowances']['ayah_searches_per_day']['limit'] }}/day</li>
+        <li>Analytics — Advanced</li>
         <li>Identify weak ayahs — Included</li>
     </ul>
-    <h2>Premium Plus — £4.99/month</h2>
+    <h2>Premium Plus — {{ $plus['prices']['year']['formatted'] }} billed yearly</h2>
     <ul>
-        <li>Everything in Premium & Premium Plus</li>
+        <li>Everything in Premium</li>
         <li>AI recitation checks — Unlimited</li>
         <li>Saved sessions — Unlimited</li>
         <li>Find an Ayah — Unlimited</li>
         <li>Offline audio downloads — Included</li>
-        <li>One 7-day trial. Full Premium Plus access. Cancelling before it ends avoids the renewal charge.</li>
     </ul>
 </article>

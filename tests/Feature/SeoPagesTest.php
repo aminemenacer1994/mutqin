@@ -149,7 +149,7 @@ class SeoPagesTest extends TestCase
 
         $this->get('/pricing')
             ->assertOk()
-            ->assertSee('Mutqin Pricing | Free and Pro Hifz Plans', false)
+            ->assertSee('Mutqin Pricing | Free, Premium and Premium Plus', false)
             ->assertSee('content="index, follow"', false);
 
         $this->get('/privacy')
@@ -216,6 +216,13 @@ class SeoPagesTest extends TestCase
 
         $this->actingAs($user)
             ->get(route('profile.show'))
+            ->assertRedirect(route('progress.dashboard', [
+                'tab' => 'profile',
+                'section' => 'general',
+            ]));
+
+        $this->actingAs($user)
+            ->get(route('progress.dashboard', ['tab' => 'profile', 'section' => 'general']))
             ->assertOk()
             ->assertSee('content="noindex, follow"', false);
 

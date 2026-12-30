@@ -132,6 +132,24 @@
         />
       </section>
 
+      <section
+        v-if="!studentMode"
+        v-show="selectedSection === 'subscription'"
+        :id="`${uid}-panel-subscription`"
+        role="tabpanel"
+        class="card teacher-account learner-settings__card"
+        :aria-labelledby="showTabs ? `${uid}-tab-subscription` : `${uid}-subscription`"
+      >
+        <div class="teacher-account__section-head">
+          <span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-credit-card"></i></span>
+          <div>
+            <h2 :id="`${uid}-subscription`">{{ t('dashboard.individual_profile.plan_billing') }}</h2>
+            <p>{{ t('dashboard.individual_profile.plan_billing_hint') }}</p>
+          </div>
+        </div>
+        <ProfilePlanPicker :csrf-token="csrfToken" />
+      </section>
+
       <section v-show="selectedSection === 'preferences'" :id="`${uid}-panel-preferences`" role="tabpanel" class="card teacher-account learner-settings__card learner-settings__card--prefs" :aria-labelledby="showTabs ? `${uid}-tab-preferences` : `${uid}-prefs`">
         <div class="teacher-account__section-head" :class="{ 'visually-hidden': !showTabs }">
           <span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-sliders"></i></span>
@@ -243,6 +261,7 @@ import LearnerCirclePanel from './LearnerCirclePanel.vue'
 import ParentPlatformSwitch from '../parent/ParentPlatformSwitch.vue'
 import ProfileAvatar from '../shared/ProfileAvatar.vue'
 import ProfileAvatarSettings from '../shared/ProfileAvatarSettings.vue'
+import ProfilePlanPicker from '../account/ProfilePlanPicker.vue'
 import { learningApi } from '../../scripts/api/learning'
 import { setGlobalTheme } from '../../utils/theme'
 import { clearSharedMutqinBrowserResidue } from '../../utils/mutqinStorageKeys'
@@ -251,7 +270,7 @@ import './learner-settings.css'
 
 export default {
   name: 'LearnerSettingsSection',
-  components: { LearnerCirclePanel, ParentPlatformSwitch, ProfileAvatar, ProfileAvatarSettings, OfflineAudioUpgradeModal },
+  components: { LearnerCirclePanel, ParentPlatformSwitch, ProfileAvatar, ProfileAvatarSettings, OfflineAudioUpgradeModal, ProfilePlanPicker },
   mixins: [i18nMixin],
   props: {
     name: { type: String, default: '' },
@@ -322,9 +341,9 @@ export default {
         profile: 'general',
         general: 'general',
         photo: 'general',
-        plan: 'general',
-        billing: 'general',
-        subscription: 'general',
+        plan: 'subscription',
+        billing: 'subscription',
+        subscription: 'subscription',
         downloads: 'preferences',
         preferences: 'preferences',
         security: 'security',
@@ -537,6 +556,7 @@ export default {
     mobileProfileRows() {
       return [
         { id: 'general', icon: 'bi-person', label: this.t('dashboard.individual_profile.personal'), hint: this.t('dashboard.individual_profile.personal_hint') },
+        { id: 'subscription', icon: 'bi-credit-card', label: this.t('dashboard.individual_profile.plan_billing'), hint: this.t('dashboard.individual_profile.plan_billing_hint') },
         { id: 'preferences', icon: 'bi-sliders', label: this.t('dashboard.settings_preferences_tab'), hint: this.t('dashboard.individual_profile.preferences_hint') },
         { id: 'security', icon: 'bi-shield-lock', label: this.t('dashboard.settings_security_tab'), hint: this.t('dashboard.student_settings_security_hint') },
       ]
@@ -574,6 +594,7 @@ export default {
       }
       return [
         { id: 'general', label: this.t('dashboard.settings_profile_tab') },
+        { id: 'subscription', label: this.t('dashboard.individual_profile.plan_billing') },
         { id: 'preferences', label: this.t('dashboard.settings_preferences_tab') },
         { id: 'security', label: this.t('dashboard.settings_security_tab') },
       ]

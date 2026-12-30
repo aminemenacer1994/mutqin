@@ -21,6 +21,7 @@
                 <span class="billing-confirmation-kicker">{{ $confirmed ? __('billing.checkout_complete') : __('billing.confirmation_status') }}</span>
                 <h1>{{ $confirmation['headline'] ?? __('billing.confirmation_processing_headline') }}</h1>
                 <p>{{ $confirmation['subcopy'] ?? '' }}</p>
+                <p class="billing-confirmation__retry" data-billing-retry hidden>{{ __('billing.confirmation_retry') }}</p>
 
                 <dl class="billing-confirmation__details">
                     <div>
@@ -97,7 +98,11 @@
                 }
 
                 function poll() {
-                    if (attempts >= maxAttempts) return;
+                    if (attempts >= maxAttempts) {
+                        var retry = document.querySelector('[data-billing-retry]');
+                        if (retry) retry.hidden = false;
+                        return;
+                    }
                     attempts += 1;
                     fetch(statusUrl + '?session_id=' + encodeURIComponent(sessionId), {
                         credentials: 'same-origin',

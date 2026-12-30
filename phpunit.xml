@@ -37,7 +37,7 @@
         <env name="ACKEE_DOMAIN_ID_WEBSITE" value="" force="true"/>
         <env name="ACKEE_DOMAIN_ID_APP" value="" force="true"/>
         <env name="ACKEE_EVENT_ID" value="" force="true"/>
-        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="QUEUE_CONNECTION" value="sync" force="true"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>

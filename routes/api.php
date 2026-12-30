@@ -6,9 +6,8 @@ use App\Http\Controllers\Api\Admin\GrowthController as AdminGrowthController;
 use App\Http\Controllers\Api\Admin\RegisteredUserBroadcastController as AdminRegisteredUserBroadcastController;
 use App\Http\Controllers\Api\Admin\SubscriptionController as AdminSubscriptionController;
 use App\Http\Controllers\Api\Admin\TeacherBetaController as AdminTeacherBetaController;
-use App\Http\Controllers\Api\Internal\TeacherBetaAnalyticsController as InternalTeacherBetaAnalyticsController;
-use App\Http\Middleware\EnsureTeacherBetaAnalyticsToken;
 use App\Http\Controllers\Api\Admin\WaitingListController as AdminWaitingListController;
+use App\Http\Controllers\Api\Billing\BillingSummaryController;
 use App\Http\Controllers\Api\Billing\CheckoutStatusController;
 use App\Http\Controllers\Api\Billing\EntitlementController;
 use App\Http\Controllers\Api\Billing\FeatureAllowanceController;
@@ -16,6 +15,7 @@ use App\Http\Controllers\Api\ClientErrorController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\FeedbackController;
 use App\Http\Controllers\Api\Hifz\HifzExaminationController;
+use App\Http\Controllers\Api\Internal\TeacherBetaAnalyticsController as InternalTeacherBetaAnalyticsController;
 use App\Http\Controllers\Api\Learning\AchievementController;
 use App\Http\Controllers\Api\Learning\AiReciteAttemptController;
 use App\Http\Controllers\Api\Learning\AnalyticsController;
@@ -72,6 +72,7 @@ use App\Http\Controllers\ContactSubmissionController;
 use App\Http\Controllers\Onboarding\ConnectionOnboardingController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Teacher\BetaOnboardingController;
+use App\Http\Middleware\EnsureTeacherBetaAnalyticsToken;
 use App\Http\Middleware\ForwardMarketingClientErrors;
 use Illuminate\Support\Facades\Route;
 
@@ -520,10 +521,10 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('/hifz-plan', [HifzPlanController::class, 'show'])->name('api.hifz-plan.show');
         Route::put('/hifz-plan', [HifzPlanController::class, 'upsert'])
-            ->middleware('plan:premium')
+            ->middleware('feature:hifz_plan_write')
             ->name('api.hifz-plan.upsert');
         Route::delete('/hifz-plan', [HifzPlanController::class, 'destroy'])
-            ->middleware('plan:premium')
+            ->middleware('feature:hifz_plan_write')
             ->name('api.hifz-plan.destroy');
 
         // Private per-āyah notes & reflections (user-scoped).
@@ -534,6 +535,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/ayah-notes/{ayahNote}', [AyahNoteController::class, 'destroy'])->name('api.ayah-notes.destroy');
 
         Route::get('/entitlements', [EntitlementController::class, 'show'])->name('api.entitlements.show');
+        Route::get('/billing/summary', [BillingSummaryController::class, 'show'])->name('api.billing.summary');
         Route::get('/analytics', [AnalyticsController::class, 'index'])->name('api.analytics.index');
         Route::post('/analytics', [AnalyticsController::class, 'store'])->name('api.analytics.store');
         Route::get('/analytics/advanced', [AnalyticsController::class, 'advanced'])
@@ -549,7 +551,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/recommendations/ai-assessment', [RecommendationController::class, 'aiAssessment'])
             ->name('api.recommendations.ai-assessment');
         Route::post('/recommendations/adaptive-assessment', [RecommendationController::class, 'adaptiveAssessment'])
-            ->middleware('plan:premium')
+            ->middleware('feature:adaptive_assessment')
             ->name('api.recommendations.adaptive-assessment');
 
         // AI Memorisation Detection — assessment, personalised plan, practice execution.
@@ -591,13 +593,15 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/memorisation/sessions/history', [MemorisationHistoryController::class, 'sessionIndex'])
             ->name('api.memorisation.sessions.history');
         Route::get('/memorisation/weak-spots', [MemorisationHistoryController::class, 'weakSpots'])
-            ->middleware('plan:pro')
+            ->middleware('feature:weak_ayahs')
             ->name('api.memorisation.weak-spots');
         Route::get('/memorisation/practice-plans', [MemorisationHistoryController::class, 'recommendations'])
             ->name('api.memorisation.practice-plans.index');
         Route::get('/memorisation/comparisons/lookup', [MemorisationHistoryController::class, 'comparisonLookup'])
+            ->middleware('feature:analytics.advanced')
             ->name('api.memorisation.comparisons.lookup');
         Route::get('/memorisation/comparisons/{comparison}', [MemorisationHistoryController::class, 'comparisonShow'])
+            ->middleware('feature:analytics.advanced')
             ->name('api.memorisation.comparisons.show');
         Route::get('/memorisation/history/dashboard', [MemorisationHistoryController::class, 'dashboard'])
             ->name('api.memorisation.history.dashboard');
@@ -612,7 +616,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/memorisation/practice-plans/{practicePlan}/complete', [MemorisationDetectionController::class, 'completePlan'])
             ->name('api.memorisation.practice-plans.complete');
         Route::post('/memorisation/practice-plans/{practicePlan}/retest', [MemorisationDetectionController::class, 'retestPlan'])
-            ->middleware(['plan:pro', 'throttle:20,1,api-memorisation-retest'])
+            ->middleware(['feature:practice_plan_retest', 'throttle:20,1,api-memorisation-retest'])
             ->name('api.memorisation.practice-plans.retest');
 
         // Automated revision reminders (murājaʿah + teacher tasks).

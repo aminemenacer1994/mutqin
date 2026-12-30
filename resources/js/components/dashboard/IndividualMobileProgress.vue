@@ -27,7 +27,7 @@
         </p>
         <p>
           <strong>{{ compactWording(overview.wording_match) }}</strong>
-          <span>{{ t('dashboard.individual_progress.wording_average') }}</span>
+          <span>{{ wordingLabel }}</span>
         </p>
       </section>
 
@@ -162,7 +162,7 @@
           </section>
           <a class="btn dash-btn dash-btn--ghost btn-outline-secondary individual-mobile__cta" :href="ai.start_href">{{ t('dashboard.individual_progress.retest') }}</a>
           <p v-if="!advancedWeak && access.upgrade_prompt" class="individual-progress__note">{{ t('dashboard.individual_progress.weak_locked') }}</p>
-          <button v-if="!advancedWeak && access.upgrade_prompt" type="button" class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm individual-mobile__cta" @click="$emit('upgrade', 'weak_ayah_insights')">{{ t('dashboard.individual_progress.upgrade') }}</button>
+          <button v-if="!advancedWeak && access.upgrade_prompt" type="button" class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm individual-mobile__cta" @click="$emit('upgrade', 'weak_ayah_insights')">{{ t('dashboard.advanced_analytics.upgrade_cta') }}</button>
           <div v-if="advancedWeak" class="weak-mobile__summary" :aria-label="t('dashboard.individual_progress.weak_ayahs_summary')">
             <div><strong>{{ weakItems.length }}</strong><span>{{ t('dashboard.individual_progress.weak_ayahs_revisit') }}</span></div>
             <div><strong>{{ recurringWeak.length }}</strong><span>{{ t('dashboard.individual_progress.weak_ayahs_recurring') }}</span></div>
@@ -211,11 +211,12 @@
           <div class="individual-mobile__summary">
             <p><strong>{{ overview.memorised }}</strong><span>{{ t('dashboard.individual_progress.ayahs_memorised') }}</span></p>
             <p><strong>{{ overview.revised }}</strong><span>{{ t('dashboard.individual_progress.ayahs_revised') }}</span></p>
-            <p><strong>{{ compactWording(overview.wording_match) }}</strong><span>{{ t('dashboard.individual_progress.wording_average') }}</span></p>
+            <p><strong>{{ compactWording(overview.wording_match) }}</strong><span>{{ wordingLabel }}</span></p>
           </div>
           <section class="individual-progress__block individual-progress__mobile-chart" :aria-label="t('dashboard.individual_progress.chart_title')">
             <h2 class="individual-progress__subhead">{{ t('dashboard.individual_progress.chart_title') }}</h2>
-            <p v-if="!overview.chart || !overview.chart.sufficient" class="individual-progress__note individual-progress__insight-empty">{{ t('dashboard.individual_progress.chart_empty') }}</p>
+            <p v-if="overview.chart && overview.chart.locked" class="individual-progress__note individual-progress__insight-empty">{{ t('dashboard.individual_progress.analytics_advanced_locked') }} <a href="/pricing">{{ t('dashboard.advanced_analytics.upgrade_cta') }}</a></p>
+            <p v-else-if="!overview.chart || !overview.chart.sufficient" class="individual-progress__note individual-progress__insight-empty">{{ t('dashboard.individual_progress.chart_empty') }}</p>
             <ProgressAnalyticsCharts
               v-else
               :buckets="overview.chart.buckets"
@@ -235,7 +236,7 @@
               </div>
             </header>
             <p class="individual-progress__note">{{ t('dashboard.individual_progress.advanced_locked_body') }}</p>
-            <button v-if="access.upgrade_prompt" type="button" class="btn dash-btn dash-btn--primary btn-primary individual-mobile__cta" @click="$emit('upgrade')">{{ t('dashboard.individual_progress.upgrade') }}</button>
+            <button v-if="access.upgrade_prompt" type="button" class="btn dash-btn dash-btn--primary btn-primary individual-mobile__cta" @click="$emit('upgrade')">{{ t('dashboard.advanced_analytics.upgrade_cta') }}</button>
           </section>
         </template>
 
@@ -337,6 +338,7 @@ export default {
     ai() { return this.payload?.ai || EMPTY.ai },
     access() { return this.payload?.access || EMPTY.access },
     advanced() { return this.access.analytics === 'advanced' || this.access.trends === true },
+    wordingLabel() { return this.overview.wording_match_kind === 'average' ? this.t('dashboard.individual_progress.wording_average') : this.t('dashboard.individual_progress.latest_score') },
     advancedWeak() { return this.payload?.weak?.mode === 'repeated' || this.access.weak_area_analysis === true },
     rows() {
       return [

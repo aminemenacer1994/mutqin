@@ -23,6 +23,19 @@
       </select>
     </label>
     <label class="dash-filter-field">
+      <span class="dash-filter-field__label">{{ t('dashboard.activity_filter_surah') }}</span>
+      <input
+        class="form-control"
+        type="number"
+        min="1"
+        max="114"
+        inputmode="numeric"
+        :value="surah"
+        :aria-label="t('dashboard.activity_filter_surah')"
+        @change="$emit('surah', $event.target.value)"
+      >
+    </label>
+    <label class="dash-filter-field">
       <span class="dash-filter-field__label">{{ t('dashboard.activity_from') }}</span>
       <input
         class="form-control"
@@ -56,10 +69,11 @@ export default {
     status: { type: String, default: 'all' },
     from: { type: String, default: '' },
     to: { type: String, default: '' },
+    surah: { type: [String, Number], default: '' },
     areaOptions: { type: Array, default: () => [] },
     statusOptions: { type: Array, default: () => [] },
   },
-  emits: ['area', 'status', 'from', 'to'],
+  emits: ['area', 'status', 'from', 'to', 'surah'],
   methods: {
     onAreaChange(event) {
       this.$emit('area', event.target.value || 'all')

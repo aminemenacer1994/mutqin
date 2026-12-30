@@ -6,6 +6,7 @@ use App\Models\FeatureUsageCounter;
 use App\Models\SubscriptionAdminAuditLog;
 use App\Models\User;
 use App\Services\Billing\SubscriptionEntitlement;
+use App\Services\Billing\SubscriptionService;
 use App\Services\Billing\UsageService;
 use App\Support\Billing\SubscriptionAccess;
 use Illuminate\Support\Carbon;
@@ -112,7 +113,7 @@ class AdminSubscriptionService
             'cancel_at_period_end' => (bool) $user->subscription_cancel_at_period_end,
             'period_ends_at' => optional($user->subscription_current_period_ends_at)->toIso8601String(),
             'trial_ends_at' => optional($user->subscription_trial_ends_at)->toIso8601String(),
-            'on_trial' => app(\App\Services\Billing\SubscriptionService::class)->onTrial($user),
+            'on_trial' => app(SubscriptionService::class)->onTrial($user),
             'has_stripe_customer' => $user->hasBillableStripeCustomer(),
             'complimentary' => [
                 'tier' => SubscriptionAccess::adminComplimentaryTier($user),
@@ -237,11 +238,7 @@ class AdminSubscriptionService
     private function tally(User $user, array &$counts, int &$mrrPence): void
     {
         $status = strtolower((string) ($user->subscription_status ?: 'free'));
-        $stripeAccess = SubscriptionAccess::statusGrantsAccess(
-            $status,
-            $user->subscription_current_period_ends_at,
-            (bool) $user->subscription_cancel_at_period_end,
-        );
+        $stripeAccess = SubscriptionAccess::userGrantsStripeAccess($user);
         $stripeTier = SubscriptionAccess::stripeTier($user);
         $complimentary = SubscriptionAccess::complimentaryTier($user) !== null;
         $onTrial = $status === 'trialing' && $stripeAccess;
@@ -267,7 +264,7 @@ class AdminSubscriptionService
             $counts['trial_conversions']++;
         }
 
-        if (in_array($status, ['canceled', 'cancelled'], true) || $user->subscription_cancel_at_period_end) {
+        if (in_array($status, ['canceled', 'cancelled'], true) || SubscriptionAccess::cancellationScheduled($user)) {
             $counts['cancellations']++;
         }
 

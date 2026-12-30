@@ -11,8 +11,8 @@ use App\Services\Billing\EntitlementService;
 use App\Services\Profile\ProfileAvatarService;
 use App\Support\AdminEmails;
 use App\Support\Billing\SubscriptionAccess;
-use App\Support\TeacherBeta;
 use App\Support\EmailVerification;
+use App\Support\TeacherBeta;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
@@ -94,6 +94,11 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'subscription_scheduled_at',
         'subscription_status',
         'subscription_cancel_at_period_end',
+        'subscription_cancel_at',
+        'subscription_collection_paused',
+        'subscription_grace_ends_at',
+        'subscription_has_payment_method',
+        'subscription_payment_action_required',
         'subscription_trial_ends_at',
         'subscription_trial_started_at',
         'premium_plus_trial_used_at',
@@ -168,6 +173,11 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'connection_onboarding' => 'array',
             'teacher_onboarding' => 'array',
             'subscription_cancel_at_period_end' => 'boolean',
+            'subscription_cancel_at' => 'datetime',
+            'subscription_collection_paused' => 'boolean',
+            'subscription_grace_ends_at' => 'datetime',
+            'subscription_has_payment_method' => 'boolean',
+            'subscription_payment_action_required' => 'boolean',
             'subscription_trial_ends_at' => 'datetime',
             'subscription_trial_started_at' => 'datetime',
             'premium_plus_trial_used_at' => 'datetime',
@@ -195,6 +205,16 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function achievements(): HasMany
     {
         return $this->hasMany(UserAchievement::class);
+    }
+
+    public function billingRecords(): HasMany
+    {
+        return $this->hasMany(BillingRecord::class, 'owner_user_id');
+    }
+
+    public function accessGrants(): HasMany
+    {
+        return $this->hasMany(AccessGrant::class, 'owner_user_id');
     }
 
     public function revisionReminders(): HasMany

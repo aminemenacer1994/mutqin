@@ -9,6 +9,7 @@ use App\Models\MemorisationSyncState;
 use App\Services\Billing\SubscriptionEntitlement;
 use App\Services\Memorisation\LearningHistoryRetentionService;
 use App\Support\AudioPrivacy;
+use App\Support\Billing\EntitlementCache;
 use App\Support\MemorisationEngineState;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -96,107 +97,111 @@ class StateSyncController extends Controller
         $payloadHash = hash('sha256', $encodedState);
 
         return DB::transaction(function () use ($user, $validated, $encodedState, $localUpdatedAt, $payloadHash, $entitlement) {
-        $existing = MemorisationSyncState::query()
-            ->where('user_id', $user->id)
-            ->lockForUpdate()
-            ->first(['id', 'state', 'payload_hash', 'state_updated_at']);
-        $unchanged = $existing && $existing->payload_hash === $payloadHash;
+            $existing = MemorisationSyncState::query()
+                ->where('user_id', $user->id)
+                ->lockForUpdate()
+                ->first(['id', 'state', 'payload_hash', 'state_updated_at']);
+            $unchanged = $existing && $existing->payload_hash === $payloadHash;
 
-        $previousState = null;
-        if (is_string($existing?->state ?? null) && $existing->state !== '') {
-            $previousState = json_decode($existing->state, true);
-            if (! is_array($previousState)) {
-                $previousState = null;
+            $previousState = null;
+            if (is_string($existing?->state ?? null) && $existing->state !== '') {
+                $previousState = json_decode($existing->state, true);
+                if (! is_array($previousState)) {
+                    $previousState = null;
+                }
             }
-        }
 
-        $previousSaved = MemorisationEngineState::countSavedSessions($previousState);
-        $incomingSaved = MemorisationEngineState::countSavedSessions($validated['state']);
-        if ($entitlement->wouldExceedSavedSessionsLimit($user, $incomingSaved, $previousSaved)) {
-            return response()->json([
-                'saved' => false,
-                'quota' => [
-                    'feature' => 'saved_sessions',
-                    'limit' => $entitlement->savedSessionsLimit($user),
-                    'pricing_url' => route('pricing'),
-                ],
-                'message' => __('billing.saved_sessions_limit'),
-            ], 403);
-        }
+            $previousSaved = MemorisationEngineState::countSavedSessions($previousState);
+            $incomingSaved = MemorisationEngineState::countSavedSessions($validated['state']);
+            if ($entitlement->wouldExceedSavedSessionsLimit($user, $incomingSaved, $previousSaved)) {
+                return response()->json([
+                    'saved' => false,
+                    'quota' => [
+                        'feature' => 'saved_sessions',
+                        'limit' => $entitlement->savedSessionsLimit($user),
+                        'pricing_url' => route('pricing'),
+                    ],
+                    'message' => __('billing.saved_sessions_limit'),
+                ], 403);
+            }
 
-        // No-op autosaves: skip rewriting the longText blob and re-deriving tables.
-        if ($unchanged) {
-            return response()->json([
-                'saved' => true,
-                'unchanged' => true,
-                'meta' => [
-                    'owner_id' => $user->id,
-                    'state_updated_at' => $existing?->state_updated_at?->toIso8601String()
-                        ?? $localUpdatedAt->toIso8601String(),
-                    'payload_hash' => $payloadHash,
-                ],
-            ]);
-        }
-
-        // Reject strictly older client clocks so a late/stale autosave cannot
-        // overwrite newer progress that already landed on the server.
-        if (
-            $existing
-            && $existing->state_updated_at
-            && isset($validated['meta']['local_updated_at'])
-            && $localUpdatedAt->lt($existing->state_updated_at)
-        ) {
-            return response()->json([
-                'saved' => false,
-                'stale' => true,
-                'meta' => [
-                    'owner_id' => $user->id,
-                    'state_updated_at' => $existing->state_updated_at->toIso8601String(),
-                    'payload_hash' => $existing->payload_hash,
-                ],
-            ], 409);
-        }
-
-        $syncPayload = [
-            'state' => $encodedState,
-            'device_id' => $validated['meta']['device_id'] ?? null,
-            'device_label' => $validated['meta']['device_label'] ?? null,
-            'payload_hash' => $payloadHash,
-            'state_updated_at' => $localUpdatedAt,
-        ];
-
-        try {
-            if ($existing) {
-                MemorisationSyncState::query()
-                    ->whereKey($existing->id)
-                    ->update($syncPayload);
-            } else {
-                MemorisationSyncState::query()->create([
-                    'user_id' => $user->id,
-                    ...$syncPayload,
+            // No-op autosaves: skip rewriting the longText blob and re-deriving tables.
+            if ($unchanged) {
+                return response()->json([
+                    'saved' => true,
+                    'unchanged' => true,
+                    'meta' => [
+                        'owner_id' => $user->id,
+                        'state_updated_at' => $existing?->state_updated_at?->toIso8601String()
+                            ?? $localUpdatedAt->toIso8601String(),
+                        'payload_hash' => $payloadHash,
+                    ],
                 ]);
             }
-        } catch (UniqueConstraintViolationException) {
-            MemorisationSyncState::query()
-                ->where('user_id', $user->id)
-                ->update($syncPayload);
-        }
 
-        // Blob is durable; project normalised tables + bust dashboard off-thread.
-        DeriveLearningStateJob::dispatch(
-            $user->id,
-            $payloadHash,
-            $validated['continue'] ?? null,
-        );
+            // Reject strictly older client clocks so a late/stale autosave cannot
+            // overwrite newer progress that already landed on the server.
+            if (
+                $existing
+                && $existing->state_updated_at
+                && isset($validated['meta']['local_updated_at'])
+                && $localUpdatedAt->lt($existing->state_updated_at)
+            ) {
+                return response()->json([
+                    'saved' => false,
+                    'stale' => true,
+                    'meta' => [
+                        'owner_id' => $user->id,
+                        'state_updated_at' => $existing->state_updated_at->toIso8601String(),
+                        'payload_hash' => $existing->payload_hash,
+                    ],
+                ], 409);
+            }
 
-        return response()->json([
-            'saved' => true,
-            'meta' => [
-                'owner_id' => $user->id,
-                'state_updated_at' => $localUpdatedAt->toIso8601String(),
+            $syncPayload = [
+                'state' => $encodedState,
+                'device_id' => $validated['meta']['device_id'] ?? null,
+                'device_label' => $validated['meta']['device_label'] ?? null,
                 'payload_hash' => $payloadHash,
-            ],
-        ], 200, [], JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
+                'state_updated_at' => $localUpdatedAt,
+            ];
+
+            try {
+                if ($existing) {
+                    MemorisationSyncState::query()
+                        ->whereKey($existing->id)
+                        ->update($syncPayload);
+                } else {
+                    MemorisationSyncState::query()->create([
+                        'user_id' => $user->id,
+                        ...$syncPayload,
+                    ]);
+                }
+            } catch (UniqueConstraintViolationException) {
+                MemorisationSyncState::query()
+                    ->where('user_id', $user->id)
+                    ->update($syncPayload);
+            }
+
+            // Blob is durable; project normalised tables + bust dashboard off-thread.
+            DeriveLearningStateJob::dispatch(
+                $user->id,
+                $payloadHash,
+                $validated['continue'] ?? null,
+            );
+
+            if ($incomingSaved !== $previousSaved) {
+                app(EntitlementCache::class)->invalidate($user);
+            }
+
+            return response()->json([
+                'saved' => true,
+                'meta' => [
+                    'owner_id' => $user->id,
+                    'state_updated_at' => $localUpdatedAt->toIso8601String(),
+                    'payload_hash' => $payloadHash,
+                ],
+            ], 200, [], JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
         });
     }
 

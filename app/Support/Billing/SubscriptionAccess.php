@@ -3,20 +3,32 @@
 namespace App\Support\Billing;
 
 use App\Models\User;
+use App\Services\Billing\AccessResolver;
 use Illuminate\Support\Carbon;
 
 /**
  * Paid access is derived from stored Stripe state, never from the browser.
  *
- * active, trialing — access while the period has not ended (a missing period end
- * still counts, so older rows are not cut off).
- * past_due — access until the current period end, plus billing.payment_grace_days.
- * canceled with cancel_at_period_end — access until that period end.
- * unpaid, incomplete, incomplete_expired, paused, and a finished cancellation — Free.
+ * active, trialing — access while the verified clock has not ended.
+ * past_due — access until the stored grace expiry; retries never restart it.
+ * scheduled cancellation — access until cancel_at or the item/subscription period end.
+ * unpaid, incomplete, incomplete_expired, paused, and a finished cancellation — Free
+ * unless another valid grant remains.
+ * Collection pause is not a subscription pause.
  */
 final class SubscriptionAccess
 {
     public const ENTITLED_STATUSES = ['active', 'trialing', 'lifetime'];
+
+    public const ENDED_STATUSES = [
+        'free',
+        'unpaid',
+        'incomplete',
+        'incomplete_expired',
+        'paused',
+        'canceled',
+        'cancelled',
+    ];
 
     public static function grantsPaidAccess(User $user): bool
     {
@@ -24,11 +36,7 @@ final class SubscriptionAccess
             return true;
         }
 
-        return self::statusGrantsAccess(
-            (string) $user->subscription_status,
-            $user->subscription_current_period_ends_at,
-            (bool) $user->subscription_cancel_at_period_end,
-        );
+        return self::userGrantsStripeAccess($user);
     }
 
     /**
@@ -37,11 +45,7 @@ final class SubscriptionAccess
      */
     public static function stripeTier(User $user): string
     {
-        if (! self::statusGrantsAccess(
-            (string) $user->subscription_status,
-            $user->subscription_current_period_ends_at,
-            (bool) $user->subscription_cancel_at_period_end,
-        )) {
+        if (! self::userGrantsStripeAccess($user)) {
             return 'free';
         }
 
@@ -67,7 +71,7 @@ final class SubscriptionAccess
 
     public static function effectiveTier(User $user): string
     {
-        return self::higherTier(self::stripeTier($user), self::complimentaryTier($user) ?? 'free');
+        return app(AccessResolver::class)->resolve($user)['grant_tier'] ?? 'free';
     }
 
     public static function higherTier(string $left, string $right): string
@@ -101,28 +105,134 @@ final class SubscriptionAccess
         return in_array($tier, ['premium', 'pro'], true) ? $tier : null;
     }
 
-    public static function statusGrantsAccess(string $status, ?Carbon $periodEnd, bool $cancelAtPeriodEnd): bool
+    public static function userGrantsStripeAccess(User $user): bool
     {
+        return self::statusGrantsAccess(
+            (string) $user->subscription_status,
+            $user->subscription_current_period_ends_at,
+            (bool) $user->subscription_cancel_at_period_end,
+            $user->subscription_cancel_at,
+            $user->subscription_trial_ends_at,
+            $user->subscription_grace_ends_at,
+            in_array((string) $user->subscription_tier, ['premium', 'pro'], true),
+        );
+    }
+
+    public static function cancellationScheduled(User $user): bool
+    {
+        if ((bool) $user->subscription_cancel_at_period_end) {
+            return true;
+        }
+
+        $cancelAt = $user->subscription_cancel_at;
+
+        return $cancelAt instanceof Carbon && $cancelAt->isFuture();
+    }
+
+    public static function verifiedAccessEndsAt(User $user): ?Carbon
+    {
+        $status = strtolower((string) $user->subscription_status);
+        if ($status === 'trialing' && $user->subscription_trial_ends_at instanceof Carbon) {
+            return $user->subscription_trial_ends_at;
+        }
+        if ($status === 'past_due') {
+            return self::graceEndsAt($user->subscription_current_period_ends_at, $user->subscription_grace_ends_at);
+        }
+        if ($user->subscription_cancel_at instanceof Carbon) {
+            return $user->subscription_cancel_at;
+        }
+
+        return $user->subscription_current_period_ends_at;
+    }
+
+    public static function statusGrantsAccess(
+        string $status,
+        ?Carbon $periodEnd,
+        bool $cancelAtPeriodEnd,
+        ?Carbon $cancelAt = null,
+        ?Carbon $trialEndsAt = null,
+        ?Carbon $graceEndsAt = null,
+        bool $establishedPaid = false,
+    ): bool {
         $status = strtolower($status);
+        $scheduledEnd = self::scheduledCancellationEnd($periodEnd, $cancelAtPeriodEnd, $cancelAt);
 
         if (in_array($status, self::ENTITLED_STATUSES, true)) {
+            if ($status === 'trialing' && $trialEndsAt instanceof Carbon && ! $trialEndsAt->isFuture()) {
+                return false;
+            }
+            if ($scheduledEnd instanceof Carbon) {
+                return $scheduledEnd->isFuture();
+            }
+
             return $periodEnd === null || $periodEnd->isFuture();
         }
 
         if ($status === 'past_due') {
-            if ($periodEnd === null) {
-                return false;
-            }
+            $graceEnd = self::graceEndsAt($periodEnd, $graceEndsAt);
 
-            $graceDays = max(0, (int) config('billing.payment_grace_days', 0));
-
-            return $periodEnd->copy()->addDays($graceDays)->isFuture();
+            return $graceEnd !== null && $graceEnd->isFuture();
         }
 
-        if (in_array($status, ['canceled', 'cancelled'], true) && $cancelAtPeriodEnd) {
-            return $periodEnd !== null && $periodEnd->isFuture();
+        if (in_array($status, ['canceled', 'cancelled'], true)) {
+            if ($scheduledEnd instanceof Carbon) {
+                return $scheduledEnd->isFuture();
+            }
+
+            return $cancelAtPeriodEnd && $periodEnd !== null && $periodEnd->isFuture();
+        }
+
+        if (in_array($status, ['unpaid', 'incomplete', 'incomplete_expired', 'paused', 'free', ''], true)) {
+            return false;
+        }
+
+        // Unknown status: keep established paid access until a verified clock ends.
+        // Never invent a higher tier from an unrecognised status.
+        if ($establishedPaid) {
+            if ($scheduledEnd instanceof Carbon) {
+                return $scheduledEnd->isFuture();
+            }
+
+            return $periodEnd === null || $periodEnd->isFuture();
         }
 
         return false;
+    }
+
+    public static function scheduledCancellationEnd(?Carbon $periodEnd, bool $cancelAtPeriodEnd, ?Carbon $cancelAt): ?Carbon
+    {
+        if ($cancelAt instanceof Carbon) {
+            return $cancelAt;
+        }
+        if ($cancelAtPeriodEnd) {
+            return $periodEnd;
+        }
+
+        return null;
+    }
+
+    public static function graceEndsAt(?Carbon $periodEnd, ?Carbon $storedGraceEndsAt): ?Carbon
+    {
+        if ($storedGraceEndsAt instanceof Carbon) {
+            return $storedGraceEndsAt;
+        }
+        if ($periodEnd === null) {
+            return null;
+        }
+
+        $graceDays = max(0, (int) config('billing.payment_grace_days', 0));
+
+        return $periodEnd->copy()->addDays($graceDays);
+    }
+
+    public static function isKnownStatus(string $status): bool
+    {
+        $status = strtolower($status);
+
+        return in_array($status, array_merge(
+            self::ENTITLED_STATUSES,
+            self::ENDED_STATUSES,
+            ['past_due'],
+        ), true);
     }
 }

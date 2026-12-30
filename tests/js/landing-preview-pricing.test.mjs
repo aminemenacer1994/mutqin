@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
-const billing = readFileSync(join(root, 'config/billing.php'), 'utf8')
+const catalogue = readFileSync(join(root, 'config/catalogue.php'), 'utf8')
 const en = JSON.parse(readFileSync(join(root, 'resources/js/locales/en.json'), 'utf8'))
 const pricing = readFileSync(join(root, 'resources/js/views/PricingPage.vue'), 'utf8')
 
@@ -24,12 +24,13 @@ assert.match(preview.pdfMismatchNote, /£7\.99/)
 assert.match(preview.institutionNote, /£24\.99/)
 assert.doesNotMatch(preview.subtitle, /£[0-9]/)
 
-const plusMonthly = billing.match(/premiumPlusMonthlyPence = (\d+)/)?.[1]
+const plusMonthly = catalogue.match(/'premium_plus' => \[[\s\S]*?'month' => (\d+)/)?.[1]
 assert.equal(Number(plusMonthly), 499)
 
 assert.match(pricing, /pricing-preview-notes/)
-assert.match(pricing, /billingDisplay\.freeChecks/)
-assert.match(pricing, /billingDisplay\.premiumChecks/)
+assert.match(pricing, /catalogueAllowance\('free', 'ai_checks_per_day'\)/)
+assert.match(pricing, /catalogueAllowance\('premium', 'ai_checks_per_day'\)/)
+assert.match(pricing, /compareFeatures/)
 assert.match(pricing, /pricingT\('disclaimer'\)/)
 
 console.log('landing-preview-pricing.test.mjs: ok')

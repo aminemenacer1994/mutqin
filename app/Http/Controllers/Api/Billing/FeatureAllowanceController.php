@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api\Billing;
 
 use App\Http\Controllers\Controller;
+use App\Services\Billing\AccessResolver;
 use App\Services\Billing\BillingHistory;
 use App\Services\Billing\SubscriptionEntitlement;
+use App\Support\Billing\Catalogue;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -33,6 +35,13 @@ class FeatureAllowanceController extends Controller
             'source' => $data['source'],
             'usage' => $result['usage'],
             'upgrade' => ! $result['allowed'],
+            'upgrade_plans' => $result['allowed']
+                ? []
+                : app(Catalogue::class)->upgradeTargets(
+                    'ayah_searches_per_day',
+                    app(AccessResolver::class)->effectivePlan($request->user()),
+                ),
+            'reason' => $result['allowed'] ? null : 'quota_exhausted',
             'pricing_url' => route('pricing'),
             'message' => $result['allowed']
                 ? null

@@ -200,6 +200,8 @@
             <a class="pw-button" :href="ai.start_href">
               <i class="bi bi-mic" aria-hidden="true"></i>{{ w('start_check') }}</a>
           </header>
+          <p v-if="weakLocked" class="pw-empty">{{ p('weak_locked') }} <a class="pw-text-button" href="/pricing">{{ t('dashboard.advanced_analytics.upgrade_cta') }}</a></p>
+          <template v-else>
           <div class="pw-focus-metrics" role="group" :aria-label="p('weak_ayahs_filter')">
             <button v-for="filter in focusFilters" :key="filter.id" type="button" :class="['pw-focus-metric', `pw-focus-metric--${filter.tone}`, { 'is-selected': focusFilter === filter.id }]" :aria-pressed="focusFilter === filter.id" @click="focusFilter = filter.id">
               <i class="bi" :class="filter.icon" aria-hidden="true"></i>
@@ -243,6 +245,7 @@
             <p>{{ focusFilter === 'all' ? p('weak_prompt') : w('filter_empty') }}</p>
             <button v-if="focusFilter !== 'all'" type="button" class="pw-text-button" @click="focusFilter = 'all'">{{ w('clear_filters') }}</button>
           </div>
+          </template>
           <footer class="pw-panel-note">
             <i class="bi bi-info-circle" aria-hidden="true"></i>{{ t('memorisation.amd.disclaimerShort') }}</footer>
         </section>
@@ -279,15 +282,15 @@
                 <i class="bi bi-soundwave" aria-hidden="true"></i>
               </span>
               <strong>{{ wording(overview.wording_match) }}</strong>
-              <span>{{ p('wording_average') }}</span>
+              <span>{{ overview.wording_match_kind === 'average' ? p('wording_average') : p('latest_score') }}</span>
             </div>
           </div>
           <div class="pw-insights-body" :class="{ 'is-refreshing': loading }">
             <ProgressAnalyticsCharts v-if="hasAdvanced" :advanced="true" :window-id="windowId" :practice-label="p('chart_title')" />
             <section v-else class="pw-basic-chart">
               <h3>{{ p('chart_title') }}</h3>
-              <ProgressAnalyticsCharts v-if="overview.chart?.buckets?.length" :buckets="overview.chart.buckets" :practice-label="p('chart_title')" />
-              <p v-else class="pw-empty">{{ p('chart_empty') }}</p>
+              <p class="pw-empty">{{ p('analytics_advanced_locked') }}</p>
+              <a class="pw-text-button" href="/pricing">{{ t('dashboard.advanced_analytics.upgrade_cta') }}</a>
             </section>
           </div>
           <footer class="pw-panel-note">
@@ -303,22 +306,62 @@
             <a class="pw-row-action" :href="ai.start_href">{{ w('start_check') }}<i class="bi bi-arrow-right" aria-hidden="true"></i>
             </a>
           </header>
-          <ul v-if="ai.results?.length" class="pw-check-list">
-            <li v-for="item in ai.results.slice(0, showAllChecks ? ai.results.length : 3)" :key="item.id">
-              <span class="pw-score" :class="scoreClass(item)">{{ item.scored ? wording(item.accuracy) : '—' }}</span>
+          <div class="pw-history-filters">
+            <label>
+              <span>{{ t('dashboard.activity_filter_surah') }}</span>
+              <input
+                type="number"
+                min="1"
+                max="114"
+                inputmode="numeric"
+                :value="historySurah"
+                :aria-label="t('dashboard.activity_filter_surah')"
+                @change="setHistorySurah($event.target.value)"
+              >
+            </label>
+            <label>
+              <span>{{ t('dashboard.activity_from') }}</span>
+              <input
+                type="date"
+                :value="historyFrom"
+                :aria-label="t('dashboard.activity_from')"
+                @change="setHistoryFrom($event.target.value)"
+              >
+            </label>
+            <label>
+              <span>{{ t('dashboard.activity_to') }}</span>
+              <input
+                type="date"
+                :value="historyTo"
+                :aria-label="t('dashboard.activity_to')"
+                @change="setHistoryTo($event.target.value)"
+              >
+            </label>
+          </div>
+          <p v-if="historyLoading" class="pw-empty" role="status">{{ t('dashboard.loading') }}</p>
+          <div v-else-if="historyError" class="pw-empty" role="alert">
+            <p>{{ t('dashboard.progress_error') }}</p>
+            <button class="pw-text-button" type="button" @click="loadAssessmentHistory">{{ t('dashboard.retry') }}</button>
+          </div>
+          <ul v-else-if="assessmentHistory.length" class="pw-check-list">
+            <li v-for="item in assessmentHistory" :key="item.id">
+              <span class="pw-score" :class="scoreClass({ scored: item.accuracy != null, accuracy: item.accuracy })">{{ item.accuracy != null ? wording(item.accuracy) : '—' }}</span>
               <div>
-                <strong>{{ item.label }}</strong>
-                <span>{{ formatDate(item.at) }}</span>
+                <strong>{{ assessmentLabel(item) }}</strong>
+                <span>{{ formatDate(item.created_at || item.completed_at) }}</span>
               </div>
-              <button class="pw-row-action" type="button" @click="$emit('open-attempt', item.id)">{{ p('view_results') }}<i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+              <button class="pw-row-action" type="button" @click="openHistoryItem(item)">{{ p('view_results') }}<i class="bi bi-arrow-up-right" aria-hidden="true"></i>
               </button>
             </li>
           </ul>
           <div v-else class="pw-empty">
-            <p>{{ p('empty_ai_body') }}</p>
+            <p>{{ historyFiltersActive ? w('filter_empty') : p('empty_ai_body') }}</p>
           </div>
-          <button v-if="ai.results?.length > 3" class="pw-panel-link" type="button" :aria-expanded="showAllChecks" @click="showAllChecks = !showAllChecks">{{ showAllChecks ? w('show_less') : w('view_all') }}<i class="bi bi-chevron-down" aria-hidden="true"></i>
-          </button>
+          <div v-if="historyLastPage > 1" class="pw-history-pager">
+            <button class="pw-text-button" type="button" :disabled="historyPage <= 1 || historyLoading" @click="setHistoryPage(historyPage - 1)">{{ t('memorisation.player.previous') }}</button>
+            <span>{{ w('history_page', { page: historyPage, pages: historyLastPage }) }}</span>
+            <button class="pw-text-button" type="button" :disabled="historyPage >= historyLastPage || historyLoading" @click="setHistoryPage(historyPage + 1)">{{ t('memorisation.player.next') }}</button>
+          </div>
         </section>
       </div>
     </template>
@@ -328,6 +371,7 @@
 <script>
 import ProgressAnalyticsCharts from './ProgressAnalyticsCharts.vue'
 import { groupWeakItems } from '../../scripts/dashboard/individualWeakAreas.js'
+import { learningApi } from '../../scripts/api/learning.js'
 import { i18nMixin } from '../../mixins/i18nMixin'
 
 export default {
@@ -343,8 +387,34 @@ export default {
     privateBetaUrl: { type: String, default: '/admin/teacher-beta' },
     canViewPrivateBeta: Boolean,
   },
-  emits: ['set-tab', 'set-window', 'retry', 'download', 'open-attempt'],
-  data() { return { surahQuery: '', libraryFilter: 'all', focusFilter: 'all', showAllHistory: false, showAllRevision: false, showAllChecks: false } },
+  emits: ['set-tab', 'set-window', 'retry', 'download', 'open-attempt', 'open-assessment'],
+  data() {
+    return {
+      surahQuery: '',
+      libraryFilter: 'all',
+      focusFilter: 'all',
+      showAllHistory: false,
+      showAllRevision: false,
+      showAllChecks: false,
+      historySurah: '',
+      historyFrom: '',
+      historyTo: '',
+      historyPage: 1,
+      historyLastPage: 1,
+      historyLoading: false,
+      historyError: false,
+      historyRequest: 0,
+      assessmentHistory: [],
+    }
+  },
+  watch: {
+    tab: {
+      immediate: true,
+      handler(value) {
+        if (value === 'insights') this.loadAssessmentHistory()
+      },
+    },
+  },
   computed: {
     memorisation() { return this.payload?.memorisation || {} },
     revision() { return this.payload?.revision || {} },
@@ -386,8 +456,69 @@ export default {
     focusFilters() { return [{ id: 'all', count: this.weakItems.length, label: this.p('weak_ayahs_revisit'), icon: 'bi-crosshair', tone: 'amber' }, { id: 'recurring', count: this.recurringItems.length, label: this.p('weak_ayahs_recurring'), icon: 'bi-arrow-repeat', tone: 'rose' }, { id: 'improved', count: this.improvedItems.length, label: this.p('weak_ayahs_improved'), icon: 'bi-check2-circle', tone: 'green' }] },
     filteredFocus() { return this.focusFilter === 'improved' ? this.improvedItems : this.focusFilter === 'recurring' ? this.recurringItems : this.weakItems },
     hasAdvanced() { return this.payload?.access?.analytics === 'advanced' || this.payload?.access?.trends === true },
+    weakLocked() { return this.payload?.weak?.mode === 'locked' || this.payload?.access?.weak_area_analysis === false },
+    historyFiltersActive() { return Boolean(this.historySurah || this.historyFrom || this.historyTo) },
   },
   methods: {
+    async loadAssessmentHistory() {
+      const requestId = ++this.historyRequest
+      this.historyLoading = true
+      this.historyError = false
+      try {
+        const page = await learningApi.getAssessmentHistory({
+          per_page: 10,
+          page: this.historyPage,
+          surah_number: this.historySurah || undefined,
+          from: this.historyFrom || undefined,
+          to: this.historyTo || undefined,
+        })
+        if (requestId !== this.historyRequest) return
+        this.assessmentHistory = Array.isArray(page?.data) ? page.data : []
+        this.historyLastPage = Math.max(1, Number(page?.last_page) || 1)
+        this.historyPage = Math.max(1, Number(page?.current_page) || this.historyPage)
+      } catch (_) {
+        if (requestId !== this.historyRequest) return
+        this.historyError = true
+        this.assessmentHistory = []
+      } finally {
+        if (requestId === this.historyRequest) this.historyLoading = false
+      }
+    },
+    setHistorySurah(value) {
+      const surah = Number(value)
+      this.historySurah = Number.isInteger(surah) && surah >= 1 && surah <= 114 ? String(surah) : ''
+      this.historyPage = 1
+      this.loadAssessmentHistory()
+    },
+    setHistoryFrom(value) {
+      this.historyFrom = String(value || '')
+      this.historyPage = 1
+      this.loadAssessmentHistory()
+    },
+    setHistoryTo(value) {
+      this.historyTo = String(value || '')
+      this.historyPage = 1
+      this.loadAssessmentHistory()
+    },
+    setHistoryPage(page) {
+      this.historyPage = Math.max(1, Number(page) || 1)
+      this.loadAssessmentHistory()
+    },
+    assessmentLabel(item) {
+      const surah = item?.surah_name || (item?.surah_number ? `${this.t('dashboard.activity_filter_surah')} ${item.surah_number}` : this.p('results'))
+      const start = Number(item?.start_ayah || 0)
+      const end = Number(item?.end_ayah || start)
+      return start > 0 ? `${surah} · ${start}${end > start ? `–${end}` : ''}` : surah
+    },
+    openHistoryItem(item) {
+      const attemptId = Number(item?.attempt_id || 0)
+      if (attemptId > 0) {
+        this.$emit('open-attempt', attemptId)
+        return
+      }
+      const assessmentId = Number(item?.id || 0)
+      if (assessmentId > 0) this.$emit('open-assessment', assessmentId)
+    },
     p(key, params) { return this.t(`dashboard.individual_progress.${key}`, params) },
     w(key, params) { return this.t(`dashboard.individual_progress.workspace.${key}`, params) },
     normalise(value) { return String(value || '').normalize('NFD').replace(/[\u0300-\u036f\u064B-\u065F\u0670]/g, '').toLocaleLowerCase().trim() },
