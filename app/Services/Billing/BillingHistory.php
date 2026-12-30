@@ -14,7 +14,7 @@ final class BillingHistory
     public function __construct(private readonly StripeApi $stripe) {}
 
     /**
-     * @return list<array{date: string, amount: string, status_label: string, receipt_url: string|null, invoice_url: string|null}>
+     * @return list<array{id: string, date: string, amount: string, status_label: string, receipt_url: string|null, invoice_url: string|null}>
      */
     public function invoices(User $user): array
     {
@@ -43,6 +43,7 @@ final class BillingHistory
             }
 
             $rows[] = [
+                'id' => (string) ($invoice['id'] ?? ''),
                 'date' => $this->date($invoice['created'] ?? null),
                 'amount' => $this->amount($invoice),
                 'status_label' => $this->statusLabel((string) ($invoice['status'] ?? '')),

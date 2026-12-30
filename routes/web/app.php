@@ -346,6 +346,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/onboarding/connections', [ConnectionOnboardingController::class, 'show'])
         ->name('onboarding.connections');
     Route::post('/billing/portal', [BillingController::class, 'portal'])->name('billing.portal');
+    Route::get('/billing/refund', [BillingController::class, 'refundPreview'])
+        ->middleware('throttle:10,1,billing-refund')
+        ->name('billing.refund');
+    Route::post('/billing/refund', [BillingController::class, 'refund'])
+        ->middleware('throttle:5,1,billing-refund-confirm')
+        ->name('billing.refund.confirm');
 
     Route::get('/memorisation/audio-download', function (Request $request) {
         $url = (string) $request->query('url', '');

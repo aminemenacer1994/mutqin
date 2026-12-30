@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\Billing\BillingRefundService;
 use App\Services\Billing\CheckoutConfirmationPresenter;
 use App\Services\Billing\PlanChangePreview;
 use App\Services\Billing\StripeSubscriptionSync;
@@ -454,6 +455,32 @@ class BillingController extends Controller
         return redirect()->away($session['url']);
     }
 
+    public function refundPreview(Request $request, BillingRefundService $refunds)
+    {
+        $user = $request->user();
+        if (TeacherBeta::blocksBillingFor($user)) {
+            abort(404);
+        }
+
+        return view('billing.refund-preview', [
+            'preview' => $refunds->preview($user),
+        ]);
+    }
+
+    public function refund(Request $request, BillingRefundService $refunds): RedirectResponse
+    {
+        $user = $request->user();
+        if (TeacherBeta::blocksBillingFor($user)) {
+            abort(404);
+        }
+
+        $result = $refunds->refund($user);
+
+        return redirect()
+            ->route('progress.dashboard', ['tab' => 'profile', 'section' => 'subscription'])
+            ->with('billing_status', __('billing.refund_complete', ['amount' => $result['amount_label']]));
+    }
+
     public function webhook(Request $request)
     {
         $payload = $request->getContent();
@@ -723,8 +750,18 @@ class BillingController extends Controller
             if (! is_array($existingCustomer) || empty($existingCustomer['id'])) {
                 continue;
             }
+            if (strcasecmp((string) ($existingCustomer['email'] ?? ''), (string) $user->email) !== 0) {
+                continue;
+            }
             $metaUser = (string) ($existingCustomer['metadata']['user_id'] ?? '');
             if ($metaUser !== '' && $metaUser !== (string) $user->id) {
+                continue;
+            }
+            $alreadyAttached = User::query()
+                ->where('stripe_customer_id', $existingCustomer['id'])
+                ->where('id', '!=', $user->id)
+                ->exists();
+            if ($alreadyAttached) {
                 continue;
             }
             $user->forceFill(['stripe_customer_id' => $existingCustomer['id']])->save();
@@ -850,16 +887,26 @@ class BillingController extends Controller
 
         abort_unless($secret, 500, 'Stripe secret key is not configured.');
 
-        $pending = Http::asForm()
-            ->timeout(20)
+        $pending = Http::timeout(20)
             ->withToken($secret)
             ->acceptJson();
+
+        // GET query strings must stay on the URL. asForm() moves them into the
+        // body, and Stripe ignores GET bodies, so filters such as customer/email
+        // would be dropped.
+        if ($method !== 'get') {
+            $pending = $pending->asForm();
+        }
 
         if ($headers !== []) {
             $pending = $pending->withHeaders($headers);
         }
 
-        $response = $pending->{$method}("https://api.stripe.com/v1/$path", $data);
+        $url = "https://api.stripe.com/v1/$path";
+        // Http::get($url, []) replaces the query string with an empty query.
+        $response = $method === 'get' && $data === []
+            ? $pending->get($url)
+            : $pending->{$method}($url, $data);
 
         if (! $response->successful()) {
             $message = $response->json('error.message') ?? 'Stripe request failed.';

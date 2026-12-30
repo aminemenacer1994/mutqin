@@ -19,7 +19,8 @@ class BillingInvoicesApiTest extends TestCase
         $this->actingAs($user)
             ->getJson(route('api.billing.invoices'))
             ->assertOk()
-            ->assertExactJson(['invoices' => []]);
+            ->assertJsonPath('invoices', [])
+            ->assertJsonPath('refund.eligible', false);
     }
 
     public function test_guests_cannot_read_payment_history(): void

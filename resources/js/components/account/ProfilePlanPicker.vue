@@ -45,7 +45,26 @@
             {{ busy ? t('pricingPage.submitting') : summary.primary_action.label }}
           </button>
         </form>
+        <a
+          v-if="refundEligible"
+          class="btn btn-outline-secondary"
+          href="/billing/refund"
+        >{{ t('dashboard.individual_profile.refund_request') }}</a>
       </div>
+
+      <section class="profile-plan__history" :aria-label="t('dashboard.individual_profile.payment_history')">
+        <h3>{{ t('dashboard.individual_profile.payment_history') }}</h3>
+        <p v-if="!invoices.length" class="profile-plan__note">{{ t('dashboard.individual_profile.no_invoices') }}</p>
+        <ul v-else class="profile-plan__invoices">
+          <li v-for="invoice in invoices" :key="invoice.id || `${invoice.date}-${invoice.amount}`">
+            <span>{{ invoice.date }}</span>
+            <strong>{{ invoice.amount }}</strong>
+            <span>{{ invoice.status_label }}</span>
+            <a v-if="invoice.receipt_url" :href="invoice.receipt_url" target="_blank" rel="noopener noreferrer">{{ t('dashboard.individual_profile.view_receipt') }}</a>
+            <a v-if="invoice.invoice_url" :href="invoice.invoice_url" target="_blank" rel="noopener noreferrer">{{ t('dashboard.individual_profile.download_invoice') }}</a>
+          </li>
+        </ul>
+      </section>
     </template>
   </div>
 </template>
@@ -63,6 +82,8 @@ export default {
   data() {
     return {
       summary: null,
+      invoices: [],
+      refund: null,
       loading: true,
       error: false,
       busy: false,
@@ -73,6 +94,9 @@ export default {
       if (this.csrfToken) return this.csrfToken
       if (typeof document === 'undefined') return ''
       return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+    },
+    refundEligible() {
+      return this.refund?.eligible === true || this.summary?.refund?.eligible === true
     },
     meters() {
       const usage = this.summary?.usage || {}
@@ -118,7 +142,13 @@ export default {
       if (!this.summary) this.loading = true
       this.error = false
       try {
-        this.summary = await learningApi.fetchBillingSummary()
+        const [summary, history] = await Promise.all([
+          learningApi.fetchBillingSummary(),
+          learningApi.fetchBillingHistory().catch(() => ({ invoices: [], refund: null })),
+        ])
+        this.summary = summary
+        this.invoices = Array.isArray(history?.invoices) ? history.invoices : []
+        this.refund = history?.refund || summary?.refund || null
       } catch {
         this.summary = null
         this.error = true

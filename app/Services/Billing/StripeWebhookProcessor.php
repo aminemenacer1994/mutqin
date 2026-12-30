@@ -18,6 +18,7 @@ final class StripeWebhookProcessor
     public function __construct(
         private readonly StripeApi $stripe,
         private readonly StripeSubscriptionSync $sync,
+        private readonly BillingRefundService $refunds,
     ) {}
 
     /**
@@ -223,7 +224,9 @@ final class StripeWebhookProcessor
         MutqinLog::info('billing.webhook.refund_recorded', [
             'charge_id' => $charge['id'] ?? null,
             'user_id' => $user?->id,
-            'policy' => 'unresolved_lifetime_refund',
+            'policy' => $user && strtolower((string) $user->subscription_status) === 'lifetime'
+                ? 'unresolved_lifetime_refund'
+                : 'subscription_refund',
         ]);
 
         if ($user && strtolower((string) $user->subscription_status) === 'lifetime') {
@@ -231,6 +234,15 @@ final class StripeWebhookProcessor
                 ->where('owner_user_id', $user->id)
                 ->where('scope', 'personal')
                 ->update(['sync_state' => 'needs_reconcile']);
+
+            return;
+        }
+
+        $fullyRefunded = ($charge['refunded'] ?? false) === true
+            || ((int) ($charge['amount'] ?? 0) > 0 && (int) ($charge['amount_refunded'] ?? 0) >= (int) ($charge['amount'] ?? 0));
+
+        if ($user && $fullyRefunded) {
+            $this->refunds->revokePaidAccess($user);
         }
     }
 

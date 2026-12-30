@@ -260,6 +260,9 @@
                                         <button type="submit" class="billing-secondary-btn profile-action-btn">{{ __('profile.cancel_subscription') }}</button>
                                     </form>
                                 @endif
+                                @if (! empty($subscriptionSummary['refund']['eligible']))
+                                    <a class="billing-secondary-btn profile-action-btn" href="{{ route('billing.refund') }}">{{ __('billing.refund_request') }}</a>
+                                @endif
                             </div>
                         @endunless
                     </article>

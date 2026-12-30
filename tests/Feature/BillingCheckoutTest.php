@@ -358,6 +358,52 @@ class BillingCheckoutTest extends TestCase
         $this->assertSame('cus_new', $user->fresh()->stripe_customer_id);
     }
 
+    public function test_checkout_does_not_reuse_a_stripe_customer_with_a_different_email(): void
+    {
+        config([
+            'services.stripe.secret_key' => 'sk_test',
+            'billing.plans.premium_monthly.price_id' => 'price_premium_monthly',
+        ]);
+
+        $user = User::factory()->create([
+            'email' => 'fresh-checkout@mutqin.test',
+        ]);
+        $other = User::factory()->create([
+            'email' => 'other-checkout@mutqin.test',
+            'stripe_customer_id' => 'cus_other',
+        ]);
+
+        Http::fake([
+            'https://api.stripe.com/v1/customers*' => Http::sequence()
+                ->push([
+                    'object' => 'list',
+                    'data' => [[
+                        'id' => 'cus_other',
+                        'email' => $other->email,
+                        'metadata' => ['user_id' => (string) $other->id],
+                    ]],
+                ], 200)
+                ->push(['id' => 'cus_fresh'], 200),
+            'https://api.stripe.com/v1/checkout/sessions' => Http::response([
+                'id' => 'cs_test',
+                'url' => 'https://checkout.stripe.com/c/pay/cs_test',
+            ], 200),
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('checkout'), ['plan' => 'premium_monthly'])
+            ->assertRedirect('https://checkout.stripe.com/c/pay/cs_test');
+
+        $this->assertSame('cus_fresh', $user->fresh()->stripe_customer_id);
+        $this->assertSame('cus_other', $other->fresh()->stripe_customer_id);
+
+        Http::assertSent(function ($request) use ($user) {
+            return $request->method() === 'GET'
+                && str_contains($request->url(), 'customers')
+                && str_contains($request->url(), 'email='.rawurlencode($user->email));
+        });
+    }
+
     public function test_checkout_stripe_failure_redirects_with_flash(): void
     {
         config([

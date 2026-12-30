@@ -174,6 +174,14 @@ return [
     'manage_saved_sessions' => 'Manage saved sessions',
     'quota_resets_at' => 'Resets :when',
     'plan_billing' => 'Plan & billing',
+    'refund_preview_title' => 'Refund this payment',
+    'refund_preview_body' => 'You can refund the latest paid subscription payment within :days days. This ends paid access straight away.',
+    'refund_preview_access' => 'After the refund, this account returns to the Free plan. Saved sessions and practice history stay on the account.',
+    'refund_paid_on' => 'Paid on',
+    'refund_confirm' => 'Refund payment',
+    'refund_request' => 'Request a refund',
+    'refund_unavailable' => 'This payment cannot be refunded from the account. Contact support if you still need help.',
+    'refund_complete' => 'Your :amount payment was refunded. Paid access has ended.',
     'upgrade_features' => [
         'ai_recitation' => [
             'title' => 'Daily AI checks',

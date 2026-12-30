@@ -7528,7 +7528,8 @@
       "payment_history": "Payment history",
       "no_invoices": "No payments yet.",
       "view_receipt": "View receipt",
-      "download_invoice": "Download invoice"
+      "download_invoice": "Download invoice",
+      "refund_request": "Request a refund"
     },
     "individual_progress": {
       "workspace": {

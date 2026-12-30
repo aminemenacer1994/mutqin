@@ -223,6 +223,12 @@ class BillingQaRunner
             'STRIPE_SECRET_KEY' => 'sk_test_phpunit',
             'STRIPE_PUBLISHABLE_KEY' => 'pk_test_phpunit',
             'STRIPE_WEBHOOK_SECRET' => '',
+            // Symfony Process merges missing keys from the parent artisan env.
+            // Local sandbox checkout must not leak into mocked PHPUnit.
+            'BILLING_SANDBOX_CHECKOUT' => 'false',
+            'STRIPE_SANDBOX_SECRET_KEY' => '',
+            'STRIPE_SANDBOX_PUBLISHABLE_KEY' => '',
+            'STRIPE_SANDBOX_WEBHOOK_SECRET' => '',
             'MUTQIN_UNRESTRICTED_SUBSCRIPTION' => 'false',
         ]);
     }

@@ -903,6 +903,13 @@ export const learningApi = {
     const { data } = await http.get('/billing/invoices')
     return Array.isArray(data?.invoices) ? data.invoices : []
   },
+  async fetchBillingHistory() {
+    const { data } = await http.get('/billing/invoices')
+    return {
+      invoices: Array.isArray(data?.invoices) ? data.invoices : [],
+      refund: data?.refund && typeof data.refund === 'object' ? data.refund : null,
+    }
+  },
   async submitFindAyahSearch(idempotencyKey, source) {
     const { data } = await http.post('/billing/find-ayah', {
       idempotency_key: idempotencyKey,

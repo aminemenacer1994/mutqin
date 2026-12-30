@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Billing;
 use App\Http\Controllers\Controller;
 use App\Services\Billing\AccessResolver;
 use App\Services\Billing\BillingHistory;
+use App\Services\Billing\BillingRefundService;
 use App\Services\Billing\SubscriptionEntitlement;
 use App\Support\Billing\Catalogue;
 use Illuminate\Http\JsonResponse;
@@ -66,10 +67,11 @@ class FeatureAllowanceController extends Controller
         ]);
     }
 
-    public function invoices(Request $request, BillingHistory $history): JsonResponse
+    public function invoices(Request $request, BillingHistory $history, BillingRefundService $refunds): JsonResponse
     {
         return response()->json([
             'invoices' => $history->invoices($request->user()),
+            'refund' => $refunds->preview($request->user()),
         ]);
     }
 }

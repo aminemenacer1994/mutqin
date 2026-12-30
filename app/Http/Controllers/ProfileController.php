@@ -467,6 +467,7 @@ class ProfileController extends Controller
                 'can_manage' => false,
                 'can_upgrade' => false,
                 'can_cancel' => false,
+                'refund' => ['eligible' => false],
                 'is_super_admin' => true,
                 'plan_action' => null,
                 'show_price' => false,
@@ -598,6 +599,7 @@ class ProfileController extends Controller
                 && $paid
                 && ! SubscriptionAccess::cancellationScheduled($user)
                 && ! str_contains($planKey, 'lifetime'),
+            'refund' => app(\App\Services\Billing\BillingRefundService::class)->preview($user),
             'is_super_admin' => false,
             'plan_action' => $verified && ! $paid
                 ? 'view_plans'

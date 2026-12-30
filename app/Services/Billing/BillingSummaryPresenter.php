@@ -81,6 +81,7 @@ final class BillingSummaryPresenter
             'reset' => $access['reset'] ?? $catalogue['reset'],
             'primary_action' => $this->primaryAction($user, $purchased, $effective, $status, $lifecycle),
             'can_manage_billing' => $user->hasVerifiedEmail() && $user->hasBillableStripeCustomer(),
+            'refund' => app(BillingRefundService::class)->preview($user),
             'needs_reconcile' => $status === SubscriptionLifecycle::NEEDS_RECONCILE,
             'lifecycle' => $lifecycle,
             'denials' => $access['denials'] ?? [],

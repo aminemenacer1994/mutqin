@@ -7619,7 +7619,8 @@
             "payment_history": "Payment history",
             "no_invoices": "No payments yet.",
             "view_receipt": "View receipt",
-            "download_invoice": "Download invoice"
+            "download_invoice": "Download invoice",
+            "refund_request": "Request a refund"
         },
         "progress_overview_lead_checks_one": "1 wording check",
         "progress_weekly_title": "This week at a glance",
