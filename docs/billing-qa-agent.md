@@ -2,6 +2,8 @@
 
 Reusable runner for Phase 9 exact access tests, environment guards, and evidence. Expected results come from `tests/Fixtures/Billing/Phase9ExpectedAccess.php`, not from `AccessResolver` or `config/catalogue.php`.
 
+Pay / cancel / refund / plan-change journeys for Premium and Premium Plus: follow `.agents/skills/billing-lifecycle-qa/SKILL.md` and `docs/billing-lifecycle-qa-checklist.md`. This runner does not replace that hosted-Checkout lifecycle pass.
+
 Policy pin: **Phase 3.5 matrix + catalogue `2` + HEAD `c86f3759` + granular capability map**.
 
 The installed billing stack is the existing Laravel Stripe HTTP client. This runner does not add Cashier.
