@@ -722,16 +722,16 @@
 }
 
 .hero__actions .btn {
-  min-height: 3.3rem;
-  padding-inline: 1.35rem;
+  min-height: 2.65rem;
+  padding-inline: 1.05rem;
   border-radius: 999px;
-  font-size: 1rem;
+  font-size: 0.92rem;
   font-weight: 680;
 }
 
 .hero__actions .btn--primary {
-  padding-inline: 1.55rem;
-  box-shadow: 0 14px 28px -16px color-mix(in srgb, var(--accent-strong) 78%, transparent);
+  padding-inline: 1.15rem;
+  box-shadow: 0 10px 22px -16px color-mix(in srgb, var(--accent-strong) 78%, transparent);
 }
 
 .hero__actions .btn--secondary {
@@ -1185,6 +1185,64 @@ html[dir="rtl"] .demo__rail-item.is-active .demo__rail-btn {
 
 .how__visual .device {
   width: min(100%, 17.5rem);
+}
+
+.how__steps {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.how__step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: start;
+  padding: 1rem 1.05rem;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 16%, var(--border));
+  background: color-mix(in srgb, var(--surface-strong) 92%, var(--surface));
+}
+
+.how__step-index {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  background: var(--accent-strong);
+  color: #fff;
+  font-size: 0.86rem;
+  font-weight: 750;
+}
+
+.how__step h3 {
+  margin: 0 0 0.25rem;
+  color: var(--hp-heading);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.how__step p {
+  margin: 0;
+  color: var(--hp-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.how__login-hint {
+  margin: 1rem 0 0;
+  text-align: center;
+  color: var(--hp-muted);
+  font-size: 0.9rem;
+}
+
+.how__login-hint a {
+  color: var(--accent-strong);
+  font-weight: 700;
+  text-underline-offset: 0.16em;
 }
 
 .how__paths {
@@ -2489,4 +2547,15 @@ html[dir="rtl"] .hero__fan-item--right {
 html[data-mutqin-inapp="1"] .homepage .btn--primary,
 html[data-mutqin-inapp="1"] .app-auth-link--register {
   min-height: 3.1rem;
+}
+
+@media (max-width: 991.98px) {
+  .how__access {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.15rem;
+  }
+
+  .how__visual .device {
+    width: min(100%, 14.5rem);
+  }
 }

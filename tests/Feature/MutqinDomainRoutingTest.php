@@ -132,7 +132,7 @@ class MutqinDomainRoutingTest extends TestCase
             ->assertSee('<homepage', false)
             ->assertSee('rel="canonical" href="https://mutqin.ai/"', false)
             ->assertSee('Available now', false)
-            ->assertSee('Start 10-minute session', false)
+            ->assertSee('Start session', false)
             ->assertDontSee('Early access:', false)
             ->assertSee('id="primaryNavbar"', false)
             ->assertSee('class="nav-link nav-link-memorisation', false)

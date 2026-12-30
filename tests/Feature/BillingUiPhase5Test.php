@@ -150,10 +150,9 @@ class BillingUiPhase5Test extends TestCase
         $this->actingAs($user)
             ->get(route('billing.checkout-preview', ['plan' => 'premium_yearly']))
             ->assertOk()
-            ->assertSee(__('billing.confirmation_frequency_yearly'), false)
-            ->assertSee('£26.91', false)
-            ->assertSee(__('billing.checkout_preview_payment_method_required'), false)
-            ->assertSee(__('billing.checkout_preview_redirect_note'), false);
+            ->assertSee(__('billing.checkout_opening'), false)
+            ->assertSee('name="plan" value="premium_yearly"', false)
+            ->assertDontSee(__('billing.checkout_preview_title'), false);
     }
 
     public function test_guest_pricing_does_not_advertise_trial_without_eligibility(): void

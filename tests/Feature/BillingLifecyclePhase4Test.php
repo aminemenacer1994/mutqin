@@ -272,11 +272,7 @@ class BillingLifecyclePhase4Test extends TestCase
         });
 
         $this->actingAs($user)
-            ->post(route('checkout'), ['plan' => 'premium_plus_monthly'])
-            ->assertRedirect(route('billing.plan-change', ['plan' => 'premium_plus_monthly']));
-
-        $this->actingAs($user)
-            ->post(route('billing.plan-change.confirm'), ['plan' => 'premium_plus_monthly', 'confirm' => '1'])
+            ->post(route('checkout'), ['plan' => 'premium_plus_monthly', 'confirm' => '1'])
             ->assertRedirect(route('profile.show').'#subscription')
             ->assertSessionHas('billing_status', __('billing.upgrade_applied'));
 
@@ -342,11 +338,7 @@ class BillingLifecyclePhase4Test extends TestCase
         });
 
         $this->actingAs($user)
-            ->post(route('checkout'), ['plan' => 'premium_monthly'])
-            ->assertRedirect(route('billing.plan-change', ['plan' => 'premium_monthly']));
-
-        $this->actingAs($user)
-            ->post(route('billing.plan-change.confirm'), ['plan' => 'premium_monthly', 'confirm' => '1'])
+            ->post(route('checkout'), ['plan' => 'premium_monthly', 'confirm' => '1'])
             ->assertRedirect(route('profile.show').'#subscription')
             ->assertSessionHas('billing_status', __('billing.downgrade_scheduled'));
 

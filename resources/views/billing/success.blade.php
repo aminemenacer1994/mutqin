@@ -133,28 +133,31 @@
             padding: clamp(1rem, 4vw, 2.5rem) 1rem;
         }
         .billing-success-page .billing-confirmation {
-            display: grid;
-            grid-template-columns: auto minmax(0, 1fr);
+            display: grid !important;
+            grid-template-columns: auto minmax(0, 1fr) !important;
             align-items: start;
             justify-content: stretch;
-            width: min(100%, 42rem);
-            gap: 1rem 1.25rem;
-            padding: clamp(1.25rem, 3vw, 2rem);
+            width: min(100%, 36rem);
+            gap: 0.85rem 1rem;
+            padding: clamp(1.35rem, 3vw, 1.85rem);
             border-radius: 1.25rem;
             margin: 0;
+            border: 1px solid color-mix(in srgb, var(--accent, #16382f) 16%, var(--border, #d7e3dc));
+            background: color-mix(in srgb, var(--surface, #fff) 92%, #e7f0ea);
+            box-shadow: 0 18px 40px -28px rgba(16, 36, 31, 0.4);
         }
         .billing-success-page .billing-confirmation__mark {
-            grid-column: 1;
+            grid-column: 1 !important;
             grid-row: 1;
         }
         .billing-success-page .billing-confirmation__body {
-            grid-column: 2;
+            grid-column: 2 !important;
             grid-row: 1;
             min-width: 0;
         }
         .billing-success-page .billing-confirmation-actions {
-            grid-column: 1 / -1;
-            display: flex;
+            grid-column: 1 / -1 !important;
+            display: flex !important;
             flex-wrap: wrap;
             gap: 0.65rem;
             width: 100%;
@@ -188,7 +191,14 @@
             display: flex;
             justify-content: space-between;
             gap: 1rem;
+            padding: 0.45rem 0;
+            border-bottom: 1px solid color-mix(in srgb, var(--border, #d7e3dc) 80%, transparent);
             font-size: 0.92rem;
+        }
+        .billing-confirmation__details div:last-child { border-bottom: 0; }
+        html[data-theme="dark"] .billing-success-page .billing-confirmation {
+            background: color-mix(in srgb, var(--surface, #14332c) 92%, #0d1f1a);
+            border-color: color-mix(in srgb, var(--accent, #d7ebe0) 22%, transparent);
         }
         .billing-confirmation__details dt {
             margin: 0;
@@ -222,11 +232,12 @@
         }
         @media (max-width: 640px) {
             .billing-success-page .billing-confirmation {
-                grid-template-columns: 1fr;
+                grid-template-columns: 1fr !important;
             }
             .billing-success-page .billing-confirmation__mark,
-            .billing-success-page .billing-confirmation__body {
-                grid-column: 1;
+            .billing-success-page .billing-confirmation__body,
+            .billing-success-page .billing-confirmation-actions {
+                grid-column: 1 / -1 !important;
                 grid-row: auto;
             }
             .billing-success-page .billing-confirmation-actions .billing-primary-btn,

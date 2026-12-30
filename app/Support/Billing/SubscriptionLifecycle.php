@@ -179,7 +179,7 @@ final class SubscriptionLifecycle
             'past_due',
             'incomplete_expired',
             'paused',
-        ], true) || $user->stripe_subscription_id || $user->stripe_customer_id;
+        ], true) || (bool) $user->stripe_subscription_id;
     }
 
     private static function tierFromPlanKey(string $planKey): string

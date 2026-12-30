@@ -101,7 +101,7 @@ return [
     'auth_register_arabic' => 'ٱلسَّلَامُ عَلَيْكُمْ',
     'auth_register_heading' => 'Create your account',
     'auth_register_subtitle' => 'Begin Qur\'an memorisation, revision, and recitation with a free account.',
-    'auth_register_subtitle_first' => 'Free account. Your first session opens next — Al-Fātiḥah, ready to listen.',
+    'auth_register_subtitle_first' => 'Free account. Your first session opens next with Al-Fātiḥah, ready to listen.',
     'auth_register_step' => 'Step :current of :total',
     'auth_register_back' => 'Back',
     'auth_purpose_heading' => 'Choose your purpose',

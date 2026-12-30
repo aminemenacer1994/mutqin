@@ -8,6 +8,7 @@ const labels = {
   upgradePlus: 'Upgrade to Premium Plus',
   startTrial: 'Start free trial',
   manage: 'Manage subscription',
+  managePlan: 'Manage plan',
   downgrade: 'Downgrade',
   scheduled: 'Scheduled plan change',
   fullAccess: 'Super Admin — Full Access',
@@ -18,11 +19,11 @@ assert.equal(cardIdFromTier('pro'), 'premium_plus')
 assert.equal(cardIdFromPlanKey('premium_plus_yearly'), 'premium_plus')
 assert.equal(cardIdFromPlanKey('premium_monthly'), 'premium')
 
-assert.equal(canOfferPremiumPlusTrial({ authenticated: false }), true)
-assert.equal(canOfferPremiumPlusTrial({ authenticated: true, currentCard: 'free' }), true)
-assert.equal(canOfferPremiumPlusTrial({ authenticated: true, currentCard: 'premium_plus' }), false)
-assert.equal(canOfferPremiumPlusTrial({ authenticated: true, currentCard: 'premium' }), false)
-assert.equal(canOfferPremiumPlusTrial({ authenticated: true, currentCard: 'free', trialUsed: true }), false)
+assert.equal(canOfferPremiumPlusTrial({ authenticated: false, trialEligible: true, trialOperational: true }), false)
+assert.equal(canOfferPremiumPlusTrial({ authenticated: true, currentCard: 'free', trialEligible: true, trialOperational: true }), true)
+assert.equal(canOfferPremiumPlusTrial({ authenticated: true, currentCard: 'premium_plus', trialEligible: true, trialOperational: true }), false)
+assert.equal(canOfferPremiumPlusTrial({ authenticated: true, currentCard: 'premium', trialEligible: true, trialOperational: true }), false)
+assert.equal(canOfferPremiumPlusTrial({ authenticated: true, currentCard: 'free', trialUsed: true, trialEligible: true, trialOperational: true }), false)
 
 const guestPremium = resolvePricingCta({
   cardId: 'premium',
@@ -50,6 +51,7 @@ const freeToPlus = resolvePricingCta({
   currentTier: 'free',
   authenticated: true,
   trialEligible: true,
+  trialOperational: true,
   trialUsed: false,
   checkoutPlanKey: 'premium_plus_monthly',
   labels,
@@ -94,8 +96,9 @@ const plusToFree = resolvePricingCta({
   checkoutPlanKey: '',
   labels,
 })
-assert.equal(plusToFree.ctaType, 'portal')
-assert.equal(plusToFree.ctaLabel, 'Manage subscription')
+assert.equal(plusToFree.ctaType, 'link')
+assert.equal(plusToFree.ctaHref, '/progress?tab=profile&section=subscription')
+assert.equal(plusToFree.ctaLabel, 'Manage plan')
 assert.equal(plusToFree.checkoutPlan, undefined)
 
 const plusToPremium = resolvePricingCta({

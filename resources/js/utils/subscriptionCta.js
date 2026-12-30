@@ -96,8 +96,8 @@ export function resolvePricingCta({
 
   if (cadenceChange && checkoutPlanKey && publicCheckoutEnabled) {
     return {
-      ctaType: 'link',
-      ctaHref: `/billing/checkout-preview?plan=${encodeURIComponent(checkoutPlanKey)}`,
+      ctaType: 'checkout',
+      checkoutPlan: checkoutPlanKey,
       ctaLabel: labels.changeInterval || labels.manage || '',
       ctaClass: btnClass,
       isCurrent: true,
@@ -176,8 +176,7 @@ export function resolvePricingCta({
 
   if (rankDelta !== 0 && checkoutPlanKey) {
     return {
-      ctaType: 'link',
-      ctaHref: `/billing/checkout-preview?plan=${encodeURIComponent(checkoutPlanKey)}`,
+      ctaType: 'checkout',
       checkoutPlan: checkoutPlanKey,
       checkoutFormId,
       ctaLabel: label,

@@ -2494,82 +2494,6 @@
             <section class="sheet-section sheet-section--practice">
               <div
                 class="sheet-toggle sheet-toggle--practice"
-                :class="{ 'is-expanded': sectionOpen.blur_mode, 'is-enabled': blurModeEnabled }"
-              >
-                <button
-                  class="sheet-toggle__body"
-                  type="button"
-                  :aria-pressed="blurModeEnabled ? 'true' : 'false'"
-                  :aria-label="t('memorisation.a11y.useBlurMode')"
-                  @click="toggleBlurModeRadio"
-                >
-                  <span class="st-left">
-                    <span class="st-ico"><i class="bi bi-cloud-haze2"></i></span>
-                    <span class="st-txt">
-                      <span class="st-title technique-label-wrap">{{ getTechniqueDisplayLabel('blur') }}</span>
-                      <span class="st-sub">{{ getTechniqueDisplaySummary('blur') }}</span>
-                    </span>
-                  </span>
-                </button>
-                <div class="st-right-group">
-                  <div class="mode-radio-group" @click.stop>
-                    <span
-                      role="switch"
-                      tabindex="0"
-                      class="mode-radio"
-                      :class="{ active: blurModeEnabled, 'is-locked': !canUsePremiumTechniques }"
-                      :aria-checked="blurModeEnabled ? 'true' : 'false'"
-                      :aria-label="t('memorisation.a11y.useBlurMode')"
-                      @click.stop="toggleBlurModeRadio"
-                      @keydown.enter.stop.prevent="toggleBlurModeRadio"
-                      @keydown.space.stop.prevent="toggleBlurModeRadio"
-                    >
-                      <i
-                        class="mode-radio-icon bi"
-                        :class="blurModeEnabled ? 'bi-check-circle-fill' : (canUsePremiumTechniques ? 'bi-circle' : 'bi-lock')"
-                        aria-hidden="true"
-                      ></i>
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    class="st-chev st-chev-btn"
-                    :class="{ open: sectionOpen.blur_mode }"
-                    :aria-expanded="sectionOpen.blur_mode ? 'true' : 'false'"
-                    :aria-label="t('memorisation.a11y.practiceToolOptions')"
-                    @click="toggleSection('blur_mode')"
-                  >
-                    <i class="bi bi-chevron-down" aria-hidden="true"></i>
-                  </button>
-                </div>
-              </div>
-              <div class="sheet-content" v-show="sectionOpen.blur_mode">
-                <div class="field-stack">
-                  <div class="field">
-                    <div class="technique-description">
-                      <i class="bi bi-info-circle-fill"></i>
-                      <span>{{ getTechniqueDisplayDescription('blur') }}</span>
-                    </div>
-                    <div class="technique-best">
-                      <i class="bi bi-check-circle-fill"></i>
-                      <span>{{ t('memorisation.best_for_active_recall_testing') }}</span>
-                    </div>
-                  </div>
-                  <div v-if="blurModeEnabled" class="field">
-                    <label>{{ t('memorisation.blur_intensity') }}</label>
-                    <div class="range-control">
-                      <input type="range" min="4" max="18" step="1" v-model.number="blurIntensity" class="input">
-                      <span class="inline-setting-pill">{{ blurIntensity }}px</span>
-                    </div>
-                    <small class="field-hint">{{ t('memorisation.hold') }} <kbd>Space</kbd>{{ t('memorisation.hover_or_long_press_to_peek_temporarily') }}</small>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            <section class="sheet-section sheet-section--practice">
-              <div
-                class="sheet-toggle sheet-toggle--practice"
                 :class="{ 'is-expanded': sectionOpen.talqin_mode, 'is-enabled': talqinModeEnabled }"
               >
                 <button
@@ -2649,6 +2573,81 @@
                 <button v-if="!entitlementsPending" type="button" class="practice-group__unlock" @click="openUpgradePricing('memorisation_tools')">{{ t('memorisation.practiceTools.unlock') }}</button>
               </div>
             <div class="practice-tool-stack" :class="{ 'is-locked-stack': !canUsePremiumTechniques }">
+            <section class="sheet-section sheet-section--practice">
+              <div
+                class="sheet-toggle sheet-toggle--practice"
+                :class="{ 'is-expanded': sectionOpen.blur_mode, 'is-enabled': blurModeEnabled }"
+              >
+                <button
+                  class="sheet-toggle__body"
+                  type="button"
+                  :aria-pressed="blurModeEnabled ? 'true' : 'false'"
+                  :aria-label="t('memorisation.a11y.useBlurMode')"
+                  @click="toggleBlurModeRadio"
+                >
+                  <span class="st-left">
+                    <span class="st-ico"><i class="bi bi-cloud-haze2"></i></span>
+                    <span class="st-txt">
+                      <span class="st-title technique-label-wrap">{{ getTechniqueDisplayLabel('blur') }}</span>
+                      <span class="st-sub">{{ getTechniqueDisplaySummary('blur') }}</span>
+                    </span>
+                  </span>
+                </button>
+                <div class="st-right-group">
+                  <div class="mode-radio-group" @click.stop>
+                    <span
+                      role="switch"
+                      tabindex="0"
+                      class="mode-radio"
+                      :class="{ active: blurModeEnabled, 'is-locked': !canUsePremiumTechniques }"
+                      :aria-checked="blurModeEnabled ? 'true' : 'false'"
+                      :aria-label="t('memorisation.a11y.useBlurMode')"
+                      @click.stop="toggleBlurModeRadio"
+                      @keydown.enter.stop.prevent="toggleBlurModeRadio"
+                      @keydown.space.stop.prevent="toggleBlurModeRadio"
+                    >
+                      <i
+                        class="mode-radio-icon bi"
+                        :class="blurModeEnabled ? 'bi-check-circle-fill' : (canUsePremiumTechniques ? 'bi-circle' : 'bi-lock')"
+                        aria-hidden="true"
+                      ></i>
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    class="st-chev st-chev-btn"
+                    :class="{ open: sectionOpen.blur_mode }"
+                    :aria-expanded="sectionOpen.blur_mode ? 'true' : 'false'"
+                    :aria-label="t('memorisation.a11y.practiceToolOptions')"
+                    @click="toggleSection('blur_mode')"
+                  >
+                    <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="sheet-content" v-show="sectionOpen.blur_mode">
+                <div class="field-stack">
+                  <div class="field">
+                    <div class="technique-description">
+                      <i class="bi bi-info-circle-fill"></i>
+                      <span>{{ getTechniqueDisplayDescription('blur') }}</span>
+                    </div>
+                    <div class="technique-best">
+                      <i class="bi bi-check-circle-fill"></i>
+                      <span>{{ t('memorisation.best_for_active_recall_testing') }}</span>
+                    </div>
+                  </div>
+                  <div v-if="blurModeEnabled" class="field">
+                    <label>{{ t('memorisation.blur_intensity') }}</label>
+                    <div class="range-control">
+                      <input type="range" min="4" max="18" step="1" v-model.number="blurIntensity" class="input">
+                      <span class="inline-setting-pill">{{ blurIntensity }}px</span>
+                    </div>
+                    <small class="field-hint">{{ t('memorisation.hold') }} <kbd>Space</kbd>{{ t('memorisation.hover_or_long_press_to_peek_temporarily') }}</small>
+                  </div>
+                </div>
+              </div>
+            </section>
             <section class="sheet-section sheet-section--practice">
               <div
                 class="sheet-toggle sheet-toggle--practice"
@@ -2987,7 +2986,7 @@
                 <feature-allowance
                   :usage="savedSessionAllowance"
                   :theme="theme"
-                  count-style="capacity"
+                  count-style="saves"
                   :unlimited-label="t('toasts.billingAllowance.unlimitedSessions')"
                   :upgrade-label="billingUpgradeLabel"
                   :manage-label="t('toasts.billingAllowance.manageSessions')"

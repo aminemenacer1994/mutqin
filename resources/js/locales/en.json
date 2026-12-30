@@ -274,15 +274,15 @@
       "audience": "For beginners and anyone returning to Hifz.",
       "solution": "Mutqin",
       "solutionText": "A steady path to listen, recite, review and return, one ayah at a time.",
-      "startFree": "Start Memorising, free",
+      "startFree": "Start free",
       "joinWaitlist": "Join the waiting list",
       "viewPricing": "View plans",
       "seeFeatures": "See how it helps",
       "seeHow": "See how Mutqin works",
       "startMemorisation": "Start memorisation",
-      "startFirstSession": "Start 10-minute session",
+      "startFirstSession": "Start session",
       "seeFirstSession": "See how it works",
-      "tryDemo": "Try a sample session",
+      "tryDemo": "Try a sample",
       "firstSessionLabel": "Your recommended first session",
       "firstSessionTime": "About 10 minutes",
       "firstSessionRange": "Start with 1 to 3 ayahs",
@@ -349,10 +349,26 @@
     },
     "how": {
       "kicker": "How Mutqin works",
-      "title": "Register or log in, then practise",
-      "subtitle": "One account opens memorisation, revision, the Mushaf, and optional classroom tools.",
+      "title": "Three steps to your first sitting",
+      "subtitle": "Create an account or sign in, choose a short ayah range, then listen and recite.",
       "platformLabel": "Mutqin platform",
       "visualAlt": "Mutqin memorisation workspace on a phone",
+      "loginHint": "Already have an account?",
+      "loginCta": "Log in",
+      "steps": {
+        "account": {
+          "title": "Open your workspace",
+          "body": "Register free, or log in to continue where you left off."
+        },
+        "range": {
+          "title": "Choose a short range",
+          "body": "Pick the surah and ayahs. A small set is enough for one sitting."
+        },
+        "practise": {
+          "title": "Listen, then recite",
+          "body": "Play the reciter, repeat each ayah, then check what needs another return."
+        }
+      },
       "paths": {
         "register": {
           "start": "Register",
@@ -1771,9 +1787,9 @@
     },
     "practiceTools": {
       "beginner": "Beginner Tools",
-      "beginnerDesc": "Free. One ayah at a time, hide the text, and listen and repeat.",
+      "beginnerDesc": "Free. One ayah at a time, and listen and repeat.",
       "advanced": "Advanced Tools",
-      "advancedDesc": "Join ayahs together and highlight memory words for smoother recall.",
+      "advancedDesc": "Gradually hide the text, join ayahs, and highlight memory words.",
       "locked": "Included in Premium",
       "unlock": "View Premium",
       "loading": "Checking plan access…",
@@ -2932,7 +2948,7 @@
         },
         "practice": {
           "title": "Learning tools",
-          "body": "Focus, progressive hiding (Blur), and listen-and-repeat (Talqin) live here. Use one tool at a time.",
+          "body": "Free tools are one ayah at a time and listen-and-repeat. Progressive hiding and the other advanced tools are included in Premium. Use one tool at a time.",
           "waitHint": ""
         },
         "saved": {
@@ -5199,7 +5215,8 @@
       "stateRemaining": "Remaining",
       "triesLeft": "{remaining} checks remaining today",
       "triesLeftOne": "1 check remaining today",
-      "savesLeft": "{remaining} saves left of {limit}",
+      "savesLeft": "{remaining} saved sessions left of {limit}. Upgrade for more.",
+      "savesLeftOne": "1 saved session left of {limit}. Upgrade for more.",
       "stateApproaching": "Approaching limit",
       "stateReached": "Limit reached",
       "stateUnlimited": "Unlimited",
@@ -6055,8 +6072,13 @@
     "authenticCaption": "Screens from a teacher session in the Nur al-Huda demo halaqa, 26 November 2026. Institution admin flows are available where enabled."
   },
   "pricingPage": {
-    "title": "Choose your plan",
-    "subtitle": "Start on Free. Upgrade to Premium or Premium Plus when you want more help with memorisation.",
+    "title": "Pricing",
+    "subtitle": "Start free. Upgrade when you want more checks, saved sessions, and deeper feedback.",
+    "planBlurbs": {
+      "free": "Begin memorising with the essential tools.",
+      "premium": "More daily checks, advanced practice, and analytics.",
+      "premiumPlus": "Unlimited practice, offline audio, and every achievement."
+    },
     "preview": {
       "title": "Start free. Add more when you want it.",
       "subtitle": "Learning with a teacher is free. Paid plans add extra personal practice tools on the same account.",
@@ -7535,8 +7557,13 @@
       "usage_saved": "Saved sessions",
       "usage_count": "{used} of {limit}",
       "unlimited": "Unlimited",
+      "current_plan": "Current plan",
+      "free_forever": "Free forever",
       "plan_billing": "Plan & billing",
-      "plan_billing_hint": "Your purchased plan, current access, usage, and billing actions.",
+      "plan_billing_hint": "Your current plan, remaining usage, and payment history.",
+      "outstanding_invoices": "Unpaid invoices",
+      "outstanding_invoices_hint": "Pay an unpaid invoice to keep your plan active. Opening Stripe is only needed to finish that payment.",
+      "pay_invoice": "Pay invoice",
       "billing_loading": "Loading plan details…",
       "billing_error": "Plan details could not be loaded.",
       "billing_retry": "Billing state is incomplete. Retry or contact support.",
@@ -7554,6 +7581,10 @@
         "your_space": "Your learning space",
         "intro": "Continue learning, revisit an ayah, or explore your progress.",
         "export_pdf": "Export PDF",
+        "export_pdf_basic": "Basic PDF",
+        "export_pdf_advanced": "Advanced PDF",
+        "export_pdf_basic_hint": "Downloads a basic progress report with totals and recent activity.",
+        "export_pdf_advanced_hint": "Downloads an advanced analytics report with charts and weak ayahs.",
         "next_practice": "Next practice",
         "start_hint": "Choose a passage to start memorising.",
         "continue_practice": "Continue practice",

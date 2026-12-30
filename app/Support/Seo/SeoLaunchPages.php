@@ -1528,7 +1528,7 @@ final class SeoLaunchPages
             'duration_label' => self::formatTutorialDuration($seconds),
             'try_href' => self::tutorialTryHref(),
             'try_label' => 'Start memorising',
-            'image' => 'https://i.ytimg.com/vi/'.$id.'/hqdefault.jpg',
+            'image' => 'https://i.ytimg.com/vi/'.$id.'/maxresdefault.jpg',
             'image_alt' => 'Your memorisation journey with Mutqin',
         ];
     }
@@ -1576,7 +1576,7 @@ final class SeoLaunchPages
                 'duration_seconds' => $seconds,
                 'duration_label' => self::formatTutorialDuration($seconds),
                 'try_href' => self::tutorialTryHref(),
-                'image' => 'https://i.ytimg.com/vi/'.$id.'/hqdefault.jpg',
+                'image' => 'https://i.ytimg.com/vi/'.$id.'/maxresdefault.jpg',
                 'image_alt' => $label,
             ];
         }, $tutorials);
@@ -1590,7 +1590,7 @@ final class SeoLaunchPages
                 $item['youtube_id'] = $explicitId;
                 $item['youtube_watch'] = 'https://www.youtube.com/watch?v='.$explicitId;
                 if (empty($item['image'])) {
-                    $item['image'] = 'https://i.ytimg.com/vi/'.$explicitId.'/hqdefault.jpg';
+                    $item['image'] = 'https://i.ytimg.com/vi/'.$explicitId.'/maxresdefault.jpg';
                 }
 
                 return $item;

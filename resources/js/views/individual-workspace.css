@@ -135,8 +135,9 @@
 
 /* Prices and benefits stay together; billing actions remain visible on paid plans. */
 .user-dashboard.is-individual-experience .profile-plan { gap: 22px; }
-.user-dashboard.is-individual-experience .profile-plan__current { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 20px; border: 1px solid var(--individual-line); border-radius: 12px; background: var(--individual-soft); }
-.profile-plan__current-copy { display: grid; gap: 4px; }
+.user-dashboard.is-individual-experience .profile-plan__current { display: grid; gap: 8px; padding: 18px 20px; border: 1px solid var(--individual-line); border-radius: 12px; background: var(--individual-soft); }
+.profile-plan__current-copy { display: grid; gap: 4px; min-width: 0; }
+.profile-plan__current-copy span { color: var(--individual-muted, var(--pw-muted, #68716b)); font-size: 0.78rem; font-weight: 650; letter-spacing: 0.02em; text-transform: uppercase; }
 .user-dashboard.is-individual-experience .profile-plan__current strong { font-size: 22px; letter-spacing: -0.02em; }
 .user-dashboard.is-individual-experience .profile-plan form { margin: 0; }
 .user-dashboard.is-individual-experience .profile-plan__switch { border-radius: 12px; background: var(--individual-soft); }

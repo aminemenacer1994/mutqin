@@ -132,10 +132,23 @@ export function featuredTutorial() {
   })
 }
 
-export function tutorialThumbnailUrl(videoId) {
+export function tutorialThumbnailUrl(videoId, quality = 'maxresdefault') {
   const id = extractYoutubeVideoId(videoId)
   if (!id) return ''
-  return `https://i.ytimg.com/vi/${id}/hqdefault.jpg`
+  const file = quality === 'sddefault' || quality === 'hqdefault' ? quality : 'maxresdefault'
+  return `https://i.ytimg.com/vi/${id}/${file}.jpg`
+}
+
+export function nextTutorialThumbnailUrl(currentSrc) {
+  const src = String(currentSrc || '')
+  if (src.includes('/maxresdefault.jpg')) return src.replace('/maxresdefault.jpg', '/sddefault.jpg')
+  if (src.includes('/sddefault.jpg')) return src.replace('/sddefault.jpg', '/hqdefault.jpg')
+  return ''
+}
+
+export function isYoutubeThumbnailPlaceholder(image) {
+  const width = Number(image?.naturalWidth)
+  return Number.isFinite(width) && width > 0 && width <= 120
 }
 
 export function tutorialDurationSeconds(videoId) {

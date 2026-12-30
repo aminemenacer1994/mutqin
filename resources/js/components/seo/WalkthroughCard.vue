@@ -13,16 +13,17 @@
     >
       <div class="walkthrough-card__media">
         <img
-          v-if="!imageFailed && image"
+          v-if="!imageFailed && imageSrc"
           class="walkthrough-card__image"
-          :src="image"
+          :src="imageSrc"
           :alt="imageAlt || title"
           width="800"
           height="450"
           :loading="eager ? 'eager' : 'lazy'"
           :fetchpriority="eager ? 'high' : 'auto'"
           decoding="async"
-          @error="imageFailed = true"
+          @error="onImageError"
+          @load="onImageLoad"
         >
         <div v-else class="walkthrough-card__fallback" aria-hidden="true">
           <i class="bi bi-play-btn"></i>
@@ -57,11 +58,11 @@
 </template>
 
 <script>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import WalkthroughVideoModal from './WalkthroughVideoModal.vue'
 import { trackTutorialImpression } from '../../scripts/analytics/tutorialAnalytics.js'
-import { formatTutorialDuration, tutorialDurationLabel } from '../../config/tutorialVideos.js'
+import { formatTutorialDuration, isYoutubeThumbnailPlaceholder, nextTutorialThumbnailUrl, tutorialDurationLabel } from '../../config/tutorialVideos.js'
 import { extractYoutubeVideoId } from '../../scripts/seo/youtubeEmbed.js'
 
 export default {
@@ -87,7 +88,12 @@ export default {
     const { t } = useI18n()
     const cardRef = ref(null)
     const imageFailed = ref(false)
+    const imageSrc = ref(props.image)
     const modalOpen = ref(false)
+    watch(() => props.image, (value) => {
+      imageSrc.value = value
+      imageFailed.value = false
+    })
     const liveDuration = ref(0)
     let impressionObserver = null
 
@@ -120,6 +126,19 @@ export default {
       liveDuration.value = Math.round(seconds)
     }
 
+    const onImageError = () => {
+      const next = nextTutorialThumbnailUrl(imageSrc.value)
+      if (next) {
+        imageSrc.value = next
+        return
+      }
+      imageFailed.value = true
+    }
+
+    const onImageLoad = (event) => {
+      if (isYoutubeThumbnailPlaceholder(event?.target)) onImageError()
+    }
+
     onMounted(() => {
       const node = cardRef.value
       if (!node || typeof IntersectionObserver === 'undefined') return
@@ -141,12 +160,15 @@ export default {
       t,
       cardRef,
       imageFailed,
+      imageSrc,
       modalOpen,
       resolvedVideoId,
       resolvedFeatureId,
       durationText,
       openModal,
       onDuration,
+      onImageError,
+      onImageLoad,
     }
   },
 }

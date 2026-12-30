@@ -33,6 +33,7 @@
                 decoding="async"
                 draggable="false"
                 @error="onThumbError(featured.id)"
+                @load="onThumbLoad(featured.id, $event)"
               >
               <span v-else class="tutorials__fallback" aria-hidden="true">
                 <i class="bi bi-play-btn"></i>
@@ -81,6 +82,7 @@
                   decoding="async"
                   draggable="false"
                   @error="onThumbError(video.id)"
+                  @load="onThumbLoad(video.id, $event)"
                 >
                 <span v-else class="tutorials__fallback" aria-hidden="true">
                   <i class="bi bi-play-btn"></i>
@@ -163,6 +165,8 @@ import {
   formatTutorialDuration,
   homepageTutorialVideos,
   tutorialDurationLabel,
+  isYoutubeThumbnailPlaceholder,
+  nextTutorialThumbnailUrl,
   tutorialThumbnailUrl,
 } from '../config/tutorialVideos.js'
 import { youtubeNoCookieEmbedSrc } from '../scripts/seo/youtubeEmbed.js'
@@ -181,6 +185,7 @@ export default {
     const playerSrc = ref('')
     const playable = ref(true)
     const failedThumbs = ref({})
+    const thumbOverrides = ref({})
     const liveDurations = ref({})
 
     let modal = null
@@ -191,16 +196,27 @@ export default {
 
     const catalog = computed(() => (featured ? [featured, ...videos] : videos))
 
-    const thumbSrc = (video) => (
-      failedThumbs.value[video.id] ? '' : tutorialThumbnailUrl(video.id)
-    )
+    const thumbSrc = (video) => {
+      if (failedThumbs.value[video.id]) return ''
+      return thumbOverrides.value[video.id] || tutorialThumbnailUrl(video.id)
+    }
 
     const durationOf = (video) => (
       tutorialDurationLabel(video.id) || formatTutorialDuration(liveDurations.value[video.id])
     )
 
     const onThumbError = (id) => {
+      const current = thumbOverrides.value[id] || tutorialThumbnailUrl(id)
+      const next = nextTutorialThumbnailUrl(current)
+      if (next) {
+        thumbOverrides.value = { ...thumbOverrides.value, [id]: next }
+        return
+      }
       failedThumbs.value = { ...failedThumbs.value, [id]: true }
+    }
+
+    const onThumbLoad = (id, event) => {
+      if (isYoutubeThumbnailPlaceholder(event?.target)) onThumbError(id)
     }
 
     const stopPlayback = () => {
@@ -324,6 +340,7 @@ export default {
       thumbSrc,
       durationOf,
       onThumbError,
+      onThumbLoad,
       openVideo,
     }
   },
@@ -534,11 +551,12 @@ export default {
 .tutorials__thumb {
   object-fit: cover;
   object-position: center;
+  transform: scale(1.1);
   transition: transform 0.7s var(--tutorial-ease);
 }
 
 .tutorials__open:hover .tutorials__thumb {
-  transform: scale(1.06);
+  transform: scale(1.14);
 }
 
 .tutorials__fallback {
@@ -630,7 +648,11 @@ export default {
   .tutorials__open:hover .tutorials__play,
   .tutorials__open:hover .tutorials__thumb {
     transition: none;
-    transform: none;
+  }
+
+  .tutorials__thumb,
+  .tutorials__open:hover .tutorials__thumb {
+    transform: scale(1.1);
   }
 
   .tutorials__play,

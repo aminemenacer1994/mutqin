@@ -5069,11 +5069,12 @@
         .upgrade-modal {
             position: fixed;
             inset: 0;
-            z-index: 1080;
+            z-index: 13010;
             display: grid;
-            place-items: end center;
+            place-items: center;
             padding: 1rem;
-            background: color-mix(in srgb, var(--text) 28%, transparent);
+            background: color-mix(in srgb, #10241f 58%, transparent);
+            backdrop-filter: blur(10px);
         }
 
         .upgrade-modal[hidden] {
@@ -15455,7 +15456,7 @@ body.session-analysis-modal-open {
             'pricingUrl' => route('pricing'),
         ];
     @endphp
-    <div class="modal-backdrop fade" id="mutqin-upgrade-backdrop" hidden></div>
+    <div class="mutqin-upgrade-backdrop" id="mutqin-upgrade-backdrop" hidden></div>
     <div class="modal fade mutqin-upgrade-modal" id="mutqin-upgrade-modal" hidden aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div
@@ -15481,7 +15482,12 @@ body.session-analysis-modal-open {
                     <p class="mutqin-upgrade-modal__price" id="mutqin-upgrade-price"></p>
                 </div>
                 <div class="modal-footer">
-                    <a class="btn btn-primary" id="mutqin-upgrade-cta" href="{{ route('pricing') }}">{{ __('billing.upgrade_cta_premium') }}</a>
+                    <form method="POST" action="{{ route('checkout') }}" id="mutqin-upgrade-form">
+                        @csrf
+                        <input type="hidden" name="plan" id="mutqin-upgrade-plan-input" value="">
+                        <input type="hidden" name="confirm" value="1">
+                        <button type="submit" class="btn btn-primary" id="mutqin-upgrade-cta">{{ __('billing.upgrade_cta_premium') }}</button>
+                    </form>
                     <a class="btn btn-outline-secondary" id="mutqin-upgrade-plans" href="{{ route('pricing') }}">{{ __('billing.compare_plans') }}</a>
                     <button type="button" class="btn btn-outline-secondary" id="mutqin-upgrade-later">{{ __('billing.upgrade_dismiss') }}</button>
                 </div>
@@ -15496,7 +15502,7 @@ body.session-analysis-modal-open {
         .mutqin-upgrade-modal.show {
             position: fixed;
             inset: 0;
-            z-index: 1085;
+            z-index: 13010;
             display: flex !important;
             align-items: center;
             justify-content: center;
@@ -15504,12 +15510,15 @@ body.session-analysis-modal-open {
             background: transparent;
             overflow: auto;
         }
+        .mutqin-upgrade-backdrop.show,
         #mutqin-upgrade-backdrop.show {
             position: fixed;
             inset: 0;
-            z-index: 1080;
+            z-index: 13000;
             display: block !important;
-            background: rgba(32, 24, 16, 0.52);
+            background: color-mix(in srgb, #10241f 58%, transparent);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
             opacity: 1;
         }
         #mutqin-upgrade-cta {
@@ -15521,14 +15530,60 @@ body.session-analysis-modal-open {
             background: linear-gradient(145deg, #a8c4b6 0%, #16382f 48%, #0e221c 100%);
             color: #ffffff;
         }
-        .mutqin-upgrade-modal .modal-dialog { width: min(28rem, calc(100% - 1.5rem)); margin: 1rem auto; }
+        .mutqin-upgrade-modal .modal-dialog {
+            width: min(26.5rem, calc(100% - 1.5rem));
+            min-height: 0;
+            height: auto;
+            margin: 0 auto;
+        }
         .mutqin-upgrade-modal .modal-content {
             background: var(--surface, #fff);
             color: var(--text, #2b2118);
-            border: 1px solid var(--border, rgba(43, 33, 24, 0.16));
-            border-radius: 1rem;
-            box-shadow: none;
+            border: 1px solid color-mix(in srgb, var(--accent, #16382f) 16%, var(--border, rgba(43, 33, 24, 0.16)));
+            border-radius: 1.15rem;
+            box-shadow: 0 28px 56px -24px rgba(16, 36, 31, 0.5);
+            overflow: hidden;
         }
+        .mutqin-upgrade-modal .modal-header,
+        .mutqin-upgrade-modal .modal-footer {
+            border-color: color-mix(in srgb, var(--border, rgba(43, 33, 24, 0.16)) 80%, transparent);
+        }
+        .mutqin-upgrade-modal .modal-header {
+            display: flex !important;
+            flex-wrap: nowrap !important;
+            align-items: flex-start !important;
+            justify-content: space-between !important;
+            gap: 0.75rem !important;
+        }
+        .mutqin-upgrade-modal .modal-header .min-w-0 {
+            flex: 1 1 auto !important;
+            min-width: 0 !important;
+            max-width: calc(100% - 2.75rem);
+        }
+        .mutqin-upgrade-modal .btn-close {
+            flex: 0 0 auto !important;
+            width: 2rem !important;
+            height: 2rem !important;
+            padding: 0.4rem !important;
+            margin: 0.1rem 0 0 !important;
+            background-size: 0.75rem !important;
+        }
+        .mutqin-upgrade-modal .modal-footer {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 0.5rem;
+        }
+        .mutqin-upgrade-modal .modal-footer .btn,
+        .mutqin-upgrade-modal .modal-footer .btn-primary {
+            min-height: 2.5rem;
+        }
+        #mutqin-upgrade-later {
+            margin-inline-start: auto;
+        }
+        #mutqin-upgrade-form { margin: 0; }
+        #mutqin-upgrade-form[hidden] { display: none !important; }
         .mutqin-upgrade-modal__kicker {
             margin: 0 0 0.2rem;
             font-size: 0.75rem;
@@ -15543,9 +15598,12 @@ body.session-analysis-modal-open {
         .mutqin-upgrade-modal__price { margin: 0 0 0.35rem; font-size: 0.92rem; }
         .mutqin-upgrade-modal__price { font-weight: 700; }
         html[data-theme="dark"] .mutqin-upgrade-modal .modal-content {
-            background: var(--surface, #18181b);
-            color: var(--text, #f7efdf);
-            border-color: color-mix(in srgb, var(--border, #444) 80%, transparent);
+            background: var(--surface, #14332c);
+            color: var(--text, #f4f7f5);
+            border-color: color-mix(in srgb, #d7ebe0 18%, transparent);
+        }
+        html[data-theme="dark"] #mutqin-upgrade-backdrop.show {
+            background: color-mix(in srgb, #06110e 72%, transparent);
         }
         .mutqin-upgrade-modal .btn:focus-visible,
         .mutqin-upgrade-modal .btn-close:focus-visible {
@@ -15558,6 +15616,13 @@ body.session-analysis-modal-open {
             var copy = @json($upgradeCopy);
             var modal = document.getElementById('mutqin-upgrade-modal');
             var backdrop = document.getElementById('mutqin-upgrade-backdrop');
+            if (!backdrop) {
+                backdrop = document.createElement('div');
+                backdrop.id = 'mutqin-upgrade-backdrop';
+                backdrop.className = 'mutqin-upgrade-backdrop';
+                backdrop.hidden = true;
+                document.body.appendChild(backdrop);
+            }
             var dialog = modal ? modal.querySelector('.modal-content') : null;
             var later = document.getElementById('mutqin-upgrade-later');
             var closeBtn = document.getElementById('mutqin-upgrade-close');
@@ -15713,17 +15778,18 @@ body.session-analysis-modal-open {
                 mark.className = 'bi ' + (copy.icons[feature] || 'bi-stars');
                 icon.appendChild(mark);
                 document.getElementById('mutqin-upgrade-body').textContent = spec.body;
-                if (usage && usage.unlimited) {
+                var showUsage = copy.metered.indexOf(feature) !== -1;
+                if (showUsage && usage && usage.unlimited) {
                     text('mutqin-upgrade-usage', copy.unlimited, false);
                     text('mutqin-upgrade-reset', '', true);
-                } else if (usage && usage.limit != null && usage.remaining != null) {
+                } else if (showUsage && usage && usage.limit != null && usage.remaining != null) {
                     text('mutqin-upgrade-usage', fill(copy.remaining, { remaining: usage.remaining, limit: usage.limit }), false);
-                } else if (usage && usage.limit != null && usage.used != null) {
+                } else if (showUsage && usage && usage.limit != null && usage.used != null) {
                     text('mutqin-upgrade-usage', fill(copy.used, { used: usage.used, limit: usage.limit }), false);
                 } else {
                     text('mutqin-upgrade-usage', '', true);
                 }
-                if (usage && usage.resets_at && feature !== 'saved_sessions') {
+                if (showUsage && usage && usage.resets_at && feature !== 'saved_sessions') {
                     var when = new Date(usage.resets_at);
                     text('mutqin-upgrade-reset', Number.isNaN(when.getTime()) ? '' : fill(copy.resets, { when: when.toLocaleString() }), Number.isNaN(when.getTime()));
                 } else {
@@ -15740,15 +15806,18 @@ body.session-analysis-modal-open {
                     && subscription.trial_used !== true
                     && billing.trialOperational === true;
                 cta.textContent = tier === 'premium' ? copy.cta.premium : (trial ? copy.cta.trial : copy.cta.plus);
-                cta.href = window.mutqinAuthCheck
-                    ? '/billing/checkout-preview?plan=' + encodeURIComponent(planKey(tier))
-                    : (copy.pricingUrl + '?plan=' + encodeURIComponent(planKey(tier)));
-                cta.onclick = function (event) {
-                    if (!window.mutqinAuthCheck) return;
-                    event.preventDefault();
-                    try { sessionStorage.setItem('mutqin-upgrade-pending', feature); } catch (e) {}
-                    window.location.assign('/billing/checkout-preview?plan=' + encodeURIComponent(planKey(tier)));
-                };
+                var planInput = document.getElementById('mutqin-upgrade-plan-input');
+                var upgradeForm = document.getElementById('mutqin-upgrade-form');
+                if (planInput) planInput.value = planKey(tier);
+                if (upgradeForm) {
+                    upgradeForm.onsubmit = function (event) {
+                        try { sessionStorage.setItem('mutqin-upgrade-pending', feature); } catch (e) {}
+                        if (!window.mutqinAuthCheck) {
+                            event.preventDefault();
+                            window.location.assign(copy.pricingUrl + '?plan=' + encodeURIComponent(planKey(tier)));
+                        }
+                    };
+                }
                 returnFocus = document.activeElement;
                 modal.hidden = false;
                 modal.classList.add('show', 'd-block');

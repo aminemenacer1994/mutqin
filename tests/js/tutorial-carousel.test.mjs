@@ -51,7 +51,7 @@ for (const video of ordered) {
   assert.match(video.tagline, /\S/)
   assert.match(video.description, /\S/)
   assert.match(video.youtubeTitle, /Mutqin/)
-  assert.equal(tutorialThumbnailUrl(video.id), `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`)
+  assert.equal(tutorialThumbnailUrl(video.id), `https://i.ytimg.com/vi/${video.id}/maxresdefault.jpg`)
 }
 
 assert.equal(ordered[0].feature, 'Progressive Hiding')
@@ -75,18 +75,19 @@ for (const video of homepageTutorialVideos()) {
 }
 
 const carouselAt = homepage.indexOf('<tutorial-carousel')
-const practiceAt = homepage.indexOf('class="practice-types"')
+const practiceAt = homepage.indexOf('aria-labelledby="practice-types-title"')
+const howAt = homepage.indexOf('id="how-it-works"')
 const testimonialsAt = homepage.indexOf('<testimonials-carousel')
 const featuresAt = homepage.indexOf('id="features"')
 const faqAt = homepage.indexOf('id="faq"')
-assert.equal(homepage.indexOf('id="how-it-works"'), -1)
 assert.ok(carouselAt > -1 && practiceAt > carouselAt, 'carousel sits above practice types')
+assert.ok(howAt > practiceAt, 'how it works follows practice types')
 if (TESTIMONIALS_SECTION_ENABLED) {
-  assert.ok(featuresAt > practiceAt && testimonialsAt > featuresAt, 'testimonials sit below features')
+  assert.ok(featuresAt > howAt && testimonialsAt > featuresAt, 'testimonials sit below features')
 } else {
-  assert.ok(featuresAt > practiceAt && faqAt > featuresAt, 'FAQ follows features when testimonials are hidden')
+  assert.ok(featuresAt > howAt && faqAt > featuresAt, 'FAQ follows features when testimonials are hidden')
 }
-assert.match(homepage, /components:\s*\{\s*TutorialCarousel,\s*TestimonialsCarousel\s*\}/)
+assert.match(homepage, /components:\s*\{[\s\S]*TutorialCarousel,[\s\S]*TestimonialsCarousel,/)
 
 assert.match(component, /youtubeNoCookieEmbedSrc/)
 const embed = readFileSync(join(root, 'resources/js/scripts/seo/youtubeEmbed.js'), 'utf8')

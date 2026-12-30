@@ -104,6 +104,7 @@
                 >{{ plan.badge }}</span>
                 <span v-if="plan.isCurrent" class="pricing-badge pricing-badge--current">{{ plan.ctaLabel === t('pricingPage.fullAccess') ? plan.ctaLabel : t('pricingPage.currentPlan') }}</span>
               </div>
+              <p v-if="plan.blurb" class="pricing-plan-blurb">{{ plan.blurb }}</p>
             </div>
             <div class="pricing-price-block">
               <div class="pricing-price">
@@ -142,6 +143,7 @@
               >
                 <input type="hidden" name="_token" :value="csrfToken">
                 <input type="hidden" name="plan" :value="plan.checkoutPlan">
+                <input type="hidden" name="confirm" value="1">
                 <button type="submit" class="btn" :class="plan.ctaClass" :disabled="billingBusy">
                   {{ billingBusy ? t('pricingPage.submitting') : plan.ctaLabel }}
                 </button>
@@ -149,22 +151,15 @@
             </div>
             <ul class="pricing-features" :aria-label="plan.name">
               <li
-                v-for="(feature, idx) in plan.features"
+                v-for="(feature, idx) in plan.features.filter((item) => item.included)"
                 :key="`${plan.id}-${idx}`"
-                :class="[
-                  feature.included ? 'is-included' : 'is-excluded',
-                  { 'is-summary': feature.summary },
-                ]"
+                class="is-included"
+                :class="{ 'is-summary': feature.summary }"
               >
                 <span class="pricing-feature-main">
-                  <i
-                    class="bi"
-                    :class="feature.included ? 'bi-check-circle-fill' : 'bi-x-circle-fill'"
-                    aria-hidden="true"
-                  ></i>
-                  <span class="pricing-feature-name">{{ feature.name }}</span>
+                  <i class="bi bi-check2" aria-hidden="true"></i>
+                  <span class="pricing-feature-name">{{ feature.summary ? feature.name : (feature.value ? `${feature.name}: ${feature.value}` : feature.name) }}</span>
                 </span>
-                <span v-if="feature.value" class="pricing-feature-value" :class="{ 'is-highlight': feature.highlight }">{{ feature.value }}</span>
               </li>
             </ul>
           </article>
@@ -354,6 +349,27 @@ export default {
       trackAckeeEvent(ACKEE_EVENTS.UPGRADE_CLICKED);
     }
 
+    function postCheckout(plan) {
+      const form = document.createElement('form');
+      form.method = 'POST';
+      form.action = checkoutFormAction.value;
+      const token = document.createElement('input');
+      token.type = 'hidden';
+      token.name = '_token';
+      token.value = csrfToken.value;
+      const planInput = document.createElement('input');
+      planInput.type = 'hidden';
+      planInput.name = 'plan';
+      planInput.value = plan;
+      const confirmInput = document.createElement('input');
+      confirmInput.type = 'hidden';
+      confirmInput.name = 'confirm';
+      confirmInput.value = '1';
+      form.append(token, planInput, confirmInput);
+      document.body.appendChild(form);
+      form.submit();
+    }
+
     function onBillingSubmit(event) {
       if (event?.target?.getAttribute('action')?.endsWith('/checkout')) {
         trackAckeeEvent(ACKEE_EVENTS.UPGRADE_CLICKED);
@@ -392,7 +408,7 @@ export default {
       window.setTimeout(() => {
         const plan = checkoutPlan('premium');
         trackAckeeEvent(ACKEE_EVENTS.UPGRADE_CLICKED);
-        window.location.assign(`/billing/checkout-preview?plan=${encodeURIComponent(plan)}`);
+        postCheckout(plan);
       }, 0);
     }
 
@@ -646,6 +662,7 @@ export default {
         {
           id: 'free',
           name: t('homepage.free'),
+          blurb: t('pricingPage.planBlurbs.free'),
           cardClass: 'pricing-card--neutral',
           amount: '0',
           period: t('pricingPage.freeForever'),
@@ -661,6 +678,7 @@ export default {
         {
           id: 'premium',
           name: t('pricingPage.premium'),
+          blurb: t('pricingPage.planBlurbs.premium'),
           cardClass: 'pricing-card--featured',
           badge: currentPricingCard === 'premium' ? null : t('pricingPage.recommended'),
           badgeClass: '',
@@ -681,6 +699,7 @@ export default {
         {
           id: 'premium_plus',
           name: t('pricingPage.premiumPlus'),
+          blurb: t('pricingPage.planBlurbs.premiumPlus'),
           cardClass: 'pricing-card--plus',
           badge: plusTrialEligible ? t('pricingPage.trialBadge') : null,
           badgeClass: 'pricing-badge--trial',

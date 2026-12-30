@@ -7,16 +7,19 @@
     </p>
     <template v-else-if="summary">
       <div class="profile-plan__current">
-        <span>{{ t('dashboard.individual_profile.plan_billing') }}</span>
-        <strong>{{ summary.purchased_plan_label }}</strong>
-        <p v-if="summary.effective_plan !== summary.purchased_plan" class="profile-plan__note">
-          {{ t('dashboard.individual_profile.effective_access', { plan: summary.effective_plan_label, source: summary.access_source_label }) }}
-        </p>
-        <p class="profile-plan__note">{{ summary.access_source_label }} · {{ summary.status_label }}</p>
-        <p v-if="summary.price_label" class="profile-plan__note">
-          {{ summary.price_label }}<template v-if="summary.interval_label"> · {{ summary.interval_label }}</template>
-        </p>
-        <p v-if="summary.renewal_label" class="profile-plan__note">{{ summary.renewal_label }}</p>
+        <div class="profile-plan__current-copy">
+          <span>{{ t('dashboard.individual_profile.current_plan') }}</span>
+          <strong>{{ summary.purchased_plan_label }}</strong>
+          <p v-if="summary.effective_plan !== summary.purchased_plan" class="profile-plan__note">
+            {{ t('dashboard.individual_profile.effective_access', { plan: summary.effective_plan_label, source: summary.access_source_label }) }}
+          </p>
+          <p v-if="showStatusNote" class="profile-plan__note">{{ summary.status_label }}</p>
+          <p v-if="summary.price_label" class="profile-plan__note">
+            {{ summary.price_label }}<template v-if="summary.interval_label"> · {{ summary.interval_label }}</template>
+          </p>
+          <p v-else-if="!showStatusNote" class="profile-plan__note">{{ t('dashboard.individual_profile.free_forever') }}</p>
+          <p v-if="showRenewalNote" class="profile-plan__note">{{ summary.renewal_label }}</p>
+        </div>
       </div>
 
       <ul class="profile-plan__usage">
@@ -52,11 +55,24 @@
         >{{ t('dashboard.individual_profile.refund_request') }}</a>
       </div>
 
+      <section v-if="unpaidInvoices.length" class="profile-plan__history profile-plan__history--unpaid" :aria-label="t('dashboard.individual_profile.outstanding_invoices')">
+        <h3>{{ t('dashboard.individual_profile.outstanding_invoices') }}</h3>
+        <p class="profile-plan__note">{{ t('dashboard.individual_profile.outstanding_invoices_hint') }}</p>
+        <ul class="profile-plan__invoices">
+          <li v-for="invoice in unpaidInvoices" :key="invoice.id || `${invoice.date}-${invoice.amount}`">
+            <span>{{ invoice.date }}</span>
+            <strong>{{ invoice.amount }}</strong>
+            <span>{{ invoice.status_label }}</span>
+            <a v-if="invoice.pay_url" :href="invoice.pay_url" target="_blank" rel="noopener noreferrer">{{ t('dashboard.individual_profile.pay_invoice') }}</a>
+          </li>
+        </ul>
+      </section>
+
       <section class="profile-plan__history" :aria-label="t('dashboard.individual_profile.payment_history')">
         <h3>{{ t('dashboard.individual_profile.payment_history') }}</h3>
-        <p v-if="!invoices.length" class="profile-plan__note">{{ t('dashboard.individual_profile.no_invoices') }}</p>
+        <p v-if="!paidInvoices.length" class="profile-plan__note">{{ t('dashboard.individual_profile.no_invoices') }}</p>
         <ul v-else class="profile-plan__invoices">
-          <li v-for="invoice in invoices" :key="invoice.id || `${invoice.date}-${invoice.amount}`">
+          <li v-for="invoice in paidInvoices" :key="invoice.id || `${invoice.date}-${invoice.amount}`">
             <span>{{ invoice.date }}</span>
             <strong>{{ invoice.amount }}</strong>
             <span>{{ invoice.status_label }}</span>
@@ -97,6 +113,25 @@ export default {
     },
     refundEligible() {
       return this.refund?.eligible === true || this.summary?.refund?.eligible === true
+    },
+    showStatusNote() {
+      const status = this.summary?.status_label
+      const plan = this.summary?.purchased_plan_label
+      return Boolean(status) && status !== plan
+    },
+    showRenewalNote() {
+      const renewal = this.summary?.renewal_label
+      if (!renewal) return false
+      if (renewal === this.summary?.status_label) return false
+      if (renewal === this.summary?.price_label) return false
+      if (renewal === this.t('dashboard.individual_profile.free_forever')) return false
+      return true
+    },
+    unpaidInvoices() {
+      return this.invoices.filter((invoice) => invoice.status === 'open' || invoice.pay_url)
+    },
+    paidInvoices() {
+      return this.invoices.filter((invoice) => invoice.status !== 'open' && !invoice.pay_url)
     },
     meters() {
       const usage = this.summary?.usage || {}

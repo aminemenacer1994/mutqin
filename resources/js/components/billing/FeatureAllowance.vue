@@ -2,7 +2,7 @@
   <div
     v-if="usage"
     class="feature-allowance"
-    :class="stateClass"
+    :class="[stateClass, { 'is-saves': countStyle === 'saves' }]"
     :data-theme="theme || null"
     role="status"
   >
@@ -100,7 +100,8 @@ export default {
         return this.t(key, { remaining, limit })
       }
       if (this.countStyle === 'saves') {
-        return this.t('toasts.billingAllowance.savesLeft', { remaining, limit })
+        const key = remaining === 1 ? 'toasts.billingAllowance.savesLeftOne' : 'toasts.billingAllowance.savesLeft'
+        return this.t(key, { remaining, limit })
       }
       if (this.countStyle === 'capacity') {
         return this.t('toasts.billingAllowance.sessionCapacity', { used: Math.max(0, limit - remaining), max: limit })
@@ -146,6 +147,26 @@ export default {
 .feature-allowance.is-normal {
   opacity: 0.92;
 }
+.feature-allowance.is-saves {
+  display: flex;
+  width: 100%;
+  margin-top: 0.35rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid color-mix(in srgb, #1f6b4a 22%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, #1f6b4a 10%, #fff);
+  color: #16382f;
+  font-size: 0.86rem;
+  font-weight: 650;
+  line-height: 1.4;
+  opacity: 1;
+}
+.feature-allowance.is-saves.is-warning,
+.feature-allowance.is-saves.is-blocked {
+  border-color: color-mix(in srgb, #8a5a12 28%, transparent);
+  background: color-mix(in srgb, #c9892d 14%, #fff);
+  color: #6a4310;
+}
 .feature-allowance__reset {
   opacity: 0.85;
 }
@@ -168,5 +189,16 @@ export default {
 }
 [data-theme="dark"] .feature-allowance.is-blocked {
   color: #f0b4b4;
+}
+[data-theme="dark"] .feature-allowance.is-saves {
+  border-color: color-mix(in srgb, #d7ebe0 22%, transparent);
+  background: color-mix(in srgb, #1f6b4a 28%, #10241e);
+  color: #e7f4ec;
+}
+[data-theme="dark"] .feature-allowance.is-saves.is-warning,
+[data-theme="dark"] .feature-allowance.is-saves.is-blocked {
+  border-color: color-mix(in srgb, #e6c27a 28%, transparent);
+  background: color-mix(in srgb, #c9892d 22%, #10241e);
+  color: #f3ddb0;
 }
 </style>

@@ -172,7 +172,7 @@
                                 <strong>{{ $subscriptionSummary['plan_label'] }}</strong>
                                 @if (! empty($subscriptionSummary['effective_plan']) && ($subscriptionSummary['effective_plan'] ?? '') !== ($subscriptionSummary['purchased_plan'] ?? ''))
                                     <p>{{ __('profile.effective_access', ['plan' => $subscriptionSummary['effective_plan_label'], 'source' => $subscriptionSummary['access_source_label']]) }}</p>
-                                @elseif (! empty($subscriptionSummary['access_source_label']))
+                                @elseif (! empty($subscriptionSummary['access_source_label']) && $subscriptionSummary['access_source_label'] !== __('profile.current_plan') && $subscriptionSummary['access_source_label'] !== __('billing.access_source_plan'))
                                     <p>{{ $subscriptionSummary['access_source_label'] }}</p>
                                 @endif
                                 @if ($subscriptionSummary['show_price'])
@@ -230,9 +230,25 @@
                         @endif
 
                         @unless ($subscriptionSummary['is_super_admin'])
-                            @if (count($billingInvoices) > 0)
+                            @php
+                                $unpaidInvoices = collect($billingInvoices)->filter(fn ($invoice) => ($invoice['status'] ?? '') === 'open');
+                                $paidInvoices = collect($billingInvoices)->reject(fn ($invoice) => ($invoice['status'] ?? '') === 'open');
+                            @endphp
+                            @if ($unpaidInvoices->isNotEmpty())
+                                <h3 class="profile-subscription-subhead">{{ __('profile.outstanding_invoices') }}</h3>
+                                <p class="profile-subscription-note">{{ __('profile.outstanding_invoices_hint') }}</p>
+                                @foreach ($unpaidInvoices as $invoice)
+                                    <p class="profile-subscription-note">
+                                        {{ $invoice['date'] }} · {{ $invoice['amount'] }} · {{ $invoice['status_label'] }}
+                                        @if (! empty($invoice['pay_url']))
+                                            <a href="{{ $invoice['pay_url'] }}" target="_blank" rel="noopener noreferrer">{{ __('profile.pay_invoice') }}</a>
+                                        @endif
+                                    </p>
+                                @endforeach
+                            @endif
+                            @if ($paidInvoices->isNotEmpty())
                                 <h3 class="profile-subscription-subhead">{{ __('profile.payment_history') }}</h3>
-                                @foreach ($billingInvoices as $invoice)
+                                @foreach ($paidInvoices as $invoice)
                                     <p class="profile-subscription-note">
                                         {{ $invoice['date'] }} · {{ $invoice['amount'] }} · {{ $invoice['status_label'] }}
                                         @if ($invoice['receipt_url'])
@@ -243,6 +259,9 @@
                                         @endif
                                     </p>
                                 @endforeach
+                            @elseif ($unpaidInvoices->isEmpty())
+                                <h3 class="profile-subscription-subhead">{{ __('profile.payment_history') }}</h3>
+                                <p class="profile-subscription-note">{{ __('profile.no_payments') }}</p>
                             @endif
                             <div class="profile-subscription-actions">
                                 @if (($subscriptionSummary['plan_action'] ?? null) === 'view_plans')

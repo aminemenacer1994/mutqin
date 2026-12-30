@@ -123,6 +123,7 @@ const cadence = resolvePricingCta({
   labels: { changeInterval: 'Change billing interval', manage: 'Manage billing', current: 'Current plan' },
 })
 assert.equal(cadence.ctaLabel, 'Change billing interval')
-assert.match(cadence.ctaHref, /premium_yearly/)
+assert.equal(cadence.ctaType, 'checkout')
+assert.equal(cadence.checkoutPlan, 'premium_yearly')
 
 console.log('billing tests passed')

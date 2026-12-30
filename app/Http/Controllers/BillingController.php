@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Services\Billing\BillingRefundService;
 use App\Services\Billing\CheckoutConfirmationPresenter;
-use App\Services\Billing\PlanChangePreview;
 use App\Services\Billing\StripeSubscriptionSync;
 use App\Services\Billing\StripeWebhookInbox;
 use App\Services\Billing\SubscriptionPlanChange;
@@ -44,44 +43,8 @@ class BillingController extends Controller
             'plan' => ['required', 'string', Rule::in(array_keys($this->purchasablePlans()))],
         ])['plan'];
 
-        if ($this->hasOpenPaidPlan($user) || $this->stripeCustomerHasOpenSubscription($user)) {
-            if ($this->shouldChangeExistingPlan($user, $planKey)) {
-                return redirect()->route('billing.plan-change', ['plan' => $planKey]);
-            }
-
-            return redirect()->route('pricing');
-        }
-
-        $plan = config("billing.plans.$planKey");
-        $catalogue = app(Catalogue::class);
-        $canonical = str_starts_with($planKey, 'premium_plus') || str_starts_with($planKey, 'pro_') ? 'premium_plus' : 'premium';
-        $interval = (string) ($plan['interval'] ?? 'month');
-        $lifetime = $interval === 'lifetime' || str_contains($planKey, 'lifetime');
-        $display = $lifetime
-            ? null
-            : ($catalogue->uiPayload()['plans'][$canonical]['prices'][$interval === 'year' ? 'year' : 'month'] ?? null);
-        $amount = $lifetime
-            ? (config('billing.currency_symbol', '£').($plan['display_amount'] ?? ''))
-            : (is_array($display) ? $display['formatted'] : (config('billing.currency_symbol', '£').($plan['display_amount'] ?? '')));
-        $trialDays = (int) ($plan['trial_days'] ?? 0);
-        $offerTrial = ! $lifetime && $trialDays > 0 && TrialEligibility::eligible($user) && app(\App\Services\Billing\BillingSummaryPresenter::class)->trialOperational();
-        $chargeAt = $offerTrial ? now()->addDays($trialDays) : now();
-
         return view('billing.checkout-preview', [
             'planKey' => $planKey,
-            'planLabel' => $canonical === 'premium_plus' ? __('billing.premium_plus') : __('billing.premium'),
-            'interval' => $lifetime ? 'lifetime' : $interval,
-            'intervalLabel' => $lifetime
-                ? __('billing.confirmation_frequency_once')
-                : ($interval === 'year' ? __('billing.confirmation_frequency_yearly') : __('billing.confirmation_frequency_monthly')),
-            'amount' => $amount,
-            'offerTrial' => $offerTrial,
-            'trialDays' => $offerTrial ? $trialDays : 0,
-            'chargeAt' => $chargeAt,
-            'paymentMethodRequired' => true,
-            'amountDueNow' => $offerTrial
-                ? (config('billing.currency_symbol', '£').'0.00')
-                : $amount,
         ]);
     }
 
@@ -116,10 +79,6 @@ class BillingController extends Controller
 
         if ($this->hasOpenPaidPlan($user) || $this->stripeCustomerHasOpenSubscription($user)) {
             if ($this->shouldChangeExistingPlan($user, $planKey)) {
-                if (! $request->boolean('confirm')) {
-                    return redirect()->route('billing.plan-change', ['plan' => $planKey]);
-                }
-
                 return $this->changeExistingPlan($user, $planKey);
             }
 
@@ -226,27 +185,7 @@ class BillingController extends Controller
             'plan' => ['required', 'string', Rule::in(array_keys($this->purchasablePlans()))],
         ])['plan'];
 
-        if (! $this->shouldChangeExistingPlan($user, $planKey)) {
-            return redirect()->route('pricing');
-        }
-
-        try {
-            $preview = app(PlanChangePreview::class)->preview($user, $planKey);
-        } catch (\Throwable $e) {
-            MutqinLog::warning('billing.plan_change.preview_failed', [
-                'user_id' => $user->id,
-                'plan' => $planKey,
-                'message' => $e->getMessage(),
-            ]);
-
-            return redirect()->to(route('profile.show').'#subscription')
-                ->with('billing_error', __('billing.stripe_unavailable'));
-        }
-
-        return view('billing.plan-change', [
-            'preview' => $preview,
-            'planKey' => $planKey,
-        ]);
+        return redirect()->route('pricing', ['plan' => $planKey]);
     }
 
     public function confirmPlanChange(Request $request)

@@ -46,7 +46,7 @@ class MarketingHostPolicyTest extends TestCase
             ->assertSee('window.mutqinRestrictMarketingHost = false', false)
             ->assertSee('<homepage', false)
             ->assertSee('Available now', false)
-            ->assertSee('Start 10-minute session', false)
+            ->assertSee('Start session', false)
             ->assertDontSee('Early access:', false)
             ->assertDontSee('Join the waiting list', false)
             ->assertSee('id="primaryNavbar"', false)

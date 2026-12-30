@@ -331,14 +331,8 @@ class BillingLifecyclePhase3Test extends TestCase
         });
 
         $this->actingAs($user)
-            ->post(route('checkout'), ['plan' => 'premium_plus_monthly'])
-            ->assertRedirect(route('billing.plan-change', ['plan' => 'premium_plus_monthly']));
-
-        $this->actingAs($user)
             ->get(route('billing.plan-change', ['plan' => 'premium_plus_monthly']))
-            ->assertOk()
-            ->assertSee('£1.50', false)
-            ->assertSee(__('billing.plan_change_confirm'), false);
+            ->assertRedirect(route('pricing', ['plan' => 'premium_plus_monthly']));
 
         $this->assertSame('premium', $user->fresh()->subscription_tier);
         Http::assertNotSent(fn ($request) => $request->method() === 'POST' && str_contains($request->url(), '/subscriptions/sub_preview'));
@@ -379,9 +373,7 @@ class BillingLifecyclePhase3Test extends TestCase
 
         $this->actingAs($user)
             ->get(route('billing.plan-change', ['plan' => 'premium_monthly']))
-            ->assertOk()
-            ->assertSee(__('billing.plan_change_downgrade'), false)
-            ->assertSee(__('billing.downgrade_restriction_note'), false);
+            ->assertRedirect(route('pricing', ['plan' => 'premium_monthly']));
 
         $this->assertSame('pro', $user->fresh()->subscription_tier);
         $this->assertDatabaseHas('memorisation_progress', ['id' => $progress->id]);

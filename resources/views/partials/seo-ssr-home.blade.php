@@ -4,9 +4,9 @@
     <p>Listen, repeat, and recite a short passage. Then come back and revise it.</p>
     <p>Memorise, revise, and use optional AI Recite. Mutqin is a Quran memorisation app for Hifz — for beginners and anyone returning.</p>
     <p>
-        <a href="/register?intent=first">Start 10-minute session</a>
+        <a href="/register?intent=first">Start session</a>
         ·
-        <a href="/memorisation/demo">Try a sample session</a>
+        <a href="/memorisation/demo">Try a sample</a>
         ·
         <a href="/register?intent=first">Start Memorising — Free</a>
     </p>

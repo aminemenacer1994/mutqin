@@ -10595,8 +10595,8 @@ export default {
     },
 
     stackedQpcWordSizePx() {
-      const measure = 32
-      return `${Math.max(13, Math.round(measure * this.qpcMadaniFontScale))}px`
+      const measure = 36
+      return `${Math.max(14, Math.round(measure * this.qpcMadaniFontScale))}px`
     },
 
     collapsedPlayerTitle() {

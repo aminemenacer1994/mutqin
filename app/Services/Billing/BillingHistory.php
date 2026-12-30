@@ -14,7 +14,7 @@ final class BillingHistory
     public function __construct(private readonly StripeApi $stripe) {}
 
     /**
-     * @return list<array{id: string, date: string, amount: string, status_label: string, receipt_url: string|null, invoice_url: string|null}>
+     * @return list<array{id: string, date: string, amount: string, status: string, status_label: string, receipt_url: string|null, invoice_url: string|null, pay_url: string|null}>
      */
     public function invoices(User $user): array
     {
@@ -42,13 +42,17 @@ final class BillingHistory
                 continue;
             }
 
+            $status = (string) ($invoice['status'] ?? '');
+            $hosted = $this->url($invoice['hosted_invoice_url'] ?? null);
             $rows[] = [
                 'id' => (string) ($invoice['id'] ?? ''),
                 'date' => $this->date($invoice['created'] ?? null),
                 'amount' => $this->amount($invoice),
-                'status_label' => $this->statusLabel((string) ($invoice['status'] ?? '')),
-                'receipt_url' => $this->url($invoice['hosted_invoice_url'] ?? null),
+                'status' => $status,
+                'status_label' => $this->statusLabel($status),
+                'receipt_url' => $hosted,
                 'invoice_url' => $this->url($invoice['invoice_pdf'] ?? null),
+                'pay_url' => $status === 'open' ? $hosted : null,
             ];
         }
 

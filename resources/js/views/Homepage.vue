@@ -456,30 +456,20 @@
             </div>
           </figure>
 
-          <div class="how__paths">
-            <article
-              v-for="path in howAccessPaths"
-              :key="path.id"
-              class="how__path"
-            >
-              <ol class="how__flow" :aria-label="path.ariaLabel">
-                <li class="how__flow-step how__flow-step--start">{{ path.start }}</li>
-                <li class="how__flow-arrow" aria-hidden="true"><i class="bi bi-arrow-right"></i></li>
-                <li class="how__flow-step how__flow-step--end">{{ path.end }}</li>
-              </ol>
-              <p class="how__path-body">{{ path.body }}</p>
-              <a
-                :href="path.href"
-                class="btn"
-                :class="path.primary ? 'btn--primary' : 'btn--secondary'"
-                :data-public-register="path.register ? '1' : null"
-                @click="path.onClick"
-              >
-                {{ path.cta }}
-              </a>
-            </article>
-          </div>
+          <ol class="how__steps">
+            <li v-for="(step, idx) in howSteps" :key="step.id" class="how__step">
+              <span class="how__step-index" aria-hidden="true">{{ idx + 1 }}</span>
+              <div>
+                <h3>{{ step.title }}</h3>
+                <p>{{ step.body }}</p>
+              </div>
+            </li>
+          </ol>
         </div>
+        <p class="how__login-hint">
+          {{ t('homepage.how.loginHint') }}
+          <a href="/login">{{ t('homepage.how.loginCta') }}</a>
+        </p>
 
         <div class="how__cta hero__actions" data-reveal>
           <a
@@ -1339,33 +1329,23 @@ export default {
       }
     };
 
-    const howAccessPaths = computed(() => {
+    const howSteps = computed(() => {
       void locale.value;
-      const platform = t('homepage.how.platformLabel');
       return [
         {
-          id: 'register',
-          start: t('homepage.how.paths.register.start'),
-          end: platform,
-          body: t('homepage.how.paths.register.body'),
-          cta: t('homepage.how.paths.register.cta'),
-          href: publicRegisterHref({ intent: 'first' }),
-          primary: true,
-          register: true,
-          ariaLabel: `${t('homepage.how.paths.register.start')} → ${platform}`,
-          onClick: onPrimaryCtaClick,
+          id: 'account',
+          title: t('homepage.how.steps.account.title'),
+          body: t('homepage.how.steps.account.body'),
         },
         {
-          id: 'login',
-          start: t('homepage.how.paths.login.start'),
-          end: platform,
-          body: t('homepage.how.paths.login.body'),
-          cta: t('homepage.how.paths.login.cta'),
-          href: '/login',
-          primary: false,
-          register: false,
-          ariaLabel: `${t('homepage.how.paths.login.start')} → ${platform}`,
-          onClick: undefined,
+          id: 'range',
+          title: t('homepage.how.steps.range.title'),
+          body: t('homepage.how.steps.range.body'),
+        },
+        {
+          id: 'practise',
+          title: t('homepage.how.steps.practise.title'),
+          body: t('homepage.how.steps.practise.body'),
         },
       ];
     });
@@ -1443,7 +1423,7 @@ export default {
       practiceModes,
       features,
       faqItems,
-      howAccessPaths,
+      howSteps,
       contactForm,
       contactErrors,
       contactStatus,
