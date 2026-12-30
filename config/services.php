@@ -143,17 +143,33 @@ return [
         ),
     ],
 
-    'stripe' => [
-        'publishable_key' => env('STRIPE_PUBLISHABLE_KEY'),
-        'secret_key' => env('STRIPE_SECRET_KEY'),
-        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
-        // Optional Customer Portal configuration that only offers the public Pro price.
-        'portal_configuration' => env('STRIPE_PORTAL_CONFIGURATION_ID'),
-        // Optional. When set, Connect-style event.account values must match.
-        'account_id' => env('STRIPE_ACCOUNT_ID'),
-        // Derived from secret key prefix — swap sk_test_ for sk_live_ in .env for production charges.
-        'livemode' => str_starts_with(trim((string) env('STRIPE_SECRET_KEY', '')), 'sk_live_'),
-    ],
+    'stripe' => (static function (): array {
+        $billingSandboxCheckout = filter_var(env('BILLING_SANDBOX_CHECKOUT', false), FILTER_VALIDATE_BOOL);
+        $secret = $billingSandboxCheckout
+            ? trim((string) env('STRIPE_SANDBOX_SECRET_KEY', ''))
+            : trim((string) env('STRIPE_SECRET_KEY', ''));
+        $publishable = $billingSandboxCheckout
+            ? trim((string) (env('STRIPE_SANDBOX_PUBLISHABLE_KEY') ?: env('STRIPE_PUBLISHABLE_KEY')))
+            : trim((string) env('STRIPE_PUBLISHABLE_KEY'));
+        $webhookSecret = $billingSandboxCheckout
+            ? trim((string) (env('STRIPE_SANDBOX_WEBHOOK_SECRET') ?: env('STRIPE_WEBHOOK_SECRET')))
+            : trim((string) env('STRIPE_WEBHOOK_SECRET'));
+
+        return [
+            'publishable_key' => $publishable !== '' ? $publishable : env('STRIPE_PUBLISHABLE_KEY'),
+            'secret_key' => $secret !== '' ? $secret : env('STRIPE_SECRET_KEY'),
+            'webhook_secret' => $webhookSecret,
+            // Optional Customer Portal configuration that only offers the public Pro price.
+            'portal_configuration' => $billingSandboxCheckout
+                ? (env('STRIPE_SANDBOX_PORTAL_CONFIGURATION_ID') ?: env('STRIPE_PORTAL_CONFIGURATION_ID'))
+                : env('STRIPE_PORTAL_CONFIGURATION_ID'),
+            // Optional. When set, Connect-style event.account values must match.
+            'account_id' => env('STRIPE_ACCOUNT_ID'),
+            'billing_sandbox_checkout' => $billingSandboxCheckout,
+            // Derived from the active secret key prefix for this process.
+            'livemode' => str_starts_with($secret, 'sk_live_'),
+        ];
+    })(),
 
     'pexels' => [
         'api_key' => trim((string) env('PEXELS_API_KEY', '')),

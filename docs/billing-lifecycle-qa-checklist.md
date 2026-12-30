@@ -20,6 +20,8 @@ This checklist was merged from two independent drafts: a lifecycle-first runbook
 
 Live `mutqin.ai` / `app.mutqin.ai` may be inspected only with `--mode=live-readonly`. Live charges need `live-canary` approval.
 
+**Local sandbox Checkout** (sections 3–9): use `docs/billing-sandbox-local-setup.md` — `BILLING_SANDBOX_CHECKOUT=true` and `STRIPE_SANDBOX_SECRET_KEY`, then `scripts/billing/serve-billing-sandbox.sh` on port **8001**.
+
 ## 1. Pricing
 
 - [ ] `/pricing` shows Free, Premium, Premium Plus.

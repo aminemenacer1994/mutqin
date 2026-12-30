@@ -17,7 +17,11 @@ $premiumPlusYearlyPence = (int) $catalog['plans']['premium_plus']['prices']['yea
 $premiumPlusLifetimePence = (int) $catalog['plans']['premium_plus']['prices']['lifetime'];
 // Premium Plus trial length is the catalog value (exactly 7 days), not an env override.
 $premiumPlusTrialDays = max(0, (int) $catalog['plans']['premium_plus']['trial_days']);
-$stripeLive = str_starts_with(trim((string) env('STRIPE_SECRET_KEY', '')), 'sk_live_');
+$billingSandboxCheckout = filter_var(env('BILLING_SANDBOX_CHECKOUT', false), FILTER_VALIDATE_BOOL);
+$stripeSecretForCheckout = $billingSandboxCheckout
+    ? trim((string) env('STRIPE_SANDBOX_SECRET_KEY', ''))
+    : trim((string) env('STRIPE_SECRET_KEY', ''));
+$stripeLive = str_starts_with($stripeSecretForCheckout, 'sk_live_');
 $testCheckoutPrices = [
     'premium_monthly' => 'price_1UsBibKHwZ9fhmRp6VtMLyKK',
     'premium_yearly' => 'price_1UsBibKHwZ9fhmRpfRtd6Fbw',
@@ -38,6 +42,9 @@ return [
     'annual_billing_enabled' => $annualEnabled,
     'lifetime_billing_enabled' => $lifetimeEnabled,
     'payment_grace_days' => max(0, (int) env('BILLING_PAYMENT_GRACE_DAYS', 0)),
+    // Self-serve refund window for the latest paid subscription invoice.
+    // Lifetime refunds stay unresolved and are not offered here.
+    'refund_window_days' => max(0, (int) env('BILLING_REFUND_WINDOW_DAYS', 14)),
     // Estimate for the admin cost card. Not an invoice and not charged to learners.
     'estimated_ai_check_cost_pence' => max(0, (int) env('BILLING_AI_CHECK_COST_PENCE', 2)),
     'verify_price_on_checkout' => filter_var(env('BILLING_VERIFY_PRICE_ON_CHECKOUT', true), FILTER_VALIDATE_BOOL),

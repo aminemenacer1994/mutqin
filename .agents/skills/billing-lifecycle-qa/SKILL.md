@@ -12,7 +12,7 @@ description: >-
 
 Follow this skill whenever the task is to prove a learner can pay, cancel, refund, or otherwise change a Premium or Premium Plus plan.
 
-Read [reference.md](reference.md) for the case matrix, price IDs, and expected Stripe/app outcomes. The human-readable run sheet is `docs/billing-lifecycle-qa-checklist.md`. Capability expected values stay in `tests/Fixtures/Billing/Phase9ExpectedAccess.php`. Mode guards stay in `docs/billing-qa-agent.md`.
+Read [reference.md](reference.md) for the case matrix, price IDs, and expected Stripe/app outcomes. The human-readable run sheet is `docs/billing-lifecycle-qa-checklist.md`. Local hosted Checkout setup: `docs/billing-sandbox-local-setup.md`. Capability expected values stay in `tests/Fixtures/Billing/Phase9ExpectedAccess.php`. Mode guards stay in `docs/billing-qa-agent.md`.
 
 ## Hard stops
 
