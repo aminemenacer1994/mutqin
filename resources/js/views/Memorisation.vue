@@ -1334,6 +1334,11 @@
                   </span>
                   <span class="plan-choice__go" aria-hidden="true"><i class="bi bi-chevron-right"></i></span>
                 </button>
+                <div class="plan-choice-more">
+                  <button type="button" class="plan-choice-more__btn" @click="openSavedSessionsPanel">
+                    {{ t('memorisation.firstRun.openSavedSessions') }}
+                  </button>
+                </div>
               </div>
               <div
                 class="workspace-empty-card workspace-empty-card--choice workspace-empty-card--plans"
@@ -1381,6 +1386,7 @@
                 >
                   <span class="plan-voice-divider__label">{{ t('memorisation.sessionGoal.planVoiceOr') }}</span>
                 </div>
+                <p v-if="isFirstRunFlowActive" class="plan-choice-head__intro">{{ t('memorisation.firstRun.chooserHint') }}</p>
                 <div class="plan-choice-grid" role="group" :aria-label="t('memorisation.sessionGoal.label')">
                   <button
                     v-for="goal in sessionGoalOptions"
@@ -1399,6 +1405,25 @@
                       <span class="plan-choice__desc plan-choice__desc--short">{{ goal.hint }}</span>
                     </span>
                     <span class="plan-choice__go" aria-hidden="true"><i class="bi bi-chevron-right"></i></span>
+                  </button>
+                </div>
+                <div v-if="isFirstRunFlowActive" class="plan-choice-more">
+                  <button type="button" class="plan-choice-more__btn" @click="openOnboardingFromTopMenu">
+                    {{ t('memorisation.firstRun.takeTour') }}
+                  </button>
+                </div>
+                <div v-else class="plan-choice-more plan-choice-more--shortcuts">
+                  <button type="button" class="plan-choice-more__btn" @click="openSetupForGoal('test')">
+                    {{ t('memorisation.firstRun.shortcutAiRecite') }}
+                  </button>
+                  <button type="button" class="plan-choice-more__btn" @click="startProgressiveHidingShortcut">
+                    {{ t('memorisation.firstRun.shortcutHiding') }}
+                  </button>
+                  <button type="button" class="plan-choice-more__btn" @click="openHifzPlanModal">
+                    {{ t('memorisation.firstRun.shortcutHifz') }}
+                  </button>
+                  <button type="button" class="plan-choice-more__btn" @click="openSavedSessionsPanel">
+                    {{ t('memorisation.firstRun.openSavedSessions') }}
                   </button>
                 </div>
               </div>
@@ -1821,7 +1846,7 @@
                   </div>
                   <div class="verse-actions" dir="ltr">
                     <button class="verse-inline-action-btn verse-inline-download-btn" type="button"
-                      :class="`is-${offlineAyahState(verse)}`"
+                      :class="[`is-${offlineAyahState(verse)}`, { 'is-locked': !offlineAudioDownloadAllowed() && offlineAyahState(verse) === 'idle' }]"
                       @click.stop="downloadVerseAudio(verse)"
                       :title="offlineAyahLabel(verse)"
                       :aria-label="offlineAyahLabel(verse)">
@@ -3207,9 +3232,14 @@
                     @action="openNewSessionSetup"
                   />
                 </div>
-                <button type="button" class="analytics-toggle-btn" @click="openAdvancedMetricsModal">
-                  <i class="bi bi-plus-circle"></i>
-                  <span>{{ t('memorisation.show_advanced_metrics') }}</span>
+                <button
+                  type="button"
+                  class="analytics-toggle-btn"
+                  :class="{ 'is-locked': !canUseAdvancedInsights }"
+                  @click="openAdvancedMetricsModal"
+                >
+                  <i class="bi" :class="canUseAdvancedInsights ? 'bi-plus-circle' : 'bi-lock-fill'"></i>
+                  <span>{{ canUseAdvancedInsights ? t('memorisation.show_advanced_metrics') : t('memorisation.advanced_metrics_locked') }}</span>
                 </button>
               </div>
             </div>
@@ -3994,6 +4024,9 @@
       :show-back-to-progress="showProgressExitCta"
       :back-to-progress-label="translateOrFallback('memorisation.back_to_progress', 'Check progress')"
       :progress-href="progressPageUrl"
+      :weak-areas-locked-title="translateOrFallback('memorisation.workspaceRecite.weakAreasLockedTitle', 'Identify weak ayahs')"
+      :weak-areas-locked-body="t('dashboard.individual_progress.weak_locked')"
+      :upgrade-cta-label="t('dashboard.advanced_analytics.upgrade_cta')"
       @close="closeWorkspaceReciteAnalysis"
       @try-again="retryWorkspaceAiRecite"
       @retry-save="retryWorkspaceReciteSaveInBackground"
@@ -4940,6 +4973,14 @@
               >
                 {{ t('memorisation.sessionGoal.feedbackPrompt') }}
               </button>
+              <button
+                v-if="showSessionFeedbackPrompt"
+                type="button"
+                class="post-session-simple__feedback"
+                @click="openSessionDesignFeedback"
+              >
+                {{ t('memorisation.sessionGoal.designFeedbackPrompt') }}
+              </button>
               <a
                 v-if="showPostSessionReferralInvite"
                 class="post-session-simple__feedback post-session-simple__referral-invite"
@@ -5405,6 +5446,7 @@
         <p class="quran-search-hint" :class="{ warning: quranSearchQuery && quranSearchWordCount < 3 }">
           {{ t('memorisation.enter_a_minimum_of_3_words_results_match_the_same_') }}
         </p>
+        <p v-if="findAyahRemainingLabel" class="quran-search-hint">{{ findAyahRemainingLabel }}</p>
 
         <div class="quran-search-controls">
           <div class="quran-search-filter-grid">

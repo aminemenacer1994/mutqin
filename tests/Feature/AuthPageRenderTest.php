@@ -174,11 +174,12 @@ class AuthPageRenderTest extends TestCase
             ->assertSee(__('ui.auth_register_heading'))
             ->assertDontSee('auth-offer', false)
             ->assertSee(__('ui.continue_google'))
-            ->assertSee('data-show-purpose="1"', false)
             ->assertSee('id="account-role-individual"', false)
-            ->assertSee('data-register-step="purpose"', false)
+            ->assertDontSee('data-register-step="purpose"', false)
+            ->assertDontSee('data-register-continue', false)
+            ->assertDontSee(__('ui.auth_register_step', ['current' => 1, 'total' => 2]), false)
             ->assertDontSee('name="organisation_type"', false)
-            ->assertSee(__('ui.continue_btn'));
+            ->assertSee(__('ui.create_account'));
     }
 
     public function test_register_page_keeps_purpose_step_in_production(): void
@@ -190,10 +191,9 @@ class AuthPageRenderTest extends TestCase
         $this->get(route('register'))
             ->assertOk()
             ->assertSee(__('ui.auth_register_heading'))
-            ->assertSee('data-show-purpose="1"', false)
             ->assertSee('id="account-role-teacher"', false)
             ->assertSee('id="account-role-label"', false)
-            ->assertSee('data-register-continue', false);
+            ->assertDontSee('data-register-continue', false);
     }
 
     public function test_register_field_spacing_lives_in_compiled_auth_styles(): void

@@ -45,8 +45,8 @@ class MarketingHostPolicyTest extends TestCase
             ->assertOk()
             ->assertSee('window.mutqinRestrictMarketingHost = false', false)
             ->assertSee('<homepage', false)
-            ->assertSee('Available now:', false)
-            ->assertSee('Start your first session', false)
+            ->assertSee('Available now', false)
+            ->assertSee('Start 10-minute session', false)
             ->assertDontSee('Early access:', false)
             ->assertDontSee('Join the waiting list', false)
             ->assertSee('id="primaryNavbar"', false)
@@ -70,7 +70,7 @@ class MarketingHostPolicyTest extends TestCase
             ->assertNotFound();
 
         $this->getOnMarketingHost('/waiting-list')
-            ->assertRedirect('/');
+            ->assertRedirect('/register?intent=first');
     }
 
     public function test_marketing_host_admin_waiting_list_stays_on_mutqin_ai(): void

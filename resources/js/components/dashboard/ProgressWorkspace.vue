@@ -12,15 +12,10 @@
       </a>
       <p v-if="tab !== 'learning'" class="pw-exit__title">{{ activeTabLabel }}</p>
     </nav>
-    <header class="pw-heading">
-      <div>
-        <span class="pw-kicker">{{ w('your_space') }}</span>
-        <h1>{{ t('dashboard.jump_progress') }}</h1>
-        <p>{{ w('intro') }}</p>
-      </div>
-      <button class="pw-button pw-button--quiet pw-export" type="button" :disabled="downloadBusy || !payload" @click="$emit('download')">
+    <header v-if="tab === 'learning'" class="pw-heading pw-heading--export-only">
+      <button class="pw-button pw-button--quiet pw-export" type="button" :aria-label="w('export_pdf')" :disabled="downloadBusy || !payload" @click="$emit('download')">
         <i class="bi" :class="downloadBusy ? 'bi-hourglass-split' : 'bi-download'" aria-hidden="true"></i>
-        <span>{{ downloadBusy ? t('common.loading') : w('export_pdf') }}</span>
+        <span class="pw-sr-only">{{ downloadBusy ? t('common.loading') : w('export_pdf') }}</span>
       </button>
     </header>
     <p v-if="downloadError" class="pw-message pw-message--error" role="alert">{{ downloadError }}</p>
@@ -58,6 +53,31 @@
             </div>
           </dl>
         </section>
+        <section class="pw-retention" :aria-label="w('todays_focus')">
+          <div class="pw-retention__stat">
+            <span>{{ w('streak') }}</span>
+            <strong>{{ formatNumber(retention.streak_days || 0) }}</strong>
+          </div>
+          <div class="pw-retention__stat">
+            <span>{{ w('todays_focus') }}</span>
+            <strong>{{ retention.todays_focus?.detail || w('retention_empty') }}</strong>
+          </div>
+          <div class="pw-retention__stat">
+            <span>{{ w('upcoming_review') }}</span>
+            <strong>{{ retention.upcoming_review?.label || retention.upcoming_review?.surah_name || '—' }}</strong>
+          </div>
+          <div class="pw-retention__stat">
+            <span>{{ w('incomplete_session') }}</span>
+            <strong>{{ retention.incomplete_session?.label || retention.incomplete_session?.surah_name || '—' }}</strong>
+          </div>
+        </section>
+        <nav class="pw-shortcuts" :aria-label="w('next_practice')">
+          <a v-if="retention.incomplete_session?.href" class="pw-text-button" :href="retention.incomplete_session.href">{{ w('resume_unfinished') }}</a>
+          <a class="pw-text-button" :href="retention.saved_href || '/memorisation?panel=saved'">{{ w('open_saved') }}</a>
+          <a class="pw-text-button" :href="retention.ai_recite_href || ai.start_href">{{ w('ai_recite') }}</a>
+          <a class="pw-text-button" :href="retention.progressive_hiding_href || '/memorisation?setup=1&technique=blur&goal=memorise'">{{ w('progressive_hiding') }}</a>
+          <a class="pw-text-button" :href="retention.hifz_plan_href || '/memorisation?panel=hifz'">{{ w('hifz_plan') }}</a>
+        </nav>
         <section class="pw-hero" :aria-label="w('next_practice')">
           <div class="pw-hero__main">
             <span class="pw-hero__eyebrow">
@@ -234,7 +254,6 @@
                 <div class="pw-detail-actions">
                   <button v-if="item.attempt_id" type="button" class="pw-text-button" @click="$emit('open-attempt', item.attempt_id)">{{ w('open_check') }}<i class="bi bi-arrow-up-right" aria-hidden="true"></i>
                   </button>
-                  <a v-if="item.href_retest" class="pw-text-button" :href="item.href_retest">{{ p('retest') }}</a>
                 </div>
               </details>
             </li>
@@ -420,6 +439,7 @@ export default {
     revision() { return this.payload?.revision || {} },
     ai() { return this.payload?.ai || {} },
     overview() { return this.payload?.overview || {} },
+    retention() { return this.payload?.retention || {} },
     surahs() { return this.memorisation.surahs || [] },
     completedSurahs() { return this.surahs.filter(this.isComplete).length },
     numberFormatter() { return new Intl.NumberFormat(this.formatterLocale || undefined, { maximumFractionDigits: 0 }) },

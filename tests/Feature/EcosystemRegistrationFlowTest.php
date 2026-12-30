@@ -31,19 +31,18 @@ class EcosystemRegistrationFlowTest extends TestCase
     {
         $this->get(route('register'))
             ->assertOk()
-            ->assertSee('data-show-purpose="1"', false)
             ->assertSee('id="account-role-student"', false)
             ->assertSee('id="account-role-teacher"', false)
             ->assertSee('id="account-role-parent"', false)
-            ->assertSee('data-register-step="purpose"', false);
+            ->assertDontSee('data-register-step="purpose"', false);
     }
 
-    public function test_new_student_is_steered_into_connect_then_can_join_class_and_link_parent(): void
+    public function test_new_student_can_join_class_and_link_parent_from_connect(): void
     {
         [$classCode, $student] = $this->prepareClassInvite();
 
         $this->assertSame(
-            route('onboarding.connections', absolute: false),
+            route('memorisation', absolute: false),
             AuthRedirect::path($student, justRegistered: true),
         );
 
@@ -127,7 +126,7 @@ class EcosystemRegistrationFlowTest extends TestCase
             'password' => 'secret12',
             'password_confirmation' => 'secret12',
             'account_role' => 'student',
-        ])->assertRedirect(route('onboarding.connections'));
+        ])->assertRedirect(route('memorisation'));
 
         $student = User::where('email', 'student-new-flow@example.com')->firstOrFail();
         $this->assertTrue($student->isStudent());

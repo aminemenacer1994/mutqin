@@ -242,7 +242,7 @@ Route::middleware(EnsureDonationVisible::class)->group(function (): void {
         ->name('donate.checkout');
     Route::get('/donate/success', [BillingController::class, 'donationSuccess'])->name('donate.success');
 });
-Route::redirect('/waiting-list', '/', 301)->name('waiting-list');
+Route::redirect('/waiting-list', '/register?intent=first', 301)->name('waiting-list');
 Route::middleware(EnsureArticlesVisible::class)->group(function (): void {
     Route::view('/articles', 'content.articles')->name('articles');
     Route::get('/articles/{slug}', [ArticleController::class, 'show'])
@@ -470,8 +470,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 return response()->json([
                     'available' => false,
                     'reason' => 'plan_required',
-                    'message' => __('billing.plan_required', ['tier' => 'pro']),
-                    'tier' => 'pro',
+                    'message' => __('billing.plan_required', ['tier' => 'Premium']),
+                    'tier' => 'premium',
                 ], 403);
             }
 
@@ -484,7 +484,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
                     'reason' => $exhausted ? 'daily_limit' : 'plan_required',
                     'message' => $exhausted
                         ? __('billing.find_ayah_daily_limit', ['limit' => (int) ($findAyah['limit'] ?? 0)])
-                        : __('billing.plan_required', ['tier' => 'premium']),
+                        : __('billing.plan_required', ['tier' => 'Premium']),
                     'tier' => 'premium',
                     'upgrade' => ! app(EntitlementService::class)->overridesSubscription($user),
                     'pricing_url' => route('pricing'),

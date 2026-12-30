@@ -1159,7 +1159,7 @@ html[data-theme="dark"] .article-highlight {
 
 .how-it-works-page {
   --hiw-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  background: #f6f1ea;
+  background: #f3f8f5;
 }
 
 .how-it-works-page .wrap {
@@ -1394,11 +1394,11 @@ html[data-theme="dark"] .article-highlight {
 
 html[data-theme="light"] .how-it-works-page,
 html:not([data-theme]) .how-it-works-page {
-  background: #f6f1ea;
+  background: #f3f8f5;
 }
 
 html[data-theme="sepia"] .how-it-works-page {
-  background: #efe4cc;
+  background: #f0f6f2;
 }
 
 html[data-theme="sepia"] .how-it-works-page .walkthrough-card {

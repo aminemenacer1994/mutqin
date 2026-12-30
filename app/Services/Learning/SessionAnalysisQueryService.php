@@ -409,8 +409,9 @@ class SessionAnalysisQueryService
                 ? null
                 : (int) round(($peekUsed / $attempts->count()) * 100),
             'improvement' => $improvement,
-            'weakest_ayahs' => $weakest,
-            'missed_words' => $missed,
+            'weakest_ayahs' => app(\App\Services\Billing\EntitlementService::class)->can($user, 'weak_ayahs') ? $weakest : [],
+            'missed_words' => app(\App\Services\Billing\EntitlementService::class)->can($user, 'analytics.advanced') ? $missed : [],
+            'weak_areas_locked' => ! app(\App\Services\Billing\EntitlementService::class)->can($user, 'weak_ayahs'),
             'recent_attempts' => $recentModels->map(function (AiReciteAttempt $attempt) use ($qualityAssessments, $reviewRows, $teacherNames) {
                 $range = $this->attemptRange($attempt);
                 $words = is_array($attempt->word_statuses) ? $attempt->word_statuses : [];

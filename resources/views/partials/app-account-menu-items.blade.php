@@ -38,6 +38,28 @@
     </a>
 </li>
 @endif
+@php
+    $menuPlan = strtolower((string) (($mutqinEntitlements['access']['effective_plan'] ?? null) ?: ($menuUser->effectiveSubscriptionTier() ?? 'free')));
+    $menuShowUpgrade = ! $menuUser->isSuperAdmin()
+        && ! \App\Support\TeacherBeta::enforced()
+        && ! in_array($menuPlan, ['pro', 'premium_plus'], true);
+@endphp
+@unless (\App\Support\TeacherBeta::enforced())
+<li>
+    <a class="dropdown-item" href="{{ route('pricing') }}" role="menuitem">
+        <i class="bi bi-tag" aria-hidden="true"></i>
+        <span>{{ __('ui.pricings') }}</span>
+    </a>
+</li>
+@endunless
+@if ($menuShowUpgrade)
+<li>
+    <a class="dropdown-item" href="{{ route('pricing') }}" role="menuitem">
+        <i class="bi bi-stars" aria-hidden="true"></i>
+        <span>{{ __('ui.upgrade_your_plan') }}</span>
+    </a>
+</li>
+@endif
 <li>
     <a class="dropdown-item" href="{{ route('profile.show') }}" role="menuitem">
         <i class="bi bi-person" aria-hidden="true"></i> <span>{{ __('ui.profile') }}</span>

@@ -22,6 +22,7 @@ class GrowthController extends Controller
                     'csrf_token' => csrf_token(),
                     'api_url' => url('/api/admin/growth'),
                     'dashboard_url' => route('admin.dashboard'),
+                    'can_view_private_beta' => TeacherBeta::canViewAdminAnalytics($user),
                     'private_beta_url' => TeacherBeta::adminAnalyticsUrl($user),
                 ],
             ])

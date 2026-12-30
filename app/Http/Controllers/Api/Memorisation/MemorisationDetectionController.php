@@ -54,8 +54,8 @@ class MemorisationDetectionController extends Controller
             return response()->json([
                 'available' => false,
                 'reason' => 'plan_required',
-                'message' => __('billing.plan_required', ['tier' => 'pro']),
-                'tier' => 'pro',
+                'message' => __('billing.plan_required', ['tier' => 'Premium']),
+                'tier' => 'premium',
             ], 403);
         }
 

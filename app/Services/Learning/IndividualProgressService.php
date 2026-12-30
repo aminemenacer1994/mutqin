@@ -91,6 +91,74 @@ class IndividualProgressService
             'revision' => $revision,
             'ai' => $ai,
             'weak' => $weak,
+            'retention' => $this->retention($sessions, $revision, $memorisation),
+        ];
+    }
+
+    /**
+     * @param  array{all: list<UserSession>, revision: list<UserSession>, memorisation: list<UserSession>, unfinished: list<UserSession>, capped: bool}  $sessions
+     * @param  array<string, mixed>  $revision
+     * @param  array<string, mixed>  $memorisation
+     * @return array<string, mixed>
+     */
+    private function retention(array $sessions, array $revision, array $memorisation): array
+    {
+        $dates = [];
+        $sessionRows = [];
+        foreach ([$sessions['all'] ?? [], $sessions['unfinished'] ?? []] as $group) {
+            foreach ($group as $session) {
+                $sessionRows[] = $session;
+            }
+        }
+        foreach ($sessionRows as $session) {
+            $stamp = $session->last_activity_at ?? $session->ended_at ?? $session->started_at;
+            if ($stamp) {
+                $dates[Carbon::parse($stamp)->toDateString()] = true;
+            }
+        }
+        $days = array_keys($dates);
+        rsort($days);
+        $streak = 0;
+        $cursor = Carbon::today();
+        if ($days !== [] && $days[0] !== $cursor->toDateString() && $days[0] !== $cursor->copy()->subDay()->toDateString()) {
+            $streak = 0;
+        } else {
+            if ($days !== [] && $days[0] === $cursor->copy()->subDay()->toDateString()) {
+                $cursor = $cursor->subDay();
+            }
+            foreach ($days as $day) {
+                if ($day !== $cursor->toDateString()) {
+                    break;
+                }
+                $streak++;
+                $cursor = $cursor->subDay();
+            }
+        }
+
+        $unfinished = $memorisation['unfinished'][0] ?? null;
+        $upcoming = is_array($revision['recommendations'][0] ?? null) ? $revision['recommendations'][0] : null;
+        $todaysFocus = null;
+        if (is_array($unfinished)) {
+            $todaysFocus = [
+                'label' => 'Continue where you left off',
+                'detail' => (string) ($unfinished['label'] ?? $unfinished['surah_name'] ?? 'Your session'),
+            ];
+        } elseif (is_array($upcoming)) {
+            $todaysFocus = [
+                'label' => 'Today’s focus',
+                'detail' => (string) ($upcoming['label'] ?? $upcoming['surah_name'] ?? 'Review'),
+            ];
+        }
+
+        return [
+            'streak_days' => $streak,
+            'todays_focus' => $todaysFocus,
+            'upcoming_review' => $upcoming,
+            'incomplete_session' => is_array($unfinished) ? $unfinished : null,
+            'saved_href' => '/memorisation?panel=saved',
+            'ai_recite_href' => $this->hrefById(0, 'test', 0, 0, 0, ['setup' => 1]),
+            'progressive_hiding_href' => '/memorisation?setup=1&technique=blur&goal=memorise',
+            'hifz_plan_href' => '/memorisation?panel=hifz',
         ];
     }
 

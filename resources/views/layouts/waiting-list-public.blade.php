@@ -19,6 +19,7 @@
          the main app layout: title, canonical, hreflang, Open Graph, and robots
          must not drift when the page is served on either host. --}}
     @include('partials.seo-head')
+    @include('partials.marketing-consent')
     @include('partials.google-analytics')
     @include('partials.ackee-config')
     @include('partials.meta-pixel')
@@ -374,5 +375,6 @@
         window.mutqinRelease = @json(\App\Support\ErrorReporting::release());
         window.mutqinEnvironment = @json(app()->environment());
     </script>
+    @include('partials.marketing-consent-banner')
 </body>
 </html>

@@ -148,6 +148,7 @@ class StudentHifzProgressService
         }
         $coverage = $this->coverage($student);
         $practice = (new ProgressOverviewService)->build($student, $bounds['days'], [], [], $from, $to);
+        $weakUnlocked = app(\App\Services\Billing\EntitlementService::class)->can($student, 'weak_ayahs');
         $weakPassages = $this->confirmedWeak($student);
 
         $performance = app(StudentLearnerPerformanceService::class)->build(
@@ -179,9 +180,12 @@ class StudentHifzProgressService
             ],
             'improve' => [
                 'weak_passages' => $weakPassages,
+                'weak_areas_locked' => ! $weakUnlocked,
                 'recurring_mistakes' => app(TeacherWordCoachingService::class)->recurringForLearner($student, $from, $to),
                 'corrected_mistakes' => $performance['mistakes']['corrected'] ?? [],
-                'ai_revision' => app(StudentAiFeedbackService::class)->repeatedAyahs($student),
+                'ai_revision' => $weakUnlocked
+                    ? app(StudentAiFeedbackService::class)->repeatedAyahs($student)
+                    : ['items' => [], 'locked' => true],
             ],
             'feedback' => $this->learnerFeedback($student, $from, $to),
             'performance' => $performance,

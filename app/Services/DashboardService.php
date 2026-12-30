@@ -134,6 +134,7 @@ class DashboardService
                 'due_total' => 0,
                 'weak_items' => [],
                 'weak_total' => 0,
+                'weak_locked' => true,
                 'recommended_practice' => null,
             ],
             'revision_reminders' => [
@@ -208,6 +209,7 @@ class DashboardService
                 'to' => now()->endOfDay()->toDateString(),
             ],
             'weaknesses' => [
+                'mode' => 'locked',
                 'items' => [],
                 'all_items' => [],
                 'total' => 0,
@@ -215,9 +217,9 @@ class DashboardService
                 'history_count' => 0,
                 'view_all_href' => null,
                 'empty_title' => 'Alhamdulillah — nothing needs special attention right now.',
-                'empty_message' => 'When you complete a memorisation check, Mutqin will gently highlight ayahs that need more care.',
+                'empty_message' => 'Repeated weak-area history is part of Premium. The latest check is shown.',
                 'empty_title_key' => 'weak_empty_title',
-                'empty_message_key' => 'weak_empty_message',
+                'empty_message_key' => 'weak_locked',
             ],
             'activity' => [],
             'retention' => [
@@ -1223,7 +1225,10 @@ class DashboardService
             ->unique('key')
             ->values();
 
-        $weakSpotRows = $this->dashboardWeakSpotRows ?? $this->queryDashboardWeakSpotRows($user);
+        $weakUnlocked = app(\App\Services\Billing\EntitlementService::class)->can($user, 'weak_ayahs');
+        $weakSpotRows = $weakUnlocked
+            ? ($this->dashboardWeakSpotRows ?? $this->queryDashboardWeakSpotRows($user))
+            : collect();
         $weakItems = $weakSpotRows
             ->filter(fn (MemorisationWeakSpot $spot) => in_array((string) $spot->status, [
                 MemorisationWeakSpot::STATUS_ACTIVE,
@@ -1268,6 +1273,7 @@ class DashboardService
             'weak_items' => $weakItems->take(3)->all(),
             'weak_all_items' => $weakItems->all(),
             'weak_total' => $weakItems->count(),
+            'weak_locked' => ! $weakUnlocked,
             'recommended_practice' => $recommendedNext,
         ];
     }
@@ -2299,6 +2305,22 @@ class DashboardService
      */
     private function buildWeaknesses(User $user): array
     {
+        if (! app(\App\Services\Billing\EntitlementService::class)->can($user, 'weak_ayahs')) {
+            return [
+                'mode' => 'locked',
+                'items' => [],
+                'all_items' => [],
+                'total' => 0,
+                'history_count' => 0,
+                'has_more' => false,
+                'view_all_href' => null,
+                'empty_title' => 'Alhamdulillah — nothing needs special attention right now.',
+                'empty_message' => 'Repeated weak-area history is part of Premium. The latest check is shown.',
+                'empty_title_key' => 'weak_empty_title',
+                'empty_message_key' => 'weak_locked',
+            ];
+        }
+
         $items = collect();
 
         $assessments = MemorisationAssessment::query()
@@ -2660,6 +2682,7 @@ class DashboardService
         ));
 
         return [
+            'mode' => 'open',
             'items' => array_slice($allItems, 0, $previewCount),
             'all_items' => $allItems,
             'total' => $total,

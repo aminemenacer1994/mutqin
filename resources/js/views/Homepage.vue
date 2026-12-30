@@ -494,10 +494,10 @@
           </a>
           <a
             class="btn btn--secondary"
-            href="/features"
+            href="/memorisation/demo"
           >
             <i class="bi bi-arrow-right" aria-hidden="true"></i>
-            {{ t('homepage.hero.seeFirstSession') }}
+            {{ t('homepage.hero.tryDemo') }}
           </a>
         </div>
       </div>
@@ -865,8 +865,8 @@ export default {
       }
 
       return {
-        href: '/features',
-        label: homepageT('hero.seeFirstSession'),
+        href: '/memorisation/demo',
+        label: homepageT('hero.tryDemo'),
       };
     });
 

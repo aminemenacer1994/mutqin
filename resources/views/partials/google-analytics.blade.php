@@ -7,11 +7,27 @@
 @endphp
 @if ($gaEnabled)
     <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id={{ $gaId }}"></script>
     <script>
         window.dataLayer = window.dataLayer || [];
         function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-        gtag('config', @json($gaId));
+        (function () {
+            var started = false;
+            function permitted() {
+                return window.mutqinMarketingConsent === true
+                    && !(typeof navigator !== 'undefined' && navigator.globalPrivacyControl === true);
+            }
+            function load() {
+                if (!permitted() || started) return;
+                started = true;
+                var script = document.createElement('script');
+                script.async = true;
+                script.src = 'https://www.googletagmanager.com/gtag/js?id={{ $gaId }}';
+                document.head.appendChild(script);
+                gtag('js', new Date());
+                gtag('config', @json($gaId));
+            }
+            window.addEventListener('mutqin:marketing-consent', load);
+            load();
+        })();
     </script>
 @endif

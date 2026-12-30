@@ -56,7 +56,7 @@ class IndividualAccountSeparationTest extends TestCase
         $this->actingAs($student)
             ->get(route('progress.dashboard'))
             ->assertOk()
-            ->assertSee('"student_platform":false', false);
+            ->assertSee('"student_platform":true', false);
     }
 
     public function test_super_admin_account_shows_full_access_without_a_free_plan(): void

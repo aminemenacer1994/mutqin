@@ -3,11 +3,14 @@
 .workspace-recite-result--refresh {
   --wrr-radius: 1rem;
   --wrr-radius-sm: 0.7rem;
-  --wrr-ink: var(--ps-ink, #1f1a17);
-  --wrr-muted: var(--ps-muted, #6b6560);
-  --wrr-line: var(--ps-line, rgba(78, 58, 38, 0.18));
-  --wrr-surface: var(--ps-card, #f6f7f6);
-  --wrr-accent: #16382f;
+  --wrr-ink: var(--ps-ink, #252c28);
+  --wrr-muted: var(--ps-muted, #68716b);
+  --wrr-line: rgba(44, 98, 77, 0.16);
+  --wrr-surface: var(--ps-card, #f7faf8);
+  --wrr-green-soft: #edf5ef;
+  --wrr-accent: #2c624d;
+  --ps-cream: #f7faf8;
+  --ps-line: var(--wrr-line);
   --wrr-ui: var(--font-ui, "SF Pro Text", "Segoe UI", system-ui, sans-serif);
   --wrr-text: 0.875rem;
   font-family: var(--wrr-ui);
@@ -899,10 +902,10 @@ html body .post-session-simple.workspace-recite-result.workspace-recite-result--
   max-height: min(90dvh, 56rem) !important;
   border-radius: 22px !important;
   background:
-    radial-gradient(80% 40% at 100% 0%, rgba(184, 146, 63, 0.14), transparent 55%),
-    linear-gradient(180deg, #fffdf8 0%, #f6f0e6 100%) !important;
-  color: #241c16 !important;
-  box-shadow: 0 24px 70px rgba(36, 28, 22, 0.18) !important;
+    radial-gradient(80% 40% at 100% 0%, rgba(44, 98, 77, 0.1), transparent 55%),
+    linear-gradient(180deg, #ffffff 0%, #f3f8f5 100%) !important;
+  color: var(--wrr-ink) !important;
+  box-shadow: 0 24px 70px rgba(32, 49, 39, 0.14) !important;
 }
 
 html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__title {
@@ -941,14 +944,14 @@ html body .post-session-simple.workspace-recite-result.workspace-recite-result--
   place-items: center;
   border-radius: 50%;
   background:
-    radial-gradient(circle at center, #fffdf8 58%, transparent 59%),
-    conic-gradient(#16382f calc(var(--wrr-ring-p) * 1%), rgba(36, 28, 22, 0.1) 0);
+    radial-gradient(circle at center, #ffffff 58%, transparent 59%),
+    conic-gradient(var(--wrr-accent) calc(var(--wrr-ring-p) * 1%), rgba(44, 98, 77, 0.12) 0);
 }
 
 html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .wrr-score[data-tone="weak"] {
   background:
-    radial-gradient(circle at center, #fffdf8 58%, transparent 59%),
-    conic-gradient(#b45340 calc(var(--wrr-ring-p) * 1%), rgba(36, 28, 22, 0.1) 0);
+    radial-gradient(circle at center, #ffffff 58%, transparent 59%),
+    conic-gradient(#9b5750 calc(var(--wrr-ring-p) * 1%), rgba(44, 98, 77, 0.12) 0);
 }
 
 html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .wrr-score strong {
@@ -964,7 +967,7 @@ html body .post-session-simple.workspace-recite-result.workspace-recite-result--
   gap: 0 !important;
   margin: 0.75rem 0 0 !important;
   padding: 0 !important;
-  border-block: 1px solid rgba(78, 58, 38, 0.14) !important;
+  border-block: 1px solid var(--wrr-line) !important;
 }
 
 html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__outcome-chip {
@@ -976,7 +979,7 @@ html body .post-session-simple.workspace-recite-result.workspace-recite-result--
   gap: 0.5rem !important;
   padding: 0.65rem 0.55rem !important;
   border: 0 !important;
-  border-inline-end: 1px solid rgba(78, 58, 38, 0.14) !important;
+  border-inline-end: 1px solid var(--wrr-line) !important;
   border-radius: 0 !important;
   background: transparent !important;
 }
@@ -1023,7 +1026,7 @@ html body .post-session-simple.workspace-recite-result.workspace-recite-result--
   gap: 0.45rem;
   margin: 0;
   padding: 0.75rem 0;
-  border-bottom: 1px solid rgba(78, 58, 38, 0.12);
+  border-bottom: 1px solid var(--wrr-line);
   background: transparent;
 }
 
@@ -1039,8 +1042,8 @@ html body .post-session-simple.workspace-recite-result.workspace-recite-result--
   width: 1.7rem;
   height: 1.7rem;
   border-radius: 999px;
-  background: #f3eee6;
-  color: #6b5344;
+  background: var(--wrr-green-soft);
+  color: var(--wrr-accent);
   font-size: 0.68rem !important;
   font-weight: 700 !important;
   font-variant-numeric: tabular-nums;
@@ -1059,7 +1062,7 @@ html body .post-session-simple.workspace-recite-result.workspace-recite-result--
   margin: 0;
   padding: 0.85rem 0.95rem;
   border-radius: 12px;
-  background: #fbf6ee;
+  background: var(--wrr-green-soft);
   direction: rtl;
 }
 
@@ -1160,8 +1163,8 @@ html body .post-session-simple.workspace-recite-result.workspace-recite-result--
 
 html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__dialog,
 html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__dialog--lg {
-  background: #fffdf9 !important;
-  box-shadow: 0 22px 64px rgba(36, 28, 22, 0.2) !important;
+  background: #ffffff !important;
+  box-shadow: 0 22px 64px rgba(32, 49, 39, 0.16) !important;
 }
 
 html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__header {
@@ -1196,7 +1199,7 @@ html body .post-session-simple.workspace-recite-result.workspace-recite-result--
 
 html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__ai-details {
   margin-top: 0.15rem;
-  border-top: 1px solid rgba(78, 58, 38, 0.13);
+  border-top: 1px solid var(--wrr-line);
   padding-top: 0.55rem;
 }
 
@@ -1214,14 +1217,14 @@ html body .post-session-simple.workspace-recite-result.workspace-recite-result--
   margin-top: 0.25rem;
   padding: 0.75rem 0 0;
   border: 0;
-  border-top: 1px solid rgba(78, 58, 38, 0.11);
+  border-top: 1px solid var(--wrr-line);
   border-radius: 0;
   background: transparent;
 }
 
 html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh[data-theme="dark"] .post-session-simple__dialog,
 html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh[data-theme="dark"] .post-session-simple__dialog--lg {
-  background: #211c18 !important;
+  background: #1f2621 !important;
 }
 
 html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh[data-theme="dark"] .wrr-hero--editorial,
@@ -1251,7 +1254,7 @@ html body .post-session-simple.post-session-simple--premium.workspace-recite-res
 
 html body .post-session-simple.post-session-simple--premium.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__outcome-chip {
   border: 0 !important;
-  border-inline-end: 1px solid rgba(78, 58, 38, 0.14) !important;
+  border-inline-end: 1px solid var(--wrr-line) !important;
   border-radius: 0 !important;
   background: transparent !important;
   box-shadow: none !important;

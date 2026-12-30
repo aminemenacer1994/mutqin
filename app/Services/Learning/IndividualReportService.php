@@ -40,7 +40,7 @@ final class IndividualReportService
         }
 
         $this->assertEntitled($user, $type, $format);
-        $period = $this->resolvePeriod($input);
+        $period = $this->resolvePeriod($user, $input, $type);
         $presented = $this->present($user, $type, $period);
 
         if ($format === 'csv') {
@@ -54,7 +54,7 @@ final class IndividualReportService
      * @param  array<string, mixed>  $input
      * @return array{label: string, from: Carbon, to: Carbon, window: string, range: string}
      */
-    private function resolvePeriod(array $input): array
+    private function resolvePeriod(User $user, array $input, string $type): array
     {
         $range = strtolower(trim((string) ($input['range'] ?? 'month')));
         $fromRaw = $input['from'] ?? null;
@@ -73,7 +73,15 @@ final class IndividualReportService
             ];
         }
 
-        if (in_array($range, ['7', '30', '90', 'all', 'custom'], true)) {
+        if ($type !== 'advanced_analytics' && in_array($range, ['7', '30', '90', 'all'], true)) {
+            $range = match ($range) {
+                '7' => 'week',
+                'all' => 'all',
+                default => 'month',
+            };
+        }
+
+        if ($type === 'advanced_analytics' && in_array($range, ['7', '30', '90', 'all', 'custom'], true)) {
             $report = $this->advancedAnalytics->build($user, [
                 'range' => $range,
                 'from' => $fromRaw,
@@ -85,7 +93,7 @@ final class IndividualReportService
                 'label' => ((string) ($period['from'] ?? '')).' – '.((string) ($period['to'] ?? '')),
                 'from' => Carbon::parse((string) ($period['from'] ?? now()->toDateString()))->startOfDay(),
                 'to' => Carbon::parse((string) ($period['to'] ?? now()->toDateString()))->endOfDay(),
-                'window' => 'custom',
+                'window' => $range === 'all' ? 'all' : 'custom',
                 'range' => $range,
             ];
         }
@@ -132,7 +140,7 @@ final class IndividualReportService
         }
 
         if (! $this->entitlements->can($user, (string) $feature)) {
-            abort(403, __('billing.plan_required', ['tier' => 'premium']));
+            abort(403, __('billing.plan_required', ['tier' => 'Premium']));
         }
     }
 

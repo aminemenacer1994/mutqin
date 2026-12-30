@@ -343,7 +343,7 @@
         </div>
         </div>
 
-        <div v-if="!studentPlatform" v-show="studentPane === 'progress'" id="individual-progress-page" class="dash-pane teacher-view-stage" data-testid="individual-progress" tabindex="-1">
+        <div v-if="showIndividualProgressPage" v-show="studentPane === 'progress'" id="individual-progress-page" class="dash-pane teacher-view-stage" data-testid="individual-progress" tabindex="-1">
           <IndividualProgressPage
             ref="individualProgress"
             :pricing-url="auth.pricing_url || ''"
@@ -356,7 +356,7 @@
           />
         </div>
 
-        <div v-if="studentPlatform" v-show="studentPane === 'progress'" class="dash-pane teacher-view-stage">
+        <div v-if="studentPlatform && !showIndividualProgressPage" v-show="studentPane === 'progress'" class="dash-pane teacher-view-stage">
         <TeacherPageHeader
           :title="t('dashboard.jump_progress')"
           :subtitle="studentPlatform ? '' : t('dashboard.nav_progress_hint')"
@@ -560,7 +560,12 @@
                     </li>
                   </ul>
                 </div>
-                <div v-if="progressAiRevision.length" class="student-progress__block">
+                <div v-if="weakInsightsLocked" class="student-progress__block">
+                  <h4 class="teacher-subhead">{{ t('dashboard.progress_improve_ai') }}</h4>
+                  <p class="student-progress__note">{{ t('dashboard.individual_progress.weak_locked') }}</p>
+                  <a class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm" href="/pricing">{{ t('dashboard.advanced_analytics.upgrade_cta') }}</a>
+                </div>
+                <div v-else-if="progressAiRevision.length" class="student-progress__block">
                   <h4 class="teacher-subhead">{{ t('dashboard.progress_improve_ai') }}</h4>
                   <ul class="teacher-mini-list">
                     <li v-for="item in progressAiRevision" :key="`${item.surah_number}-${item.ayah_number}`">
@@ -664,10 +669,10 @@
             <div id="dash-murajaah-body">
             <div v-if="showMurajaahEmpty" class="dash-murajaah-block__empty dash-empty teacher-empty-panel">
               <TeacherEmpty
-                :title="t('dashboard.revisit_empty_title')"
-                :description="t('dashboard.revisit_empty_hint')"
-                :action-label="t('common.status.startSession')"
-                :action-href="memorisationUrl"
+                :title="weakInsightsLocked ? t('dashboard.individual_progress.weak_locked') : t('dashboard.revisit_empty_title')"
+                :description="weakInsightsLocked ? t('dashboard.individual_progress.analytics_advanced_locked') : t('dashboard.revisit_empty_hint')"
+                :action-label="weakInsightsLocked ? t('dashboard.advanced_analytics.upgrade_cta') : t('common.status.startSession')"
+                :action-href="weakInsightsLocked ? '/pricing' : memorisationUrl"
               />
             </div>
 
@@ -829,7 +834,7 @@
                         :score-short="aiAttemptScoreShort(item)"
                         :percent-label="aiAttemptAccuracy(item)"
                         :review-href="reviewNowHref(attemptReviewItem(item))"
-                        :check-again-href="checkAgainHref(item)"
+                        check-again-href=""
                         :focus-href="focusReviewHref(item)"
                         :practice-href="feedbackPracticeHref(item)"
                         :review-item="attemptReviewItem(item)"
@@ -1565,12 +1570,13 @@
       :results-label="''"
       :show-back-to-progress="true"
       :back-to-progress-label="t('memorisation.back_to_progress') || 'Check progress'"
+      progress-href="/progress"
       :mutashabihat-title="t('memorisation.mutashabihat.driftTitle')"
       :mutashabihat-lead="t('memorisation.mutashabihat.driftLead')"
       :compare-differences-label="t('memorisation.mutashabihat.compareDifferences')"
       @close="closeSessionAnalysis"
       @try-again="retrySavedReciteAttempt"
-      @back-to-progress="closeSessionAnalysis"
+      @back-to-progress="navigateToProgressPage"
     />
 
     <AchievementUnlockToast
@@ -1607,6 +1613,7 @@ import WorkspaceFilterTabs from '../components/shared/WorkspaceFilterTabs.vue'
 import StudentContinueCard from '../components/dashboard/StudentContinueCard.vue'
 import LearnerDailyChecklist from '../components/dashboard/LearnerDailyChecklist.vue'
 import IndividualProgressPage from '../components/dashboard/IndividualProgressPage.vue'
+import { canUseAdvancedAnalytics as billingCanUseAdvancedAnalytics, hasPremiumAccess, isSuperAdminOverride } from '../utils/billing.js'
 import TeacherKpiGrid from '../components/teacher/TeacherKpiGrid.vue'
 import TeacherEmpty from '../components/teacher/TeacherEmpty.vue'
 import LearnerSettingsSection from '../components/teacher/LearnerSettingsSection.vue'
@@ -2021,6 +2028,10 @@ export default {
     studentPlatform() {
       return this.auth?.student_platform === true
     },
+    showIndividualProgressPage() {
+      if (!this.studentPlatform) return true
+      return hasPremiumAccess(this.auth)
+    },
     learnerLearningNetworkConnected() {
       return learnerHasLearningNetwork({
         auth: this.auth,
@@ -2151,11 +2162,13 @@ export default {
     },
     canUseAdvancedAnalytics() {
       void this.entitlementTick
-      const snapshot = typeof window !== 'undefined' ? window.mutqinEntitlements : null
-      if (!snapshot) return false
-      const level = snapshot.features?.analytics
-      if (level) return level === 'advanced'
-      return snapshot.features?.weak_ayahs === true
+      if (isSuperAdminOverride()) return true
+      return billingCanUseAdvancedAnalytics()
+    },
+    weakInsightsLocked() {
+      void this.entitlementTick
+      if (isSuperAdminOverride()) return false
+      return !this.canUseAdvancedAnalytics
     },
     platformSwitchOptions() {
       const platforms = []
@@ -3057,6 +3070,7 @@ export default {
     revisitItems() {
       const items = this.data?.learning?.revisit
       if (Array.isArray(items)) return items.slice(0, 3)
+      if (this.weakInsightsLocked) return []
       return this.sortMurajaahByUrgency(this.murajaahAllItems).slice(0, 3)
     },
     murajaahPreview() {
@@ -3663,6 +3677,9 @@ export default {
         && !this.visibleDrawerItems.length
       ) {
         return this.t('dashboard.activity_filter_empty')
+      }
+      if (this.drawerMode === 'murajaah' && this.weakInsightsLocked) {
+        return this.t('dashboard.individual_progress.weak_locked')
       }
       const key = DRAWER_EMPTY[this.drawerMode]
       return key ? this.t(`dashboard.${key}`) : ''
@@ -5847,6 +5864,22 @@ export default {
       this.analysisSourceKind = null
       this.analysisSourceId = null
       this.analysisSourceKey = ''
+    },
+    navigateToProgressPage(event) {
+      event?.preventDefault?.()
+      this.closeSessionAnalysis()
+      const path = '/progress'
+      if (window.location.pathname !== path) {
+        window.location.assign(path)
+        return
+      }
+      const progressPane = document.getElementById('individual-progress-page')
+      progressPane?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+      try {
+        const url = new URL(window.location.href)
+        url.searchParams.set('tab', 'progress')
+        window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+      } catch (_) { /* ignore */ }
     },
     retrySessionAnalysis() {
       if (!this.analysisSourceId || !this.analysisSourceKind) return

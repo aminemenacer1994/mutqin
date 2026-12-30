@@ -143,9 +143,7 @@ class ProgressOverviewTest extends TestCase
         $this->assertSame(3, $payload['metrics']['revised']['value']);
         $this->assertSame(1, $payload['metrics']['recited']['value']);
         $this->assertSame(3, $payload['metrics']['ai_checks']['value']);
-        $this->assertSame(80, $payload['comparable']['average']);
-        $this->assertSame(100, $payload['comparable']['best']);
-        $this->assertSame('align-v1', $payload['comparable']['model_version']);
+        $this->assertNull($payload['comparable']);
 
         $week = $this->actingAs($user)->getJson('/api/dashboard?days=7')->assertOk()->json('data.week_summary');
         $this->assertSame(3, $week['ai_checks']);
@@ -153,8 +151,24 @@ class ProgressOverviewTest extends TestCase
 
         $keys = array_column($payload['revisit'], 'key');
         $this->assertNotContains('1:1', $keys);
-        $this->assertContains('2:10', $keys);
-        $card = collect($payload['revisit'])->firstWhere('key', '2:10');
+        $this->assertNotContains('2:10', $keys);
+
+        $premium = User::factory()->premium()->create();
+        MemorisationWeakSpot::query()->create([
+            'user_id' => $premium->id,
+            'spot_type' => 'ayah',
+            'surah_number' => 2,
+            'ayah_number' => 10,
+            'verse_key' => '2:10',
+            'spot_key' => 'ayah:2:10:ayah',
+            'severity' => 'medium',
+            'status' => 'active',
+            'affected_attempt_count' => 1,
+            'last_identified_at' => now()->subDay(),
+        ]);
+        $premiumLearning = $this->actingAs($premium)->getJson('/api/dashboard?days=30')->assertOk()->json('data.learning');
+        $this->assertContains('2:10', array_column($premiumLearning['revisit'], 'key'));
+        $card = collect($premiumLearning['revisit'])->firstWhere('key', '2:10');
         $this->assertSame('not_assessed', $card['assessment_state']);
         $this->assertSame([], $card['words']);
         $this->assertStringContainsString('review=1', $card['href']);

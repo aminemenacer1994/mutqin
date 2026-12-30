@@ -137,7 +137,7 @@ class SeoPagesTest extends TestCase
     public function test_public_content_pages_are_indexable_and_have_distinct_titles(): void
     {
         $this->get('/waiting-list')
-            ->assertRedirect('/');
+            ->assertRedirect('/register?intent=first');
 
         $this->get('/about')
             ->assertOk()

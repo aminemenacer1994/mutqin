@@ -9,7 +9,7 @@
       </div>
       <nav class="growth__tabs" aria-label="Admin analytics">
         <a class="growth__tab" :href="auth.dashboard_url" aria-current="page">Growth</a>
-        <a v-if="auth.private_beta_url" class="growth__tab" :href="auth.private_beta_url">Beta Analytics</a>
+        <a v-if="auth.can_view_private_beta && auth.private_beta_url" class="growth__tab" :href="auth.private_beta_url">Beta Analytics</a>
       </nav>
       <div class="growth__controls">
         <div class="growth__presets" role="group" aria-label="Reporting period">

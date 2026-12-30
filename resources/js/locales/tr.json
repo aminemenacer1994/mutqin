@@ -2199,7 +2199,7 @@
             "invalidCommand": "That instruction could not be used. Try again, or open here.",
             "networkError": "Sesli aramaya ulaşılamadı. Bağlantını kontrol edip tekrar dene.",
             "serviceUnavailable": "Live listening is temporarily unavailable. Tekrar dene in a moment.",
-            "planRequired": "Find by voice needs a Pro plan. Upgrade to unlock live ayah finding.",
+            "planRequired": "Find by voice needs Premium. Upgrade to unlock live ayah finding.",
             "indexUnavailable": "We couldn’t load the ayah finder text. Check your connection and try again.",
             "decreaseText": "Smaller text",
             "increaseText": "Larger text",

@@ -30,6 +30,7 @@ function installWindow({ hostname = 'mutqin.ai', href = 'https://mutqin.ai/memor
       allowLocalhost: false,
     },
     mutqinEnvironment: environment,
+    mutqinMarketingConsent: true,
     location,
     history: {
       pushState(state, title, url) {

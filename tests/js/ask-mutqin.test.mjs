@@ -340,7 +340,7 @@ assert.equal(ASK_MUTQIN_STATES.NO_MATCH, 'no_match')
 assert.equal(ASK_MUTQIN_STATES.LISTENING_COMMAND, 'listening_command')
 
 const planDenied = normalizeTranscriptionTokenError({
-  response: { status: 403, data: { reason: 'plan_required', message: 'This feature needs a Pro plan.' } },
+  response: { status: 403, data: { reason: 'plan_required', message: 'This feature needs a Premium plan.' } },
   message: 'Request failed with status code 403',
 })
 assert.equal(planDenied.code, 'plan_required')
@@ -350,7 +350,7 @@ const unavailable = normalizeTranscriptionTokenError({
 })
 assert.equal(unavailable.code, 'transcription_unavailable')
 
-assert.match(modal, /planRequired/, 'Ask Mutqin surfaces Pro plan errors')
+assert.match(modal, /planRequired/, 'Ask Mutqin surfaces Premium plan errors')
 assert.match(modal, /matching_index_unavailable/, 'Ask Mutqin distinguishes index load failures')
 assert.match(modal, /default: 'sepia'/, 'Ask Mutqin defaults to sepia theme')
 assert.match(

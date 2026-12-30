@@ -41,6 +41,37 @@ class IndividualReportExportTest extends TestCase
         $this->assertStringContainsString('mutqin-basic-analytics', (string) $response->headers->get('Content-Disposition'));
     }
 
+    public function test_free_user_can_download_basic_analytics_pdf_for_all_time(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)
+            ->get(route('api.learning.individual-reports.export', [
+                'type' => 'basic_analytics',
+                'format' => 'pdf',
+                'range' => 'all',
+            ]));
+
+        $response->assertOk();
+        $response->assertDownload();
+        $this->assertStringContainsString('application/pdf', (string) $response->headers->get('Content-Type'));
+    }
+
+    public function test_premium_user_can_download_advanced_analytics_pdf_for_all_time(): void
+    {
+        $user = User::factory()->premium()->create();
+
+        $response = $this->actingAs($user)
+            ->get(route('api.learning.individual-reports.export', [
+                'type' => 'advanced_analytics',
+                'format' => 'pdf',
+                'range' => 'all',
+            ]));
+
+        $response->assertOk();
+        $response->assertDownload();
+    }
+
     public function test_snapshot_exposes_report_entitlements(): void
     {
         $free = User::factory()->create();

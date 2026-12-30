@@ -163,7 +163,9 @@ class RegisterController extends Controller
         // Persist until /memorisation consumes it so a dashboard stopover does not drop the flag.
         $request->session()->put('mutqin_just_registered', true);
         $request->session()->put('mutqin_register_method', 'email');
-        if ($request->input('intent') === 'first') {
+        if (! TeacherBeta::enforced()) {
+            $request->session()->put('mutqin_start_first_session', true);
+        } elseif ($request->input('intent') === 'first') {
             $request->session()->put('mutqin_start_first_session', true);
         }
         // Existing-user Welcome Back must not win over first-run onboarding.

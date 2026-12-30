@@ -54,7 +54,7 @@ class GoogleAuthController extends Controller
         RegistrationIntent::store($data);
         Acquisition::remember($request);
 
-        if ($request->input('intent') === 'first') {
+        if (! TeacherBeta::enforced() || $request->input('intent') === 'first') {
             $request->session()->put('mutqin_start_first_session', true);
         } else {
             $request->session()->forget('mutqin_start_first_session');
@@ -186,6 +186,9 @@ class GoogleAuthController extends Controller
         if ($created) {
             request()->session()->put('mutqin_just_registered', true);
             request()->session()->put('mutqin_register_method', 'google');
+            if (! TeacherBeta::enforced()) {
+                request()->session()->put('mutqin_start_first_session', true);
+            }
             app(SignupAnalytics::class)->capture($user, request(), 'google');
             // Existing-user Welcome Back must not win over first-run onboarding.
             request()->session()->forget('mutqin_just_logged_in');

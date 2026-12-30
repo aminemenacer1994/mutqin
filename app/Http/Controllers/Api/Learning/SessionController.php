@@ -298,7 +298,7 @@ class SessionController extends Controller
 
         $recommendation = null;
         $recommendationError = false;
-        if (config('mutqin.show_recommendation_plan', false)) {
+        if (config('mutqin.show_recommendation_plan', true)) {
             try {
                 $recommendation = $recommendations->recommendForCompletedSession($request->user(), $session);
             } catch (\Throwable) {

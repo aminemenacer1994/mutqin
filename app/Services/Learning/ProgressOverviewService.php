@@ -7,6 +7,7 @@ use App\Models\AiReciteAttempt;
 use App\Models\MemorisationProgress;
 use App\Models\User;
 use App\Models\UserSession;
+use App\Services\Billing\EntitlementService;
 use App\Support\QuranMetadata;
 use App\Support\RecitationAlignmentStatus;
 use Illuminate\Support\Carbon;
@@ -72,7 +73,10 @@ class ProgressOverviewService
             ? $this->aiCheckCounts($user, $from, $to)
             : $this->aiCheckCountsFromAttempts($attempts, $periodAttempts);
         $evidence = $this->ayahEvidence($attempts);
-        $revisit = $this->revisitItems($user, $weaknesses, $dailyRevision, $evidence);
+        $entitlements = app(EntitlementService::class);
+        $weakUnlocked = $entitlements->can($user, 'weak_ayahs');
+        $advanced = $entitlements->can($user, 'analytics.advanced');
+        $revisit = $this->revisitItems($user, $weaknesses, $dailyRevision, $evidence, $weakUnlocked);
 
         return [
             'period_days' => $days,
@@ -99,7 +103,7 @@ class ProgressOverviewService
                 ),
             ],
             'revisit' => $revisit,
-            'comparable' => $this->comparableSummary($attempts),
+            'comparable' => $advanced ? $this->comparableSummary($attempts) : null,
         ];
     }
 
@@ -392,11 +396,11 @@ class ProgressOverviewService
      * @param  array<string, array<string, mixed>>  $evidence
      * @return list<array<string, mixed>>
      */
-    private function revisitItems(User $user, array $weaknesses, array $dailyRevision, array $evidence): array
+    private function revisitItems(User $user, array $weaknesses, array $dailyRevision, array $evidence, bool $weakUnlocked): array
     {
         $candidates = [];
         $sources = array_merge(
-            is_array($weaknesses['all_items'] ?? null) ? $weaknesses['all_items'] : [],
+            $weakUnlocked && is_array($weaknesses['all_items'] ?? null) ? $weaknesses['all_items'] : [],
             is_array($dailyRevision['due_all_items'] ?? null) ? $dailyRevision['due_all_items'] : (is_array($dailyRevision['due_items'] ?? null) ? $dailyRevision['due_items'] : []),
         );
         foreach ($sources as $item) {
@@ -420,6 +424,9 @@ class ProgressOverviewService
         }
 
         foreach ($evidence as $key => $row) {
+            if (! $weakUnlocked) {
+                break;
+            }
             if (($row['settled'] ?? false) === true || isset($candidates[$key])) {
                 continue;
             }

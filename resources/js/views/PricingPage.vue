@@ -592,6 +592,7 @@ export default {
       const unlimited = t('pricingPage.comparisonValues.unlimited');
       const perDay = (count) => (count == null ? '' : t('pricingPage.comparisonValues.perDay', { count }));
 
+      const locked = t('pricingPage.comparisonValues.locked');
       const freeFeatures = [
         featureRow(t('pricingPage.comparisonRows.aiChecks'), perDay(billingDisplay.freeChecks), true),
         featureRow(t('pricingPage.comparisonRows.memorisationTools'), t('pricingPage.comparisonValues.essential'), true),
@@ -599,6 +600,9 @@ export default {
         featureRow(t('pricingPage.comparisonRows.findAyah'), perDay(billingDisplay.freeFindAyah), true),
         featureRow(t('pricingPage.comparisonRows.translation'), included, true),
         featureRow(t('pricingPage.comparisonRows.analytics'), t('pricingPage.comparisonValues.basic'), true),
+        featureRow(t('pricingPage.comparisonRows.wordByWord'), locked, false),
+        featureRow(t('pricingPage.comparisonRows.identifyWeakAyahs'), locked, false),
+        featureRow(t('pricingPage.comparisonRows.offlineAudio'), locked, false),
       ];
 
       const premiumFeatures = [
@@ -607,8 +611,11 @@ export default {
         featureRow(t('pricingPage.comparisonRows.memorisationTools'), t('pricingPage.comparisonValues.advanced'), true),
         featureRow(t('pricingPage.comparisonRows.savedSessions'), billingDisplay.premiumSaved == null ? '' : String(billingDisplay.premiumSaved), true),
         featureRow(t('pricingPage.comparisonRows.findAyah'), perDay(billingDisplay.premiumFindAyah), true),
+        featureRow(t('pricingPage.comparisonRows.wordByWord'), included, true),
         featureRow(t('pricingPage.comparisonRows.analytics'), t('pricingPage.comparisonValues.advanced'), true),
         featureRow(t('pricingPage.comparisonRows.identifyWeakAyahs'), included, true),
+        featureRow(t('pricingPage.comparisonRows.offlineAudio'), locked, false),
+        featureRow(t('pricingPage.comparisonRows.achievements'), t('pricingPage.comparisonValues.basic'), true),
       ];
 
       const plusFeatures = [
@@ -617,6 +624,7 @@ export default {
         featureRow(t('pricingPage.comparisonRows.savedSessions'), unlimited, true),
         featureRow(t('pricingPage.comparisonRows.findAyah'), unlimited, true),
         featureRow(t('pricingPage.comparisonRows.offlineAudio'), included, billingDisplay.plusOffline),
+        featureRow(t('pricingPage.comparisonRows.achievements'), t('pricingPage.comparisonValues.allLevels'), true),
       ];
 
       const premiumCheckout = checkoutPlan('premium');

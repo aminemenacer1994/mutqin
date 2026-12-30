@@ -2199,7 +2199,7 @@
             "invalidCommand": "That instruction could not be used. Try again, or open here.",
             "networkError": "تعذّر الوصول إلى البحث الصوتي. تحقق من الاتصال وحاول مجددًا.",
             "serviceUnavailable": "Live listening  مؤقتًا غير متاح. أعد المحاولة في a moment.",
-            "planRequired": "البحث بالصوت يحتاج خطة Pro. قم بالترقية لتفعيل إيجاد الآيات بالصوت.",
+            "planRequired": "البحث بالصوت يحتاج Premium. قم بالترقية لتفعيل إيجاد الآيات بالصوت.",
             "indexUnavailable": "تعذر تحميل نص إيجاد الآيات. تحقق من اتصالك وحاول مرة أخرى.",
             "decreaseText": "نص أصغر",
             "increaseText": "نtext أكبر",

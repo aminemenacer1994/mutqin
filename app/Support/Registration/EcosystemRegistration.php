@@ -76,6 +76,11 @@ final class EcosystemRegistration
      */
     public static function justRegisteredRouteName(User $user): ?string
     {
+        // Students practise on memorisation first; Connect stays available from the dashboard.
+        if ($user->isStudent()) {
+            return null;
+        }
+
         if (! self::shouldOfferConnectAfterSignup($user)) {
             return null;
         }

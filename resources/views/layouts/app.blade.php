@@ -136,6 +136,7 @@
     <meta name="application-name" content="Mutqin">
     @include('partials.seo-head')
     @stack('head')
+    @include('partials.marketing-consent')
     @include('partials.google-analytics')
     @include('partials.ackee-config')
     @include('partials.brand-icons-head')
@@ -2099,14 +2100,11 @@
         }
 
         body.memorisation-page > .countdown-overlay .countdown-number,
-        html[data-theme="dark"] body.memorisation-page > .countdown-overlay .countdown-number {
-          color: var(--accent-strong, var(--accent));
-          text-shadow: 0 0 40px color-mix(in srgb, var(--accent) 55%, transparent), 0 4px 24px rgba(0, 0, 0, 0.45);
-        }
-
+        html[data-theme="dark"] body.memorisation-page > .countdown-overlay .countdown-number,
         body.memorisation-page > .countdown-overlay[data-theme="dark"] .countdown-number,
-        html[data-theme="dark"] body.memorisation-page > .countdown-overlay .countdown-number {
-          color: var(--accent-strong, #e0b47e);
+        html[data-theme="dark"] body.memorisation-page > .countdown-overlay[data-theme="dark"] .countdown-number {
+          color: #fff;
+          text-shadow: 0 0 40px rgba(255, 255, 255, 0.32), 0 4px 24px rgba(0, 0, 0, 0.45);
         }
 
         body.memorisation-page > .countdown-overlay .countdown-text,
@@ -4682,7 +4680,12 @@
         .app-navbar .nav-link-features:hover,
         .app-navbar .nav-link-features:focus,
         .app-navbar .nav-link-features:focus-visible,
-        .app-navbar .nav-link-features.active {
+        .app-navbar .nav-link-features.active,
+        .app-navbar .nav-link-pricing,
+        .app-navbar .nav-link-pricing:hover,
+        .app-navbar .nav-link-pricing:focus,
+        .app-navbar .nav-link-pricing:focus-visible,
+        .app-navbar .nav-link-pricing.active {
             box-shadow: none !important;
         }
 
@@ -8806,6 +8809,13 @@
                                 <i class="bi bi-chevron-right nav-link-chevron d-lg-none" aria-hidden="true"></i>
                             </a>
                             @endif
+                            @unless ($teacherBetaEnforced)
+                            <a class="nav-link nav-link-pricing {{ request()->routeIs('pricing') ? 'active' : '' }}" href="{{ route('pricing') }}" @if (request()->routeIs('pricing')) aria-current="page" @endif>
+                                <i class="bi bi-tag nav-link-icon" aria-hidden="true"></i>
+                                <span class="nav-link-copy"><strong data-i18n="pricings">{{ __('ui.pricings') }}</strong><small class="d-lg-none">{{ __('ui.nav_pricing_sub') }}</small></span>
+                                <i class="bi bi-chevron-right nav-link-chevron d-lg-none" aria-hidden="true"></i>
+                            </a>
+                            @endunless
                         </div>
                     </div>
 
@@ -15472,6 +15482,7 @@ body.session-analysis-modal-open {
                 </div>
                 <div class="modal-footer">
                     <a class="btn btn-primary" id="mutqin-upgrade-cta" href="{{ route('pricing') }}">{{ __('billing.upgrade_cta_premium') }}</a>
+                    <a class="btn btn-outline-secondary" id="mutqin-upgrade-plans" href="{{ route('pricing') }}">{{ __('billing.compare_plans') }}</a>
                     <button type="button" class="btn btn-outline-secondary" id="mutqin-upgrade-later">{{ __('billing.upgrade_dismiss') }}</button>
                 </div>
             </div>
@@ -15782,5 +15793,6 @@ body.session-analysis-modal-open {
         })();
     </script>
     @endif
+    @include('partials.marketing-consent-banner')
 </body>
 </html>

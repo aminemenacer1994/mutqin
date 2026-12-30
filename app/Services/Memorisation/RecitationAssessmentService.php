@@ -155,7 +155,7 @@ class RecitationAssessmentService
             $persistentWeakWords
         );
 
-        $recommendationPlanEnabled = (bool) config('mutqin.show_recommendation_plan', false);
+        $recommendationPlanEnabled = (bool) config('mutqin.show_recommendation_plan', true);
         $planData = $recommendationPlanEnabled
             ? $this->plans->recommend(
                 $analysis,

@@ -19,6 +19,17 @@ class PricingNavigationTest extends TestCase
             ->assertSee(route('pricing'), false);
     }
 
+    public function test_signed_in_navigation_includes_pricings_link(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get('/')
+            ->assertOk()
+            ->assertSee('class="nav-link nav-link-pricing', false)
+            ->assertSee(__('ui.pricings'), false);
+    }
+
     public function test_free_account_menu_offers_upgrade(): void
     {
         $user = User::factory()->create();

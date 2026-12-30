@@ -77,7 +77,7 @@ function names(events) {
 }
 
 {
-  const env = installBrowser({ consent: undefined, path: '/memorisation' })
+  const env = installBrowser({ consent: true, path: '/memorisation' })
   const params = contextFromWorkspace({
     sessionMode: 'revision',
     playMode: 'follow',
@@ -106,6 +106,12 @@ function names(events) {
 }
 
 {
+  const pending = installBrowser({ consent: undefined })
+  captureAcquisitionAttribution()
+  assert.equal(analyticsMeasurementAllowed(), false)
+  assert.equal(trackProductEvent('login', { method: 'email' }, { onceKey: 'login-pending' }), false)
+  assert.equal(pending.events.length, 0)
+
   const refused = installBrowser({ consent: false })
   captureAcquisitionAttribution()
   assert.equal(analyticsMeasurementAllowed(), false)
@@ -121,7 +127,7 @@ function names(events) {
 
 {
   const env = installBrowser({
-    consent: undefined,
+    consent: true,
     path: '/',
     search: '?utm_source=newsletter&utm_medium=email&utm_campaign=launch&fbclid=click-secret&email=learner@example.com',
   })

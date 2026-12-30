@@ -53,7 +53,7 @@ function names(events) {
 }
 
 {
-  const env = installBrowser({ consent: undefined })
+  const env = installBrowser({ consent: true })
   const playback = 'play-1'
   assert.equal(trackTutorialImpression(video), true)
   assert.equal(trackTutorialImpression(video), false)
@@ -89,7 +89,7 @@ function names(events) {
 }
 
 {
-  const env = installBrowser({ consent: undefined })
+  const env = installBrowser({ consent: true })
   trackTutorialImpression(video)
   assert.equal(attributeTutorialRegistration({ justRegistered: true, now: Date.now() }), false)
   assert.equal(names(env.events).includes(TUTORIAL_EVENTS.REGISTRATION), false)
@@ -105,7 +105,7 @@ function names(events) {
 }
 
 {
-  const env = installBrowser({ consent: undefined })
+  const env = installBrowser({ consent: true })
   trackTutorialComplete(video, 'done')
   const stored = JSON.parse(env.values.get('mutqin_tutorial_attr'))
   stored.interactions[0].at = Date.now() - (8 * DAY)
@@ -122,7 +122,7 @@ function names(events) {
 }
 
 {
-  installBrowser({ consent: undefined })
+  installBrowser({ consent: true })
   assert.equal(trackTutorialProgress(video, 'marks', 10), false)
   assert.equal(trackTutorialPlay({ id: 'short', featureId: 'dark-mode', feature: 'Dark Mode' }, 'bad'), false)
 }

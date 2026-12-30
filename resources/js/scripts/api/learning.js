@@ -135,6 +135,14 @@ http.interceptors.response.use(
     if (status === 429 && error?.response?.data?.reason === 'daily_limit' && typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('mutqin:upgrade-required', { detail: error.response.data }))
     }
+    if (
+      status === 403
+      && typeof window !== 'undefined'
+      && (error?.response?.data?.upgrade === true || error?.response?.data?.reason === 'plan_required')
+      && window.mutqinEntitlements?.override !== 'super_admin'
+    ) {
+      window.dispatchEvent(new CustomEvent('mutqin:upgrade-required', { detail: error.response.data }))
+    }
     if (status === 419 && config && !config.__csrfRetried) {
       config.__csrfRetried = true
       await ensureCsrfCookie({ force: true })

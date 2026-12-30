@@ -77,7 +77,7 @@
                   </div>
                 </fieldset>
 
-                <label v-if="form.type === 'bug'" class="feedback-modal__field">
+                <label v-if="form.type === 'bug' || form.type === 'design'" class="feedback-modal__field">
                   <span class="feedback-modal__label">
                     {{ t('feedback.screenshotLabel') }}
                     <span class="feedback-modal__label-hint">{{ t('feedback.screenshotOptional') }}</span>

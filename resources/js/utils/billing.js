@@ -90,6 +90,85 @@ export function hasPremiumAccess(auth = {}) {
   return tier === 'premium' || tier === 'pro'
 }
 
+export function isSuperAdminOverride() {
+  const current = snapshot()
+  return current?.override === 'super_admin' || isUnrestricted()
+}
+
+export function entitlementFeatures() {
+  const current = snapshot()
+  return current?.features && typeof current.features === 'object' ? current.features : null
+}
+
+export function canUseMemorisationAdvanced() {
+  if (isSuperAdminOverride()) return true
+  const features = entitlementFeatures()
+  if (features && Object.prototype.hasOwnProperty.call(features, 'memorisation')) {
+    return features.memorisation === 'advanced'
+  }
+  return entitlementsReady() && hasPremiumAccess()
+}
+
+export function canUseWordByWord() {
+  if (isSuperAdminOverride()) return true
+  const features = entitlementFeatures()
+  if (features && Object.prototype.hasOwnProperty.call(features, 'word_by_word')) {
+    return features.word_by_word === true
+  }
+  return entitlementsReady() && hasPremiumAccess()
+}
+
+export function canUseAdvancedAnalytics() {
+  if (isSuperAdminOverride()) return true
+  const features = entitlementFeatures()
+  if (features && Object.prototype.hasOwnProperty.call(features, 'analytics')) {
+    return features.analytics === 'advanced'
+  }
+  return features?.weak_ayahs === true
+}
+
+export function canUseOfflineAudio() {
+  if (isSuperAdminOverride()) return true
+  const features = entitlementFeatures()
+  return !!features && features.offline_audio === true
+}
+
+export function canUseAdaptiveAssessment() {
+  if (isSuperAdminOverride()) return true
+  const features = entitlementFeatures()
+  if (features && Object.prototype.hasOwnProperty.call(features, 'adaptive_assessment')) {
+    return features.adaptive_assessment === true
+  }
+  return canUseMemorisationAdvanced()
+}
+
+export function canUsePracticePlanRetest() {
+  if (isSuperAdminOverride()) return true
+  const features = entitlementFeatures()
+  if (features && Object.prototype.hasOwnProperty.call(features, 'practice_plan_retest')) {
+    return features.practice_plan_retest === true
+  }
+  return entitlementsReady() && hasProAccess()
+}
+
+export function canUseHifzPlanWrite() {
+  if (isSuperAdminOverride()) return true
+  const features = entitlementFeatures()
+  if (features && Object.prototype.hasOwnProperty.call(features, 'hifz_plan_write')) {
+    return features.hifz_plan_write === true
+  }
+  return canUseMemorisationAdvanced()
+}
+
+export function canExportAdvancedReports() {
+  if (isSuperAdminOverride()) return true
+  const reports = entitlementFeatures()?.reports
+  if (reports && typeof reports === 'object') {
+    return reports.advanced_pdf === true || reports.complete_progress === true
+  }
+  return canUseAdvancedAnalytics()
+}
+
 export function hasProAccess(auth = {}) {
   const current = snapshot()
   if (current) {

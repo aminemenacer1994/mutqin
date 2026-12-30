@@ -66,7 +66,7 @@ class MutqinDomainRoutingTest extends TestCase
             ->assertDontSee('class="mutqin-early-access-nav"', false);
 
         $this->onPublicHost('/waiting-list')
-            ->assertRedirect('/');
+            ->assertRedirect('/register?intent=first');
     }
 
     public function test_public_host_serves_donate_and_checkout_routes(): void
@@ -131,8 +131,8 @@ class MutqinDomainRoutingTest extends TestCase
             ->assertOk()
             ->assertSee('<homepage', false)
             ->assertSee('rel="canonical" href="https://mutqin.ai/"', false)
-            ->assertSee('Available now:', false)
-            ->assertSee('Start your first session', false)
+            ->assertSee('Available now', false)
+            ->assertSee('Start 10-minute session', false)
             ->assertDontSee('Early access:', false)
             ->assertSee('id="primaryNavbar"', false)
             ->assertSee('class="nav-link nav-link-memorisation', false)

@@ -50,7 +50,7 @@ class DashboardTest extends TestCase
 
     public function test_dashboard_api_is_scoped_to_authenticated_user(): void
     {
-        $user = User::factory()->create(['name' => 'Omar']);
+        $user = User::factory()->premium()->create(['name' => 'Omar']);
         $other = User::factory()->create(['name' => 'Other']);
 
         UserSession::create([
@@ -937,7 +937,7 @@ class DashboardTest extends TestCase
 
     public function test_needs_review_items_include_ai_strength_labels(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->premium()->create();
 
         MemorisationAssessment::create([
             'user_id' => $user->id,
@@ -996,7 +996,7 @@ class DashboardTest extends TestCase
 
     public function test_murajaah_includes_minor_mistakes_on_strong_recitation(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->premium()->create();
 
         AiReciteAttempt::create([
             'user_id' => $user->id,
@@ -1026,7 +1026,7 @@ class DashboardTest extends TestCase
 
     public function test_murajaah_returns_all_items_for_drawer(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->premium()->create();
 
         foreach ([1, 2, 3, 4] as $ayah) {
             AiReciteAttempt::create([
@@ -1057,7 +1057,7 @@ class DashboardTest extends TestCase
 
     public function test_murajaah_includes_persisted_weak_ayah_history(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->premium()->create();
 
         MemorisationWeakSpot::create([
             'user_id' => $user->id,
@@ -1155,8 +1155,9 @@ class DashboardTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.daily_revision.due_total', 1)
             ->assertJsonPath('data.daily_revision.due_items.0.key', '112:2')
-            ->assertJsonPath('data.daily_revision.weak_total', 1)
-            ->assertJsonPath('data.daily_revision.weak_items.0.key', '112:3')
+            ->assertJsonPath('data.daily_revision.weak_locked', true)
+            ->assertJsonPath('data.daily_revision.weak_total', 0)
+            ->assertJsonPath('data.daily_revision.weak_items', [])
             ->assertJsonPath('data.daily_revision.recommended_practice.recommendation_id', $recommendation->id)
             ->assertJsonPath('data.daily_revision.recommended_practice.recommendation_type', 'revision')
             ->assertJsonPath('data.daily_revision.recommended_practice.reason_code', 'review_overdue');
@@ -1164,7 +1165,7 @@ class DashboardTest extends TestCase
 
     public function test_murajaah_includes_weak_ayahs_from_ai_assessment_without_weak_words(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->premium()->create();
 
         SessionRecommendation::create([
             'user_id' => $user->id,

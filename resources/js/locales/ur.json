@@ -2199,7 +2199,7 @@
             "invalidCommand": "That instruction could not be used. Try again, or open here.",
             "networkError": "صوتی تلاش تک رسائی نہیں ہو سکی۔ کنکشن چیک کر کے دوبارہ کوشش کریں۔",
             "serviceUnavailable": "Live listening  مؤقتًا غير متاح. أعد المحاولة في a moment.",
-            "planRequired": "Find by voice needs a Pro خطة. Upgrade إلى افتح live آية finding.",
+            "planRequired": "Find by voice needs Premium. Upgrade to unlock live ayah finding.",
             "indexUnavailable": " couldn’t تحميل  آية finder نص. فحص  الاتصال و جرّب مجددًا.",
             "decreaseText": "نص أصغر",
             "increaseText": "نtext أكبر",

@@ -9,6 +9,7 @@ use App\Models\MemorisationPracticePlan;
 use App\Models\MemorisationWeakSpot;
 use App\Models\User;
 use App\Models\UserSession;
+use App\Services\Billing\EntitlementService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 
@@ -212,13 +213,19 @@ class MemorisationHistoryQueryService
             ->values()
             ->all();
 
-        $topWeakAyahs = MemorisationWeakSpot::query()
-            ->where('user_id', $user->id)
-            ->where('status', MemorisationWeakSpot::STATUS_ACTIVE)
-            ->orderByDesc('affected_attempt_count')
-            ->orderByDesc('last_identified_at')
-            ->limit(8)
-            ->get(['id', 'spot_type', 'surah_number', 'ayah_number', 'word_index', 'severity', 'affected_attempt_count', 'trend']);
+        $entitlements = app(EntitlementService::class);
+        $weakUnlocked = $entitlements->can($user, 'weak_ayahs');
+        $comparisonsUnlocked = $entitlements->can($user, 'analytics.advanced');
+
+        $topWeakAyahs = $weakUnlocked
+            ? MemorisationWeakSpot::query()
+                ->where('user_id', $user->id)
+                ->where('status', MemorisationWeakSpot::STATUS_ACTIVE)
+                ->orderByDesc('affected_attempt_count')
+                ->orderByDesc('last_identified_at')
+                ->limit(8)
+                ->get(['id', 'spot_type', 'surah_number', 'ayah_number', 'word_index', 'severity', 'affected_attempt_count', 'trend'])
+            : collect();
 
         return [
             'attempts' => [
@@ -227,8 +234,9 @@ class MemorisationHistoryQueryService
                 'average_accuracy' => $avgAccuracy !== null ? round((float) $avgAccuracy, 1) : null,
             ],
             'weak_spots' => [
-                'active' => $activeWeak,
-                'improving' => $improvingWeak,
+                'mode' => $weakUnlocked ? 'open' : 'locked',
+                'active' => $weakUnlocked ? $activeWeak : 0,
+                'improving' => $weakUnlocked ? $improvingWeak : 0,
                 'top' => $topWeakAyahs,
             ],
             'recommendations' => [
@@ -239,7 +247,7 @@ class MemorisationHistoryQueryService
                     ? round(($completedPlans / $acceptedPlans) * 100, 1)
                     : null,
             ],
-            'recent_comparisons' => $recentComparisons,
+            'recent_comparisons' => $comparisonsUnlocked ? $recentComparisons : [],
         ];
     }
 

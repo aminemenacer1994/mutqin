@@ -289,8 +289,7 @@ class StripeProvisionLiveCommand extends Command
      */
     private function stripeGet(string $secret, string $path, array $query = []): array
     {
-        $response = Http::asForm()
-            ->timeout(30)
+        $response = Http::timeout(30)
             ->withToken($secret)
             ->acceptJson()
             ->get("https://api.stripe.com/v1/{$path}", $query);

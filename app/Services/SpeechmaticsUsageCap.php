@@ -66,7 +66,7 @@ class SpeechmaticsUsageCap
 
         $date = $this->usageDate();
 
-        if ($userId && $limits['user'] !== null) {
+        if ($userId && $limits['user'] !== null && ! $this->userIsSuperAdmin($userId)) {
             $used = $this->currentCount($this->userKey($userId, $date));
             if ($used >= $limits['user']) {
                 $this->logHit('user', $userId, $used, $limits['user'], $date);
@@ -550,6 +550,17 @@ class SpeechmaticsUsageCap
             'estimated_global_session_minutes' => $this->mintsToSessionMinutes($globalUsed, $ttl),
             'token_ttl_seconds' => $ttl,
         ]);
+    }
+
+    private function userIsSuperAdmin(int $userId): bool
+    {
+        try {
+            $user = \App\Models\User::query()->find($userId);
+        } catch (\Throwable) {
+            return false;
+        }
+
+        return $user instanceof \App\Models\User && $user->isSuperAdmin();
     }
 
     private function logProviderReferenceMisconfigIfNeeded(?int $globalLimit): void

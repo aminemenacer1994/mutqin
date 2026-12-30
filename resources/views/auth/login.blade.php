@@ -83,7 +83,7 @@
         @if (Route::has('register'))
             <p class="auth-footer">
                 {{ \App\Support\TeacherBeta::enforced() ? __('ui.teacher_beta_auth_new') : __('ui.auth_new_to_mutqin') }}
-                <a class="auth-footer__register" href="{{ route('register', \App\Support\BillingIntent::routeParams(), false) }}" @unless (\App\Support\TeacherBeta::enforced()) data-public-register="1" @endunless>{{ __('ui.create_account') }}</a>
+                <a class="auth-footer__register" href="{{ route('register', array_filter(array_merge(\App\Support\BillingIntent::routeParams(), \App\Support\TeacherBeta::enforced() ? [] : ['intent' => 'first'])), false) }}" @unless (\App\Support\TeacherBeta::enforced()) data-public-register="1" @endunless>{{ __('ui.create_account') }}</a>
             </p>
         @endif
     </div>

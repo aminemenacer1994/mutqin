@@ -185,7 +185,7 @@ class StripeBillingRolloutCommand extends Command
     private function stripeGet(string $secret, string $path, array $query = []): array
     {
         $response = Http::withToken($secret)
-            ->asForm()
+            ->acceptJson()
             ->get('https://api.stripe.com/v1/'.$path, $query);
 
         if (! $response->successful()) {

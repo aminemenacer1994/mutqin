@@ -42,7 +42,7 @@ class EnsureFeatureEntitlement
         $message = match ($reason) {
             'quota_exhausted' => __('billing.daily_limit', ['limit' => (int) ($decision['limit'] ?? 0)]),
             'capacity_exhausted' => __('billing.saved_sessions_limit'),
-            default => __('billing.plan_required', ['tier' => 'premium']),
+            default => __('billing.plan_required', ['tier' => 'Premium']),
         };
 
         if ($request->expectsJson() || $request->ajax() || $request->wantsJson()) {

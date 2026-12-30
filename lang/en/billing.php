@@ -174,6 +174,7 @@ return [
     'manage_saved_sessions' => 'Manage saved sessions',
     'quota_resets_at' => 'Resets :when',
     'plan_billing' => 'Plan & billing',
+    'compare_plans' => 'Compare plans',
     'refund_preview_title' => 'Refund this payment',
     'refund_preview_body' => 'You can refund the latest paid subscription payment within :days days. This ends paid access straight away.',
     'refund_preview_access' => 'After the refund, this account returns to the Free plan. Saved sessions and practice history stay on the account.',

@@ -319,6 +319,6 @@ class RegistrationOrganisationTest extends TestCase
             ->assertDontSee('data-organisation-catalog', false)
             ->assertDontSee('name="organisation_type"', false)
             ->assertDontSee('organisation-type-madrassa', false)
-            ->assertSee('data-register-step="purpose"', false);
+            ->assertSee('id="account-role-label"', false);
     }
 }

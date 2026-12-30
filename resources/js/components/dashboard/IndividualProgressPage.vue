@@ -12,6 +12,7 @@
 import ProgressWorkspace from './ProgressWorkspace.vue'
 import { learningApi } from '../../scripts/api/learning.js'
 import { i18nMixin } from '../../mixins/i18nMixin'
+import { canExportAdvancedReports } from '../../utils/billing.js'
 
 export default {
   name: 'IndividualProgressPage',
@@ -65,7 +66,7 @@ export default {
     openDownloadReport(preset = null) {
       const requested = preset && typeof preset === 'object' ? preset : {}
       this.downloadDraft = {
-        type: 'advanced_analytics',
+        type: canExportAdvancedReports() ? 'advanced_analytics' : 'basic_analytics',
         range: requested.range || 'all',
         format: 'pdf',
       }
@@ -121,7 +122,15 @@ export default {
         link.remove()
         window.setTimeout(() => URL.revokeObjectURL(url), 1000)
       } catch (error) {
-        this.downloadError = this.t('dashboard.individual_progress.download_report_error')
+        const status = Number(error?.response?.status || 0)
+        this.downloadError = status === 403
+          ? this.t('dashboard.individual_progress.download_report_locked')
+          : this.t('dashboard.individual_progress.download_report_error')
+        if (status === 403 && typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('mutqin:upgrade-required', {
+            detail: { feature: 'report_export', minTier: 'premium' },
+          }))
+        }
       } finally {
         this.downloadBusy = false
       }

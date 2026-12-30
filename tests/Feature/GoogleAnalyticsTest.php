@@ -33,6 +33,8 @@ class GoogleAnalyticsTest extends TestCase
             ->assertOk()
             ->assertSee('googletagmanager.com/gtag/js?id=G-TEST12345', false)
             ->assertSee('gtag(\'config\', "G-TEST12345")', false)
+            ->assertSee('mutqin-marketing-consent', false)
+            ->assertSee('window.mutqinMarketingConsent', false)
             ->assertSee('window.mutqinJustLoggedInFlash = false', false)
             ->assertSee('window.mutqinLoginEventId', false);
     }

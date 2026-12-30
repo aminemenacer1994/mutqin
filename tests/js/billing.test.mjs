@@ -1,9 +1,15 @@
 import assert from 'node:assert/strict'
 import {
+  canExportAdvancedReports,
+  canUseAdaptiveAssessment,
+  canUseAdvancedAnalytics,
+  canUseOfflineAudio,
+  canUsePracticePlanRetest,
   entitlementsReady,
   hasActiveSubscription,
   hasPremiumAccess,
   hasProAccess,
+  isSuperAdminOverride,
   maxSavedSessionsForTier,
   resolveSubscriptionTier,
 } from '../../resources/js/utils/billing.js'
@@ -40,6 +46,11 @@ assert.equal(resolveSubscriptionTier({ subscription_tier: 'free' }), 'premium')
 assert.equal(hasPremiumAccess({ subscription_tier: 'free' }), true)
 assert.equal(hasProAccess({ subscription_tier: 'free' }), false)
 assert.equal(maxSavedSessionsForTier({ subscription_tier: 'free' }), 10)
+assert.equal(canUseAdvancedAnalytics(), true)
+assert.equal(canUseOfflineAudio(), false)
+assert.equal(canUseAdaptiveAssessment(), true)
+assert.equal(canUsePracticePlanRetest(), false)
+assert.equal(canExportAdvancedReports(), true)
 
 window.mutqinEntitlements = {
   tier: 'pro',
@@ -50,6 +61,10 @@ window.mutqinEntitlements = {
 
 assert.equal(maxSavedSessionsForTier({ subscription_tier: 'free', subscription_status: 'free' }), Number.POSITIVE_INFINITY)
 assert.equal(hasProAccess({ subscription_tier: 'free' }), true)
+assert.equal(isSuperAdminOverride(), true)
+assert.equal(canUseOfflineAudio(), true)
+assert.equal(canUsePracticePlanRetest(), true)
+assert.equal(canUseAdvancedAnalytics(), true)
 
 window.mutqinEntitlements = {
   plan: 'premium_plus',
@@ -62,6 +77,8 @@ window.mutqinEntitlements = {
 assert.equal(resolveSubscriptionTier({}), 'pro')
 assert.equal(hasProAccess({}), true)
 assert.equal(maxSavedSessionsForTier({}), Number.POSITIVE_INFINITY)
+assert.equal(canUseOfflineAudio(), true)
+assert.equal(canUsePracticePlanRetest(), true)
 
 assert.equal(catalogueReady(), false)
 assert.equal(catalogueAmount('premium', 'annual'), '')

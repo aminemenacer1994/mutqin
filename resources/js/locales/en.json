@@ -282,6 +282,7 @@
       "startMemorisation": "Start memorisation",
       "startFirstSession": "Start 10-minute session",
       "seeFirstSession": "See how it works",
+      "tryDemo": "Try a sample session",
       "firstSessionLabel": "Your recommended first session",
       "firstSessionTime": "About 10 minutes",
       "firstSessionRange": "Start with 1 to 3 ayahs",
@@ -624,7 +625,7 @@
     "badge": {
       "free": "Free",
       "premium": "Premium",
-      "pro": "Pro",
+      "pro": "Premium Plus",
       "freeLimited": "Free limited"
     },
     "floatingBadges": {
@@ -682,7 +683,7 @@
     "start_free": "Start memorising",
     "most_useful": "Most useful",
     "teacher_ready": "For teachers",
-    "pro": "Pro",
+    "pro": "Premium Plus",
     "feature_comparison": "Feature comparison",
     "everything_included_in_each_subscription_at_a_glan": "What each plan includes.",
     "a_quick_overview_of_how_mutqin_supports_recitation": "How Mutqin helps you memorise, recite, revise and return.",
@@ -1461,6 +1462,12 @@
     "firstRun": {
       "whatWouldYouLike": "What would you like to do?",
       "intro": "Pick one. Next you’ll choose the ayahs.",
+      "chooserHint": "Choose Memorise, Revise, or Test. Your first sitting can start with Al-Fatihah.",
+      "takeTour": "Take a short tour of the workspace",
+      "openSavedSessions": "Open saved sessions",
+      "shortcutAiRecite": "Check recitation with AI",
+      "shortcutHiding": "Practise with progressive hiding",
+      "shortcutHifz": "Create a Hifz plan",
       "stepGoal": "Step 1 of 2",
       "stepPassage": "Step 2 of 2",
       "choosePassage": "Choose your ayahs",
@@ -1600,7 +1607,8 @@
       "freshTitle": "Choose a surah",
       "freshHint": "Pick a few ayahs and memorise them. No long-term plan required.",
       "testUnavailable": "Recitation check is not available right now. You can still memorise or revise this range.",
-      "feedbackPrompt": "How was this session?"
+      "feedbackPrompt": "How was this session?",
+      "designFeedbackPrompt": "Report a design or usability issue"
     },
     "workspaceEmpty": {
       "kicker": "Bismillah",
@@ -1999,7 +2007,9 @@
       "translationOff": "Translation off",
       "resultsFoundOne": "{count} ayah found",
       "resultsFoundOther": "{count} ayahs found",
-      "resultMeta": "Juz {juz} · Hizb {hizb} · Page {page} · Word {word}"
+      "resultMeta": "Juz {juz} · Hizb {hizb} · Page {page} · Word {word}",
+      "searchesLeft": "{remaining} Find an Ayah searches remaining today",
+      "searchesLeftOne": "1 Find an Ayah search remaining today"
     },
     "sessionDefaultName": "Session",
     "onboardingLabel": "Onboarding",
@@ -2047,6 +2057,7 @@
     },
     "offlineDownload": {
       "buttonHint": "Save this ayah for offline listening",
+      "locked": "Offline downloads are included in Premium Plus",
       "downloaded": "Saved on this device",
       "downloading": "Downloading",
       "paused": "Download paused",
@@ -2343,7 +2354,7 @@
       "invalidCommand": "That instruction could not be used. Try again, or open the ayah.",
       "networkError": "We couldn’t reach the voice finder. Check your connection and try again.",
       "serviceUnavailable": "Live listening is temporarily unavailable. Try again in a moment.",
-      "planRequired": "Find by voice needs a Pro plan. Upgrade to unlock live ayah finding.",
+      "planRequired": "Find by voice needs Premium. Upgrade to unlock live ayah finding.",
       "indexUnavailable": "We couldn’t load the ayah finder text. Check your connection and try again.",
       "decreaseText": "Smaller text",
       "increaseText": "Larger text",
@@ -2448,6 +2459,9 @@
         "strong": "Strong"
       }
     },
+    "workspaceRecite": {
+      "weakAreasLockedTitle": "Identify weak ayahs"
+    },
     "aiCheck": {
       "sessionRecite": "Session AI Recite",
       "ayahRecite": "Ayah AI Recite",
@@ -2521,10 +2535,11 @@
       "serviceUnavailable": "Recitation checking is temporarily unavailable. You can continue practising and try the AI check again later.",
       "streamReconnecting": "Connection hiccup. Still listening.",
       "streamReconnectGaveUp": "Connection is unstable. Keep reciting. Words so far are kept. Finish when you are ready.",
-      "usageCapReached": "You have reached today's AI voice-check limit. Continue practising without AI, or try again tomorrow.",
+      "usageCapReached": "You have reached today's AI voice-check limit. Continue practising without AI, upgrade for a higher daily allowance, or try again tomorrow.",
+      "lastCheckToday": "This is your last AI voice check for today.",
       "continueWithoutAi": "Continue without AI",
       "rateLimited": "You are starting AI voice checks too quickly. Please wait a moment and try again.",
-      "processingTimeout": "This is taking longer than expected. Try again, or continue practising without AI.",
+      "processingTimeout": "The recitation check timed out. The microphone connection was closed. Try again, or continue practising without AI.",
       "retry": {
         "silence": "We didn’t hear any recitation. Recite clearly, then try again.",
         "tooShort": "That recording was too short. Recite a little longer, then try again.",
@@ -3155,6 +3170,7 @@
     "current_session": "Current Session",
     "today_first_advanced_analytics_stay_tucked_away_un": "Today first. Deeper insights stay tucked away until you ask for them.",
     "show_advanced_metrics": "Show deeper insights",
+    "advanced_metrics_locked": "Deeper insights are included in Premium",
     "no_advanced_insights_yet": "No advanced insights yet",
     "save_a_session_and_you_ll_unlock_the_deeper_breakd": "Save a session and you’ll unlock the deeper breakdown here.",
     "view_full_analytics": "View full insights",
@@ -6092,7 +6108,8 @@
       "allLevels": "All levels",
       "beginnerIntermediate": "Beginner + intermediate",
       "none": "None",
-      "unlimited": "Unlimited"
+      "unlimited": "Unlimited",
+      "locked": "Locked"
     },
     "billingToggleLabel": "Billing cycle",
     "annualSavings": "Save {percent}%",
@@ -6185,19 +6202,19 @@
     "submitting": "Redirecting…",
     "contactSupport": "Contact support",
     "billingSyncNeeded": "Billing isn’t linked to Stripe on this account yet. Contact us if you already paid.",
-    "currentPremium": "You’re on Premium. Upgrade to Pro for AI checks and unlimited saves.",
+    "currentPremium": "You’re on Premium. Upgrade to Premium Plus for AI checks and unlimited saves.",
     "checkoutNote": "Create an account so Stripe checkout links to the right Mutqin account.",
     "signInToCheckout": "Already have an account? Sign in",
     "yearlyPerk": "3 months free when billed yearly",
     "trustAria": "Billing assurances",
-    "trustTrial": "7-day free trial on Pro",
+    "trustTrial": "7-day free trial on Premium Plus",
     "trustCancel": "Monthly and yearly cancel any time",
     "trustSecure": "Secure checkout with Stripe",
     "highlights": {
       "startTitle": "Start free",
       "startDesc": "Open a short range today. No card needed.",
       "upgradeTitle": "Upgrade when ready",
-      "upgradeDesc": "Pro adds recitation checks, self-assessed audio recitation, lesson plans, and unlimited saved sessions.",
+      "upgradeDesc": "Premium Plus adds recitation checks, self-assessed audio recitation, lesson plans, and unlimited saved sessions.",
       "leaveTitle": "Leave anytime",
       "leaveDesc": "A 7-day trial, then cancel from billing if you want."
     },
@@ -6224,7 +6241,7 @@
         },
         "trial": {
           "question": "Is there a free trial?",
-          "answer": "Pro includes a 7-day free trial. You can cancel before it ends and you will not be charged."
+          "answer": "Premium Plus includes a 7-day free trial. You can cancel before it ends and you will not be charged."
         },
         "cancel": {
           "question": "Can I cancel anytime?",
@@ -6779,6 +6796,7 @@
     "messages_teachers_empty": "When a teacher links your class, you can message them here.",
     "messages_pick_teacher": "Choose a teacher to message.",
     "messages_thread_failed": "This conversation could not be opened.",
+    "messages_failed": "The message could not be sent.",
     "messages_search": "Search teachers",
     "messages_search_short": "Search",
     "messages_search_empty": "No teachers match your search.",
@@ -6866,9 +6884,9 @@
     "hero_section_hint": "Pick up exactly where you left off.",
     "subscription_kicker": "Your plan",
     "subscription_free_title": "Unlock AI checks and memorisation plans",
-    "subscription_free_hint": "Premium adds adaptive plans and advanced techniques. Pro adds AI recitation review and recordings.",
-    "subscription_pro_title": "Upgrade to Pro for AI recitation review",
-    "subscription_pro_hint": "Pro unlocks live recitation checks, the recordings library, and deeper insights.",
+    "subscription_free_hint": "Premium adds adaptive plans and advanced techniques. Premium Plus adds AI recitation review and recordings.",
+    "subscription_pro_title": "Upgrade to Premium Plus for AI recitation review",
+    "subscription_pro_hint": "Premium Plus unlocks live recitation checks, the recordings library, and deeper insights.",
     "subscription_inactive_title": "Renew your subscription",
     "subscription_inactive_hint": "Your paid features are paused. View plans to restore access.",
     "subscription_cta": "View plans",
@@ -7567,7 +7585,18 @@
         "insights_note": "Memorised ayahs are those you confirmed. AI scores check wording, not Tajweed.",
         "checks_hint": "Open a check to see your feedback.",
         "history_page": "Page {page} of {pages}",
-        "back_to_memorisation": "Back to Memorisation"
+        "back_to_memorisation": "Back to Memorisation",
+        "streak": "Day streak",
+        "todays_focus": "Today’s focus",
+        "upcoming_review": "Upcoming review",
+        "incomplete_session": "Unfinished session",
+        "saved_sessions": "Saved sessions",
+        "ai_recite": "AI Recite",
+        "progressive_hiding": "Progressive hiding",
+        "hifz_plan": "Hifz plan",
+        "retention_empty": "Start a short sitting to build today’s streak.",
+        "resume_unfinished": "Resume unfinished session",
+        "open_saved": "Open saved sessions"
       },
       "progress_subtitle": "See what you’ve learned and what to practise next.",
       "learning_history": "Learning history",
@@ -9645,7 +9674,7 @@
     "auth_register_step": "Step :current of :total",
     "auth_register_back": "Back",
     "auth_purpose_heading": "Choose your purpose",
-    "auth_purpose_subtitle": "Pick how you will use Mutqin. You can connect to others later.",
+    "auth_purpose_subtitle": "This is how you will use Mutqin today, not a paid plan. You can add another purpose later. Premium is an optional personal subscription.",
     "auth_role_individual_title": "Individual",
     "auth_role_individual_lede": "I learn independently",
     "auth_role_student_title": "Student",
@@ -10417,6 +10446,7 @@
     "import_row_fix": "Fix",
     "import_confirm_notice": "Students are not added until you confirm on this screen.",
     "import_review_empty": "No students found. Add a name and email on each line, then try again.",
+    "import_col_title": "Plan title",
     "import_col_email": "Email",
     "import_col_class": "Class",
     "import_col_category": "Learning category",
@@ -13410,7 +13440,7 @@
     "settings_workspace_failed": "Workspace preferences could not be saved.",
     "platform_switch_eyebrow": "Platforms",
     "platform_switch_title": "Switch workspace",
-    "platform_switch_hint": "Move between learner practice, teaching, and parent views.",
+    "platform_switch_hint": "Switch between learner practice, student classwork, teaching, and parent views. Purpose is how you use Mutqin. Premium is an optional personal subscription, not a role.",
     "platform_teacher": "Teacher",
     "platform_parent": "Parent",
     "platform_learner": "My practice",
@@ -13951,5 +13981,23 @@
     "demo_play_title": "Play around freely",
     "demo_play_body": "Everything in the demo pack is yours to edit, delete, or replace. Nothing here connects to real learners until you add them.",
     "demo_play_note": "Tip: use the ? button beside each page title whenever you want a short reminder of what that area does."
+  },
+  "mrMutqin": {
+    "modal": {
+      "title": "Ask Mutqin",
+      "listen": "Start listening",
+      "listening": "Listening…",
+      "textPlaceholder": "Type what you want to do, for example “open Al-Fatihah 1 to 5”",
+      "send": "Send",
+      "done": "Done listening",
+      "micBusy": "The microphone is busy. Stop any other recording and try again.",
+      "micDenied": "Microphone access was blocked. Allow the mic in your browser settings and try again.",
+      "error": "That request could not be completed. Try again or use the buttons on screen."
+    },
+    "sidebar": {
+      "aria": "Ask Mutqin voice assistant",
+      "title": "Ask Mutqin",
+      "beta": "Beta"
+    }
   }
 }

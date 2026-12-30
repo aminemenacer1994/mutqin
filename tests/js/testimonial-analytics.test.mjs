@@ -47,7 +47,7 @@ function names(events) {
 }
 
 {
-  const env = installBrowser({ consent: undefined })
+  const env = installBrowser({ consent: true })
   assert.equal(trackTestimonialSectionView(), true)
   assert.equal(trackTestimonialSectionView(), false)
   assert.equal(trackTestimonialImpression({ id: 'huda', position: 1 }), true)
@@ -71,7 +71,7 @@ function names(events) {
 }
 
 {
-  const env = installBrowser({ consent: undefined })
+  const env = installBrowser({ consent: true })
   trackTestimonialImpression({ id: 'huda', position: 1 })
   assert.equal(attributeTestimonialRegistration({ justRegistered: true }), false)
   assert.equal(names(env.events).includes(TESTIMONIAL_EVENTS.REGISTRATION), false)

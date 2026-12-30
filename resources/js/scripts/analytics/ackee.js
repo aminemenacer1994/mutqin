@@ -50,12 +50,31 @@ const DEDUPE_MS = 1500
 
 let started = false
 let historyHooked = false
+let consentBound = false
 let lastPageKey = ''
 let recordInFlight = false
 let pendingHref = ''
 let historyListener = () => {}
 const recentEvents = new Map()
 const onceMemory = new Set()
+
+function ackeeMeasurementAllowed() {
+  if (typeof window === 'undefined') return false
+  if (typeof navigator !== 'undefined' && navigator.globalPrivacyControl === true) return false
+  return window.mutqinMarketingConsent === true
+}
+
+function bindAckeeConsent(overrides = {}) {
+  if (consentBound || typeof window === 'undefined' || typeof window.addEventListener !== 'function') return
+  consentBound = true
+  window.addEventListener('mutqin:marketing-consent', () => {
+    try {
+      if (ackeeMeasurementAllowed()) initAckee(overrides)
+    } catch {
+      /* Ackee must never break Mutqin */
+    }
+  })
+}
 
 function readConfig(overrides = {}) {
   const raw = (typeof window !== 'undefined' && window.mutqinAckee) || {}
@@ -309,7 +328,9 @@ function hookHistory() {
  */
 export function initAckee(overrides = {}) {
   try {
+    bindAckeeConsent(overrides)
     if (started) return
+    if (!ackeeMeasurementAllowed()) return
     const config = readConfig(overrides)
     if (!isAckeeRuntimeEnabled(config)) return
     started = true
@@ -327,6 +348,7 @@ export function trackEvent(eventName, { value = 1 } = {}) {
   try {
     const name = String(eventName || '')
     if (!ALLOWED_EVENTS.has(name)) return
+    if (!ackeeMeasurementAllowed()) return
     const config = readConfig()
     if (!isAckeeRuntimeEnabled(config) || !config.eventId) return
     if (!/^[0-9a-f-]{36}$/i.test(config.eventId)) return
@@ -348,6 +370,7 @@ export function trackEvent(eventName, { value = 1 } = {}) {
 export function resetAckeeForTests() {
   started = false
   historyHooked = false
+  consentBound = false
   lastPageKey = ''
   recordInFlight = false
   pendingHref = ''

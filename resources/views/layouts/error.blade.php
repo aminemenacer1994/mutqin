@@ -18,6 +18,7 @@
     <title>@yield('title', __('ui.error_title')) · Mutqin</title>
     <meta name="robots" content="noindex, follow">
     <meta name="description" content="@yield('title', __('ui.error_title'))">
+    @include('partials.marketing-consent')
     @include('partials.google-analytics')
     @include('partials.ackee-config', ['ackeeInlinePageview' => true])
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -236,5 +237,6 @@
             }
         })();
     </script>
+    @include('partials.marketing-consent-banner')
 </body>
 </html>

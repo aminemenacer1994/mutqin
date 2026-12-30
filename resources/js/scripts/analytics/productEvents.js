@@ -106,16 +106,14 @@ function storage() {
 }
 
 /**
- * GA4 measurement stays on unless the visitor has refused marketing/analytics
- * or the browser sends Global Privacy Control. An unset choice matches the
- * existing tag, which loads without a consent banner. Meta still requires
- * an explicit grant via hasMarketingConsent().
+ * Optional analytics stay off until the visitor grants marketing/analytics
+ * consent. Global Privacy Control also blocks measurement. Meta uses the
+ * same explicit grant via hasMarketingConsent().
  */
 export function analyticsMeasurementAllowed() {
   if (typeof window === 'undefined') return false
   if (typeof navigator !== 'undefined' && navigator.globalPrivacyControl === true) return false
-  if (window.mutqinMarketingConsent === false) return false
-  return true
+  return window.mutqinMarketingConsent === true
 }
 
 export function clearAcquisitionAttribution() {

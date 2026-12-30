@@ -33,6 +33,11 @@ class IndividualProgressTest extends TestCase
         $this->assertTrue($payload['access']['upgrade_prompt']);
         $this->assertFalse($payload['access']['smart_revision']);
         $this->assertNull($payload['revision']['recommendations']);
+        $this->assertSame(0, $payload['retention']['streak_days']);
+        $this->assertNull($payload['retention']['todays_focus']);
+        $this->assertNull($payload['retention']['incomplete_session']);
+        $this->assertSame('/memorisation?panel=saved', $payload['retention']['saved_href']);
+        $this->assertSame('/memorisation?panel=hifz', $payload['retention']['hifz_plan_href']);
     }
 
     public function test_only_confirmed_ayahs_count_and_duplicates_collapse(): void

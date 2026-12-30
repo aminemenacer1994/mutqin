@@ -14,7 +14,7 @@ class WaitingListFlowTest extends TestCase
     public function test_public_waiting_list_page_is_not_available(): void
     {
         $this->get(route('waiting-list'))
-            ->assertRedirect('/');
+            ->assertRedirect('/register?intent=first');
     }
 
     public function test_public_waiting_list_page_exposes_real_signup_count(): void
@@ -25,7 +25,7 @@ class WaitingListFlowTest extends TestCase
         ]);
 
         $this->get(route('waiting-list'))
-            ->assertRedirect('/');
+            ->assertRedirect('/register?intent=first');
     }
 
     public function test_public_waiting_list_requires_name_and_email(): void
@@ -89,7 +89,7 @@ class WaitingListFlowTest extends TestCase
     public function test_waiting_list_page_exposes_csrf_free_join_endpoint(): void
     {
         $this->get(route('waiting-list'))
-            ->assertRedirect('/');
+            ->assertRedirect('/register?intent=first');
     }
 
     public function test_local_waiting_list_store_url_stays_on_the_current_host(): void

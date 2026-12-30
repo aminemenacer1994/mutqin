@@ -2199,7 +2199,7 @@
             "invalidCommand": "Esa instrucción no se pudo usar. Inténtalo de nuevo, o abre aquí.",
             "networkError": "No pudimos contactar con Preguntar a Mutqin. Comprueba tu conexión e inténtalo de nuevo.",
             "serviceUnavailable": "La escucha en vivo no está disponible ahora. Inténtalo en un momento.",
-            "planRequired": "Find by voice needs a Pro plan. Upgrade to unlock live ayah finding.",
+            "planRequired": "Find by voice needs Premium. Upgrade to unlock live ayah finding.",
             "indexUnavailable": "We couldn’t load the ayah finder text. Check your connection and try again.",
             "decreaseText": "Texto más pequeño",
             "increaseText": "Texto más grande",

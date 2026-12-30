@@ -25,7 +25,7 @@ class DashboardController extends Controller
     public function index(Request $request, DashboardService $dashboard): Response|RedirectResponse
     {
         $user = $request->user();
-        $studentPlatform = $request->routeIs('dashboard') && $user->isStudent();
+        $studentPlatform = $user->isStudent();
 
         if (! $studentPlatform && $request->routeIs('dashboard')) {
             $tab = strtolower((string) $request->query('tab', ''));
@@ -63,9 +63,11 @@ class DashboardController extends Controller
                     'pricing_url' => route('pricing'),
                     'subscription_tier' => $user->effectiveSubscriptionTier(),
                     'subscription_status' => $user->subscription_status ?? 'free',
+                    'has_premium_access' => $user->hasPremiumAccess(),
+                    'has_paid_access' => $user->hasPaidAccess(),
                     'is_admin' => $user->isAdmin(),
                     'can_view_private_beta' => TeacherBeta::canViewAdminAnalytics($user),
-                    'private_beta_url' => TeacherBeta::adminAnalyticsUrl($user) ?? route('admin.teacher-beta.index'),
+                    'private_beta_url' => TeacherBeta::adminAnalyticsUrl($user),
                     'advanced_analytics_enabled' => AdvancedAnalyticsAccess::visible($user),
                     'session_voice_enabled' => SessionVoiceAccess::visible($user),
                     'session_voice_hints' => SessionVoiceAccess::visible($user)

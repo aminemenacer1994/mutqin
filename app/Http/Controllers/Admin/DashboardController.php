@@ -33,6 +33,7 @@ class DashboardController extends Controller
                     'waiting_list_url' => route('admin.waiting-list.index'),
                     'feedback_inbox_url' => route('admin.feedback.index'),
                     'growth_url' => route('admin.growth'),
+                    'can_view_private_beta' => TeacherBeta::canViewAdminAnalytics($user),
                     'private_beta_url' => TeacherBeta::adminAnalyticsUrl($user),
                     'login_url' => route('login'),
                 ],

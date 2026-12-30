@@ -25,9 +25,16 @@ import {
 import { migrateLegacyWorkspaceLocalStorage } from '../utils/mutqinLocalStorageMigration'
 import { isBrowserOffline, isBrowserOnline, isNetworkError } from '../utils/networkStatus'
 import {
+  canExportAdvancedReports,
+  canUseAdaptiveAssessment,
+  canUseAdvancedAnalytics,
+  canUseHifzPlanWrite,
+  canUseMemorisationAdvanced,
+  canUseOfflineAudio,
+  canUsePracticePlanRetest,
+  canUseWordByWord as billingCanUseWordByWord,
   entitlementsReady,
-  hasPremiumAccess,
-  hasProAccess,
+  isSuperAdminOverride,
   maxSavedSessionsForTier,
 } from '../utils/billing'
 import {
@@ -2232,7 +2239,7 @@ export default {
           ]
         },
       ]
-      if (this.canUseProFeatures) {
+      if (this.aiTestModalsEnabled) {
         sections.push({
           key: 'ai-recitation',
           icon: 'bi-mic',
@@ -2973,10 +2980,10 @@ export default {
       return true
     },
     showHifzPlannerUi() {
-      return this.canUsePremiumTechniques
+      return this.canUseHifzPlan
     },
     showAiMemorisationButton() {
-      return this.aiTestModalsEnabled && this.canUseProFeatures
+      return this.aiTestModalsEnabled
     },
     aiTestModalsEnabled() {
       return AI_TEST_MODALS_ENABLED === true
@@ -2994,28 +3001,44 @@ export default {
     },
     canUsePremiumTechniques() {
       void this.entitlementTick
+      if (isSuperAdminOverride()) return true
       if (!entitlementsReady()) return false
-      const features = typeof window !== 'undefined' ? window.mutqinEntitlements?.features : null
-      if (features && Object.prototype.hasOwnProperty.call(features, 'memorisation')) {
-        return features.memorisation === 'advanced'
-      }
-      return hasPremiumAccess(this.auth)
+      return canUseMemorisationAdvanced()
     },
     canUseWordByWord() {
       void this.entitlementTick
-      const features = typeof window !== 'undefined' ? window.mutqinEntitlements?.features : null
-      if (features && Object.prototype.hasOwnProperty.call(features, 'word_by_word')) {
-        return features.word_by_word === true
-      }
-      return entitlementsReady() && hasPremiumAccess(this.auth)
+      if (isSuperAdminOverride()) return true
+      return billingCanUseWordByWord()
     },
     canUseProFeatures() {
       void this.entitlementTick
-      const features = typeof window !== 'undefined' ? window.mutqinEntitlements?.features : null
-      if (features && Object.prototype.hasOwnProperty.call(features, 'offline_audio')) {
-        return features.offline_audio === true
-      }
-      return entitlementsReady() && hasProAccess(this.auth)
+      if (isSuperAdminOverride()) return true
+      return canUseOfflineAudio()
+    },
+    canUseAdvancedInsights() {
+      void this.entitlementTick
+      if (isSuperAdminOverride()) return true
+      return canUseAdvancedAnalytics()
+    },
+    canUseAdaptiveCheck() {
+      void this.entitlementTick
+      if (isSuperAdminOverride()) return true
+      return canUseAdaptiveAssessment()
+    },
+    canUsePlanRetest() {
+      void this.entitlementTick
+      if (isSuperAdminOverride()) return true
+      return canUsePracticePlanRetest()
+    },
+    canUseHifzPlan() {
+      void this.entitlementTick
+      if (isSuperAdminOverride()) return true
+      return canUseHifzPlanWrite()
+    },
+    canExportAdvancedReport() {
+      void this.entitlementTick
+      if (isSuperAdminOverride()) return true
+      return canExportAdvancedReports()
     },
     personalSavedSessionCount() {
       return (this.savedSessions || []).filter((row) => !this.isTeacherAssignmentSession(row)).length
@@ -3114,6 +3137,15 @@ export default {
       return this.normalizeQuranSearchText(this.quranSearchQuery)
         .split(/\s+/)
         .filter(Boolean).length
+    },
+    findAyahRemainingLabel() {
+      const usage = this.featureAllowances?.find_ayah
+      if (!usage || usage.unlimited === true) return ''
+      const remaining = Number(usage.remaining)
+      if (!Number.isFinite(remaining)) return ''
+      if (remaining <= 0) return this.t('toasts.billingAllowance.findAyahExhausted')
+      if (remaining === 1) return this.t('memorisation.quranSearch.searchesLeftOne')
+      return this.t('memorisation.quranSearch.searchesLeft', { remaining })
     },
     supportsQuranVoiceSearch() {
       if (typeof window === 'undefined') return false
@@ -12230,12 +12262,9 @@ export default {
           this._suppressEmptyWorkspaceTools = true
           this.showTools = false
         }
-        // First-time ten_minute / intent=first is already presented as Step 2 above.
+        // First-time ten_minute / intent=first opens the first-run chooser.
         // Daily Mutqin waits until first-run is done (or learner already has practice).
-        if (needsFirstTimeOnboarding && isTenMinuteHeroEntry) {
-          this.clearDashboardEntryIntentFromUrl()
-          this.markDashboardEntryIntentConsumed()
-        } else if (needsFirstTimeOnboarding && isDailyMutqinEntry) {
+        if (needsFirstTimeOnboarding && isDailyMutqinEntry) {
           this.clearDashboardEntryIntentFromUrl()
           this.markDashboardEntryIntentConsumed()
         } else {
@@ -12301,7 +12330,7 @@ export default {
       this.ensureEmptyWorkspaceEntrySurface()
       this.applyMemorisationPageLoadDefaults()
       this.resetPageScrollAfterReload({ immediate: true, delayed: true })
-      // First-time learners never auto-start from intent=first / ten_minute.
+      // First-time learners choose a goal first; returning learners may auto-start.
       if (this._pendingTenMinuteHeroStart && !this.isFirstRunFlowActive) {
         this._pendingTenMinuteHeroStart = false
         this.$nextTick(async () => {
@@ -13287,6 +13316,9 @@ export default {
     openSessionFeedback() {
       this.openFeedbackModal({ type: 'suggestion' })
     },
+    openSessionDesignFeedback() {
+      this.openFeedbackModal({ type: 'design' })
+    },
     noteSessionFeedbackPromptSeen() {
       if (this.sessionFeedbackPromptNoted) return
       this.sessionFeedbackPromptLatched = true
@@ -14235,6 +14267,8 @@ export default {
       this.stopAmdElapsedTimer?.()
       this.amdBusy = false
       this.amdPeekActive = false
+      try { this.cleanupRecitationCheckMedia?.() } catch (_) { /* ignore */ }
+      try { this.stopTranscriptionRecognition?.('recitation') } catch (_) { /* ignore */ }
       // Keep the mushaf usable — inline message + Peek remain available.
       this.amdStage = AMD_STAGES.ERROR
       this.amdError = this.userFacingErrorText(
@@ -14672,6 +14706,7 @@ export default {
           || (surah > 0)
           || panel === 'saved'
           || panel === 'find'
+          || panel === 'hifz'
           || practiceTool
           || (returnTo === 'dashboard' && !!view)
           || aiCheck
@@ -14835,6 +14870,12 @@ export default {
 
         if (entry.panel === 'find') {
           this.openQuranSearchModal()
+          this.markDashboardEntryIntentConsumed()
+          return true
+        }
+
+        if (entry.panel === 'hifz') {
+          this.openHifzPlanModal()
           this.markDashboardEntryIntentConsumed()
           return true
         }
@@ -16169,6 +16210,7 @@ export default {
     openQuranSearchModal() {
       this.modalReturnFocusEl = captureReturnFocus()
       this.showQuranSearchModal = true
+      void this.refreshFeatureAllowances?.()
       this.syncBodyScrollLock(true)
       this.$nextTick(() => {
         focusInitialElement(this.$refs.quranSearchModalDialog, '#quranSearchInput')
@@ -21001,7 +21043,10 @@ export default {
       this.onboardingManualLaunch = false
     },
     skipOnboarding() {
-      if (this.requiresFirstTimeOnboarding) return
+      if (this.requiresFirstTimeOnboarding) {
+        void this.skipOnboardingToFirstSession()
+        return
+      }
       this.markOnboardingCompleted()
       this.resetOnboardingModalState()
       this.restoreOnboardingDemo()
@@ -22569,6 +22614,10 @@ export default {
       }, 400)
     },
     async startPostSessionAdaptiveCheck() {
+      if (!this.canUseAdaptiveCheck) {
+        this.presentUpgradePrompt('memorisation_tools', { minTier: 'premium' })
+        return
+      }
       if (this.postSessionActionsBusy) return
       this.postSessionAdaptiveCheckBusy = true
       this.postSessionAdaptiveError = ''
@@ -26770,7 +26819,7 @@ export default {
       this.ensureSelectedRecordingsAyah()
     },
     openRecordingsLibrary(options = {}) {
-      if (!this.requireProFeatureAccess()) return
+      // Own recording playback is included on every plan.
       const targetAyahKey = options?.ayahKey
         || (this.showSelfCheckModal ? this.selfCheckVerseKey : '')
         || this.effectiveActiveVerseKey
@@ -30261,6 +30310,14 @@ export default {
         this.openUpgradePricing('ai_recitation')
         return
       }
+      if (aiUsage && aiUsage.unlimited !== true && Number(aiUsage.remaining) === 1) {
+        this.showBanner?.(
+          this.t('memorisation.aiCheck.lastCheckToday')
+            || 'This is your last AI voice check for today.',
+          'info',
+          4200,
+        )
+      }
       if (this.recitationCheckRecording) {
         this.amdStage = AMD_STAGES.LISTENING
         this.amdMicStatus = 'granted'
@@ -30926,6 +30983,10 @@ export default {
     async retestAmdFromPlan() {
       // Retest stays inside an already-open Test with AI session only.
       if (this.amdEntrySource !== 'test-with-ai' || !this.amdOpen) return
+      if (!this.canUsePlanRetest) {
+        this.presentUpgradePrompt('ai_recitation', { minTier: 'premium_plus' })
+        return
+      }
       const plan = this.amdPracticePlan
       this.amdPreviousAssessmentId = plan?.assessment_id || this.amdAssessment?.id || null
       await this.openAiMemorisationDetection({
@@ -38609,6 +38670,9 @@ export default {
     ensureEmptyWorkspaceEntrySurface() {
       // The page shows Memorise / Revise / Test when there is no session.
       // Auto-opening the panel here left a blank page after the user closed it.
+      if (this.isFirstRunFlowActive && this.firstRunStep === 'goal') {
+        this.trackFirstRunSurfacePresented?.('goal')
+      }
     },
     openSetupForGoal(goalId) {
       const goal = normaliseSessionGoal(goalId)
@@ -40287,7 +40351,7 @@ export default {
       this.openToolsPanel({ tab: 'stats' })
     },
     openAdvancedMetricsModal() {
-      if (!this.requireProFeatureAccess()) return
+      if (!this.requireAdvancedInsightsAccess()) return
       if (this.selectedStatsSessionRecord) {
         this.openSessionAnalyticsModal(this.selectedStatsSessionRecord)
         return
@@ -40451,6 +40515,10 @@ export default {
         return
       }
       this.openNewSessionSetup()
+    },
+    startProgressiveHidingShortcut() {
+      this.blurModeEnabled = true
+      this.openSetupForGoal('memorise')
     },
     openSavedSessionsPanel() {
       this.openToolsPanel({ tab: 'saved' })
@@ -46425,6 +46493,9 @@ export default {
       return 'idle'
     },
     offlineAyahIcon(verse) {
+      if (!this.offlineAudioDownloadAllowed() && this.offlineAyahState(verse) === 'idle') {
+        return 'bi-lock-fill'
+      }
       const state = this.offlineAyahState(verse)
       if (state === 'downloaded') return 'bi-check-lg'
       if (state === 'downloading') return 'bi-arrow-repeat'
@@ -46438,6 +46509,7 @@ export default {
       if (state === 'downloading') return this.t('memorisation.offlineDownload.downloading')
       if (state === 'failed') return this.t('memorisation.offlineDownload.failed')
       if (state === 'paused') return this.t('memorisation.offlineDownload.paused')
+      if (!this.offlineAudioDownloadAllowed()) return this.t('memorisation.offlineDownload.locked')
       return this.t('memorisation.offlineDownload.buttonHint')
     },
     surahDownloadLabel() {
@@ -46627,9 +46699,8 @@ export default {
     },
     offlineAudioDownloadAllowed() {
       void this.entitlementTick
-      if (this.subscriptionPromptsHidden()) return true
-      const features = typeof window !== 'undefined' ? window.mutqinEntitlements?.features : null
-      return !!features && features.offline_audio === true
+      if (isSuperAdminOverride()) return true
+      return canUseOfflineAudio()
     },
     promptOfflineAudioUpgrade() {
       if (typeof window === 'undefined') return
@@ -49031,12 +49102,15 @@ export default {
     },
     requireProFeatureAccess() {
       if (this.canUseProFeatures) return true
-      this.showBanner(
-        this.t('dashboard.subscription_pro_title'),
-        'info',
-        5000,
-        { key: 'open-pricing', label: this.t('pricingPage.upgradeToPro') }
-      )
+      this.promptOfflineAudioUpgrade()
+      return false
+    },
+    requireAdvancedInsightsAccess() {
+      if (this.canUseAdvancedInsights) return true
+      const opened = this.presentUpgradePrompt('advanced_analytics', { minTier: 'premium' })
+      if (!opened) {
+        this.showBanner(this.t('dashboard.individual_progress.analytics_advanced_locked'), 'info', 4000)
+      }
       return false
     },
     setChainingEnabled(enabled) {

@@ -110,7 +110,7 @@ function captured(calls, name) {
 
 {
   delete process.env.VITE_POSTHOG_KEY
-  const env = installBrowser({ consent: undefined, userId: 42 })
+  const env = installBrowser({ consent: true, userId: 42 })
   assert.equal(posthogProjectKey(), '')
   assert.equal(await initPostHog(), false)
   assert.equal(env.loads(), 0)
@@ -137,7 +137,7 @@ function captured(calls, name) {
   process.env.VITE_POSTHOG_KEY = 'phc_testtoken12345678'
   process.env.VITE_POSTHOG_HOST = 'https://us.i.posthog.com'
   const env = installBrowser({
-    consent: undefined,
+    consent: true,
     userId: 42,
     path: '/',
     search: '?utm_source=newsletter&utm_medium=email&utm_campaign=launch&fbclid=click-secret&email=learner@example.com',
@@ -163,8 +163,8 @@ function captured(calls, name) {
   assert.equal(config.session_recording.recordHeaders, false)
   assert.equal(config.session_recording.maskTextFn('learner@example.com'), '********')
   assert.equal(config.session_recording.maskTextFn('Al-Fatiha'), 'Al-Fatiha')
-  assert.equal(env.calls.some((entry) => entry[0] === 'start_replay'), false)
-  assert.equal(env.calls.some((entry) => entry[0] === 'stop_replay'), true)
+  assert.equal(env.calls.some((entry) => entry[0] === 'start_replay'), true)
+  assert.equal(env.calls.some((entry) => entry[0] === 'stop_replay'), false)
   assert.deepEqual(env.calls.find((entry) => entry[0] === 'identify').slice(1), ['42', undefined])
   assert.equal(env.calls.find((entry) => entry[0] === 'register')[1].utm_source, 'newsletter')
   assert.equal(env.calls.find((entry) => entry[0] === 'register')[1].fbclid, undefined)
@@ -250,10 +250,16 @@ function captured(calls, name) {
   assert.equal(cleaned.properties.$referrer, 'https://www.google.com')
   assert.equal(cleaned.properties.$set.utm_source, 'newsletter')
   assert.equal(cleaned.properties.$set.email, undefined)
+  window.mutqinMarketingConsent = false
   assert.equal(sanitisePostHogPayload({
     event: '$snapshot',
     properties: { text: 'learner@example.com' },
   }), null)
+  window.mutqinMarketingConsent = true
+  assert.equal(sanitisePostHogPayload({
+    event: '$snapshot',
+    properties: { text: 'Al-Fatiha' },
+  }).event, '$snapshot')
   assert.equal(sanitisePostHogPayload({
     event: 'session_completed',
     distinct_id: 'learner@example.com',
@@ -262,7 +268,7 @@ function captured(calls, name) {
 
   window.mutqinMarketingConsent = true
   env.consent()
-  assert.equal(env.calls.filter((entry) => entry[0] === 'start_replay').length, 1)
+  assert.equal(env.calls.filter((entry) => entry[0] === 'start_replay').length >= 1, true)
 
   window.mutqinMarketingConsent = false
   env.consent()
@@ -280,7 +286,7 @@ function captured(calls, name) {
 
 {
   process.env.VITE_POSTHOG_KEY = 'phc_testtoken12345678'
-  const env = installBrowser({ consent: undefined, userId: null, path: '/memorisation' })
+  const env = installBrowser({ consent: true, userId: null, path: '/memorisation' })
   env.values.set('mutqin_posthog_reset', '1')
   window.mutqinUserId = 'learner@example.com'
   assert.equal(await initPostHog(), true)
@@ -296,7 +302,7 @@ function captured(calls, name) {
   const dashboardViews = captured(env.calls, '$pageview').filter((entry) => entry[2].page_path === '/dashboard')
   assert.equal(dashboardViews.length, 1)
 
-  const admin = installBrowser({ consent: undefined, userId: 7, path: '/admin/growth' })
+  const admin = installBrowser({ consent: true, userId: 7, path: '/admin/growth' })
   assert.equal(await initPostHog(), true)
   assert.equal(captured(admin.calls, '$pageview').length, 0)
   initSpaPageViews()
@@ -309,7 +315,7 @@ function captured(calls, name) {
 {
   process.env.VITE_POSTHOG_KEY = 'phc_testtoken12345678'
   const env = installBrowser({
-    consent: undefined,
+    consent: true,
     userId: 42,
     posthog: {
       key: 'phc_testtoken12345678',

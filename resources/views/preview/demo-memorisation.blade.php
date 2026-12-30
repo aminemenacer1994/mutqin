@@ -44,7 +44,7 @@
             'has_pro_access' => $overlayPro,
             'pricing_url' => route('pricing'),
             'dashboard_url' => route('dashboard'),
-            'show_recommendation_plan' => (bool) config('mutqin.show_recommendation_plan', false),
+            'show_recommendation_plan' => (bool) config('mutqin.show_recommendation_plan', true),
             'locale' => Auth::user()?->locale ?? 'en',
             'theme' => Auth::check()
                 ? \App\Support\Theme::normalizePreference($memorisationUser?->theme)

@@ -4,7 +4,6 @@
       <div
         v-if="open"
         class="post-session-simple post-session-simple--calm-v2 workspace-recite-result workspace-recite-result--refresh"
-        :class="{ 'post-session-simple--premium': planAccess !== 'free' }"
         :data-theme="theme"
         :data-plan="planAccess"
         data-testid="workspace-recite-result"
@@ -189,7 +188,11 @@
                   data-testid="workspace-recite-weak-spots"
                   :aria-label="view.infoArchitecture?.weakAreas?.title || 'Weak ayahs'"
                 >
-                  <header class="wrr-weak__head">
+                  <header
+                    class="wrr-weak__head"
+                    data-testid="workspace-recite-main-focus"
+                    data-tour="weak-areas"
+                  >
                     <p class="wrr-weak__kicker">{{ view.infoArchitecture?.weakAreas?.title || 'Weak ayahs' }}</p>
                     <p v-if="view.infoArchitecture?.weakAreas?.lead" class="wrr-weak__lead">{{ view.infoArchitecture.weakAreas.lead }}</p>
                   </header>
@@ -240,6 +243,18 @@
                       </div>
                     </li>
                   </ol>
+                </section>
+
+                <section
+                  v-if="!weakAreasUnlocked && hasWeakAreaFeedback"
+                  class="wrr-plan-prompt"
+                  data-testid="workspace-recite-plan-prompt"
+                >
+                  <div>
+                    <strong>{{ weakAreasLockedTitle }}</strong>
+                    <p>{{ weakAreasLockedBody }}</p>
+                  </div>
+                  <a class="wrr-plan-prompt__link" :href="pricingHref">{{ upgradeCtaLabel }}</a>
                 </section>
 
                 <div
@@ -319,40 +334,41 @@
               </section>
             </div>
 
-            <footer v-if="!loading && !error && !empty" class="post-session-simple__footer post-session-simple__footer--compact">
-              <p
-                v-if="attemptSaved || saveState === 'retrying' || saveState === 'saved' || saveState === 'failed' || resultsHref"
-                class="workspace-recite-saved"
-                data-testid="workspace-recite-saved"
-                aria-live="polite"
-              >
-                <span v-if="saveState === 'retrying'" class="workspace-recite-saved__retrying">{{ retryingLabel }}</span>
-                <template v-else-if="saveState === 'failed'">
-                  <span class="workspace-recite-saved__retrying">{{ failedLabel }}</span>
-                  <button type="button" class="btn btn-link btn-sm" @click="$emit('retry-save')">{{ retrySaveLabel }}</button>
-                </template>
-                <span v-else-if="attemptSaved || saveState === 'saved'">{{ savedLabel }}</span>
-                <a
-                  v-if="resultsHref"
-                  class="workspace-recite-saved__link"
-                  :href="resultsHref"
-                  data-testid="workspace-recite-results-link"
-                >{{ resultsLabel }}</a>
-              </p>
+            <footer v-if="!loading && !error && !empty" class="post-session-simple__footer post-session-simple__footer--compact workspace-recite-footer">
+              <div class="workspace-recite-footer__meta" aria-live="polite">
+                <p
+                  v-if="attemptSaved || saveState === 'retrying' || saveState === 'saved' || saveState === 'failed' || resultsHref"
+                  class="workspace-recite-saved"
+                  data-testid="workspace-recite-saved"
+                >
+                  <span v-if="saveState === 'retrying'" class="workspace-recite-saved__retrying">{{ retryingLabel }}</span>
+                  <template v-else-if="saveState === 'failed'">
+                    <span class="workspace-recite-saved__retrying">{{ failedLabel }}</span>
+                    <button type="button" class="btn btn-link btn-sm" @click="$emit('retry-save')">{{ retrySaveLabel }}</button>
+                  </template>
+                  <span v-else-if="attemptSaved || saveState === 'saved'">{{ savedLabel }}</span>
+                  <a
+                    v-if="resultsHref"
+                    class="workspace-recite-saved__link"
+                    :href="resultsHref"
+                    data-testid="workspace-recite-results-link"
+                  >{{ resultsLabel }}</a>
+                </p>
+              </div>
               <div
-                class="post-session-simple__actions post-session-simple__actions--2"
-                :class="{ 'post-session-simple__actions--single': !showBackToProgress }"
+                class="workspace-recite-footer__actions post-session-simple__actions"
+                :class="showBackToProgress ? 'post-session-simple__actions--2' : 'post-session-simple__actions--single'"
               >
                 <a
                   v-if="showBackToProgress"
                   :href="progressHref"
-                  class="post-session-simple__btn post-session-simple__btn--ghost"
+                  class="post-session-simple__btn workspace-recite-footer__progress"
                   :class="{ 'is-disabled': actionsBusy }"
                   :aria-disabled="actionsBusy ? 'true' : 'false'"
                   data-testid="workspace-recite-back-progress"
                   @click="onBackToProgress"
                 >
-                  <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                  <i class="bi bi-bar-chart-line" aria-hidden="true"></i>
                   <span>{{ backToProgressLabel }}</span>
                 </a>
                 <button
@@ -435,6 +451,13 @@ export default {
     showBackToProgress: { type: Boolean, default: false },
     backToProgressLabel: { type: String, default: 'Check progress' },
     progressHref: { type: String, default: '/progress' },
+    weakAreasLockedTitle: { type: String, default: 'Identify weak ayahs' },
+    weakAreasLockedBody: {
+      type: String,
+      default: 'Premium unlocks word-level weak spots from your AI checks.',
+    },
+    upgradeCtaLabel: { type: String, default: 'View Premium' },
+    pricingHref: { type: String, default: '/pricing' },
   },
   emits: ['close', 'try-again', 'retry-save', 'mutashabihat-compare', 'back-to-progress'],
   data() {
@@ -620,27 +643,43 @@ export default {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 0.45rem 1rem;
-  margin: 0 0 0.55rem;
-  color: var(--text-muted, #6d6256);
-  font-size: 0.92rem;
+  margin: 0;
+  color: var(--wrr-muted, #68716b);
+  font-size: 0.8rem;
 }
 
 .workspace-recite-saved__link {
-  color: var(--accent-strong, #8a6230);
+  color: var(--wrr-accent, #2c624d);
   font-weight: 650;
   text-decoration: underline;
   text-underline-offset: 0.16em;
 }
 
+.workspace-recite-footer {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.workspace-recite-footer__progress {
+  color: var(--wrr-accent, #2c624d) !important;
+  background: var(--wrr-green-soft, #edf5ef) !important;
+  border: 1px solid color-mix(in srgb, var(--wrr-accent, #2c624d) 28%, transparent) !important;
+  box-shadow: none !important;
+  font-weight: 650 !important;
+}
+
+.workspace-recite-footer__progress:hover {
+  background: color-mix(in srgb, var(--wrr-green-soft, #edf5ef) 70%, #fff) !important;
+}
+
 html[data-theme="dark"] .workspace-recite-saved,
 .post-session-simple[data-theme="dark"] .workspace-recite-saved {
-  color: rgba(247, 234, 219, 0.68);
+  color: rgba(226, 236, 229, 0.72);
 }
 
 html[data-theme="dark"] .workspace-recite-saved__link,
 .post-session-simple[data-theme="dark"] .workspace-recite-saved__link {
-  color: #f2bd6b;
+  color: #a2d3b6;
 }
 </style>

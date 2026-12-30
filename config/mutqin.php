@@ -14,10 +14,10 @@ return [
     /*
      | Post-session recommendation plan.
      |
-     | Keep disabled while completed practice sessions return to the learner
-     | dashboard. Re-enable the intact plan flow with SHOW_RECOMMENDATION_PLAN=true.
+     | Enabled by default so a completed sitting offers a clear next range.
+     | Set SHOW_RECOMMENDATION_PLAN=false to hide the plan and return to the dashboard only.
      */
-    'show_recommendation_plan' => filter_var(env('SHOW_RECOMMENDATION_PLAN', false), FILTER_VALIDATE_BOOL),
+    'show_recommendation_plan' => filter_var(env('SHOW_RECOMMENDATION_PLAN', true), FILTER_VALIDATE_BOOL),
 
     /*
      | Teacher and student management (registration roles, organisations,

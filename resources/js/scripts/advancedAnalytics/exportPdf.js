@@ -12,11 +12,11 @@ const PAGE = {
 }
 
 const COLORS = {
-  ink: [28, 25, 23],
-  muted: [107, 99, 90],
-  accent: [22, 56, 47],
-  line: [210, 200, 185],
-  soft: [247, 243, 236],
+  ink: [37, 44, 40],
+  muted: [104, 113, 107],
+  accent: [44, 98, 77],
+  line: [201, 221, 210],
+  soft: [237, 245, 239],
 }
 
 function contentWidth() {

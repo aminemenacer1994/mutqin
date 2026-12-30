@@ -29,6 +29,21 @@
         <i class="bi bi-chevron-right nav-link-chevron" aria-hidden="true"></i>
     </a>
 @endif
+@php
+    $menuPlan = strtolower((string) ($menuUser->effectiveSubscriptionTier() ?? 'free'));
+    $menuShowUpgrade = ! $menuUser->isSuperAdmin()
+        && ! \App\Support\TeacherBeta::enforced()
+        && ! in_array($menuPlan, ['pro', 'premium_plus'], true);
+@endphp
+@if ($menuShowUpgrade)
+<a class="nav-link nav-link--upgrade" href="{{ route('pricing') }}">
+    <i class="bi bi-stars nav-link-icon" aria-hidden="true"></i>
+    <span class="nav-link-copy">
+        <strong>{{ __('ui.upgrade_your_plan') }}</strong>
+    </span>
+    <i class="bi bi-chevron-right nav-link-chevron" aria-hidden="true"></i>
+</a>
+@endif
 <a class="nav-link {{ request()->routeIs('profile.*') ? 'active' : '' }}" href="{{ route('profile.show') }}">
     <i class="bi bi-person nav-link-icon" aria-hidden="true"></i>
     <span class="nav-link-copy">
