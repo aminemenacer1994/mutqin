@@ -18,9 +18,9 @@ Shared record for the billing restructure. Later phases should read only the sec
 
 **Phase 7 status:** launch readiness recorded in `docs/billing-launch-readiness.md`. Verdict **NOT READY**. Live Stripe stayed read-only. No deployment.
 
-**Phase 8 status:** live rollout preflight recorded in `docs/billing-live-rollout.md`. Final status **BLOCKED/PARTIALLY APPLIED**. No deploy, production migration, or live Stripe mutation.
+**Phase 8 status:** rollout tooling and approval recorded (`docs/billing-controlled-rollout-approval.md`, `mutqin:stripe-billing-rollout`, `scripts/billing/controlled-rollout.sh`). Release SHA `9234c510`. Live Stripe writes remain **blocked until deploy + B1** (webhook secret). Sandbox portal URLs applied on `acct_1Tffi9KHwZ9fhmRp`.
 
-**Phase 9 status:** reusable billing QA runner recorded in `docs/billing-qa-agent.md`. Mocked sandbox PHPUnit passed. Live-readonly found production still on the previous pricing revision. Verdict **INCOMPLETE**. No live-canary, deploy, or live Stripe writes.
+**Phase 9 status:** QA runner in `docs/billing-qa-agent.md`. Mocked sandbox PHPUnit passed. Live-readonly still **INCOMPLETE** until production deploy and sandbox webhook E2E.
 
 Date: 30 December 2026.
 

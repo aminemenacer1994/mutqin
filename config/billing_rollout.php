@@ -13,7 +13,8 @@ return [
     'live' => [
         'account_id' => 'acct_1TffhwGnjnR8GCMX',
         'webhook_endpoint_id' => 'we_1UY4mBGnjnR8GCMXLjIsdDpH',
-        'webhook_url' => 'https://'.MutqinDomains::appHost().'/api/stripe/webhook',
+        // Pinned to Stripe Dashboard (do not derive from APP_URL on developer machines).
+        'webhook_url' => 'https://app.mutqin.ai/api/stripe/webhook',
         'portal_configuration_id' => 'bpc_1UkiKyGnjnR8GCMXA5OOpidJ',
     ],
 

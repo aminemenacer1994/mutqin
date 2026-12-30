@@ -12,7 +12,7 @@ This record satisfies the Phase 8 *missing approval* item once a **release SHA**
 
 | Field | Value |
 | --- | --- |
-| Release SHA | _fill after `git push`_ |
+| Release SHA | `9234c5106a3e65944f6d6d5ed2f3fce436a19e79` |
 | Production hosts | `https://mutqin.ai`, `https://app.mutqin.ai` |
 | Rollback SHA (pre-billing) | `c86f375921b12248b3d3b6e2624ad691b7e863f2` |
 | Commercial waivers | `docs/billing-commercial-decisions.md` |
