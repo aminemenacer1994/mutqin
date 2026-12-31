@@ -680,7 +680,7 @@ export default {
 
 <style scoped>
 .growth {
-  --growth-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --growth-sans: var(--font-ui);
   --growth-max: 920px;
   width: min(var(--growth-max), 100%);
   margin: 0 auto;

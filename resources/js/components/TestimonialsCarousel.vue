@@ -761,7 +761,7 @@ export default {
 .testimonials {
   min-width: 0;
   color: var(--text);
-  font-family: "Nunito", var(--hp-text, var(--font-ui));
+  font-family: var(--hp-text, var(--font-ui));
   background: transparent;
 }
 
@@ -985,7 +985,7 @@ export default {
 
 .testimonials__name {
   color: var(--text);
-  font-family: "Nunito", var(--hp-text, var(--font-ui));
+  font-family: var(--hp-text, var(--font-ui));
   font-size: 0.88rem;
   font-weight: 700;
   line-height: 1.25;

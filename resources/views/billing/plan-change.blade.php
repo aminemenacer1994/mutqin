@@ -63,7 +63,7 @@
             @csrf
             <input type="hidden" name="plan" value="{{ $planKey }}">
             <input type="hidden" name="confirm" value="1">
-            <button type="submit" class="btn">{{ __('billing.plan_change_confirm') }}</button>
+            <button type="submit" class="billing-primary-btn">{{ __('billing.plan_change_confirm') }}</button>
         </form>
         <p><a href="{{ route('pricing') }}">{{ __('billing.plan_change_cancel') }}</a></p>
     </section>

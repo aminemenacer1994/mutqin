@@ -68,8 +68,8 @@
             overflow: hidden;
             border-radius: 999px;
             flex: 0 0 auto;
-            background: #eae7e1;
-            color: #5c4a3a;
+            background: var(--accent-light, rgba(22, 56, 47, 0.1));
+            color: var(--accent, #16382f);
             font-weight: 600;
         }
         .mutqin-profile-avatar--sm { width: 32px; height: 32px; font-size: 12px; }
@@ -81,16 +81,16 @@
             height: 100%;
             display: grid;
             place-items: center;
-            background: #8d6543;
-            color: #fff;
+            background: var(--accent, #16382f);
+            color: var(--text-on-accent, #fff);
         }
         .profile-hero-identity .profile-avatar {
             border-radius: 999px;
-            background: #eae7e1;
+            background: var(--accent-light, rgba(22, 56, 47, 0.1));
         }
         .profile-hero-identity .profile-avatar--initials {
-            background: #8d6543;
-            color: #fff;
+            background: var(--accent, #16382f);
+            color: var(--text-on-accent, #fff);
         }
         .profile-hero-identity img.profile-avatar {
             object-fit: contain;
@@ -113,17 +113,10 @@
             font-size: 0.86rem;
             font-weight: 600;
             text-decoration: none;
-            color: var(--accent, #2f6662);
+            color: var(--accent, #16382f);
         }
         .profile-hero-photo-link:hover { text-decoration: underline; }
         body.mutqin-avatar-crop-open { overflow: hidden; }
-        .profile-page {
-            --accent: var(--success, #2d6a4f);
-            --accent-strong: var(--success-strong, #245a42);
-            --accent-light: var(--success-soft, rgba(45, 106, 79, 0.14));
-            --text-on-accent: #fff;
-        }
-        html[data-theme="dark"] .profile-page { --text-on-accent: #10241a; }
         .profile-page .profile-stage { width: min(100%, 46rem); }
         .profile-page .profile-avatar--initials,
         .profile-page .mutqin-profile-avatar__initials { background: var(--accent) !important; color: var(--text-on-accent) !important; }

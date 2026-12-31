@@ -40,7 +40,7 @@
         </div>
         <div class="teacher-table-wrap">
           <table class="table align-middle mb-0 teacher-table teacher-table--students teacher-workspace-skeleton__table">
-            <thead class="table-light">
+            <thead>
               <tr>
                 <th scope="col"><span class="visually-hidden">{{ t('teacher.select_student', { name: '' }) }}</span></th>
                 <th scope="col">{{ t('teacher.col_name') }}</th>

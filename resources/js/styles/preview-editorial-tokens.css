@@ -15,7 +15,7 @@
   --accent-light: #e9eee5;
   --text-on-accent: #fffdf9;
   --hp-display: "Newsreader", "Source Serif 4", "Iowan Old Style", Palatino, "Amiri", "Noto Naskh Arabic", Georgia, serif;
-  --hp-text: "Inter", "Nunito", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --hp-text: var(--font-ui, "Plus Jakarta Sans", "Source Sans 3", system-ui, sans-serif);
 }
 
 .homepage--preview[data-theme="dark"],
@@ -30,7 +30,7 @@
   --accent-light: #2d392d;
   --text-on-accent: #171d18;
   --hp-display: "Newsreader", "Source Serif 4", "Iowan Old Style", Palatino, "Amiri", "Noto Naskh Arabic", Georgia, serif;
-  --hp-text: "Inter", "Nunito", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --hp-text: var(--font-ui, "Plus Jakarta Sans", "Source Sans 3", system-ui, sans-serif);
 }
 
 .homepage--preview .hero__inner {

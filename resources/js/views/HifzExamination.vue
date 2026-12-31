@@ -3,21 +3,21 @@
     <header class="hifz-examination__header">
       <p class="hifz-examination__badge">{{ t('teacher.activity_hifz_examination') }}</p>
       <h1 class="hifz-examination__title">{{ t('memorisation.examination.heading') }}</h1>
-      <p v-if="error" class="alert alert-danger" role="alert">{{ error }}</p>
-      <p v-else-if="loading" class="text-body-secondary">{{ t('memorisation.examination.loading') }}</p>
+      <p v-if="error" class="hifz-examination__alert" role="alert">{{ error }}</p>
+      <p v-else-if="loading" class="hifz-examination__status" role="status">{{ t('memorisation.examination.loading') }}</p>
     </header>
 
     <section v-if="examination && !loading" class="hifz-examination__body">
-      <p class="text-body-secondary small">{{ t('memorisation.examination.progress', { done: examination.completed_question_count, total: examination.question_count }) }}</p>
-      <article v-for="question in examination.questions" :key="question.id" class="hifz-examination__question card mb-3">
-        <header class="card-header d-flex justify-content-between align-items-center">
+      <p class="hifz-examination__progress">{{ t('memorisation.examination.progress', { done: examination.completed_question_count, total: examination.question_count }) }}</p>
+      <article v-for="question in examination.questions" :key="question.id" class="hifz-examination__question">
+        <header class="hifz-examination__question-head">
           <strong>{{ t('memorisation.examination.question', { n: question.position }) }}</strong>
-          <span class="badge text-bg-secondary">{{ t(`teacher.examination_mode_${question.mode}`) }}</span>
+          <span class="hifz-examination__mode">{{ t(`teacher.examination_mode_${question.mode}`) }}</span>
         </header>
-        <div class="card-body">
-          <p class="mb-2">{{ t('memorisation.examination.passage', { surah: question.surah, from: question.ayah, to: question.end_ayah }) }}</p>
-          <div v-if="showsPromptMushaf(question)" class="hifz-examination__mushaf mb-3">
-            <p class="text-body-secondary small">{{ t('memorisation.examination.mushaf_prompt') }}</p>
+        <div class="hifz-examination__question-body">
+          <p>{{ t('memorisation.examination.passage', { surah: question.surah, from: question.ayah, to: question.end_ayah }) }}</p>
+          <div v-if="showsPromptMushaf(question)" class="hifz-examination__mushaf">
+            <p class="hifz-examination__hint">{{ t('memorisation.examination.mushaf_prompt') }}</p>
             <TeacherMushafMarkingWorkspace
               interaction-mode="reading"
               page-layout-mode="one"
@@ -26,11 +26,11 @@
               :ayah-to="Number(question.end_ayah || question.ayah)"
             />
           </div>
-          <p v-if="question.answered_at" class="text-success small mb-0">{{ t('memorisation.examination.answered') }}</p>
+          <p v-if="question.answered_at" class="hifz-examination__answered">{{ t('memorisation.examination.answered') }}</p>
           <button
             v-else
             type="button"
-            class="btn btn-primary btn-sm"
+            class="btn btn-primary"
             :disabled="saving"
             @click="markAnswered(question)"
           >
@@ -38,7 +38,7 @@
           </button>
         </div>
       </article>
-      <div class="hifz-examination__footer d-flex gap-2">
+      <div class="hifz-examination__footer">
         <a v-if="dashboardUrl" class="btn btn-outline-secondary" :href="dashboardUrl">{{ t('memorisation.examination.back') }}</a>
         <button type="button" class="btn btn-primary" :disabled="saving || !canSubmit" @click="submitExamination">
           {{ t('memorisation.examination.submit') }}
@@ -138,3 +138,96 @@ export default {
   },
 }
 </script>
+
+<style scoped>
+.hifz-examination {
+  width: min(100%, 52rem);
+  margin: 0 auto;
+  padding: clamp(1rem, 3vw, 1.75rem) clamp(0.9rem, 3vw, 1.5rem) 2.5rem;
+  color: var(--text);
+  font-family: var(--font-ui);
+}
+.hifz-examination__header {
+  display: grid;
+  gap: 0.45rem;
+  margin-bottom: 1.25rem;
+}
+.hifz-examination__badge {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.hifz-examination__title {
+  margin: 0;
+  font-size: clamp(1.45rem, 3vw, 1.9rem);
+  line-height: 1.2;
+}
+.hifz-examination__alert,
+.hifz-examination__status,
+.hifz-examination__progress,
+.hifz-examination__hint {
+  margin: 0;
+  color: var(--text-muted);
+}
+.hifz-examination__alert {
+  padding: 0.75rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--border));
+  border-radius: 12px;
+  background: var(--danger-soft);
+  color: var(--danger-strong, var(--danger));
+}
+.hifz-examination__body {
+  display: grid;
+  gap: 0.9rem;
+}
+.hifz-examination__question {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.hifz-examination__question-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-soft);
+}
+.hifz-examination__mode {
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: var(--accent-light);
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+.hifz-examination__question-body {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+}
+.hifz-examination__answered {
+  margin: 0;
+  color: var(--success);
+  font-weight: 650;
+}
+.hifz-examination__footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 0.35rem;
+}
+.hifz-examination__footer .btn {
+  min-height: 44px;
+}
+@media (max-width: 575.98px) {
+  .hifz-examination__footer .btn {
+    flex: 1 1 100%;
+  }
+}
+</style>

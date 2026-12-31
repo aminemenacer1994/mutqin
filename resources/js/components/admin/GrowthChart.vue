@@ -29,7 +29,7 @@ export default {
     borderColor: { type: String, default: 'rgba(78, 58, 38, 0.24)' },
     typeface: {
       type: String,
-      default: 'Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+      default: '"Plus Jakarta Sans", "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif',
     },
   },
   computed: {

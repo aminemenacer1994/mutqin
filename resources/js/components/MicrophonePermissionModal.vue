@@ -159,7 +159,7 @@ export default {
   background: var(--mutqin-modal-surface-bg, var(--surface, #f6f1ea));
   border: 1px solid var(--mutqin-modal-surface-border, color-mix(in srgb, currentColor 12%, transparent));
   color: var(--text-primary, #2c2118);
-  font-family: "Avenir Next", "Nunito", system-ui, sans-serif !important;
+  font-family: var(--font-ui, "Plus Jakarta Sans", system-ui, sans-serif) !important;
   box-shadow: 0 24px 70px color-mix(in srgb, #1a1410 34%, transparent), 0 0 0 1px rgba(255, 255, 255, 0.12) inset;
 }
 
@@ -167,7 +167,7 @@ export default {
 .mic-permission-card p,
 .mic-permission-card li,
 .mic-permission-card button {
-  font-family: "Avenir Next", "Nunito", system-ui, sans-serif !important;
+  font-family: var(--font-ui, "Plus Jakarta Sans", system-ui, sans-serif) !important;
 }
 
 .mic-permission-heading {

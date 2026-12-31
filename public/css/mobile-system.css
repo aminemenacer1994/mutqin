@@ -4,10 +4,15 @@
  * Desktop layouts stay unchanged.
  */
 
-.profile-page-title,
 .parent-children-table__meta,
 .parent-children-table__due-pill {
   display: none;
+}
+
+@media (max-width: 991.98px) {
+  .profile-page-title {
+    display: none;
+  }
 }
 
 :root {
@@ -1477,7 +1482,7 @@ html[data-theme="dark"] .progress-workspace .pw-search input {
     --tm-radius-sm: 14px;
     --tm-glass: color-mix(in srgb, var(--teacher-surface, #fff) 68%, transparent);
     --tm-page: 14px;
-    --teacher-mobile-nav-offset: calc(4.15rem + env(safe-area-inset-bottom, 0px));
+    --teacher-mobile-nav-offset: calc(5.75rem + env(safe-area-inset-bottom, 0px));
   }
 
   /* ---------- Shell: quieter page, no hairline chrome ---------- */
@@ -1486,7 +1491,7 @@ html[data-theme="dark"] .progress-workspace .pw-search input {
   }
 
   :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]).user-dashboard.teacher-dashboard {
-    padding-bottom: calc(var(--teacher-mobile-nav-offset, 4.15rem) + 24px) !important;
+    padding-bottom: calc(var(--teacher-mobile-nav-offset, 5.75rem) + 36px) !important;
   }
 
   :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) :is(.teacher-page-header__title, .teacher-hero__title) {
@@ -1525,13 +1530,13 @@ html[data-theme="dark"] .progress-workspace .pw-search input {
     display: none !important;
   }
 
-  /* ---------- Bottom nav: compact liquid glass, icons only ---------- */
+  /* ---------- Bottom nav: labelled, even columns, easy to tap ---------- */
   :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-nav-shell--mobile {
-    inset-inline: 18px !important;
+    inset-inline: 8px !important;
     bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
-    padding: 6px 8px !important;
+    padding: 6px 4px 8px !important;
     border: 0 !important;
-    border-radius: 999px !important;
+    border-radius: 22px !important;
     background: var(--tm-glass) !important;
     box-shadow: 0 12px 32px rgba(16, 36, 31, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.55) !important;
     backdrop-filter: blur(22px) saturate(1.45);
@@ -1540,27 +1545,41 @@ html[data-theme="dark"] .progress-workspace .pw-search input {
 
   :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-nav-shell--mobile .teacher-nav {
     display: grid !important;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--teacher-nav-count, 5), minmax(0, 1fr));
     gap: 2px !important;
-    align-items: center;
+    align-items: stretch;
   }
 
   :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-nav-shell--mobile .teacher-nav__link {
-    min-height: 44px !important;
-    min-width: 44px !important;
-    padding: 0 !important;
-    gap: 0 !important;
+    min-height: 52px !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    padding: 6px 0 4px !important;
+    gap: 2px !important;
+    flex-direction: column !important;
     justify-content: center !important;
-    border-radius: 999px !important;
+    border-radius: 16px !important;
     background: transparent !important;
   }
 
   :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-nav-shell--mobile .teacher-nav__link .bi {
-    font-size: 20px !important;
+    font-size: 18px !important;
   }
 
   :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-nav-shell--mobile .teacher-nav__label {
-    display: none !important;
+    display: -webkit-box !important;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: unset;
+    white-space: normal !important;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    font-size: 9px !important;
+    font-weight: 650;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    text-align: center;
   }
 
   :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-nav-shell--mobile .teacher-nav__link.is-active {
@@ -2709,7 +2728,7 @@ html[data-theme="dark"] .progress-workspace .pw-search input {
   }
 
   :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-nav-shell--mobile .teacher-nav {
-    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(var(--teacher-nav-count, 5), minmax(0, 1fr)) !important;
   }
 
   :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-nav__chevron,
@@ -6184,7 +6203,7 @@ html[data-theme="dark"] .progress-workspace .pw-search input {
 /* ---------- Dec 24: mobile consistency pass ---------- */
 @media (max-width: 991.98px) {
   :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-nav-shell--mobile .teacher-nav {
-    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(var(--teacher-nav-count, 5), minmax(0, 1fr)) !important;
   }
 
   :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) :is(.app-status, .teacher-empty, .teacher-empty--panel) {
@@ -7017,6 +7036,28 @@ html[data-theme="dark"] .progress-workspace .pw-search input {
   html[data-mutqin-viewport="mobile"] :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-progress--minimal .teacher-progress__assessment-row,
   html[data-mutqin-viewport="mobile"] :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-progress--minimal .teacher-progress__window button {
     min-height: 44px !important;
+  }
+}
+
+/* Keep phone nav labels readable after later nowrap rules. */
+@media (max-width: 991.98px) {
+  :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-nav-shell--mobile .teacher-nav__label {
+    display: -webkit-box !important;
+    white-space: normal !important;
+    overflow: hidden !important;
+    text-overflow: unset !important;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+}
+
+@media (max-width: 359.98px) {
+  :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-nav-shell--mobile {
+    inset-inline: 8px !important;
+  }
+
+  :is([data-platform-shell="teacher"][data-teacher-viewport="mobile"], [data-platform-shell="student"][data-teacher-viewport="mobile"]) .teacher-nav-shell--mobile .teacher-nav__label {
+    font-size: 9px !important;
   }
 }
 

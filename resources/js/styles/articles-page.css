@@ -2,7 +2,7 @@
 
 .articles-page {
   --hp-display: "Source Serif 4", "Iowan Old Style", Palatino, "Amiri", "Noto Naskh Arabic", Georgia, serif;
-  --hp-text: "Nunito", "Avenir Next", "Segoe UI", "Noto Naskh Arabic", system-ui, sans-serif;
+  --hp-text: var(--font-ui, "Plus Jakarta Sans", "Source Sans 3", "Noto Naskh Arabic", system-ui, sans-serif);
   --hp-muted: var(--text-muted);
   --hp-heading: var(--text);
   --hp-glow: color-mix(in srgb, var(--accent) 14%, transparent);

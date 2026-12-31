@@ -175,7 +175,7 @@
 
 @media (max-width: 767.98px) {
   :is([data-platform-shell="student"], [data-platform-shell="parent"]).user-dashboard.teacher-dashboard {
-    padding-bottom: calc(var(--teacher-mobile-nav-offset, 4.5rem) + 12px) !important;
+    padding-bottom: calc(var(--teacher-mobile-nav-offset, 5.75rem) + 36px) !important;
   }
 
   [data-platform-shell="parent"] .parent-messages-search input {

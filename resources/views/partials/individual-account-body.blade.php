@@ -7,7 +7,7 @@
                     <img
                         class="profile-avatar"
                         src="{{ $avatarUrl }}"
-                        alt=""
+                        alt="{{ $user->name }}"
                         width="44"
                         height="44"
                         data-profile-avatar-img

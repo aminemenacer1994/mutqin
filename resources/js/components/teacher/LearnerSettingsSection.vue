@@ -79,7 +79,7 @@
           <p v-if="account.pending_email" class="teacher-meta">{{ t('dashboard.student_settings_pending_email', { email: account.pending_email }) }}</p>
           <p v-else-if="account.verification_required && !account.email_verified" class="teacher-meta">{{ t('dashboard.student_settings_unverified') }}</p>
           <p v-if="accountNotice" class="learner-settings__status" role="status">{{ accountNotice }}</p>
-          <div class="learner-settings__form-footer"><button type="submit" class="btn btn-primary btn-sm" :disabled="accountSaving || !profileChanged || !profileDraft.name || !profileDraft.email">{{ accountSaving ? t('teacher.saving') : t('dashboard.student_settings_save_profile') }}</button></div>
+          <div class="learner-settings__form-footer"><button type="submit" class="btn btn-primary" :disabled="accountSaving || !profileChanged || !profileDraft.name || !profileDraft.email">{{ accountSaving ? t('teacher.saving') : t('dashboard.student_settings_save_profile') }}</button></div>
         </form>
         <p v-else-if="!accountError" class="teacher-meta" role="status">{{ t('common.loading') }}</p>
       </section>

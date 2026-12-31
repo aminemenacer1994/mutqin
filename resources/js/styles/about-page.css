@@ -3,7 +3,7 @@
 
 .about-page {
   --about-display: "Source Serif 4", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-  --about-sans: "IBM Plex Sans", var(--font-ui, "Avenir Next", "Segoe UI", sans-serif);
+  --about-sans: var(--font-ui, "Plus Jakarta Sans", "Source Sans 3", "Segoe UI", sans-serif);
   position: relative;
   padding-bottom: clamp(2.5rem, 6vw, 4rem);
   font-family: var(--about-sans);

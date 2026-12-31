@@ -2,7 +2,9 @@
   <div
     v-if="featuresEnabled"
     class="user-dashboard teacher-dashboard"
+    :class="teacherViewport === 'mobile' ? 'teacher-dashboard--mobile' : 'teacher-dashboard--desktop'"
     data-platform-shell="parent"
+    :data-teacher-viewport="teacherViewport"
     :data-parent-nav="navCompact ? 'compact' : 'expanded'"
     :data-keyboard="keyboardOpen ? 'open' : 'closed'"
     tabindex="-1"
@@ -233,6 +235,7 @@ export default {
       view: 'children',
       navCompact: false,
       navIsTablet: false,
+      teacherViewport: 'desktop',
       keyboardOpen: false,
       selectedChildId: null,
       loading: true,
@@ -429,10 +432,14 @@ export default {
         return config
       })
       this.syncNavLayout()
+      this.syncTeacherViewport()
       if (typeof window.matchMedia === 'function') {
         this._navMedia = window.matchMedia('(min-width: 768px) and (max-width: 1199.98px)')
         this._onNavMedia = () => this.syncNavLayout()
         this._navMedia.addEventListener?.('change', this._onNavMedia)
+        this._viewportMedia = window.matchMedia('(max-width: 991.98px)')
+        this._onViewportMedia = () => this.syncTeacherViewport()
+        this._viewportMedia.addEventListener?.('change', this._onViewportMedia)
       }
       const viewport = window.visualViewport
       if (viewport && this.$el?.style) {
@@ -452,6 +459,7 @@ export default {
         this._parentAxiosId = null
       }
       this._navMedia?.removeEventListener?.('change', this._onNavMedia)
+      this._viewportMedia?.removeEventListener?.('change', this._onViewportMedia)
       const viewport = window.visualViewport
       if (viewport && this._onKeyboard) {
         viewport.removeEventListener('resize', this._onKeyboard)
@@ -462,6 +470,12 @@ export default {
       const tablet = this._navMedia ? this._navMedia.matches : false
       this.navIsTablet = tablet
       this.navCompact = tablet ? this.readNavCollapsed() : false
+    },
+    syncTeacherViewport() {
+      const mobile = typeof window.matchMedia === 'function'
+        ? window.matchMedia('(max-width: 991.98px)').matches
+        : false
+      this.teacherViewport = mobile ? 'mobile' : 'desktop'
     },
     readNavCollapsed() {
       try {

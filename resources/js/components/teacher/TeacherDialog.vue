@@ -29,7 +29,7 @@
                 </button>
                 <slot name="pills" />
               </div>
-              <button type="button" class="teacher-dialog__dismiss" :aria-label="closeLabel" :title="closeLabel" :disabled="busy" @click="requestClose">
+              <button type="button" class="teacher-dialog__dismiss" :aria-label="resolvedCloseLabel" :title="resolvedCloseLabel" :disabled="busy" @click="requestClose">
                 <i class="bi bi-x-lg" aria-hidden="true"></i>
               </button>
             </div>
@@ -41,7 +41,7 @@
                   <slot name="pills" />
                 </div>
               </div>
-              <button type="button" class="teacher-dialog__dismiss" :aria-label="closeLabel" :title="closeLabel" :disabled="busy" @click="requestClose">
+              <button type="button" class="teacher-dialog__dismiss" :aria-label="resolvedCloseLabel" :title="resolvedCloseLabel" :disabled="busy" @click="requestClose">
                 <i class="bi bi-x-lg" aria-hidden="true"></i>
               </button>
             </div>
@@ -82,7 +82,7 @@ export default {
     titleDir: { type: String, default: '' },
     eyebrow: { type: String, default: '' },
     size: { type: String, default: 'lg' },
-    closeLabel: { type: String, default: 'Close' },
+    closeLabel: { type: String, default: '' },
     backLabel: { type: String, default: '' },
     closeOnBackdrop: { type: Boolean, default: true },
     compact: { type: Boolean, default: false },
@@ -115,6 +115,9 @@ export default {
     },
     hasFooter() {
       return Boolean(this.$slots.footer)
+    },
+    resolvedCloseLabel() {
+      return this.closeLabel || this.t('common.close')
     },
   },
   watch: {

@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-    <section class="billing-page shell billing-checkout-launch" data-checkout-preview>
+    <section class="billing-page shell billing-checkout-launch" data-checkout-preview aria-busy="true" aria-live="polite">
         <div class="billing-hero">
             <div>
                 <span class="billing-kicker">{{ __('billing.kicker') }}</span>
@@ -14,7 +14,7 @@
             @csrf
             <input type="hidden" name="plan" value="{{ $planKey }}">
             <input type="hidden" name="confirm" value="1">
-            <button type="submit" class="btn">{{ __('billing.checkout_preview_continue') }}</button>
+            <button type="submit" class="billing-primary-btn">{{ __('billing.checkout_preview_continue') }}</button>
         </form>
         <script>
             document.querySelector('[data-checkout-preview-form]')?.submit();

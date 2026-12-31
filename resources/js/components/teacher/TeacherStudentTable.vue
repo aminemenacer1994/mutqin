@@ -15,7 +15,7 @@
     </div>
   <div v-if="desktopShell" class="teacher-table-wrap" role="region" :aria-label="t('teacher.student_table_region')">
     <table class="table align-middle mb-0 teacher-table teacher-table--students" :aria-label="t('teacher.nav_students')">
-      <thead class="table-light">
+      <thead>
         <tr>
           <th scope="col">{{ t('teacher.col_name') }}</th>
           <th scope="col">{{ homeworkColumnLabel }}</th>

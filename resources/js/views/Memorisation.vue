@@ -33,9 +33,9 @@
     >
       <span class="banner-message">{{ banner.message }}</span>
       <div class="banner-actions">
-        <button v-if="banner.actionLabel" class="banner-action" @click="runBannerAction">{{ banner.actionLabel
+        <button v-if="banner.actionLabel" type="button" class="banner-action" @click="runBannerAction">{{ banner.actionLabel
         }}</button>
-        <button class="banner-x" @click="banner = null" :aria-label="t('common.dismiss')"><i class="bi bi-x-lg"></i></button>
+        <button type="button" class="banner-x" @click="banner = null" :aria-label="t('common.dismiss')"><i class="bi bi-x-lg"></i></button>
       </div>
     </div>
 
@@ -3273,7 +3273,7 @@
             <h2 id="saveModalTitle">{{ t('memorisation.save_memorisation_session') }}</h2>
             <p>{{ t('memorisation.name_this_session_so_you_can_find_it_again_later') }}</p>
           </div>
-          <button class="modal-close-btn" @click="closeSaveModal" :aria-label="t('common.close')">
+          <button type="button" class="modal-close-btn" @click="closeSaveModal" :aria-label="t('common.close')">
             <i class="bi bi-x-lg"></i>
           </button>
         </div>

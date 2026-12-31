@@ -1232,7 +1232,7 @@
 
 .amd-range--premium {
   margin: 0.15rem 0 0.2rem;
-  font-family: var(--font-ui, "SF Pro Text", "Avenir Next", system-ui, sans-serif);
+  font-family: var(--font-ui);
   font-size: clamp(0.88rem, 2.2vw, 0.98rem);
   line-height: 1.4;
   color: #78716c;
@@ -8765,7 +8765,7 @@ html body .app .tools-tabs > button,
 html body .app .tools-tab-hint,
 html body .app .tools-title__hint,
 html body .app .sheet-toggle .st-title {
-  font-family: "SF Pro Text", "Segoe UI", system-ui, -apple-system, sans-serif !important;
+  font-family: var(--font-ui) !important;
   letter-spacing: -0.02em !important;
 }
 
@@ -10229,7 +10229,7 @@ html[data-theme="dark"] body .app .workspace-shell-progress-pill span,
 @media (min-width: 768px) {
   html body .app .workspace-shell .workspace-shell-head:not(.is-idle) > .workspace-shell-head-toolbar:has(> .workspace-shell-progress-pills) {
     display: flex !important;
-    flex-flow: row nowrap !important;
+    flex-flow: row wrap !important;
     align-items: center !important;
     gap: 0.65rem !important;
     grid-template-columns: none !important;
@@ -10244,10 +10244,10 @@ html[data-theme="dark"] body .app .workspace-shell-progress-pill span,
   }
 
   html body .app .workspace-shell-head-toolbar:has(> .workspace-shell-progress-pills) > .workspace-shell-progress-pills {
-    flex: 0 1 auto !important;
+    flex: 1 1 12rem !important;
     width: auto !important;
     max-width: 100% !important;
-    min-width: 0 !important;
+    min-width: min(100%, 12rem) !important;
     margin: 0 !important;
     padding: 0 !important;
   }

@@ -61,7 +61,7 @@
         ref="tabStrip"
         class="nav nav-tabs teacher-tabs teacher-tabs--scroll"
         role="tablist"
-        :aria-label="t('teacher.nav_students')"
+        :aria-label="t('teacher.student_profile')"
         aria-orientation="horizontal"
       >
         <button

@@ -7,14 +7,15 @@
       </div>
     </header>
 
-    <nav class="nav nav-tabs teacher-tabs teacher-tabs--scroll" :aria-label="t('parent.nav_profile')">
+    <nav class="nav nav-tabs teacher-tabs teacher-tabs--scroll" role="tablist" :aria-label="t('parent.nav_profile')">
       <button
         v-for="item in settingsSections"
         :key="item.id"
         type="button"
         class="nav-link teacher-tabs__tab"
         :class="{ 'is-active': settingsSection === item.id }"
-        :aria-pressed="settingsSection === item.id"
+        role="tab"
+        :aria-selected="settingsSection === item.id ? 'true' : 'false'"
         :aria-controls="`${uid}-panel-${item.id}`"
         @click="settingsSection = item.id"
       >
@@ -25,7 +26,7 @@
 
     <div class="teacher-account__grid parent-settings__grid">
       <!-- 1. Account & Profile -->
-      <section v-show="settingsSection === 'profile'" :id="`${uid}-panel-profile`" class="card teacher-account parent-settings__card" :aria-labelledby="profileHeadingId">
+      <section v-show="settingsSection === 'profile'" :id="`${uid}-panel-profile`" class="card teacher-account parent-settings__card" role="tabpanel" :aria-labelledby="profileHeadingId">
         <div class="teacher-account__section-head">
           <span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-person"></i></span>
           <div>
@@ -108,7 +109,7 @@
       </section>
 
       <!-- Appearance & language -->
-      <section v-show="settingsSection === 'workspace'" :id="`${uid}-panel-workspace`" class="card teacher-account parent-settings__card" :aria-labelledby="workspaceHeadingId">
+      <section v-show="settingsSection === 'workspace'" :id="`${uid}-panel-workspace`" class="card teacher-account parent-settings__card" role="tabpanel" :aria-labelledby="workspaceHeadingId">
         <div class="teacher-account__section-head">
           <span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-sliders"></i></span>
           <div>

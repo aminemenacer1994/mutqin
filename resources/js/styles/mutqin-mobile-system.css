@@ -4,10 +4,15 @@
  * Desktop layouts stay unchanged.
  */
 
-.profile-page-title,
 .parent-children-table__meta,
 .parent-children-table__due-pill {
   display: none;
+}
+
+@media (max-width: 991.98px) {
+  .profile-page-title {
+    display: none;
+  }
 }
 
 :root {

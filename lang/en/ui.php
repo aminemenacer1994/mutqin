@@ -22,7 +22,7 @@ return [
     'waiting_list' => 'Waiting list',
     'memorisation' => 'Memorise',
     'pricing' => 'Pricing',
-    'pricings' => 'Pricings',
+    'pricings' => 'Pricing',
     'upgrade_your_plan' => 'Upgrade your plan',
     'donate' => 'Donate',
     'dashboard' => 'Progress',

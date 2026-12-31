@@ -290,8 +290,7 @@ export default {
       let count = this.visibleItems.length
       if (this.hasAdminFooter) count += 1
       else if (this.showAccount) count += 1
-      if (this.showLogout && !this.hasAdminFooter) count += 1
-      return { '--teacher-nav-count': String(count) }
+      return { '--teacher-nav-count': String(Math.max(count, 1)) }
     },
   },
   watch: {
@@ -317,9 +316,10 @@ export default {
     },
   },
   mounted() {
-    if (this.variant !== 'mobile' || !this.$el.closest('[data-platform-shell="teacher"]') || !window.ResizeObserver) return
+    const shell = this.$el.closest('[data-platform-shell="teacher"], [data-platform-shell="parent"]')
+    if (this.variant !== 'mobile' || !shell || !window.ResizeObserver) return
     this.navResize = new ResizeObserver(() => {
-      const root = this.$el.closest('[data-platform-shell="teacher"]')
+      const root = this.$el.closest('[data-platform-shell="teacher"], [data-platform-shell="parent"]')
       const height = this.$el.getBoundingClientRect().height
       if (height > 0 && window.innerWidth < 992) root?.style.setProperty('--teacher-mobile-nav-offset', `${Math.ceil(height)}px`)
     })

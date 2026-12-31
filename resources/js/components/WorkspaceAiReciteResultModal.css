@@ -11,7 +11,7 @@
   --wrr-accent: #2c624d;
   --ps-cream: #f7faf8;
   --ps-line: var(--wrr-line);
-  --wrr-ui: var(--font-ui, "SF Pro Text", "Segoe UI", system-ui, sans-serif);
+  --wrr-ui: var(--font-ui);
   --wrr-text: 0.875rem;
   font-family: var(--wrr-ui);
   font-size: var(--wrr-text);
@@ -891,7 +891,7 @@ html body .workspace-recite-result--refresh .post-session-simple__quran-token.is
 /* Last-wins recite results. Beats the practice-modal serif lock. */
 html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh.post-session-simple--premium.post-session-simple--calm-v2,
 html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh.post-session-simple--premium.post-session-simple--calm-v2 *:not([lang="ar"]):not(.post-session-simple__quran-token-text):not(.wrr-weak__word) {
-  font-family: "SF Pro Text", "Segoe UI", system-ui, sans-serif !important;
+  font-family: var(--font-ui) !important;
   letter-spacing: -0.011em !important;
 }
 

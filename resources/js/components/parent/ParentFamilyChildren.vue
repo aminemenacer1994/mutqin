@@ -21,7 +21,6 @@
         :title="t('parent.children_empty_title')"
         :description="t('parent.children_empty')"
       />
-      <p class="parent-lead">{{ t('parent.home_empty_support') }}</p>
       <div class="parent-hub-actions">
         <button type="button" @click="$emit('open-messages', null)">
           <i class="bi bi-chat-heart" aria-hidden="true"></i>{{ t('parent.home_empty_action_messages') }}

@@ -3496,7 +3496,7 @@
     <style id="mutqin-recite-results-v3">
       html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh.post-session-simple--premium.post-session-simple--calm-v2,
       html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh.post-session-simple--premium.post-session-simple--calm-v2 *:not([lang="ar"]):not(.post-session-simple__quran-token-text):not(.wrr-weak__word) {
-        font-family: "SF Pro Text", "Segoe UI", system-ui, sans-serif !important;
+        font-family: var(--font-ui) !important;
         letter-spacing: -0.011em !important;
       }
       html body .post-session-simple.workspace-recite-result.workspace-recite-result--refresh .post-session-simple__dialog,
@@ -4038,7 +4038,7 @@
         }
 
         body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-family: var(--font-ui);
             background: var(--bg);
             color: var(--text);
             transition: background 0.3s ease, color 0.3s ease;
@@ -6882,7 +6882,7 @@
             color: var(--text-muted);
         }
 
-        .profile-password-strength[data-level="weak"] .profile-password-strength__label { color: #a35a4a; }
+        .profile-password-strength[data-level="weak"] .profile-password-strength__label { color: var(--danger, #b55041); }
         .profile-password-strength[data-level="fair"] .profile-password-strength__label { color: #9a7a2f; }
         .profile-password-strength[data-level="strong"] .profile-password-strength__label { color: #4f6d4c; }
 
@@ -6890,7 +6890,7 @@
             min-height: 1.1em;
             margin: 0;
             font-size: 0.8rem;
-            color: #a35a4a;
+            color: var(--danger, #b55041);
         }
 
         .profile-field-error:empty {
@@ -7326,7 +7326,7 @@
         .billing-secondary-btn,
         .billing-link-btn {
             min-height: 44px;
-            border-radius: 8px;
+            border-radius: 12px;
             display: inline-flex;
             align-items: center;
             justify-content: center;

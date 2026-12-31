@@ -28,7 +28,7 @@
             <p>{{ __('billing.refund_preview_access') }}</p>
             <form method="POST" action="{{ route('billing.refund.confirm') }}" data-refund-preview-form>
                 @csrf
-                <button type="submit" class="btn">{{ __('billing.refund_confirm') }}</button>
+                <button type="submit" class="billing-primary-btn">{{ __('billing.refund_confirm') }}</button>
             </form>
             <script>
                 document.querySelector('[data-refund-preview-form]')?.addEventListener('submit', function (event) {

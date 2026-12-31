@@ -10,16 +10,7 @@
     Georgia,
     serif
   );
-  --tajweed-guide-body: var(
-    --font-ui,
-    "SF Pro Text",
-    "SF Pro Display",
-    "Avenir Next",
-    "Segoe UI",
-    "Helvetica Neue",
-    system-ui,
-    sans-serif
-  );
+  --tajweed-guide-body: var(--font-ui);
   --tajweed-guide-arabic-ui: "Amiri", "Noto Naskh Arabic", "Scheherazade New", serif;
   --tajweed-guide-arabic: var(
     --quran-font,
