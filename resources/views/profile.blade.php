@@ -1,6 +1,13 @@
 @extends('layouts.app')
 
+@push('head')
+    @if($user->isStudent())
+        <link rel="stylesheet" href="{{ \App\Support\MixAssetUrl::withManifestBuild('css/student-dashboard.css', public_path('mix-manifest.json')) }}">
+    @endif
+@endpush
+
 @section('content')
+
     <style>
         .profile-achievements-teaser {
             display: flex;
@@ -178,7 +185,7 @@
         $memorisedAyahCount = (int) ($memorisedAyahCount ?? 0);
     @endphp
 
-    <section class="container-fluid shell profile-page" v-pre>
+    <section class="container-fluid shell profile-page" @if($user->isStudent()) data-student-profile @endif v-pre>
         @include('partials.individual-account-body')
     </section>
 

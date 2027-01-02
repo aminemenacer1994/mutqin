@@ -373,7 +373,7 @@ const t = (key, params = {}) => {
   const vue = readFileSync(join(root, 'resources/js/components/WorkspaceAiReciteResultModal.vue'), 'utf8')
   const aiReviewStart = vue.indexOf('post-session-simple__ai-review')
   assert.ok(aiReviewStart > 0)
-  const slice = vue.slice(aiReviewStart, aiReviewStart + 24000)
+  const slice = vue.slice(aiReviewStart)
   const summaryIdx = slice.indexOf('post-session-simple__ai-review-summary')
   const weakIdx = slice.indexOf('data-testid="workspace-recite-weak-spots"')
   const detailsIdx = slice.indexOf('post-session-simple__ai-details')

@@ -31,9 +31,14 @@
         </div>
         <a
           v-if="practiseHref(item)"
-          class="dash-btn dash-btn--primary dash-btn--sm"
+          class="student-action dash-btn dash-btn--primary dash-btn--sm"
           :href="practiseHref(item)"
-        >{{ t('teacher.difficulty_practise_again') }}</a>
+          :aria-label="t('teacher.difficulty_practise_again')"
+          :title="t('teacher.difficulty_practise_again')"
+        >
+          <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+          <span class="student-action__label">{{ t('teacher.difficulty_practise_again') }}</span>
+        </a>
       </li>
     </ul>
   </section>

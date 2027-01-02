@@ -688,6 +688,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 Route::middleware(['auth', 'can:access-admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/beta-teachers', [\App\Http\Controllers\Admin\BetaTeachersController::class, 'index'])->name('beta-teachers.index');
+    Route::get('/beta-teachers/data', [\App\Http\Controllers\Admin\BetaTeachersController::class, 'data'])->name('beta-teachers.data');
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
     Route::get('/growth', [AdminGrowthController::class, 'index'])->name('growth');
     Route::get('/contact-messages', [ContactMessageController::class, 'index'])->name('contact-messages.index');
@@ -699,6 +701,10 @@ Route::middleware(['auth', 'can:access-admin'])->prefix('admin')->name('admin.')
     Route::get('/feedback', [AdminFeedbackPageController::class, 'index'])->name('feedback.index');
     Route::get('/teacher-beta', [AdminTeacherBetaPageController::class, 'index'])->name('teacher-beta.index');
 });
+
+Route::post('/teacher/activity', \App\Http\Controllers\Teacher\ActivityController::class)
+    ->middleware(['auth', 'teacher.features', 'throttle:12,1,teacher-activity'])
+    ->name('teacher.activity');
 
 Route::get('/beta/ended', function () {
     return view('auth.teacher-beta-ended');

@@ -283,15 +283,15 @@
   }
 
   /* Teacher home greeting stays flush with the page; overview panes use soft fill only. */
-  [data-platform-shell="teacher"] .teacher-hero {
+  :is([data-platform-shell="teacher"], [data-workspace-design="teacher"]) .teacher-hero {
     background: transparent !important;
     border: 0 !important;
     box-shadow: none !important;
     border-radius: 0 !important;
   }
 
-  [data-platform-shell="teacher"] .teacher-overview .teacher-pane,
-  [data-platform-shell="teacher"] .teacher-overview-queue {
+  :is([data-platform-shell="teacher"], [data-workspace-design="teacher"]) .teacher-overview .teacher-pane,
+  :is([data-platform-shell="teacher"], [data-workspace-design="teacher"]) .teacher-overview-queue {
     background: var(--surface) !important;
     border: 0 !important;
     border-radius: var(--m-card-radius) !important;
@@ -1218,14 +1218,14 @@ html[data-theme="dark"] .progress-workspace .pw-search input {
   }
 
   /* ---------- Attendance date: Threads calendar sheet ---------- */
-  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__planner-top {
+  html[data-mutqin-viewport="mobile"] :is([data-platform-shell="teacher"], [data-workspace-design="teacher"])[data-teacher-viewport="mobile"] .teacher-attendance__planner-top {
     display: flex !important;
     flex-direction: column !important;
     align-items: stretch !important;
     gap: 12px !important;
   }
 
-  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__date-row {
+  html[data-mutqin-viewport="mobile"] :is([data-platform-shell="teacher"], [data-workspace-design="teacher"])[data-teacher-viewport="mobile"] .teacher-attendance__date-row {
     display: flex !important;
     align-items: center;
     justify-content: space-between;
@@ -1233,21 +1233,21 @@ html[data-theme="dark"] .progress-workspace .pw-search input {
     width: 100%;
   }
 
-  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__planner-date {
+  html[data-mutqin-viewport="mobile"] :is([data-platform-shell="teacher"], [data-workspace-design="teacher"])[data-teacher-viewport="mobile"] .teacher-attendance__planner-date {
     flex: 1 1 auto;
     text-align: center;
     font-size: 1.15rem !important;
     font-weight: 700;
   }
 
-  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__planner-actions {
+  html[data-mutqin-viewport="mobile"] :is([data-platform-shell="teacher"], [data-workspace-design="teacher"])[data-teacher-viewport="mobile"] .teacher-attendance__planner-actions {
     display: grid !important;
     grid-template-columns: auto auto minmax(0, 1fr) auto !important;
     width: 100% !important;
     gap: 8px !important;
   }
 
-  html[data-mutqin-viewport="mobile"] [data-platform-shell="teacher"][data-teacher-viewport="mobile"] .teacher-attendance__mark-all {
+  html[data-mutqin-viewport="mobile"] :is([data-platform-shell="teacher"], [data-workspace-design="teacher"])[data-teacher-viewport="mobile"] .teacher-attendance__mark-all {
     grid-column: 1 / -1 !important;
     width: 100% !important;
     min-width: 0 !important;
@@ -1321,9 +1321,9 @@ html[data-theme="dark"] .progress-workspace .pw-search input {
 
   /* ---------- Parent / student shells: tab bar replaces hamburger ---------- */
   html[data-mutqin-viewport="mobile"] body:has([data-platform-shell="parent"]) .app-navbar .navbar-toggler,
-  html[data-mutqin-viewport="mobile"] body:has([data-platform-shell="student"]) .app-navbar .navbar-toggler,
+  html[data-mutqin-viewport="mobile"] body:has([data-platform-shell="student"]:not([data-workspace-design="teacher"])) .app-navbar .navbar-toggler,
   html[data-mutqin-viewport="mobile"] body:has([data-platform-shell="parent"]) #userDropdown,
-  html[data-mutqin-viewport="mobile"] body:has([data-platform-shell="student"]) #userDropdown {
+  html[data-mutqin-viewport="mobile"] body:has([data-platform-shell="student"]:not([data-workspace-design="teacher"])) #userDropdown {
     display: none !important;
   }
 

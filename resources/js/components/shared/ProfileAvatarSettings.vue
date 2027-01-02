@@ -2,6 +2,7 @@
   <ProfileAvatarEditor
     :display-name="displayName"
     :heading-id="headingId"
+    :compact-actions="compactActions"
     @updated="onUpdated"
   />
 </template>
@@ -14,6 +15,7 @@ export default {
   name: 'ProfileAvatarSettings',
   components: { ProfileAvatarEditor },
   props: {
+    compactActions: { type: Boolean, default: false },
     displayName: { type: String, default: '' },
     headingId: { type: String, default: 'profile-avatar-heading' },
   },

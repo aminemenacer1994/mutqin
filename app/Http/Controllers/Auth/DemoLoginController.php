@@ -29,6 +29,7 @@ class DemoLoginController extends Controller
         $user = $ensureDemoLoginAccount->ensure();
 
         Auth::login($user, true);
+        $user->touchLastLogin();
         $request->session()->regenerate();
         $request->session()->put('mutqin_login_event_id', (string) Str::uuid());
         $request->session()->put('mutqin_login_method', 'demo');

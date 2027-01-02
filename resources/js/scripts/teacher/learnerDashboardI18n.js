@@ -5,10 +5,11 @@ import { unwrapLocale } from '../../utils/i18nFormat.js'
 
 function teacherMessages(locale, i18n) {
   const loc = unwrapLocale(locale || 'en')
-  const fromI18n = i18n?.global?.getLocaleMessage?.(loc)?.teacher
+  const composer = i18n?.global || i18n
+  const fromI18n = composer?.getLocaleMessage?.(loc)?.teacher
   if (fromI18n && typeof fromI18n === 'object') return fromI18n
   if (loc !== 'en') {
-    const enPack = i18n?.global?.getLocaleMessage?.('en')?.teacher
+    const enPack = composer?.getLocaleMessage?.('en')?.teacher
     if (enPack && typeof enPack === 'object') return enPack
   }
   return enMessages.teacher || {}

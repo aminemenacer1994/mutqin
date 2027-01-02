@@ -1,5 +1,5 @@
 <template>
-  <section class="mutqin-avatar-editor" :aria-labelledby="headingId">
+  <section class="mutqin-avatar-editor" :class="{ 'student-avatar-editor': compactActions }" :aria-labelledby="headingId">
     <div class="mutqin-avatar-editor__hero">
       <ProfileAvatar
         :name="displayName"
@@ -11,21 +11,22 @@
         <h3 :id="headingId">{{ t('profile.avatar_title') }}</h3>
         <p>{{ t('profile.avatar_hint') }}</p>
         <div class="mutqin-avatar-editor__actions">
-          <label class="btn btn-primary btn-sm mutqin-avatar-editor__upload">
+          <label class="btn btn-primary btn-sm mutqin-avatar-editor__upload" :title="t('profile.avatar_upload')">
             <input
               ref="fileInput"
               type="file"
               class="visually-hidden"
               accept="image/jpeg,image/png,image/webp"
               :disabled="busy"
+              :aria-label="t('profile.avatar_upload')"
               @change="onFileChange"
             >
             <i class="bi bi-camera" aria-hidden="true"></i>
-            <span>{{ t('profile.avatar_upload') }}</span>
+            <span :class="{ 'student-action__label': compactActions }">{{ t('profile.avatar_upload') }}</span>
           </label>
           <button type="button" class="btn btn-outline-secondary btn-sm mutqin-avatar-editor__remove" :disabled="busy || !canRemove" :aria-label="t('profile.avatar_remove')" @click="removeAvatar">
             <i class="bi bi-trash3 mutqin-avatar-editor__remove-icon" aria-hidden="true"></i>
-            <span>{{ t('profile.avatar_remove') }}</span>
+            <span :class="{ 'student-action__label': compactActions }">{{ t('profile.avatar_remove') }}</span>
           </button>
         </div>
       </div>
@@ -57,7 +58,7 @@
     <Teleport to="body">
     <div
       v-if="cropPreviewUrl"
-      class="mutqin-avatar-crop-modal"
+      class="mutqin-avatar-crop-modal" :class="{ 'student-avatar-editor': compactActions }"
       role="dialog"
       aria-modal="true"
       :aria-label="t('profile.avatar_crop_region')"
@@ -112,12 +113,13 @@
         </div>
 
         <footer class="mutqin-avatar-crop-modal__footer">
-          <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="cancelCrop">
-            {{ t('profile.avatar_cancel_crop') }}
+          <button type="button" class="btn btn-outline-secondary" :class="{ 'student-action': compactActions }" :aria-label="t('profile.avatar_cancel_crop')" :title="t('profile.avatar_cancel_crop')" :disabled="busy" @click="cancelCrop">
+            <i v-if="compactActions" class="bi bi-x-lg" aria-hidden="true"></i>
+            <span :class="{ 'student-action__label': compactActions }">{{ t('profile.avatar_cancel_crop') }}</span>
           </button>
-          <button type="button" class="btn btn-primary mutqin-avatar-crop-modal__save" :disabled="busy" @click="confirmCrop">
+          <button type="button" class="btn btn-primary mutqin-avatar-crop-modal__save" :class="{ 'student-action': compactActions }" :aria-label="t('profile.avatar_save_crop')" :title="t('profile.avatar_save_crop')" :disabled="busy" @click="confirmCrop">
             <i v-if="!busy" class="bi bi-check2-circle" aria-hidden="true"></i>
-            {{ busy ? t('profile.avatar_saving') : t('profile.avatar_save_crop') }}
+            <span :class="{ 'student-action__label': compactActions }">{{ busy ? t('profile.avatar_saving') : t('profile.avatar_save_crop') }}</span>
           </button>
         </footer>
       </div>
@@ -145,6 +147,7 @@ export default {
   components: { ProfileAvatar },
   mixins: [i18nMixin],
   props: {
+    compactActions: { type: Boolean, default: false },
     displayName: { type: String, default: '' },
     managedUserId: { type: Number, default: null },
     headingId: { type: String, default: 'profile-avatar-heading' },

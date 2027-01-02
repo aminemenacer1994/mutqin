@@ -1,0 +1,62 @@
+/* Student practice shares the existing engine and Quran renderer. Only action
+   composition changes; settings, answers, statuses and navigation retain labels. */
+.student-action__added-icon { display: none; }
+@media (max-width: 767.98px) {
+  .student-practice-ui .workspace-practice-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  /* The shared mobile system has high-specificity action rules. Bound the student
+     override to the existing app island, including its teleported dialogs. */
+  html body:has(#app .app.student-practice-ui) .student-action {
+    display: inline-flex !important;
+    flex: 0 0 44px !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  html body:has(#app .app.student-practice-ui) .student-action > .student-action__icon {
+    display: inline-block !important;
+    font-size: 22px !important;
+    line-height: 1 !important;
+  }
+  html body:has(#app .app.student-practice-ui) .student-action__label {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+  }
+  html body #app .app.student-practice-ui :is(.workspace-reading-bottom-bar__btn, .top-card-icon-control) {
+    min-width: 44px !important;
+    min-height: 44px !important;
+    width: 44px !important;
+    height: 44px !important;
+  }
+  html body #app .app.student-practice-ui :is(.top-card-session-actions, .session-exit-confirm-actions, .tools-footer) {
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: flex-end !important;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+/* At the readable Quran font floor, a printed line can be wider than a phone.
+   Allow whole words to continue on a new visual row, retaining their RTL order,
+   typeface, diacritics, selection targets and supplied Mushaf line allocation. */
+@media (max-width: 767.98px) {
+  html body #app .app.student-practice-ui .qpc-madani-line--ayah {
+    flex-wrap: wrap !important;
+    box-sizing: border-box;
+    padding-inline: 12px !important;
+    height: auto !important;
+    row-gap: 0.2em;
+  }
+}

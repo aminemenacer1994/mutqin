@@ -152,6 +152,7 @@
 </template>
 
 <script setup>
+import { recordTeacherActivity } from '../scripts/teacher/activity'
 import { computed, ref, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { http } from '../scripts/api/learning'
@@ -255,6 +256,7 @@ async function run(action) {
   error.value = ''
   try {
     await action()
+    void recordTeacherActivity('interaction')
   } catch (err) {
     if (err?.response?.status === 401) {
       markTeacherSessionExpiredUi()

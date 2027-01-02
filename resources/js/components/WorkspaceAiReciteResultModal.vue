@@ -6,6 +6,7 @@
         class="post-session-simple post-session-simple--calm-v2 workspace-recite-result workspace-recite-result--refresh"
         :data-theme="resolvedTheme"
         :data-plan="planAccess"
+        :class="{ 'student-recite-result': studentView }"
         data-testid="workspace-recite-result"
       >
         <div class="post-session-simple__backdrop" aria-hidden="true"></div>
@@ -55,6 +56,7 @@
                 :title="errorTitle"
                 :description="errorDesc"
                 :action-label="closeLabel"
+                :action-icon="studentView ? 'bi-x-lg' : ''"
                 @action="requestClose"
               />
 
@@ -66,6 +68,7 @@
                 :title="emptyTitle"
                 :description="emptyDesc"
                 :action-label="closeLabel"
+                :action-icon="studentView ? 'bi-x-lg' : ''"
                 @action="requestClose"
               />
 
@@ -168,20 +171,28 @@
                     <button
                       type="button"
                       class="post-session-simple__btn post-session-simple__btn--secondary"
+                      :class="{ 'student-action': studentView }"
+                      :aria-label="compareDifferencesLabel" :title="compareDifferencesLabel"
                       @click="$emit('mutashabihat-compare')"
                     >
-                      {{ compareDifferencesLabel }}
+                      <i v-if="studentView" class="bi bi-intersect" aria-hidden="true"></i>
+                      <span :class="{ 'student-action__label': studentView }">{{ compareDifferencesLabel }}</span>
                     </button>
                     <button
                       type="button"
                       class="post-session-simple__btn post-session-simple__btn--primary"
+                  :class="{ 'student-action': studentView }" :aria-label="tryAgainLabel" :title="tryAgainLabel"
                       @click="$emit('try-again')"
                     >
-                      {{ tryAgainLabel }}
+                      <i v-if="studentView" class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                      <span :class="{ 'student-action__label': studentView }">{{ tryAgainLabel }}</span>
                     </button>
                   </div>
                 </div>
 
+                <ul v-if="studentView && visibleWeakAreaItems.length && view.colourSegments?.length" class="student-word-legend" :aria-label="colourMeterAriaLabel">
+                  <li v-for="segment in view.colourSegments" :key="segment.key" :class="segment.tone"><span aria-hidden="true"></span>{{ segment.label }}</li>
+                </ul>
                 <section
                   v-if="visibleWeakAreaItems.length"
                   class="wrr-weak"
@@ -215,7 +226,7 @@
                             v-for="(part, wordIdx) in focusAyahParts(row.ayah)"
                             :key="`workspace-weak-verse-${row.ayah}-${wordIdx}`"
                             class="wrr-weak__word"
-                            :data-tone="part.tone || 'ok'"
+                            :data-tone="part.tone || (studentView ? 'unchecked' : 'ok')"
                           >{{ analysisTokenText(part) }}</span>
                         </template>
                         <template v-else-if="weakRowEntries(row).length">
@@ -223,10 +234,10 @@
                             v-for="(entry, wordIdx) in weakRowEntries(row)"
                             :key="`workspace-weak-word-${row.ayah}-${wordIdx}`"
                             class="wrr-weak__word"
-                            :data-tone="entry.tone || 'incorrect'"
+                            :data-tone="entry.tone || (studentView ? 'unchecked' : 'incorrect')"
                           >{{ analysisTokenText(entry) }}</span>
                         </template>
-                        <span v-else-if="row.wordsLabel" class="wrr-weak__word" data-tone="incorrect">{{ row.wordsLabel }}</span>
+                        <span v-else-if="row.wordsLabel" class="wrr-weak__word" :data-tone="studentView ? 'unchecked' : 'incorrect'">{{ row.wordsLabel }}</span>
                       </p>
                       <div
                         v-if="referenceAudioUrl(row)"
@@ -295,7 +306,7 @@
                           :style="{ flexGrow: Math.max(segment.percent || segment.count, 1), flexBasis: 0 }"
                         ></span>
                       </div>
-                      <ul class="post-session-simple__check-meter-legend">
+                      <ul v-if="!studentView" class="post-session-simple__check-meter-legend">
                         <li
                           v-for="segment in view.colourSegments"
                           :key="`workspace-ai-legend-${segment.key}`"
@@ -363,23 +374,27 @@
                   v-if="showBackToProgress"
                   :href="progressHref"
                   class="post-session-simple__btn workspace-recite-footer__progress"
-                  :class="{ 'is-disabled': actionsBusy }"
+                  :class="{ 'is-disabled': actionsBusy, 'student-action': studentView }"
+                  :aria-label="backToProgressLabel" :title="backToProgressLabel"
                   :aria-disabled="actionsBusy ? 'true' : 'false'"
                   data-testid="workspace-recite-back-progress"
                   @click="onBackToProgress"
                 >
                   <i class="bi bi-bar-chart-line" aria-hidden="true"></i>
-                  <span>{{ backToProgressLabel }}</span>
+                  <span :class="{ 'student-action__label': studentView }">{{ backToProgressLabel }}</span>
                 </a>
                 <button
                   type="button"
                   class="post-session-simple__btn post-session-simple__btn--primary"
+                  :class="{ 'student-action': studentView }"
+                  :aria-label="tryAgainLabel"
+                  :title="tryAgainLabel"
                   :disabled="actionsBusy"
                   data-testid="workspace-recite-try-again"
                   @click="$emit('try-again')"
                 >
-                  <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
-                  <span>{{ tryAgainLabel }}</span>
+                  <i class="bi" :class="studentView ? 'bi-arrow-counterclockwise' : 'bi-arrow-repeat'" aria-hidden="true"></i>
+                  <span :class="{ 'student-action__label': studentView }">{{ tryAgainLabel }}</span>
                 </button>
               </div>
             </footer>
@@ -406,6 +421,7 @@ export default {
   name: 'WorkspaceAiReciteResultModal',
   components: { AppStatus, RecitationAudioPlayer },
   props: {
+    studentView: { type: Boolean, default: false },
     open: { type: Boolean, default: false },
     loading: { type: Boolean, default: false },
     error: { type: Boolean, default: false },
@@ -538,7 +554,7 @@ export default {
         if (this.weakRowEntries(row).length) return true
         return String(row?.wordsLabel || '').trim().length > 0
       })
-      if (usable.length) return usable
+      if (usable.length) return this.studentView ? this.groupWeakAreaItems(usable) : usable
 
       // Recover from wiped weak-area payloads using focus ayah weak tokens.
       const focusRows = Array.isArray(this.view?.focusAyahRows) ? this.view.focusAyahRows : []
@@ -586,6 +602,20 @@ export default {
     this.returnFocusEl = null
   },
   methods: {
+    groupWeakAreaItems(items) {
+      const groups = new Map()
+      for (const [index, item] of items.entries()) {
+        const key = item.ayah || item.ayahLabel || `unmapped-${index}`
+        const previous = groups.get(key)
+        if (!previous) {
+          groups.set(key, { ...item, wordEntries: [...this.weakRowEntries(item)] })
+          continue
+        }
+        // Keep repeated words and their assessment evidence in the supplied order.
+        previous.wordEntries.push(...this.weakRowEntries(item))
+      }
+      return [...groups.values()]
+    },
     analysisTokenText(part) {
       return String(part?.plainText || part?.text || part?.word || '').trim()
     },

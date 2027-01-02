@@ -139,6 +139,8 @@ class StudentAiFeedbackTest extends TestCase
         ]);
         $student = User::factory()->create([
             'account_role' => AccountRole::Student->value,
+            'subscription_tier' => 'premium',
+            'subscription_status' => 'active',
             'organisation_id' => $organisation->id,
         ]);
         $session = $this->makeSession($student);

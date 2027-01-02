@@ -57,34 +57,76 @@
         />
 
         <div class="learner-playback-shell__controls">
-          <button type="button" class="btn btn-outline-secondary btn-sm learner-playback-shell__speed" @click="cycleSpeed">
-            {{ t('teacher.learner_playback_speed') }} <strong>{{ playbackRate }}×</strong>
+          <button
+            type="button"
+            class="student-action btn btn-outline-secondary btn-sm learner-playback-shell__speed"
+            @click="cycleSpeed"
+            :aria-label="t('teacher.learner_playback_speed')"
+            :title="t('teacher.learner_playback_speed')"
+          >
+            <i class="bi bi-speedometer2 student-action__added-icon" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('teacher.learner_playback_speed') }} <strong>{{ playbackRate }}×</strong></span>
           </button>
           <label class="learner-playback-shell__loop" :class="{ 'is-disabled': !hasTimedMistakes }">
             <input v-model="loopAyahEnabled" type="checkbox" :disabled="!hasTimedMistakes || !playback.recordingUrl">
             <span>{{ t('teacher.learner_playback_loop_section') }}</span>
           </label>
-          <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="!hasTimedMistakes || !playback.recordingUrl" @click="goPreviousMistake">
-            {{ t('teacher.learner_playback_prev_mistake') }}
-          </button>
-          <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="!hasTimedMistakes || !playback.recordingUrl" @click="goNextMistake">
-            {{ t('teacher.learner_playback_next_mistake') }}
-          </button>
-          <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="!hasFeedbackSegments || !playback.recordingUrl" @click="goPreviousFeedback">
-            {{ t('teacher.learner_playback_prev_feedback') }}
-          </button>
-          <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="!hasFeedbackSegments || !playback.recordingUrl" @click="goNextFeedback">
-            {{ t('teacher.learner_playback_next_feedback') }}
+          <button
+            type="button"
+            class="student-action btn btn-outline-secondary btn-sm"
+            :disabled="!hasTimedMistakes || !playback.recordingUrl"
+            @click="goPreviousMistake"
+            :aria-label="t('teacher.learner_playback_prev_mistake')"
+            :title="t('teacher.learner_playback_prev_mistake')"
+          >
+            <i class="bi bi-skip-backward student-action__added-icon" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('teacher.learner_playback_prev_mistake') }}</span>
           </button>
           <button
             type="button"
-            class="btn btn-outline-secondary btn-sm"
+            class="student-action btn btn-outline-secondary btn-sm"
+            :disabled="!hasTimedMistakes || !playback.recordingUrl"
+            @click="goNextMistake"
+            :aria-label="t('teacher.learner_playback_next_mistake')"
+            :title="t('teacher.learner_playback_next_mistake')"
+          >
+            <i class="bi bi-skip-forward student-action__added-icon" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('teacher.learner_playback_next_mistake') }}</span>
+          </button>
+          <button
+            type="button"
+            class="student-action btn btn-outline-secondary btn-sm"
+            :disabled="!hasFeedbackSegments || !playback.recordingUrl"
+            @click="goPreviousFeedback"
+            :aria-label="t('teacher.learner_playback_prev_feedback')"
+            :title="t('teacher.learner_playback_prev_feedback')"
+          >
+            <i class="bi bi-chat-square-text student-action__added-icon" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('teacher.learner_playback_prev_feedback') }}</span>
+          </button>
+          <button
+            type="button"
+            class="student-action btn btn-outline-secondary btn-sm"
+            :disabled="!hasFeedbackSegments || !playback.recordingUrl"
+            @click="goNextFeedback"
+            :aria-label="t('teacher.learner_playback_next_feedback')"
+            :title="t('teacher.learner_playback_next_feedback')"
+          >
+            <i class="bi bi-chat-square-text student-action__added-icon" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('teacher.learner_playback_next_feedback') }}</span>
+          </button>
+          <button
+            type="button"
+            class="student-action btn btn-outline-secondary btn-sm"
             :disabled="!playback.recordingUrl || !referenceSrc"
             :class="{ 'is-active': compareActive }"
             :aria-pressed="compareActive"
             @click="toggleCompare"
+            :aria-label="t('teacher.learner_playback_compare')"
+            :title="t('teacher.learner_playback_compare')"
           >
-            {{ t('teacher.learner_playback_compare') }}
+            <i class="bi bi-intersect student-action__added-icon" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('teacher.learner_playback_compare') }}</span>
           </button>
         </div>
 

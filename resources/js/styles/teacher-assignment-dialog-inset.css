@@ -81,17 +81,17 @@ body.teacher-page .teacher-dialog.teacher-task-detail-dialog .teacher-task-break
 
 /* teacher-mobile-polish ships tighter sheet padding; restore generous inset on phones. */
 @media (max-width: 991.98px) {
-  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"])
+  html:has(:is([data-platform-shell="teacher"], [data-workspace-design="teacher"])[data-teacher-viewport="mobile"])
     .teacher-dialog--full-mobile:is(.teacher-homework-detail, .teacher-task-detail-dialog) :is(.modal-header, .teacher-dialog__header.is-inline) {
     padding: max(16px, env(safe-area-inset-top, 0px)) 26px 14px !important;
   }
 
-  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"])
+  html:has(:is([data-platform-shell="teacher"], [data-workspace-design="teacher"])[data-teacher-viewport="mobile"])
     .teacher-dialog--full-mobile:is(.teacher-homework-detail, .teacher-task-detail-dialog) .modal-body {
     padding: 24px 26px 34px !important;
   }
 
-  html:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"])
+  html:has(:is([data-platform-shell="teacher"], [data-workspace-design="teacher"])[data-teacher-viewport="mobile"])
     .teacher-dialog--full-mobile:is(.teacher-homework-detail, .teacher-task-detail-dialog) .modal-footer {
     padding: 16px 26px max(18px, env(safe-area-inset-bottom)) !important;
   }

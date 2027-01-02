@@ -120,7 +120,7 @@ assert.match(revision, /\/teacher\/tutorials\/revise-surah/)
 assert.match(taskSheet, /teacherTaskTypesForForm/)
 assert.match(read('resources/js/scripts/teacher/taskTypes.js'), /TEACHER_HIDDEN_TASK_TYPE_IDS = new Set\(\['tajweed', 'hifz_examination'\]\)/)
 assert.doesNotMatch(`${hiding}\n${revision}\n${taskSheet}\n${nextStep}`, /AI Tajweed/)
-assert.match(css, /\[data-platform-shell="teacher"\]\[data-teacher-viewport="mobile"\] \.teacher-next-step--mobile/)
+assert.match(css, /:is\(\[data-platform-shell="teacher"\], \[data-workspace-design="teacher"\]\)\[data-teacher-viewport="mobile"\] \.teacher-next-step--mobile/)
 assert.match(css, /flex-direction:\s*column/)
 assert.match(css, /min-height:\s*44px/)
 

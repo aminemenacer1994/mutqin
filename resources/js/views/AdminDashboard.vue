@@ -45,6 +45,7 @@
           </div>
           <div class="admin-console__top-actions">
             <nav class="admin-console__analytics-tabs" aria-label="Admin analytics">
+              <a class="admin-btn admin-btn--ghost admin-btn--sm" href="/admin/beta-teachers">Beta teachers</a>
               <a class="admin-btn admin-btn--ghost admin-btn--sm" :href="growthUrl">Growth</a>
               <a v-if="canViewPrivateBeta && privateBetaUrl" class="admin-btn admin-btn--ghost admin-btn--sm" :href="privateBetaUrl">Beta Analytics</a>
             </nav>

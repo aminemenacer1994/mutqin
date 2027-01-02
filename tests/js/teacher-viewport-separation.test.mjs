@@ -24,13 +24,14 @@ assert.match(dash, /data-teacher-viewport/, 'Viewport data attribute on shell')
 assert.match(dash, /teacher-dashboard--mobile/, 'Mobile shell class')
 assert.match(dash, /provide\('teacherIsMobileShell'/, 'Viewport provided to sections')
 assert.match(studentDash, /useTeacherViewport/, 'Student dashboard binds viewport')
+assert.match(studentDash, /data-workspace-design/, 'Student opts into teacher styling without changing role')
 assert.match(studentDash, /data-teacher-viewport/, 'Student shell exposes viewport attribute')
 assert.match(studentDash, /teacher-dashboard--mobile/, 'Student mobile shell class')
 assert.match(mobilePolish, /\[data-platform-shell="student"\]\[data-teacher-viewport="mobile"\]/, 'Mobile polish applies to student shell')
 assert.match(
   mobilePolish,
-  /:is\(\[data-platform-shell="teacher"\]\[data-teacher-viewport="mobile"\], \[data-platform-shell="student"\]\[data-teacher-viewport="mobile"\]\)/,
-  'Teacher and student mobile shells are grouped',
+  /:is\(:is\(\[data-platform-shell="teacher"\], \[data-workspace-design="teacher"\]\)\[data-teacher-viewport="mobile"\], \[data-platform-shell="student"\]\[data-teacher-viewport="mobile"\]\)/,
+  'Teacher design opt-in and mobile role shells are grouped',
 )
 assert.doesNotMatch(
   mobilePolish,

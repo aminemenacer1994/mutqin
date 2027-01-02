@@ -131,6 +131,8 @@ class TeacherBetaAccessTest extends TestCase
             ->assertSee('teacher-dashboard', false);
 
         $teacher = User::query()->where('email', 'self.teacher@school.test')->firstOrFail();
+        $this->assertNotNull($teacher->last_login_at);
+        $this->assertNull($teacher->last_active_at);
         $this->assertTrue($teacher->isTeacher());
         $this->assertTrue(TeacherBeta::allows($teacher));
         $this->assertNotNull($teacher->organisation_id);

@@ -46,8 +46,15 @@
       {{ t('dashboard.progress_validated') }}: {{ validatedCount }}
       <span class="teacher-kicker">{{ t('dashboard.progress_teacher_confirmed') }}</span>
     </p>
-    <button type="button" class="btn btn-link learner-hifz-overview__more" @click="$emit('open-progress')">
-      {{ t('dashboard.hifz_overview_open_progress') }}
+    <button
+      type="button"
+      class="student-action btn btn-link learner-hifz-overview__more"
+      @click="$emit('open-progress')"
+      :aria-label="t('dashboard.hifz_overview_open_progress')"
+      :title="t('dashboard.hifz_overview_open_progress')"
+    >
+      <i class="bi bi-graph-up" aria-hidden="true"></i>
+      <span class="student-action__label">{{ t('dashboard.hifz_overview_open_progress') }}</span>
     </button>
   </section>
 </template>

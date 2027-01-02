@@ -8,6 +8,7 @@
         <p v-if="report" class="growth__period">{{ periodLabel }}</p>
       </div>
       <nav class="growth__tabs" aria-label="Admin analytics">
+        <a class="growth__tab" href="/admin/beta-teachers">Beta teachers</a>
         <a class="growth__tab" :href="auth.dashboard_url" aria-current="page">Growth</a>
         <a v-if="auth.can_view_private_beta && auth.private_beta_url" class="growth__tab" :href="auth.private_beta_url">Beta Analytics</a>
       </nav>

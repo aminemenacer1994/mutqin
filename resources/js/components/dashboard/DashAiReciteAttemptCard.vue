@@ -44,12 +44,12 @@
               {{ t('dashboard.ai_recite.count_skipped') }}
             </li>
           </ul>
-          <p v-else-if="!summary.hasDetailedCounts && item.has_word_alignment === false" class="dash-fb-card__meta">
+          <p v-else-if="!summary.hasDetailedCounts && item.has_word_alignment === false && !qualityNote" class="dash-fb-card__meta">
             {{ t('dashboard.ai_recite.counts_unavailable') }}
           </p>
 
           <p v-if="qualityNote" class="dash-fb-card__note">{{ qualityNote }}</p>
-          <p v-if="practiceReason" class="dash-fb-card__note">{{ practiceReason }}</p>
+          <p v-if="practiceReason && !qualityNote" class="dash-fb-card__note">{{ practiceReason }}</p>
           <p v-if="contextLine" class="dash-fb-card__meta">{{ contextLine }}</p>
 
           <aside v-if="teacherReview" class="dash-fb-card__teacher" data-testid="ai-feedback-teacher-review">
@@ -60,50 +60,59 @@
             <button
               v-if="teacherReview.recipient_id"
               type="button"
-              class="dash-btn dash-btn--ghost dash-btn--sm"
+              class="student-action dash-btn dash-btn--ghost dash-btn--sm"
               @click="$emit('open-assignment', teacherReview.recipient_id)"
+              :aria-label="t('dashboard.progress_feedback_open')"
+              :title="t('dashboard.progress_feedback_open')"
             >
-              {{ t('dashboard.progress_feedback_open') }}
+              <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
+              <span class="student-action__label">{{ t('dashboard.progress_feedback_open') }}</span>
             </button>
           </aside>
 
           <p class="dash-fb-card__meta">
-            <span v-if="!qualityNote">{{ summary.reviewHint }}</span>
-            <span v-if="!qualityNote && checkedLabel" class="dash-fb-card__sep" aria-hidden="true">·</span>
+            <span v-if="showReviewHint">{{ summary.reviewHint }}</span>
+            <span v-if="showReviewHint && checkedLabel" class="dash-fb-card__sep" aria-hidden="true">·</span>
             <time v-if="item.occurred_at" :datetime="item.occurred_at">{{ checkedLabel }}</time>
           </p>
 
           <div class="dash-fb-card__actions">
           <a
             v-if="item.card_kind === 'attempt' && practiceHref"
-            class="dash-btn dash-btn--primary dash-btn--sm"
+            class="student-action dash-btn dash-btn--primary dash-btn--sm"
+            :aria-label="t('dashboard.ai_recite.practice_revise')"
+            :title="t('dashboard.ai_recite.practice_revise')"
             data-testid="ai-feedback-practice"
             :href="practiceHref"
           >
-            <span>{{ t('dashboard.ai_recite.practice_revise') }}</span>
-            <i class="bi bi-arrow-right-short" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('dashboard.ai_recite.practice_revise') }}</span>
+            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
           </a>
           <button
             v-if="item.card_kind === 'attempt'"
             type="button"
-            class="dash-btn dash-btn--ghost dash-btn--sm dash-fb-card__open"
+            class="student-action dash-btn dash-btn--ghost dash-btn--sm dash-fb-card__open"
+            :aria-label="t('dashboard.ai_recite.review_feedback')"
+            :title="t('dashboard.ai_recite.review_feedback')"
             :aria-expanded="expanded ? 'true' : 'false'"
             :aria-controls="detailId"
             @click="$emit('toggle')"
           >
-            <span>{{ summary.attention > 0
+            <span class="student-action__label">{{ summary.attention > 0
               ? t('dashboard.ai_recite.show_flagged_ayahs')
               : t('dashboard.ai_recite.review_feedback')
             }}</span>
-            <i class="bi bi-arrow-right-short" aria-hidden="true"></i>
+            <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
           </button>
           <a
             v-else-if="focusHref"
-            class="dash-btn dash-btn--primary dash-btn--sm"
+            class="student-action dash-btn dash-btn--primary dash-btn--sm"
+            :aria-label="t('dashboard.ai_recite.practice_revise')"
+            :title="t('dashboard.ai_recite.practice_revise')"
             :href="focusHref"
           >
-            <span>{{ t('dashboard.ai_recite.practice_revise') }}</span>
-            <i class="bi bi-arrow-right-short" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('dashboard.ai_recite.practice_revise') }}</span>
+            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
           </a>
           </div>
         </div>
@@ -135,8 +144,15 @@
         <p v-if="loading" role="status">{{ t('dashboard.loading') }}</p>
         <p v-else-if="error">
           {{ t('dashboard.ai_recite.stats_error_title') }}
-          <button type="button" class="btn btn-outline-secondary btn-sm" @click="$emit('retry')">
-            {{ t('dashboard.retry') }}
+          <button
+            type="button"
+            class="student-action btn btn-outline-secondary btn-sm"
+            @click="$emit('retry')"
+            :aria-label="t('dashboard.retry')"
+            :title="t('dashboard.retry')"
+          >
+            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('dashboard.retry') }}</span>
           </button>
         </p>
         <template v-else-if="detail">
@@ -144,6 +160,9 @@
             {{ t('dashboard.ai_recite.no_attention_ayahs') }}
           </p>
 
+          <ul v-if="wordLegend.length" class="dash-color-key dash-color-key--compact" :aria-label="t('dashboard.ai_word_meaning')">
+            <li v-for="entry in wordLegend" :key="entry.state" :class="`is-${entry.state}`">{{ t(entry.labelKey) }}</li>
+          </ul>
           <ul class="dash-progress-modal__ayahs">
             <li
               v-for="ayah in visibleAyahs"
@@ -156,12 +175,7 @@
                 <span>{{ ayahAttentionLabel(ayah) }}</span>
               </header>
 
-              <ul class="dash-color-key dash-color-key--compact" :aria-label="t('dashboard.ai_word_meaning')">
-                <li class="is-matched">{{ t('dashboard.word_matched') }}</li>
-                <li class="is-uncertain">{{ t('dashboard.word_uncertain') }}</li>
-                <li class="is-mismatch">{{ t('dashboard.word_mismatch') }}</li>
-                <li class="is-skipped">{{ t('dashboard.word_skipped') }}</li>
-              </ul>
+
 
               <p v-if="ayah.needsAttention" class="dash-fb-ayah__explain">{{ ayahExplanation(ayah) }}</p>
 
@@ -227,29 +241,45 @@
       <template v-if="detail && !loading && !error" #footer>
         <a
           v-if="practiceHref"
-          class="btn btn-primary"
+          class="student-action btn btn-primary"
           :href="practiceHref"
+          :aria-label="t('dashboard.ai_recite.practice_revise')"
+          :title="t('dashboard.ai_recite.practice_revise')"
         >
-          {{ t('dashboard.ai_recite.practice_revise') }}
+          <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+          <span class="student-action__label">{{ t('dashboard.ai_recite.practice_revise') }}</span>
         </a>
         <a
           v-if="item.feedback?.valid !== false && item.feedback?.wording?.differences_reliable !== false"
-          class="btn btn-primary"
+          class="student-action btn btn-primary"
           :href="reviewHref"
           @click="$emit('stash-review', reviewItem)"
+          :aria-label="t('dashboard.ai_recite.review_passage')"
+          :title="t('dashboard.ai_recite.review_passage')"
         >
-          {{ t('dashboard.ai_recite.review_passage') }}
+          <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+          <span class="student-action__label">{{ t('dashboard.ai_recite.review_passage') }}</span>
         </a>
-        <a v-if="checkAgainHref" class="btn btn-outline-secondary" :href="checkAgainHref">
-          {{ t('dashboard.revisit_check_again') }}
+        <a
+          v-if="checkAgainHref"
+          class="student-action btn btn-outline-secondary"
+          :href="checkAgainHref"
+          :aria-label="t('dashboard.revisit_check_again')"
+          :title="t('dashboard.revisit_check_again')"
+        >
+          <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+          <span class="student-action__label">{{ t('dashboard.revisit_check_again') }}</span>
         </a>
         <button
           v-if="item.has_audio"
           type="button"
-          class="btn btn-outline-secondary"
+          class="student-action btn btn-outline-secondary"
           @click="$emit('listen')"
+          :aria-label="t('dashboard.ai_recite.listen')"
+          :title="t('dashboard.ai_recite.listen')"
         >
-          {{ t('dashboard.ai_recite.listen') }}
+          <i class="bi bi-play" aria-hidden="true"></i>
+          <span class="student-action__label">{{ t('dashboard.ai_recite.listen') }}</span>
         </button>
       </template>
     </TeacherDialog>
@@ -304,6 +334,11 @@ export default {
         this.item?.feedback,
       )
     },
+    showReviewHint() {
+      if (this.qualityNote || !this.summary.reviewHint) return false
+      return this.summary.hasDetailedCounts || this.item?.has_word_alignment !== false
+        || this.summary.reviewHint !== this.t('dashboard.ai_recite.counts_unavailable')
+    },
     teacherReview() {
       return teacherReviewOf(this.item?.feedback)
     },
@@ -319,15 +354,24 @@ export default {
       return feedbackContextKeys(this.item?.feedback).map((key) => this.t(key)).filter(Boolean).join(' · ')
     },
     attentionAyahs() {
-      return (this.detail?.ayahs || []).filter((ayah) => ayah.needsAttention)
+      return (this.detail?.ayahs || []).filter((ayah) => ayah.needsAttention || ayah.counts?.evaluated === 0)
     },
     matchedAyahs() {
-      return (this.detail?.ayahs || []).filter((ayah) => !ayah.needsAttention)
+      return (this.detail?.ayahs || []).filter((ayah) => !ayah.needsAttention && ayah.counts?.evaluated > 0)
     },
     visibleAyahs() {
       if (this.showAllAyahs) return this.detail?.ayahs || []
       if (this.attentionAyahs.length) return this.attentionAyahs
       return []
+    },
+    wordLegend() {
+      const entries = new Map()
+      for (const ayah of this.visibleAyahs) {
+        for (const word of ayah.reference || []) {
+          if (word.state && word.labelKey) entries.set(word.state, { state: word.state, labelKey: word.labelKey })
+        }
+      }
+      return [...entries.values()]
     },
     hiddenMatchedCount() {
       return this.matchedAyahs.length

@@ -1,7 +1,7 @@
 <template>
   <section
     v-if="visible"
-    class="teacher-pane learner-home__checklist"
+    class="teacher-pane teacher-pane--flat teacher-overview-queue learner-home__checklist"
     data-testid="dashboard-daily-checklist"
     :aria-labelledby="headingId"
   >
@@ -12,8 +12,15 @@
           {{ progressLabel }}
         </p>
       </div>
-      <button type="button" class="btn btn-link dash-text-link" @click="$emit('view-all')">
-        {{ t('dashboard.home_all_tasks') }}
+      <button
+        type="button"
+        class="student-action btn btn-link dash-text-link"
+        @click="$emit('view-all')"
+        :aria-label="t('dashboard.home_all_tasks')"
+        :title="t('dashboard.home_all_tasks')"
+      >
+        <i class="bi bi-three-dots" aria-hidden="true"></i>
+        <span class="student-action__label">{{ t('dashboard.home_all_tasks') }}</span>
       </button>
     </header>
 
@@ -63,11 +70,14 @@
             <button
               v-if="item.kind === 'assignment' && item.marker !== 'submitted' && item.row.teacher_access !== false"
               type="button"
-              class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm learner-home__checklist-open"
+              class="student-action btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm learner-home__checklist-open"
               :disabled="Boolean(disabledId)"
               @click="$emit('open-assignment', item.row)"
+              :aria-label="actionLabel(item.row)"
+              :title="actionLabel(item.row)"
             >
-              {{ actionLabel(item.row) }}
+              <i class="bi bi-play-circle" aria-hidden="true"></i>
+              <span class="student-action__label">{{ actionLabel(item.row) }}</span>
             </button>
             <span
               v-else

@@ -31,13 +31,13 @@
             @if ($canOpenTeacherPlatform || (! \App\Support\TeacherBeta::enforced() && ($canOpenStudentPlatform || $canOpenParentPlatform)))
                 <div class="profile-role-switch">
                     @if (! \App\Support\TeacherBeta::enforced() && $canOpenStudentPlatform)
-                        <a class="billing-secondary-btn profile-mini-btn" href="{{ route('dashboard') }}">{{ __('profile.open_student_platform') }}</a>
+                        <a class="billing-secondary-btn profile-mini-btn" href="{{ route('dashboard') }}" aria-label="{{ __('profile.open_student_platform') }}" title="{{ __('profile.open_student_platform') }}">@if($user->isStudent())<i class="bi bi-arrow-left" aria-hidden="true"></i>@endif<span class="student-profile-action-label">{{ __('profile.open_student_platform') }}</span></a>
                     @endif
                     @if ($canOpenTeacherPlatform)
-                        <a class="billing-secondary-btn profile-mini-btn" href="{{ route('teacher.dashboard') }}">{{ __('profile.open_teacher_platform') }}</a>
+                        <a class="billing-secondary-btn profile-mini-btn" href="{{ route('teacher.dashboard') }}" aria-label="{{ __('profile.open_teacher_platform') }}" title="{{ __('profile.open_teacher_platform') }}">@if($user->isStudent())<i class="bi bi-arrow-up-right" aria-hidden="true"></i>@endif<span class="student-profile-action-label">{{ __('profile.open_teacher_platform') }}</span></a>
                     @endif
                     @if (! \App\Support\TeacherBeta::enforced() && $canOpenParentPlatform)
-                        <a class="billing-secondary-btn profile-mini-btn" href="{{ route('parent.dashboard') }}">{{ __('profile.open_parent_platform') }}</a>
+                        <a class="billing-secondary-btn profile-mini-btn" href="{{ route('parent.dashboard') }}" aria-label="{{ __('profile.open_parent_platform') }}" title="{{ __('profile.open_parent_platform') }}">@if($user->isStudent())<i class="bi bi-arrow-up-right" aria-hidden="true"></i>@endif<span class="student-profile-action-label">{{ __('profile.open_parent_platform') }}</span></a>
                     @endif
                 </div>
             @endif
@@ -88,7 +88,7 @@
                 <div class="profile-panel" id="profile-panel-general" role="tabpanel" aria-labelledby="profile-tab-general" data-profile-panel="general">
                     @if ($isAdmin)
                         <article class="profile-card profile-pane profile-card--avatar" id="profile-photo">
-                            <profile-avatar-settings display-name="{{ $user->name }}"></profile-avatar-settings>
+                            <profile-avatar-settings :compact-actions="{{ $user->isStudent() ? 'true' : 'false' }}" display-name="{{ $user->name }}"></profile-avatar-settings>
                         </article>
                     @endif
 
@@ -122,8 +122,8 @@
                                 @endif
                                 <p id="profileEmailError" class="profile-field-error" data-error-for="email" role="alert">@error('email'){{ $message }}@enderror</p>
                             </div>
-                            <button type="submit" class="billing-primary-btn profile-submit-btn profile-submit-btn--save" data-submit-btn disabled hidden>
-                                <span class="profile-submit-btn__state" data-state="idle">{{ __('profile.save_changes') }}</span>
+                            <button type="submit" class="billing-primary-btn profile-submit-btn profile-submit-btn--save" aria-label="{{ __('profile.save_changes') }}" title="{{ __('profile.save_changes') }}" data-submit-btn disabled hidden>
+                                @if($user->isStudent())<i class="bi bi-check2 student-profile-save-icon" aria-hidden="true"></i>@endif<span class="profile-submit-btn__state student-profile-action-label" data-state="idle">{{ __('profile.save_changes') }}</span>
                                 <span class="profile-submit-btn__state" data-state="loading" hidden><i class="bi bi-arrow-repeat profile-submit-btn__spinner" aria-hidden="true"></i>{{ __('profile.saving') }}</span>
                                 <span class="profile-submit-btn__state" data-state="success" hidden><i class="bi bi-check-lg" aria-hidden="true"></i>{{ __('profile.saved') }}</span>
                             </button>
@@ -132,13 +132,13 @@
                             <div class="profile-inline-actions">
                                 <form method="POST" action="{{ route('verification.resend') }}">
                                     @csrf
-                                    <button type="submit" class="profile-text-btn">{{ __('profile.resend_verification') }}</button>
+                                    <button type="submit" class="profile-text-btn" aria-label="{{ __('profile.resend_verification') }}" title="{{ __('profile.resend_verification') }}">@if($user->isStudent())<i class="bi bi-send" aria-hidden="true"></i>@endif<span class="student-profile-action-label">{{ __('profile.resend_verification') }}</span></button>
                                 </form>
                                 @if ($pendingEmail)
                                     <form method="POST" action="{{ route('profile.pending-email.destroy') }}">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="profile-text-btn">{{ __('profile.cancel_email_change') }}</button>
+                                        <button type="submit" class="profile-text-btn" aria-label="{{ __('profile.cancel_email_change') }}" title="{{ __('profile.cancel_email_change') }}">@if($user->isStudent())<i class="bi bi-x-lg" aria-hidden="true"></i>@endif<span class="student-profile-action-label">{{ __('profile.cancel_email_change') }}</span></button>
                                     </form>
                                 @endif
                             </div>
@@ -241,7 +241,7 @@
                                     <p class="profile-subscription-note">
                                         {{ $invoice['date'] }} · {{ $invoice['amount'] }} · {{ $invoice['status_label'] }}
                                         @if (! empty($invoice['pay_url']))
-                                            <a href="{{ $invoice['pay_url'] }}" target="_blank" rel="noopener noreferrer">{{ __('profile.pay_invoice') }}</a>
+                                            <a href="{{ $invoice['pay_url'] }}" target="_blank" rel="noopener noreferrer" aria-label="{{ __('profile.pay_invoice') }}" title="{{ __('profile.pay_invoice') }}">@if($user->isStudent())<i class="bi bi-credit-card" aria-hidden="true"></i>@endif<span class="student-profile-action-label">{{ __('profile.pay_invoice') }}</span></a>
                                         @endif
                                     </p>
                                 @endforeach
@@ -252,10 +252,10 @@
                                     <p class="profile-subscription-note">
                                         {{ $invoice['date'] }} · {{ $invoice['amount'] }} · {{ $invoice['status_label'] }}
                                         @if ($invoice['receipt_url'])
-                                            <a href="{{ $invoice['receipt_url'] }}" target="_blank" rel="noopener noreferrer">{{ __('profile.view_receipt') }}</a>
+                                            <a href="{{ $invoice['receipt_url'] }}" target="_blank" rel="noopener noreferrer" aria-label="{{ __('profile.view_receipt') }}" title="{{ __('profile.view_receipt') }}">@if($user->isStudent())<i class="bi bi-file-earmark-text" aria-hidden="true"></i>@endif<span class="student-profile-action-label">{{ __('profile.view_receipt') }}</span></a>
                                         @endif
                                         @if ($invoice['invoice_url'])
-                                            <a href="{{ $invoice['invoice_url'] }}" target="_blank" rel="noopener noreferrer">{{ __('profile.download_invoice') }}</a>
+                                            <a href="{{ $invoice['invoice_url'] }}" target="_blank" rel="noopener noreferrer" aria-label="{{ __('profile.download_invoice') }}" title="{{ __('profile.download_invoice') }}">@if($user->isStudent())<i class="bi bi-download" aria-hidden="true"></i>@endif<span class="student-profile-action-label">{{ __('profile.download_invoice') }}</span></a>
                                         @endif
                                     </p>
                                 @endforeach
@@ -265,22 +265,22 @@
                             @endif
                             <div class="profile-subscription-actions">
                                 @if (($subscriptionSummary['plan_action'] ?? null) === 'view_plans')
-                                    <a class="billing-secondary-btn profile-action-btn" href="{{ route('pricing') }}">{{ __('profile.view_plans') }}</a>
+                                    <a class="billing-secondary-btn profile-action-btn" href="{{ route('pricing') }}" aria-label="{{ __('profile.view_plans') }}" title="{{ __('profile.view_plans') }}">@if($user->isStudent())<i class="bi bi-arrow-up-right" aria-hidden="true"></i>@endif<span class="student-profile-action-label">{{ __('profile.view_plans') }}</span></a>
                                 @endif
                                 @if ($subscriptionSummary['can_manage'])
                                     <form method="POST" action="{{ route('billing.portal') }}">
                                         @csrf
-                                        <button type="submit" class="billing-secondary-btn profile-action-btn">{{ __('billing.manage_billing') }}</button>
+                                        <button type="submit" class="billing-secondary-btn profile-action-btn" aria-label="{{ __('billing.manage_billing') }}" title="{{ __('billing.manage_billing') }}">@if($user->isStudent())<i class="bi bi-credit-card" aria-hidden="true"></i>@endif<span class="student-profile-action-label">{{ __('billing.manage_billing') }}</span></button>
                                     </form>
                                 @endif
                                 @if ($subscriptionSummary['can_cancel'])
                                     <form method="POST" action="{{ route('billing.portal') }}">
                                         @csrf
-                                        <button type="submit" class="billing-secondary-btn profile-action-btn">{{ __('profile.cancel_subscription') }}</button>
+                                        <button type="submit" class="billing-secondary-btn profile-action-btn" aria-label="{{ __('profile.cancel_subscription') }}" title="{{ __('profile.cancel_subscription') }}">@if($user->isStudent())<i class="bi bi-x-lg" aria-hidden="true"></i>@endif<span class="student-profile-action-label">{{ __('profile.cancel_subscription') }}</span></button>
                                     </form>
                                 @endif
                                 @if (! empty($subscriptionSummary['refund']['eligible']))
-                                    <a class="billing-secondary-btn profile-action-btn" href="{{ route('billing.refund') }}">{{ __('billing.refund_request') }}</a>
+                                    <a class="billing-secondary-btn profile-action-btn" href="{{ route('billing.refund') }}" aria-label="{{ __('billing.refund_request') }}" title="{{ __('billing.refund_request') }}">@if($user->isStudent())<i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>@endif<span class="student-profile-action-label">{{ __('billing.refund_request') }}</span></a>
                                 @endif
                             </div>
                         @endunless
@@ -341,8 +341,8 @@
                                 <h2>{{ $user->hasSetPassword() ? __('profile.change_password') : __('profile.set_password') }}</h2>
                                 <p>{{ $user->hasSetPassword() ? __('profile.change_password_desc') : __('profile.set_password_desc') }}</p>
                             </div>
-                            <button type="button" class="billing-secondary-btn profile-mini-btn" data-open-password-dialog>
-                                {{ $user->hasSetPassword() ? __('profile.change_password') : __('profile.set_password') }}
+                            <button type="button" class="billing-secondary-btn profile-mini-btn" data-open-password-dialog aria-label="{{ $user->hasSetPassword() ? __('profile.change_password') : __('profile.set_password') }}" title="{{ $user->hasSetPassword() ? __('profile.change_password') : __('profile.set_password') }}">
+                                @if($user->isStudent())<i class="bi bi-key" aria-hidden="true"></i>@endif<span class="student-profile-action-label">{{ $user->hasSetPassword() ? __('profile.change_password') : __('profile.set_password') }}</span>
                             </button>
                         </div>
                     </article>
@@ -366,7 +366,7 @@
                                     <span>{{ __('profile.connected_with_google', ['email' => $user->email]) }}</span>
                                 @elseif ($canLinkGoogle)
                                     <span>Google</span>
-                                    <a class="billing-secondary-btn profile-mini-btn profile-link-google" href="{{ route('auth.google.redirect') }}">{{ __('profile.link_google') }}</a>
+                                    <a class="billing-secondary-btn profile-mini-btn profile-link-google" href="{{ route('auth.google.redirect') }}" aria-label="{{ __('profile.link_google') }}" title="{{ __('profile.link_google') }}">@if($user->isStudent())<i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>@endif<span class="student-profile-action-label">{{ __('profile.link_google') }}</span></a>
                                 @else
                                     <span>{{ __('profile.link_google_verify_first') }}</span>
                                 @endif
@@ -381,7 +381,7 @@
                                     <strong>{{ __('profile.delete_account') }}</strong>
                                     <p>{{ __('profile.delete_account_desc') }}</p>
                                 </div>
-                                <button type="button" class="profile-danger-btn profile-danger-btn--delete" data-open-delete-dialog>{{ __('profile.delete_account') }}</button>
+                                <button type="button" class="profile-danger-btn profile-danger-btn--delete" data-open-delete-dialog aria-label="{{ __('profile.delete_account') }}" title="{{ __('profile.delete_account') }}">@if($user->isStudent())<i class="bi bi-trash3" aria-hidden="true"></i>@endif<span class="student-profile-action-label">{{ __('profile.delete_account') }}</span></button>
                             </div>
                         </article>
                     @endunless
@@ -428,8 +428,9 @@
             <p class="profile-field-error" data-error-for="password_confirmation" role="alert">@error('password_confirmation'){{ $message }}@enderror</p>
         </div>
         <div class="profile-dialog__actions">
-            <button type="button" class="profile-danger-btn" data-close-password-dialog>{{ __('profile.close') }}</button>
-            <button type="submit" class="billing-primary-btn profile-submit-btn" data-submit-btn disabled hidden>
+            <button type="button" class="profile-danger-btn" data-close-password-dialog aria-label="{{ __('profile.close') }}" title="{{ __('profile.close') }}">@if($user->isStudent())<i class="bi bi-x-lg" aria-hidden="true"></i>@endif<span class="student-profile-action-label">{{ __('profile.close') }}</span></button>
+            <button type="submit" class="billing-primary-btn profile-submit-btn" aria-label="{{ __('profile.update_password') }}" title="{{ __('profile.update_password') }}" data-submit-btn disabled hidden>
+                @if($user->isStudent())<i class="bi bi-check2 student-profile-save-icon" aria-hidden="true"></i>@endif
                 <span class="profile-submit-btn__state" data-state="idle">{{ $user->hasSetPassword() ? __('profile.update_password') : __('profile.set_password') }}</span>
                 <span class="profile-submit-btn__state" data-state="loading" hidden><i class="bi bi-arrow-repeat profile-submit-btn__spinner" aria-hidden="true"></i>{{ __('profile.saving') }}</span>
                 <span class="profile-submit-btn__state" data-state="success" hidden><i class="bi bi-check-lg" aria-hidden="true"></i>{{ __('profile.saved') }}</span>
@@ -444,8 +445,8 @@
             <h2 id="deleteAccountTitle">{{ __('profile.delete_account_confirm_title') }}</h2>
             <p>{{ __('profile.delete_account_confirm_step1') }}</p>
             <div class="profile-dialog__actions">
-                <button type="button" class="profile-danger-btn" data-close-delete-dialog>{{ __('profile.delete_cancel') }}</button>
-                <button type="button" class="profile-danger-btn profile-danger-btn--delete" data-delete-step-next>{{ __('profile.delete_continue') }}</button>
+                <button type="button" class="profile-danger-btn" data-close-delete-dialog aria-label="{{ __('profile.delete_cancel') }}" title="{{ __('profile.delete_cancel') }}">@if($user->isStudent())<i class="bi bi-x-lg" aria-hidden="true"></i>@endif<span class="student-profile-action-label">{{ __('profile.delete_cancel') }}</span></button>
+                <button type="button" class="profile-danger-btn profile-danger-btn--delete" data-delete-step-next aria-label="{{ __('profile.delete_continue') }}" title="{{ __('profile.delete_continue') }}">@if($user->isStudent())<i class="bi bi-arrow-right" aria-hidden="true"></i>@endif<span class="student-profile-action-label">{{ __('profile.delete_continue') }}</span></button>
             </div>
         </div>
         <form method="POST" action="{{ route('profile.destroy') }}" class="profile-dialog__panel" data-delete-form data-delete-step="2" hidden>
@@ -459,8 +460,8 @@
                 <p id="deleteConfirmError" class="profile-field-error" data-error-for="confirmation" role="alert">@error('confirmation'){{ $message }}@enderror</p>
             </div>
             <div class="profile-dialog__actions">
-                <button type="button" class="profile-danger-btn" data-delete-step-back>{{ __('profile.delete_back') }}</button>
-                <button type="submit" class="profile-danger-btn profile-danger-btn--delete" data-delete-submit disabled>{{ __('profile.delete_confirm_submit') }}</button>
+                <button type="button" class="profile-danger-btn" data-delete-step-back aria-label="{{ __('profile.delete_back') }}" title="{{ __('profile.delete_back') }}">@if($user->isStudent())<i class="bi bi-arrow-left" aria-hidden="true"></i>@endif<span class="student-profile-action-label">{{ __('profile.delete_back') }}</span></button>
+                <button type="submit" class="profile-danger-btn profile-danger-btn--delete" data-delete-submit disabled aria-label="{{ __('profile.delete_confirm_submit') }}" title="{{ __('profile.delete_confirm_submit') }}">@if($user->isStudent())<i class="bi bi-trash3" aria-hidden="true"></i>@endif<span class="student-profile-action-label">{{ __('profile.delete_confirm_submit') }}</span></button>
             </div>
         </form>
     </dialog>

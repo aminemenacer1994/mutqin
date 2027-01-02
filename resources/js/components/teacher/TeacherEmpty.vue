@@ -7,6 +7,7 @@
     :description="resolvedDescription"
     :icon="resolvedIcon"
     :action-label="actionLabel"
+    :action-icon="actionIcon"
     :action-href="actionHref"
     :secondary-action-label="secondaryActionLabel"
     :compact="inline"
@@ -45,6 +46,7 @@ export default {
       validator: (value) => ['empty', 'no-results', 'unavailable', 'error'].includes(value),
     },
     actionLabel: { type: String, default: '' },
+    actionIcon: { type: String, default: '' },
     actionHref: { type: String, default: '' },
     secondaryActionLabel: { type: String, default: '' },
   },

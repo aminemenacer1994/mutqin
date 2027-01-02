@@ -1,0 +1,123 @@
+/* A focused student progress workspace, using the shared teacher palette. */
+#studentWorkspace.student-ui {
+  .student-progress__contents {
+    gap: 8px;
+    margin: 0 0 20px;
+    padding: 6px;
+    width: fit-content;
+    max-width: 100%;
+    border: 1px solid var(--teacher-line);
+    border-radius: 14px;
+    background: var(--teacher-surface);
+  }
+  .student-progress__contents .teacher-tabs__tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    margin: 0;
+    padding: 10px 17px;
+    border: 0;
+    border-radius: 10px;
+  }
+  .student-progress__contents .teacher-tabs__tab[aria-selected='true'] {
+    background: var(--teacher-text) !important;
+    color: var(--teacher-surface) !important;
+  }
+  .student-progress__contents .teacher-tabs__tab i { font-size: 16px; }
+  .student-progress__chrome { margin-bottom: 20px; }
+  .student-progress__toolbar { gap: 14px; }
+  .student-progress__window {
+    padding: 4px;
+    border: 1px solid var(--teacher-line);
+    border-radius: 12px;
+    background: var(--teacher-surface);
+  }
+  .student-progress__window button { border-radius: 9px; }
+  .student-progress__window button.is-active {
+    background: color-mix(in srgb, var(--teacher-accent) 12%, var(--teacher-surface));
+    color: var(--teacher-text);
+    font-weight: 700;
+  }
+  .student-progress__zone {
+    padding: clamp(20px, 2.2vw, 32px);
+    border: 1px solid var(--teacher-line);
+    border-radius: 18px;
+    background: var(--teacher-surface);
+  }
+  .student-progress__zone-title { margin: 0 0 6px; font-size: 24px; line-height: 1.2; }
+  .student-progress__assignment-content,
+  .student-progress__zone--notes > .dash-section__body,
+  .student-progress__zone--recitation > .dash-section__body { gap: 18px; }
+  .student-progress__assignment-content > .teacher-meta,
+  .student-progress__zone--notes > .dash-section__body > .teacher-meta { margin: 0; }
+  .student-progress__stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .student-progress__stats .workspace-metric-grid__card {
+    min-width: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 18px;
+    border: 1px solid var(--teacher-line);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--teacher-accent) 3%, var(--teacher-surface));
+  }
+  .student-progress__stats .teacher-metric__icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: color-mix(in srgb, var(--teacher-accent) 10%, var(--teacher-surface));
+    color: var(--teacher-accent);
+  }
+  .student-progress__stats .teacher-metric__copy { display: grid; gap: 6px; }
+  .student-progress__stats .teacher-metric__value { font-size: 30px; }
+  .student-progress__stats .teacher-metric__label { line-height: 1.3; }
+  .student-progress__completion { display: grid; gap: 8px; max-width: 360px; color: var(--teacher-text-soft); font-size: 13px; font-weight: 600; }
+  .student-progress__completion progress { width: 100%; height: 8px; border: 0; border-radius: 999px; overflow: hidden; accent-color: var(--teacher-accent); }
+  .student-progress__completion progress::-webkit-progress-bar { background: color-mix(in srgb, var(--teacher-accent) 12%, var(--teacher-surface)); border-radius: 999px; }
+  .student-progress__completion progress::-webkit-progress-value { background: var(--teacher-accent); border-radius: 999px; }
+  .student-progress__zone--notes .student-progress__panel {
+    padding: 18px;
+    border: 1px solid var(--teacher-line);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--teacher-accent) 2%, var(--teacher-surface));
+  }
+  .student-progress__zone--notes .student-progress__subhead { font-size: 16px; }
+  .student-progress__zone--notes .teacher-mini-list > li { align-items: flex-start; gap: 16px; }
+  .student-progress__note-copy { flex: 1 1 280px; min-width: 0; display: grid; gap: 5px; }
+  .student-progress__note-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+  .student-progress__note-head time, .student-progress__note-passage { color: var(--teacher-text-soft); font-size: 13px; }
+  .student-progress__note-copy p { margin: 0; line-height: 1.5; }
+  .student-progress__zone--recitation .dash-review-workspace { display: block; }
+  .student-progress__zone--recitation .dash-ai-results { border: 0; background: transparent; box-shadow: none; }
+  .student-progress__zone--recitation .dash-section__head { padding-inline: 0; }
+  .student-progress__zone--recitation .dash-ai-results__summary-line { margin-bottom: 14px; }
+  .student-progress__zone--recitation .dash-fb-card { border-radius: 15px; box-shadow: none; }
+  .student-progress__zone--recitation .dash-fb-card__summary { grid-template-columns: minmax(110px, 150px) minmax(0, 1fr); gap: 22px; padding: 20px; }
+  .student-progress__zone--recitation .dash-fb-card__score { border-radius: 12px; background: color-mix(in srgb, var(--teacher-accent) 8%, var(--teacher-surface)); }
+  .student-progress__zone--recitation .dash-fb-card__score-value { font-size: 32px; }
+  .student-progress__zone--recitation .dash-fb-card__head { display: block; }
+  .student-progress__zone--recitation .dash-fb-card__title { display: flex; flex-wrap: wrap; gap: 5px; color: var(--teacher-text); font-size: 18px; }
+  .student-progress__zone--recitation .dash-fb-card__authority { gap: 8px; }
+  .student-progress__zone--recitation .dash-fb-card__body { gap: 10px; }
+  .student-progress__zone--recitation .dash-fb-card__actions { margin-top: 6px; }
+  .student-progress__details { padding: 14px 16px; border: 1px solid var(--teacher-line); border-radius: 12px; }
+  .student-progress__details summary { cursor: pointer; font-weight: 600; }
+}
+@media (max-width: 900px) {
+  #studentWorkspace.student-ui .student-progress__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 575px) {
+  #studentWorkspace.student-ui {
+    .student-progress__contents { width: 100%; }
+    .student-progress__contents .teacher-tabs__tab { flex: 1 0 auto; padding-inline: 12px; }
+    .student-progress__stats .workspace-metric-grid__card { flex-direction: column; padding: 14px; }
+    .student-progress__zone--recitation .dash-fb-card__summary { grid-template-columns: 1fr; gap: 14px; padding: 16px; }
+    .student-progress__zone--recitation .dash-fb-card__score { justify-content: flex-start; gap: 10px; }
+    .student-progress__zone--recitation .dash-fb-card__score-value { font-size: 26px; }
+  }
+}

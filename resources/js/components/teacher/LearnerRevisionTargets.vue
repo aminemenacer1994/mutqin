@@ -24,8 +24,15 @@
             </p>
             <p v-if="target.instructions" class="teacher-meta">{{ target.instructions }}</p>
           </div>
-          <a v-if="target.practice_href" class="dash-btn dash-btn--primary dash-btn--sm" :href="target.practice_href">
-            {{ t('dashboard.revision_practise') }}
+          <a
+            v-if="target.practice_href"
+            class="student-action dash-btn dash-btn--primary dash-btn--sm"
+            :href="target.practice_href"
+            :aria-label="t('dashboard.revision_practise')"
+            :title="t('dashboard.revision_practise')"
+          >
+            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('dashboard.revision_practise') }}</span>
           </a>
         </li>
       </ul>

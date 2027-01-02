@@ -1,5 +1,5 @@
 <template>
-  <section class="teacher-stack learner-settings" :class="{ 'learner-settings--individual': !studentMode }" aria-labelledby="learner-settings-heading">
+  <section class="teacher-stack learner-settings" :class="{ 'learner-settings--individual': !studentMode, 'teacher-account-page': studentMode, 'teacher-profile': studentMode, 'is-mobile-panel-open': studentMode && mobileLayout && studentPanelOpen }" aria-labelledby="learner-settings-heading">
     <div v-if="showMobileMenu" class="individual-profile-mobile" data-testid="individual-profile-mobile">
       <header class="individual-profile-mobile__identity">
         <ProfileAvatar
@@ -39,11 +39,15 @@
     <header v-else class="teacher-page-header learner-settings__header">
       <div>
         <h1 id="learner-settings-heading" class="teacher-page-header__title">{{ settingsHeading }}</h1>
-        <p class="teacher-page-header__hint">{{ settingsHint }}</p>
+        <p v-if="!studentMode" class="teacher-page-header__hint">{{ settingsHint }}</p>
       </div>
     </header>
 
-    <nav v-if="showTabs" class="learner-settings__tabs" role="tablist" :aria-label="t('dashboard.jump_profile')">
+    <div v-if="studentMode && mobileLayout" class="teacher-account-hero">
+      <ProfileAvatar class="teacher-account-hero__avatar" :name="account.name || name" :email="account.email || email" :avatar-url="account.avatar_url || ''" size="lg" />
+      <div class="teacher-account-hero__copy"><h2>{{ account.name || name }}</h2><p class="teacher-account-hero__email">{{ account.email || email }}</p></div>
+    </div>
+    <nav v-if="showTabs" class="learner-settings__tabs" :class="studentMode ? ['nav', 'nav-tabs', 'teacher-tabs', mobileLayout ? 'teacher-account-tabs--mobile' : 'teacher-tabs--scroll'] : ''" role="tablist" :aria-label="t('dashboard.jump_profile')">
       <button
         v-for="tab in settingsTabs"
         :key="tab.id"
@@ -51,19 +55,20 @@
         type="button"
         class="learner-settings__tab"
         role="tab"
-        :class="{ 'is-active': selectedSection === tab.id }"
-        :aria-selected="selectedSection === tab.id ? 'true' : 'false'"
-        :aria-controls="`${uid}-panel-${tab.id}`"
+        :class="[studentMode ? 'nav-link teacher-tabs__tab' : '', { 'is-active': selectedSection === tab.id && (!studentMode || !mobileLayout || studentPanelOpen), active: studentMode && selectedSection === tab.id && (!mobileLayout || studentPanelOpen) }]"
+        :aria-selected="selectedSection === tab.id && (!studentMode || !mobileLayout || studentPanelOpen) ? 'true' : 'false'"
+        :aria-controls="tab.id === 'teachers' ? 'learner-settings-connections' : `${uid}-panel-${tab.id}`"
         :tabindex="selectedSection === tab.id ? 0 : -1"
         @click="selectSection(tab.id)"
         @keydown="onSectionKeydown($event, tab.id)"
-      >{{ tab.label }}</button>
+      ><i v-if="studentMode" class="bi" :class="tab.id === 'profile' ? 'bi-person' : (tab.id === 'teachers' ? 'bi-people' : 'bi-sliders')" aria-hidden="true"></i><span>{{ tab.label }}</span></button>
     </nav>
-    <div v-show="!showMobileMenu" class="learner-settings__panels">
+    <div v-show="!showMobileMenu && (!studentMode || !mobileLayout || studentPanelOpen)" class="learner-settings__panels" :class="studentMode ? ['teacher-tab-panel', mobileLayout ? 'teacher-account-page__inline-panel' : ''] : ''">
+      <button v-if="studentMode && mobileLayout && studentPanelOpen" type="button" class="teacher-account__sheet-close" :aria-label="t('teacher.close')" :title="t('teacher.close')" @click="closeStudentPanel"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
       <div v-show="selectedSection === 'general'" :id="`${uid}-panel-general`" role="tabpanel" :aria-labelledby="showTabs ? `${uid}-tab-general` : undefined" class="learner-settings__panel">
       <section class="card teacher-account learner-settings__card learner-settings__card--profile" :aria-labelledby="`${uid}-profile`">
         <h2 :id="`${uid}-profile`" class="visually-hidden">{{ t('dashboard.settings_profile_tab') }}</h2>
-        <ProfileAvatarSettings :display-name="account.name || name" :heading-id="`${uid}-photo`" />
+        <ProfileAvatarSettings :compact-actions="studentMode" :display-name="account.name || name" :heading-id="`${uid}-photo`" />
         <p v-if="accountError" class="teacher-account__error" role="alert">{{ accountError }}</p>
         <form v-if="accountLoaded" class="learner-settings__form" @submit.prevent="saveAccount">
           <div class="learner-settings__form-intro">
@@ -79,7 +84,17 @@
           <p v-if="account.pending_email" class="teacher-meta">{{ t('dashboard.student_settings_pending_email', { email: account.pending_email }) }}</p>
           <p v-else-if="account.verification_required && !account.email_verified" class="teacher-meta">{{ t('dashboard.student_settings_unverified') }}</p>
           <p v-if="accountNotice" class="learner-settings__status" role="status">{{ accountNotice }}</p>
-          <div class="learner-settings__form-footer"><button type="submit" class="btn btn-primary" :disabled="accountSaving || !profileChanged || !profileDraft.name || !profileDraft.email">{{ accountSaving ? t('teacher.saving') : t('dashboard.student_settings_save_profile') }}</button></div>
+          <div class="learner-settings__form-footer"><button
+              :aria-busy="Boolean(accountSaving)"
+              type="submit"
+              class="student-action btn btn-primary"
+              :disabled="accountSaving || !profileChanged || !profileDraft.name || !profileDraft.email"
+              :aria-label="accountSaving ? t('teacher.saving') : t('dashboard.student_settings_save_profile')"
+              :title="accountSaving ? t('teacher.saving') : t('dashboard.student_settings_save_profile')"
+            >
+              <i class="bi bi-check2" aria-hidden="true"></i>
+              <span class="student-action__label">{{ accountSaving ? t('teacher.saving') : t('dashboard.student_settings_save_profile') }}</span>
+            </button></div>
         </form>
         <p v-else-if="!accountError" class="teacher-meta" role="status">{{ t('common.loading') }}</p>
       </section>
@@ -108,8 +123,9 @@
         v-if="teacherSectionEnabled"
         v-show="selectedSection === 'teachers'"
         id="learner-settings-connections"
+        role="tabpanel"
+        :aria-labelledby="`${uid}-tab-teachers`"
         class="card teacher-account learner-settings__card learner-settings__card--connections"
-        :aria-labelledby="`${uid}-connections`"
       >
         <div class="teacher-account__section-head">
           <span class="teacher-account__section-icon" aria-hidden="true"><i class="bi bi-people"></i></span>
@@ -172,7 +188,17 @@
           <p class="teacher-meta">{{ t('dashboard.student_settings_goal_hint') }}</p>
           <p v-if="preferencesNotice" class="learner-settings__status" role="status">{{ preferencesNotice }}</p>
           <p v-if="preferencesError" class="teacher-account__error" role="alert">{{ preferencesError }}</p>
-          <button type="submit" class="btn btn-primary btn-sm" :disabled="preferencesSaving || !preferencesChanged">{{ preferencesSaving ? t('teacher.saving') : t('parent.settings_save_workspace') }}</button>
+          <button
+            :aria-busy="Boolean(preferencesSaving)"
+            type="submit"
+            class="student-action btn btn-primary btn-sm"
+            :disabled="preferencesSaving || !preferencesChanged"
+            :aria-label="preferencesSaving ? t('teacher.saving') : t('parent.settings_save_workspace')"
+            :title="preferencesSaving ? t('teacher.saving') : t('parent.settings_save_workspace')"
+          >
+            <i class="bi bi-check2" aria-hidden="true"></i>
+            <span class="student-action__label">{{ preferencesSaving ? t('teacher.saving') : t('parent.settings_save_workspace') }}</span>
+          </button>
         </form>
       </section>
 
@@ -190,23 +216,49 @@
           <label :for="`${uid}-confirm-password`">{{ t('dashboard.student_settings_confirm_password') }}</label><input :id="`${uid}-confirm-password`" v-model="passwordDraft.password_confirmation" type="password" class="form-control" autocomplete="new-password" minlength="8" required :disabled="passwordSaving">
           <p v-if="passwordError" class="teacher-account__error" role="alert">{{ passwordError }}</p>
           <p v-if="passwordNotice" class="learner-settings__status" role="status">{{ passwordNotice }}</p>
-          <button type="submit" class="btn btn-primary btn-sm" :disabled="passwordSaving || !passwordDraft.password || passwordDraft.password !== passwordDraft.password_confirmation">{{ passwordSaving ? t('teacher.saving') : t('dashboard.student_settings_update_password') }}</button>
+          <button
+            :aria-busy="Boolean(passwordSaving)"
+            type="submit"
+            class="student-action btn btn-primary btn-sm"
+            :disabled="passwordSaving || !passwordDraft.password || passwordDraft.password !== passwordDraft.password_confirmation"
+            :aria-label="passwordSaving ? t('teacher.saving') : t('dashboard.student_settings_update_password')"
+            :title="passwordSaving ? t('teacher.saving') : t('dashboard.student_settings_update_password')"
+          >
+            <i class="bi bi-check2" aria-hidden="true"></i>
+            <span class="student-action__label">{{ passwordSaving ? t('teacher.saving') : t('dashboard.student_settings_update_password') }}</span>
+          </button>
         </form>
         <div class="learner-settings__account-links">
-          <a href="/auth/google/redirect" class="dash-text-link">{{ t('dashboard.student_settings_sign_in') }}</a>
+          <a
+            href="/auth/google/redirect"
+            class="student-action dash-text-link"
+            :aria-label="t('dashboard.student_settings_sign_in')"
+            :title="t('dashboard.student_settings_sign_in')"
+          >
+            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('dashboard.student_settings_sign_in') }}</span>
+          </a>
           <form method="POST" action="/profile" class="learner-settings__delete-form" @submit="confirmDelete">
             <input type="hidden" name="_token" :value="csrfToken">
             <input type="hidden" name="_method" value="DELETE">
             <input type="hidden" name="confirmation" value="DELETE">
-            <button type="submit" class="btn btn-outline-danger btn-sm">{{ t('dashboard.student_settings_delete_action') }}</button>
+            <button
+              type="submit"
+              class="student-action btn btn-outline-danger btn-sm"
+              :aria-label="t('dashboard.student_settings_delete_action')"
+              :title="t('dashboard.student_settings_delete_action')"
+            >
+              <i class="bi bi-trash3" aria-hidden="true"></i>
+              <span class="student-action__label">{{ t('dashboard.student_settings_delete_action') }}</span>
+            </button>
           </form>
         </div>
       </section>
 
-      <div v-if="studentMode" v-show="selectedSection === 'profile'" class="learner-settings__panel">
+      <div v-if="studentMode" v-show="selectedSection === 'profile'" :id="`${uid}-panel-profile`" role="tabpanel" :aria-labelledby="`${uid}-tab-profile`" class="learner-settings__panel">
         <section class="card teacher-account learner-settings__card learner-settings__card--profile" :aria-labelledby="`${uid}-student-profile`">
           <h2 :id="`${uid}-student-profile`" class="visually-hidden">{{ t('dashboard.settings_profile_tab') }}</h2>
-          <ProfileAvatarSettings :display-name="account.name || name" :heading-id="`${uid}-student-photo`" />
+          <ProfileAvatarSettings :compact-actions="studentMode" :display-name="account.name || name" :heading-id="`${uid}-student-photo`" />
           <p v-if="accountError" class="teacher-account__error" role="alert">{{ accountError }}</p>
           <form v-if="accountLoaded" class="learner-settings__form" @submit.prevent="saveAccount">
             <label :for="`${uid}-student-name`">{{ t('dashboard.student_settings_name') }}</label>
@@ -216,7 +268,17 @@
             <input :id="`${uid}-student-email`" v-model.trim="profileDraft.email" class="form-control" type="email" maxlength="255" autocomplete="email" required :aria-invalid="Boolean(accountErrors.email)" :disabled="accountSaving">
             <p v-if="accountErrors.email" class="teacher-account__error" role="alert">{{ accountErrors.email }}</p>
             <p v-if="accountNotice" class="learner-settings__status" role="status">{{ accountNotice }}</p>
-            <button type="submit" class="btn btn-primary btn-sm" :disabled="accountSaving || !profileChanged || !profileDraft.name || !profileDraft.email">{{ accountSaving ? t('teacher.saving') : t('dashboard.student_settings_save_profile') }}</button>
+            <button
+              :aria-busy="Boolean(accountSaving)"
+              type="submit"
+              class="student-action btn btn-primary btn-sm"
+              :disabled="accountSaving || !profileChanged || !profileDraft.name || !profileDraft.email"
+              :aria-label="accountSaving ? t('teacher.saving') : t('dashboard.student_settings_save_profile')"
+              :title="accountSaving ? t('teacher.saving') : t('dashboard.student_settings_save_profile')"
+            >
+              <i class="bi bi-check2" aria-hidden="true"></i>
+              <span class="student-action__label">{{ accountSaving ? t('teacher.saving') : t('dashboard.student_settings_save_profile') }}</span>
+            </button>
           </form>
         </section>
         <section class="card teacher-account learner-settings__card learner-settings__card--security" :aria-labelledby="`${uid}-student-security`">
@@ -233,11 +295,37 @@
             <label :for="`${uid}-student-confirm-password`">{{ t('dashboard.student_settings_confirm_password') }}</label><input :id="`${uid}-student-confirm-password`" v-model="passwordDraft.password_confirmation" type="password" class="form-control" autocomplete="new-password" minlength="8" required :disabled="passwordSaving">
             <p v-if="passwordError" class="teacher-account__error" role="alert">{{ passwordError }}</p>
             <p v-if="passwordNotice" class="learner-settings__status" role="status">{{ passwordNotice }}</p>
-            <button type="submit" class="btn btn-primary btn-sm" :disabled="passwordSaving || !passwordDraft.password || passwordDraft.password !== passwordDraft.password_confirmation">{{ passwordSaving ? t('teacher.saving') : t('dashboard.student_settings_update_password') }}</button>
+            <button
+              :aria-busy="Boolean(passwordSaving)"
+              type="submit"
+              class="student-action btn btn-primary btn-sm"
+              :disabled="passwordSaving || !passwordDraft.password || passwordDraft.password !== passwordDraft.password_confirmation"
+              :aria-label="passwordSaving ? t('teacher.saving') : t('dashboard.student_settings_update_password')"
+              :title="passwordSaving ? t('teacher.saving') : t('dashboard.student_settings_update_password')"
+            >
+              <i class="bi bi-check2" aria-hidden="true"></i>
+              <span class="student-action__label">{{ passwordSaving ? t('teacher.saving') : t('dashboard.student_settings_update_password') }}</span>
+            </button>
           </form>
           <div class="learner-settings__account-links">
-            <a href="/profile#sign-in-methods" class="dash-text-link">{{ t('dashboard.student_settings_sign_in') }}</a>
-            <a href="/profile#delete-account" class="dash-text-link">{{ t('dashboard.student_settings_delete_account') }}</a>
+            <a
+              href="/profile#sign-in-methods"
+              class="student-action dash-text-link"
+              :aria-label="t('dashboard.student_settings_sign_in')"
+              :title="t('dashboard.student_settings_sign_in')"
+            >
+              <i class="bi bi-arrow-right" aria-hidden="true"></i>
+              <span class="student-action__label">{{ t('dashboard.student_settings_sign_in') }}</span>
+            </a>
+            <a
+              href="/profile#delete-account"
+              class="student-action dash-text-link"
+              :aria-label="t('dashboard.student_settings_delete_account')"
+              :title="t('dashboard.student_settings_delete_account')"
+            >
+              <i class="bi bi-trash3" aria-hidden="true"></i>
+              <span class="student-action__label">{{ t('dashboard.student_settings_delete_account') }}</span>
+            </a>
           </div>
         </section>
       </div>
@@ -293,6 +381,7 @@ export default {
   data() {
     return {
       selectedSection: 'general',
+      studentPanelOpen: false,
       uid: `learner-settings-${Math.random().toString(36).slice(2, 9)}`,
       account: {}, accountLoaded: false, profileDraft: { name: this.name, email: this.email }, accountSaving: false, accountError: '', accountErrors: {}, accountNotice: '',
       preferencesDraft: { locale: 'en', theme: 'light', weekly_practice_days_goal: null },
@@ -308,6 +397,7 @@ export default {
   mounted() {
     this.bindProfileLayout()
     this.syncLocation()
+    if (this.studentMode && this.mobileLayout) this.studentPanelOpen = new URL(window.location.href).searchParams.has('settings_section')
     window.addEventListener('popstate', this.syncLocation)
     this.loadAccount()
   },
@@ -393,6 +483,10 @@ export default {
       await deletePack(pack.id)
       await this.loadDownloads()
     },
+    closeStudentPanel() {
+      this.studentPanelOpen = false
+      this.$nextTick(() => document.getElementById(`${this.uid}-tab-${this.selectedSection}`)?.focus({ preventScroll: true }))
+    },
     selectSection(id) {
       if (!this.settingsTabs.some(tab => tab.id === id)) return
       if (!this.studentMode) {
@@ -402,6 +496,7 @@ export default {
         return
       }
       this.selectedSection = id
+      this.studentPanelOpen = true
       const url = new URL(window.location.href)
       url.searchParams.set('settings_section', id)
       window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
@@ -542,7 +637,7 @@ export default {
       return !this.focus
     },
     showTabs() {
-      return !this.studentMode && !this.mobileLayout
+      return this.studentMode || !this.mobileLayout
     },
     showMobileMenu() {
       return this.mobileLayout && !this.studentMode && !this.profileDetail

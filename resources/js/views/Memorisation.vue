@@ -2,6 +2,7 @@
   <!-- mutqin-ui-build: v207 -->
   <div class="app" :data-theme="theme" :dir="isRtlLocale ? 'rtl' : 'ltr'" :class="{
     'dark-mode': theme === 'dark',
+    'student-practice-ui': auth.is_student === true,
     'is-rtl': isRtlLocale,
     'workspace-tour-plan-active': workspaceTourActive && workspaceTourStep?.key === 'plan',
     'workspace-tour-dashboard-active': workspaceTourActive && workspaceTourStep?.key === 'dashboard',
@@ -33,8 +34,18 @@
     >
       <span class="banner-message">{{ banner.message }}</span>
       <div class="banner-actions">
-        <button v-if="banner.actionLabel" type="button" class="banner-action" @click="runBannerAction">{{ banner.actionLabel
-        }}</button>
+        <button
+          :aria-label="banner.actionLabel"
+          :title="banner.actionLabel"
+          v-if="banner.actionLabel"
+          type="button"
+          class="banner-action student-action"
+          @click="runBannerAction"
+        >
+          <i class="bi bi-arrow-right student-action__icon student-action__added-icon" aria-hidden="true"></i>
+          <span class="student-action__label">{{ banner.actionLabel
+        }}</span>
+        </button>
         <button type="button" class="banner-x" @click="banner = null" :aria-label="t('common.dismiss')"><i class="bi bi-x-lg"></i></button>
       </div>
     </div>
@@ -305,29 +316,42 @@
         <p class="workspace-tour__body">{{ workspaceTourStepCopy.body }}</p>
         <div class="workspace-tour__actions">
           <button
+            :aria-label="t('memorisation.workspaceTour.skip')"
+            :title="t('memorisation.workspaceTour.skip')"
             type="button"
-            class="workspace-tour__btn workspace-tour__btn--ghost"
+            class="workspace-tour__btn workspace-tour__btn--ghost student-action"
             @click="skipWorkspaceTour"
           >
-            {{ t('memorisation.workspaceTour.skip') }}
+            <i class="bi bi-x-lg student-action__icon student-action__added-icon" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('memorisation.workspaceTour.skip') }}</span>
           </button>
           <button
+            :aria-label="t('common.back')"
+            :title="t('common.back')"
             type="button"
-            class="workspace-tour__btn workspace-tour__btn--ghost"
+            class="workspace-tour__btn workspace-tour__btn--ghost student-action"
             :disabled="workspaceTourStepIndex <= 0"
             @click="prevWorkspaceTourStep"
           >
-            {{ t('common.back') }}
+            <i class="bi bi-arrow-left student-action__icon student-action__added-icon" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('common.back') }}</span>
           </button>
           <button
+            :aria-label="workspaceTourIsLastStep
+              ? t('memorisation.workspaceTour.finish')
+              : t('memorisation.workspaceTour.next')"
+            :title="workspaceTourIsLastStep
+              ? t('memorisation.workspaceTour.finish')
+              : t('memorisation.workspaceTour.next')"
             type="button"
-            class="workspace-tour__btn workspace-tour__btn--primary"
+            class="workspace-tour__btn workspace-tour__btn--primary student-action"
             :disabled="workspaceTourNextDisabled"
             @click="nextWorkspaceTourStep"
           >
-            {{ workspaceTourIsLastStep
+            <i class="bi bi-arrow-right student-action__icon student-action__added-icon" aria-hidden="true"></i>
+            <span class="student-action__label">{{ workspaceTourIsLastStep
               ? t('memorisation.workspaceTour.finish')
-              : t('memorisation.workspaceTour.next') }}
+              : t('memorisation.workspaceTour.next') }}</span>
           </button>
         </div>
       </div>
@@ -390,14 +414,37 @@
         </strong>
       </div>
       <div class="amd-practice-hud-actions">
-        <button type="button" class="btn-secondary" @click="bumpAmdRepetition">{{ t('memorisation.amd.hud.nextRep') || 'Next repetition' }}</button>
         <button
+          :aria-label="t('memorisation.amd.hud.nextRep') || 'Next repetition'"
+          :title="t('memorisation.amd.hud.nextRep') || 'Next repetition'"
+          type="button"
+          class="btn-secondary student-action"
+          @click="bumpAmdRepetition"
+        >
+          <i class="bi bi-arrow-counterclockwise student-action__icon student-action__added-icon" aria-hidden="true"></i>
+          <span class="student-action__label">{{ t('memorisation.amd.hud.nextRep') || 'Next repetition' }}</span>
+        </button>
+        <button
+          :aria-label="t('memorisation.amd.hud.markWord') || 'Word strengthened'"
+          :title="t('memorisation.amd.hud.markWord') || 'Word strengthened'"
           v-if="amdPracticeHud.technique === 'anchor'"
           type="button"
-          class="btn-secondary"
+          class="btn-secondary student-action"
           @click="markAmdWeakWordStrengthened"
-        >{{ t('memorisation.amd.hud.markWord') || 'Word strengthened' }}</button>
-        <button type="button" class="btn-primary" @click="completeAmdPracticePlan">{{ t('memorisation.amd.hud.finish') || 'Finish & re-test' }}</button>
+        >
+          <i class="bi bi-check2 student-action__icon student-action__added-icon" aria-hidden="true"></i>
+          <span class="student-action__label">{{ t('memorisation.amd.hud.markWord') || 'Word strengthened' }}</span>
+        </button>
+        <button
+          :aria-label="t('memorisation.amd.hud.finish') || 'Finish & re-test'"
+          :title="t('memorisation.amd.hud.finish') || 'Finish & re-test'"
+          type="button"
+          class="btn-primary student-action"
+          @click="completeAmdPracticePlan"
+        >
+          <i class="bi bi-check2 student-action__icon student-action__added-icon" aria-hidden="true"></i>
+          <span class="student-action__label">{{ t('memorisation.amd.hud.finish') || 'Finish & re-test' }}</span>
+        </button>
       </div>
     </aside>
 
@@ -456,14 +503,16 @@
           data-testid="workspace-practice-banner"
         >
           <button
+            :aria-label="t('memorisation.back_to_progress')"
+            :title="t('memorisation.back_to_progress')"
             type="button"
-            class="workspace-dashboard-back"
+            class="workspace-dashboard-back student-action"
             data-testid="workspace-dashboard-back"
             :disabled="leavingDashboardEntry"
             @click="leaveDashboardEntry"
           >
-            <i class="bi bi-chevron-left" aria-hidden="true"></i>
-            <span>{{ t('memorisation.back_to_progress') }}</span>
+            <i class="bi bi-chevron-left student-action__icon" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('memorisation.back_to_progress') }}</span>
           </button>
           <p
             v-if="teacherAssignmentRecipientId"
@@ -485,15 +534,17 @@
         </div>
         <template v-else>
           <button
+            :aria-label="t('memorisation.back_to_progress')"
+            :title="t('memorisation.back_to_progress')"
             v-if="showDashboardReturn"
             type="button"
-            class="workspace-dashboard-back"
+            class="workspace-dashboard-back student-action"
             data-testid="workspace-dashboard-back"
             :disabled="leavingDashboardEntry"
             @click="leaveDashboardEntry"
           >
-            <i class="bi bi-chevron-left" aria-hidden="true"></i>
-            <span>{{ t('memorisation.back_to_progress') }}</span>
+            <i class="bi bi-chevron-left student-action__icon" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('memorisation.back_to_progress') }}</span>
           </button>
           <p
             v-if="teacherAssignmentRecipientId"
@@ -634,19 +685,19 @@
                 <button
                   v-if="canShowRepeatRecommendedAction"
                   type="button"
-                  class="action-btn btn btn-primary session-primary-action top-card-action-trigger"
+                  class="action-btn btn btn-primary session-primary-action top-card-action-trigger student-action"
                   data-testid="post-session-repeat-recommended"
                   data-action="repeat_recommended"
                   :title="t('memorisation.postSessionChoice.repeatRecommendedDesc')"
                   :aria-label="t('memorisation.postSessionChoice.repeatRecommended')"
                   @click="repeatRecommendedSessionFromChoice"
                 >
-                  <i class="bi bi-arrow-return-left" aria-hidden="true"></i>
-                  <span>{{ postSessionChoiceNextLabel }}</span>
+                  <i class="bi bi-arrow-return-left student-action__icon" aria-hidden="true"></i>
+                  <span class="student-action__label">{{ postSessionChoiceNextLabel }}</span>
                 </button>
                 <button
                   type="button"
-                  class="action-btn top-card-action-trigger action-btn-exit post-session-choice-custom"
+                  class="action-btn top-card-action-trigger action-btn-exit post-session-choice-custom student-action"
                   :class="{ 'btn btn-primary session-primary-action': !canShowRepeatRecommendedAction }"
                   data-testid="post-session-create-custom"
                   data-action="create_custom"
@@ -654,8 +705,8 @@
                   :aria-label="t('memorisation.postSessionChoice.createCustom')"
                   @click="createCustomSessionFromChoice"
                 >
-                  <i class="bi bi-sliders" aria-hidden="true"></i>
-                  <span>{{ t('memorisation.postSessionChoice.createCustom') }}</span>
+                  <i class="bi bi-sliders student-action__icon" aria-hidden="true"></i>
+                  <span class="student-action__label">{{ t('memorisation.postSessionChoice.createCustom') }}</span>
                 </button>
                 <p v-if="postSessionChoiceSummary" class="post-session-choice-summary">{{ postSessionChoiceSummary }}</p>
               </div>
@@ -671,15 +722,15 @@
                   <button
                     v-if="showWorkspaceAskMutqinCta"
                     type="button"
-                    class="action-btn workspace-ask-mutqin-cta top-card-action-trigger"
+                    class="action-btn workspace-ask-mutqin-cta top-card-action-trigger student-action"
                     :class="{ 'is-animated': workspaceAiReciteAnimated }"
                     data-testid="workspace-ask-mutqin"
                     :title="t('memorisation.askMutqin.ctaShort')"
                     :aria-label="`${t('memorisation.askMutqin.ctaLabel')}. ${t('memorisation.askMutqin.ctaHint')}`"
                     @click="openAskMutqin"
                   >
-                    <i class="bi bi-mic" aria-hidden="true"></i>
-                    <span>{{ t('memorisation.askMutqin.ctaShort') }}</span>
+                    <i class="bi bi-mic student-action__icon" aria-hidden="true"></i>
+                    <span class="student-action__label">{{ t('memorisation.askMutqin.ctaShort') }}</span>
                   </button>
                 </div>
                 <div
@@ -689,7 +740,7 @@
                 <button
                   v-if="showHeaderSessionAction"
                   type="button"
-                  class="action-btn btn btn-primary session-primary-action top-card-action-trigger w-100"
+                  class="action-btn btn btn-primary session-primary-action top-card-action-trigger w-100 student-action"
                   :disabled="headerSessionActionDisabled"
                   :aria-busy="headerSessionActionBusy ? 'true' : 'false'"
                   :class="{ 'is-disabled': headerSessionActionDisabled, 'is-loading': headerSessionActionBusy }"
@@ -700,20 +751,20 @@
                   :title="headerSessionActionLabel"
                   :aria-label="headerSessionActionLabel"
                 >
-                  <i class="bi" :class="headerSessionActionIcon" aria-hidden="true"></i>
-                  <span>{{ headerSessionActionLabel }}</span>
+                  <i class="bi student-action__icon" :class="headerSessionActionIcon" aria-hidden="true"></i>
+                  <span class="student-action__label">{{ headerSessionActionLabel }}</span>
                 </button>
                 <button
                   v-if="showHeaderEndSessionAction"
                   type="button"
-                  class="action-btn top-card-action-trigger action-btn-exit mutqin-btn--destructive w-100"
+                  class="action-btn top-card-action-trigger action-btn-exit mutqin-btn--destructive w-100 student-action"
                   data-tour="end-session"
                   @click="openSessionExitModalFromMenu"
                   :title="t('sessionStatus.end')"
                   :aria-label="t('sessionStatus.end')"
                 >
-                  <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
-                  <span>{{ t('sessionStatus.end') }}</span>
+                  <i class="bi bi-box-arrow-right student-action__icon" aria-hidden="true"></i>
+                  <span class="student-action__label">{{ t('sessionStatus.end') }}</span>
                 </button>
                 </div>
               </div>
@@ -933,13 +984,15 @@
                       <i v-if="tajweedEnabled" class="bi bi-check-lg check-icon" aria-hidden="true"></i>
                     </button>
                     <button
+                      :aria-label="t('memorisation.tajweedColourGuide.menu')"
+                      :title="t('memorisation.tajweedColourGuide.menu')"
                       type="button"
-                      class="top-card-menu-row"
+                      class="top-card-menu-row student-action"
                       data-testid="tajweed-colour-guide-menu"
                       @click.stop="openTajweedColourGuide"
                     >
-                      <i class="bi bi-palette2" aria-hidden="true"></i>
-                      <span>{{ t('memorisation.tajweedColourGuide.menu') }}</span>
+                      <i class="bi bi-palette2 student-action__icon" aria-hidden="true"></i>
+                      <span class="student-action__label">{{ t('memorisation.tajweedColourGuide.menu') }}</span>
                     </button>
                     <a
                       :href="learnerDashboardUrl"
@@ -1037,32 +1090,36 @@
                     :aria-label="t('memorisation.a11y.sessionSetup')"
                   >
                     <button
-                      class="workspace-shell-idle-choice workspace-shell-idle-choice--primary"
+                      :aria-label="t('memorisation.workspaceEmpty.startBeginning')"
+                      :title="t('memorisation.workspaceEmpty.startBeginning')"
+                      class="workspace-shell-idle-choice workspace-shell-idle-choice--primary student-action"
                       type="button"
                       @click="startJourneyFromBeginning"
                     >
-                      <span class="workspace-shell-idle-choice__icon" aria-hidden="true">
+                      <span class="workspace-shell-idle-choice__icon student-action__label" aria-hidden="true">
                         <i class="bi bi-stars"></i>
                       </span>
-                      <span class="workspace-shell-idle-choice__body">
+                      <span class="workspace-shell-idle-choice__body student-action__label">
                         <strong>{{ t('memorisation.workspaceEmpty.startBeginning') }}</strong>
                         <span>{{ t('memorisation.workspaceEmpty.startBeginningHint') }}</span>
                       </span>
-                      <i class="bi workspace-shell-idle-choice__chevron" :class="isRtlLocale ? 'bi-chevron-left' : 'bi-chevron-right'" aria-hidden="true"></i>
+                      <i class="bi workspace-shell-idle-choice__chevron student-action__icon" :class="isRtlLocale ? 'bi-chevron-left' : 'bi-chevron-right'" aria-hidden="true"></i>
                     </button>
                     <button
-                      class="workspace-shell-idle-choice"
+                      :aria-label="t('memorisation.workspaceEmpty.chooseStart')"
+                      :title="t('memorisation.workspaceEmpty.chooseStart')"
+                      class="workspace-shell-idle-choice student-action"
                       type="button"
                       @click="chooseJourneyStart"
                     >
-                      <span class="workspace-shell-idle-choice__icon" aria-hidden="true">
+                      <span class="workspace-shell-idle-choice__icon student-action__label" aria-hidden="true">
                         <i class="bi bi-journal-richtext"></i>
                       </span>
-                      <span class="workspace-shell-idle-choice__body">
+                      <span class="workspace-shell-idle-choice__body student-action__label">
                         <strong>{{ t('memorisation.workspaceEmpty.chooseStart') }}</strong>
                         <span>{{ t('memorisation.workspaceEmpty.chooseStartHint') }}</span>
                       </span>
-                      <i class="bi workspace-shell-idle-choice__chevron" :class="isRtlLocale ? 'bi-chevron-left' : 'bi-chevron-right'" aria-hidden="true"></i>
+                      <i class="bi workspace-shell-idle-choice__chevron student-action__icon" :class="isRtlLocale ? 'bi-chevron-left' : 'bi-chevron-right'" aria-hidden="true"></i>
                     </button>
                   </div>
                   <div
@@ -1076,15 +1133,15 @@
                       <button
                         v-if="showWorkspaceAskMutqinCta"
                         type="button"
-                        class="action-btn workspace-ask-mutqin-cta session-idle-action top-card-action-trigger"
+                        class="action-btn workspace-ask-mutqin-cta session-idle-action top-card-action-trigger student-action"
                         :class="{ 'is-animated': workspaceAiReciteAnimated }"
                         data-testid="workspace-ask-mutqin-idle"
                         :title="t('memorisation.askMutqin.ctaShort')"
                         :aria-label="`${t('memorisation.askMutqin.ctaLabel')}. ${t('memorisation.askMutqin.ctaHint')}`"
                         @click="openAskMutqin"
                       >
-                        <i class="bi bi-mic" aria-hidden="true"></i>
-                        <span>{{ t('memorisation.askMutqin.ctaShort') }}</span>
+                        <i class="bi bi-mic student-action__icon" aria-hidden="true"></i>
+                        <span class="student-action__label">{{ t('memorisation.askMutqin.ctaShort') }}</span>
                       </button>
                     </div>
                     <div
@@ -1113,25 +1170,27 @@
                     :aria-label="t('memorisation.workspaceJourney.idleLinksLabel')"
                   >
                     <a
-                      class="workspace-shell-text-link"
+                      :aria-label="t('memorisation.workspaceJourney.openDashboard')"
+                      class="workspace-shell-text-link student-action"
                       :href="learnerDashboardUrl"
                       data-tour="dashboard"
                       :title="t('memorisation.workspaceJourney.openDashboardHint')"
                       @click.prevent="openDashboardView"
                     >
-                      <i class="bi bi-bar-chart-line" aria-hidden="true"></i>
-                      <span>{{ t('memorisation.workspaceJourney.openDashboard') }}</span>
+                      <i class="bi bi-bar-chart-line student-action__icon" aria-hidden="true"></i>
+                      <span class="student-action__label">{{ t('memorisation.workspaceJourney.openDashboard') }}</span>
                     </a>
                     <template v-if="journeyHasStarted || hasMemorisationHistory">
                       <span class="workspace-shell-text-link-sep" aria-hidden="true">·</span>
                       <button
+                        :aria-label="t('memorisation.workspaceJourney.chooseDifferent')"
                         type="button"
-                        class="workspace-shell-text-link"
+                        class="workspace-shell-text-link student-action"
                         :title="t('memorisation.workspaceJourney.chooseDifferentHint')"
                         @click="openNewSessionSetup"
                       >
-                        <i class="bi bi-sliders" aria-hidden="true"></i>
-                        <span>{{ t('memorisation.workspaceJourney.chooseDifferent') }}</span>
+                        <i class="bi bi-sliders student-action__icon" aria-hidden="true"></i>
+                        <span class="student-action__label">{{ t('memorisation.workspaceJourney.chooseDifferent') }}</span>
                       </button>
                     </template>
                   </nav>
@@ -1179,15 +1238,15 @@
                     <button
                       v-if="showWorkspaceAskMutqinCta"
                       type="button"
-                      class="action-btn workspace-ask-mutqin-cta session-idle-action top-card-action-trigger"
+                      class="action-btn workspace-ask-mutqin-cta session-idle-action top-card-action-trigger student-action"
                       :class="{ 'is-animated': workspaceAiReciteAnimated }"
                       data-testid="workspace-ask-mutqin-aside"
                       :title="t('memorisation.askMutqin.ctaShort')"
                       :aria-label="`${t('memorisation.askMutqin.ctaLabel')}. ${t('memorisation.askMutqin.ctaHint')}`"
                       @click="openAskMutqin"
                     >
-                      <i class="bi bi-mic" aria-hidden="true"></i>
-                      <span>{{ t('memorisation.askMutqin.ctaShort') }}</span>
+                      <i class="bi bi-mic student-action__icon" aria-hidden="true"></i>
+                      <span class="student-action__label">{{ t('memorisation.askMutqin.ctaShort') }}</span>
                     </button>
                   </div>
                   <div
@@ -1213,8 +1272,15 @@
         </div>
         <p v-if="chainingSetupBlocking" class="workspace-setup-hint workspace-setup-hint-warning" role="status">
           <span>{{ t('memorisation.techniques.chainingMethodRequired') }}</span>
-          <button type="button" class="workspace-setup-hint-action" @click="guideChainingSetup">
-            {{ t('memorisation.techniques.chooseChainingMethod') }}
+          <button
+            :aria-label="t('memorisation.techniques.chooseChainingMethod')"
+            :title="t('memorisation.techniques.chooseChainingMethod')"
+            type="button"
+            class="workspace-setup-hint-action student-action"
+            @click="guideChainingSetup"
+          >
+            <i class="bi bi-link-45deg student-action__icon student-action__added-icon" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('memorisation.techniques.chooseChainingMethod') }}</span>
           </button>
         </p>
         <div v-if="reviewPriorityLabel" class="workspace-shell-compact-meta">
@@ -1320,23 +1386,32 @@
                   <p class="plan-choice-head__intro">{{ resumeGuide.body }}</p>
                 </header>
                 <button
+                  :title="resumeGuide.action"
                   type="button"
-                  class="plan-choice plan-choice--primary returning-resume-cta"
+                  class="plan-choice plan-choice--primary returning-resume-cta student-action"
                   data-testid="returning-continue"
                   :aria-label="resumePracticeAriaLabel"
                   @click="welcomeBackContinueSession"
                 >
-                  <span class="plan-choice__icon" aria-hidden="true"><i class="bi bi-play-fill"></i></span>
-                  <span class="plan-choice__copy">
+                  <i class="bi bi-play-circle student-action__icon student-action__added-icon" aria-hidden="true"></i>
+                  <span class="plan-choice__icon student-action__label" aria-hidden="true"><i class="bi bi-play-fill"></i></span>
+                  <span class="plan-choice__copy student-action__label">
                     <strong>{{ resumeGuide.action }}</strong>
                     <span class="plan-choice__desc plan-choice__desc--long">{{ resumePracticeSummary || resumeGuide.body }}</span>
                     <span class="plan-choice__desc plan-choice__desc--short">{{ resumePracticeSummary || resumeGuide.action }}</span>
                   </span>
-                  <span class="plan-choice__go" aria-hidden="true"><i class="bi bi-chevron-right"></i></span>
+                  <span class="plan-choice__go student-action__label" aria-hidden="true"><i class="bi bi-chevron-right"></i></span>
                 </button>
                 <div class="plan-choice-more">
-                  <button type="button" class="plan-choice-more__btn" @click="openSavedSessionsPanel">
-                    {{ t('memorisation.firstRun.openSavedSessions') }}
+                  <button
+                    :aria-label="t('memorisation.firstRun.openSavedSessions')"
+                    :title="t('memorisation.firstRun.openSavedSessions')"
+                    type="button"
+                    class="plan-choice-more__btn student-action"
+                    @click="openSavedSessionsPanel"
+                  >
+                    <i class="bi bi-bookmark student-action__icon student-action__added-icon" aria-hidden="true"></i>
+                    <span class="student-action__label">{{ t('memorisation.firstRun.openSavedSessions') }}</span>
                   </button>
                 </div>
               </div>
@@ -1359,17 +1434,19 @@
                       : t('memorisation.sessionGoal.planChooserIntro') }}
                   </p>
                   <button
+                    :title="t('dashboard.voice.ask')"
                     v-if="showMrMutqinEntry"
                     type="button"
-                    class="plan-voice-entry"
+                    class="plan-voice-entry student-action"
                     data-testid="empty-voice-open"
                     :aria-label="t('dashboard.voice.open')"
                     @click="openSessionVoice"
                   >
-                    <span class="plan-voice-entry__mic" aria-hidden="true">
+                    <i class="bi bi-mic student-action__icon student-action__added-icon" aria-hidden="true"></i>
+                    <span class="plan-voice-entry__mic student-action__label" aria-hidden="true">
                       <i class="bi bi-mic"></i>
                     </span>
-                    <span class="plan-voice-entry__copy">
+                    <span class="plan-voice-entry__copy student-action__label">
                       <span class="plan-voice-entry__title-row">
                         <span class="plan-voice-entry__title">{{ t('dashboard.voice.ask') }}</span>
                         <span class="plan-voice-entry__beta">{{ t('dashboard.voice.beta') }}</span>
@@ -1408,22 +1485,50 @@
                   </button>
                 </div>
                 <div v-if="isFirstRunFlowActive" class="plan-choice-more">
-                  <button type="button" class="plan-choice-more__btn" @click="openOnboardingFromTopMenu">
-                    {{ t('memorisation.firstRun.takeTour') }}
+                  <button
+                    :aria-label="t('memorisation.firstRun.takeTour')"
+                    :title="t('memorisation.firstRun.takeTour')"
+                    type="button"
+                    class="plan-choice-more__btn student-action"
+                    @click="openOnboardingFromTopMenu"
+                  >
+                    <i class="bi bi-info-circle student-action__icon student-action__added-icon" aria-hidden="true"></i>
+                    <span class="student-action__label">{{ t('memorisation.firstRun.takeTour') }}</span>
                   </button>
                 </div>
                 <div v-else class="plan-choice-more plan-choice-more--shortcuts">
                   <button type="button" class="plan-choice-more__btn" @click="openSetupForGoal('test')">
                     {{ t('memorisation.firstRun.shortcutAiRecite') }}
                   </button>
-                  <button type="button" class="plan-choice-more__btn" @click="startProgressiveHidingShortcut">
-                    {{ t('memorisation.firstRun.shortcutHiding') }}
+                  <button
+                    :aria-label="t('memorisation.firstRun.shortcutHiding')"
+                    :title="t('memorisation.firstRun.shortcutHiding')"
+                    type="button"
+                    class="plan-choice-more__btn student-action"
+                    @click="startProgressiveHidingShortcut"
+                  >
+                    <i class="bi bi-eye-slash student-action__icon student-action__added-icon" aria-hidden="true"></i>
+                    <span class="student-action__label">{{ t('memorisation.firstRun.shortcutHiding') }}</span>
                   </button>
-                  <button type="button" class="plan-choice-more__btn" @click="openHifzPlanModal">
-                    {{ t('memorisation.firstRun.shortcutHifz') }}
+                  <button
+                    :aria-label="t('memorisation.firstRun.shortcutHifz')"
+                    :title="t('memorisation.firstRun.shortcutHifz')"
+                    type="button"
+                    class="plan-choice-more__btn student-action"
+                    @click="openHifzPlanModal"
+                  >
+                    <i class="bi bi-map student-action__icon student-action__added-icon" aria-hidden="true"></i>
+                    <span class="student-action__label">{{ t('memorisation.firstRun.shortcutHifz') }}</span>
                   </button>
-                  <button type="button" class="plan-choice-more__btn" @click="openSavedSessionsPanel">
-                    {{ t('memorisation.firstRun.openSavedSessions') }}
+                  <button
+                    :aria-label="t('memorisation.firstRun.openSavedSessions')"
+                    :title="t('memorisation.firstRun.openSavedSessions')"
+                    type="button"
+                    class="plan-choice-more__btn student-action"
+                    @click="openSavedSessionsPanel"
+                  >
+                    <i class="bi bi-bookmark student-action__icon student-action__added-icon" aria-hidden="true"></i>
+                    <span class="student-action__label">{{ t('memorisation.firstRun.openSavedSessions') }}</span>
                   </button>
                 </div>
               </div>
@@ -1805,11 +1910,16 @@
               <div v-if="showOfflineSurahStatus" class="offline-surah-bar">
                 <span v-if="offlinePlaybackActive" class="offline-surah-bar__live">{{ t('memorisation.offlineDownload.playingSaved') }}</span>
                 <button
+                  :aria-label="t('common.delete')"
+                  :title="t('common.delete')"
                   v-if="offlinePackForCurrentSurah() && offlinePackForCurrentSurah().status !== 'downloading'"
                   type="button"
-                  class="offline-surah-bar__remove"
+                  class="offline-surah-bar__remove student-action"
                   @click.stop="deleteCurrentSurahAudio"
-                >{{ t('common.delete') }}</button>
+                >
+                  <i class="bi bi-trash3 student-action__icon student-action__added-icon" aria-hidden="true"></i>
+                  <span class="student-action__label">{{ t('common.delete') }}</span>
+                </button>
               </div>
               <div v-for="verse in verses" :key="verse.key" v-show="!isVerseFoldedIntoChainingJoin(verse.key) && !isFocusHiddenAyah(verse.key)" :data-verse-key="verse.key" class="verse-card" :class="{
                 active: isVerseVisuallyActive(verse.key) || isFocusCurrentAyah(verse.key),
@@ -1996,7 +2106,7 @@
                 <div class="workspace-reading-bottom-bar__cluster workspace-reading-bottom-bar__recite">
                   <button
                     type="button"
-                    class="action-btn workspace-ai-recite-cta workspace-recite-dock__button workspace-reading-bottom-bar__recite-btn"
+                    class="action-btn workspace-ai-recite-cta workspace-recite-dock__button workspace-reading-bottom-bar__recite-btn student-action"
                     :class="{ 'is-animated': workspaceAiReciteAnimated }"
                     data-testid="workspace-ai-recite-mobile"
                     :title="`${t('dashboard.ai_recite.cta_label')}. ${workspaceAiReciteOptionalLabel}`"
@@ -2006,8 +2116,8 @@
                     <span class="workspace-reading-bottom-bar__recite-ring" aria-hidden="true"></span>
                     <span class="workspace-reading-bottom-bar__recite-ring workspace-reading-bottom-bar__recite-ring--mid" aria-hidden="true"></span>
                     <span class="workspace-reading-bottom-bar__recite-ring workspace-reading-bottom-bar__recite-ring--delayed" aria-hidden="true"></span>
-                    <i class="bi bi-mic-fill" aria-hidden="true"></i>
-                    <span class="sr-only">{{ t('dashboard.ai_recite.cta_label') }}. {{ workspaceAiReciteOptionalLabel }}</span>
+                    <i class="bi bi-mic-fill student-action__icon" aria-hidden="true"></i>
+                    <span class="sr-only student-action__label">{{ t('dashboard.ai_recite.cta_label') }}. {{ workspaceAiReciteOptionalLabel }}</span>
                   </button>
                 </div>
 
@@ -2039,15 +2149,17 @@
         :aria-hidden="showTools ? 'false' : 'true'" :inert="showTools ? undefined : true" tabindex="-1" @keydown="onToolsPanelKeydown">
         <div class="tools-top">
         <button
+          :aria-label="t('memorisation.back_to_progress')"
+          :title="t('memorisation.back_to_progress')"
           v-if="showDashboardReturn"
           type="button"
-          class="tools-dashboard-back"
+          class="tools-dashboard-back student-action"
           data-testid="tools-dashboard-back"
           :disabled="leavingDashboardEntry"
           @click="leaveDashboardEntry"
         >
-          <i class="bi bi-chevron-left" aria-hidden="true"></i>
-          <span>{{ t('memorisation.back_to_progress') }}</span>
+          <i class="bi bi-chevron-left student-action__icon" aria-hidden="true"></i>
+          <span class="student-action__label">{{ t('memorisation.back_to_progress') }}</span>
         </button>
         <p
           v-if="teacherAssignmentRecipientId"
@@ -2319,11 +2431,16 @@
                             : t('sessionSetup.individualAyahUsingSessionDefault', { count: sliderRepetitionValue })) }}
                       </small>
                       <button
+                        :aria-label="t('sessionSetup.individualAyahClearOverride')"
+                        :title="t('sessionSetup.individualAyahClearOverride')"
                         v-if="setupIndividualAyahHasCustomRepeat"
                         type="button"
-                        class="individual-ayah-clear"
+                        class="individual-ayah-clear student-action"
                         @click="clearIndividualAyahRepeatOverride"
-                      >{{ t('sessionSetup.individualAyahClearOverride') }}</button>
+                      >
+                        <i class="bi bi-arrow-counterclockwise student-action__icon student-action__added-icon" aria-hidden="true"></i>
+                        <span class="student-action__label">{{ t('sessionSetup.individualAyahClearOverride') }}</span>
+                      </button>
                       <small
                         v-if="setupIndividualAyahSelectionCount > 0"
                         class="field-hint individual-ayah-session-count"
@@ -2397,12 +2514,15 @@
               </div>
             </section>
               <button
+                :aria-label="t('common.reset')"
+                :title="t('common.reset')"
                 type="button"
-                class="tools-btn tools-btn-ghost tools-btn-soft session-more-reset"
+                class="tools-btn tools-btn-ghost tools-btn-soft session-more-reset student-action"
                 :disabled="toolsStartBusy"
                 @click="resetControls"
               >
-                <i class="bi bi-arrow-counterclockwise"></i><span>{{ t('common.reset') }}</span>
+                <i class="bi bi-arrow-counterclockwise student-action__icon"></i>
+                <span class="student-action__label">{{ t('common.reset') }}</span>
               </button>
             </div>
           </div>
@@ -2570,7 +2690,17 @@
               <div v-if="!canUsePremiumTechniques" class="practice-group__lock">
                 <i class="bi bi-lock-fill" aria-hidden="true"></i>
                 <span>{{ entitlementsPending ? t('memorisation.practiceTools.loading') : t('memorisation.practiceTools.locked') }}</span>
-                <button v-if="!entitlementsPending" type="button" class="practice-group__unlock" @click="openUpgradePricing('memorisation_tools')">{{ t('memorisation.practiceTools.unlock') }}</button>
+                <button
+                  :aria-label="t('memorisation.practiceTools.unlock')"
+                  :title="t('memorisation.practiceTools.unlock')"
+                  v-if="!entitlementsPending"
+                  type="button"
+                  class="practice-group__unlock student-action"
+                  @click="openUpgradePricing('memorisation_tools')"
+                >
+                  <i class="bi bi-arrow-up-right student-action__icon student-action__added-icon" aria-hidden="true"></i>
+                  <span class="student-action__label">{{ t('memorisation.practiceTools.unlock') }}</span>
+                </button>
               </div>
             <div class="practice-tool-stack" :class="{ 'is-locked-stack': !canUsePremiumTechniques }">
             <section class="sheet-section sheet-section--practice">
@@ -2830,11 +2960,16 @@
                     <small class="field-hint">{{ anchorModeDescription }}</small>
                     <small class="field-hint">{{ t('memorisation.techniques.wordHighlightHint') }}</small>
                     <button
+                      :aria-label="t('memorisation.techniques.clearWordHighlights')"
+                      :title="t('memorisation.techniques.clearWordHighlights')"
                       v-if="hasUserWordHighlights"
                       type="button"
-                      class="word-highlight-clear"
+                      class="word-highlight-clear student-action"
                       @click="clearUserWordHighlights"
-                    >{{ t('memorisation.techniques.clearWordHighlights') }}</button>
+                    >
+                      <i class="bi bi-eraser student-action__icon student-action__added-icon" aria-hidden="true"></i>
+                      <span class="student-action__label">{{ t('memorisation.techniques.clearWordHighlights') }}</span>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -3000,32 +3135,38 @@
               </div>
               <div v-if="savedSessions.length > 0" class="saved-sheet__toolbar">
                 <button
+                  :aria-label="savedSelectMode ? (t('common.cancel') || 'Cancel') : (t('memorisation.selectSessions') || 'Select')"
+                  :title="savedSelectMode ? (t('common.cancel') || 'Cancel') : (t('memorisation.selectSessions') || 'Select')"
                   type="button"
-                  class="saved-sheet__toolbar-btn"
+                  class="saved-sheet__toolbar-btn student-action"
                   :class="{ 'is-active': savedSelectMode }"
                   @click="toggleSavedSelectMode"
                 >
-                  <i class="bi" :class="savedSelectMode ? 'bi-x-lg' : 'bi-check2-square'" aria-hidden="true"></i>
-                  <span>{{ savedSelectMode ? (t('common.cancel') || 'Cancel') : (t('memorisation.selectSessions') || 'Select') }}</span>
+                  <i class="bi student-action__icon" :class="savedSelectMode ? 'bi-x-lg' : 'bi-check2-square'" aria-hidden="true"></i>
+                  <span class="student-action__label">{{ savedSelectMode ? (t('common.cancel') || 'Cancel') : (t('memorisation.selectSessions') || 'Select') }}</span>
                 </button>
                 <button
+                  :aria-label="allSavedSessionsSelected ? (t('memorisation.deselectAll') || 'Deselect all') : (t('memorisation.selectAll') || 'Select all')"
+                  :title="allSavedSessionsSelected ? (t('memorisation.deselectAll') || 'Deselect all') : (t('memorisation.selectAll') || 'Select all')"
                   v-if="savedSelectMode"
                   type="button"
-                  class="saved-sheet__toolbar-btn"
+                  class="saved-sheet__toolbar-btn student-action"
                   @click="toggleSelectAllSavedSessions"
                 >
-                  <i class="bi bi-list-check" aria-hidden="true"></i>
-                  <span>{{ allSavedSessionsSelected ? (t('memorisation.deselectAll') || 'Deselect all') : (t('memorisation.selectAll') || 'Select all') }}</span>
+                  <i class="bi bi-list-check student-action__icon" aria-hidden="true"></i>
+                  <span class="student-action__label">{{ allSavedSessionsSelected ? (t('memorisation.deselectAll') || 'Deselect all') : (t('memorisation.selectAll') || 'Select all') }}</span>
                 </button>
                 <button
+                  :aria-label="t('memorisation.deleteSelected') || 'Delete'"
+                  :title="t('memorisation.deleteSelected') || 'Delete'"
                   v-if="savedSelectMode"
                   type="button"
-                  class="saved-sheet__toolbar-btn saved-sheet__toolbar-btn--danger"
+                  class="saved-sheet__toolbar-btn saved-sheet__toolbar-btn--danger student-action"
                   :disabled="!selectedSavedSessionIds.length"
                   @click="deleteSelectedSavedSessions"
                 >
-                  <i class="bi bi-trash3" aria-hidden="true"></i>
-                  <span>{{ t('memorisation.deleteSelected') || 'Delete' }}{{ selectedSavedSessionIds.length ? ` (${selectedSavedSessionIds.length})` : '' }}</span>
+                  <i class="bi bi-trash3 student-action__icon" aria-hidden="true"></i>
+                  <span class="student-action__label">{{ t('memorisation.deleteSelected') || 'Delete' }}{{ selectedSavedSessionIds.length ? ` (${selectedSavedSessionIds.length})` : '' }}</span>
                 </button>
               </div>
             </header>
@@ -3073,13 +3214,14 @@
                 <small class="saved-sheet__range">{{ rangeStart }}–{{ rangeEnd }}</small>
               </div>
               <button
-                class="saved-sheet__save-btn"
+                :title="t('common.save')"
+                class="saved-sheet__save-btn student-action"
                 type="button"
                 :aria-label="t('memorisation.save_session')"
                 @click="saveCurrentSessionWithName()"
               >
-                <i class="bi bi-bookmark-plus" aria-hidden="true"></i>
-                <span>{{ t('common.save') }}</span>
+                <i class="bi bi-bookmark-plus student-action__icon" aria-hidden="true"></i>
+                <span class="student-action__label">{{ t('common.save') }}</span>
               </button>
             </section>
 
@@ -3170,13 +3312,15 @@
 
                       <div v-if="!savedSelectMode" class="saved-sheet__row-actions">
                         <button
-                          class="saved-sheet__action"
+                          :aria-label="group.complete ? t('memorisation.ai_recite_review') : t('common.resume')"
+                          :title="group.complete ? t('memorisation.ai_recite_review') : t('common.resume')"
+                          class="saved-sheet__action student-action"
                           :class="group.complete ? 'saved-sheet__action--secondary' : 'saved-sheet__action--primary'"
                           @click="loadSavedSession(session.id)"
                           type="button"
                         >
-                          <i class="bi" :class="group.complete ? 'bi-mic-fill' : 'bi-play-fill'" aria-hidden="true"></i>
-                          <span>{{ group.complete ? t('memorisation.ai_recite_review') : t('common.resume') }}</span>
+                          <i class="bi student-action__icon" :class="group.complete ? 'bi-mic-fill' : 'bi-play-fill'" aria-hidden="true"></i>
+                          <span class="student-action__label">{{ group.complete ? t('memorisation.ai_recite_review') : t('common.resume') }}</span>
                         </button>
                         <button
                           class="saved-sheet__action saved-sheet__action--ghost"
@@ -3232,13 +3376,15 @@
                   />
                 </div>
                 <button
+                  :aria-label="canUseAdvancedInsights ? t('memorisation.show_advanced_metrics') : t('memorisation.advanced_metrics_locked')"
+                  :title="canUseAdvancedInsights ? t('memorisation.show_advanced_metrics') : t('memorisation.advanced_metrics_locked')"
                   type="button"
-                  class="analytics-toggle-btn"
+                  class="analytics-toggle-btn student-action"
                   :class="{ 'is-locked': !canUseAdvancedInsights }"
                   @click="openAdvancedMetricsModal"
                 >
-                  <i class="bi" :class="canUseAdvancedInsights ? 'bi-plus-circle' : 'bi-lock-fill'"></i>
-                  <span>{{ canUseAdvancedInsights ? t('memorisation.show_advanced_metrics') : t('memorisation.advanced_metrics_locked') }}</span>
+                  <i class="bi student-action__icon" :class="canUseAdvancedInsights ? 'bi-plus-circle' : 'bi-lock-fill'"></i>
+                  <span class="student-action__label">{{ canUseAdvancedInsights ? t('memorisation.show_advanced_metrics') : t('memorisation.advanced_metrics_locked') }}</span>
                 </button>
               </div>
             </div>
@@ -3248,8 +3394,10 @@
 
         <div class="tools-footer tools-footer--single">
           <button
+            :aria-label="toolsStartBusy ? t('common.startingSession') : toolsPrimaryStartLabel"
+            :title="toolsStartBusy ? t('common.startingSession') : toolsPrimaryStartLabel"
             type="button"
-            class="tools-btn btn btn-primary session-primary-action"
+            class="tools-btn btn btn-primary session-primary-action student-action"
             data-tour="start-session"
             :class="{ 'is-loading': toolsStartBusy, 'is-disabled': toolsStartDisabled }"
             :disabled="toolsStartDisabled"
@@ -3257,8 +3405,8 @@
             :aria-disabled="toolsStartDisabled ? 'true' : 'false'"
             @click="startSessionAndClose({ sessionGoal: sessionStartGoal })"
           >
-            <i class="bi" :class="toolsStartBusy ? 'bi-arrow-repeat spin' : 'bi-play-fill'" aria-hidden="true"></i>
-            <span>{{ toolsStartBusy ? t('common.startingSession') : toolsPrimaryStartLabel }}</span>
+            <i class="bi student-action__icon" :class="toolsStartBusy ? 'bi-arrow-repeat spin' : 'bi-play-fill'" aria-hidden="true"></i>
+            <span class="student-action__label">{{ toolsStartBusy ? t('common.startingSession') : toolsPrimaryStartLabel }}</span>
           </button>
         </div>
       </aside>
@@ -3299,13 +3447,26 @@
 
         <div class="modal-footer mutqin-modal-footer">
           <div class="mutqin-modal-actions mutqin-modal-actions--end">
-            <button type="button" class="mutqin-modal-btn mutqin-modal-btn--secondary" @click="closeSaveModal">
-              <i class="bi bi-x-lg" aria-hidden="true"></i>
-              <span>{{ t('common.cancel') }}</span>
+            <button
+              :aria-label="t('common.cancel')"
+              :title="t('common.cancel')"
+              type="button"
+              class="mutqin-modal-btn mutqin-modal-btn--secondary student-action"
+              @click="closeSaveModal"
+            >
+              <i class="bi bi-x-lg student-action__icon" aria-hidden="true"></i>
+              <span class="student-action__label">{{ t('common.cancel') }}</span>
             </button>
-            <button type="button" class="mutqin-modal-btn mutqin-modal-btn--primary" @click="confirmSaveSession" :disabled="!isValidSessionName">
-              <i class="bi bi-save" aria-hidden="true"></i>
-              <span>{{ t('memorisation.save_session') }}</span>
+            <button
+              :aria-label="t('memorisation.save_session')"
+              :title="t('memorisation.save_session')"
+              type="button"
+              class="mutqin-modal-btn mutqin-modal-btn--primary student-action"
+              @click="confirmSaveSession"
+              :disabled="!isValidSessionName"
+            >
+              <i class="bi bi-save student-action__icon" aria-hidden="true"></i>
+              <span class="student-action__label">{{ t('memorisation.save_session') }}</span>
             </button>
           </div>
         </div>
@@ -3333,18 +3494,29 @@
         </div>
         <div class="modal-footer mutqin-modal-footer">
           <div class="mutqin-modal-actions mutqin-modal-actions--end">
-            <button type="button" class="mutqin-modal-btn mutqin-modal-btn--secondary" :disabled="confirmModalBusy" @click="closeConfirmModal">
-              <span>{{ confirmModal.cancelLabel }}</span>
+            <button
+              :aria-label="confirmModal.cancelLabel"
+              :title="confirmModal.cancelLabel"
+              type="button"
+              class="mutqin-modal-btn mutqin-modal-btn--secondary student-action"
+              :disabled="confirmModalBusy"
+              @click="closeConfirmModal"
+            >
+              <i class="bi bi-x-lg student-action__icon student-action__added-icon" aria-hidden="true"></i>
+              <span class="student-action__label">{{ confirmModal.cancelLabel }}</span>
             </button>
             <button
+              :aria-label="confirmModal.confirmLabel"
+              :title="confirmModal.confirmLabel"
               type="button"
-              class="mutqin-modal-btn"
+              class="mutqin-modal-btn student-action"
               :class="confirmModal.tone === 'danger' ? 'mutqin-modal-btn--destructive' : 'mutqin-modal-btn--primary'"
               :disabled="confirmModalBusy"
               :aria-busy="confirmModalBusy ? 'true' : undefined"
               @click="runConfirmAction"
             >
-              <span>{{ confirmModal.confirmLabel }}</span>
+              <i class="bi bi-check2 student-action__icon student-action__added-icon" aria-hidden="true"></i>
+              <span class="student-action__label">{{ confirmModal.confirmLabel }}</span>
             </button>
           </div>
         </div>
@@ -3404,22 +3576,26 @@
                   class="mutqin-modal-actions welcome-back-actions-grid welcome-back-actions-grid--v2 welcome-back-actions-grid--duo mutqin-modal-actions--2"
                 >
                   <button
+                    :aria-label="t('memorisation.firstRun.resumePractising') || 'Resume practising'"
+                    :title="t('memorisation.firstRun.resumePractising') || 'Resume practising'"
                     v-if="canResumePreviousSession"
                     type="button"
-                    class="mutqin-modal-btn mutqin-modal-btn--primary mutqin-btn-animate welcome-back-action welcome-back-action--primary"
+                    class="mutqin-modal-btn mutqin-modal-btn--primary mutqin-btn-animate welcome-back-action welcome-back-action--primary student-action"
                     data-testid="welcome-back-continue"
                     :disabled="welcomeBackContinueInFlight"
                     :aria-busy="welcomeBackContinueInFlight ? 'true' : 'false'"
                     @click.stop.prevent="welcomeBackContinueSession"
                   >
-                    <i class="bi bi-play-fill" aria-hidden="true"></i>
-                    <span class="welcome-back-continue-label welcome-back-continue-label--full">{{ t('memorisation.firstRun.resumePractising') || 'Resume practising' }}</span>
-                    <span class="welcome-back-continue-label welcome-back-continue-label--short">{{ t('memorisation.welcomeBack.continueSessionShort') }}</span>
+                    <i class="bi bi-play-fill student-action__icon" aria-hidden="true"></i>
+                    <span class="welcome-back-continue-label welcome-back-continue-label--full student-action__label">{{ t('memorisation.firstRun.resumePractising') || 'Resume practising' }}</span>
+                    <span class="welcome-back-continue-label welcome-back-continue-label--short student-action__label">{{ t('memorisation.welcomeBack.continueSessionShort') }}</span>
                   </button>
                   <button
+                    :aria-label="t('memorisation.welcomeBack.openProgress') || 'My progress'"
+                    :title="t('memorisation.welcomeBack.openProgress') || 'My progress'"
                     v-if="hasMeaningfulLearningProgress"
                     type="button"
-                    class="mutqin-modal-btn mutqin-btn-animate welcome-back-action"
+                    class="mutqin-modal-btn mutqin-btn-animate welcome-back-action student-action"
                     :class="canResumePreviousSession
                       ? 'mutqin-modal-btn--secondary welcome-back-action--secondary'
                       : 'mutqin-modal-btn--primary welcome-back-action--primary'"
@@ -3427,30 +3603,35 @@
                     :disabled="welcomeBackContinueInFlight"
                     @click="openDashboardView"
                   >
-                    <i class="bi bi-bar-chart-line" aria-hidden="true"></i>
-                    <span>{{ t('memorisation.welcomeBack.openProgress') || 'My progress' }}</span>
+                    <i class="bi bi-bar-chart-line student-action__icon" aria-hidden="true"></i>
+                    <span class="student-action__label">{{ t('memorisation.welcomeBack.openProgress') || 'My progress' }}</span>
                   </button>
                   <button
+                    :aria-label="t('memorisation.welcomeBack.startNewSession')"
+                    :title="t('memorisation.welcomeBack.startNewSession')"
                     v-if="!canResumePreviousSession"
                     type="button"
-                    class="mutqin-modal-btn mutqin-modal-btn--secondary mutqin-btn-animate welcome-back-action welcome-back-action--secondary"
+                    class="mutqin-modal-btn mutqin-modal-btn--secondary mutqin-btn-animate welcome-back-action welcome-back-action--secondary student-action"
                     data-tour="welcome-start"
                     :disabled="welcomeBackContinueInFlight"
                     @click="welcomeBackStartNewSession"
                   >
-                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
-                    <span>{{ t('memorisation.welcomeBack.startNewSession') }}</span>
+                    <i class="bi bi-plus-lg student-action__icon" aria-hidden="true"></i>
+                    <span class="student-action__label">{{ t('memorisation.welcomeBack.startNewSession') }}</span>
                   </button>
                 </div>
                 <button
+                  :aria-label="t('memorisation.welcomeBack.startNewSession')"
+                  :title="t('memorisation.welcomeBack.startNewSession')"
                   v-if="canResumePreviousSession"
                   type="button"
-                  class="first-run-more welcome-back-different-set"
+                  class="first-run-more welcome-back-different-set student-action"
                   data-testid="welcome-back-different-set"
                   :disabled="welcomeBackContinueInFlight"
                   @click="welcomeBackStartNewSession"
                 >
-                  {{ t('memorisation.welcomeBack.startNewSession') }}
+                  <i class="bi bi-plus-lg student-action__icon student-action__added-icon" aria-hidden="true"></i>
+                  <span class="student-action__label">{{ t('memorisation.welcomeBack.startNewSession') }}</span>
                 </button>
               </div>
             </div>
@@ -3534,24 +3715,28 @@
                   :aria-label="t('memorisation.sessionExit.confirmTitle')"
                 >
                   <button
+                    :aria-label="t('memorisation.sessionExit.keepPractising')"
+                    :title="t('memorisation.sessionExit.keepPractising')"
                     type="button"
-                    class="mutqin-modal-btn mutqin-modal-btn--secondary mutqin-btn-animate"
+                    class="mutqin-modal-btn mutqin-modal-btn--secondary mutqin-btn-animate student-action"
                     :disabled="sessionExitEndingBusy"
                     @click="keepPractisingFromExitModal"
                   >
-                    <i class="bi bi-play-circle" aria-hidden="true"></i>
-                    <span>{{ t('memorisation.sessionExit.keepPractising') }}</span>
+                    <i class="bi bi-play-circle student-action__icon" aria-hidden="true"></i>
+                    <span class="student-action__label">{{ t('memorisation.sessionExit.keepPractising') }}</span>
                   </button>
                   <button
+                    :aria-label="sessionExitConfirmEndLabel"
+                    :title="sessionExitConfirmEndLabel"
                     type="button"
-                    class="mutqin-modal-btn mutqin-modal-btn--destructive mutqin-btn-animate"
+                    class="mutqin-modal-btn mutqin-modal-btn--destructive mutqin-btn-animate student-action"
                     :disabled="sessionExitEndingBusy"
                     :aria-busy="sessionExitEndingBusy ? 'true' : 'false'"
                     :class="{ 'is-loading': sessionExitEndingBusy }"
                     @click="confirmEndSessionFromExitModal"
                   >
-                    <i class="bi" :class="sessionExitEndingBusy ? 'bi-hourglass-split' : 'bi-box-arrow-right'" aria-hidden="true"></i>
-                    <span>{{ sessionExitConfirmEndLabel }}</span>
+                    <i class="bi student-action__icon" :class="sessionExitEndingBusy ? 'bi-hourglass-split' : 'bi-box-arrow-right'" aria-hidden="true"></i>
+                    <span class="student-action__label">{{ sessionExitConfirmEndLabel }}</span>
                   </button>
                 </div>
               </div>
@@ -3653,8 +3838,15 @@
           </div>
           <div class="modal-footer mutqin-modal-footer">
             <div class="mutqin-modal-actions mutqin-modal-actions--end">
-              <button type="button" class="mutqin-modal-btn mutqin-modal-btn--primary" @click="closeHelpLearningModal">
-                <span>{{ t('common.close') }}</span>
+              <button
+                :aria-label="t('common.close')"
+                :title="t('common.close')"
+                type="button"
+                class="mutqin-modal-btn mutqin-modal-btn--primary student-action"
+                @click="closeHelpLearningModal"
+              >
+                <i class="bi bi-x-lg student-action__icon student-action__added-icon" aria-hidden="true"></i>
+                <span class="student-action__label">{{ t('common.close') }}</span>
               </button>
             </div>
           </div>
@@ -3676,11 +3868,14 @@
           <div class="countdown-number" aria-hidden="true">{{ countdownValue }}</div>
           <div class="countdown-text">{{ t('memorisation.prepare_yourself') }}</div>
           <button
+            :aria-label="t('memorisation.countdownPlayNow')"
+            :title="t('memorisation.countdownPlayNow')"
             type="button"
-            class="countdown-play-now"
+            class="countdown-play-now student-action"
             @click="skipCountdownToPlay"
           >
-            {{ t('memorisation.countdownPlayNow') }}
+            <i class="bi bi-play student-action__icon student-action__added-icon" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('memorisation.countdownPlayNow') }}</span>
           </button>
         </div>
       </div>
@@ -3773,12 +3968,25 @@
         </div>
         <div class="modal-footer mutqin-modal-footer">
           <div class="mutqin-modal-actions mutqin-modal-actions--end">
-            <button type="button" class="mutqin-modal-btn mutqin-modal-btn--secondary" @click="closePlannerCompletionModal">
-              <span>{{ t('common.close') }}</span>
+            <button
+              :aria-label="t('common.close')"
+              :title="t('common.close')"
+              type="button"
+              class="mutqin-modal-btn mutqin-modal-btn--secondary student-action"
+              @click="closePlannerCompletionModal"
+            >
+              <i class="bi bi-x-lg student-action__icon student-action__added-icon" aria-hidden="true"></i>
+              <span class="student-action__label">{{ t('common.close') }}</span>
             </button>
-            <button type="button" class="mutqin-modal-btn mutqin-modal-btn--primary" @click="openHifzPlanFromCompletionModal">
-              <i class="bi bi-pencil-square" aria-hidden="true"></i>
-              <span>{{ t('memorisation.view_plan') }}</span>
+            <button
+              :aria-label="t('memorisation.view_plan')"
+              :title="t('memorisation.view_plan')"
+              type="button"
+              class="mutqin-modal-btn mutqin-modal-btn--primary student-action"
+              @click="openHifzPlanFromCompletionModal"
+            >
+              <i class="bi bi-pencil-square student-action__icon" aria-hidden="true"></i>
+              <span class="student-action__label">{{ t('memorisation.view_plan') }}</span>
             </button>
           </div>
         </div>
@@ -3805,10 +4013,16 @@
       @close="closeSessionAnalyticsModal"
     >
       <template #header-actions>
-        <button type="button" class="session-export-btn session-analytics-download"
-          :disabled="analyticsReportState.loading || !analyticsModalRecord" @click="downloadSessionAnalyticsReport">
-          <i class="bi" :class="analyticsReportIcon"></i>
-          <span>{{ analyticsReportLabel }}</span>
+        <button
+          :aria-label="analyticsReportLabel"
+          :title="analyticsReportLabel"
+          type="button"
+          class="session-export-btn session-analytics-download student-action"
+          :disabled="analyticsReportState.loading || !analyticsModalRecord"
+          @click="downloadSessionAnalyticsReport"
+        >
+          <i class="bi student-action__icon" :class="analyticsReportIcon"></i>
+          <span class="student-action__label">{{ analyticsReportLabel }}</span>
         </button>
       </template>
       <template v-if="analyticsModalData">
@@ -3979,6 +4193,7 @@
     </SessionAnalysisModal>
 
     <WorkspaceAiReciteResultModal
+      :student-view="auth.is_student === true"
       v-if="workspaceReciteAnalysisOpen"
       :theme="theme"
       :open="workspaceReciteAnalysisOpen"
@@ -4118,10 +4333,16 @@
             </div>
           </div>
           <div class="recordings-library-header-actions">
-            <button v-if="recordingsLibraryReturnToSelfCheckKey" class="recordings-library-back-btn" type="button"
-              @click="backToSelfCheckFromLibrary" :aria-label="t('memorisation.back_to_self_check')">
-              <i class="bi bi-arrow-left"></i>
-              <span>{{ t('memorisation.back_to_self_check') }}</span>
+            <button
+              :title="t('memorisation.back_to_self_check')"
+              v-if="recordingsLibraryReturnToSelfCheckKey"
+              class="recordings-library-back-btn student-action"
+              type="button"
+              @click="backToSelfCheckFromLibrary"
+              :aria-label="t('memorisation.back_to_self_check')"
+            >
+              <i class="bi bi-arrow-left student-action__icon"></i>
+              <span class="student-action__label">{{ t('memorisation.back_to_self_check') }}</span>
             </button>
             <button class="modal-close-btn" @click="closeRecordingsLibrary" :aria-label="t('memorisation.a11y.closeRecordingsLibrary')">
               <i class="bi bi-x-lg"></i>
@@ -4159,10 +4380,16 @@
                     <span>{{ filteredRecordingsList.length === 1 ? t('memorisation.recordings.countOne', { count: filteredRecordingsList.length }) : t('memorisation.recordings.countOther', { count: filteredRecordingsList.length }) }}</span>
                   </div>
                 </div>
-                <button class="recordings-library-nav-toggle" type="button" @click="toggleRecordingsNav"
-                  :aria-expanded="recordingsNavExpanded ? 'true' : 'false'">
-                  <span>{{ recordingsNavExpanded ? t('memorisation.recordings.hideList') : t('memorisation.recordings.showList') }}</span>
-                  <i class="bi" :class="recordingsNavExpanded ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
+                <button
+                  :aria-label="recordingsNavExpanded ? t('memorisation.recordings.hideList') : t('memorisation.recordings.showList')"
+                  :title="recordingsNavExpanded ? t('memorisation.recordings.hideList') : t('memorisation.recordings.showList')"
+                  class="recordings-library-nav-toggle student-action"
+                  type="button"
+                  @click="toggleRecordingsNav"
+                  :aria-expanded="recordingsNavExpanded ? 'true' : 'false'"
+                >
+                  <span class="student-action__label">{{ recordingsNavExpanded ? t('memorisation.recordings.hideList') : t('memorisation.recordings.showList') }}</span>
+                  <i class="bi student-action__icon" :class="recordingsNavExpanded ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
                 </button>
               </div>
 
@@ -4357,10 +4584,15 @@
                   <div class="recording-history-footer"
                     :class="{ 'recording-history-footer--standard': !isAiCheckRecording(selectedRecordingsEntry) }">
                     <div class="recording-history-actions recording-history-actions--utility">
-                      <button class="recording-history-utility-link" type="button"
-                        @click="openRenameRecordingModal(selectedRecordingsEntry.id)">
-                        <i class="bi bi-pencil-square"></i>
-                        <span>{{ t('memorisation.recordings.rename') }}</span>
+                      <button
+                        :aria-label="t('memorisation.recordings.rename')"
+                        :title="t('memorisation.recordings.rename')"
+                        class="recording-history-utility-link student-action"
+                        type="button"
+                        @click="openRenameRecordingModal(selectedRecordingsEntry.id)"
+                      >
+                        <i class="bi bi-pencil-square student-action__icon"></i>
+                        <span class="student-action__label">{{ t('memorisation.recordings.rename') }}</span>
                       </button>
                     </div>
                   </div>
@@ -4616,15 +4848,17 @@
                       </p>
                     </div>
                     <button
+                      :aria-label="t('memorisation.postSession.recommendation.adjustPlan') || 'Adjust plan'"
+                      :title="t('memorisation.postSession.recommendation.adjustPlan') || 'Adjust plan'"
                       v-if="postSessionRecommendationActionable"
                       type="button"
-                      class="post-session-simple__adjust-plan"
+                      class="post-session-simple__adjust-plan student-action"
                       data-testid="post-session-adjust-plan"
                       :disabled="postSessionActionsBusy"
                       @click="openPostSessionAdjustPlan"
                     >
-                      <i class="bi bi-sliders" aria-hidden="true"></i>
-                      {{ t('memorisation.postSession.recommendation.adjustPlan') || 'Adjust plan' }}
+                      <i class="bi bi-sliders student-action__icon" aria-hidden="true"></i>
+                      <span class="student-action__label">{{ t('memorisation.postSession.recommendation.adjustPlan') || 'Adjust plan' }}</span>
                     </button>
                     <dl
                       v-if="(postSessionInfoArchitecture.whatToPractiseNext.metaRows || []).length"
@@ -4847,8 +5081,15 @@
                   role="status"
                 >
                   {{ postSessionRecommendationError }}
-                  <button type="button" class="post-session-simple__link" @click="retryPostSessionRecommendation">
-                    {{ t('memorisation.postSession.recommendation.retry') }}
+                  <button
+                    :aria-label="t('memorisation.postSession.recommendation.retry')"
+                    :title="t('memorisation.postSession.recommendation.retry')"
+                    type="button"
+                    class="post-session-simple__link student-action"
+                    @click="retryPostSessionRecommendation"
+                  >
+                    <i class="bi bi-arrow-clockwise student-action__icon student-action__added-icon" aria-hidden="true"></i>
+                    <span class="student-action__label">{{ t('memorisation.postSession.recommendation.retry') }}</span>
                   </button>
                 </p>
                 <p v-if="postSessionRecommendationStartError" class="post-session-simple__error" role="alert">
@@ -4927,23 +5168,45 @@
               :data-cta-state="postSessionCtaState || undefined"
             >
               <template v-if="onboardingSampleSessionActive">
-                <button type="button" class="post-session-simple__btn post-session-simple__btn--primary" @click="continueFromOnboardingPostSession">
-                  <span>{{ t('memorisation.onboarding.postSession.continue') }}</span>
+                <button
+                  :aria-label="t('memorisation.onboarding.postSession.continue')"
+                  :title="t('memorisation.onboarding.postSession.continue')"
+                  type="button"
+                  class="post-session-simple__btn post-session-simple__btn--primary student-action"
+                  @click="continueFromOnboardingPostSession"
+                >
+                  <i class="bi bi-arrow-right student-action__icon student-action__added-icon" aria-hidden="true"></i>
+                  <span class="student-action__label">{{ t('memorisation.onboarding.postSession.continue') }}</span>
                 </button>
-                <button type="button" class="post-session-simple__btn post-session-simple__btn--secondary" @click="repeatPostSession">
-                  <span>{{ postSessionUi.repeat }}</span>
+                <button
+                  :aria-label="postSessionUi.repeat"
+                  :title="postSessionUi.repeat"
+                  type="button"
+                  class="post-session-simple__btn post-session-simple__btn--secondary student-action"
+                  @click="repeatPostSession"
+                >
+                  <i class="bi bi-arrow-counterclockwise student-action__icon student-action__added-icon" aria-hidden="true"></i>
+                  <span class="student-action__label">{{ postSessionUi.repeat }}</span>
                 </button>
-                <button type="button" class="post-session-simple__btn post-session-simple__btn--secondary" @click="openPostSessionNewSessionOffcanvas">
-                  <span>{{ postSessionUi.newSession }}</span>
+                <button
+                  :aria-label="postSessionUi.newSession"
+                  :title="postSessionUi.newSession"
+                  type="button"
+                  class="post-session-simple__btn post-session-simple__btn--secondary student-action"
+                  @click="openPostSessionNewSessionOffcanvas"
+                >
+                  <i class="bi bi-plus-lg student-action__icon student-action__added-icon" aria-hidden="true"></i>
+                  <span class="student-action__label">{{ postSessionUi.newSession }}</span>
                 </button>
               </template>
 
               <template v-else>
                 <button
+                  :title="btn.label"
                   v-for="btn in postSessionCtaButtons.slice(0, 2)"
                   :key="btn.id"
                   type="button"
-                  class="post-session-simple__btn"
+                  class="post-session-simple__btn student-action"
                   :class="`post-session-simple__btn--${btn.variant}`"
                   :disabled="postSessionCtaButtonDisabled(btn)"
                   :aria-busy="postSessionCtaButtonBusy(btn) ? 'true' : 'false'"
@@ -4955,7 +5218,7 @@
                   @keydown.space.stop.prevent="onPostSessionCtaAction(btn.action)"
                 >
                   <i v-if="btn.icon" :class="btn.icon" aria-hidden="true"></i>
-                  <span>{{ btn.label }}</span>
+                  <span class="student-action__label">{{ btn.label }}</span>
                 </button>
               </template>
             </div>
@@ -4964,21 +5227,27 @@
               class="post-session-simple__secondary-links"
             >
               <button
+                :aria-label="t('memorisation.sessionGoal.feedbackPrompt')"
+                :title="t('memorisation.sessionGoal.feedbackPrompt')"
                 v-if="showSessionFeedbackPrompt"
                 type="button"
-                class="post-session-simple__feedback"
+                class="post-session-simple__feedback student-action"
                 @vue:mounted="noteSessionFeedbackPromptSeen"
                 @click="openSessionFeedbackPrompt"
               >
-                {{ t('memorisation.sessionGoal.feedbackPrompt') }}
+                <i class="bi bi-chat-square-text student-action__icon student-action__added-icon" aria-hidden="true"></i>
+                <span class="student-action__label">{{ t('memorisation.sessionGoal.feedbackPrompt') }}</span>
               </button>
               <button
+                :aria-label="t('memorisation.sessionGoal.designFeedbackPrompt')"
+                :title="t('memorisation.sessionGoal.designFeedbackPrompt')"
                 v-if="showSessionFeedbackPrompt"
                 type="button"
-                class="post-session-simple__feedback"
+                class="post-session-simple__feedback student-action"
                 @click="openSessionDesignFeedback"
               >
-                {{ t('memorisation.sessionGoal.designFeedbackPrompt') }}
+                <i class="bi bi-chat-square-text student-action__icon student-action__added-icon" aria-hidden="true"></i>
+                <span class="student-action__label">{{ t('memorisation.sessionGoal.designFeedbackPrompt') }}</span>
               </button>
               <a
                 v-if="showPostSessionReferralInvite"
@@ -5017,11 +5286,25 @@
         </div>
         <div class="modal-footer mutqin-modal-footer">
           <div class="mutqin-modal-actions mutqin-modal-actions--end">
-            <button type="button" class="mutqin-modal-btn mutqin-modal-btn--secondary" @click="closeRenameRecordingModal">
-              <span>{{ t('common.cancel') }}</span>
+            <button
+              :aria-label="t('common.cancel')"
+              :title="t('common.cancel')"
+              type="button"
+              class="mutqin-modal-btn mutqin-modal-btn--secondary student-action"
+              @click="closeRenameRecordingModal"
+            >
+              <i class="bi bi-x-lg student-action__icon student-action__added-icon" aria-hidden="true"></i>
+              <span class="student-action__label">{{ t('common.cancel') }}</span>
             </button>
-            <button type="button" class="mutqin-modal-btn mutqin-modal-btn--primary" @click="confirmRenameRecording">
-              <span>{{ t('memorisation.renameRecording.saveName') }}</span>
+            <button
+              :aria-label="t('memorisation.renameRecording.saveName')"
+              :title="t('memorisation.renameRecording.saveName')"
+              type="button"
+              class="mutqin-modal-btn mutqin-modal-btn--primary student-action"
+              @click="confirmRenameRecording"
+            >
+              <i class="bi bi-check2 student-action__icon student-action__added-icon" aria-hidden="true"></i>
+              <span class="student-action__label">{{ t('memorisation.renameRecording.saveName') }}</span>
             </button>
           </div>
         </div>
@@ -5315,7 +5598,7 @@
 
             <button
               type="button"
-              class="madani-fullscreen-bar__recite"
+              class="madani-fullscreen-bar__recite student-action"
               data-testid="madani-fullscreen-recite"
               :title="`${t('dashboard.ai_recite.cta_label')}. ${workspaceAiReciteOptionalLabel}`"
               :aria-label="`${t('dashboard.ai_recite.cta_label')}. ${workspaceAiReciteOptionalLabel}`"
@@ -5324,8 +5607,8 @@
               <span class="madani-fullscreen-bar__recite-ring" aria-hidden="true"></span>
               <span class="madani-fullscreen-bar__recite-ring madani-fullscreen-bar__recite-ring--mid" aria-hidden="true"></span>
               <span class="madani-fullscreen-bar__recite-ring madani-fullscreen-bar__recite-ring--delayed" aria-hidden="true"></span>
-              <i class="bi bi-mic-fill" aria-hidden="true"></i>
-              <span class="sr-only">{{ t('dashboard.ai_recite.cta_label') }}. {{ workspaceAiReciteOptionalLabel }}</span>
+              <i class="bi bi-mic-fill student-action__icon" aria-hidden="true"></i>
+              <span class="sr-only student-action__label">{{ t('dashboard.ai_recite.cta_label') }}. {{ workspaceAiReciteOptionalLabel }}</span>
             </button>
 
           </div>
@@ -5342,7 +5625,7 @@
       >
         <button
           type="button"
-          class="workspace-desktop-recite"
+          class="workspace-desktop-recite student-action"
           :class="{ 'is-animated': workspaceAiReciteAnimated }"
           data-testid="workspace-ai-recite-desktop"
           :title="`${t('dashboard.ai_recite.cta_label')}. ${workspaceAiReciteOptionalLabel}`"
@@ -5352,8 +5635,8 @@
           <span class="workspace-desktop-recite__ring" aria-hidden="true"></span>
           <span class="workspace-desktop-recite__ring workspace-desktop-recite__ring--mid" aria-hidden="true"></span>
           <span class="workspace-desktop-recite__ring workspace-desktop-recite__ring--delayed" aria-hidden="true"></span>
-          <i class="bi bi-mic-fill" aria-hidden="true"></i>
-          <span class="sr-only">{{ t('dashboard.ai_recite.cta_label') }}. {{ workspaceAiReciteOptionalLabel }}</span>
+          <i class="bi bi-mic-fill student-action__icon" aria-hidden="true"></i>
+          <span class="sr-only student-action__label">{{ t('dashboard.ai_recite.cta_label') }}. {{ workspaceAiReciteOptionalLabel }}</span>
         </button>
       </div>
     </Teleport>
@@ -5429,16 +5712,28 @@
               dir="auto" :placeholder="t('memorisation.quranSearch.inputPlaceholder')"
               @keydown.enter.prevent="runQuranSearch" />
           </label>
-          <button class="pill-control quran-search-voice" :class="{ active: quranSearchVoiceActive }" type="button"
-            @click="toggleQuranVoiceSearch" :disabled="!supportsQuranVoiceSearch"
-            :title="supportsQuranVoiceSearch ? t('memorisation.quranSearch.voiceSearch') : t('memorisation.quranSearch.voiceSearchUnsupported')">
-            <i class="bi" :class="quranSearchVoiceActive ? 'bi-mic-fill' : 'bi-mic'" aria-hidden="true"></i>
-            <span>{{ quranSearchVoiceActive ? t('memorisation.quranSearch.listening') : t('memorisation.quranSearch.voice') }}</span>
+          <button
+            :aria-label="quranSearchVoiceActive ? t('memorisation.quranSearch.listening') : t('memorisation.quranSearch.voice')"
+            class="pill-control quran-search-voice student-action"
+            :class="{ active: quranSearchVoiceActive }"
+            type="button"
+            @click="toggleQuranVoiceSearch"
+            :disabled="!supportsQuranVoiceSearch"
+            :title="supportsQuranVoiceSearch ? t('memorisation.quranSearch.voiceSearch') : t('memorisation.quranSearch.voiceSearchUnsupported')"
+          >
+            <i class="bi student-action__icon" :class="quranSearchVoiceActive ? 'bi-mic-fill' : 'bi-mic'" aria-hidden="true"></i>
+            <span class="student-action__label">{{ quranSearchVoiceActive ? t('memorisation.quranSearch.listening') : t('memorisation.quranSearch.voice') }}</span>
           </button>
-          <button class="pill-control quran-search-submit" type="button" @click="runQuranSearch"
-            :disabled="quranSearchLoading || quranSearchWordCount < 3">
-            <i class="bi bi-arrow-return-left" aria-hidden="true"></i>
-            <span>{{ quranSearchLoading ? t('memorisation.quranSearch.searching') : t('memorisation.quranSearch.search') }}</span>
+          <button
+            :aria-label="quranSearchLoading ? t('memorisation.quranSearch.searching') : t('memorisation.quranSearch.search')"
+            :title="quranSearchLoading ? t('memorisation.quranSearch.searching') : t('memorisation.quranSearch.search')"
+            class="pill-control quran-search-submit student-action"
+            type="button"
+            @click="runQuranSearch"
+            :disabled="quranSearchLoading || quranSearchWordCount < 3"
+          >
+            <i class="bi bi-arrow-return-left student-action__icon" aria-hidden="true"></i>
+            <span class="student-action__label">{{ quranSearchLoading ? t('memorisation.quranSearch.searching') : t('memorisation.quranSearch.search') }}</span>
           </button>
         </div>
 
@@ -5879,8 +6174,15 @@
         </section>
 
         <div class="memory-check-actions memory-check-actions--result">
-          <button type="button" class="memory-check-btn memory-check-btn--primary" @click="acceptAdaptiveRecommendation">
-            {{ t('memorisation.postSession.adaptiveCheck.continueToPlan') }}
+          <button
+            :aria-label="t('memorisation.postSession.adaptiveCheck.continueToPlan')"
+            :title="t('memorisation.postSession.adaptiveCheck.continueToPlan')"
+            type="button"
+            class="memory-check-btn memory-check-btn--primary student-action"
+            @click="acceptAdaptiveRecommendation"
+          >
+            <i class="bi bi-arrow-right student-action__icon student-action__added-icon" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('memorisation.postSession.adaptiveCheck.continueToPlan') }}</span>
           </button>
         </div>
       </div>
@@ -5994,26 +6296,36 @@
           class="memory-check-actions"
         >
           <button
+            :aria-label="t('memorisation.postSession.adaptiveCheck.hint')"
+            :title="t('memorisation.postSession.adaptiveCheck.hint')"
             type="button"
-            class="memory-check-btn memory-check-btn--ghost"
+            class="memory-check-btn memory-check-btn--ghost student-action"
             :disabled="postSessionAdaptiveCheckBusy || postSessionAdaptiveUsedHint || !!postSessionAdaptiveFeedback"
             @click="useAdaptiveHint"
           >
-            {{ t('memorisation.postSession.adaptiveCheck.hint') }}
+            <i class="bi bi-lightbulb student-action__icon student-action__added-icon" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('memorisation.postSession.adaptiveCheck.hint') }}</span>
           </button>
           <button
+            :aria-label="(aiTestModalsEnabled && postSessionAdaptiveQuestion.requiresAiRecite)
+                ? t('memorisation.postSession.adaptiveCheck.startAiRecite')
+                : t('memorisation.postSession.adaptiveCheck.submit')"
+            :title="(aiTestModalsEnabled && postSessionAdaptiveQuestion.requiresAiRecite)
+                ? t('memorisation.postSession.adaptiveCheck.startAiRecite')
+                : t('memorisation.postSession.adaptiveCheck.submit')"
             type="button"
-            class="memory-check-btn memory-check-btn--primary"
+            class="memory-check-btn memory-check-btn--primary student-action"
             :disabled="postSessionAdaptiveCheckBusy || !!postSessionAdaptiveFeedback"
             @click="submitAdaptiveAnswer"
           >
+            <i class="bi bi-send student-action__icon student-action__added-icon" aria-hidden="true"></i>
             <span
               v-if="postSessionAdaptiveCheckBusy"
               class="spinner-border spinner-border-sm"
               role="status"
               aria-hidden="true"
             ></span>
-            <span>
+            <span class="student-action__label">
               {{ (aiTestModalsEnabled && postSessionAdaptiveQuestion.requiresAiRecite)
                 ? t('memorisation.postSession.adaptiveCheck.startAiRecite')
                 : t('memorisation.postSession.adaptiveCheck.submit') }}
@@ -6022,20 +6334,26 @@
         </div>
         <div v-else class="memory-check-actions memory-check-actions--mcq">
           <button
+            :aria-label="t('memorisation.postSession.adaptiveCheck.hint')"
+            :title="t('memorisation.postSession.adaptiveCheck.hint')"
             type="button"
-            class="memory-check-text-link"
+            class="memory-check-text-link student-action"
             :disabled="postSessionAdaptiveCheckBusy || postSessionAdaptiveUsedHint || !!postSessionAdaptiveFeedback"
             @click="useAdaptiveHint"
           >
-            {{ t('memorisation.postSession.adaptiveCheck.hint') }}
+            <i class="bi bi-lightbulb student-action__icon student-action__added-icon" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('memorisation.postSession.adaptiveCheck.hint') }}</span>
           </button>
           <button
+            :aria-label="t('memorisation.postSession.adaptiveCheck.skip')"
+            :title="t('memorisation.postSession.adaptiveCheck.skip')"
             type="button"
-            class="memory-check-text-link"
+            class="memory-check-text-link student-action"
             :disabled="postSessionAdaptiveCheckBusy || !!postSessionAdaptiveFeedback"
             @click="skipAdaptiveQuestion"
           >
-            {{ t('memorisation.postSession.adaptiveCheck.skip') }}
+            <i class="bi bi-skip-forward student-action__icon student-action__added-icon" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('memorisation.postSession.adaptiveCheck.skip') }}</span>
           </button>
         </div>
       </div>
@@ -6132,8 +6450,26 @@
           </div>
         </div>
         <div class="quiz-actions">
-          <button type="button" class="tools-btn tools-btn-ghost" @click="stopQuiz">{{ t('memorisation.quiz.close') }}</button>
-          <button type="button" class="tools-btn tools-btn-primary" @click="restartQuiz">{{ t('memorisation.quiz.startAgain') }}</button>
+          <button
+            :aria-label="t('memorisation.quiz.close')"
+            :title="t('memorisation.quiz.close')"
+            type="button"
+            class="tools-btn tools-btn-ghost student-action"
+            @click="stopQuiz"
+          >
+            <i class="bi bi-x-lg student-action__icon student-action__added-icon" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('memorisation.quiz.close') }}</span>
+          </button>
+          <button
+            :aria-label="t('memorisation.quiz.startAgain')"
+            :title="t('memorisation.quiz.startAgain')"
+            type="button"
+            class="tools-btn tools-btn-primary student-action"
+            @click="restartQuiz"
+          >
+            <i class="bi bi-arrow-counterclockwise student-action__icon student-action__added-icon" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('memorisation.quiz.startAgain') }}</span>
+          </button>
         </div>
       </div>
 
@@ -6144,9 +6480,16 @@
             <span>{{ t('memorisation.quiz.flashcardPrompt') }}</span>
           </div>
           <div class="quiz-prompt" dir="rtl" v-html="quizCard.arabic"></div>
-          <button v-if="!quizRevealed" type="button" class="quiz-reveal" @click="quizRevealed = true">
-            <i class="bi bi-eye"></i>
-            <span>{{ t('memorisation.quiz.showAnswer') }}</span>
+          <button
+            :aria-label="t('memorisation.quiz.showAnswer')"
+            :title="t('memorisation.quiz.showAnswer')"
+            v-if="!quizRevealed"
+            type="button"
+            class="quiz-reveal student-action"
+            @click="quizRevealed = true"
+          >
+            <i class="bi bi-eye student-action__icon"></i>
+            <span class="student-action__label">{{ t('memorisation.quiz.showAnswer') }}</span>
           </button>
           <div v-if="quizRevealed" class="quiz-hint">{{ quizCard.translation || t('memorisation.quiz.gradeYourself') }}</div>
         </div>
@@ -6170,9 +6513,15 @@
             <i class="bi bi-ear"></i>
             <span>{{ t('memorisation.quiz.audioPrompt') }}</span>
           </div>
-          <button type="button" class="quiz-reveal" @click="playVerse(quizCard, { primePlayback: true })">
-            <i class="bi bi-arrow-repeat"></i>
-            <span>{{ t('memorisation.quiz.replayAudio') }}</span>
+          <button
+            :aria-label="t('memorisation.quiz.replayAudio')"
+            :title="t('memorisation.quiz.replayAudio')"
+            type="button"
+            class="quiz-reveal student-action"
+            @click="playVerse(quizCard, { primePlayback: true })"
+          >
+            <i class="bi bi-arrow-repeat student-action__icon"></i>
+            <span class="student-action__label">{{ t('memorisation.quiz.replayAudio') }}</span>
           </button>
           <div class="quiz-options">
             <label v-for="opt in quizOptions" :key="opt.key" class="quiz-opt">
@@ -6194,19 +6543,37 @@
       </div>
 
       <div v-if="!quizSummaryActive" class="quiz-actions">
-        <button type="button" class="quiz-action quiz-action-ghost" @click="stopQuiz">
-          <i class="bi bi-stop-circle"></i>
-          <span>{{ t('memorisation.quiz.stop') }}</span>
+        <button
+          :aria-label="t('memorisation.quiz.stop')"
+          :title="t('memorisation.quiz.stop')"
+          type="button"
+          class="quiz-action quiz-action-ghost student-action"
+          @click="stopQuiz"
+        >
+          <i class="bi bi-stop-circle student-action__icon"></i>
+          <span class="student-action__label">{{ t('memorisation.quiz.stop') }}</span>
         </button>
-        <button v-if="quizCard?.type === 'flashcard' && !quizRevealed" type="button" class="tools-btn tools-btn-ghost"
-          @click="quizRevealed = true">
-          <i class="bi bi-eye"></i>
-          <span>{{ t('memorisation.quiz.reveal') }}</span>
+        <button
+          :aria-label="t('memorisation.quiz.reveal')"
+          :title="t('memorisation.quiz.reveal')"
+          v-if="quizCard?.type === 'flashcard' && !quizRevealed"
+          type="button"
+          class="tools-btn tools-btn-ghost student-action"
+          @click="quizRevealed = true"
+        >
+          <i class="bi bi-eye student-action__icon"></i>
+          <span class="student-action__label">{{ t('memorisation.quiz.reveal') }}</span>
         </button>
-        <button v-if="quizCard && quizCard.type !== 'flashcard'" type="button" class="quiz-action quiz-action-primary"
-          @click="submitQuiz()">
-          <i class="bi bi-arrow-right-circle"></i>
-          <span>{{ t('memorisation.quiz.next') }}</span>
+        <button
+          :aria-label="t('memorisation.quiz.next')"
+          :title="t('memorisation.quiz.next')"
+          v-if="quizCard && quizCard.type !== 'flashcard'"
+          type="button"
+          class="quiz-action quiz-action-primary student-action"
+          @click="submitQuiz()"
+        >
+          <i class="bi bi-arrow-right-circle student-action__icon"></i>
+          <span class="student-action__label">{{ t('memorisation.quiz.next') }}</span>
         </button>
         <div v-else-if="quizCard?.type === 'flashcard' && quizRevealed" class="quiz-grade">
           <button type="button" class="qg" @click="submitQuiz(2)">
@@ -6303,8 +6670,15 @@
       </div>
       <div class="modal-footer mutqin-modal-footer">
         <div class="mutqin-modal-actions mutqin-modal-actions--end">
-          <button type="button" class="mutqin-modal-btn mutqin-modal-btn--primary" @click="closeKeyboardShortcuts">
-            <span>{{ t('shortcuts.gotIt') }}</span>
+          <button
+            :aria-label="t('shortcuts.gotIt')"
+            :title="t('shortcuts.gotIt')"
+            type="button"
+            class="mutqin-modal-btn mutqin-modal-btn--primary student-action"
+            @click="closeKeyboardShortcuts"
+          >
+            <i class="bi bi-check2 student-action__icon student-action__added-icon" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('shortcuts.gotIt') }}</span>
           </button>
         </div>
       </div>
@@ -6385,3 +6759,5 @@
 }
 
 </style>
+
+<style src="../styles/student-practice.css"></style>

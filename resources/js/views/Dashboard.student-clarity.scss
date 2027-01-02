@@ -1,0 +1,92 @@
+/* Student-only layout: compact, calm and task-focused. */
+#studentWorkspace.student-ui {
+  .dash-home-pane .learner-home__header {
+    padding: clamp(20px, 3vw, 36px);
+    border: 1px solid var(--teacher-line);
+    border-radius: 20px;
+    background: linear-gradient(115deg, color-mix(in srgb, var(--teacher-accent) 12%, var(--teacher-surface)), var(--teacher-surface) 75%);
+  }
+  .learner-home__header .teacher-hero__row { gap: 20px; align-items: center; }
+  .learner-home__header .teacher-hero__identity { gap: 16px; }
+  .learner-home__header .teacher-hero__mark {
+    display: grid; place-items: center; flex: 0 0 54px; width: 54px; height: 54px;
+    border-radius: 17px; background: var(--teacher-accent); color: var(--workspace-on-gradient, #fff);
+    font-size: 22px;
+  }
+  .learner-home__header .teacher-hero__title { font-size: clamp(25px, 2.5vw, 34px); letter-spacing: -.035em; }
+  .learner-home__stack { gap: 20px; margin-top: 20px; }
+  .student-home-metrics { gap: 12px; }
+  .student-home-metrics .teacher-metric {
+    min-height: 104px; padding: 18px; border: 1px solid var(--teacher-line); border-radius: 16px;
+    background: var(--teacher-surface); box-shadow: none; text-align: start;
+  }
+  .student-home-metrics .teacher-metric__icon { width: 42px; height: 42px; border-radius: 13px; background: color-mix(in srgb, var(--teacher-accent) 10%, var(--teacher-surface)); }
+  .student-home-metrics .teacher-metric__value { font-size: 27px; font-weight: 700; }
+  .student-home-metrics .teacher-metric__label { color: var(--teacher-text-soft); font-size: 13px; }
+  .learner-home__next-action {
+    overflow: hidden; border-radius: 20px;
+    border: 1px solid color-mix(in srgb, var(--teacher-accent) 20%, var(--teacher-line));
+    background: color-mix(in srgb, var(--teacher-accent) 5%, var(--teacher-surface));
+  }
+  .learner-home__next-action > .teacher-pane__head { padding: 20px 24px 0; border: 0; }
+  .learner-home__next-action .teacher-pane__title { font-size: 14px; color: var(--teacher-text-soft); font-weight: 600; }
+  .learner-home__next-action-body {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+    gap: 14px 20px; padding: 18px 24px 24px;
+  }
+  .learner-home__task-head { grid-column: 1; }
+  .learner-home__task-head h3 { font-size: 20px; letter-spacing: -.02em; }
+  .learner-home__task-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 15px; background: var(--teacher-surface); }
+  .learner-home__next-action-body > .learner-home__due,
+  .learner-home__next-action-body > time { grid-column: 1; margin: 0 0 0 60px; font-size: 13px; color: var(--teacher-text-soft); }
+  .learner-home__next-action-cta { grid-column: 2; grid-row: 1 / span 2; }
+  .learner-home__today, .learner-home__upcoming, .learner-home__notifications { border-radius: 18px; }
+  .student-continue { display: block; padding: 20px 24px; border-radius: 18px; text-decoration: none; }
+  .student-continue .teacher-pane__head { padding: 0 0 12px; border: 0; }
+  .student-continue .teacher-pane__title { font-size: 15px; }
+  .student-continue .teacher-pane__body { padding: 0; }
+  .student-continue .teacher-activity-list { margin: 0; padding: 0; list-style: none; }
+  .student-continue .teacher-activity-list__link { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 14px; color: var(--teacher-text); text-decoration: none; }
+  .student-continue .teacher-activity-list__copy { display: grid; gap: 4px; min-width: 0; }
+  .student-continue .teacher-activity-list__copy small { color: var(--teacher-text-soft); }
+  .student-continue .teacher-activity-list__score { padding: 9px 14px; border-radius: 10px; background: var(--teacher-text); color: var(--teacher-surface); font-weight: 600; }
+
+  .learner-messages-workspace {
+    gap: 0; overflow: hidden; border: 1px solid var(--teacher-line); border-radius: 18px;
+    background: var(--teacher-surface); box-shadow: var(--teacher-shadow);
+  }
+  .learner-messages-inbox { gap: 0; padding: 0; border: 0; border-inline-end: 1px solid var(--teacher-line); border-radius: 0; background: var(--teacher-surface); overflow: hidden; }
+  .learner-messages-inbox__heading { margin: 0; padding: 20px 18px 12px; color: var(--teacher-text); font-size: 15px; font-weight: 700; }
+  .learner-messages-inbox-bar { padding: 0 12px 12px !important; }
+  .learner-messages-search { min-width: 0; min-height: 44px; border: 1px solid var(--teacher-line); border-radius: 12px; background: var(--teacher-surface-soft); }
+  .learner-messages-inbox__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+  .learner-messages__list { gap: 2px; padding: 4px 8px 12px; }
+  .learner-messages__list > li { border: 0; }
+  .learner-messages__list > li > button { min-height: 76px; padding: 12px; border-radius: 12px; }
+  .learner-messages__list > li.is-active > button { background: color-mix(in srgb, var(--teacher-accent) 12%, var(--teacher-surface)) !important; box-shadow: none; }
+  .learner-messages__title-row strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .learner-messages__title-row time { flex: 0 0 auto; font-size: 11px; }
+  .learner-messages-thread-pane { border: 0; border-radius: 0; background: color-mix(in srgb, var(--teacher-accent) 2%, var(--teacher-surface)); }
+  .learner-messages-thread-head { min-height: 74px; background: var(--teacher-surface); }
+  .learner-messages-thread-head__avatar { flex: 0 0 auto; }
+  .learner-messages-thread-pane .teacher-task-conversation__thread { padding: 22px; }
+  .learner-messages-thread-pane .teacher-task-conversation__composer { background: var(--teacher-surface); }
+  .learner-messages-thread-empty { min-height: 260px; }
+}
+@media (min-width: 768px) {
+  #studentWorkspace.student-ui .learner-messages-workspace { height: clamp(320px, calc(100dvh - 230px), 760px); grid-template-columns: minmax(235px, 310px) minmax(0, 1fr); }
+}
+@media (max-width: 767.98px) {
+  #studentWorkspace.student-ui {
+    .dash-home-pane .learner-home__header { padding: 18px; }
+    .learner-home__header .teacher-hero__mark { flex-basis: 44px; width: 44px; height: 44px; border-radius: 13px; font-size: 19px; }
+    .learner-home__next-action > .teacher-pane__head { padding: 18px 18px 0; }
+    .learner-home__next-action-body { padding: 14px 18px 18px; }
+    .learner-home__task-head h3 { font-size: 17px; }
+    .learner-home__next-action-body > .learner-home__due, .learner-home__next-action-body > time { margin-inline-start: 0; }
+    .learner-messages-workspace { border: 0; border-radius: 16px; box-shadow: none; }
+    .learner-messages-inbox { border: 1px solid var(--teacher-line); border-radius: 16px; }
+    .learner-messages-workspace.is-detail-open { border-radius: 0; }
+    .learner-messages-thread-head { padding: 12px 14px; }
+  }
+}

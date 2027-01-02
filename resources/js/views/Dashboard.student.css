@@ -3152,25 +3152,6 @@ html[data-theme="dark"] [data-platform-shell="student"] .dash-word.is-unassessed
   background: var(--teacher-surface, var(--dash-surface));
 }
 
-.learner-workspace.user-dashboard .student-progress__zone--overview {
-  border-inline-start: 4px solid color-mix(in srgb, var(--accent-strong, #176348) 85%, #fff);
-}
-
-.learner-workspace.user-dashboard .student-progress__zone--memorisation {
-  border-inline-start: 4px solid #3d7dd6;
-  background: color-mix(in srgb, #3d7dd6 5%, var(--teacher-surface, #fff));
-}
-
-.learner-workspace.user-dashboard .student-progress__zone--recitation {
-  border-inline-start: 4px solid #c45c2a;
-  background: color-mix(in srgb, #c45c2a 6%, var(--teacher-surface, #fff));
-}
-
-.learner-workspace.user-dashboard .student-progress__zone--notes {
-  border-inline-start: 4px solid #6b5cc6;
-  background: color-mix(in srgb, #6b5cc6 6%, var(--teacher-surface, #fff));
-}
-
 .learner-workspace.user-dashboard .student-progress__zone-title {
   margin: 0 0 12px;
   font-size: 1.05rem;
@@ -3185,19 +3166,6 @@ html[data-theme="dark"] [data-platform-shell="student"] .dash-word.is-unassessed
 .learner-workspace.user-dashboard .student-progress__ranges-details {
   margin-top: 8px;
   font-size: 14px;
-}
-
-.learner-workspace.user-dashboard .dash-ai-results .dash-fb-card__authority,
-.learner-workspace.user-dashboard .dash-ai-results .dash-fb-card__note,
-.learner-workspace.user-dashboard .dash-ai-results .dash-ai-results__holding,
-.learner-workspace.user-dashboard .dash-ai-results .dash-ai-results__summary-line,
-.learner-workspace.user-dashboard .dash-ai-results .dash-fb-card__meta,
-.learner-workspace.user-dashboard .student-progress__zone .student-progress__hint,
-.learner-workspace.user-dashboard .student-progress__zone .dash-section__hint,
-.learner-workspace.user-dashboard .student-progress__zone .student-progress__details,
-.learner-workspace.user-dashboard .student-progress__zone .teacher-metric__hint,
-.learner-workspace.user-dashboard .student-progress__zone .workspace-metric__hint {
-  display: none !important;
 }
 
 .learner-workspace.user-dashboard .dash-ai-results .dash-fb-card__score {

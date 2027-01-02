@@ -26,9 +26,27 @@
             preload="none"
             @timeupdate="onClipTime(item)"
           ></audio>
-          <button type="button" @click="playClip(item)">{{ clipPlaying === item.id ? t('teacher.pause_recording') : t('teacher.coaching_listen_repeat') }}</button>
+          <button
+            type="button"
+            @click="playClip(item)"
+            class="student-action"
+            :aria-label="clipPlaying === item.id ? t('teacher.pause_recording') : t('teacher.coaching_listen_repeat')"
+            :title="clipPlaying === item.id ? t('teacher.pause_recording') : t('teacher.coaching_listen_repeat')"
+          >
+            <i class="bi bi-headphones" aria-hidden="true"></i>
+            <span class="student-action__label">{{ clipPlaying === item.id ? t('teacher.pause_recording') : t('teacher.coaching_listen_repeat') }}</span>
+          </button>
         </div>
-        <a v-if="item.practise_again?.href" class="learner-word-corrections__again" :href="item.practise_again.href">{{ t('teacher.coaching_practise_again') }}</a>
+        <a
+          v-if="item.practise_again?.href"
+          class="student-action learner-word-corrections__again"
+          :href="item.practise_again.href"
+          :aria-label="t('teacher.coaching_practise_again')"
+          :title="t('teacher.coaching_practise_again')"
+        >
+          <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+          <span class="student-action__label">{{ t('teacher.coaching_practise_again') }}</span>
+        </a>
       </li>
     </ul>
   </section>

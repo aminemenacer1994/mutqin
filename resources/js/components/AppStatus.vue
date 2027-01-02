@@ -22,14 +22,16 @@
         <a
           v-if="actionHref && actionLabel"
           class="app-status__btn app-status__btn--primary"
+          :class="{ 'student-action': actionIcon }" :aria-label="actionLabel" :title="actionLabel"
           :href="actionHref"
-        >{{ actionLabel }}</a>
+        ><i v-if="actionIcon" class="bi" :class="actionIcon" aria-hidden="true"></i><span :class="{ 'student-action__label': actionIcon }">{{ actionLabel }}</span></a>
         <button
           v-else-if="actionLabel"
           type="button"
           class="app-status__btn app-status__btn--primary"
+          :class="{ 'student-action': actionIcon }" :aria-label="actionLabel" :title="actionLabel"
           @click="$emit('action')"
-        >{{ actionLabel }}</button>
+        ><i v-if="actionIcon" class="bi" :class="actionIcon" aria-hidden="true"></i><span :class="{ 'student-action__label': actionIcon }">{{ actionLabel }}</span></button>
         <button
           v-if="secondaryActionLabel"
           type="button"
@@ -65,6 +67,7 @@ export default {
     description: { type: String, default: '' },
     icon: { type: String, default: '' },
     actionLabel: { type: String, default: '' },
+    actionIcon: { type: String, default: '' },
     actionHref: { type: String, default: '' },
     secondaryActionLabel: { type: String, default: '' },
     /** Preserve layout height to reduce content jump */

@@ -7,12 +7,12 @@
 @import '../js/styles/status-semantic.css';
 
 /* Overview greeting: match KPI tile inset (after workspace-modern; beats mobile flush rules). */
-[data-platform-shell='teacher'] .teacher-hero {
+:is([data-platform-shell="teacher"], [data-workspace-design="teacher"]) .teacher-hero {
   box-sizing: border-box;
   padding: 18px !important;
 }
 
-[data-platform-shell='teacher'] .teacher-overview-pane {
+:is([data-platform-shell="teacher"], [data-workspace-design="teacher"]) .teacher-overview-pane {
   display: grid;
   gap: var(--teacher-gap);
   align-content: start;

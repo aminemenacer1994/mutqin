@@ -16,6 +16,7 @@
       </div>
       <div class="atb-hero__actions">
         <nav class="atb-tabs" :aria-label="t('admin.teacher_beta.nav_label')">
+          <a class="atb-tab" href="/admin/beta-teachers">Beta teachers</a>
           <a class="atb-tab" :href="auth.growth_url">{{ t('admin.teacher_beta.growth') }}</a>
           <a class="atb-tab is-active" :href="auth.page_url" aria-current="page">{{ t('admin.teacher_beta.analytics_title') }}</a>
         </nav>

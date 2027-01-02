@@ -140,6 +140,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
      * @var list<string>
      */
     protected $hidden = [
+        'last_active_at',
         'password',
         'remember_token',
         'marketing_unsubscribed_at',
@@ -168,6 +169,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'password_set_at' => 'datetime',
             'is_admin' => 'boolean',
             'last_login_at' => 'datetime',
+            'last_active_at' => 'datetime',
             'onboarding_completed_at' => 'datetime',
             'preferred_platform' => PlatformContext::class,
             'connection_onboarding' => 'array',
@@ -358,7 +360,13 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
 
     public function touchLastLogin(): void
     {
-        $this->forceFill(['last_login_at' => now()])->save();
+        try {
+            $at = now('UTC');
+            \Illuminate\Support\Facades\DB::table('users')->where('id', $this->id)->update(['last_login_at' => $at]);
+            $this->setAttribute('last_login_at', $at);
+        } catch (\Throwable) {
+            // Authentication must remain available if timestamp tracking fails.
+        }
     }
 
     public function hasCompletedOnboarding(): bool

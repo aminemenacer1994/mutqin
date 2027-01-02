@@ -62,7 +62,15 @@
             <h3>{{ t('dashboard.practice_hiding_title') }}</h3>
           </div>
           <p>{{ t('dashboard.practice_hiding_hint') }}</p>
-          <a class="btn btn-outline-secondary btn-sm" :href="modeHref(hideTool)">{{ t('dashboard.practice_hiding_action') }}</a>
+          <a
+            class="student-action btn btn-outline-secondary btn-sm"
+            :href="modeHref(hideTool)"
+            :aria-label="t('dashboard.practice_hiding_action')"
+            :title="t('dashboard.practice_hiding_action')"
+          >
+            <i class="bi bi-eye-slash" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('dashboard.practice_hiding_action') }}</span>
+          </a>
         </article>
 
         <article class="teacher-pane student-practice__feature">
@@ -74,9 +82,27 @@
           <p v-else>{{ t('dashboard.practice_smart_revision_empty') }}</p>
           <div v-if="weakSpots.length" class="student-practice__evidence">
             <span class="teacher-kicker">{{ t('dashboard.practice_recorded_mistakes') }}</span>
-            <a v-for="spot in weakSpots" :key="spot.key" :href="spot.href">{{ spot.title }}</a>
+            <a
+              v-for="spot in weakSpots"
+              :key="spot.key"
+              :href="spot.href"
+              class="student-action"
+              :aria-label="spot.title"
+              :title="spot.title"
+            >
+              <i class="bi bi-arrow-right" aria-hidden="true"></i>
+              <span class="student-action__label">{{ spot.title }}</span>
+            </a>
           </div>
-          <a class="btn btn-outline-secondary btn-sm" :href="revisionTarget?.href || reviseTool.href">{{ t('dashboard.review_now') }}</a>
+          <a
+            class="student-action btn btn-outline-secondary btn-sm"
+            :href="revisionTarget?.href || reviseTool.href"
+            :aria-label="t('dashboard.review_now')"
+            :title="t('dashboard.review_now')"
+          >
+            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('dashboard.review_now') }}</span>
+          </a>
         </article>
 
         <article v-if="correction" class="teacher-pane student-practice__feature">
@@ -96,7 +122,16 @@
             :title="t('dashboard.practice_teacher_corrections_title')"
             :hint="t('dashboard.practice_teacher_corrections_hint')"
           />
-          <button type="button" class="btn btn-link dash-text-link" @click="$emit('open-assignment', correction.id)">{{ t('dashboard.practice_teacher_corrections_action') }}</button>
+          <button
+            type="button"
+            class="student-action btn btn-link dash-text-link"
+            @click="$emit('open-assignment', correction.id)"
+            :aria-label="t('dashboard.practice_teacher_corrections_action')"
+            :title="t('dashboard.practice_teacher_corrections_action')"
+          >
+            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('dashboard.practice_teacher_corrections_action') }}</span>
+          </button>
         </article>
       </div>
     </section>
@@ -107,7 +142,16 @@
         <h2 id="practice-assigned-heading" class="teacher-pane__title">{{ t('dashboard.practice_assigned_title') }}</h2>
         <p class="teacher-meta">{{ t('dashboard.practice_assigned_hint') }}</p>
       </div>
-      <button type="button" class="btn btn-outline-secondary btn-sm" @click="$emit('open-learning')">{{ t('dashboard.home_all_tasks') }}</button>
+      <button
+        type="button"
+        class="student-action btn btn-outline-secondary btn-sm"
+        @click="$emit('open-learning')"
+        :aria-label="t('dashboard.home_all_tasks')"
+        :title="t('dashboard.home_all_tasks')"
+      >
+        <i class="bi bi-three-dots" aria-hidden="true"></i>
+        <span class="student-action__label">{{ t('dashboard.home_all_tasks') }}</span>
+      </button>
     </section>
 
     <section class="teacher-stack" aria-labelledby="practice-tools-heading">

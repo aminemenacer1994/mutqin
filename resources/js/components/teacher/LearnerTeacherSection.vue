@@ -1,27 +1,40 @@
 <template>
   <section
     id="dash-my-learning"
-    class="dash-section dash-section--learner-teacher dash-reveal"
+    class="dash-reveal"
+    :class="workspaceDesign === 'teacher' ? ['teacher-stack teacher-assignments', mobileShell ? 'teacher-assignments--mobile' : 'teacher-assignments--desktop'] : 'dash-section dash-section--learner-teacher'"
     aria-labelledby="learner-teacher-heading"
     tabindex="-1"
     style="--dash-delay: 15ms"
   >
-    <div class="dash-section__body learner-teacher">
+    <div class="learner-teacher" :class="workspaceDesign === 'teacher' ? '' : 'dash-section__body'">
       <div v-if="error" class="alert alert-danger learner-teacher__alert" role="alert">
         <span>{{ error }}</span>
         <button
           v-if="failedItem"
           type="button"
-          class="btn btn-sm btn-outline-danger"
+          class="student-action btn btn-sm btn-outline-danger"
           :disabled="savingId === failedItem.id"
           @click="$emit('complete', failedItem)"
-        >{{ t('common.retry') }}</button>
+          :aria-label="t('common.retry')"
+          :title="t('common.retry')"
+        >
+          <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+          <span class="student-action__label">{{ t('common.retry') }}</span>
+        </button>
       </div>
       <div v-if="completionMessage" class="alert alert-success learner-teacher__alert" role="status" aria-live="polite">
         <span>{{ completionMessage }}</span>
         <span class="learner-teacher__alert-actions">
-          <button type="button" class="btn btn-sm btn-outline-success" @click="$emit('view-completed')">
-            {{ t('teacher.learner_assignments_view_completed') }}
+          <button
+            type="button"
+            class="student-action btn btn-sm btn-outline-success"
+            @click="$emit('view-completed')"
+            :aria-label="t('teacher.learner_assignments_view_completed')"
+            :title="t('teacher.learner_assignments_view_completed')"
+          >
+            <i class="bi bi-check2-circle" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('teacher.learner_assignments_view_completed') }}</span>
           </button>
           <button type="button" class="btn-close" :aria-label="t('common.close')" @click="$emit('dismiss-completion')"></button>
         </span>
@@ -36,8 +49,7 @@
         <section class="learner-teacher__block">
           <h2 id="learner-teacher-heading" class="visually-hidden">{{ t('dashboard.learning_lessons_title') }}</h2>
           <div
-            v-if="mobileShell"
-            class="teacher-homework-stats"
+            class="teacher-homework-stats student-homework-tabs"
             role="group"
             :aria-label="t('teacher.learner_assignments_filter_label')"
           >
@@ -50,18 +62,20 @@
               :aria-pressed="activeFilter === stat.id ? 'true' : 'false'"
               @click="setFilter(stat.id)"
             >
-              <span class="teacher-homework-stat__label">{{ stat.label }}</span>
+              <span class="teacher-homework-stat__label">{{ stat.label }}</span><span class="student-homework-tabs__count visually-hidden">{{ stat.count }}</span>
             </button>
           </div>
 
           <div
-            class="teacher-toolbar teacher-toolbar--filters teacher-toolbar--notion teacher-homework-toolbar teacher-homework-toolbar--learner d-flex align-items-center gap-2 learner-teacher__assignments-toolbar"
+            class="learner-teacher__assignments-toolbar"
+            :class="workspaceDesign === 'teacher' ? ['teacher-toolbar teacher-toolbar--filters teacher-toolbar--notion teacher-toolbar--tasks teacher-homework-toolbar d-flex align-items-center gap-2', { 'teacher-toolbar--one-row': !mobileShell }] : ''"
             data-testid="learner-assignments-toolbar"
             role="group"
             :aria-label="t('teacher.filters')"
           >
             <label
-              class="input-group teacher-search teacher-search--compact teacher-search--tasks flex-grow-1"
+              class="student-assignment-search"
+              :class="workspaceDesign === 'teacher' ? ['input-group teacher-search teacher-search--compact teacher-search--tasks', mobileShell ? 'flex-grow-1' : 'teacher-homework-toolbar__search'] : ''"
             >
               <span class="visually-hidden">{{ t('dashboard.student_assignment_search') }}</span>
               <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
@@ -75,39 +89,28 @@
                 @input="scheduleAssignmentSearch"
               >
             </label>
-            <TeacherMobileFilters v-if="mobileShell" class="teacher-homework-toolbar__filters" :active="hasActiveAssignmentFilters">
-              <div class="teacher-homework-toolbar__fields d-flex align-items-center gap-2">
-                <label class="teacher-homework-field">
+            <TeacherMobileFilters disclosure icon="bi-funnel" class="student-assignment-filters teacher-homework-toolbar__filters" :active="hasActiveAssignmentFilters">
+              <div class="student-assignment-filters__fields">
+                <label>
                   <span class="form-label">{{ t('teacher.learner_assignments_filter_label') }}</span>
-                  <select
-                    class="form-select learner-teacher__status-select-input"
-                    :value="activeFilter"
-                    :aria-controls="`learner-teacher-panel-${activeFilter}`"
-                    @change="setFilter($event.target.value)"
-                  >
-                    <option v-for="filter in primaryFilters" :key="filter.id" :value="filter.id">
-                      {{ filter.label }} ({{ filter.count }})
-                    </option>
+                  <select class="form-select learner-teacher__status-select-input" :value="activeFilter" :aria-controls="`learner-teacher-panel-${activeFilter}`" @change="setFilter($event.target.value)">
+                    <option v-for="filter in primaryFilters" :key="filter.id" :value="filter.id">{{ filter.label }} ({{ filter.count }})</option>
+                  </select>
+                </label>
+                <label>
+                  <span class="form-label">{{ t('teacher.learner_category_all') }}</span>
+                  <select class="form-select" :value="activeCategory" @change="setCategory($event.target.value)">
+                    <option v-for="filter in categoryFilters" :key="filter.id" :value="filter.id">{{ filter.label }} ({{ filter.count }})</option>
+                  </select>
+                </label>
+                <label>
+                  <span class="form-label">{{ t('dashboard.student_assignment_deadlines') }}</span>
+                  <select class="form-select" :value="activeDueFilter" @change="setDueFilter($event.target.value)">
+                    <option v-for="filter in secondaryDueFilters" :key="filter.id" :value="filter.id">{{ filter.label }} ({{ filter.count }})</option>
                   </select>
                 </label>
               </div>
             </TeacherMobileFilters>
-            <div v-else class="learner-teacher__filter-row learner-teacher__filter-row--desktop">
-              <label class="learner-teacher__status-select">
-                <span class="visually-hidden">{{ t('teacher.learner_assignments_filter_label') }}</span>
-                <i class="bi bi-sliders2" aria-hidden="true"></i>
-                <select
-                  class="form-select learner-teacher__status-select-input"
-                  :value="activeFilter"
-                  :aria-controls="`learner-teacher-panel-${activeFilter}`"
-                  @change="setFilter($event.target.value)"
-                >
-                  <option v-for="filter in primaryFilters" :key="filter.id" :value="filter.id">
-                    {{ filter.label }} ({{ filter.count }})
-                  </option>
-                </select>
-              </label>
-            </div>
           </div>
 
             <div :id="`learner-teacher-panel-${activeFilter}`" role="region" :aria-label="primaryFilters.find(f => f.id === activeFilter)?.label">
@@ -117,13 +120,22 @@
               :rows="4"
               label-key="common.loading"
             />
-            <div v-if="assignmentListError" class="alert alert-danger" role="alert">{{ assignmentListError }} <button type="button" class="btn btn-outline-danger btn-sm" @click="loadAssignmentPage(assignmentFailedPage)">{{ t('common.retry') }}</button></div>
+            <div v-if="assignmentListError" class="alert alert-danger" role="alert">{{ assignmentListError }} <button
+                type="button"
+                class="student-action btn btn-outline-danger btn-sm"
+                @click="loadAssignmentPage(assignmentFailedPage)"
+                :aria-label="t('common.retry')"
+                :title="t('common.retry')"
+              >
+                <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                <span class="student-action__label">{{ t('common.retry') }}</span>
+              </button></div>
             <TeacherEmpty
               v-if="!assignmentListLoading && !assignmentListError && !listItems.length && !hasAssignmentFilters && !assignmentCounts?.[activeFilter]"
               inline
               class="learner-teacher__empty"
-              :title="t('teacher.learner_assignments_empty_title')"
-              :description="t('teacher.learner_assignments_empty')"
+              :title="listEmptyMessage"
+              :description="!assignments.length ? t('teacher.learner_assignments_empty') : ''"
             />
             <p
               v-else-if="!assignmentListLoading && !assignmentListError && listEmptyMessage"
@@ -132,9 +144,12 @@
               <i v-if="activeFilter === 'actionable'" class="bi bi-check-circle-fill" aria-hidden="true"></i>
               {{ listEmptyMessage }}
             </p>
+            <div v-if="listItems.length && mobileShell && workspaceDesign === 'teacher'" class="teacher-homework-cards" role="list" :aria-label="t('dashboard.jump_learning')">
+              <LearnerAssignmentRow v-for="item in listItems" :key="item.id" :view="assignmentCard(item)" @primary="onPrimaryAction(item)" @details="openAssignmentDetail(item)" />
+            </div>
             <ul
-              v-if="listItems.length"
-              class="learner-teacher__list learner-teacher__card-list learner-teacher__card-list--tasks learner-teacher__task-rows"
+              v-if="listItems.length && workspaceDesign !== 'teacher'"
+              class="learner-teacher__list learner-teacher__task-rows"
               :class="{ 'learner-teacher__task-rows--status': isStatusHomeworkTab }"
             >
               <li
@@ -153,23 +168,24 @@
                 <article
                   v-else
                   :id="`learner-task-card-${entry.item.id}`"
-                  class="learner-teacher__card learner-teacher__task-row"
+                  class="learner-teacher__task-row teacher-homework-card teacher-task-row"
                   :class="[cardToneClass(entry.item), deadlineAccentClass(entry.item), { 'is-priority': isPriorityCard(entry.item, entry.index), 'is-attention': rowNeedsAttention(entry.item) }]"
                 >
-                  <div class="learner-teacher__task-row__main">
+                  <span class="teacher-task-row__icon" :class="pillClass(entry.item)" aria-hidden="true"><i class="bi" :class="homeworkFamilyIcon(entry.item)"></i></span>
+                  <div class="learner-teacher__task-row__main teacher-task-row__copy">
                     <div class="learner-teacher__task-row__head">
-                      <strong class="learner-teacher__task-row__title">{{ rangeLabel(entry.item) }}</strong>
+                      <strong class="learner-teacher__task-row__title teacher-task-row__title">{{ rangeLabel(entry.item) }}</strong>
                       <span class="learner-teacher__family" :class="`is-${homeworkFamily(entry.item)}`">
                         <i :class="homeworkFamilyIcon(entry.item)" aria-hidden="true"></i>
                         {{ homeworkFamilyLabel(entry.item) }}
                       </span>
                       <span
-                        v-if="showInlineRowStatus(entry.item)"
+                        v-if="cardStatusText(entry.item)"
                         class="learner-home__status learner-teacher__task-row__status"
                         :class="pillClass(entry.item)"
                       >{{ cardStatusText(entry.item) }}</span>
                     </div>
-                    <p class="learner-teacher__card-meta learner-teacher__task-row__meta">
+                    <p class="learner-teacher__card-meta learner-teacher__task-row__meta teacher-task-row__meta">
                       <span v-if="listContextLine(entry.item)">{{ listContextLine(entry.item) }}</span>
                       <span
                         v-if="cardMetaTail(entry.item).text"
@@ -193,50 +209,29 @@
                     </div>
                     <p v-if="taskFeedbackPreview(entry.item)" class="learner-teacher__feedback-preview">{{ taskFeedbackPreview(entry.item) }}</p>
                   </div>
-                  <div class="learner-teacher__task-row__actions">
-                    <span
-                      v-if="!showInlineRowStatus(entry.item)"
-                      class="learner-home__status learner-teacher__task-row__status learner-teacher__task-row__status--actions"
-                      :class="pillClass(entry.item)"
-                    >{{ cardStatusText(entry.item) }}</span>
-                    <div class="learner-teacher__task-row__cta-group">
-                      <component
-                        :is="primaryAction(entry.item)?.href ? 'a' : 'button'"
-                        v-if="primaryAction(entry.item)"
-                        class="dash-btn dash-btn--primary dash-btn--sm btn btn-primary btn-sm learner-teacher__task-row__cta-primary student-icon-btn"
-                        :class="{ 'is-disabled': savingId === entry.item.id && !primaryAction(entry.item)?.href }"
-                        :href="primaryAction(entry.item)?.href || undefined"
-                        :disabled="!primaryAction(entry.item)?.href && savingId === entry.item.id"
-                        :aria-label="primaryAction(entry.item).label"
-                        @click="!primaryAction(entry.item)?.href && onPrimaryAction(entry.item)"
-                      >
-                        <i class="bi" :class="primaryAction(entry.item).icon || 'bi-play-fill'" aria-hidden="true"></i>
-                        <span class="visually-hidden">{{ primaryAction(entry.item).label }}</span>
-                      </component>
-                      <a
-                        v-if="listenActionHref(entry.item)"
-                        class="dash-btn dash-btn--ghost dash-btn--sm btn btn-outline-secondary btn-sm learner-teacher__task-row__cta-listen student-icon-btn student-icon-btn--ghost"
-                        :href="listenActionHref(entry.item)"
-                        :aria-label="t('teacher.assignment_listen_repeat')"
-                      >
-                        <i class="bi bi-headphones" aria-hidden="true"></i>
-                        <span class="visually-hidden">{{ t('teacher.assignment_listen_repeat') }}</span>
-                      </a>
-                      <button
-                        v-if="showSecondaryDetailsAction(entry.item)"
-                        type="button"
-                        class="dash-btn dash-btn--ghost dash-btn--sm btn btn-outline-secondary btn-sm learner-teacher__task-row__cta-details student-icon-btn student-icon-btn--ghost"
-                        :aria-label="t('teacher.learner_assignments_details')"
-                        @click="openAssignmentDetail(entry.item)"
-                      >
-                        <i class="bi bi-card-text" aria-hidden="true"></i>
-                        <span class="visually-hidden">{{ t('teacher.learner_assignments_details') }}</span>
-                      </button>
-                    </div>
+                  <div class="learner-teacher__task-row__actions teacher-task-row__aside">
+                    <LearnerAssignmentActions :primary="primaryAction(entry.item)" :busy="savingId === entry.item.id" :listen-href="listenActionHref(entry.item) || ''" :show-details="showSecondaryDetailsAction(entry.item)" :icon-only="workspaceDesign === 'teacher' && mobileShell" @primary="onPrimaryAction(entry.item)" @details="openAssignmentDetail(entry.item)" />
                   </div>
                 </article>
               </li>
             </ul>
+            <div v-if="listItems.length && !mobileShell && workspaceDesign === 'teacher'" class="teacher-table-shell teacher-homework-table-shell">
+              <div class="table-responsive teacher-table-wrap" role="region" :aria-label="t('dashboard.jump_learning')" tabindex="0">
+                <table class="table align-middle mb-0 teacher-table teacher-table--homework" :aria-label="t('dashboard.jump_learning')">
+                  <colgroup><col class="teacher-homework-col teacher-homework-col--student"><col class="teacher-homework-col teacher-homework-col--task"><col class="teacher-homework-col teacher-homework-col--due"><col class="teacher-homework-col teacher-homework-col--status"><col class="teacher-homework-col teacher-homework-col--actions"></colgroup>
+                  <thead><tr><th scope="col">{{ t('teacher.teacher') }}</th><th scope="col">{{ t('dashboard.jump_learning') }}</th><th scope="col">{{ t('teacher.due') }}</th><th scope="col">{{ t('teacher.col_status') }}</th><th scope="col" class="text-end">{{ t('teacher.student_actions') }}</th></tr></thead>
+                  <tbody>
+                    <tr v-for="item in listItems" :key="item.id" :id="`learner-task-card-${item.id}`" class="teacher-table__row teacher-task-row" data-student-assignment-row>
+                      <td class="teacher-table__cell teacher-table__cell--name"><span class="teacher-table__name-block"><span class="teacher-table__avatar" aria-hidden="true">{{ teacherName(item).slice(0, 1) }}</span><span class="teacher-table__identity"><span class="teacher-table__name">{{ teacherName(item) || '—' }}</span><small class="teacher-meta">{{ classFact(item).className }}</small></span></span></td>
+                      <td class="teacher-table__cell teacher-homework-desc-cell"><div class="teacher-homework-desc-row"><button type="button" class="teacher-homework-desc teacher-task-row__open" @click="openAssignmentDetail(item)"><span class="teacher-homework-desc__line"><strong class="teacher-homework-desc__title">{{ rangeLabel(item) }}</strong><span class="teacher-homework-desc__dot" aria-hidden="true">·</span><span class="teacher-homework-desc__type">{{ homeworkFamilyLabel(item) }}</span></span></button></div><small v-if="progressLabel(item)" class="teacher-meta">{{ progressLabel(item) }}</small><p v-if="taskFeedbackPreview(item)" class="teacher-meta">{{ taskFeedbackPreview(item) }}</p></td>
+                      <td class="teacher-table__cell teacher-table__cell--meta"><span class="teacher-homework-due" :class="cardMetaTail(item).tone ? `is-${cardMetaTail(item).tone}` : ''">{{ cardMetaTail(item).text || dueValue(item) || '—' }}</span></td>
+                      <td class="teacher-table__cell teacher-table__cell--status"><span class="teacher-task-row__status" :class="pillClass(item)">{{ cardStatusText(item) }}</span></td>
+                      <td class="teacher-table__cell teacher-table__cell--actions"><LearnerAssignmentActions :primary="primaryAction(item)" :busy="savingId === item.id" :listen-href="listenActionHref(item) || ''" :show-details="showSecondaryDetailsAction(item)" @primary="onPrimaryAction(item)" @details="openAssignmentDetail(item)" /></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
             <div v-if="showViewAll" class="learner-teacher__footer">
               <button type="button" class="dash-text-link" :disabled="assignmentListLoading" @click="loadAssignmentPage(assignmentNextPage)">
                 {{ ldtp('teacher.learner_assignments_view_more', Math.min(listLimit, remainingCount), { n: Math.min(listLimit, remainingCount) }) }}
@@ -266,46 +261,17 @@
       :open="Boolean(detailItem)"
       :title="detailItem ? detailModalTitle(detailItem) : ''"
       :close-label="t('common.close')"
-      size="md"
-      class="learner-assignment-modal student-platform-modal"
+      size="lg"
+      compact
+      class="learner-assignment-modal student-platform-modal teacher-homework-detail teacher-task-detail-dialog"
       :class="{ 'is-rich': detailItem && detailIsRich(detailItem) }"
       data-testid="learner-assignment-detail-modal"
       @close="closeAssignmentDetail"
     >
+      <template v-if="detailItem" #pills><span class="teacher-homework-detail__student">{{ homeworkFamilyLabel(detailItem) }}</span><span class="teacher-badge" :class="pillClass(detailItem)">{{ cardStatusText(detailItem) }}</span></template>
       <template #default>
         <div v-if="detailItem" class="learner-assignment-modal__body student-homework-detail">
-          <StudentModalStatusHero
-            :family="homeworkFamily(detailItem)"
-            :icon="homeworkFamilyIcon(detailItem)"
-            :title="homeworkFamilyLabel(detailItem)"
-            :status="cardStatusText(detailItem)"
-            :phase="detailPhase(detailItem)"
-          />
-          <StudentModalFactGrid>
-            <StudentModalFact v-if="teacherName(detailItem)" :label="t('teacher.teacher')" :value="teacherName(detailItem)" />
-            <StudentModalFact v-if="classFact(detailItem).className" :label="t('dashboard.student_area_class')" :value="classFact(detailItem).className" />
-            <StudentModalFact v-if="classFact(detailItem).school" :label="t('ui.connections_teacher_institution')" :value="classFact(detailItem).school" />
-            <StudentModalFact
-              v-if="detailPhase(detailItem) === 'todo' || detailPhase(detailItem) === 'revision'"
-              :label="t('teacher.due')"
-              :value="dueValue(detailItem) || t('teacher.unavailable')"
-            />
-            <StudentModalFact
-              v-if="detailPhase(detailItem) === 'submitted' && displayDate(detailItem.student_submitted_at)"
-              :label="t('teacher.learner_submitted_on')"
-              :value="displayDate(detailItem.student_submitted_at)"
-            />
-            <StudentModalFact
-              v-if="detailPhase(detailItem) === 'completed' && completedWhen(detailItem)"
-              :label="t('dashboard.learning_status_completed')"
-              :value="completedWhen(detailItem)"
-            />
-            <StudentModalFact
-              v-if="progressLabel(detailItem)"
-              :label="attemptFactLabel(detailItem)"
-              :value="progressLabel(detailItem)"
-            />
-          </StudentModalFactGrid>
+          <TeacherTaskDetailBreakdown compact :recipient="detailItem" :format-when="displayDate" :meta="assignmentDetailFacts(detailItem)" :breakdown-id="`student-task-facts-${detailItem.id}`" />
           <div
             v-if="detailPhase(detailItem) !== 'completed' && showProgressBar(detailItem)"
             class="student-modal-meter"
@@ -416,10 +382,13 @@
             <button
               v-if="completionRecordingUrl(detailItem)"
               type="button"
-              class="btn btn-outline-secondary"
+              class="student-action btn btn-outline-secondary"
               @click="openAttemptPlayback(detailItem)"
+              :aria-label="t('teacher.learner_playback_listen')"
+              :title="t('teacher.learner_playback_listen')"
             >
-              {{ t('teacher.learner_playback_listen') }}
+              <i class="bi bi-headphones" aria-hidden="true"></i>
+              <span class="student-action__label">{{ t('teacher.learner_playback_listen') }}</span>
             </button>
             <LearnerCompletionMistakePanel
               v-if="completionLink(detailItem)?.opensMistakeDetails"
@@ -436,20 +405,26 @@
         <template v-if="detailItem && (listenActionHref(detailItem) || primaryAction(detailItem))" #footer>
           <a
             v-if="listenActionHref(detailItem)"
-            class="btn btn-outline-secondary"
+            class="student-action btn btn-outline-secondary"
             :href="listenActionHref(detailItem)"
+            :aria-label="t('teacher.assignment_listen_repeat')"
+            :title="t('teacher.assignment_listen_repeat')"
           >
-            {{ t('teacher.assignment_listen_repeat') }}
+            <i class="bi bi-headphones" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('teacher.assignment_listen_repeat') }}</span>
           </a>
           <component
             :is="primaryAction(detailItem)?.href ? 'a' : 'button'"
             v-if="primaryAction(detailItem) && primaryAction(detailItem).emit !== 'details'"
-            class="btn btn-primary"
+            class="student-action btn btn-primary"
             :href="primaryAction(detailItem)?.href || undefined"
             :disabled="!primaryAction(detailItem)?.href && savingId === detailItem.id"
             @click="!primaryAction(detailItem)?.href && onPrimaryAction(detailItem)"
+            :aria-label="primaryAction(detailItem).label"
+            :title="primaryAction(detailItem).label"
           >
-            {{ primaryAction(detailItem).label }}
+            <i class="bi" :class="primaryAction(detailItem).icon || 'bi-play'" aria-hidden="true"></i>
+            <span class="student-action__label">{{ primaryAction(detailItem).label }}</span>
           </component>
         </template>
     </TeacherDialog>
@@ -472,20 +447,15 @@
       :title="selectedSubmission?.title || ''"
       :eyebrow="selectedSubmission ? submissionModalEyebrow(selectedSubmission) : ''"
       :close-label="t('common.close')"
-      size="md"
-      class="learner-submission-modal student-platform-modal"
+      size="lg"
+      compact
+      class="learner-submission-modal student-platform-modal teacher-homework-detail teacher-task-detail-dialog"
       data-testid="learner-submission-modal"
       @close="closeSubmission"
     >
+      <template v-if="selectedSubmission" #pills><span class="teacher-homework-detail__student">{{ submissionBanner(selectedSubmission).title }}</span><span class="teacher-badge">{{ submissionBanner(selectedSubmission).subtitle }}</span></template>
       <template #default>
         <div v-if="selectedSubmission" class="learner-teacher__submission-detail student-homework-detail">
-          <StudentModalStatusHero
-            :family="submissionBanner(selectedSubmission).family"
-            :icon="submissionBanner(selectedSubmission).icon"
-            :title="submissionBanner(selectedSubmission).title"
-            :status="submissionBanner(selectedSubmission).subtitle"
-            phase="submitted"
-          />
           <TeacherPreviousPassageFeedback
             v-if="selectedSubmission.teacher_feedback"
             class="learner-assignment-modal__section"
@@ -495,34 +465,7 @@
             :collapsed="false"
             student-facing
           />
-          <StudentModalFactGrid>
-            <StudentModalFact
-              v-if="selectedSubmission.submitted_at"
-              :label="t('teacher.learner_submitted_on')"
-              :value="submissionWhen(selectedSubmission.submitted_at)"
-            />
-            <StudentModalFact :label="t('teacher.teacher')" :value="selectedSubmission.teacher_name || t('teacher.unavailable')" />
-            <StudentModalFact
-              v-if="submissionClassName(selectedSubmission)"
-              :label="t('dashboard.student_area_class')"
-              :value="submissionClassName(selectedSubmission)"
-            />
-            <StudentModalFact
-              v-if="submissionRangeLabel(selectedSubmission) !== selectedSubmission.title"
-              :label="t('teacher.learner_submission_range')"
-              :value="submissionRangeLabel(selectedSubmission)"
-            />
-            <StudentModalFact
-              :label="attemptFactLabel(submissionAssignmentRow(selectedSubmission))"
-              :value="submissionAttemptsLabel(selectedSubmission)"
-            />
-            <StudentModalFact
-              v-if="selectedSubmission.teacher_instructions"
-              wide
-              :label="t('teacher.assignment_instructions_label')"
-              :value="selectedSubmission.teacher_instructions"
-            />
-          </StudentModalFactGrid>
+          <TeacherTaskDetailBreakdown compact :recipient="submissionAssignmentRow(selectedSubmission) || {}" :format-when="displayDate" :meta="submissionDetailFacts(selectedSubmission)" breakdown-id="student-submission-facts" />
           <StudentModalCallout
             v-if="selectedSubmission.review_state !== 'approved' && selectedSubmission.review_state !== 'needs_correction'"
             tone="info"
@@ -547,9 +490,14 @@
       </template>
       <template v-if="selectedSubmission && submissionPracticeHref(selectedSubmission)" #footer>
           <a
-            class="btn btn-primary"
+            class="student-action btn btn-primary"
             :href="submissionPracticeHref(selectedSubmission)"
-          >{{ t('dashboard.learning_practise_again') }}</a>
+            :aria-label="t('dashboard.learning_practise_again')"
+            :title="t('dashboard.learning_practise_again')"
+          >
+            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('dashboard.learning_practise_again') }}</span>
+          </a>
       </template>
     </TeacherDialog>
 
@@ -594,6 +542,9 @@
 import './LearnerTeacherWorkspace.css'
 import './LearnerFeedbackModal.css'
 import '../dashboard/StudentPlatformModals.css'
+import LearnerAssignmentActions from './LearnerAssignmentActions.vue'
+import LearnerAssignmentRow from './LearnerAssignmentRow.vue'
+import TeacherTaskDetailBreakdown from './TeacherTaskDetailBreakdown.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { setModalScrollLock } from '../../utils/modalScrollLock.js'
 import TeacherDialog from './TeacherDialog.vue'
@@ -604,9 +555,6 @@ import {
   learnerAssignmentActivityCount,
   learnerSubmissionAttemptsSummary,
 } from '../../scripts/dashboard/learnerModalCopy.js'
-import StudentModalStatusHero from '../dashboard/studentModals/StudentModalStatusHero.vue'
-import StudentModalFactGrid from '../dashboard/studentModals/StudentModalFactGrid.vue'
-import StudentModalFact from '../dashboard/studentModals/StudentModalFact.vue'
 import StudentModalCallout from '../dashboard/studentModals/StudentModalCallout.vue'
 import StudentModalSection from '../dashboard/studentModals/StudentModalSection.vue'
 import {
@@ -683,6 +631,9 @@ const ACTIVE_STATUSES = new Set(['pending', 'in_progress', 'overdue', 'awaiting_
 export default {
   name: 'LearnerTeacherSection',
   components: {
+    LearnerAssignmentActions,
+    LearnerAssignmentRow,
+    TeacherTaskDetailBreakdown,
     DashIconButton,
     TeacherDialog,
     LearnerWordCorrections,
@@ -697,14 +648,12 @@ export default {
     TeacherMobileFilters,
     TeacherAudioFeedbackPlayer,
     TeacherPreviousPassageFeedback,
-    StudentModalStatusHero,
-    StudentModalFactGrid,
-    StudentModalFact,
     StudentModalCallout,
     StudentModalSection,
   },
   mixins: [i18nMixin, teacherViewportMixin],
   props: {
+    workspaceDesign: { type: String, default: '' },
     support: { type: Object, default: null },
     loading: { type: Boolean, default: false },
     error: { type: String, default: '' },
@@ -794,9 +743,7 @@ export default {
       return Array.isArray(this.learning?.word_corrections) ? this.learning.word_corrections : []
     },
     learnerLocale() {
-      return this.$i18n?.global?.locale?.value
-        || (typeof document !== 'undefined' ? document.documentElement.getAttribute('lang') : null)
-        || 'en'
+      return this.formatterLocale
     },
     showWeeklyProgress() {
       return !this.loading && this.weeklyProgressTotal > 0
@@ -1038,7 +985,8 @@ export default {
       })
     },
     listEmptyMessage() {
-      if (!this.assignments.length || this.listItems.length) return ''
+      if (this.listItems.length) return ''
+      if (this.assignmentSearch.trim()) return this.t('teacher.task_filter_empty')
       if (this.activeDueFilter !== 'all') return this.t('teacher.task_filter_empty')
       if (this.activeCategory !== 'all') return this.ldt('teacher.learner_assignments_empty_category')
       if (this.activeFilter === 'actionable' || this.activeFilter === 'todo') return this.ldt('teacher.learner_assignments_caught_up')
@@ -1144,6 +1092,39 @@ export default {
     }
   },
   methods: {
+    assignmentCard(row) {
+      return {
+        item: row, range: this.rangeLabel(row), family: this.homeworkFamilyLabel(row), icon: this.homeworkFamilyIcon(row),
+        status: this.cardStatusText(row), statusClass: this.pillClass(row), tone: this.cardToneClass(row),
+        context: this.listContextLine(row), due: this.cardMetaTail(row).text,
+        progress: this.showProgressBar(row) ? this.progressPercent(row) : null, progressLabel: this.progressLabel(row),
+        feedback: this.taskFeedbackPreview(row), primary: this.primaryAction(row), busy: this.savingId === row.id,
+        listenHref: this.listenActionHref(row) || '', showDetails: this.showSecondaryDetailsAction(row),
+      }
+    },
+    assignmentDetailFacts(row) {
+      const phase = this.detailPhase(row)
+      const context = this.classFact(row)
+      return [
+        { id: 'teacher', icon: 'bi-person', label: this.t('teacher.teacher'), value: this.teacherName(row) },
+        { id: 'class', icon: 'bi-people', label: this.t('dashboard.student_area_class'), value: context.className },
+        { id: 'school', icon: 'bi-building', label: this.t('ui.connections_teacher_institution'), value: context.school },
+        ...(['todo', 'revision'].includes(phase) ? [{ id: 'due', icon: 'bi-calendar-event', label: this.t('teacher.due'), value: this.dueValue(row) || this.t('teacher.unavailable') }] : []),
+        ...(phase === 'submitted' ? [{ id: 'submitted', icon: 'bi-send', label: this.t('teacher.learner_submitted_on'), value: this.displayDate(row.student_submitted_at) }] : []),
+        ...(phase === 'completed' ? [{ id: 'completed', icon: 'bi-check2-circle', label: this.t('dashboard.learning_status_completed'), value: this.completedWhen(row) }] : []),
+        { id: 'attempts', icon: 'bi-arrow-repeat', label: this.attemptFactLabel(row), value: this.progressLabel(row) },
+      ].filter(fact => fact.value)
+    },
+    submissionDetailFacts(row) {
+      return [
+        { id: 'submitted', icon: 'bi-send', label: this.t('teacher.learner_submitted_on'), value: this.submissionWhen(row.submitted_at) },
+        { id: 'teacher', icon: 'bi-person', label: this.t('teacher.teacher'), value: row.teacher_name || this.t('teacher.unavailable') },
+        { id: 'class', icon: 'bi-people', label: this.t('dashboard.student_area_class'), value: this.submissionClassName(row) },
+        ...(this.submissionRangeLabel(row) !== row.title ? [{ id: 'range', icon: 'bi-journal-bookmark', label: this.t('teacher.learner_submission_range'), value: this.submissionRangeLabel(row) }] : []),
+        { id: 'attempts', icon: 'bi-arrow-repeat', label: this.attemptFactLabel(this.submissionAssignmentRow(row)), value: this.submissionAttemptsLabel(row) },
+        { id: 'instructions', icon: 'bi-chat-left-text', label: this.t('teacher.assignment_instructions_label'), value: row.teacher_instructions },
+      ].filter(fact => fact.value)
+    },
     scheduleAssignmentSearch() {
       window.clearTimeout(this.assignmentSearchTimer)
       // Invalidate an in-flight response immediately, before the debounce ends.
@@ -1744,6 +1725,8 @@ export default {
       return this.displayDate(attempt?.completed_at)
     },
     cardStatusText(row) {
+      if (row?.status === 'cancelled') return this.t('teacher.task_state_cancelled')
+      if (row?.status === 'reassigned') return this.t('parent.homework_history_reassigned')
       if (this.isSubmitted(row)) return this.t('dashboard.learning_awaiting_teacher')
       if (this.isTeacherApproved(row)) return this.t('dashboard.learning_status_completed')
       const indicator = resolveHomeworkIndicator(row)
@@ -2084,25 +2067,24 @@ export default {
         || this.taskFeedbackUnread(row) > 0 || this.taskThreadUnread(row) > 0
     },
     showInlineRowStatus(row) {
-      if (this.isStatusHomeworkTab) return false
-      if (this.isSubmitted(row) || this.isTeacherApproved(row)) return false
       return true
     },
     primaryAction(row) {
+      if (['cancelled', 'reassigned'].includes(row?.status)) return null
       if (row?.teacher_access === false && !this.isTeacherApproved(row) && !this.isSubmitted(row)) return null
       if (this.isTeacherApproved(row)) {
         if (this.taskHasFeedback(row)) {
-          return { label: this.t('teacher.learner_view_feedback'), icon: 'bi-chat-quote', emit: 'details' }
+          return { label: this.t('teacher.learner_view_feedback'), icon: 'bi-chat-square-text', emit: 'details' }
         }
         if (!row?.href) return null
         return {
           label: this.t('dashboard.learning_practise_again'),
-          icon: 'bi-arrow-repeat',
+          icon: 'bi-arrow-counterclockwise',
           href: this.independentPracticeHref(row.href),
         }
       }
       if (this.isSubmitted(row)) {
-        return { label: this.t('teacher.view_submission'), icon: 'bi-eye', emit: 'details' }
+        return { label: this.t('teacher.view_submission'), icon: 'bi-file-earmark-text', emit: 'details' }
       }
       if (this.needsCorrection(row)) {
         if (this.canConfirm(row)) {
@@ -2112,7 +2094,7 @@ export default {
         return { label, icon: this.actionIcon(row), emit: 'start' }
       }
       if (this.canConfirm(row) && !this.isSubmitted(row)) {
-        return { label: this.t('teacher.learner_submit_homework'), icon: 'bi-check2-circle', emit: 'complete' }
+        return { label: this.t('teacher.learner_submit_homework'), icon: 'bi-send', emit: 'complete' }
       }
       const label = this.actionLabel(row)
       return { label, icon: this.actionIcon(row), emit: 'start' }
@@ -2174,7 +2156,7 @@ export default {
       return this.t('teacher.start')
     },
     actionIcon(row) {
-      return this.actionLabel(row) === this.t('common.continue') ? 'bi-arrow-repeat' : 'bi-play-fill'
+      return this.actionLabel(row) === this.t('common.continue') ? 'bi-play-circle' : 'bi-play'
     },
   },
 }

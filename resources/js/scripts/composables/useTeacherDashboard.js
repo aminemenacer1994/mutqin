@@ -2,6 +2,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { unwrapLocale } from '../../utils/i18nFormat.js'
 import { learningApi } from '../api/learning'
+import { recordTeacherActivity } from '../teacher/activity'
 import { classifyRequestFailure } from '../../utils/networkStatus'
 import { pushAppToast } from '../../utils/appToast'
 import {
@@ -149,6 +150,7 @@ export function useTeacherDashboard(authRef) {
     const teacherId = teacherUserId.value
     if (!teacherId) return
     recentStudentEntries.value = pushRecentStudent(teacherId, student)
+    void recordTeacherActivity('navigation')
   }
 
   function reconcileRecentStudents() {
@@ -402,6 +404,7 @@ export function useTeacherDashboard(authRef) {
     if (nextView === 'messages') maybeLoadAssignmentRoster(forceRefresh)
     if (nextView === 'plans') maybeLoadAssignmentRoster(forceRefresh)
     if (nextView === 'settings') maybeLoadTeacherGroups(forceRefresh)
+    if (changed && TEACHER_VIEWS.includes(nextView)) void recordTeacherActivity('navigation')
   }
 
   function openStudentsFromKpi(key) {
@@ -1366,6 +1369,7 @@ export function useTeacherDashboard(authRef) {
   })
 
   function onHistoryNavigation() {
+    void recordTeacherActivity('navigation')
     noteNavigation()
     profileRequestId += 1
     bootstrapFromUrl()

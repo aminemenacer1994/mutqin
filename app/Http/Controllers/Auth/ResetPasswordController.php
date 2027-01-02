@@ -110,6 +110,7 @@ class ResetPasswordController extends Controller
         event(new PasswordReset($user));
 
         $this->guard()->login($user);
+        $user->touchLastLogin();
 
         $request = request();
         if ($request->hasSession()) {

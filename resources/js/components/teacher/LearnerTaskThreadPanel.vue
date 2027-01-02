@@ -14,7 +14,16 @@
     <div v-if="confirmVoiceDiscard" class="learner-task-thread-modal__discard" role="alert">
       <p>{{ t('teacher.unsaved_changes') }}</p>
       <button ref="keepRecording" type="button" class="btn btn-outline-secondary btn-sm" @click="keepEditing">{{ t('teacher.keep_editing') }}</button>
-      <button type="button" class="btn btn-danger btn-sm" @click="discardAndClose">{{ t('teacher.discard_changes') }}</button>
+      <button
+        type="button"
+        class="student-action btn btn-danger btn-sm"
+        @click="discardAndClose"
+        :aria-label="t('teacher.discard_changes')"
+        :title="t('teacher.discard_changes')"
+      >
+        <i class="bi bi-trash3" aria-hidden="true"></i>
+        <span class="student-action__label">{{ t('teacher.discard_changes') }}</span>
+      </button>
     </div>
 
     <div class="learner-task-thread-modal__body">
@@ -25,8 +34,15 @@
           </span>
           <p>{{ correctionRequest.note }}</p>
         </div>
-        <a v-if="correctionRequest.href" class="btn btn-primary" :href="correctionRequest.href">
-          {{ t('teacher.practise_correction') }}
+        <a
+          v-if="correctionRequest.href"
+          class="student-action btn btn-primary"
+          :href="correctionRequest.href"
+          :aria-label="t('teacher.practise_correction')"
+          :title="t('teacher.practise_correction')"
+        >
+          <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+          <span class="student-action__label">{{ t('teacher.practise_correction') }}</span>
         </a>
       </section>
       <TeacherTaskConversation

@@ -1,0 +1,52 @@
+# Beta teachers dashboard
+
+Implemented 2027-01-02. Read-only page: `/admin/beta-teachers`; JSON: `/admin/beta-teachers/data`. Both reuse `auth` and `can:access-admin` and return private/no-store responses. Navigation links are in the existing admin dashboard, growth and beta analytics views. On non-local, non-test deployments outside the beta host, the page redirects to the configured beta host and the data endpoint refuses local data, avoiding accidental reporting of production teachers as beta teachers.
+
+## Roster limitation
+
+The authoritative invitation table was deliberately dropped by `2026_12_15_120000_drop_teacher_beta_invitations.php`; current beta access uses open teacher registration. Organisation/class/guardian invitations and waiting-list signups are not a verified beta cohort. No AGENTS.md was found in this repository or its parent instruction locations.
+
+The permitted fallback is explicit in the UI and response: registered teachers in the beta database, **not a verified invitation cohort**. Invited is null/unavailable. The unregistered filter explains why those records cannot be shown. Registration dates, account verification dates and the illustrative total of 40 are never used to infer invitations. There is one row per user, including teachers with both a primary teacher role and a teacher role relationship. No invitation identities were fabricated, imported or seeded.
+
+Minimal input to add a real cohort later: a verified list/export of invited email addresses; include accepted user IDs or original invitation-to-user relationships wherever available (essential for changed-email accounts). Names are optional. Include revocation/cohort membership information if some invitations should be excluded. Match acceptance IDs first, then normalized exact email only where needed, and deduplicate before counting. There is deliberately no speculative roster importer or new invitation system in this change. Invite deduplication tests are not applicable to the removed source; the fallback and duplicate account-role scoping are tested.
+
+## Data definitions
+
+- Registered: distinct non-deleted users with a primary or additional teacher role; registration is `users.created_at`, independent of email verification. Demo-marker users are excluded using existing teacher, organisation-network and platform demo markers. Sample classroom email suffixes are excluded too.
+- Students: distinct current students managed through the teacher's approved group membership in the teacher's organisation, with an approved student membership and current consent granted by that student. This mirrors `StudentAccessAuthorizer`, including configured anchor identities. Shared organisation alone never qualifies. Duplicate groups do not inflate counts. Revoked/archived/unconsented memberships, deleted users and known fixtures are excluded. This is the current manageable roster, not a lifetime import count.
+- Homework: distinct `teacher_assignments.id` owned by that teacher, with at least one non-cancelled recipient whose account is real and not soft-deleted. Multi-recipient work counts once. Demo feedback markers and sample/fixture recipients are excluded. Assignment-less planning drafts and assignments without eligible recipients do not count. Assignments and recipient records currently use hard deletion; fully cancelled/deleted work is excluded.
+- Added students / Assigned homework metrics: distinct teachers whose respective count is greater than zero, never sums of students or recipients. All four metrics are independent of search/filter/pagination.
+
+The directory uses correlated aggregate subqueries and EXISTS relationships: three SQL queries for a non-empty result (metrics, pagination count, page), independent of teacher count. Search is parameterized, case-normalized and escapes LIKE wildcards. Sort fields/directions, filters, search length and page are validated. Dates default to registration descending, use ID ascending as stable tie-break and keep null dates last in either direction. Pages contain 20 rows.
+
+## Login and activity
+
+Existing nullable `last_login_at` is retained. Password sign-in and registration already recorded successful authentication. Google now records after `Auth::login`; password-reset auto-login and supported demo-login now record too. No session refresh, page view or activity request calls the login updater. Login updates bypass model observers/general `updated_at` and fail without blocking authentication.
+
+The additive migration adds nullable `users.last_active_at`. Tracking begins only after this migration and the new client assets are applied; no claim is made that tracking has already started on a deployed environment. Existing rows remain null. There is no signup/login/updated-at backfill and no inference of historical inactivity.
+
+A first-party authenticated `POST /teacher/activity` records server time for the session user only. It accepts only an event (`navigation` or `interaction`) plus the normal CSRF token, with no client identity/time fields. The existing web CSRF middleware and per-authenticated-user throttle (12 requests/minute) apply. An atomic conditional SQL UPDATE allows one write per teacher per five minutes across tabs/workers, never overwrites a newer value, and leaves `updated_at`, notifications, model observers and audit history untouched. Only the latest timestamp is stored. The new field is hidden from generic User serialization.
+
+Client signals originate from foreground teacher dashboard/onboarding page loads, back/forward restores, supported teacher SPA section navigation, successful student-profile opening, and successful student creation, assignment creation/edit, submission/message/review and onboarding interactions. A marker rendered only for eligible teachers gates the client. Hidden/prerendered pages, idle tab activation, polling, prefetch, assets, health requests, login/session refresh, unsuccessful teaching mutations, jobs and webhooks do not send these signals. There is no heartbeat or timer-driven activity POST. Admin users and preview/impersonation session markers are rejected server-side; viewing this admin dashboard never updates teacher activity. Failed tracking requests/writes do not break teaching flows.
+
+This is sampled engagement, not time spent, completed-work evidence or live online status. Activity between permitted writes can be up to five minutes newer than the stored timestamp, and blocked/offline clients can leave gaps. Existing successful login history is preserved. Missing values display “Not tracked yet”; illustrative unregistered rows show “—”. Timestamps are stored as UTC and displayed using the app timezone (`config/app.php`, currently UTC) and current locale. Native disclosure controls expose exact timestamps by keyboard and tap, in both responsive layouts.
+
+## Files and operation
+
+- Directory: `app/Services/TeacherBeta/BetaTeacherDirectory.php`, `app/Http/Controllers/Admin/BetaTeachersController.php`, `resources/views/admin/beta-teachers.blade.php`, `resources/js/views/AdminBetaTeachers.vue`, `resources/js/components/admin/RecordedTime.vue`.
+- Tracking: `app/Services/TeacherBeta/TeacherActivity.php`, `app/Http/Controllers/Teacher/ActivityController.php`, `resources/js/scripts/teacher/activity.js`, teacher page markers, onboarding/composable/API hooks, User and auth controller changes.
+- Integration: `routes/web/app.php`, lazy registration in `resources/js/app.js`, links in the three existing admin views.
+- Migration: `database/migrations/2027_01_02_000001_add_last_active_at_to_users.php`.
+
+When adopting this change, apply `php artisan migrate` and build/serve the assets with the normal `npm run build` workflow. No live or local application database migration, deployment, email, commit or production data edit was performed here. PHP tests migrate only temporary test databases. The production build was run in an isolated temporary copy to preserve the workspace's existing generated assets and unrelated edits.
+
+## Verification
+
+- Focused PHP suite: **66 tests, 482 assertions passed** (directory, activity concurrency, beta admin navigation/access and password reset). Covers role/guest denial, unavailable roster, fixture/deleted exclusions, distinct scoped counts, duplicate roles/groups, server search/filter/sort/page, fixed query count, unknown history, login/activity independence, CSRF, rate limit, session identity, admin/preview/impersonation denial, failure resilience, stale writes and four concurrent workers producing one write.
+- Final dedicated directory/activity suite after date-sort coverage: **12 tests, 137 assertions passed**.
+- Existing Google sign-in test with explicit login/activity timestamp assertions: **1 test, 13 assertions passed**. Beta registration timestamp assertions also pass in the focused suite.
+- `node tests/js/teacher-activity.test.mjs`: passed. Exercises foreground/hidden/prerender states, idle/background exclusions, in-flight and five-minute throttling, failure recovery, real API method success/failure behavior.
+- Existing teacher navigation guard and workspace skeleton tests: passed.
+- `npm run lint:imports`: passed (673 files). Targeted Pint passed. The isolated production build and its postbuild theme CSS gate passed; build output reported the existing stale Browserslist data warning and large Memorisation source note.
+- `node tests/js/beta-teachers-responsive.cjs`: passed at **1440, 1024, 768, 390 and 320px**. Real component rendered with the production-built global stylesheet and isolated example.com fixture responses; no application data touched. Covers long names/emails, zero/unknown/unregistered states, date sorting, pagination, state preservation on resize, empty/loading/error states, no horizontal overflow, 44px controls and keyboard/tap exact timestamps. Desktop/mobile screenshots were captured and visually inspected. The surrounding preview header is a minimal harness; full deployed shell/browser integration and a physical touch device were not tested.
+- Broader PHP run: **74 of 77 passed; 3 existing failures**. `TeacherBetaManagementTest::test_beta_admin_api_lists_registered_teachers` expects a non-owner beta-analytics 200 but gets 404; two Google registration tests expect a teacher role outside beta, but current normalization uses individual. All three reproduced using the original HEAD User/auth classes, confirming the timestamp changes do not cause them. Their existing authorization/registration behavior was left unchanged.

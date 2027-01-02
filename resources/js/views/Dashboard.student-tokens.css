@@ -1,5 +1,6 @@
 /* Compatibility names for Student domain components. Teacher/Parent own the values. */
 .learner-workspace,
+.student-ui,
 .dash-modal-root.user-dashboard,
 .dash-drawer-root.user-dashboard,
 .dash-student-dialog-root.user-dashboard {

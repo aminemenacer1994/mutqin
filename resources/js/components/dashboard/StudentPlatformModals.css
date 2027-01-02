@@ -6,8 +6,8 @@
   font-family: var(--dash-font-sans, var(--teacher-font, inherit));
 }
 
-.teacher-dialog.student-platform-modal.learner-assignment-modal .modal-dialog,
-.teacher-dialog.student-platform-modal.learner-submission-modal .modal-dialog {
+.teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)).learner-assignment-modal .modal-dialog,
+.teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)).learner-submission-modal .modal-dialog {
   flex: 0 0 auto;
   width: min(23.5rem, calc(100vw - 2rem));
   max-width: min(23.5rem, calc(100vw - 2rem));
@@ -15,13 +15,13 @@
   max-height: min(92dvh, 44rem);
 }
 
-.teacher-dialog.student-platform-modal.learner-assignment-modal.is-rich .modal-dialog {
+.teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)).learner-assignment-modal.is-rich .modal-dialog {
   width: min(40rem, calc(100vw - 2rem));
   max-width: min(40rem, calc(100vw - 2rem));
 }
 
-.teacher-dialog.student-platform-modal.learner-assignment-modal .modal-content,
-.teacher-dialog.student-platform-modal.learner-submission-modal .modal-content {
+.teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)).learner-assignment-modal .modal-content,
+.teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)).learner-submission-modal .modal-content {
   flex: 0 1 auto;
   height: auto;
   max-height: min(92dvh, 44rem);
@@ -33,8 +33,8 @@
     0 8px 20px color-mix(in srgb, #1a1410 8%, transparent);
 }
 
-.teacher-dialog.student-platform-modal.learner-assignment-modal .modal-header,
-.teacher-dialog.student-platform-modal.learner-submission-modal .modal-header {
+.teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)).learner-assignment-modal .modal-header,
+.teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)).learner-submission-modal .modal-header {
   align-items: center !important;
   gap: 0.75rem;
   padding: 1.15rem 1.2rem 0.95rem !important;
@@ -42,8 +42,8 @@
   background: var(--teacher-surface, #fff);
 }
 
-.teacher-dialog.student-platform-modal.learner-assignment-modal .modal-title,
-.teacher-dialog.student-platform-modal.learner-submission-modal .modal-title {
+.teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)).learner-assignment-modal .modal-title,
+.teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)).learner-submission-modal .modal-title {
   font-size: 1.25rem;
   font-weight: 700;
   letter-spacing: -0.03em;
@@ -51,8 +51,8 @@
   color: var(--teacher-text, #1c1917);
 }
 
-.teacher-dialog.student-platform-modal.learner-assignment-modal .modal-header .btn-close,
-.teacher-dialog.student-platform-modal.learner-submission-modal .modal-header .btn-close {
+.teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)).learner-assignment-modal .modal-header .btn-close,
+.teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)).learner-submission-modal .modal-header .btn-close {
   width: 2rem;
   height: 2rem;
   margin: 0;
@@ -63,27 +63,27 @@
   transition: opacity 0.15s ease, background-color 0.15s ease;
 }
 
-.teacher-dialog.student-platform-modal.learner-assignment-modal .modal-header .btn-close:hover,
-.teacher-dialog.student-platform-modal.learner-assignment-modal .modal-header .btn-close:focus-visible,
-.teacher-dialog.student-platform-modal.learner-submission-modal .modal-header .btn-close:hover,
-.teacher-dialog.student-platform-modal.learner-submission-modal .modal-header .btn-close:focus-visible {
+.teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)).learner-assignment-modal .modal-header .btn-close:hover,
+.teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)).learner-assignment-modal .modal-header .btn-close:focus-visible,
+.teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)).learner-submission-modal .modal-header .btn-close:hover,
+.teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)).learner-submission-modal .modal-header .btn-close:focus-visible {
   opacity: 0.9;
   background-color: color-mix(in srgb, var(--teacher-panel-soft, #f6f1eb) 80%, transparent);
 }
 
-.teacher-dialog.student-platform-modal .modal-body {
+.teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)) .modal-body {
   flex: 1 1 auto;
   min-height: 0;
   padding: 1.2rem 1.3rem 1.35rem;
   background: color-mix(in srgb, var(--teacher-panel-soft, #f6f1eb) 32%, var(--teacher-surface, #fff));
 }
 
-.teacher-dialog.student-platform-modal.learner-assignment-modal .modal-body,
-.teacher-dialog.student-platform-modal.learner-submission-modal .modal-body {
+.teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)).learner-assignment-modal .modal-body,
+.teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)).learner-submission-modal .modal-body {
   padding: 1.2rem 1.3rem 1.35rem;
 }
 
-.teacher-dialog.student-platform-modal .modal-footer {
+.teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)) .modal-footer {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.55rem;
@@ -97,7 +97,7 @@
   box-shadow: 0 -6px 22px color-mix(in srgb, #1a1410 5%, transparent);
 }
 
-.teacher-dialog.student-platform-modal .modal-footer .btn {
+.teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)) .modal-footer .btn {
   width: 100%;
   min-width: 0;
   min-height: 2.65rem;
@@ -112,18 +112,18 @@
   line-height: 1.3;
 }
 
-.teacher-dialog.student-platform-modal .modal-footer .btn:only-child {
+.teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)) .modal-footer .btn:only-child {
   grid-column: 1 / -1;
 }
 
-.teacher-dialog.student-platform-modal .modal-footer .btn-primary {
+.teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)) .modal-footer .btn-primary {
   box-shadow:
     0 8px 18px color-mix(in srgb, var(--accent-strong, #7b5233) 32%, transparent),
     0 1px 0 color-mix(in srgb, #fff 22%, transparent) inset;
 }
 
-.teacher-dialog.student-platform-modal .modal-footer .btn-primary:hover,
-.teacher-dialog.student-platform-modal .modal-footer .btn-primary:focus-visible {
+.teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)) .modal-footer .btn-primary:hover,
+.teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)) .modal-footer .btn-primary:focus-visible {
   box-shadow:
     0 10px 22px color-mix(in srgb, var(--accent-strong, #7b5233) 38%, transparent),
     0 1px 0 color-mix(in srgb, #fff 24%, transparent) inset;
@@ -537,7 +537,7 @@
 .teacher-dialog.student-platform-modal .published-mushaf-colour-codes__item.is-other .published-mushaf-colour-codes__swatch { background: #5c6773; }
 
 /* Utility drawers keep their own width. */
-.teacher-dialog.student-platform-modal.learner-utility-drawer .modal-dialog {
+.teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)).learner-utility-drawer .modal-dialog {
   width: min(40rem, calc(100vw - 1.25rem));
   max-width: min(40rem, calc(100vw - 1.25rem));
 }
@@ -554,8 +554,8 @@
   font-weight: 600;
 }
 
-html[data-theme="dark"] .teacher-dialog.student-platform-modal.learner-assignment-modal .modal-content,
-html[data-theme="dark"] .teacher-dialog.student-platform-modal.learner-submission-modal .modal-content {
+html[data-theme="dark"] .teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)).learner-assignment-modal .modal-content,
+html[data-theme="dark"] .teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)).learner-submission-modal .modal-content {
   border-color: color-mix(in srgb, var(--teacher-line) 70%, transparent);
   box-shadow:
     0 28px 70px color-mix(in srgb, #000 48%, transparent),
@@ -578,7 +578,7 @@ html[data-theme="dark"] .teacher-dialog.student-platform-modal .student-modal-ca
   background: color-mix(in srgb, var(--warning-soft) 16%, var(--teacher-surface));
 }
 
-html[data-theme="dark"] .teacher-dialog.student-platform-modal .modal-body {
+html[data-theme="dark"] .teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)) .modal-body {
   background: color-mix(in srgb, var(--teacher-surface-soft, var(--surface-2)) 55%, var(--teacher-surface));
 }
 
@@ -594,8 +594,8 @@ html[data-theme="dark"] .teacher-dialog.student-platform-modal .published-mushaf
 }
 
 @media (max-width: 767.98px) {
-  .teacher-dialog.student-platform-modal.learner-assignment-modal .modal-dialog,
-  .teacher-dialog.student-platform-modal.learner-submission-modal .modal-dialog {
+  .teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)).learner-assignment-modal .modal-dialog,
+  .teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)).learner-submission-modal .modal-dialog {
     width: 100%;
     max-width: none;
     height: 100%;
@@ -603,13 +603,13 @@ html[data-theme="dark"] .teacher-dialog.student-platform-modal .published-mushaf
     margin: 0;
   }
 
-  .teacher-dialog.student-platform-modal.learner-assignment-modal.is-rich .modal-dialog {
+  .teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)).learner-assignment-modal.is-rich .modal-dialog {
     width: 100%;
     max-width: none;
   }
 
-  .teacher-dialog.student-platform-modal.learner-assignment-modal .modal-content,
-  .teacher-dialog.student-platform-modal.learner-submission-modal .modal-content {
+  .teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)).learner-assignment-modal .modal-content,
+  .teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)).learner-submission-modal .modal-content {
     height: 100%;
     max-height: 100dvh;
     border-radius: 0;
@@ -618,20 +618,20 @@ html[data-theme="dark"] .teacher-dialog.student-platform-modal .published-mushaf
     flex-direction: column;
   }
 
-  .teacher-dialog.student-platform-modal.learner-assignment-modal .modal-header,
-  .teacher-dialog.student-platform-modal.learner-submission-modal .modal-header {
+  .teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)).learner-assignment-modal .modal-header,
+  .teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)).learner-submission-modal .modal-header {
     flex: 0 0 auto;
     padding: max(1rem, env(safe-area-inset-top, 0px)) 1.25rem 0.95rem !important;
   }
 
-  .teacher-dialog.student-platform-modal .modal-body {
+  .teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)) .modal-body {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
     padding: 0.85rem 1.25rem 1.45rem !important;
   }
 
-  .teacher-dialog.student-platform-modal .modal-footer {
+  .teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)) .modal-footer {
     flex: 0 0 auto;
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -641,8 +641,8 @@ html[data-theme="dark"] .teacher-dialog.student-platform-modal .published-mushaf
     box-shadow: 0 -8px 24px color-mix(in srgb, #1a1410 7%, transparent);
   }
 
-  .teacher-dialog.student-platform-modal .modal-footer .btn,
-  .teacher-dialog.student-platform-modal .modal-footer .btn-primary {
+  .teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)) .modal-footer .btn,
+  .teacher-dialog.student-platform-modal:where(:not(body:has([data-workspace-design="teacher"]) *)) .modal-footer .btn-primary {
     width: 100% !important;
     flex: unset !important;
     order: unset !important;

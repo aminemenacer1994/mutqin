@@ -9,6 +9,8 @@ import { syncGlobalUserAvatars, wireGlobalUserAvatarImages } from './scripts/api
 import { setupI18n, setLocale, resolveEnMessage } from './i18n';
 import { i18nMixin } from './mixins/i18nMixin';
 import { initPwa } from './pwa';
+import { installTeacherActivity } from './scripts/teacher/activity';
+installTeacherActivity();
 import { initMobileSystem } from './scripts/mobile/mobileSystem';
 import { clearSharedMutqinBrowserResidue } from './utils/mutqinStorageKeys';
 import {
@@ -369,6 +371,10 @@ const AdminFeedback = lazyPage(
     () => import(/* webpackChunkName: "admin-feedback" */ './views/AdminFeedback.vue'),
     { feature: 'admin-feedback' }
 );
+const AdminBetaTeachers = lazyPage(
+    () => import(/* webpackChunkName: "admin-beta-teachers" */ './views/AdminBetaTeachers.vue'),
+    { feature: 'admin-beta-teachers' }
+);
 const AdminTeacherBeta = lazyPage(
     () => import(/* webpackChunkName: "admin-teacher-beta" */ './views/AdminTeacherBeta.vue'),
     { feature: 'admin-teacher-beta' }
@@ -559,6 +565,7 @@ async function bootstrapApp() {
         'admin-growth': AdminGrowth,
         'admin-feedback': AdminFeedback,
         'admin-teacher-beta': AdminTeacherBeta,
+        'admin-beta-teachers': AdminBetaTeachers,
         'referral-programme': ReferralProgramme,
         about: About,
         'about-us-page': AboutUsPage,

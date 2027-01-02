@@ -10,3 +10,8 @@
 @import '../js/views/progress-workspace.css';
 /* Student mobile overrides load last so clipped tabs and cards stay readable. */
 @import '../js/styles/student-mobile.css';
+/* Student-only composition and controls; keeps shared role primitives isolated. */
+@import '../js/views/Dashboard.student-workspace.scss';
+@import '../js/views/Dashboard.student-clarity.scss';
+@import '../js/views/Dashboard.student-learning-refresh.css';
+@import '../js/views/Dashboard.student-progress.scss';

@@ -53,6 +53,9 @@
 @endphp
 
 @section('content')
+    @if(app(\App\Services\TeacherBeta\TeacherActivity::class)->eligible(request()))
+        <span hidden data-teacher-activity-page></span>
+    @endif
 <div class="auth-page auth-page--compact">
     <div class="auth-panel teacher-onboarding">
         <header class="auth-greeting">

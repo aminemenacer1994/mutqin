@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { recordTeacherActivity } from '../teacher/activity'
 import { attachHttpErrorTracking } from '../observability/errorTracking'
 import { markTeacherSessionExpiredUi } from '../teacher/sessionExpiredUi'
 import { attachNetworkFailureEmitter } from '../../utils/networkStatus'
@@ -1143,6 +1144,7 @@ export const learningApi = {
       group_id: groupId || null,
       request_id: requestId || null,
     })
+    void recordTeacherActivity('interaction')
     return data
   },
   async getTeacherAttendance(params = {}) {
@@ -1572,6 +1574,7 @@ export const learningApi = {
   async createTeacherAssignment(payload, recordings = {}) {
     const body = buildTeacherAssignmentRequestBody(payload, recordings)
     const { data } = await http.post('/teacher/assignments', body)
+    void recordTeacherActivity('interaction')
     return data
   },
   async getTeacherAssignmentSchedule(id) {
@@ -1593,6 +1596,7 @@ export const learningApi = {
   async updateTeacherAssignment(id, payload, recordings = {}) {
     const body = buildTeacherAssignmentRequestBody(payload, recordings)
     const { data } = await http.put(`/teacher/assignments/${id}`, body)
+    void recordTeacherActivity('interaction')
     return data
   },
   async deleteTeacherAssignment(id) {
@@ -1608,24 +1612,28 @@ export const learningApi = {
       if (recording.durationMs) form.append('duration_ms', String(Math.round(recording.durationMs)))
     }
     const { data } = await http.post(`/teacher/assignment-recipients/${recipientId}/notes`, form)
+    void recordTeacherActivity('interaction')
     return data
   },
   async recordTeacherAssignmentSubmission(recipientId, file = null) {
     const form = new FormData()
     if (file) form.append('audio', file, file.name || 'recitation.webm')
     const { data } = await http.post(`/teacher/assignment-recipients/${recipientId}/submission`, form)
+    void recordTeacherActivity('interaction')
     return data
   },
   async approveTeacherAssignmentRecipient(recipientId, payload = {}) {
     const body = {}
     if (payload.student_progress) body.student_progress = payload.student_progress
     const { data } = await http.post(`/teacher/assignment-recipients/${recipientId}/approve`, body)
+    void recordTeacherActivity('interaction')
     return data
   },
   async requestTeacherAssignmentCorrection(recipientId, note = '', payload = {}) {
     const body = { note }
     if (payload.student_progress) body.student_progress = payload.student_progress
     const { data } = await http.post(`/teacher/assignment-recipients/${recipientId}/correction`, body)
+    void recordTeacherActivity('interaction')
     return data
   },
   async cancelTeacherAssignmentRecipient(recipientId, note = '') {

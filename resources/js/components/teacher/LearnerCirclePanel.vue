@@ -27,8 +27,15 @@
               :placeholder="t('ui.connections_join_code')"
               :disabled="busy"
             >
-            <button type="submit" class="dash-btn dash-btn--primary dash-btn--sm btn btn-primary btn-sm" :disabled="busy || !inviteCode.trim()">
-              {{ invitePreview ? t('ui.connections_continue') : t('ui.connections_join_code_action') }}
+            <button
+              type="submit"
+              class="student-action dash-btn dash-btn--primary dash-btn--sm btn btn-primary btn-sm"
+              :disabled="busy || !inviteCode.trim()"
+              :aria-label="invitePreview ? t('ui.connections_continue') : t('ui.connections_join_code_action')"
+              :title="invitePreview ? t('ui.connections_continue') : t('ui.connections_join_code_action')"
+            >
+              <i class="bi bi-arrow-right" aria-hidden="true"></i>
+              <span class="student-action__label">{{ invitePreview ? t('ui.connections_continue') : t('ui.connections_join_code_action') }}</span>
             </button>
           </div>
         </form>
@@ -51,16 +58,27 @@
           </dl>
           <p v-if="invitePreview.already_joined" class="alert alert-danger" role="alert">{{ t('ui.connections_already_joined') }}</p>
           <div class="learner-circle__actions learner-circle__actions--wrap">
-            <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm btn btn-outline-secondary btn-sm" :disabled="busy" @click="clearInvitePreview">
-              {{ t('ui.connections_invite_cancel') }}
+            <button
+              type="button"
+              class="student-action dash-btn dash-btn--ghost dash-btn--sm btn btn-outline-secondary btn-sm"
+              :disabled="busy"
+              @click="clearInvitePreview"
+              :aria-label="t('ui.connections_invite_cancel')"
+              :title="t('ui.connections_invite_cancel')"
+            >
+              <i class="bi bi-x-lg" aria-hidden="true"></i>
+              <span class="student-action__label">{{ t('ui.connections_invite_cancel') }}</span>
             </button>
             <button
               type="button"
-              class="dash-btn dash-btn--primary dash-btn--sm btn btn-primary btn-sm"
+              class="student-action dash-btn dash-btn--primary dash-btn--sm btn btn-primary btn-sm"
               :disabled="busy || invitePreview.already_joined"
               @click="confirmRedeem"
+              :aria-label="t('ui.connections_invite_confirm')"
+              :title="t('ui.connections_invite_confirm')"
             >
-              {{ t('ui.connections_invite_confirm') }}
+              <i class="bi bi-check2" aria-hidden="true"></i>
+              <span class="student-action__label">{{ t('ui.connections_invite_confirm') }}</span>
             </button>
           </div>
         </div>
@@ -79,8 +97,16 @@
         <ul class="learner-circle__list">
           <li v-for="membership in needsConsent" :key="membership.id" class="learner-circle__guardian">
             <strong>{{ displayClassName(membership.group?.name) }}</strong>
-            <button type="button" class="dash-btn dash-btn--primary dash-btn--sm btn btn-primary btn-sm" :disabled="busy" @click="grantConsent(membership.id)">
-              {{ t('ui.connections_continue') }}
+            <button
+              type="button"
+              class="student-action dash-btn dash-btn--primary dash-btn--sm btn btn-primary btn-sm"
+              :disabled="busy"
+              @click="grantConsent(membership.id)"
+              :aria-label="t('ui.connections_continue')"
+              :title="t('ui.connections_continue')"
+            >
+              <i class="bi bi-arrow-right" aria-hidden="true"></i>
+              <span class="student-action__label">{{ t('ui.connections_continue') }}</span>
             </button>
           </li>
         </ul>
@@ -97,15 +123,18 @@
             :aria-label="groupOrganisationLabel(group)"
           >
             <summary class="learner-circle__group-head">
+              <span class="learner-circle__group-icon" aria-hidden="true"><i class="bi bi-building"></i></span>
+              <div class="learner-circle__group-heading">
               <h4>{{ groupOrganisationLabel(group) }}</h4>
               <span v-if="isPrimaryGroup(group)" class="learner-circle__badge is-institution">{{ t('dashboard.student_settings_primary') }}</span>
               <span v-else-if="!group.independent" class="teacher-meta">{{ t('dashboard.student_settings_additional') }}</span>
+              </div>
               <i class="bi bi-chevron-down learner-circle__group-chevron" aria-hidden="true"></i>
             </summary>
+            <div v-if="group.classes.length" class="learner-circle__group-label">{{ t('dashboard.student_area_class') }}</div>
             <ul v-if="group.classes.length" class="learner-circle__list learner-circle__list--memberships learner-circle__classes">
               <li v-for="classRow in group.classes" :key="`class-${classRow.id}`" class="learner-circle__membership learner-circle__class-card">
                 <div class="learner-circle__copy">
-                  <span class="learner-circle__kicker">{{ t('dashboard.student_area_class') }}</span>
                   <strong>{{ classRow.name }}</strong>
                   <p class="teacher-meta">
                     <span class="learner-circle__badge" :class="membershipStatusClass(classRow.membership)">{{ membershipStatusLabel(classRow.membership) }}</span>
@@ -115,16 +144,19 @@
                 <button
                   v-if="classRow.canLeave"
                   type="button"
-                  class="btn btn-outline-secondary btn-sm"
+                  class="student-action btn btn-outline-secondary btn-sm"
                   :disabled="busy"
                   :title="t('ui.connections_membership_leave_impact')"
                   @click="leaveMembership(classRow.id)"
+                  :aria-label="t('ui.connections_membership_leave')"
                 >
-                  {{ t('ui.connections_membership_leave') }}
+                  <i class="bi bi-person-dash" aria-hidden="true"></i>
+                  <span class="student-action__label">{{ t('ui.connections_membership_leave') }}</span>
                 </button>
                 <span v-else-if="classRow.leaveRestricted" class="teacher-fact">{{ t('ui.connections_membership_leave_blocked') }}</span>
               </li>
             </ul>
+            <div v-if="group.teachers.length" class="learner-circle__group-label">{{ t('dashboard.circle_teachers_title') }}</div>
             <ul v-if="group.teachers.length" class="learner-circle__list learner-circle__teachers">
               <li v-for="teacher in group.teachers" :key="`teacher-${teacher.id}`" class="learner-circle__teacher">
                 <span class="learner-circle__avatar" aria-hidden="true">{{ personInitials(teacher.name) }}</span>
@@ -133,8 +165,16 @@
                   <p v-if="!teacher.can_message" class="teacher-meta">{{ t('dashboard.circle_message_blocked') }}</p>
                 </div>
                 <div class="learner-circle__actions">
-                  <button v-if="teacher.can_message" type="button" class="btn btn-outline-secondary btn-sm" @click="$emit('message', teacher.id)">
-                    {{ t('dashboard.circle_message') }}
+                  <button
+                    v-if="teacher.can_message"
+                    type="button"
+                    class="student-action btn btn-outline-secondary btn-sm"
+                    @click="$emit('message', teacher.id)"
+                    :aria-label="t('dashboard.circle_message')"
+                    :title="t('dashboard.circle_message')"
+                  >
+                    <i class="bi bi-chat-square-text" aria-hidden="true"></i>
+                    <span class="student-action__label">{{ t('dashboard.circle_message') }}</span>
                   </button>
                   <button v-if="showLearning" type="button" class="btn btn-outline-secondary btn-sm" @click="$emit('learning')">
                     {{ t('dashboard.jump_learning') }}
@@ -162,12 +202,14 @@
               <button
                 v-if="membership.can_leave"
                 type="button"
-                class="dash-btn dash-btn--ghost dash-btn--sm btn btn-outline-secondary btn-sm"
+                class="student-action dash-btn dash-btn--ghost dash-btn--sm btn btn-outline-secondary btn-sm"
                 :disabled="busy"
                 :title="t('ui.connections_membership_leave_impact')"
                 @click="leaveMembership(membership.id)"
+                :aria-label="t('ui.connections_membership_leave')"
               >
-                {{ t('ui.connections_membership_leave') }}
+                <i class="bi bi-person-dash" aria-hidden="true"></i>
+                <span class="student-action__label">{{ t('ui.connections_membership_leave') }}</span>
               </button>
               <span v-else-if="membership.leave_restricted" class="teacher-fact">{{ t('ui.connections_membership_leave_blocked') }}</span>
             </li>
@@ -190,11 +232,27 @@
               </p>
             </div>
             <div class="learner-circle__actions">
-              <button v-if="teacher.can_message" type="button" class="dash-btn dash-btn--ghost dash-btn--sm btn btn-outline-secondary btn-sm" @click="$emit('message', teacher.id)">
-                {{ t('dashboard.circle_message') }}
+              <button
+                v-if="teacher.can_message"
+                type="button"
+                class="student-action dash-btn dash-btn--ghost dash-btn--sm btn btn-outline-secondary btn-sm"
+                @click="$emit('message', teacher.id)"
+                :aria-label="t('dashboard.circle_message')"
+                :title="t('dashboard.circle_message')"
+              >
+                <i class="bi bi-chat-square-text" aria-hidden="true"></i>
+                <span class="student-action__label">{{ t('dashboard.circle_message') }}</span>
               </button>
-              <button v-if="showLearning" type="button" class="dash-btn dash-btn--ghost dash-btn--sm btn btn-outline-secondary btn-sm" @click="$emit('learning')">
-                {{ t('dashboard.circle_open_learning') }}
+              <button
+                v-if="showLearning"
+                type="button"
+                class="student-action dash-btn dash-btn--ghost dash-btn--sm btn btn-outline-secondary btn-sm"
+                @click="$emit('learning')"
+                :aria-label="t('dashboard.circle_open_learning')"
+                :title="t('dashboard.circle_open_learning')"
+              >
+                <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                <span class="student-action__label">{{ t('dashboard.circle_open_learning') }}</span>
               </button>
             </div>
           </li>
@@ -214,11 +272,27 @@
                 </p>
               </div>
               <span class="learner-circle__actions">
-                <button type="button" class="dash-btn dash-btn--secondary dash-btn--sm btn btn-outline-secondary btn-sm" :disabled="busy" @click="rejectGuardian(guardian.id)">
-                  {{ t('ui.connections_reject_guardian') }}
+                <button
+                  type="button"
+                  class="student-action dash-btn dash-btn--secondary dash-btn--sm btn btn-outline-secondary btn-sm"
+                  :disabled="busy"
+                  @click="rejectGuardian(guardian.id)"
+                  :aria-label="t('ui.connections_reject_guardian')"
+                  :title="t('ui.connections_reject_guardian')"
+                >
+                  <i class="bi bi-x-lg" aria-hidden="true"></i>
+                  <span class="student-action__label">{{ t('ui.connections_reject_guardian') }}</span>
                 </button>
-                <button type="button" class="dash-btn dash-btn--primary dash-btn--sm btn btn-primary btn-sm" :disabled="busy" @click="approveGuardian(guardian.id)">
-                  {{ t('ui.connections_approve_guardian') }}
+                <button
+                  type="button"
+                  class="student-action dash-btn dash-btn--primary dash-btn--sm btn btn-primary btn-sm"
+                  :disabled="busy"
+                  @click="approveGuardian(guardian.id)"
+                  :aria-label="t('ui.connections_approve_guardian')"
+                  :title="t('ui.connections_approve_guardian')"
+                >
+                  <i class="bi bi-check2" aria-hidden="true"></i>
+                  <span class="student-action__label">{{ t('ui.connections_approve_guardian') }}</span>
                 </button>
               </span>
             </li>
@@ -247,8 +321,16 @@
       </template>
 
       <p v-if="compact" class="learner-circle__compact-meta teacher-meta">{{ compactSummary }}</p>
-      <button v-if="compact" type="button" class="dash-btn dash-btn--secondary dash-btn--sm btn btn-outline-secondary btn-sm" @click="$emit('open-settings')">
-        {{ t('ui.connections_settings_manage') }}
+      <button
+        v-if="compact"
+        type="button"
+        class="student-action dash-btn dash-btn--secondary dash-btn--sm btn btn-outline-secondary btn-sm"
+        @click="$emit('open-settings')"
+        :aria-label="t('ui.connections_settings_manage')"
+        :title="t('ui.connections_settings_manage')"
+      >
+        <i class="bi bi-person-plus" aria-hidden="true"></i>
+        <span class="student-action__label">{{ t('ui.connections_settings_manage') }}</span>
       </button>
     </div>
   </section>

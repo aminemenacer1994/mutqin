@@ -174,10 +174,10 @@ class GoogleAuthController extends Controller
 
         app(SuperAdminProvisioner::class)->provisionExisting();
         $user->refresh();
-        $user->touchLastLogin();
         AdminDashboardService::invalidateCaches();
 
         Auth::login($user, true);
+        $user->touchLastLogin();
         request()->session()->regenerate();
         if ($user instanceof User && (! is_string($user->theme) || $user->theme === '')) {
             $user->forceFill(['theme' => Theme::DEFAULT_PREFERENCE])->save();

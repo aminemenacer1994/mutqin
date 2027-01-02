@@ -8779,6 +8779,13 @@
                                 <i class="bi bi-chevron-right nav-link-chevron d-lg-none" aria-hidden="true"></i>
                             </a>
                             @endif
+                            @if (Auth::user()->isStudent() && ! $onParentWorkspace)
+                            <a class="nav-link nav-link-dashboard {{ request()->routeIs('dashboard', 'progress.dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}" data-tour="nav-student-dashboard" @if(request()->routeIs('dashboard', 'progress.dashboard')) aria-current="page" @endif>
+                                <i class="bi bi-speedometer2 nav-link-icon" aria-hidden="true"></i>
+                                <span class="nav-link-copy"><strong>{{ __('admin.dashboard') }}</strong><small class="d-lg-none">{{ __('ui.nav_dashboard_sub') }}</small></span>
+                                <i class="bi bi-chevron-right nav-link-chevron d-lg-none" aria-hidden="true"></i>
+                            </a>
+                            @endif
                             @if (! $teacherBetaEnforced && \App\Support\ParentFeatures::enabled() && Auth::user()->isParent())
                             <a class="nav-link nav-link-dashboard {{ request()->routeIs('parent.dashboard') ? 'active' : '' }}" href="{{ route('parent.dashboard') }}" data-tour="nav-parent-dashboard">
                                 <i class="bi bi-people nav-link-icon" aria-hidden="true"></i>
@@ -13918,7 +13925,9 @@ body.session-analysis-modal-open {
         || line.classList.contains('madani-line--basmala')
         || line.classList.contains('madani-line--surah_name')) return
       line.style.setProperty('display', 'flex', 'important')
-      line.style.setProperty('flex-wrap', 'nowrap', 'important')
+      // Student reading keeps whole words visible at the readable font floor.
+      var studentPhone = (window.innerWidth || 0) < 768 && line.classList.contains('qpc-madani-line--ayah') && line.closest('.student-practice-ui')
+      line.style.setProperty('flex-wrap', studentPhone ? 'wrap' : 'nowrap', 'important')
       line.style.setProperty('white-space', 'nowrap', 'important')
       var mobile = (window.innerWidth || 0) < 768
       if (!mobile) {

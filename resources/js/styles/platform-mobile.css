@@ -2,13 +2,13 @@
    Teacher rules stay in teacher-mobile.css; this file closes gaps for the other shells. */
 
 @media (max-width: 991.98px) {
-  :is([data-platform-shell="student"], [data-platform-shell="parent"]) {
+  :is([data-platform-shell="student"]:not([data-workspace-design="teacher"]), [data-platform-shell="parent"]) {
     --teacher-gap: 12px;
     --teacher-panel-pad: 16px;
   }
 
-  :is([data-platform-shell="student"], [data-platform-shell="parent"]) .teacher-dashboard__shell.container,
-  :is([data-platform-shell="student"], [data-platform-shell="parent"]).teacher-dashboard .teacher-dashboard__shell.container {
+  :is([data-platform-shell="student"]:not([data-workspace-design="teacher"]), [data-platform-shell="parent"]) .teacher-dashboard__shell.container,
+  :is([data-platform-shell="student"]:not([data-workspace-design="teacher"]), [data-platform-shell="parent"]).teacher-dashboard .teacher-dashboard__shell.container {
     width: 100%;
     max-width: 100%;
     min-width: 0;
@@ -16,7 +16,7 @@
     box-sizing: border-box;
   }
 
-  :is([data-platform-shell="student"], [data-platform-shell="parent"]) :is(
+  :is([data-platform-shell="student"]:not([data-workspace-design="teacher"]), [data-platform-shell="parent"]) :is(
     .teacher-dashboard__main,
     .teacher-view-stage,
     .teacher-stack,
@@ -28,13 +28,13 @@
     max-width: 100%;
   }
 
-  :is([data-platform-shell="student"], [data-platform-shell="parent"]) :is(.form-control, .form-select, textarea) {
+  :is([data-platform-shell="student"]:not([data-workspace-design="teacher"]), [data-platform-shell="parent"]) :is(.form-control, .form-select, textarea) {
     min-height: 44px;
     font-size: 16px !important;
   }
 
-  :is([data-platform-shell="student"], [data-platform-shell="parent"]) .teacher-page-header,
-  :is([data-platform-shell="student"], [data-platform-shell="parent"]) .teacher-hero__row {
+  :is([data-platform-shell="student"]:not([data-workspace-design="teacher"]), [data-platform-shell="parent"]) .teacher-page-header,
+  :is([data-platform-shell="student"]:not([data-workspace-design="teacher"]), [data-platform-shell="parent"]) .teacher-hero__row {
     display: flex !important;
     flex-direction: column !important;
     align-items: stretch !important;
@@ -43,7 +43,7 @@
     min-width: 0;
   }
 
-  :is([data-platform-shell="student"], [data-platform-shell="parent"]) :is(
+  :is([data-platform-shell="student"]:not([data-workspace-design="teacher"]), [data-platform-shell="parent"]) :is(
     .teacher-page-header__aside,
     .teacher-hero__actions,
     .parent-filters,
@@ -56,7 +56,7 @@
     gap: 8px;
   }
 
-  :is([data-platform-shell="student"], [data-platform-shell="parent"]) :is(
+  :is([data-platform-shell="student"]:not([data-workspace-design="teacher"]), [data-platform-shell="parent"]) :is(
     .teacher-page-header__aside,
     .teacher-hero__actions
   ) .btn {
@@ -81,21 +81,21 @@
     min-width: min(100%, 10rem);
   }
 
-  :is([data-platform-shell="student"], [data-platform-shell="parent"]) .teacher-nav-shell--mobile {
+  :is([data-platform-shell="student"]:not([data-workspace-design="teacher"]), [data-platform-shell="parent"]) .teacher-nav-shell--mobile {
     padding-bottom: max(6px, env(safe-area-inset-bottom));
   }
 
-  :is([data-platform-shell="student"], [data-platform-shell="parent"]) .teacher-nav-shell--mobile .teacher-nav__link {
+  :is([data-platform-shell="student"]:not([data-workspace-design="teacher"]), [data-platform-shell="parent"]) .teacher-nav-shell--mobile .teacher-nav__link {
     min-height: 52px;
   }
 
-  body:has([data-platform-shell="student"]) .teacher-dialog--full-mobile,
+  body:has([data-platform-shell="student"]:not([data-workspace-design="teacher"])) .teacher-dialog--full-mobile,
   body:has([data-platform-shell="parent"]) .teacher-dialog--full-mobile {
     padding: 0 !important;
     height: 100dvh;
   }
 
-  body:has([data-platform-shell="student"]) .teacher-dialog--full-mobile > .modal-dialog,
+  body:has([data-platform-shell="student"]:not([data-workspace-design="teacher"])) .teacher-dialog--full-mobile > .modal-dialog,
   body:has([data-platform-shell="parent"]) .teacher-dialog--full-mobile > .modal-dialog {
     width: 100%;
     max-width: none;
@@ -105,7 +105,7 @@
     padding: 0;
   }
 
-  body:has([data-platform-shell="student"]) .teacher-dialog--full-mobile .modal-content,
+  body:has([data-platform-shell="student"]:not([data-workspace-design="teacher"])) .teacher-dialog--full-mobile .modal-content,
   body:has([data-platform-shell="parent"]) .teacher-dialog--full-mobile .modal-content {
     width: 100%;
     height: 100%;
@@ -116,13 +116,13 @@
     border-radius: 0 !important;
   }
 
-  body:has([data-platform-shell="student"]) .teacher-dialog--full-mobile .modal-header,
+  body:has([data-platform-shell="student"]:not([data-workspace-design="teacher"])) .teacher-dialog--full-mobile .modal-header,
   body:has([data-platform-shell="parent"]) .teacher-dialog--full-mobile .modal-header {
     flex: 0 0 auto;
     padding: max(12px, env(safe-area-inset-top)) 16px 12px;
   }
 
-  body:has([data-platform-shell="student"]) .teacher-dialog--full-mobile .modal-body,
+  body:has([data-platform-shell="student"]:not([data-workspace-design="teacher"])) .teacher-dialog--full-mobile .modal-body,
   body:has([data-platform-shell="parent"]) .teacher-dialog--full-mobile .modal-body {
     flex: 1 1 auto;
     min-height: 0;
@@ -131,27 +131,27 @@
     padding: 16px;
   }
 
-  body:has([data-platform-shell="student"]) .teacher-dialog--full-mobile .modal-footer,
+  body:has([data-platform-shell="student"]:not([data-workspace-design="teacher"])) .teacher-dialog--full-mobile .modal-footer,
   body:has([data-platform-shell="parent"]) .teacher-dialog--full-mobile .modal-footer {
     flex: 0 0 auto;
     padding: 12px 16px max(12px, env(safe-area-inset-bottom));
   }
 
-  body:has([data-platform-shell="student"]) .teacher-dialog:not(.teacher-dialog--full-mobile),
+  body:has([data-platform-shell="student"]:not([data-workspace-design="teacher"])) .teacher-dialog:not(.teacher-dialog--full-mobile),
   body:has([data-platform-shell="parent"]) .teacher-dialog:not(.teacher-dialog--full-mobile) {
     display: flex !important;
     align-items: center;
     padding: 16px !important;
   }
 
-  body:has([data-platform-shell="student"]) .teacher-dialog:not(.teacher-dialog--full-mobile) .modal-dialog,
+  body:has([data-platform-shell="student"]:not([data-workspace-design="teacher"])) .teacher-dialog:not(.teacher-dialog--full-mobile) .modal-dialog,
   body:has([data-platform-shell="parent"]) .teacher-dialog:not(.teacher-dialog--full-mobile) .modal-dialog {
     width: min(100%, 440px) !important;
     max-height: calc(100dvh - 32px) !important;
     margin: auto !important;
   }
 
-  body:has([data-platform-shell="student"]) .teacher-dialog .modal-footer,
+  body:has([data-platform-shell="student"]:not([data-workspace-design="teacher"])) .teacher-dialog .modal-footer,
   body:has([data-platform-shell="parent"]) .teacher-dialog .modal-footer {
     display: flex !important;
     flex-direction: row !important;
@@ -160,7 +160,7 @@
     padding: 12px 16px calc(16px + env(safe-area-inset-bottom)) !important;
   }
 
-  body:has([data-platform-shell="student"]) .teacher-dialog .modal-footer .btn-primary,
+  body:has([data-platform-shell="student"]:not([data-workspace-design="teacher"])) .teacher-dialog .modal-footer .btn-primary,
   body:has([data-platform-shell="parent"]) .teacher-dialog .modal-footer .btn-primary {
     flex: 1 1 100% !important;
     order: 1;
@@ -174,7 +174,7 @@
 }
 
 @media (max-width: 767.98px) {
-  :is([data-platform-shell="student"], [data-platform-shell="parent"]).user-dashboard.teacher-dashboard {
+  :is([data-platform-shell="student"]:not([data-workspace-design="teacher"]), [data-platform-shell="parent"]).user-dashboard.teacher-dashboard {
     padding-bottom: calc(var(--teacher-mobile-nav-offset, 5.75rem) + 36px) !important;
   }
 
@@ -185,7 +185,7 @@
 }
 
 @media (max-width: 374.98px) {
-  :is([data-platform-shell="student"], [data-platform-shell="parent"]) .teacher-nav-shell--mobile .teacher-nav__label {
+  :is([data-platform-shell="student"]:not([data-workspace-design="teacher"]), [data-platform-shell="parent"]) .teacher-nav-shell--mobile .teacher-nav__label {
     font-size: 0.625rem;
   }
 }

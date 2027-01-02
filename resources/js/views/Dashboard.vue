@@ -1,12 +1,13 @@
 <template>
-  <main
-    id="mainContent"
-    class="user-dashboard learner-workspace teacher-dashboard"
+  <section
+    id="studentWorkspace"
+    class="user-dashboard teacher-dashboard"
     :class="[
-      { 'is-individual-experience': !studentPlatform },
+      { 'is-individual-experience': !studentPlatform, 'student-ui': studentPlatform, 'learner-workspace': !studentPlatform },
       teacherViewport === 'mobile' ? 'teacher-dashboard--mobile' : 'teacher-dashboard--desktop',
     ]"
     data-platform-shell="student"
+    :data-workspace-design="studentPlatform ? 'teacher' : undefined"
     :data-teacher-viewport="teacherViewport"
     :style="{ '--learner-header-height': `${learnerHeaderHeight}px` }"
     tabindex="-1"
@@ -53,11 +54,20 @@
         <div class="teacher-dashboard__main dash-reveal" data-mobile-ptr-root style="--dash-delay: 80ms">
 
         <div v-if="studentPlatform" v-show="studentPane === 'home'" class="dash-pane dash-home-pane teacher-view-stage">
-        <header id="dash-home" class="teacher-hero learner-home__header" tabindex="-1">
+        <header id="dash-home" class="teacher-hero learner-home__header" :class="teacherViewport === 'mobile' ? 'teacher-hero--mobile' : 'teacher-hero--desktop'" tabindex="-1">
           <div class="teacher-hero__row">
-          <div class="teacher-hero__copy">
-            <h1 class="teacher-hero__title">{{ greetingText }}</h1>
-            <p v-if="homeWelcomeContext" class="teacher-meta">{{ homeWelcomeContext }}</p>
+          <div class="teacher-hero__identity">
+            <span class="teacher-hero__mark" aria-hidden="true"><i class="bi bi-mortarboard"></i></span>
+            <div class="teacher-hero__copy">
+              <h1 class="teacher-hero__title">{{ greetingText }}</h1>
+              <p v-if="homeWelcomeContext" class="teacher-meta">{{ homeWelcomeContext }}</p>
+            </div>
+          </div>
+          <div class="teacher-hero__actions">
+            <button type="button" class="btn btn-primary student-action" :aria-label="t('dashboard.home_all_tasks')" :title="t('dashboard.home_all_tasks')" @click="openStudentNav('learning')">
+              <i class="bi bi-journal-check" aria-hidden="true"></i>
+              <span class="student-action__label">{{ t('dashboard.home_all_tasks') }}</span>
+            </button>
           </div>
           </div>
         </header>
@@ -74,34 +84,35 @@
           :action-label="t('ui.connections_settings_manage')"
         />
 
-        <div class="learner-home__stack">
+        <div class="learner-home__stack teacher-stack teacher-overview" :class="teacherViewport === 'mobile' ? 'teacher-overview--mobile' : 'teacher-overview--desktop'">
+          <TeacherKpiGrid v-if="showHomeStats && teacherViewport !== 'mobile'" class="student-home-metrics" :cards="homeStatCards" compact selectable @select="openHomeMetric" />
           <section
             v-if="showHomeNextAction"
-            class="learner-home__next-action"
+            class="teacher-pane teacher-pane--flat teacher-overview-queue learner-home__next-action"
             data-testid="dashboard-home-next-action"
             data-sandbox-tour="student-assignments"
             :aria-labelledby="homeNextActionTitleId"
           >
-            <p :id="homeNextActionTitleId" class="learner-home__next-action-eyebrow">{{ t('dashboard.home_next_action') }}</p>
+            <header class="teacher-pane__head"><h2 :id="homeNextActionTitleId" class="teacher-pane__title">{{ t('dashboard.home_next_action') }}</h2></header>
             <div
-              class="learner-home__next-action-body"
+              class="teacher-pane__body learner-home__next-action-body"
               :class="{ 'learner-home__next-action-body--feedback': homeNextAction.kind === 'feedback' }"
             >
               <div class="learner-home__task-head">
-                <span class="learner-home__task-icon" aria-hidden="true">
+                <span class="teacher-task-row__icon learner-home__task-icon" aria-hidden="true">
                   <i
                     class="bi"
                     :class="homeNextAction.kind === 'feedback' ? 'bi-chat-left-text' : (homeNextAction.row.assignment?.kind === 'ai_recite' ? 'bi-mic' : 'bi-book')"
                   ></i>
                 </span>
-                <div class="learner-home__task-copy">
-                  <h2>
+                <div class="teacher-task-row__copy learner-home__task-copy">
+                  <h3 class="teacher-task-row__student">
                     {{
                       homeNextAction.kind === 'feedback'
                         ? homeAttentionFeedbackTitle(homeNextAction.row)
                         : assignmentRangeLabel(homeNextAction.row)
                     }}
-                  </h2>
+                  </h3>
                   <p v-if="homeNextAction.kind === 'assignment'">{{ assignmentNextActionMeta(homeNextAction.row) }}</p>
                   <p v-else class="learner-home__feedback-preview">{{ homeAttentionFeedbackPreview(homeNextAction.row) }}</p>
                 </div>
@@ -124,16 +135,16 @@
                 class="teacher-meta"
                 :datetime="homeNextAction.row.created_at"
               >{{ formatLearnerFeedbackWhen(homeNextAction.row.created_at) }}</time>
-              <button
+              <button :aria-busy="Boolean(assignmentSavingId)"
                 v-if="homeNextAction.kind === 'assignment'"
                 type="button"
-                class="btn dash-btn dash-btn--primary learner-home__next-action-cta btn-primary learner-home__next-action-cta--icon"
+                class="student-action btn dash-btn dash-btn--primary learner-home__next-action-cta btn-primary learner-home__next-action-cta--icon"
                 :disabled="Boolean(assignmentSavingId)"
                 :aria-label="assignmentSavingId === homeNextAction.row.id ? t('teacher.loading') : assignmentActionLabel(homeNextAction.row)"
                 @click="taskReadyToSubmit(homeNextAction.row) ? promptSupportAssignmentCompletion(homeNextAction.row) : startSupportAssignment(homeNextAction.row)"
               >
                 <i class="bi" :class="assignmentActionIcon(homeNextAction.row)" aria-hidden="true"></i>
-                <span>{{
+                <span class="student-action__label">{{
                   assignmentSavingId === homeNextAction.row.id
                     ? t('teacher.loading')
                     : assignmentActionLabel(homeNextAction.row)
@@ -142,10 +153,13 @@
               <button
                 v-else
                 type="button"
-                class="btn dash-btn dash-btn--primary learner-home__next-action-cta btn-primary"
+                class="student-action btn dash-btn dash-btn--primary learner-home__next-action-cta btn-primary"
                 @click="openHomeFeedback"
+                :aria-label="t('dashboard.home_open_feedback')"
+                :title="t('dashboard.home_open_feedback')"
               >
-                {{ t('dashboard.home_open_feedback') }}
+                <i class="bi bi-chat-square-text" aria-hidden="true"></i>
+                <span class="student-action__label">{{ t('dashboard.home_open_feedback') }}</span>
               </button>
             </div>
           </section>
@@ -173,18 +187,27 @@
 
           <section
             v-if="showHomeAttentionSection"
-            class="teacher-pane learner-home__today"
+            class="teacher-pane teacher-pane--flat teacher-overview-queue learner-home__today"
             aria-labelledby="learner-home-today"
           >
             <header class="teacher-pane__head learner-home__section-head">
               <div class="teacher-pane__titles">
                 <h2 id="learner-home-today" class="teacher-pane__title">{{ t('dashboard.home_attention') }}</h2>
               </div>
-              <button type="button" class="btn btn-link dash-text-link" @click="openDashPane({ pane: 'learning' })">{{ t('dashboard.home_all_tasks') }}</button>
+              <button
+                type="button"
+                class="student-action btn btn-link dash-text-link"
+                @click="openDashPane({ pane: 'learning' })"
+                :aria-label="t('dashboard.home_all_tasks')"
+                :title="t('dashboard.home_all_tasks')"
+              >
+                <i class="bi bi-three-dots" aria-hidden="true"></i>
+                <span class="student-action__label">{{ t('dashboard.home_all_tasks') }}</span>
+              </button>
             </header>
             <div class="teacher-pane__body">
               <div v-if="supportLoading && !support" class="teacher-skeletons teacher-skeletons--inline" role="status" :aria-label="t('teacher.loading')"><div class="teacher-skeleton"></div><div class="teacher-skeleton"></div></div>
-              <TeacherEmpty
+              <TeacherEmpty action-icon="bi-arrow-clockwise"
                 v-else-if="supportError"
                 variant="error"
                 :message="supportError"
@@ -200,11 +223,11 @@
                   :data-assignment-id="item.kind === 'assignment' ? item.row.id : undefined"
                 >
                   <div class="learner-home__task-head">
-                    <span class="learner-home__task-icon" aria-hidden="true">
+                    <span class="teacher-task-row__icon learner-home__task-icon" aria-hidden="true">
                       <i class="bi" :class="item.kind === 'feedback' ? 'bi-chat-left-text' : (item.row.assignment?.kind === 'ai_recite' ? 'bi-mic' : 'bi-book')"></i>
                     </span>
-                    <div class="learner-home__task-copy">
-                      <h3>{{ item.kind === 'feedback' ? homeAttentionFeedbackTitle(item.row) : assignmentRangeLabel(item.row) }}</h3>
+                    <div class="teacher-task-row__copy learner-home__task-copy">
+                      <h3 class="teacher-task-row__student">{{ item.kind === 'feedback' ? homeAttentionFeedbackTitle(item.row) : assignmentRangeLabel(item.row) }}</h3>
                       <p v-if="item.kind === 'assignment'">{{ assignmentNextActionMeta(item.row) }}</p>
                       <p v-else class="learner-home__feedback-preview">{{ homeAttentionFeedbackPreview(item.row) }}</p>
                     </div>
@@ -219,7 +242,7 @@
                       :class="`is-${assignmentDue(item.row).tone}`"
                     ><i class="bi bi-calendar3" aria-hidden="true"></i>{{ assignmentDue(item.row).text }}</span>
                     <time v-else-if="item.kind === 'feedback' && item.row.created_at" :datetime="item.row.created_at">{{ formatLearnerFeedbackWhen(item.row.created_at) }}</time>
-                    <button
+                    <button :aria-busy="Boolean(assignmentSavingId)"
                       v-if="item.kind === 'assignment'"
                       type="button"
                       class="dash-btn dash-btn--primary dash-btn--sm btn btn-primary btn-sm learner-home__row-cta student-icon-btn"
@@ -251,13 +274,22 @@
             class="teacher-meta learner-home__no-assignments"
           >{{ t('dashboard.home_no_assignments_yet') }}</p>
 
-          <section v-if="homeUpcomingTasks.length" class="teacher-pane learner-home__upcoming" aria-labelledby="home-upcoming-title">
+          <section v-if="homeUpcomingTasks.length" class="teacher-pane teacher-pane--flat teacher-overview-queue learner-home__upcoming" aria-labelledby="home-upcoming-title">
             <header class="teacher-pane__head learner-home__section-head">
               <h2 id="home-upcoming-title" class="teacher-pane__title">{{ t('dashboard.home_upcoming') }}</h2>
-              <button type="button" class="btn btn-link dash-text-link" @click="openDashPane({ pane: 'learning' })">{{ t('dashboard.home_all_tasks') }}</button>
+              <button
+                type="button"
+                class="student-action btn btn-link dash-text-link"
+                @click="openDashPane({ pane: 'learning' })"
+                :aria-label="t('dashboard.home_all_tasks')"
+                :title="t('dashboard.home_all_tasks')"
+              >
+                <i class="bi bi-three-dots" aria-hidden="true"></i>
+                <span class="student-action__label">{{ t('dashboard.home_all_tasks') }}</span>
+              </button>
             </header>
             <div class="teacher-pane__body">
-              <button
+              <button :aria-busy="Boolean(assignmentSavingId)"
                 v-for="task in homeUpcomingTasks"
                 :key="`upcoming-${task.id}`"
                 type="button"
@@ -310,6 +342,7 @@
         <div v-show="learningSection === 'homework'">
         <LearnerTeacherSection
           ref="learnerTeacherSection"
+          :workspace-design="studentPlatform ? 'teacher' : ''"
           v-if="showLearnerTeacherSection"
           :support="support"
           :loading="supportLoading && !support"
@@ -361,8 +394,10 @@
           :title="t('dashboard.jump_progress')"
           :subtitle="studentPlatform ? '' : t('dashboard.nav_progress_hint')"
         />
+        <nav class="student-progress__contents nav nav-tabs teacher-tabs teacher-tabs--scroll" role="tablist" :aria-label="t('dashboard.progress_sections_label')">
+          <button v-for="section in progressSections" :key="section.id" :id="`tab-${section.id}`" type="button" role="tab" class="nav-link teacher-tabs__tab" :class="{ active: progressActiveSection === section.id }" :aria-selected="progressActiveSection === section.id ? 'true' : 'false'" :aria-controls="section.id" :tabindex="progressActiveSection === section.id ? 0 : -1" @click="selectProgressSection(section.id)" @keydown="onProgressTabKeydown($event, section.id)"><i class="bi" :class="section.icon" aria-hidden="true"></i><span>{{ section.label }}</span></button>
+        </nav>
         <header class="student-progress student-progress__chrome student-progress__chrome--unified" data-testid="student-progress-hub">
-          <p class="student-progress__filter-hint">{{ t('dashboard.progress_unified_hint') }}</p>
           <div v-if="progressShowsPeriodFilter" class="student-progress__toolbar">
             <div class="dash-range-toggle student-progress__window" role="group" :aria-label="t('dashboard.progress_window_label')">
               <button
@@ -403,210 +438,54 @@
               </label>
               <button
                 type="submit"
-                class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm"
+                class="student-action btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm"
                 :disabled="!progressCustomRangeValid || progressSnapshotLoading"
-              >{{ t('dashboard.progress_custom_apply') }}</button>
+                :aria-label="t('dashboard.progress_custom_apply')"
+                :title="t('dashboard.progress_custom_apply')"
+              >
+                <i class="bi bi-check2" aria-hidden="true"></i>
+                <span class="student-action__label">{{ t('dashboard.progress_custom_apply') }}</span>
+              </button>
             </form>
           </div>
         </header>
         <div class="student-progress__unified">
-        <section
-          id="dash-progress"
-          tabindex="-1"
-          class="dash-section dash-section--flat dash-learning student-progress__zone student-progress__zone--overview"
-          aria-labelledby="dash-learning-heading"
-        >
-          <h2 id="dash-learning-heading" class="student-progress__zone-title">{{ t('dashboard.progress_section_overview') }}</h2>
-          <div id="dash-learning-body" class="dash-section__body dash-learning__body student-progress__overview">
-            <p class="student-progress__lead student-progress__lead--muted">{{ progressOverviewPeriodLabel }}</p>
-            <section
-              v-if="progressWeeklyLearningSummary"
-              class="student-progress__weekly"
-              data-testid="student-weekly-learning-summary"
-              :aria-labelledby="progressWeeklySummaryHeadingId"
-            >
-              <div class="student-progress__weekly-head">
-                <h3 :id="progressWeeklySummaryHeadingId" class="student-progress__subhead">{{ t('dashboard.progress_weekly_title') }}</h3>
-                <p class="teacher-meta">{{ progressWeeklyLearningSummary.periodLabel }}</p>
-              </div>
-              <WorkspaceMetricGrid
-                class="student-progress__weekly-stats"
-                :cards="progressWeeklyLearningSummary.rows"
-              />
-            </section>
-            <TeacherKpiGrid :cards="progressOverviewStatCards" />
-            <p v-if="progressOverviewNextStep" class="student-progress__next">
-              <a
-                v-if="progressOverviewNextStep.href"
-                class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm"
-                :href="progressOverviewNextStep.href"
-              >{{ progressOverviewNextStep.label }}</a>
-              <button
-                v-else-if="progressOverviewNextStep.pane"
-                type="button"
-                class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm"
-                @click="scrollToProgressSection(progressOverviewNextStep.pane)"
-              >{{ progressOverviewNextStep.label }}</button>
-            </p>
-
-            <section class="student-progress__panel" :aria-label="t('dashboard.progress_assignments_title')">
-              <h3 class="student-progress__subhead">{{ t('dashboard.progress_assignments_title') }}</h3>
+        <section id="progress-assignments" v-show="progressActiveSection === 'progress-assignments'" role="tabpanel" aria-labelledby="tab-progress-assignments" tabindex="0" class="teacher-pane teacher-pane--flat student-progress__zone student-progress__zone--assignments">
+          <h2 class="teacher-pane__title student-progress__zone-title">{{ t('dashboard.progress_assignments_title') }}</h2>
+          <div class="student-progress__assignment-content">
+              <p v-if="progressSnapshot" class="teacher-meta">{{ progressOverviewPeriodLabel }}</p>
               <TeacherWorkspaceSkeleton v-if="!progressSnapshot && !progressSnapshotError" variant="metrics" label-key="dashboard.progress_loading" />
               <p v-else-if="progressSnapshotError" class="dash-section__hint" role="alert">
                 {{ t('dashboard.progress_error') }}
-                <button type="button" class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" @click="reloadProgressSnapshot()">{{ t('dashboard.retry') }}</button>
+                <button
+                  type="button"
+                  class="student-action btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm"
+                  @click="reloadProgressSnapshot()"
+                  :aria-label="t('dashboard.retry')"
+                  :title="t('dashboard.retry')"
+                >
+                  <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                  <span class="student-action__label">{{ t('dashboard.retry') }}</span>
+                </button>
               </p>
               <p v-else-if="progressAssignmentsEmpty" class="dash-section__hint">{{ t('dashboard.progress_assignments_empty') }}</p>
               <template v-else>
                 <WorkspaceMetricGrid class="student-progress__stats" :cards="progressAssignmentCards" />
-                <p v-if="progressAssignmentRate" class="student-progress__hint">{{ progressAssignmentRate }}</p>
+                <div v-if="progressAssignmentRate" class="student-progress__completion">
+                  <span>{{ progressAssignmentRate }}</span>
+                  <progress :value="progressAssignments.completion_percent" max="100" :aria-label="progressAssignmentRate"></progress>
+                </div>
               </template>
-            </section>
-
-            <section
-              v-if="progressPerformance"
-              class="student-progress__panel student-progress__performance"
-              data-testid="student-performance-overview"
-              :aria-label="t('dashboard.progress_performance_title')"
-            >
-              <h3 class="student-progress__subhead">{{ t('dashboard.progress_performance_title') }}</h3>
-              <WorkspaceMetricGrid
-                class="student-progress__stats"
-                :cards="progressPerformanceCards.map(card => ({ ...card, hint: card.empty ? '' : card.hint }))"
-              />
-
-              <section
-                v-if="progressPerformanceTargets.length"
-                class="student-progress__performance-focus"
-                :aria-label="t('dashboard.progress_performance_targets')"
-              >
-                <h4 class="student-progress__subhead">{{ t('dashboard.progress_performance_targets') }}</h4>
-                <ul class="teacher-mini-list" role="list">
-                  <li v-for="row in progressPerformanceTargets" :key="row.key" role="listitem">
-                    <strong>{{ row.label }}</strong>
-                    <span class="teacher-kicker">{{ row.kind === 'plan' ? t('dashboard.progress_performance_target_plan') : t('dashboard.progress_performance_target_revision') }}</span>
-                  </li>
-                </ul>
-              </section>
-
-              <section
-                v-if="progressPerformanceNeedsPractice.length"
-                class="student-progress__performance-focus"
-                :aria-label="t('dashboard.progress_performance_needs_practice')"
-              >
-                <h4 class="student-progress__subhead">{{ t('dashboard.progress_performance_needs_practice') }}</h4>
-                <ul class="teacher-mini-list" role="list">
-                  <li v-for="row in progressPerformanceNeedsPractice" :key="row.key" role="listitem">
-                    <strong>{{ row.label }}</strong>
-                    <span class="teacher-kicker">{{ progressNeedsPracticeKindLabel(row.kind) }}</span>
-                  </li>
-                </ul>
-              </section>
-
-            </section>
+            <button type="button" class="student-action btn btn-primary" @click="setLearningSection()" :aria-label="t('dashboard.home_all_tasks')" :title="t('dashboard.home_all_tasks')">
+              <i class="bi bi-journal-check" aria-hidden="true"></i><span class="student-action__label">{{ t('dashboard.home_all_tasks') }}</span>
+            </button>
           </div>
         </section>
 
-        <section id="progress-memorisation" class="dash-section dash-section--flat teacher-hifz student-progress__zone student-progress__zone--memorisation" aria-labelledby="progress-memorisation-heading">
-          <h2 id="progress-memorisation-heading" class="student-progress__zone-title">{{ t('dashboard.progress_section_memorisation') }}</h2>
-          <div class="dash-section__body">
-            <TeacherWorkspaceSkeleton v-if="!progressSnapshot && !progressSnapshotError" variant="metrics" label-key="dashboard.progress_loading" />
-            <p v-else-if="progressSnapshotError" class="dash-section__hint" role="alert">{{ t('dashboard.progress_error') }}</p>
-            <p v-else-if="progressMemorisationEmpty" class="dash-section__hint">{{ t('dashboard.progress_ranges_empty') }}</p>
-            <template v-else>
-              <div class="teacher-hifz__summary student-progress__hifz-summary">
-                <section class="teacher-hifz__summary-section">
-                  <header>
-                    <span class="teacher-hifz__label">{{ t('dashboard.progress_memorised') }} · {{ t('teacher.metric_scope_all') }}</span>
-                    <span class="teacher-hifz__count">{{ progressCoverage.memorised_ayahs || 0 }}</span>
-                  </header>
-                  <p v-if="progressCoverage.memorised_ayahs" class="teacher-hifz__quiet">{{ t('dashboard.progress_coverage', { n: progressCoverage.coverage_percent }) }}</p>
-                </section>
-                <section class="teacher-hifz__summary-section">
-                  <header>
-                    <span class="teacher-hifz__label">{{ t('dashboard.progress_learning') }} · {{ t('teacher.metric_scope_all') }}</span>
-                    <span class="teacher-hifz__count">{{ progressCoverage.learning_ayahs || 0 }}</span>
-                  </header>
-                  <p class="teacher-hifz__lead">{{ progressRangeLine(progressCoverage.new_memorisation) || t('dashboard.progress_none_yet') }}</p>
-                </section>
-                <section class="teacher-hifz__summary-section">
-                  <header>
-                    <span class="teacher-hifz__label">{{ t('dashboard.progress_reviewing') }} · {{ t('teacher.metric_scope_all') }}</span>
-                    <span class="teacher-hifz__count">{{ progressCoverage.reviewing_ayahs || 0 }}</span>
-                  </header>
-                  <p class="teacher-hifz__lead">{{ progressRangeLine(progressCoverage.recent_revision) || progressRangeLine(progressCoverage.older_revision) || t('dashboard.progress_none_yet') }}</p>
-                </section>
-              </div>
-              <p v-if="progressValidated.validated_ayahs" class="teacher-hifz__quiet student-progress__inset student-progress__validated">
-                {{ t('dashboard.progress_validated_short', { n: progressValidated.validated_ayahs }) }}
-              </p>
-              <details v-if="progressHasRevisionHistory" class="student-progress__ranges-details">
-                <summary>{{ t('dashboard.progress_ranges_recent') }}</summary>
-                <ul class="teacher-mini-list">
-                  <li v-for="range in progressRevisionRanges" :key="`${range.surah_number}-${range.ayah_start}-${range.ayah_end}`">
-                    <strong>{{ progressRangeLabel(range) }}</strong>
-                    <span v-if="range.last_reviewed_at">{{ t('dashboard.progress_last_reviewed', { when: formatHistoryClock(range.last_reviewed_at) }) }}</span>
-                  </li>
-                </ul>
-              </details>
-              <div v-if="progressMemorisationRevisionInsights" class="student-progress__insights">
-                <div v-if="progressWeakPassagesDisplay.length" class="student-progress__block">
-                  <h4 class="teacher-subhead">{{ t('dashboard.progress_improve_weak') }}</h4>
-                  <ul class="teacher-mini-list">
-                    <li v-for="item in progressWeakPassagesDisplay" :key="item.id">
-                      <strong>{{ item.label }}</strong>
-                      <span v-if="item.count">{{ t('dashboard.progress_improve_times', { n: item.count }) }}</span>
-                      <a class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" :href="reviewNowHref(item)">{{ t('dashboard.revisit_review') }}</a>
-                    </li>
-                  </ul>
-                </div>
-                <div v-if="weakInsightsLocked" class="student-progress__block">
-                  <h4 class="teacher-subhead">{{ t('dashboard.progress_improve_ai') }}</h4>
-                  <p class="student-progress__note">{{ t('dashboard.individual_progress.weak_locked') }}</p>
-                  <a class="btn dash-btn dash-btn--primary dash-btn--sm btn-primary btn-sm" href="/pricing">{{ t('dashboard.advanced_analytics.upgrade_cta') }}</a>
-                </div>
-                <div v-else-if="progressAiRevision.length" class="student-progress__block">
-                  <h4 class="teacher-subhead">{{ t('dashboard.progress_improve_ai') }}</h4>
-                  <ul class="teacher-mini-list">
-                    <li v-for="item in progressAiRevision" :key="`${item.surah_number}-${item.ayah_number}`">
-                      <strong>{{ item.label }}</strong>
-                      <span>{{ t('dashboard.progress_improve_ai_times', { n: item.difference_attempts }) }}</span>
-                      <a
-                        class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm"
-                        data-testid="ai-revision-practice"
-                        :href="feedbackPracticeHref(item)"
-                      >{{ t('dashboard.progress_improve_practice') }}</a>
-                    </li>
-                  </ul>
-                </div>
-                <div v-if="progressRecurringMistakes.length" class="student-progress__block">
-                  <h4 class="teacher-subhead">{{ t('dashboard.progress_improve_mistakes') }}</h4>
-                  <ul class="teacher-mini-list">
-                    <li v-for="item in progressRecurringMistakes" :key="item.id">
-                      <strong>{{ item.label }}</strong>
-                      <span>{{ t('dashboard.progress_improve_times', { n: item.count }) }}</span>
-                      <span v-if="item.note">{{ item.note }}</span>
-                    </li>
-                  </ul>
-                </div>
-                <div v-if="progressCorrectedMistakes.length" class="student-progress__block">
-                  <h4 class="teacher-subhead">{{ t('dashboard.progress_corrected_mistakes') }}</h4>
-                  <ul class="teacher-mini-list">
-                    <li v-for="item in progressCorrectedMistakes" :key="item.id">
-                      <strong>{{ item.label }}</strong>
-                      <span class="teacher-pill">{{ t('dashboard.progress_corrected_badge') }}</span>
-                    </li>
-                  </ul>
-                </div>
-              </div>
-            </template>
-          </div>
-        </section>
-
-        <section id="progress-recitation" class="dash-section dash-section--flat student-progress__zone student-progress__zone--recitation" aria-labelledby="progress-recitation-heading">
-          <h2 id="progress-recitation-heading" class="student-progress__zone-title">{{ t('dashboard.progress_section_recitation') }}</h2>
+        <section id="progress-recitation" v-show="progressActiveSection === 'progress-recitation'" role="tabpanel" aria-labelledby="tab-progress-recitation" tabindex="0" class="teacher-pane teacher-pane--flat dash-section dash-section--flat student-progress__zone student-progress__zone--recitation">
+          <h2 id="progress-recitation-heading" class="student-progress__zone-title teacher-pane__title">{{ t('dashboard.progress_section_recitation') }}</h2>
           <div class="dash-section__body student-progress__split">
-        <section class="student-progress__block student-progress__panel" :aria-label="t('dashboard.progress_recitation_wording')">
+        <section v-if="progressWordingPassageRows.length" class="student-progress__block student-progress__panel student-progress__trends" :aria-label="t('dashboard.progress_recitation_wording')">
           <h3 class="student-progress__subhead">{{ t('dashboard.progress_recitation_wording') }}</h3>
           <p v-if="progressWordingSummaryShort" class="student-progress__hint">{{ progressWordingSummaryShort }}</p>
           <ul v-if="progressWordingPassageRows.length" class="student-progress__wording-trends" role="list">
@@ -631,9 +510,40 @@
             </li>
           </ul>
         </section>
-          <details v-if="progressRecitationReconciliation" class="student-progress__details">
-            <summary>{{ t('dashboard.progress_recitation_totals_aria') }}</summary>
-            <p class="dash-section__hint">{{ progressRecitationReconciliation }}</p>
+          <details v-if="progressMemorisationRevisionInsights" class="student-progress__details student-progress__insights">
+            <summary>{{ t('dashboard.review_focus_title') }}</summary>
+            <div v-if="progressWeakPassagesDisplay.length" class="student-progress__block">
+              <h3 class="student-progress__subhead">{{ t('dashboard.progress_improve_weak') }}</h3>
+              <ul class="teacher-mini-list">
+                <li v-for="item in progressWeakPassagesDisplay" :key="item.id">
+                  <strong>{{ item.label }}</strong>
+                  <span v-if="item.count">{{ t('dashboard.progress_improve_times', { n: item.count }) }}</span>
+                  <a class="student-action btn btn-outline-secondary btn-sm" :href="reviewNowHref(item)" :aria-label="t('dashboard.revisit_review')" :title="t('dashboard.revisit_review')"><i class="bi bi-arrow-repeat" aria-hidden="true"></i><span class="student-action__label">{{ t('dashboard.revisit_review') }}</span></a>
+                </li>
+              </ul>
+            </div>
+            <div v-if="weakInsightsLocked" class="student-progress__block">
+              <h3 class="student-progress__subhead">{{ t('dashboard.progress_improve_ai') }}</h3>
+              <p class="student-progress__hint">{{ t('dashboard.individual_progress.weak_locked') }}</p>
+              <a class="student-action btn btn-primary btn-sm" href="/pricing" :aria-label="t('dashboard.advanced_analytics.upgrade_cta')" :title="t('dashboard.advanced_analytics.upgrade_cta')"><i class="bi bi-arrow-up-right" aria-hidden="true"></i><span class="student-action__label">{{ t('dashboard.advanced_analytics.upgrade_cta') }}</span></a>
+            </div>
+            <div v-else-if="progressAiRevision.length" class="student-progress__block">
+              <h3 class="student-progress__subhead">{{ t('dashboard.progress_improve_ai') }}</h3>
+              <ul class="teacher-mini-list">
+                <li v-for="item in progressAiRevision" :key="`${item.surah_number}-${item.ayah_number}`">
+                  <strong>{{ item.label }}</strong><span>{{ t('dashboard.progress_improve_ai_times', { n: item.difference_attempts }) }}</span>
+                  <a class="student-action btn btn-outline-secondary btn-sm" data-testid="ai-revision-practice" :href="feedbackPracticeHref(item)" :aria-label="t('dashboard.progress_improve_practice')" :title="t('dashboard.progress_improve_practice')"><i class="bi bi-arrow-repeat" aria-hidden="true"></i><span class="student-action__label">{{ t('dashboard.progress_improve_practice') }}</span></a>
+                </li>
+              </ul>
+            </div>
+            <div v-if="progressRecurringMistakes.length" class="student-progress__block">
+              <h3 class="student-progress__subhead">{{ t('dashboard.progress_improve_mistakes') }}</h3>
+              <ul class="teacher-mini-list"><li v-for="item in progressRecurringMistakes" :key="item.id"><strong>{{ item.label }}</strong><span>{{ t('dashboard.progress_improve_times', { n: item.count }) }}</span><span v-if="item.note">{{ item.note }}</span></li></ul>
+            </div>
+            <div v-if="progressCorrectedMistakes.length" class="student-progress__block">
+              <h3 class="student-progress__subhead">{{ t('dashboard.progress_corrected_mistakes') }}</h3>
+              <ul class="teacher-mini-list"><li v-for="item in progressCorrectedMistakes" :key="item.id"><strong>{{ item.label }}</strong><span class="teacher-pill">{{ t('dashboard.progress_corrected_badge') }}</span></li></ul>
+            </div>
           </details>
         <div
           v-if="showMurajaahSection || showAiReciteSection"
@@ -668,7 +578,7 @@
 
             <div id="dash-murajaah-body">
             <div v-if="showMurajaahEmpty" class="dash-murajaah-block__empty dash-empty teacher-empty-panel">
-              <TeacherEmpty
+              <TeacherEmpty action-icon="bi-play"
                 :title="weakInsightsLocked ? t('dashboard.individual_progress.weak_locked') : t('dashboard.revisit_empty_title')"
                 :description="weakInsightsLocked ? t('dashboard.individual_progress.analytics_advanced_locked') : t('dashboard.revisit_empty_hint')"
                 :action-label="weakInsightsLocked ? t('dashboard.advanced_analytics.upgrade_cta') : t('common.status.startSession')"
@@ -788,12 +698,19 @@
             </div>
             <div v-else-if="aiReciteError && (!aiReciteView || aiReciteView.empty)" class="dash-ai-results__status">
               <p>{{ t('dashboard.ai_recite.stats_error_title') }}</p>
-              <button type="button" class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" @click="loadAiReciteResults">
-                {{ t('dashboard.retry') }}
+              <button
+                type="button"
+                class="student-action btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm"
+                @click="loadAiReciteResults"
+                :aria-label="t('dashboard.retry')"
+                :title="t('dashboard.retry')"
+              >
+                <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                <span class="student-action__label">{{ t('dashboard.retry') }}</span>
               </button>
             </div>
             <div v-else-if="!aiReciteView || aiReciteView.empty" class="dash-ai-results__empty teacher-empty-panel">
-              <TeacherEmpty
+              <TeacherEmpty action-icon="bi-play"
                 icon="bi bi-mic"
                 :title="t('dashboard.ai_recite.stats_empty_title')"
                 :description="t('dashboard.ai_recite.results_empty_hint')"
@@ -857,14 +774,16 @@
           </div>
         </section>
 
-        <section v-if="showLearnerTeacherSection" id="progress-feedback" class="dash-section dash-section--flat student-progress__zone student-progress__zone--notes" aria-labelledby="progress-feedback-heading">
-          <h2 id="progress-feedback-heading" class="student-progress__zone-title">{{ t('dashboard.progress_section_feedback') }}</h2>
+        <section id="progress-feedback" v-show="progressActiveSection === 'progress-feedback'" role="tabpanel" aria-labelledby="tab-progress-feedback" tabindex="0" class="teacher-pane teacher-pane--flat dash-section dash-section--flat student-progress__zone student-progress__zone--notes">
+          <h2 id="progress-feedback-heading" class="student-progress__zone-title teacher-pane__title">{{ t('dashboard.progress_section_feedback') }}</h2>
           <div class="dash-section__body">
+            <p v-if="progressSnapshot" class="teacher-meta">{{ progressOverviewPeriodLabel }}</p>
             <TeacherWorkspaceSkeleton v-if="!progressSnapshot && !progressSnapshotError" variant="metrics" label-key="dashboard.progress_loading" />
             <p v-else-if="progressSnapshotError" class="dash-section__hint" role="alert">{{ t('dashboard.progress_error') }}</p>
             <template v-else>
               <section class="student-progress__block student-progress__panel" :aria-label="t('dashboard.progress_teacher_assessments')">
                 <h3 class="student-progress__subhead">{{ t('dashboard.progress_teacher_assessments') }}</h3>
+                <p v-if="progressTeacherAssessments.length" class="student-progress__hint">{{ t('dashboard.progress_teacher_tajweed_note') }}</p>
                 <p v-if="progressTeacherAverage" class="dash-section__hint">{{ progressTeacherAverage }}</p>
                 <TeacherEmpty
                   v-if="!progressTeacherAssessments.length"
@@ -876,7 +795,17 @@
                   <li v-for="item in progressTeacherAssessments" :key="item.id">
                     <strong>{{ item.label || item.teacher_name }}</strong>
                     <span v-if="item.note">{{ item.note }}</span>
-                    <button v-if="item.recipient_id" type="button" class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" @click="openProgressAssignment(item.recipient_id)">{{ t('dashboard.progress_feedback_open') }}</button>
+                    <button
+                      v-if="item.recipient_id"
+                      type="button"
+                      class="student-action btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm"
+                      @click="openProgressAssignment(item.recipient_id)"
+                      :aria-label="t('dashboard.progress_feedback_open')"
+                      :title="t('dashboard.progress_feedback_open')"
+                    >
+                      <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
+                      <span class="student-action__label">{{ t('dashboard.progress_feedback_open') }}</span>
+                    </button>
                   </li>
                 </ul>
               </section>
@@ -890,11 +819,22 @@
                 />
                 <ul v-else class="teacher-mini-list">
                   <li v-for="item in progressFeedback" :key="item.id">
-                    <strong>{{ item.teacher_name || t('dashboard.progress_feedback_comment') }}</strong>
-                    <span v-if="item.label">{{ item.label }}</span>
-                    <span>{{ item.kind === 'reviewed_submission' ? t('dashboard.progress_feedback_reviewed') : (item.body || '') }}</span>
-                    <time v-if="item.at" :datetime="item.at">{{ formatHistoryClock(item.at) }}</time>
-                    <button v-if="item.recipient_id && showLearnerTeacherSection" type="button" class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" @click="openProgressAssignment(item.recipient_id)">{{ t('dashboard.progress_feedback_open') }}</button>
+                    <div class="student-progress__note-copy">
+                      <div class="student-progress__note-head"><strong>{{ item.teacher_name || t('dashboard.progress_feedback_comment') }}</strong><time v-if="item.at" :datetime="item.at">{{ formatHistoryClock(item.at) }}</time></div>
+                      <span v-if="item.label" class="student-progress__note-passage">{{ item.label }}</span>
+                      <p>{{ item.kind === 'reviewed_submission' ? t('dashboard.progress_feedback_reviewed') : (item.body || '') }}</p>
+                    </div>
+                    <button
+                      v-if="item.recipient_id && showLearnerTeacherSection"
+                      type="button"
+                      class="student-action btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm"
+                      @click="openProgressAssignment(item.recipient_id)"
+                      :aria-label="t('dashboard.progress_feedback_open')"
+                      :title="t('dashboard.progress_feedback_open')"
+                    >
+                      <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
+                      <span class="student-action__label">{{ t('dashboard.progress_feedback_open') }}</span>
+                    </button>
                   </li>
                 </ul>
               </section>
@@ -939,7 +879,16 @@
           </div>
           <p v-if="activityKind === 'recitation'" class="student-activity__kind">
             {{ t('dashboard.activity_kind_recitation') }}
-            <button type="button" class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm" @click="clearActivityKind">{{ t('dashboard.activity_clear_filter') }}</button>
+            <button
+              type="button"
+              class="student-action btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm"
+              @click="clearActivityKind"
+              :aria-label="t('dashboard.activity_clear_filter')"
+              :title="t('dashboard.activity_clear_filter')"
+            >
+              <i class="bi bi-list-ul" aria-hidden="true"></i>
+              <span class="student-action__label">{{ t('dashboard.activity_clear_filter') }}</span>
+            </button>
           </p>
           <p
             v-if="!historyLoading && !historyError && historyVisible.length"
@@ -951,7 +900,7 @@
             <div v-for="n in 4" :key="n" class="teacher-skeleton dash-history__skeleton-row" aria-hidden="true"></div>
             <span class="visually-hidden">{{ t('dashboard.loading') }}</span>
           </div>
-          <TeacherEmpty
+          <TeacherEmpty action-icon="bi-arrow-clockwise"
             v-else-if="historyError"
             class="dash-history__status"
             variant="error"
@@ -995,9 +944,14 @@
                       <button
                         v-if="historyDetailExpandable(item)"
                         type="button"
-                        class="student-activity__detail-toggle"
+                        class="student-action student-activity__detail-toggle"
                         @click.stop="toggleHistoryDetail(item)"
-                      >{{ historyDetailExpandedId === historyListKey(item) ? t('memorisation.practiceTools.showLess') : t('dashboard.open') }}</button>
+                        :aria-label="historyDetailExpandedId === historyListKey(item) ? t('memorisation.practiceTools.showLess') : t('dashboard.open')"
+                        :title="historyDetailExpandedId === historyListKey(item) ? t('memorisation.practiceTools.showLess') : t('dashboard.open')"
+                      >
+                        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                        <span class="student-action__label">{{ historyDetailExpandedId === historyListKey(item) ? t('memorisation.practiceTools.showLess') : t('dashboard.open') }}</span>
+                      </button>
                       <span v-if="historyContextPills(item).length" class="student-activity__pills">
                         <span v-for="pill in historyContextPills(item)" :key="pill.key" class="teacher-fact" :class="pill.class">{{ pill.label }}</span>
                       </span>
@@ -1022,9 +976,14 @@
                       <button
                         v-if="historyDetailExpandable(item)"
                         type="button"
-                        class="student-activity__detail-toggle"
+                        class="student-action student-activity__detail-toggle"
                         @click="toggleHistoryDetail(item)"
-                      >{{ historyDetailExpandedId === historyListKey(item) ? t('memorisation.practiceTools.showLess') : t('dashboard.open') }}</button>
+                        :aria-label="historyDetailExpandedId === historyListKey(item) ? t('memorisation.practiceTools.showLess') : t('dashboard.open')"
+                        :title="historyDetailExpandedId === historyListKey(item) ? t('memorisation.practiceTools.showLess') : t('dashboard.open')"
+                      >
+                        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                        <span class="student-action__label">{{ historyDetailExpandedId === historyListKey(item) ? t('memorisation.practiceTools.showLess') : t('dashboard.open') }}</span>
+                      </button>
                       <span v-if="historyContextPills(item).length" class="student-activity__pills">
                         <span v-for="pill in historyContextPills(item)" :key="pill.key" class="teacher-fact" :class="pill.class">{{ pill.label }}</span>
                       </span>
@@ -1035,16 +994,26 @@
                   <div v-if="(item.can_resume === true && item.resume_href) || historyAssignmentTarget(item)" class="student-activity__actions">
                   <a
                     v-if="item.can_resume === true && item.resume_href"
-                    class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm"
+                    class="student-action btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm"
                     :href="item.resume_href"
                     @click.stop
-                  >{{ t('dashboard.activity_resume') }}</a>
+                    :aria-label="t('dashboard.activity_resume')"
+                    :title="t('dashboard.activity_resume')"
+                  >
+                    <i class="bi bi-play-circle" aria-hidden="true"></i>
+                    <span class="student-action__label">{{ t('dashboard.activity_resume') }}</span>
+                  </a>
                   <button
                     v-if="historyAssignmentTarget(item)"
                     type="button"
-                    class="btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm"
+                    class="student-action btn dash-btn dash-btn--ghost dash-btn--sm btn-outline-secondary btn-sm"
                     @click.stop="openActivityAssignment(item)"
-                  >{{ historyFeedbackAction(item) ? t('dashboard.home_open_feedback') : t('dashboard.activity_open_task') }}</button>
+                    :aria-label="historyFeedbackAction(item) ? t('dashboard.home_open_feedback') : t('dashboard.activity_open_task')"
+                    :title="historyFeedbackAction(item) ? t('dashboard.home_open_feedback') : t('dashboard.activity_open_task')"
+                  >
+                    <i class="bi bi-chat-square-text" aria-hidden="true"></i>
+                    <span class="student-action__label">{{ historyFeedbackAction(item) ? t('dashboard.home_open_feedback') : t('dashboard.activity_open_task') }}</span>
+                  </button>
                   </div>
                   </div>
                 </li>
@@ -1069,12 +1038,20 @@
         <div v-if="studentPlatform" v-show="studentPane === 'messages'" id="dash-messages" class="dash-pane teacher-view-stage" tabindex="-1">
           <TeacherPageHeader
             :title="t('dashboard.jump_messages')"
-            :subtitle="t('dashboard.nav_messages_hint')"
           />
           <p v-if="messagingRestricted" class="teacher-meta">{{ t('dashboard.messaging_age_restricted') }}</p>
           <p v-else-if="auth.learner_teacher_section_enabled && !studentDirectThreads.length && !supportLoading" class="teacher-meta learner-messages__connections-hint">
             {{ t('ui.connections_settings_teachers_hint') }}
-            <button type="button" class="btn btn-link dash-text-link" @click="openStudentConnectionsSettings">{{ t('ui.connections_settings_manage') }}</button>
+            <button
+              type="button"
+              class="student-action btn btn-link dash-text-link"
+              @click="openStudentConnectionsSettings"
+              :aria-label="t('ui.connections_settings_manage')"
+              :title="t('ui.connections_settings_manage')"
+            >
+              <i class="bi bi-person-plus" aria-hidden="true"></i>
+              <span class="student-action__label">{{ t('ui.connections_settings_manage') }}</span>
+            </button>
           </p>
           <LearnerStudentMessages
             v-if="messagingEnabled"
@@ -1177,8 +1154,15 @@
                 <i class="bi bi-wifi-off"></i>
               </span>
               <p>{{ t('dashboard.drawer_load_error') }}</p>
-              <button type="button" class="btn btn-outline-secondary btn-sm" @click="retryDrawer">
-                {{ t('dashboard.retry') }}
+              <button
+                type="button"
+                class="student-action btn btn-outline-secondary btn-sm"
+                @click="retryDrawer"
+                :aria-label="t('dashboard.retry')"
+                :title="t('dashboard.retry')"
+              >
+                <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                <span class="student-action__label">{{ t('dashboard.retry') }}</span>
               </button>
             </div>
             <div
@@ -1402,8 +1386,14 @@
                     <p class="dash-drawer__row-meta dash-drawer__murajaah-note">{{ murajaahItemHint(item) }}</p>
                   </div>
                   <div class="dash-drawer__murajaah-actions">
-                    <a class="btn btn-primary btn-sm dash-drawer__murajaah-cta" :href="reviewNowHref(item)">
-                      {{ t('dashboard.review_now') }}
+                    <a
+                      class="student-action btn btn-primary btn-sm dash-drawer__murajaah-cta"
+                      :href="reviewNowHref(item)"
+                      :aria-label="t('dashboard.review_now')"
+                      :title="t('dashboard.review_now')"
+                    >
+                      <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                      <span class="student-action__label">{{ t('dashboard.review_now') }}</span>
                     </a>
                   </div>
                 </div>
@@ -1468,20 +1458,39 @@
         <template #footer>
           <button
             type="button"
-            class="btn btn-primary"
+            class="student-action btn btn-primary"
             :disabled="!reflectionFeeling || reflectionSaving"
             @click="reflectionPrompt.mode === 'before' ? submitSupportAssignment(true) : saveReflection()"
+            :aria-label="reflectionPrompt.mode === 'before' ? t('dashboard.assignment_self_assessment_submit') : t('dashboard.assignment_self_assessment_save')"
+            :title="reflectionPrompt.mode === 'before' ? t('dashboard.assignment_self_assessment_submit') : t('dashboard.assignment_self_assessment_save')"
           >
-            {{ reflectionPrompt.mode === 'before' ? t('dashboard.assignment_self_assessment_submit') : t('dashboard.assignment_self_assessment_save') }}
+            <i class="bi bi-check2" aria-hidden="true"></i>
+            <span class="student-action__label">{{ reflectionPrompt.mode === 'before' ? t('dashboard.assignment_self_assessment_submit') : t('dashboard.assignment_self_assessment_save') }}</span>
           </button>
           <button
             v-if="reflectionPrompt.mode === 'before'"
             type="button"
-            class="btn btn-outline-secondary"
+            class="student-action btn btn-outline-secondary"
             :disabled="reflectionSaving"
             @click="submitSupportAssignment(false)"
-          >{{ t('dashboard.assignment_self_assessment_submit_without') }}</button>
-          <button v-else type="button" class="btn btn-outline-secondary" :disabled="reflectionSaving" @click="$refs.selfAssessmentDialog?.requestClose()">{{ t('dashboard.home_reflection_skip') }}</button>
+            :aria-label="t('dashboard.assignment_self_assessment_submit_without')"
+            :title="t('dashboard.assignment_self_assessment_submit_without')"
+          >
+            <i class="bi bi-send" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('dashboard.assignment_self_assessment_submit_without') }}</span>
+          </button>
+          <button
+            v-else
+            type="button"
+            class="student-action btn btn-outline-secondary"
+            :disabled="reflectionSaving"
+            @click="$refs.selfAssessmentDialog?.requestClose()"
+            :aria-label="t('dashboard.home_reflection_skip')"
+            :title="t('dashboard.home_reflection_skip')"
+          >
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('dashboard.home_reflection_skip') }}</span>
+          </button>
         </template>
     </TeacherDialog>
 
@@ -1533,6 +1542,7 @@
     />
 
     <WorkspaceAiReciteResultModal
+      :student-view="studentPlatform"
       v-if="analysisModalOpen && analysisSourceKind === 'attempt'"
       :theme="dashboardTheme"
       :open="analysisModalOpen"
@@ -1595,7 +1605,7 @@
       :phrase-hints="auth.session_voice_hints || []"
       @close="closeSessionVoice"
     />
-  </main>
+  </section>
 </template>
 
 <script>
@@ -1995,7 +2005,7 @@ export default {
       expandedDetailCache: {},
       collapsedSections: { 'learning-connections': true },
       collapsedCards: {},
-      progressActiveSection: 'dash-progress',
+      progressActiveSection: 'progress-recitation',
       individualProgressSection: 'learning',
       individualProfileSection: 'general',
       studentPane: typeof window === 'undefined'
@@ -2390,7 +2400,7 @@ export default {
       return true
     },
     progressShowsPeriodFilter() {
-      return ['dash-progress', 'progress-memorisation', 'progress-recitation'].includes(this.progressActiveSection)
+      return ['progress-recitation', 'progress-feedback', 'progress-assignments'].includes(this.progressActiveSection)
     },
     savedSessionsHref() {
       const base = this.memorisationUrl.split('?')[0]
@@ -2581,15 +2591,11 @@ export default {
       return this.progressOverviewGroups.periodLabel
     },
     progressSections() {
-      const sections = [
-        { id: 'dash-progress', label: this.t('dashboard.progress_section_overview') },
-        { id: 'progress-memorisation', label: this.t('dashboard.progress_section_memorisation') },
-        { id: 'progress-recitation', label: this.t('dashboard.progress_section_recitation') },
+      return [
+        { id: 'progress-recitation', label: this.t('dashboard.progress_section_recitation'), icon: 'bi-mic' },
+        { id: 'progress-feedback', label: this.t('dashboard.progress_section_feedback'), icon: 'bi-chat-left-text' },
+        { id: 'progress-assignments', label: this.t('dashboard.progress_assignments_title'), icon: 'bi-journal-check' },
       ]
-      if (this.showLearnerTeacherSection) {
-        sections.push({ id: 'progress-feedback', label: this.t('dashboard.progress_section_feedback') })
-      }
-      return sections
     },
     progressPracticeMetrics() {
       const practice = this.progressSnapshot?.overview?.practice
@@ -2639,6 +2645,7 @@ export default {
       return this.progressWeakPassagesDisplay.length > 0
         || this.progressAiRevision.length > 0
         || this.progressRecurringMistakes.length > 0
+        || this.progressCorrectedMistakes.length > 0
     },
     progressOverviewNextStep() {
       if (this.murajaahPreview.length) {
@@ -2678,27 +2685,27 @@ export default {
       return [
         {
           key: 'due',
-          label: withMetricScope(this.t('dashboard.progress_assignments_due'), this.progressNumberScope),
+          label: this.t('dashboard.progress_assignments_due'),
           value: value('due'),
-          hint: this.t('dashboard.progress_assignments_due_hint'),
+          icon: 'bi-calendar-event',
         },
         {
           key: 'completed',
-          label: withMetricScope(this.t('dashboard.progress_assignments_completed'), this.progressNumberScope),
+          label: this.t('dashboard.progress_assignments_completed'),
           value: value('completed'),
-          hint: this.t('dashboard.progress_assignments_completed_hint'),
+          icon: 'bi-check2-circle',
         },
         {
           key: 'submitted',
-          label: withMetricScope(this.t('dashboard.progress_assignments_submitted'), this.progressNumberScope),
+          label: this.t('dashboard.progress_assignments_submitted'),
           value: value('submitted'),
-          hint: this.t('dashboard.progress_assignments_submitted_hint'),
+          icon: 'bi-clock',
         },
         {
           key: 'missed',
-          label: withMetricScope(this.t('dashboard.progress_assignments_missed'), this.progressNumberScope),
+          label: this.t('dashboard.progress_assignments_missed'),
           value: value('missed'),
-          hint: this.t('dashboard.progress_assignments_missed_hint'),
+          icon: 'bi-exclamation-circle',
         },
       ]
     },
@@ -3917,9 +3924,11 @@ export default {
     syncProgressSectionFromLocation() {
       const url = new URL(window.location.href)
       const requested = url.searchParams.get('progress_section') || url.hash.slice(1)
-      const id = this.progressSections.some(section => section.id === requested) ? requested : 'dash-progress'
+      const legacy = { 'dash-progress': 'progress-assignments', 'progress-memorisation': 'progress-recitation' }
+      const selected = legacy[requested] || requested
+      const id = this.progressSections.some(section => section.id === selected) ? selected : 'progress-recitation'
       this.progressActiveSection = id
-      if (requested && id === requested) {
+      if (requested && selected === requested && id === requested) {
         this.$nextTick(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }))
       }
     },
@@ -4360,8 +4369,9 @@ export default {
       return Number(task?.progress?.activity_count || 0) >= Number(task?.progress?.target || 1)
     },
     assignmentActionIcon(task) {
-      if (this.taskReadyToSubmit(task)) return 'bi-check2-circle'
-      return learnerPrimaryActionKey(task) === 'start' ? 'bi-play-fill' : 'bi-arrow-repeat'
+      if (this.taskReadyToSubmit(task)) return 'bi-send'
+      const key = learnerPrimaryActionKey(task)
+      return key === 'start' ? 'bi-play' : key === 'resume' ? 'bi-play-circle' : 'bi-arrow-counterclockwise'
     },
     assignmentActionLabel(task) {
       if (this.taskReadyToSubmit(task)) {
@@ -4932,13 +4942,19 @@ export default {
       const rounded = Math.round(n)
       return `${rounded > 0 ? '+' : ''}${rounded}`
     },
+    openHomeMetric(key) {
+      const card = this.homeStatCards.find(item => item.key === key)
+      if (['hifz', 'revision'].includes(card?.action)) { this.onLearningMetric(card); return }
+      this.openStudentNav('progress')
+      this.$nextTick(() => this.selectProgressSection('progress-recitation'))
+    },
     onProgressOverviewMetric(metric) {
       this.onLearningMetric(metric)
     },
     openIndividualProgressStat(card) {
       const action = card?.action
       if (action === 'hifz' || action === 'revision') {
-        this.selectProgressSection('progress-memorisation')
+        this.selectProgressSection('progress-recitation')
         return
       }
       if (action === 'recitation' || action === 'ai') {

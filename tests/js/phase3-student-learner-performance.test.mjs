@@ -12,8 +12,8 @@ import {
 const dashboard = readFileSync(new URL('../../resources/js/views/Dashboard.vue', import.meta.url), 'utf8')
 const learning = readFileSync(new URL('../../resources/js/scripts/api/learning.js', import.meta.url), 'utf8')
 
-assert.match(dashboard, /data-testid="student-performance-overview"/)
-assert.match(dashboard, /student-progress__performance/)
+assert.doesNotMatch(dashboard, /data-testid="student-performance-overview"/, 'The separate overview was removed in the three-section Progress layout')
+assert.match(dashboard, /student-progress__zone--assignments/)
 assert.match(dashboard, /progressPerformanceCompareLine/)
 assert.match(dashboard, /ParentSimpleBarChart/)
 assert.match(dashboard, /progress_corrected_mistakes/)

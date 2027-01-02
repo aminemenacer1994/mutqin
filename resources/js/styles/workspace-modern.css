@@ -1322,7 +1322,7 @@ html[data-theme="dark"] :is(.teacher-dashboard, .teacher-dialog) .teacher-voice-
 
 /* Teacher mobile: icon hit areas use soft tiles, not gradient slabs */
 @media (max-width: 991.98px) {
-  html[data-theme]:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) :is(.teacher-dashboard, .teacher-dialog) :is(
+  html[data-theme]:has(:is([data-platform-shell="teacher"], [data-workspace-design="teacher"])[data-teacher-viewport="mobile"]) :is(.teacher-dashboard, .teacher-dialog) :is(
     .teacher-page-header__aside .btn-primary,
     .teacher-hero__actions .btn-primary,
     .teacher-task-add.btn-primary,
@@ -1347,7 +1347,7 @@ html[data-theme="dark"] :is(.teacher-dashboard, .teacher-dialog) .teacher-voice-
     filter: none !important;
   }
 
-  html[data-theme]:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) :is(.teacher-dashboard, .teacher-dialog) :is(
+  html[data-theme]:has(:is([data-platform-shell="teacher"], [data-workspace-design="teacher"])[data-teacher-viewport="mobile"]) :is(.teacher-dashboard, .teacher-dialog) :is(
     .teacher-page-header__aside .btn-outline-secondary,
     .teacher-hero__actions .btn-outline-secondary
   ) {
@@ -1366,7 +1366,7 @@ html[data-theme="dark"] :is(.teacher-dashboard, .teacher-dialog) .teacher-voice-
     filter: none !important;
   }
 
-  html[data-theme]:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) :is(.teacher-dashboard, .teacher-dialog) :is(
+  html[data-theme]:has(:is([data-platform-shell="teacher"], [data-workspace-design="teacher"])[data-teacher-viewport="mobile"]) :is(.teacher-dashboard, .teacher-dialog) :is(
     .teacher-task-row__review.btn-primary,
     .teacher-student-tasks__row-actions .btn-primary
   ) {
@@ -1379,7 +1379,7 @@ html[data-theme="dark"] :is(.teacher-dashboard, .teacher-dialog) .teacher-voice-
     filter: none !important;
   }
 
-  html[data-theme]:has([data-platform-shell="teacher"][data-teacher-viewport="mobile"]) :is(.teacher-dashboard, .teacher-dialog) :is(
+  html[data-theme]:has(:is([data-platform-shell="teacher"], [data-workspace-design="teacher"])[data-teacher-viewport="mobile"]) :is(.teacher-dashboard, .teacher-dialog) :is(
     .teacher-page-header__aside .btn-primary,
     .teacher-hero__actions .btn-primary,
     .teacher-task-add,

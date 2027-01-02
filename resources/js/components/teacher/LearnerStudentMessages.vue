@@ -1,6 +1,7 @@
 <template>
+  <div class="teacher-stack teacher-messages-desk">
   <div
-    class="learner-messages-workspace"
+    class="learner-messages-workspace teacher-messages-desk__workspace"
     :class="{
       'is-detail-open': Boolean(active) && isMobileViewport,
       'is-messages-modal': Boolean(active) && isMobileViewport,
@@ -9,14 +10,15 @@
     }"
     :style="viewportHeight ? { '--learner-messages-visible-height': `${viewportHeight}px` } : undefined"
   >
-    <aside class="learner-messages-inbox" :aria-label="t('dashboard.messages_teachers_title')">
-      <h2 class="visually-hidden">{{ t('dashboard.messages_teachers_title') }}</h2>
-      <div v-if="sortedThreads.length" class="learner-messages-inbox-bar">
-        <label class="learner-messages-search">
+    <aside class="learner-messages-inbox teacher-messages-desk__inbox" :aria-label="t('dashboard.messages_teachers_title')">
+      <h2 class="learner-messages-inbox__heading">{{ t('dashboard.messages_teachers_title') }}</h2>
+      <div v-if="sortedThreads.length && !(active && isMobileViewport)" class="learner-messages-inbox-bar teacher-toolbar teacher-toolbar--filters teacher-toolbar--notion teacher-messages-toolbar d-flex flex-wrap align-items-center gap-2">
+        <label class="learner-messages-search input-group teacher-search teacher-search--compact teacher-messages-toolbar__search flex-grow-1">
           <span class="visually-hidden">{{ t('dashboard.messages_search') }}</span>
-          <i class="bi bi-search" aria-hidden="true"></i>
+          <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
           <input
             v-model="searchDraft"
+            class="form-control"
             type="search"
             :placeholder="t('dashboard.messages_search_short')"
             autocomplete="off"
@@ -40,7 +42,16 @@
         <p v-if="pending && !sortedThreads.length" class="teacher-meta" role="status" aria-live="polite">{{ t('teacher.loading') }}</p>
         <p v-else-if="loadError" class="alert alert-danger" role="alert">
           {{ t('dashboard.messages_thread_failed') }}
-          <button type="button" class="btn btn-link btn-sm" @click="retryInbox">{{ t('common.retry') }}</button>
+          <button
+            type="button"
+            class="student-action btn btn-link btn-sm"
+            @click="retryInbox"
+            :aria-label="t('common.retry')"
+            :title="t('common.retry')"
+          >
+            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('common.retry') }}</span>
+          </button>
         </p>
         <div v-else-if="!sortedThreads.length" class="learner-messages__empty">
           <i class="bi bi-chat-left-text" aria-hidden="true"></i>
@@ -52,7 +63,7 @@
             {{ t('dashboard.messages_clear_filters') }}
           </button>
         </div>
-        <ul v-else class="learner-messages__list">
+        <ul v-else class="learner-messages__list teacher-activity-list teacher-messages-desk__list">
           <li
             v-for="thread in visibleThreads"
             :key="thread.teacher_id"
@@ -64,12 +75,13 @@
           >
             <button
               type="button"
+              class="teacher-activity-list__row"
               :data-teacher-id="thread.teacher_id"
               :aria-current="isActive(thread) ? 'true' : null"
               @click="openTeacher(thread)"
             >
-              <span class="learner-messages__avatar" aria-hidden="true">{{ initials(thread.teacher_name) }}</span>
-              <span class="learner-messages__copy">
+              <ProfileAvatar class="teacher-activity-list__avatar" :name="thread.teacher_name" size="sm" />
+              <span class="learner-messages__copy teacher-activity-list__copy">
                 <span class="learner-messages__title-row">
                   <strong>{{ thread.teacher_name || t('teacher.teacher') }}</strong>
                   <time v-if="threadLastAt(thread)" :datetime="threadLastAt(thread)">{{ formatWhen(threadLastAt(thread)) }}</time>
@@ -89,14 +101,14 @@
       </div>
     </aside>
 
-    <div class="learner-messages-thread-pane">
+    <div class="learner-messages-thread-pane teacher-messages-desk__thread">
       <template v-if="active">
-        <header class="learner-messages-thread-head">
+        <header class="learner-messages-thread-head teacher-messages-desk__thread-head">
           <button
             v-if="isMobileViewport"
             ref="backButton"
             type="button"
-            class="learner-messages-back"
+            class="learner-messages-back teacher-messages-desk__back"
             :aria-label="t('common.back')"
             :disabled="directSending"
             @click="closeThread"
@@ -104,6 +116,7 @@
             <i class="bi bi-arrow-left" aria-hidden="true"></i>
             <span v-if="!isMobileViewport">{{ t('common.back') }}</span>
           </button>
+          <ProfileAvatar class="learner-messages-thread-head__avatar" :name="active.teacher_name" size="sm" />
           <div class="learner-messages-thread-head__copy">
             <h3>{{ active.teacher_name || t('teacher.teacher') }}</h3>
             <p v-if="active.class_names?.length">{{ active.class_names.join(' · ') }}</p>
@@ -111,13 +124,33 @@
         </header>
         <p v-if="threadLoadError" class="alert alert-danger learner-messages-thread-alert" role="alert">
           {{ threadLoadError }}
-          <button type="button" class="btn btn-link btn-sm" @click="reloadActiveThread">{{ t('common.retry') }}</button>
+          <button
+            type="button"
+            class="student-action btn btn-link btn-sm"
+            @click="reloadActiveThread"
+            :aria-label="t('common.retry')"
+            :title="t('common.retry')"
+          >
+            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+            <span class="student-action__label">{{ t('common.retry') }}</span>
+          </button>
         </p>
         <p v-else-if="active.can_message === false" class="learner-messages-readonly" role="status">
           {{ t('dashboard.circle_message_blocked') }}
         </p>
         <p v-if="threadLoading && !activeMessages.length" class="teacher-meta learner-messages-thread-alert" role="status" aria-live="polite">{{ t('teacher.loading') }}</p>
-        <button v-if="threadNextBefore" type="button" class="btn btn-outline-secondary btn-sm align-self-start" :disabled="threadLoading" @click="loadActiveThread(true)">{{ t('dashboard.messages_load_older') }}</button>
+        <button
+          v-if="threadNextBefore"
+          type="button"
+          class="student-action btn btn-outline-secondary btn-sm align-self-start"
+          :disabled="threadLoading"
+          @click="loadActiveThread(true)"
+          :aria-label="t('dashboard.messages_load_older')"
+          :title="t('dashboard.messages_load_older')"
+        >
+          <i class="bi bi-three-dots" aria-hidden="true"></i>
+          <span class="student-action__label">{{ t('dashboard.messages_load_older') }}</span>
+        </button>
         <TeacherTaskConversation
           :key="active.teacher_id"
           ref="conversation"
@@ -145,10 +178,12 @@
       </div>
     </div>
   </div>
+  </div>
 </template>
 
 <script>
 import './LearnerStudentMessages.css'
+import ProfileAvatar from '../shared/ProfileAvatar.vue'
 import { i18nMixin } from '../../mixins/i18nMixin'
 import { formatLearnerDisplayDate } from '../../utils/learnerDisplayDate.js'
 import { learnerDashboardTp } from '../../scripts/teacher/learnerDashboardI18n.js'
@@ -173,7 +208,7 @@ const POLL_MS = 10000
 
 export default {
   name: 'LearnerStudentMessages',
-  components: { TeacherEmpty, TeacherTaskConversation },
+  components: { ProfileAvatar, TeacherEmpty, TeacherTaskConversation },
   mixins: [i18nMixin],
   props: {
     threads: { type: Array, default: () => [] },

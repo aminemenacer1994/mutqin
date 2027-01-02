@@ -1,4 +1,4 @@
-[data-platform-shell="student"] .learner-messages-workspace {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-workspace {
   --learner-messages-pane-height: calc(100dvh - 10.5rem - var(--teacher-mobile-nav-offset, 0px));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -10,13 +10,13 @@
   min-height: 280px;
 }
 
-[data-platform-shell="student"] .learner-messages-inbox,
-[data-platform-shell="student"] .learner-messages-thread-pane {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-inbox,
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-thread-pane {
   min-width: 0;
   min-height: 0;
 }
 
-[data-platform-shell="student"] .learner-messages-inbox {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-inbox {
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -27,24 +27,24 @@
   overflow: hidden;
 }
 
-[data-platform-shell="student"] .learner-messages-inbox__head {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-inbox__head {
   flex: 0 0 auto;
   padding: 16px 18px 10px;
   border-bottom: 1px solid var(--teacher-line, var(--dash-border));
 }
 
-[data-platform-shell="student"] .learner-messages-inbox__title {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-inbox__title {
   margin: 0;
   font-size: 17px;
 }
 
-[data-platform-shell="student"] .learner-messages-inbox__hint {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-inbox__hint {
   margin: 4px 0 0;
   color: var(--teacher-text-soft, var(--dash-muted));
   font-size: 14px;
 }
 
-[data-platform-shell="student"] .learner-messages-inbox-bar {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-inbox-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -54,7 +54,7 @@
   background: var(--teacher-surface, var(--dash-card-bg));
 }
 
-[data-platform-shell="student"] .learner-messages-search {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-search {
   display: flex;
   flex: 1 1 12rem;
   align-items: center;
@@ -69,7 +69,7 @@
   box-shadow: none;
 }
 
-[data-platform-shell="student"] .learner-messages-search input {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-search input {
   width: 100%;
   min-width: 0;
   border: 0;
@@ -78,16 +78,16 @@
   font: inherit;
 }
 
-[data-platform-shell="student"] .learner-messages-search input:focus {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-search input:focus {
   outline: none;
 }
 
-[data-platform-shell="student"] .learner-messages-search:focus-within {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-search:focus-within {
   outline: 2px solid color-mix(in srgb, var(--teacher-accent, var(--accent)) 55%, transparent);
   outline-offset: 2px;
 }
 
-[data-platform-shell="student"] .learner-messages-unread-toggle {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-unread-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -106,27 +106,27 @@
   cursor: pointer;
 }
 
-[data-platform-shell="student"] .learner-messages-unread-toggle.is-active {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-unread-toggle.is-active {
   border-color: color-mix(in srgb, var(--teacher-accent, var(--accent)) 42%, var(--teacher-line, var(--dash-border)));
   background: var(--teacher-accent-soft, var(--accent-light));
   color: var(--teacher-accent-ink, var(--accent-strong));
 }
 
-[data-platform-shell="student"] .learner-messages-inbox__body {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-inbox__body {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
 }
 
-[data-platform-shell="student"] .learner-messages-inbox-empty {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-inbox-empty {
   display: grid;
   gap: 10px;
   justify-items: center;
   padding: 18px 12px 24px;
 }
 
-[data-platform-shell="student"] .learner-messages__empty {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages__empty {
   display: grid;
   gap: 8px;
   justify-items: start;
@@ -136,27 +136,27 @@
   line-height: 1.5;
 }
 
-[data-platform-shell="student"] .learner-messages__empty .bi {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages__empty .bi {
   font-size: 22px;
   color: var(--teacher-accent-ink, var(--accent-strong));
 }
 
-[data-platform-shell="student"] .learner-messages__list {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages__list {
   list-style: none;
   margin: 0;
   padding: 4px 6px 8px;
 }
 
-[data-platform-shell="student"] .learner-messages__list > li {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages__list > li {
   position: relative;
   border-top: 1px solid color-mix(in srgb, var(--teacher-text, #14332c) 8%, transparent);
 }
 
-[data-platform-shell="student"] .learner-messages__list > li:first-child {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages__list > li:first-child {
   border-top: 0;
 }
 
-[data-platform-shell="student"] .learner-messages__list > li > button {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages__list > li > button {
   position: relative;
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr) auto;
@@ -172,19 +172,19 @@
   cursor: pointer;
 }
 
-[data-platform-shell="student"] .learner-messages__list > li:hover > button,
-[data-platform-shell="student"] .learner-messages__list > li.is-active > button,
-[data-platform-shell="student"] .learner-messages__list > li > button:focus-visible {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages__list > li:hover > button,
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages__list > li.is-active > button,
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages__list > li > button:focus-visible {
   background: var(--teacher-surface-hover, color-mix(in srgb, var(--accent) 6%, var(--surface-strong)));
   outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
   outline-offset: 2px;
 }
 
-[data-platform-shell="student"] .learner-messages__list > li.is-active > button {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages__list > li.is-active > button {
   background: var(--teacher-accent-soft, color-mix(in srgb, var(--accent) 12%, var(--surface-strong)));
 }
 
-[data-platform-shell="student"] .learner-messages__list > li.has-unread > button::before {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages__list > li.has-unread > button::before {
   content: "";
   position: absolute;
   inset-block-start: 14px;
@@ -195,7 +195,7 @@
   background: var(--teacher-accent, var(--accent));
 }
 
-[data-platform-shell="student"] .learner-messages__avatar {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages__avatar {
   display: grid;
   place-items: center;
   width: 40px;
@@ -207,13 +207,13 @@
   font-weight: 600;
 }
 
-[data-platform-shell="student"] .learner-messages__copy {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages__copy {
   display: grid;
   gap: 3px;
   min-width: 0;
 }
 
-[data-platform-shell="student"] .learner-messages__title-row {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages__title-row {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -221,25 +221,25 @@
   min-width: 0;
 }
 
-[data-platform-shell="student"] .learner-messages__title-row strong {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages__title-row strong {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 15px;
 }
 
-[data-platform-shell="student"] .learner-messages__list > li.has-unread .learner-messages__title-row strong {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages__list > li.has-unread .learner-messages__title-row strong {
   font-weight: 700;
 }
 
-[data-platform-shell="student"] .learner-messages__title-row time {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages__title-row time {
   flex: 0 0 auto;
   color: var(--teacher-text-soft, var(--dash-muted));
   font-size: 12px;
   white-space: nowrap;
 }
 
-[data-platform-shell="student"] .learner-messages__kind {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages__kind {
   display: inline-flex;
   align-items: center;
   width: fit-content;
@@ -251,17 +251,17 @@
   text-transform: none;
 }
 
-[data-platform-shell="student"] .learner-messages__kind.is-feedback {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages__kind.is-feedback {
   background: var(--sem-info-bg);
   color: var(--sem-info-ink);
 }
 
-[data-platform-shell="student"] .learner-messages__kind.is-assignment {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages__kind.is-assignment {
   background: color-mix(in srgb, var(--teacher-accent, var(--accent)) 14%, var(--teacher-surface));
   color: var(--teacher-accent-ink, var(--accent-strong));
 }
 
-[data-platform-shell="student"] .learner-messages__blocked {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages__blocked {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -270,7 +270,7 @@
   font-weight: 600;
 }
 
-[data-platform-shell="student"] .learner-messages__preview {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages__preview {
   display: -webkit-box;
   -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
@@ -281,11 +281,11 @@
   overflow-wrap: anywhere;
 }
 
-[data-platform-shell="student"] .learner-messages__preview.is-muted {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages__preview.is-muted {
   font-style: italic;
 }
 
-[data-platform-shell="student"] .learner-messages__badge {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages__badge {
   display: grid;
   place-items: center;
   min-width: 22px;
@@ -300,7 +300,7 @@
   text-align: center;
 }
 
-[data-platform-shell="student"] .learner-messages-thread-pane {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-thread-pane {
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -311,7 +311,7 @@
   overflow: hidden;
 }
 
-[data-platform-shell="student"] .learner-messages-thread-head {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-thread-head {
   flex: 0 0 auto;
   display: flex;
   flex-wrap: wrap;
@@ -321,18 +321,18 @@
   border-bottom: 1px solid var(--teacher-line, var(--dash-border));
 }
 
-[data-platform-shell="student"] .learner-messages-thread-head h3 {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-thread-head h3 {
   margin: 0;
   font-size: 16px;
 }
 
-[data-platform-shell="student"] .learner-messages-thread-head p {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-thread-head p {
   margin: 2px 0 0;
   color: var(--teacher-text-soft, var(--dash-muted));
   font-size: 13px;
 }
 
-[data-platform-shell="student"] .learner-messages-back {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-back {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -345,7 +345,7 @@
   cursor: pointer;
 }
 
-[data-platform-shell="student"] .learner-messages-readonly {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-readonly {
   margin: 0;
   padding: 10px 16px;
   border-bottom: 1px solid var(--teacher-line, var(--dash-border));
@@ -355,12 +355,12 @@
   line-height: 1.45;
 }
 
-[data-platform-shell="student"] .learner-messages-thread-alert {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-thread-alert {
   margin: 0;
   padding: 10px 16px;
 }
 
-[data-platform-shell="student"] .learner-messages-thread-pane .teacher-task-conversation {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-thread-pane .teacher-task-conversation {
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
@@ -368,14 +368,14 @@
   padding: 0 12px 12px;
 }
 
-[data-platform-shell="student"] .learner-messages-thread-pane .teacher-task-conversation.is-learner.is-compact {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-thread-pane .teacher-task-conversation.is-learner.is-compact {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
 }
 
-[data-platform-shell="student"] .learner-messages-thread-pane .teacher-task-conversation.is-learner.is-compact .teacher-task-conversation__shell {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-thread-pane .teacher-task-conversation.is-learner.is-compact .teacher-task-conversation__shell {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -383,7 +383,7 @@
   gap: 0;
 }
 
-[data-platform-shell="student"] .learner-messages-thread-pane .teacher-task-conversation.is-learner.is-compact .teacher-task-conversation__thread {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-thread-pane .teacher-task-conversation.is-learner.is-compact .teacher-task-conversation__thread {
   flex: 1 1 auto;
   min-height: 0;
   max-height: none;
@@ -392,7 +392,7 @@
   padding: 12px 4px;
 }
 
-[data-platform-shell="student"] .learner-messages-thread-pane .teacher-task-conversation.is-learner.is-compact .teacher-task-conversation__composer {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-thread-pane .teacher-task-conversation.is-learner.is-compact .teacher-task-conversation__composer {
   flex: 0 0 auto;
   position: sticky;
   bottom: 0;
@@ -403,7 +403,7 @@
   background: var(--teacher-surface, var(--dash-card-bg));
 }
 
-[data-platform-shell="student"] .learner-messages-thread-empty {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-thread-empty {
   display: grid;
   place-items: center;
   flex: 1 1 auto;
@@ -414,44 +414,44 @@
   background: color-mix(in srgb, var(--teacher-surface-soft, var(--surface-strong)) 62%, var(--teacher-surface, var(--dash-card-bg)));
 }
 
-[data-platform-shell="student"] .learner-messages-thread-pane .learner-messages-thread .message-bubble.is-feedback-correction {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-thread-pane .learner-messages-thread .message-bubble.is-feedback-correction {
   border-color: color-mix(in srgb, var(--warning, #b7791f) 40%, var(--dash-border));
   background: color-mix(in srgb, var(--warning, #b7791f) 8%, var(--surface));
 }
 
-[data-platform-shell="student"] .learner-messages-thread-pane .learner-messages-thread .message-bubble.is-feedback-formal {
+[data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-thread-pane .learner-messages-thread .message-bubble.is-feedback-formal {
   border-color: color-mix(in srgb, var(--teacher-accent, var(--accent)) 28%, var(--dash-border));
 }
 
 @media (min-width: 768px) {
-  [data-platform-shell="student"] .learner-messages-workspace {
+  [data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-workspace {
     grid-template-columns: minmax(280px, 34%) minmax(0, 1fr);
     align-items: stretch;
     gap: 24px;
   }
 
-  [data-platform-shell="student"] .learner-messages-workspace.is-empty-inbox {
+  [data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-workspace.is-empty-inbox {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  [data-platform-shell="student"] .learner-messages-workspace.is-empty-inbox .learner-messages-thread-pane {
+  [data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-workspace.is-empty-inbox .learner-messages-thread-pane {
     display: none;
   }
 
-  [data-platform-shell="student"] .learner-messages-inbox,
-  [data-platform-shell="student"] .learner-messages-thread-pane {
+  [data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-inbox,
+  [data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-thread-pane {
     height: 100%;
     max-height: 100%;
   }
 }
 
 @media (max-width: 767.98px) {
-  [data-platform-shell="student"] .learner-messages-workspace.is-messages-modal::before {
+  [data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-workspace.is-messages-modal::before {
     display: none !important;
     content: none !important;
   }
 
-  [data-platform-shell="student"] .learner-messages-workspace.is-detail-open {
+  [data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-workspace.is-detail-open {
     position: fixed;
     z-index: 1030;
     inset-inline: 0;
@@ -466,54 +466,54 @@
     overscroll-behavior: contain;
   }
 
-  [data-platform-shell="student"] .learner-messages-workspace.is-detail-open.is-keyboard-open {
+  [data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-workspace.is-detail-open.is-keyboard-open {
     height: calc(var(--learner-messages-visible-height, 100dvh) - var(--learner-header-height, 56px));
   }
 
-  [data-platform-shell="student"] .learner-messages-workspace.is-detail-open .learner-messages-inbox {
+  [data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-workspace.is-detail-open .learner-messages-inbox {
     display: none;
   }
 
-  [data-platform-shell="student"] .learner-messages-workspace:not(.is-detail-open) .learner-messages-thread-pane {
+  [data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-workspace:not(.is-detail-open) .learner-messages-thread-pane {
     display: none;
   }
 
-  [data-platform-shell="student"] .learner-messages-workspace {
+  [data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-workspace {
     height: auto;
     max-height: none;
     min-height: 0;
   }
 
-  [data-platform-shell="student"] .learner-messages-inbox {
+  [data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-inbox {
     max-height: none;
   }
 
-  [data-platform-shell="student"] .learner-messages-inbox-bar {
+  [data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-inbox-bar {
     gap: 12px;
   }
 
-  [data-platform-shell="student"] .learner-messages-search {
+  [data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-search {
     flex: 1 1 100%;
     width: 100%;
     min-width: 0;
   }
 
-  [data-platform-shell="student"] .learner-messages-thread-pane {
+  [data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-thread-pane {
     min-height: 0;
     max-height: none;
     height: 100%;
   }
 
-  [data-platform-shell="student"] .learner-messages-thread-pane .teacher-task-conversation.is-learner.is-compact .teacher-task-conversation__composer {
+  [data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-thread-pane .teacher-task-conversation.is-learner.is-compact .teacher-task-conversation__composer {
     bottom: 0;
   }
 }
 
-html[data-theme="dark"] [data-platform-shell="student"] .learner-messages-search {
+html[data-theme="dark"] [data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-search {
   background: var(--teacher-surface-soft);
   border-color: var(--teacher-line);
 }
 
-html[data-theme="dark"] [data-platform-shell="student"] .learner-messages-search input {
+html[data-theme="dark"] [data-platform-shell="student"]:not([data-workspace-design="teacher"]) .learner-messages-search input {
   color: var(--teacher-text);
 }

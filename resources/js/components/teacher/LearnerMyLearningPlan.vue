@@ -1,5 +1,5 @@
 <template>
-  <section class="learner-my-plan" :aria-label="t('teacher.learner_my_plan')">
+  <section class="learner-my-plan teacher-pane teacher-pane--flat" :aria-label="t('teacher.learner_my_plan')">
     <header class="learner-my-plan__head">
       <span class="learner-my-plan__mark" aria-hidden="true"><i class="bi bi-map"></i></span>
       <div class="learner-my-plan__heading-copy">
@@ -16,13 +16,8 @@
       <div><span>{{ t('teacher.learner_plan_goal') }}</span><strong>{{ plan.student_goal }}</strong></div>
     </div>
 
-    <dl class="learner-my-plan__facts">
-      <div><dt>{{ t('teacher.learner_plan_progress') }}</dt><dd>{{ plan.progress?.completed || 0 }}<small>/ {{ plan.progress?.total || 0 }}</small></dd></div>
-      <div><dt>{{ t('teacher.learner_plan_validated') }}</dt><dd>{{ plan.progress?.validated_memorised_ayahs || 0 }}</dd></div>
-      <div><dt>{{ t('teacher.learner_plan_upcoming') }}</dt><dd>{{ plan.progress?.upcoming_lessons || 0 }}</dd></div>
-      <div><dt>{{ t('teacher.learner_plan_revision_due') }}</dt><dd>{{ plan.progress?.revision_due || 0 }}</dd></div>
-    </dl>
-
+    <div class="learner-my-plan__progress">
+    <p class="learner-my-plan__meter-label"><span>{{ progressLabel }}</span><strong>{{ progressPercent }}%</strong></p>
     <div
       class="learner-my-plan__meter"
       role="progressbar"
@@ -33,22 +28,25 @@
     >
       <span class="learner-my-plan__meter-fill" :style="meterStyle"></span>
     </div>
-    <p class="learner-my-plan__meter-label"><span>{{ progressLabel }}</span><strong>{{ progressPercent }}%</strong></p>
+    </div>
 
     <p v-if="plan.status === 'paused'" class="learner-my-plan__note">{{ t('teacher.plan_paused_student') }}</p>
     <div v-else-if="nextAction" class="learner-my-plan__next">
       <div class="learner-my-plan__next-copy">
         <p class="learner-my-plan__next-kicker"><i class="bi bi-flag" aria-hidden="true"></i>{{ t('teacher.plan_next_milestone') }}</p>
         <p class="learner-my-plan__next-label">{{ nextAction.label }}</p>
-        <p class="learner-my-plan__next-due">{{ activityLabel(nextAction) }} · {{ stageLabel(nextAction) }}<template v-if="nextAction.due_on"> · {{ t('teacher.due') }} {{ formatPlanDate(nextAction.due_on) }}</template></p>
+        <p class="learner-my-plan__next-due">{{ activityLabel(nextAction) }}<template v-if="nextAction.due_on"> · {{ t('teacher.due') }} {{ formatPlanDate(nextAction.due_on) }}</template></p>
       </div>
       <button
         v-if="showContinue && nextRecipient"
         type="button"
-        class="dash-btn dash-btn--primary dash-btn--sm"
+        class="student-action dash-btn dash-btn--primary dash-btn--sm"
         @click="$emit('continue', nextRecipient)"
+        :aria-label="t('teacher.learner_continue_learning')"
+        :title="t('teacher.learner_continue_learning')"
       >
-        {{ t('teacher.learner_continue_learning') }}
+        <i class="bi bi-play-circle" aria-hidden="true"></i>
+        <span class="student-action__label">{{ t('teacher.learner_continue_learning') }}</span>
       </button>
     </div>
 
@@ -61,11 +59,16 @@
       >
         <span class="learner-my-plan__week-copy">
           <span class="learner-my-plan__week-label">{{ item.label }}</span>
-          <small>{{ activityLabel(item) }} · {{ stageLabel(item) }}<template v-if="item.due_on"> · {{ formatPlanDate(item.due_on) }}</template></small>
+          <small>{{ activityLabel(item) }}<template v-if="item.due_on"> · {{ formatPlanDate(item.due_on) }}</template></small>
         </span>
         <span class="learner-my-plan__week-status">{{ displayStatusLabel(item.display_status) }}</span>
       </li>
     </ul>
+    <dl class="learner-my-plan__facts">
+      <div><dt>{{ t('teacher.learner_plan_validated') }}</dt><dd>{{ plan.progress?.validated_memorised_ayahs ?? '—' }}</dd></div>
+      <div><dt>{{ t('teacher.learner_plan_upcoming') }}</dt><dd>{{ plan.progress?.upcoming_lessons ?? '—' }}</dd></div>
+      <div><dt>{{ t('teacher.learner_plan_revision_due') }}</dt><dd>{{ plan.progress?.revision_due ?? '—' }}</dd></div>
+    </dl>
     </template>
   </section>
 </template>
@@ -107,7 +110,7 @@ export default {
     },
     weekItems() {
       const items = Array.isArray(this.plan?.items) ? this.plan.items : []
-      return items.slice(0, 8)
+      return items.filter(item => item.id !== this.nextAction?.id).slice(0, 8)
     },
   },
   methods: {

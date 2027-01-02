@@ -139,6 +139,8 @@ class GoogleAuthControllerTest extends TestCase
         $this->assertAuthenticatedAs($user->fresh());
         $this->assertSame(1, User::count());
         $this->assertSame('https://example.com/new-avatar.png', $user->fresh()->avatar);
+        $this->assertNotNull($user->fresh()->last_login_at);
+        $this->assertNull($user->fresh()->last_active_at);
     }
 
     public function test_google_callback_ignores_intended_progress_page(): void

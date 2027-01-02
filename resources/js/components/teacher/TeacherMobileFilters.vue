@@ -1,5 +1,5 @@
 <template>
-  <div v-if="!mobileShell" class="teacher-filter-disclosure">
+  <div v-if="!collapsible" class="teacher-filter-disclosure">
     <slot />
   </div>
   <div
@@ -9,15 +9,17 @@
   >
     <button
       type="button"
+      ref="toggleButton"
       class="teacher-filter-disclosure__toggle"
       :class="{ 'is-filtered': active, 'is-open': open }"
       :aria-expanded="open ? 'true' : 'false'"
       :aria-haspopup="true"
       :aria-controls="panelId"
       :aria-label="active ? `${t('teacher.filters')}: ${t('teacher.filters_applied')}` : t('teacher.filters')"
+      :title="t('teacher.filters')"
       @click="toggle"
     >
-      <i class="bi bi-funnel" aria-hidden="true"></i>
+      <i class="bi" :class="icon" aria-hidden="true"></i>
     </button>
     <div
       v-show="open"
@@ -55,7 +57,14 @@ let filterPanelUid = 0
 export default {
   name: 'TeacherMobileFilters',
   mixins: [i18nMixin, teacherViewportMixin],
-  props: { active: { type: Boolean, default: false } },
+  props: {
+    active: { type: Boolean, default: false },
+    disclosure: { type: Boolean, default: false },
+    icon: { type: String, default: 'bi-funnel' },
+  },
+  computed: {
+    collapsible() { return this.disclosure || this.mobileShell },
+  },
   data() {
     filterPanelUid += 1
     return { open: false, panelId: `teacher-filter-panel-${filterPanelUid}` }
@@ -78,7 +87,9 @@ export default {
       this.open = !this.open
     },
     close() {
+      const restoreFocus = this.disclosure && this.open && this.$refs.panel?.contains(document.activeElement)
       this.open = false
+      if (restoreFocus) this.$nextTick(() => this.$refs.toggleButton?.focus())
     },
     onKeydown(event) {
       if (event.key === 'Escape' && this.open) this.close()
